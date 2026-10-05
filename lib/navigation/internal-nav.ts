@@ -254,6 +254,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         items: [
           // Budget master data (Fiscal Year, Periods, Categories) — Super Admin only
           { title: "Master", url: "/app/budget/master", requiredRole: "SUPER_ADMIN" },
+          { title: "Transactions", url: "/app/budget/transactions" },
           { title: "Control Center", url: "/app/budget" },
           { title: "Department Budgets", url: "/app/budget/dept-budget" },
         ],

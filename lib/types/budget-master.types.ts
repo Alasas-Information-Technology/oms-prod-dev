@@ -96,3 +96,29 @@ export interface ICreateBudgetCategoryDto {
   is_active: boolean;
 }
 
+export type BudgetTransactionBucket = "BUDGET" | "RESERVED" | "LOCKED" | "CONSUMED" | string;
+
+export interface IBudgetTransactionDto {
+  txn_id: number | string;
+  budget_line_id: number | string;
+  period_id: number | string;
+  revision_id: number | string | null;
+  requisition_id: number | string | null;
+  contract_id: number | string | null;
+  bucket: BudgetTransactionBucket;
+  amount: number;
+  txn_type: string;
+  txn_date: string;
+  source_doc_type: string;
+  approved_by: string;
+  approved_by_name?: string;
+  approved_at: string;
+  oracle_reference: string;
+  created_date?: string;
+  attr1?: string | null;
+  attr2?: string | null;
+  attr3?: string | null;
+  attr4?: string | null;
+  attr5?: string | null;
+}
+
