@@ -112,16 +112,15 @@ export function AddBudgetCategoryDialog({
               onChange={(e) => setCode(e.target.value)}
               disabled={isSubmitting}
               autoFocus
-              className="h-9 text-sm"
             />
-            <p className="text-[11.5px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Unique fiscal identifier
             </p>
           </div>
 
           {/* Name */}
           <div className="space-y-1.5">
-            <Label htmlFor="cat-name" className="text-xs font-semibold text-foreground">
+            <Label htmlFor="cat-name">
               Name <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -130,14 +129,13 @@ export function AddBudgetCategoryDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 text-sm"
             />
           </div>
 
           {/* Expense Type & Is Active */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <Label htmlFor="cat-expense-type" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="cat-expense-type">
                 Expense Type <span className="text-destructive">*</span>
               </Label>
               <Select
@@ -145,7 +143,7 @@ export function AddBudgetCategoryDialog({
                 onValueChange={setExpenseType}
                 disabled={isSubmitting}
               >
-                <SelectTrigger id="cat-expense-type" className="h-9 text-sm cursor-pointer">
+                <SelectTrigger id="cat-expense-type" className="cursor-pointer">
                   <SelectValue placeholder="Select expense type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -166,7 +164,7 @@ export function AddBudgetCategoryDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cat-status" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="cat-status">
                 Status <span className="text-destructive">*</span>
               </Label>
               <Select
@@ -174,7 +172,7 @@ export function AddBudgetCategoryDialog({
                 onValueChange={setIsActive}
                 disabled={isSubmitting}
               >
-                <SelectTrigger id="cat-status" className="h-9 text-sm cursor-pointer">
+                <SelectTrigger id="cat-status" className="cursor-pointer">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -191,7 +189,7 @@ export function AddBudgetCategoryDialog({
 
           {/* Oracle Account Code */}
           <div className="space-y-1.5">
-            <Label htmlFor="cat-oracle" className="text-xs font-semibold text-foreground">
+            <Label htmlFor="cat-oracle">
               Oracle Account Code
             </Label>
             <Input
@@ -200,7 +198,7 @@ export function AddBudgetCategoryDialog({
               value={oracleAccountCode}
               onChange={(e) => setOracleAccountCode(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 text-sm font-mono text-xs"
+              className="font-mono uppercase"
             />
           </div>
 
@@ -210,7 +208,7 @@ export function AddBudgetCategoryDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="h-9 text-sm cursor-pointer"
+              className="cursor-pointer"
             >
               Cancel
             </Button>
@@ -218,7 +216,7 @@ export function AddBudgetCategoryDialog({
               type="submit"
               variant="primary"
               disabled={isSubmitting}
-              className="h-9 text-sm font-semibold cursor-pointer"
+              className="text-sm font-semibold cursor-pointer"
             >
               {isSubmitting ? (
                 <>

@@ -123,9 +123,8 @@ export function AddFiscalYearDialog({
               onChange={(e) => setCode(e.target.value)}
               disabled={isSubmitting}
               autoFocus
-              className="h-9 text-sm"
             />
-            <p className="text-[11.5px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Unique fiscal identifier
             </p>
           </div>
@@ -133,7 +132,7 @@ export function AddFiscalYearDialog({
           {/* Date range with Calendar popover */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-foreground">
+              <Label>
                 Start Date <span className="text-destructive">*</span>
               </Label>
               <DatePickerField
@@ -144,7 +143,7 @@ export function AddFiscalYearDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-foreground">
+              <Label>
                 End Date <span className="text-destructive">*</span>
               </Label>
               <DatePickerField
@@ -158,7 +157,7 @@ export function AddFiscalYearDialog({
 
           {/* Status: DRAFT / OPEN / FROZEN / CLOSED */}
           <div className="space-y-1.5">
-            <Label htmlFor="fy-status" className="text-xs font-semibold text-foreground">
+            <Label htmlFor="fy-status">
               Status <span className="text-destructive">*</span>
             </Label>
             <Select
@@ -166,7 +165,7 @@ export function AddFiscalYearDialog({
               onValueChange={(val) => setStatus(val)}
               disabled={isSubmitting}
             >
-              <SelectTrigger id="fy-status" className="h-9 text-sm cursor-pointer">
+              <SelectTrigger id="fy-status" className="cursor-pointer">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
@@ -188,7 +187,7 @@ export function AddFiscalYearDialog({
 
           {/* Oracle Budget Name */}
           <div className="space-y-1.5">
-            <Label htmlFor="fy-oracle" className="text-xs font-semibold text-foreground">
+            <Label htmlFor="fy-oracle">
               Oracle Budget Name
             </Label>
             <Input
@@ -197,7 +196,7 @@ export function AddFiscalYearDialog({
               value={oracleBudgetName}
               onChange={(e) => setOracleBudgetName(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 text-sm font-mono text-xs"
+              className="font-mono uppercase"
             />
           </div>
 
@@ -207,7 +206,7 @@ export function AddFiscalYearDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="h-9 text-sm cursor-pointer"
+              className="cursor-pointer"
             >
               Cancel
             </Button>
@@ -215,7 +214,7 @@ export function AddFiscalYearDialog({
               type="submit"
               variant="primary"
               disabled={isSubmitting}
-              className="h-9 text-sm font-semibold cursor-pointer"
+              className="text-sm font-semibold cursor-pointer"
             >
               {isSubmitting ? (
                 <>

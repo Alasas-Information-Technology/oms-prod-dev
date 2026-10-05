@@ -321,7 +321,7 @@ function OrganizationPageContent() {
               size="sm"
               onClick={handleExport}
               disabled={isExporting}
-              className="gap-1.5 text-xs h-9 px-3 rounded-lg border-border/80 cursor-pointer"
+              className="gap-1.5 text-xs px-3 rounded-lg border-border/80 cursor-pointer"
             >
               {isExporting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -414,7 +414,7 @@ function OrganizationPageContent() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-7 text-xs px-2 gap-1 rounded-lg"
+                        className="text-xs px-2 gap-1 rounded-lg"
                         onClick={() => setTreeExpandAll((prev) => (prev === true ? false : true))}
                       >
                         <ChevronsUpDown className="h-3 w-3 text-muted-foreground" />

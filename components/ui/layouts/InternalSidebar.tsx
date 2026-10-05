@@ -196,7 +196,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                 {!isCollapsed && (
                   <SidebarGroupLabel
                     className={cn(
-                      "text-[11px] font-semibold uppercase tracking-[0.06em] text-sidebar-foreground/60 px-3 mb-2 flex items-center gap-2 relative",
+                      "text-[15px] font-semibold uppercase tracking-[0.06em] text-sidebar-foreground/60 px-3 mb-2 flex items-center gap-2 relative",
                       gIdx === 0 ? "mt-2" : "mt-5",
                       isGroupActive && "text-sidebar-foreground font-bold"
                     )}
@@ -205,7 +205,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                     {isGroupActive && (
                       <span
                         aria-hidden="true"
-                        className="w-[2px] h-3.5 rounded-full bg-primary -ml-2 shrink-0"
+                        className="w-[2px] h-3.5 rounded-sm bg-primary -ml-2 shrink-0"
                       />
                     )}
                     <span>{group.groupLabel}</span>
@@ -249,7 +249,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                               </TooltipTrigger>
                               <TooltipContent side="right" align="center" className="text-xs">
                                 <p className="font-semibold">{item.title}</p>
-                                <div className="mt-1 flex flex-col gap-1 border-t border-sidebar-border pt-1 text-[11px] text-sidebar-foreground/70">
+                                <div className="mt-1 flex flex-col gap-1 border-t border-sidebar-border pt-1 text-[15px] text-sidebar-foreground/70">
                                   {item.items!.map((sub) => (
                                     <span
                                       key={sub.url}
@@ -267,7 +267,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                 <SidebarMenuButton
                                   isActive={isItemActive}
                                   className={cn(
-                                    "h-10.5 px-3.5 rounded-sm text-[14px] font-medium transition-all w-full justify-between cursor-pointer",
+                                    "h-10.5 px-3.5 rounded-sm text-[15px] font-medium transition-all w-full justify-between cursor-pointer",
                                     isItemActive
                                       ? "bg-[url('/images/sidebar-light.svg')] dark:bg-[url('/images/sidebar-dark.svg')] bg-cover bg-center text-white shadow-sm font-semibold data-[active=true]:bg-[url('/images/sidebar-light.svg')] dark:data-[active=true]:bg-[url('/images/sidebar-dark.svg')] data-[active=true]:bg-cover data-[active=true]:bg-center data-[active=true]:text-white hover:bg-[url('/images/sidebar-light.svg')] dark:hover:bg-[url('/images/sidebar-dark.svg')] hover:text-white [&>svg]:text-white"
                                       : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
@@ -324,7 +324,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                         asChild
                         isActive={isDirectActive}
                         className={cn(
-                          "h-10.5 rounded-sm text-[14px] font-medium transition-all",
+                          "h-10.5 rounded-sm text-[15px] font-medium transition-all",
                           isCollapsed
                             ? "size-10! p-0! justify-center! mx-auto"
                             : "px-3.5 w-full",

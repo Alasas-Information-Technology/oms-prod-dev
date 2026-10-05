@@ -129,14 +129,14 @@ export function AttachmentList({
             onChange={handleFileInputChange}
             className="hidden"
           />
-          <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+          <div className="size-9 rounded-md bg-primary/10 text-primary flex items-center justify-center">
             <Upload className="size-4.5" />
           </div>
           <div>
             <p className="text-xs sm:text-sm font-semibold text-foreground">
               <span className="text-primary hover:underline">Click to upload files</span> or drag and drop here
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-[15px] text-muted-foreground mt-0.5">
               Attach any project plans, justifications, or signed memos
             </p>
           </div>
@@ -159,7 +159,7 @@ export function AttachmentList({
                   <p className="text-xs font-semibold text-foreground truncate" title={att.name}>
                     {att.name}
                   </p>
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
+                  <div className="flex items-center gap-1.5 text-[15px] text-muted-foreground mt-0.5">
                     <span>{formatBytes(att.sizeBytes)}</span>
                     {scanningStates && (
                       <>
@@ -194,20 +194,20 @@ export function AttachmentList({
                           if (days === null) return null;
                           if (days < 30) {
                             return (
-                              <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-danger-surface text-danger-text border border-danger-border">
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm text-[15px] font-semibold bg-danger-surface text-danger-text border border-danger-border">
                                 {days <= 0 ? "Expired" : `${days}d left · Critical`}
                               </span>
                             );
                           }
                           if (days < 90) {
                             return (
-                              <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-warning-surface text-warning-text border border-warning-border">
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm text-[15px] font-semibold bg-warning-surface text-warning-text border border-warning-border">
                                 {days}d left · Warning
                               </span>
                             );
                           }
                           return (
-                            <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-success-surface text-success-text border border-success-border">
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm text-[15px] font-medium bg-success-surface text-success-text border border-success-border">
                               {days}d left · Normal
                             </span>
                           );
@@ -224,7 +224,7 @@ export function AttachmentList({
                     variant="outline"
                     size="sm"
                     asChild
-                    className="h-7 px-2 text-xs font-medium"
+                    className="px-2 text-xs font-medium"
                   >
                     <a href={att.url} target="_blank" rel="noopener noreferrer">
                       <ExternalLink className="size-3 mr-1" />

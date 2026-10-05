@@ -90,16 +90,16 @@ export function UserProfileCard({
     }
   };
 
-  let bandGradient = " ";
+  let bandSurface = "bg-surface-2";
   let statusDotClass = "bg-zinc-400 border-zinc-200 dark:border-zinc-800";
   if (userStatus === "ACTIVE") {
-    bandGradient = " ";
+    bandSurface = "bg-surface-2";
     statusDotClass = "bg-emerald-500 border-emerald-100 dark:border-emerald-900";
   } else if (userStatus === "INVITED") {
-    bandGradient = " ";
+    bandSurface = "bg-surface-2";
     statusDotClass = "bg-sky-500 border-sky-100 dark:border-sky-900";
   } else if (userStatus === "LOCKED") {
-    bandGradient = " ";
+    bandSurface = "bg-surface-2";
     statusDotClass = "bg-rose-500 border-rose-100 dark:border-rose-900";
   }
 
@@ -142,7 +142,7 @@ export function UserProfileCard({
           {/* Top Section: Status Band & Avatar */}
           <div className="relative">
             {/* Status Band (120px) */}
-            <div className={cn("h-[120px]  w-full", bandGradient)} />
+            <div className={cn("h-[120px] w-full", bandSurface)} />
 
             {/* Avatar overlapping band */}
             <div className="absolute top-[72px] inset-x-0 flex justify-center">
@@ -233,21 +233,21 @@ export function UserProfileCard({
               {/* Key Facts */}
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <div className="text-[13px] text-muted-foreground font-medium">Email</div>
-                  <div className="text-[13px] text-foreground font-medium truncate" title={user.email}>{user.email}</div>
+                  <div className="text-[15px] text-muted-foreground font-medium">Email</div>
+                  <div className="text-[15px] text-foreground font-medium truncate" title={user.email}>{user.email}</div>
                 </div>
 
                 {user.profile?.employeeId && (
                   <div className="space-y-1">
-                    <div className="text-[13px] text-muted-foreground font-medium">Employee ID</div>
-                    <div className="text-[13px] text-foreground font-medium">{user.profile.employeeId}</div>
+                    <div className="text-[15px] text-muted-foreground font-medium">Employee ID</div>
+                    <div className="text-[15px] text-foreground font-medium">{user.profile.employeeId}</div>
                   </div>
                 )}
 
                 {user.profile?.departmentName && (
                   <div className="space-y-1">
-                    <div className="text-[13px] text-muted-foreground font-medium">Department</div>
-                    <div className="text-[13px] text-foreground font-medium">{user.profile.departmentName}</div>
+                    <div className="text-[15px] text-muted-foreground font-medium">Department</div>
+                    <div className="text-[15px] text-foreground font-medium">{user.profile.departmentName}</div>
                   </div>
                 )}
               </div>
@@ -257,7 +257,7 @@ export function UserProfileCard({
 
           {/* Role Chips - Desktop Only */}
           <div className="hidden min-[1100px]:block px-6 py-5 border-t border-border/50">
-            <div className="text-[13px] text-muted-foreground font-medium mb-3">Roles</div>
+            <div className="text-[15px] text-muted-foreground font-medium mb-3">Roles</div>
             <div className="flex flex-wrap gap-1.5">
               {counts.roles > 0 && primaryRoleCode ? (
                 <>
@@ -269,7 +269,7 @@ export function UserProfileCard({
                   )}
                 </>
               ) : (
-                <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-[15px] text-muted-foreground">
                   <span className="size-1.5 rounded-full bg-amber-500" />
                   <span>No roles yet</span>
                 </div>
@@ -283,7 +283,7 @@ export function UserProfileCard({
               {canResetPassword && (
                 <Button
                   variant="ghost"
-                  className="w-full text-[13px] font-medium text-foreground hover:bg-muted/80 justify-start h-8 rounded-lg"
+                  className="w-full text-[15px] font-medium text-foreground hover:bg-muted/80 justify-start rounded-lg"
                   onClick={() => setShowResetPasswordConfirm(true)}
                 >
                   Reset password
@@ -292,7 +292,7 @@ export function UserProfileCard({
               {canForceChangePassword && (
                 <Button
                   variant="ghost"
-                  className="w-full text-[13px] font-medium text-foreground hover:bg-muted/80 justify-start h-8 rounded-lg"
+                  className="w-full text-[15px] font-medium text-foreground hover:bg-muted/80 justify-start rounded-lg"
                   onClick={() => onForceChangePassword?.()}
                 >
                   Force change password
@@ -301,7 +301,7 @@ export function UserProfileCard({
               {canRevokeSessions && (
                 <Button
                   variant="ghost"
-                  className="w-full text-[13px] font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 justify-start flex items-center justify-between h-8 rounded-lg"
+                  className="w-full text-[15px] font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 justify-start flex items-center justify-between rounded-lg"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -328,18 +328,18 @@ export function UserProfileCard({
             <AlertDialogTitle className="font-display font-semibold tracking-tight text-xl">
               Turn off access?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[13px] leading-relaxed text-muted-foreground/80">
+            <AlertDialogDescription className="text-[15px] leading-relaxed text-muted-foreground/80">
               This will immediately revoke all active sessions for{" "}
               <span className="font-semibold text-foreground/80">{displayName}</span>.
               They will not be able to sign in until reactivated.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 sm:space-x-3">
-            <AlertDialogCancel className="rounded-md h-9 text-xs border-border/50 shadow-none font-medium">
+            <AlertDialogCancel className="border-border/50 font-medium">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="rounded-md h-9 text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-none font-semibold cursor-pointer"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 font-semibold cursor-pointer"
               onClick={() => onDeactivate()}
             >
               Turn off access
@@ -354,18 +354,18 @@ export function UserProfileCard({
             <AlertDialogTitle className="font-display font-semibold tracking-tight text-xl">
               Send password reset?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[13px] leading-relaxed text-muted-foreground/80">
+            <AlertDialogDescription className="text-[15px] leading-relaxed text-muted-foreground/80">
               A password reset link will be sent to{" "}
               <span className="font-semibold text-foreground/80">{user.email}</span>.
               The link expires in 24 hours.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 sm:space-x-3">
-            <AlertDialogCancel className="rounded-md h-9 text-xs border-border/50 shadow-none font-medium">
+            <AlertDialogCancel className="border-border/50 font-medium">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="rounded-md h-9 text-xs font-semibold cursor-pointer"
+              className="font-semibold cursor-pointer"
               onClick={() => onResetPassword()}
             >
               Send link
@@ -380,18 +380,18 @@ export function UserProfileCard({
             <AlertDialogTitle className="font-display font-semibold tracking-tight text-xl">
               Sign out everywhere?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[13px] leading-relaxed text-muted-foreground/80">
+            <AlertDialogDescription className="text-[15px] leading-relaxed text-muted-foreground/80">
               This will immediately invalidate all {counts.sessions} active session(s) for{" "}
               <span className="font-semibold text-foreground/80">{displayName}</span>.
               They will need to sign in again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 sm:space-x-3">
-            <AlertDialogCancel className="rounded-md h-9 text-xs border-border/50 shadow-none font-medium">
+            <AlertDialogCancel className="border-border/50 font-medium">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-rose-600 hover:bg-rose-700 text-white rounded-md h-9 text-xs font-semibold cursor-pointer shadow-xs"
+              className="bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer shadow-xs"
               onClick={() => onSignOutAll()}
             >
               Sign out all sessions

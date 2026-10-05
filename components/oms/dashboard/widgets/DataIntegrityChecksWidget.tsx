@@ -91,7 +91,7 @@ export function DataIntegrityChecksWidget({
           <button
             onClick={handleRunChecks}
             disabled={isRunning || isLoading}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground bg-muted/60 hover:bg-muted px-2 py-0.5 rounded transition-colors disabled:opacity-50 border border-border/40"
+            className="inline-flex items-center gap-1 text-[15px] font-medium text-foreground bg-muted/60 hover:bg-muted px-2 py-0.5 rounded transition-colors disabled:opacity-50 border border-border/40"
             title="Trigger automated data sanity check suite"
           >
             <RefreshCw className={cn("w-3 h-3", isRunning && "animate-spin text-primary")} />
@@ -195,7 +195,7 @@ export function DataIntegrityChecksWidget({
           <div className="pt-1 text-center">
             <Link
               href="/app/administration/integrity"
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               View all {sortedChecks.length} integrity checks →
             </Link>

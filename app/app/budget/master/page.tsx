@@ -82,8 +82,8 @@ function useIsSuperAdmin(): boolean | null {
 function EmptyTabPlaceholder({ tab }: { tab: MasterTab }) {
   const Icon = tab.icon;
   return (
-    <div className="rounded-xl border border-dashed border-border/70 bg-card/60 backdrop-blur-sm p-10 flex flex-col items-center justify-center text-center min-h-[320px] animate-in fade-in-50 duration-200">
-      <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-4">
+    <div className="rounded-lg border border-dashed border-border/70 bg-card/60 backdrop-blur-sm p-10 flex flex-col items-center justify-center text-center min-h-[320px] animate-in fade-in-50 duration-200">
+      <div className="h-12 w-12 rounded-md bg-primary/10 text-primary flex items-center justify-center mb-4">
         <Icon className="h-6 w-6" />
       </div>
       <h2 className="text-base font-semibold text-foreground">{tab.label}</h2>
@@ -160,7 +160,7 @@ function BudgetMasterContent() {
   if (!isSuper) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="rounded-xl border border-border/60 bg-card p-8 text-center max-w-md">
+        <div className="rounded-lg border border-border/60 bg-card p-8 text-center max-w-md">
           <ShieldAlert className="h-8 w-8 text-destructive mx-auto mb-3" />
           <h1 className="text-base font-semibold">Access restricted</h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -185,7 +185,7 @@ function BudgetMasterContent() {
                 key={tab.id}
                 value={tab.id}
                 id={`budget-master-tab-${tab.id}`}
-                className="relative flex-none rounded-none border-0 bg-transparent px-1 pb-2.5 pt-1 text-sm font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100"
+                className="relative flex-none rounded-none border-0 bg-transparent px-1 pb-2.5 pt-1 text-sm font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-sm after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100"
               >
                 {tab.label}
               </TabsTrigger>

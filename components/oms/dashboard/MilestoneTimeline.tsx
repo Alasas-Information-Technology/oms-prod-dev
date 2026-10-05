@@ -157,7 +157,7 @@ export function MilestoneTimeline({
             dy={3.5} 
             textAnchor="middle" 
             fill="#fff" 
-            fontSize={10} 
+            fontSize={15} 
             fontWeight="bold"
             pointerEvents="none"
           >
@@ -176,7 +176,7 @@ export function MilestoneTimeline({
         <div className="z-50 bg-popover text-popover-foreground border border-border/80 rounded-md p-2 shadow-lg min-w-[180px] max-w-[260px] text-xs pointer-events-none animate-in fade-in zoom-in-95 duration-100">
           <div className="font-semibold text-foreground pb-1 border-b border-border/40 flex items-center justify-between">
             <span>{cluster.dateStr}</span>
-            <span className="text-[10px] font-normal text-muted-foreground">
+            <span className="text-[15px] font-normal text-muted-foreground">
               {cluster.items.length} item{cluster.items.length > 1 ? "s" : ""}
             </span>
           </div>
@@ -190,7 +190,7 @@ export function MilestoneTimeline({
                     <span className="truncate">{item.label}</span>
                   </div>
                   {item.detail && (
-                    <span className="text-[11px] text-muted-foreground pl-3 truncate">
+                    <span className="text-[15px] text-muted-foreground pl-3 truncate">
                       {item.detail}
                     </span>
                   )}
@@ -217,7 +217,7 @@ export function MilestoneTimeline({
       )}
     >
       {/* Header Row for Labels */}
-      <div className="flex items-center justify-between text-[10px] font-medium text-muted-foreground px-2">
+      <div className="flex items-center justify-between text-[15px] font-medium text-muted-foreground px-2">
         <span className="font-semibold text-primary uppercase tracking-wider">Today</span>
         <span className="hidden sm:inline">60-day horizon</span>
       </div>
@@ -233,7 +233,7 @@ export function MilestoneTimeline({
               tickFormatter={formatMonthTick}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 11, fontWeight: 600, fill: "hsl(var(--foreground))" }}
+              tick={{ fontSize: 15, fontWeight: 600, fill: "hsl(var(--foreground))" }}
               tickCount={4}
               orientation="top"
               dy={-18}

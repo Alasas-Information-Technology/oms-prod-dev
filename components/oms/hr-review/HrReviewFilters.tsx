@@ -194,7 +194,7 @@ export function HrReviewFilters({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-[12px] font-normal text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-[15px] font-normal text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <SlidersHorizontal className="size-3.5" />
           Filter the HR review queue

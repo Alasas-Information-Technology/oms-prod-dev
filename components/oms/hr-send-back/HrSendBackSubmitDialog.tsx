@@ -255,7 +255,7 @@ export function HrSendBackSubmitDialog({
                   variant="outline"
                   size="sm"
                   onClick={onSwitchToQuestion}
-                  className="h-7 text-xs bg-background/80 hover:bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 shadow-2xs cursor-pointer"
+                  className="text-xs bg-background/80 hover:bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 shadow-2xs cursor-pointer"
                 >
                   Switch to &quot;Ask a question&quot;
                 </Button>
@@ -349,7 +349,7 @@ export function HrSendBackSubmitDialog({
                   {selectedFieldsList.map((field) => (
                     <span
                       key={field.key}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium bg-muted/80 text-foreground px-2 py-0.5 rounded border border-border/60"
+                      className="inline-flex items-center gap-1 text-[15px] font-medium bg-muted/80 text-foreground px-2 py-0.5 rounded border border-border/60"
                     >
                       {field.label}
                       {field.financialImpact && (

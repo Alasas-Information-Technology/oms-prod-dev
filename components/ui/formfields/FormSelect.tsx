@@ -61,7 +61,7 @@ export function FormSelect({
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center gap-2">
-        <label className="text-sm font-medium text-foreground">
+        <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
           {label}
         </label>
         {required && <span className="text-destructive">*</span>}
@@ -96,13 +96,13 @@ export function FormSelect({
       />
 
       {description && (
-        <p className="text-xs text-foreground-tertiary">
+        <p className="text-[15px] leading-[1.5] text-muted-foreground">
           {description}
         </p>
       )}
 
       {hasError && (
-        <p className="text-sm font-medium text-destructive">
+        <p className="text-[15px] leading-[1.5] font-medium text-destructive">
           {error.message as string}
         </p>
       )}

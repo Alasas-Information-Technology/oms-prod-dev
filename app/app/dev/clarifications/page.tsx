@@ -108,7 +108,7 @@ export default function ClarificationDevPage() {
             size="sm"
             variant="secondary"
             onClick={handleOpenProductionRoute}
-            className="h-7 text-xs flex items-center gap-1.5"
+            className="text-xs flex items-center gap-1.5"
             title="Open real clarification page in new tab"
           >
             <span>Open Real Page</span>

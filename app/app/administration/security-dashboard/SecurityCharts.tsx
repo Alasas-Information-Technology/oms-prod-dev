@@ -73,8 +73,8 @@ export interface SocPanelProps {
   lastUpdated?: Date | null;
 }
 
-const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#7C6BC4", "#06b6d4"];
-const BAR_COLORS = ["#6366f1", "#7C6BC4", "#ec4899", "#B0432C", "#f59e0b", "#10b981"];
+const COLORS = ["#262C50", "#4AB7B6", "#7474C1", "#2E7D32", "#ED6C02", "#3A9796"];
+const BAR_COLORS = ["#7474C1", "#5D5DA3", "#4AB7B6", "#262C50", "#ED6C02", "#2E7D32"];
 
 const safeFormatDate = (dateStr: string | Date, formatStr: string) => {
   try {
@@ -196,7 +196,7 @@ export function SocPanel({
               <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
                 Enterprise SOC
               </CardTitle>
-              <CardDescription className="text-[11px] leading-tight">
+              <CardDescription className="text-[15px] leading-tight">
                 Live Security Operations
               </CardDescription>
             </div>
@@ -209,7 +209,7 @@ export function SocPanel({
               )}
               <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${streamConnected ? threatPosture.dotColor : "bg-muted-foreground"}`} />
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider">
               {streamConnected ? "Live" : "Polling"}
             </span>
           </div>
@@ -219,11 +219,11 @@ export function SocPanel({
         <div className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs ${threatPosture.badgeColor}`}>
           <div className="flex items-center gap-2">
             <Activity className="w-3.5 h-3.5" />
-            <span className="font-semibold tracking-wide text-[11px]">
+            <span className="font-semibold tracking-wide text-[15px]">
               {threatPosture.level}
             </span>
           </div>
-          <span className="text-[11px] opacity-90 truncate max-w-[170px]">
+          <span className="text-[15px] opacity-90 truncate max-w-[170px]">
             {threatPosture.statusText}
           </span>
         </div>
@@ -233,7 +233,7 @@ export function SocPanel({
           <button
             type="button"
             onClick={() => setFilter("ALL")}
-            className={`flex-1 py-1 px-2 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${
               filter === "ALL"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -244,7 +244,7 @@ export function SocPanel({
           <button
             type="button"
             onClick={() => setFilter("THREATS")}
-            className={`flex-1 py-1 px-2 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${
               filter === "THREATS"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -255,7 +255,7 @@ export function SocPanel({
           <button
             type="button"
             onClick={() => setFilter("AUTH")}
-            className={`flex-1 py-1 px-2 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${
               filter === "AUTH"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -273,7 +273,7 @@ export function SocPanel({
             <div className="flex flex-col items-center justify-center text-center text-muted-foreground py-16 px-4 space-y-2">
               <ShieldCheck className="w-8 h-8 text-muted-foreground/40" />
               <p className="text-xs font-medium">No events matching this filter</p>
-              <p className="text-[11px] text-muted-foreground/70">
+              <p className="text-[15px] text-muted-foreground/70">
                 Incoming security events will appear here in real-time.
               </p>
             </div>
@@ -292,10 +292,10 @@ export function SocPanel({
                     </div>
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${event.badge}`}>
+                        <span className={`px-1.5 py-0.5 rounded text-[15px] font-semibold border ${event.badge}`}>
                           {event.label}
                         </span>
-                        <span className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                        <span className="text-[15px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                           {event.IPAddress || "Local"}
                         </span>
                       </div>
@@ -304,7 +304,7 @@ export function SocPanel({
                       </p>
                     </div>
                   </div>
-                  <span className="text-muted-foreground text-[10px] tabular-nums whitespace-nowrap shrink-0 pt-0.5">
+                  <span className="text-muted-foreground text-[15px] tabular-nums whitespace-nowrap shrink-0 pt-0.5">
                     {event.CreatedAt ? safeFormatDate(event.CreatedAt, "HH:mm:ss") : "-"}
                   </span>
                 </div>
@@ -315,7 +315,7 @@ export function SocPanel({
       </CardContent>
 
       {/* Footer Info */}
-      <div className="p-2.5 px-4 border-t border-border/50 shrink-0 flex items-center justify-between text-[11px] text-muted-foreground bg-muted/20">
+      <div className="p-2.5 px-4 border-t border-border/50 shrink-0 flex items-center justify-between text-[15px] text-muted-foreground bg-muted/20">
         <span>Displaying {filteredEvents.length} events</span>
         <span>
           {lastUpdated ? `Sync: ${format(lastUpdated, "HH:mm:ss")}` : "Connecting..."}
@@ -371,17 +371,17 @@ export function FailedLoginsChart({
       isEmpty={data.length === 0}
       emptyMsg="No failed logins recorded"
     >
-      <ChartContainer config={{ count: { label: "Failed Attempts", color: "#ef4444" } }} className="h-full w-full">
+      <ChartContainer config={{ count: { label: "Failed Attempts", color: "#C62828" } }} className="h-full w-full">
         <AreaChart data={data} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
           <defs>
             <linearGradient id="colorFailedLogins" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+              <stop offset="5%" stopColor="#C62828" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="#C62828" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
-          <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} className="fill-muted-foreground" />
-          <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
+          <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={15} className="fill-muted-foreground" />
+          <YAxis tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent />} />
           <Area type="monotone" dataKey="count" stroke="var(--color-count)" fillOpacity={1} fill="url(#colorFailedLogins)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} />
         </AreaChart>
@@ -411,15 +411,15 @@ export function EventsByTypeChart({ chartsData }: ChartsDataProps) {
 
   return (
     <ChartCard title="Events by Type" desc="Top security event distribution" h="h-[220px] pl-0" isEmpty={data.length === 0} emptyMsg="No security events found">
-      <ChartContainer config={{ count: { label: "Event Count", color: "#7C6BC4" } }} className="h-full w-full">
+      <ChartContainer config={{ count: { label: "Event Count", color: "#7474C1" } }} className="h-full w-full">
         <BarChart className="w-full" data={data} layout="vertical" margin={{ left: 5, right: 25, top: 10, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} className="stroke-muted" />
-          <XAxis type="number" tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
-          <YAxis dataKey="type" type="category" tickLine={false} axisLine={false} width={155} interval={0} className="fill-muted-foreground font-medium text-xs" />
+          <XAxis type="number" tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
+          <YAxis dataKey="type" type="category" tickLine={false} axisLine={false} width={155} interval={0} className="fill-muted-foreground font-medium text-[15px]" />
           <ChartTooltip content={<ChartTooltipContent />} />
           <Bar dataKey="count" radius={[0, 6, 6, 0]}>
             {data.map((_, i) => <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />)}
-            <LabelList dataKey="count" position="right" fontSize={10} className="fill-muted-foreground font-medium" />
+            <LabelList dataKey="count" position="right" fontSize={15} className="fill-muted-foreground font-medium" />
           </Bar>
         </BarChart>
       </ChartContainer>
@@ -464,11 +464,11 @@ export function LoginTrendChart({ chartsData }: ChartsDataProps) {
 
   return (
     <ChartCard title="Success vs Failures" desc="Authentication trend comparison" isEmpty={data.length === 0} emptyMsg="No authentication data">
-      <ChartContainer config={{ success: { label: "Success", color: "#10b981" }, failure: { label: "Failure", color: "#ef4444" } }} className="h-full w-full">
+      <ChartContainer config={{ success: { label: "Success", color: "#2E7D32" }, failure: { label: "Failure", color: "#C62828" } }} className="h-full w-full">
         <LineChart data={data} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
-          <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={10} className="fill-muted-foreground" />
-          <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
+          <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={15} className="fill-muted-foreground" />
+          <YAxis tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent />} />
           <ChartLegend content={(props: any) => <ChartLegendContent {...props} />} />
           <Line type="monotone" dataKey="success" stroke="var(--color-success)" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
@@ -484,17 +484,17 @@ export function ReplayEventsChart({ chartsData }: ChartsDataProps) {
 
   return (
     <ChartCard title="Replay Detects" desc="Token theft attempts" icon={ShieldAlert} isEmpty={data.length === 0} emptyMsg="No replay events recorded">
-      <ChartContainer config={{ count: { label: "Replay Events", color: "#dc2626" } }} className="h-full w-full">
+      <ChartContainer config={{ count: { label: "Replay Events", color: "#C62828" } }} className="h-full w-full">
         <AreaChart data={data} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
           <defs>
             <linearGradient id="colorReplay" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#dc2626" stopOpacity={0.4} />
-              <stop offset="95%" stopColor="#dc2626" stopOpacity={0} />
+              <stop offset="5%" stopColor="#C62828" stopOpacity={0.4} />
+              <stop offset="95%" stopColor="#C62828" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
-          <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={10} className="fill-muted-foreground" />
-          <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
+          <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={15} className="fill-muted-foreground" />
+          <YAxis tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent />} />
           <Area type="monotone" dataKey="count" stroke="var(--color-count)" fillOpacity={1} fill="url(#colorReplay)" strokeWidth={3} activeDot={{ r: 6 }} />
         </AreaChart>
@@ -508,14 +508,14 @@ export function LockedAccountsChart({ chartsData }: ChartsDataProps) {
 
   return (
     <ChartCard title="Locked Accounts" desc="Accounts targeted by brute force" isEmpty={data.length === 0} emptyMsg="No locked accounts">
-      <ChartContainer config={{ lockouts: { label: "Failed Attempts", color: "#f59e0b" } }} className="h-full w-full">
+      <ChartContainer config={{ lockouts: { label: "Failed Attempts", color: "#ED6C02" } }} className="h-full w-full">
         <BarChart data={data} layout="vertical" margin={{ left: 5, right: 20, top: 10, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-muted" />
-          <XAxis type="number" tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
-          <YAxis dataKey="username" type="category" tickLine={false} axisLine={false} fontSize={10} width={80} className="fill-muted-foreground" />
+          <XAxis type="number" tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
+          <YAxis dataKey="username" type="category" tickLine={false} axisLine={false} fontSize={15} width={80} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent hideLabel />} />
           <Bar dataKey="lockouts" fill="var(--color-lockouts)" radius={[0, 4, 4, 0]}>
-            <LabelList dataKey="lockouts" position="right" fontSize={10} className="fill-muted-foreground" />
+            <LabelList dataKey="lockouts" position="right" fontSize={15} className="fill-muted-foreground" />
           </Bar>
         </BarChart>
       </ChartContainer>
@@ -528,17 +528,17 @@ export function SessionsCreatedChart({ chartsData }: ChartsDataProps) {
 
   return (
     <ChartCard title="Sessions Created" desc="Adoption and usage spikes" isEmpty={data.length === 0} emptyMsg="No sessions created recently">
-      <ChartContainer config={{ count: { label: "Sessions Created", color: "#3b82f6" } }} className="h-full w-full">
+      <ChartContainer config={{ count: { label: "Sessions Created", color: "#262C50" } }} className="h-full w-full">
         <AreaChart data={data} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
           <defs>
             <linearGradient id="colorSessionsCreated" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+              <stop offset="5%" stopColor="#262C50" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="#262C50" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
-          <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={10} className="fill-muted-foreground" />
-          <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
+          <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={15} className="fill-muted-foreground" />
+          <YAxis tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent />} />
           <Area type="monotone" dataKey="count" stroke="var(--color-count)" fillOpacity={1} fill="url(#colorSessionsCreated)" strokeWidth={2} activeDot={{ r: 5 }} />
         </AreaChart>
@@ -552,14 +552,14 @@ export function SessionsByRoleChart({ chartsData }: ChartsDataProps) {
 
   return (
     <ChartCard title="Sessions by Role" desc="Live sessions by authorization" isEmpty={data.length === 0} emptyMsg="No active sessions">
-      <ChartContainer config={{ count: { label: "Active Sessions", color: "#6366f1" } }} className="h-full w-full">
+      <ChartContainer config={{ count: { label: "Active Sessions", color: "#7474C1" } }} className="h-full w-full">
         <BarChart data={data} margin={{ left: -20, right: 10, top: 10, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
-          <XAxis dataKey="role" tickLine={false} axisLine={false} fontSize={10} className="fill-muted-foreground" />
-          <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} className="fill-muted-foreground" />
+          <XAxis dataKey="role" tickLine={false} axisLine={false} fontSize={15} className="fill-muted-foreground" />
+          <YAxis tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent hideLabel />} />
           <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]}>
-            <LabelList dataKey="count" position="top" fontSize={10} className="fill-muted-foreground" offset={5} />
+            <LabelList dataKey="count" position="top" fontSize={15} className="fill-muted-foreground" offset={5} />
           </Bar>
         </BarChart>
       </ChartContainer>

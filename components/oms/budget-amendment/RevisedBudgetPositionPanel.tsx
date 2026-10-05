@@ -59,7 +59,7 @@ export function RevisedBudgetPositionPanel({
           {balanced ? (
             <span
               data-slot="balance-badge-balanced"
-              className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5"
+              className="text-[15px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-sm inline-flex items-center gap-1.5"
             >
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
               <span>Balanced after amendment</span>
@@ -67,7 +67,7 @@ export function RevisedBudgetPositionPanel({
           ) : (
             <span
               data-slot="balance-badge-short"
-              className="text-[11px] font-semibold text-destructive bg-destructive/10 border border-destructive/20 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5"
+              className="text-[15px] font-semibold text-destructive bg-destructive/10 border border-destructive/20 px-2.5 py-1 rounded-sm inline-flex items-center gap-1.5"
             >
               <AlertTriangle className="size-3.5" aria-hidden="true" />
               <span>
@@ -87,7 +87,7 @@ export function RevisedBudgetPositionPanel({
           {/* Table Caption stating the sign rule */}
           <caption
             id="revised-position-caption"
-            className="text-[11px] text-muted-foreground text-left italic pb-2.5"
+            className="text-[15px] text-muted-foreground text-left italic pb-2.5"
           >
             Positive means an increase to cost. Negative means a decrease to what remains.
           </caption>
@@ -185,14 +185,14 @@ export function RevisedBudgetPositionPanel({
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
             <span>Submit blocked: Position is short</span>
           </div>
-          <p className="text-[11px] text-destructive/90 pl-5.5 leading-relaxed">
+          <p className="text-[15px] text-destructive/90 pl-5.5 leading-relaxed">
             {`The amendment is short by AED ${formatAmount(shortfallRemaining)}. Allocate sufficient funds from an open budget line or switch to an Unbudgeted request to balance the position before submitting.`}
           </p>
         </div>
       )}
 
       {/* Informative helper note reiterating rule */}
-      <div className="text-[11px] text-muted-foreground/80 flex items-center gap-1.5 pt-1 border-t border-border/40">
+      <div className="text-[15px] text-muted-foreground/80 flex items-center gap-1.5 pt-1 border-t border-border/40">
         <Info className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />
         <span>
           Every figure is verified against authorized department budget lines.

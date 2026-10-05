@@ -321,25 +321,24 @@ export function DataTable<T = any>({
 
       {/* Top Toolbar */}
       {hasToolbar && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-end justify-between gap-3">
           {enableSearch ? (
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+            <div className="w-full sm:max-w-xs">
               <Input
-                placeholder={searchPlaceholder}
+                label={searchPlaceholder || "Search table"}
+                placeholder={searchPlaceholder || "Search table"}
                 value={globalFilter ?? ""}
                 onChange={(e) => setGlobalFilter(e.target.value)}
-                className="pl-9 bg-white dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100 shadow-sm"
+                startIcon={<Search size={18} />}
               />
             </div>
           ) : <div />}
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full sm:w-auto pb-1">
             {enableExport && (
               <Button
                 variant="outline"
-                size="sm"
-                className="h-9 gap-2 shadow-sm"
+                className="gap-2 shadow-sm"
                 onClick={() => handleExport(table.getFilteredRowModel().rows.map(r => r.original))}
               >
                 <Download size={14} />

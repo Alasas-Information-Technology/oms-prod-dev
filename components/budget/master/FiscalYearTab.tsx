@@ -160,29 +160,31 @@ export function FiscalYearTab() {
   return (
     <div className="space-y-4 animate-in fade-in-50 duration-200">
       {/* Action Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card/60 p-3 rounded-lg border border-border/60">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 bg-card/60 p-4 rounded-lg border border-border/60">
+        <div className="flex-1 max-w-sm">
           <Input
-            placeholder="Search"
+            label="Search Fiscal Years"
+            placeholder="Search fiscal years..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-9 text-xs sm:text-sm bg-background/50"
+            startIcon={<Search className="h-4 w-4" />}
           />
         </div>
 
-        <Button
-          onClick={() => setIsAddDialogOpen(true)}
-          variant="primary"
-          className="h-9 px-3.5 text-xs sm:text-sm font-semibold shadow-xs cursor-pointer"
-        >
-          <Plus className="h-4 w-4 mr-1.5" />
-          Add Fiscal Year
-        </Button>
+        <div className="pb-1">
+          <Button
+            onClick={() => setIsAddDialogOpen(true)}
+            variant="primary"
+            className="gap-2 cursor-pointer"
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            Add Fiscal Year
+          </Button>
+        </div>
       </div>
 
       {/* Main Table */}
-      <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm overflow-hidden shadow-xs">
+      <div className="rounded-lg border border-border/70 bg-card/60 backdrop-blur-sm overflow-hidden shadow-xs">
         <Table>
           <TableHeader>
             <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40">

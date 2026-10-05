@@ -56,7 +56,7 @@ export function IndustriesSection() {
             <motion.div
               key={i}
               variants={itemVariants}
-              className="inline-flex items-center gap-3 px-6 py-4 bg-card border border-border/60 rounded-full hover:shadow-sm hover:border-primary/30 transition-all duration-300 ease-out cursor-default"
+              className="inline-flex items-center gap-3 px-6 py-4 bg-card border border-border/60 rounded-sm hover:shadow-sm hover:border-primary/30 transition-all duration-300 ease-out cursor-default"
             >
               <Icon className="size-5 text-primary" />
               <span className="text-sm font-bold text-heading">{ind.label}</span>

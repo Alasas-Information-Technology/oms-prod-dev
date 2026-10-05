@@ -66,7 +66,7 @@ export function ReconciliationExceptionsWidget({
             
             {total > 0 && (
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-muted-foreground text-[11px]">Oldest:</span>
+                <span className="text-muted-foreground text-[15px]">Oldest:</span>
                 <span className={cn(
                   "font-bold tabular-nums",
                   oldest > 7 ? "text-danger-text" : "text-warning-text"
@@ -109,9 +109,9 @@ export function ReconciliationExceptionsWidget({
                         </span>
                       )}
                       {/* Horizontal bar primitive (form: horizontal bar) */}
-                      <div className="hidden sm:block w-12 h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-full overflow-hidden shrink-0">
+                      <div className="hidden sm:block w-12 h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-sm overflow-hidden shrink-0">
                         <div
-                          className="h-full rounded-full bg-[var(--accent-interactive,var(--primary))] transition-all duration-300"
+                          className="h-full rounded-md bg-[var(--accent-interactive,var(--primary))] transition-all duration-300"
                           style={{ width: `${barWidth}%` }}
                         />
                       </div>

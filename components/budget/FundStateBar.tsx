@@ -135,7 +135,7 @@ export function FundStateBar({
           total baseline budget (<strong>{formattedTotal}</strong>). Unreconciled variance:{" "}
           <span className="font-bold">{formattedDiff}</span>.
         </p>
-        <div className="text-[11px] text-rose-700/80 dark:text-rose-400/80 flex items-center gap-1.5">
+        <div className="text-[15px] text-rose-700/80 dark:text-rose-400/80 flex items-center gap-1.5">
           <Info className="size-3.5" />
           <span>Per DIEZ financial integrity safeguards, visual representation is suppressed until reconciled.</span>
         </div>
@@ -181,7 +181,7 @@ export function FundStateBar({
               title={`${seg.label}: ${currency} ${formatAmount(seg.fils)} (${seg.percentString})`}
             >
               {showInlineLabel && (
-                <span className="text-[11px] font-bold text-white drop-shadow-xs tracking-tight px-1 truncate">
+                <span className="text-[15px] font-bold text-white drop-shadow-xs tracking-tight px-1 truncate">
                   {seg.percentString}
                 </span>
               )}
@@ -215,7 +215,7 @@ export function FundStateBar({
             >
               <div className={cn("flex items-center gap-1.5", legendLayout === "horizontal" && "mb-1")}>
                 <span className={cn("size-2 rounded-full shrink-0", seg.dotColor)} />
-                <span className="text-[11px] font-medium text-muted-foreground truncate">
+                <span className="text-[15px] font-medium text-muted-foreground truncate">
                   {seg.label}
                 </span>
               </div>
@@ -228,9 +228,9 @@ export function FundStateBar({
                   abbreviate={false}
                   showCurrency={true}
                   currency={currency}
-                  className="text-[11px] font-bold text-foreground text-left tracking-tight"
+                  className="text-[15px] font-bold text-foreground text-left tracking-tight"
                 />
-                <span className={cn("text-[10px] font-semibold shrink-0", legendLayout === "horizontal" && "ml-auto", seg.textColor)}>
+                <span className={cn("text-[15px] font-semibold shrink-0", legendLayout === "horizontal" && "ml-auto", seg.textColor)}>
                   {seg.percentString}
                 </span>
               </div>

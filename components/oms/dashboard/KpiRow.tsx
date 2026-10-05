@@ -94,7 +94,7 @@ export function KpiRow({ metrics, className }: KpiRowProps) {
                   className="group flex flex-col justify-between h-full p-2.5 rounded-lg hover:bg-foreground/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {/* 1. Top: Label 12px --text-muted */}
-                  <span className="text-[12px] font-medium text-muted-foreground truncate leading-normal group-hover:text-foreground transition-colors">
+                  <span className="text-[15px] font-medium text-muted-foreground truncate leading-normal group-hover:text-foreground transition-colors">
                     {metric.label}
                   </span>
 
@@ -117,7 +117,7 @@ export function KpiRow({ metrics, className }: KpiRowProps) {
                   </div>
 
                   {/* 3. Bottom: Comparison line / Zero State / Delta (T1, T3) */}
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground leading-normal truncate">
+                  <div className="flex items-center gap-1.5 text-[15px] font-medium text-muted-foreground leading-normal truncate">
                     {isZero && metric.zeroMeaning ? (
                       // Zero State per Task 3
                       <div className="flex items-center gap-1.5">

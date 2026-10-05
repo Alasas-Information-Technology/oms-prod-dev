@@ -96,7 +96,7 @@ export function HrSendBackModeChooser({
         <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
           What should happen
         </label>
-        <span className="text-[11px] text-muted-foreground font-medium">
+        <span className="text-[15px] text-muted-foreground font-medium">
           Choose clarification consequence
         </span>
       </div>
@@ -154,14 +154,14 @@ export function HrSendBackModeChooser({
                   />
                 </div>
 
-                <p className="text-[12px] text-muted-foreground leading-relaxed pl-6">
+                <p className="text-[15px] text-muted-foreground leading-relaxed pl-6">
                   {item.consequence}
                 </p>
               </div>
 
               {item.code === "MORE_INFO" && (
                 <div className="mt-3 pl-6">
-                  <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="inline-block text-[15px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                     Recommended
                   </span>
                 </div>

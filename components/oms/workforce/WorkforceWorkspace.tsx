@@ -137,14 +137,14 @@ export function WorkforceWorkspace() {
         {/* ── KPI Metrics Strip ── */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Total Roster
             </span>
             <div className="text-xl font-bold text-foreground">{stats.total}</div>
           </div>
 
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Active (Normal Runway)
             </span>
             <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -153,7 +153,7 @@ export function WorkforceWorkspace() {
           </div>
 
           <div className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/5 shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-amber-700 dark:text-amber-300 tracking-wider flex items-center gap-1">
+            <span className="text-[15px] font-semibold uppercase text-amber-700 dark:text-amber-300 tracking-wider flex items-center gap-1">
               <AlertTriangle className="size-3 text-amber-600" />
               Ending Soon (&le; 30d)
             </span>
@@ -163,7 +163,7 @@ export function WorkforceWorkspace() {
           </div>
 
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Terminated / Replaced
             </span>
             <div className="text-xl font-bold text-muted-foreground">
@@ -172,7 +172,7 @@ export function WorkforceWorkspace() {
           </div>
 
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Annual Active Run-Rate
             </span>
             <div className="text-xl font-bold text-foreground">
@@ -182,29 +182,32 @@ export function WorkforceWorkspace() {
         </div>
 
         {/* ── Filter Toolbar ── */}
-        <div className="p-3.5 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
+        <div className="p-4 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs flex flex-wrap items-end justify-between gap-3 shadow-2xs">
+          <div className="flex flex-wrap items-end gap-3 flex-1 min-w-[280px]">
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <div className="flex-1 min-w-[200px] max-w-sm">
               <Input
+                label="Search Contractors"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search contractor name, role, requisition..."
-                className="pl-9 h-9 text-xs"
+                startIcon={<Search className="size-4" />}
               />
             </div>
 
             {/* Department Filter */}
-            <div className="w-[200px]">
+            <div className="flex flex-col gap-1.5 w-[220px]">
+              <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+                Department
+              </label>
               <Select value={deptFilter} onValueChange={setDeptFilter}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger>
                   <SelectValue placeholder="All Departments" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL" className="text-xs">All Departments</SelectItem>
+                  <SelectItem value="ALL">All Departments</SelectItem>
                   {departments.map((d) => (
-                    <SelectItem key={d.id} value={d.id} className="text-xs">
+                    <SelectItem key={d.id} value={d.id}>
                       {d.name}
                     </SelectItem>
                   ))}
@@ -304,7 +307,7 @@ export function WorkforceWorkspace() {
                   {/* Status Badge */}
                   <div>
                     {isActive && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                         <CheckCircle2 className="size-3.5 text-emerald-600" />
                         <span>Active · Normal ({member.daysRemaining}d remaining)</span>
                       </span>
@@ -312,11 +315,11 @@ export function WorkforceWorkspace() {
 
                     {isEndingSoon && (
                       <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40">
                           <AlertTriangle className="size-3.5 text-amber-600 animate-pulse" />
                           <span>Ending in {member.daysRemaining} days · Action required</span>
                         </span>
-                        <p className="text-[11px] text-amber-800 dark:text-amber-300 pl-1">
+                        <p className="text-[15px] text-amber-800 dark:text-amber-300 pl-1">
                           Within 30-day runway window. Extension or replacement needed.
                         </p>
                       </div>
@@ -324,7 +327,7 @@ export function WorkforceWorkspace() {
 
                     {isTerminated && (
                       <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
                           <XCircle className="size-3.5 text-rose-600" />
                           <span>Terminated on {member.terminationDate}</span>
                         </span>
@@ -334,10 +337,10 @@ export function WorkforceWorkspace() {
 
                   {/* Financial Rate */}
                   <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-0.5 min-w-[170px]">
-                    <div className="text-muted-foreground text-[11px]">Monthly / Annual Rate</div>
+                    <div className="text-muted-foreground text-[15px]">Monthly / Annual Rate</div>
                     <div className="font-semibold text-foreground">
                       AED {((member.monthlyRate || 0) / 100).toLocaleString()}{" "}
-                      <span className="text-muted-foreground font-normal text-[11px]">
+                      <span className="text-muted-foreground font-normal text-[15px]">
                         / AED {((member.annualCost || 0) / 100).toLocaleString()}
                       </span>
                     </div>
@@ -347,7 +350,7 @@ export function WorkforceWorkspace() {
                 {/* Right: Actions & Replacement Links (TASK 3) */}
                 <div className="flex items-center gap-2.5 self-end lg:self-center shrink-0">
                   {/* Link to original request */}
-                  <Button asChild variant="ghost" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                  <Button asChild variant="ghost" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                     <Link href={`/app/requests/${member.requisitionId}`}>
                       <span>View Request</span>
                       <ExternalLink className="size-3" />
@@ -356,7 +359,7 @@ export function WorkforceWorkspace() {
 
                   {/* Terminated Case (0074): Mandatory link to replacement requisition 0074-R */}
                   {isTerminated && member.replacementRequisitionId && (
-                    <Button asChild variant="default" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer bg-primary text-primary-foreground">
+                    <Button asChild variant="default" size="sm" className="text-xs .5 gap-1.5 cursor-pointer bg-primary text-primary-foreground">
                       <Link href={`/app/requests/${member.replacementRequisitionId}`}>
                         <span>Replacement ({member.replacementRequisitionId})</span>
                         <ArrowRight className="size-3.5" />
@@ -366,7 +369,7 @@ export function WorkforceWorkspace() {
 
                   {/* Ending Soon Case (0081): Extension / Replacement Action */}
                   {isEndingSoon && (
-                    <Button asChild variant="default" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white">
+                    <Button asChild variant="default" size="sm" className="text-xs .5 gap-1.5 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white">
                       <Link href={`/app/requests/${member.requisitionId}`}>
                         <span>Review Extension</span>
                         <ArrowRight className="size-3.5" />

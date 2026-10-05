@@ -78,7 +78,7 @@ export function BudgetAllocationByDepartmentChart({
         remainingCount > 0 ? (
           <Link
             href="/app/budget"
-            className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+            className="text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             +{remainingCount} more
           </Link>

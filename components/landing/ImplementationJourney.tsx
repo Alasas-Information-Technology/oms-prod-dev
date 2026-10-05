@@ -85,7 +85,7 @@ export function ImplementationJourney() {
               {item.description}
             </p>
             
-            <span className="inline-flex px-3 py-1.5 rounded-full bg-primary/8 text-primary text-xs font-bold uppercase tracking-wider">
+            <span className="inline-flex px-3 py-1.5 rounded-sm bg-primary/8 text-primary text-xs font-bold uppercase tracking-wider">
               {item.duration}
             </span>
           </motion.div>

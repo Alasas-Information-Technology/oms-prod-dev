@@ -147,7 +147,7 @@ export function AmendmentSubmitDialogContent({
               <p className="text-[11.5px] leading-relaxed text-destructive/90">
                 The selected budget line does not have enough remaining funds to satisfy this amendment.
               </p>
-              <div className="mt-2 rounded bg-background/80 p-2.5 border border-destructive/20 text-[11px] space-y-1 font-sans">
+              <div className="mt-2 rounded bg-background/80 p-2.5 border border-destructive/20 text-[15px] space-y-1 font-sans">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground font-medium">Line:</span>
                   <span className="font-semibold text-foreground">
@@ -171,7 +171,7 @@ export function AmendmentSubmitDialogContent({
                   </span>
                 </div>
               </div>
-              <p className="text-[11px] text-muted-foreground pt-1 italic">
+              <p className="text-[15px] text-muted-foreground pt-1 italic">
                 Auto-resubmit is blocked. Please close this dialog and adjust your allocation or switch funding routes.
               </p>
             </div>
@@ -189,7 +189,7 @@ export function AmendmentSubmitDialogContent({
                 </strong>{" "}
                 has been closed by Finance and cannot receive new allocations.
               </p>
-              <p className="text-[11px] font-medium text-destructive/90 pt-0.5">
+              <p className="text-[15px] font-medium text-destructive/90 pt-0.5">
                 Please close this confirmation dialog and reselect an active, open budget line.
               </p>
             </div>
@@ -218,7 +218,7 @@ export function AmendmentSubmitDialogContent({
                   : ""}
                 .
               </p>
-              <p className="text-[11px] text-muted-foreground pt-0.5">
+              <p className="text-[15px] text-muted-foreground pt-0.5">
                 No further submissions are permitted for this amendment record.
               </p>
             </div>
@@ -230,7 +230,7 @@ export function AmendmentSubmitDialogContent({
                 <span>Submission Failed</span>
               </div>
               <p className="text-[11.5px]">{submitError.message}</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 You can retry submission using the same idempotency key.
               </p>
             </div>
@@ -246,7 +246,7 @@ export function AmendmentSubmitDialogContent({
           className="flex items-center justify-between pb-3 border-b border-border/60"
         >
           <div className="space-y-0.5">
-            <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+            <span className="text-[15px] uppercase tracking-wider font-semibold text-muted-foreground">
               Shortfall Amount Covered
             </span>
             <p className="text-xs text-muted-foreground">
@@ -272,7 +272,7 @@ export function AmendmentSubmitDialogContent({
         >
           <span className="text-muted-foreground font-medium">Funding Route</span>
           <div className="inline-flex items-center gap-1.5">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+            <span className="px-2 py-0.5 rounded text-[15px] font-semibold bg-primary/10 text-primary border border-primary/20">
               {routeLabel}
             </span>
           </div>
@@ -282,7 +282,7 @@ export function AmendmentSubmitDialogContent({
         <div data-slot="restate-lines" className="py-2 border-b border-border/60 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground font-medium">Drawdown Lines</span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               {fundingRoute === "UNBUDGETED"
                 ? "HR / Finance Review"
                 : `${allocations.length} line${allocations.length === 1 ? "" : "s"} selected`}
@@ -334,7 +334,7 @@ export function AmendmentSubmitDialogContent({
         >
           <div className="space-y-0.5">
             <span className="text-muted-foreground font-medium">Next Approver</span>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               First stage in reapproval chain
             </p>
           </div>
@@ -376,7 +376,7 @@ export function AmendmentSubmitDialogContent({
       </div>
 
       {/* Quiet Idempotency key indicator */}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground/70">
+      <div className="flex items-center justify-between text-[15px] text-muted-foreground/70">
         <span>Idempotency token:</span>
         <span className="truncate max-w-[200px]" title={idempotencyKey}>
           {idempotencyKey ? `${idempotencyKey.slice(0, 18)}...` : "None"}

@@ -27,7 +27,7 @@ export function GlassBackground({ className }: GlassBackgroundProps) {
     >
       {/* Bedrock Indigo / Interactive Accent — top-left anchor */}
       <div
-        className="absolute -top-[20%] -left-[10%] w-[60vw] h-[60vh] rounded-full"
+        className="absolute -top-[20%] -left-[10%] w-[60vw] h-[60vh] rounded-md"
         style={{
           background: "var(--accent-interactive, var(--primary))",
           opacity: 0.18,
@@ -36,7 +36,7 @@ export function GlassBackground({ className }: GlassBackgroundProps) {
       />
       {/* Root Bronze / warm accent — center-right */}
       <div
-        className="absolute top-[30%] -right-[5%] w-[50vw] h-[50vh] rounded-full"
+        className="absolute top-[30%] -right-[5%] w-[50vw] h-[50vh] rounded-md"
         style={{
           background: "var(--root-bronze, #B87333)",
           opacity: 0.15,
@@ -45,7 +45,7 @@ export function GlassBackground({ className }: GlassBackgroundProps) {
       />
       {/* Teal — bottom-left */}
       <div
-        className="absolute -bottom-[10%] left-[15%] w-[45vw] h-[45vh] rounded-full"
+        className="absolute -bottom-[10%] left-[15%] w-[45vw] h-[45vh] rounded-md"
         style={{
           background: "var(--brand-teal)",
           opacity: 0.2,

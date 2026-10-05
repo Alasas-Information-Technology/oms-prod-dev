@@ -317,7 +317,7 @@ export function HrSendBackWorkspace({
         size="sm"
         onClick={handleManualSave}
         disabled={isSavingDraft || submitMutation.isPending}
-        className="h-9 px-3.5 text-xs font-medium border border-border/70 hover:bg-accent cursor-pointer"
+        className="px-3.5 text-xs font-medium border border-border/70 hover:bg-accent cursor-pointer"
       >
         <Bookmark className="size-3.5 mr-1.5" />
         Save draft
@@ -327,7 +327,7 @@ export function HrSendBackWorkspace({
         size="sm"
         onClick={handleOpenSubmit}
         disabled={submitMutation.isPending || !isMessageValid}
-        className="h-9 px-4 text-xs font-medium shadow-xs cursor-pointer"
+        className="px-4 text-xs font-medium shadow-xs cursor-pointer"
       >
         <Send className="size-3.5 mr-1.5" />
         Send back
@@ -373,7 +373,7 @@ export function HrSendBackWorkspace({
               Your message
             </span>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[15px] text-muted-foreground">
             {message.length} characters
           </span>
         </div>

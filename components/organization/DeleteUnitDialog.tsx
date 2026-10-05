@@ -254,7 +254,7 @@ export function DeleteUnitDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleArchiveInstead}
-                  className="gap-1.5 text-xs h-7 bg-background text-foreground"
+                  className="gap-1.5 text-xs bg-background text-foreground"
                 >
                   <Archive className="h-3 w-3 text-amber-600" />
                   Archive instead
@@ -265,7 +265,7 @@ export function DeleteUnitDialog({
 
           {/* Safe Confirmation Note (When not blocked) */}
           {!isBlocked && (
-            <div className="p-4 rounded-md bg-muted/40 border border-border text-xs space-y-1.5">
+            <div className="p-4 rounded-md bg-muted/40 border border-border text-[15px] space-y-1.5">
               <p className="font-semibold text-foreground">Are you sure?</p>
               <p className="text-muted-foreground leading-relaxed">
                 This will permanently delete <strong className="text-foreground">{unit.name}</strong> ({unit.code}). This action cannot be undone.
@@ -278,11 +278,11 @@ export function DeleteUnitDialog({
         <div className="flex items-center justify-between pt-3 border-t border-border/60">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
             disabled={deleteMutation.isPending}
-            className="text-xs h-8 text-muted-foreground"
+            className="text-[15px] text-muted-foreground"
           >
             Cancel
           </Button>
@@ -294,9 +294,9 @@ export function DeleteUnitDialog({
               size="sm"
               onClick={handleArchiveInstead}
               disabled={archiveMutation.isPending}
-              className="gap-1.5 text-xs h-8 font-semibold rounded-lg text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/10"
+              className="gap-1.5 text-[15px] font-semibold rounded-md text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/10"
             >
-              {archiveMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Archive className="h-3 w-3" />}
+              {archiveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
               Archive instead
             </Button>
           ) : (
@@ -306,9 +306,9 @@ export function DeleteUnitDialog({
               size="sm"
               onClick={handleRemove}
               disabled={deleteMutation.isPending}
-              className="gap-1.5 text-xs h-8 font-semibold rounded-lg"
+              className="gap-1.5 text-[15px] font-semibold rounded-md"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               Remove {typeName}
             </Button>
           )}

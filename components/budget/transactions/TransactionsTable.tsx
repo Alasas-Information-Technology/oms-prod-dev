@@ -101,28 +101,31 @@ export function TransactionsTable({
   return (
     <div className="space-y-2.5">
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-card/60 p-2 sm:p-2.5 px-3 rounded-lg border border-border/60">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 bg-card/60 p-4 rounded-lg border border-border/60">
+        <div className="flex-1 max-w-sm">
           <Input
-            placeholder="Search"
+            label="Search Transactions"
+            placeholder="Search by ID, category, or note..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-8 text-sm bg-background/50"
+            startIcon={<Search className="h-4 w-4" />}
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-1.5 w-full sm:w-[180px]">
+          <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+            Filter Bucket
+          </label>
           <Select value={bucketFilter} onValueChange={setBucketFilter}>
-            <SelectTrigger className="w-[130px] h-8 text-xs bg-background/50 cursor-pointer">
+            <SelectTrigger className="cursor-pointer">
               <SelectValue placeholder="Bucket" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL" className="cursor-pointer text-xs">All Buckets</SelectItem>
-              <SelectItem value="BUDGET" className="cursor-pointer text-xs">Budget</SelectItem>
-              <SelectItem value="RESERVED" className="cursor-pointer text-xs">Reserved</SelectItem>
-              <SelectItem value="LOCKED" className="cursor-pointer text-xs">Locked</SelectItem>
-              <SelectItem value="CONSUMED" className="cursor-pointer text-xs">Consumed</SelectItem>
+              <SelectItem value="ALL" className="cursor-pointer">All Buckets</SelectItem>
+              <SelectItem value="BUDGET" className="cursor-pointer">Budget</SelectItem>
+              <SelectItem value="RESERVED" className="cursor-pointer">Reserved</SelectItem>
+              <SelectItem value="LOCKED" className="cursor-pointer">Locked</SelectItem>
+              <SelectItem value="CONSUMED" className="cursor-pointer">Consumed</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -142,51 +142,51 @@ export function VendorSubmissionHistoryWorkspace({
       case "INTERVIEW_PROPOSED":
         return (
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-pulse">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 animate-pulse">
               <span className="size-1.5 rounded-full bg-amber-500" />
               Interview proposed
             </span>
-            <span className="text-[10px] font-medium text-amber-700 dark:text-amber-300 uppercase tracking-wider bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+            <span className="text-[15px] font-medium text-amber-700 dark:text-amber-300 uppercase tracking-wider bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
               Action needed
             </span>
           </div>
         );
       case "INTERVIEW_CONFIRMED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
             <CalendarCheck className="size-3 shrink-0" />
             Interview confirmed
           </span>
         );
       case "SHORTLISTED":
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
             Shortlisted
           </span>
         );
       case "QUALIFIED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-teal-500/15 text-teal-600 dark:text-teal-400 border border-teal-500/30">
             <CheckCircle2 className="size-3 shrink-0" />
             Qualified
           </span>
         );
       case "SUBMITTED":
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30">
             Submitted
           </span>
         );
       case "NOT_SELECTED":
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border/80">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium bg-muted text-muted-foreground border border-border/80">
             Not selected
           </span>
         );
       case "UNDER_REVIEW":
       default:
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
             Under review
           </span>
         );
@@ -259,7 +259,7 @@ export function VendorSubmissionHistoryWorkspace({
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {submissions.length}
             </div>
-            <div className="text-[11px] text-muted-foreground mt-1">
+            <div className="text-[15px] text-muted-foreground mt-1">
               Active & past candidates
             </div>
           </Card>
@@ -285,7 +285,7 @@ export function VendorSubmissionHistoryWorkspace({
             <div className="text-2xl font-bold tracking-tight text-amber-700 dark:text-amber-300">
               {actionRequiredCount}
             </div>
-            <div className="text-[11px] text-amber-600/90 dark:text-amber-400/90 font-medium mt-1">
+            <div className="text-[15px] text-amber-600/90 dark:text-amber-400/90 font-medium mt-1">
               Time-sensitive queue
             </div>
           </Card>
@@ -304,7 +304,7 @@ export function VendorSubmissionHistoryWorkspace({
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {inReviewCount}
             </div>
-            <div className="text-[11px] text-muted-foreground mt-1">
+            <div className="text-[15px] text-muted-foreground mt-1">
               DIEZ evaluation in progress
             </div>
           </Card>
@@ -323,7 +323,7 @@ export function VendorSubmissionHistoryWorkspace({
             <div className="text-2xl font-bold tracking-tight text-foreground">
               {qualifiedCount}
             </div>
-            <div className="text-[11px] text-muted-foreground mt-1">
+            <div className="text-[15px] text-muted-foreground mt-1">
               Ready for / in onboarding
             </div>
           </Card>
@@ -395,13 +395,13 @@ export function VendorSubmissionHistoryWorkspace({
           </div>
 
           {/* Search box */}
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+          <div className="w-full sm:w-80">
             <Input
+              label="Search Submissions"
               placeholder="Search candidate, role, req..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-9 text-xs bg-card"
+              startIcon={<Search className="size-4" />}
             />
           </div>
         </div>
@@ -411,7 +411,7 @@ export function VendorSubmissionHistoryWorkspace({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border/70 bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">
+                <tr className="border-b border-border/70 bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-[15px]">
                   <th className="py-3 px-4 min-w-[200px]">Candidate</th>
                   <th className="py-3 px-4 min-w-[220px]">Target Requirement</th>
                   <th className="py-3 px-4 min-w-[170px]">Status</th>
@@ -456,7 +456,7 @@ export function VendorSubmissionHistoryWorkspace({
                                 <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
                               )}
                             </div>
-                            <div className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <div className="text-[15px] text-muted-foreground flex items-center gap-1">
                               <span className="px-1.5 py-0.2 rounded bg-muted text-muted-foreground border border-border/60">
                                 {item.candidateRef}
                               </span>
@@ -473,7 +473,7 @@ export function VendorSubmissionHistoryWorkspace({
                             >
                               {item.positionTitle}
                             </Link>
-                            <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                            <div className="text-[15px] text-muted-foreground flex items-center gap-1.5">
                               <span className="text-xs">{item.requisitionId}</span>
                               <span>·</span>
                               <span className="line-clamp-1">{item.departmentName}</span>
@@ -487,7 +487,7 @@ export function VendorSubmissionHistoryWorkspace({
                             {getStatusBadge(item)}
                             {item.vendorStatus === "INTERVIEW_CONFIRMED" &&
                               item.confirmedInterviewSlot && (
-                                <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                                <div className="text-[15px] font-medium text-emerald-700 dark:text-emerald-300">
                                   {formatDate(item.confirmedInterviewSlot.start)}
                                 </div>
                               )}
@@ -499,7 +499,7 @@ export function VendorSubmissionHistoryWorkspace({
                           <div className="font-semibold text-foreground text-xs">
                             <Amount value={item.quotedCost} currency="AED" />
                           </div>
-                          <div className="text-[10px] text-muted-foreground">Annual base</div>
+                          <div className="text-[15px] text-muted-foreground">Annual base</div>
                         </td>
 
                         {/* 5. Lead Time */}
@@ -510,7 +510,7 @@ export function VendorSubmissionHistoryWorkspace({
                         </td>
 
                         {/* 6. Submitted Date */}
-                        <td className="py-3 px-4 align-top text-muted-foreground text-[11px]">
+                        <td className="py-3 px-4 align-top text-muted-foreground text-[15px]">
                           {formatDate(item.submittedAt)}
                         </td>
 
@@ -520,7 +520,7 @@ export function VendorSubmissionHistoryWorkspace({
                             <Button
                               asChild
                               size="sm"
-                              className="h-7 px-3 text-xs bg-amber-600 hover:bg-amber-700 text-white font-medium shadow-2xs gap-1.5"
+                              className="px-3 text-xs bg-amber-600 hover:bg-amber-700 text-white font-medium shadow-2xs gap-1.5"
                             >
                               <Link href={`/vendor/submissions/${item.candidateRef}/interview`}>
                                 Respond to Slots
@@ -532,7 +532,7 @@ export function VendorSubmissionHistoryWorkspace({
                               asChild
                               variant="outline"
                               size="sm"
-                              className="h-7 px-2.5 text-xs border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 gap-1"
+                              className="px-2.5 text-xs border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 gap-1"
                             >
                               <Link href={`/vendor/submissions/${item.candidateRef}/interview`}>
                                 <CalendarCheck className="size-3" />
@@ -544,7 +544,7 @@ export function VendorSubmissionHistoryWorkspace({
                               asChild
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+                              className="px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
                             >
                               <Link href={`/vendor/requisitions/${item.requisitionId}`}>
                                 View Requirement
@@ -562,13 +562,13 @@ export function VendorSubmissionHistoryWorkspace({
           </div>
 
           {/* Table footer / compliance note */}
-          <div className="p-3 bg-muted/30 border-t border-border/60 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div className="p-3 bg-muted/30 border-t border-border/60 text-[15px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-2">
             <span className="flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-teal-500" />
               Evaluation progress is updated by DIEZ in real-time. Candidate submissions are strictly
               private to your agency.
             </span>
-            <span className="text-[10px]">
+            <span className="text-[15px]">
               Showing {filteredSubmissions.length} of {submissions.length} candidates
             </span>
           </div>

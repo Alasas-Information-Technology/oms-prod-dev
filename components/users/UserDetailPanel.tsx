@@ -236,7 +236,7 @@ export function UserDetailPanel({
       <div className="p-6 border-b border-border/60 bg-card/60 flex items-start justify-between gap-4">
         {isUserLoading || !user ? (
           <div className="flex items-center gap-4 w-full">
-            <Skeleton className="size-14 rounded-full" />
+            <Skeleton className="size-14 rounded-md" />
             <div className="space-y-2 flex-1">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-4 w-56" />
@@ -270,7 +270,7 @@ export function UserDetailPanel({
           variant="ghost"
           size="icon"
           onClick={onClose}
-          className="size-8 text-muted-foreground hover:text-foreground shrink-0 rounded-full"
+          className="size-8 text-muted-foreground hover:text-foreground shrink-0 rounded-md"
           aria-label="Close peek drawer"
         >
           <X className="size-4" />
@@ -301,7 +301,7 @@ export function UserDetailPanel({
                     >
                       Account active
                     </Label>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[15px] text-muted-foreground">
                       {isActive
                         ? "This person can sign in and use their assigned permissions."
                         : "Access is turned off. This person cannot sign in."}
@@ -325,7 +325,7 @@ export function UserDetailPanel({
                       <p className="font-semibold text-rose-900 dark:text-rose-300">
                         Locked out
                       </p>
-                      <p className="text-rose-800/90 dark:text-rose-400 text-[11px]">
+                      <p className="text-rose-800/90 dark:text-rose-400 text-[15px]">
                         Locked after {user.failedLoginCount || 5} failed sign-in attempts.
                       </p>
                     </div>
@@ -336,7 +336,7 @@ export function UserDetailPanel({
                     size="sm"
                     onClick={handleUnlock}
                     disabled={unlockMutation.isPending}
-                    className="border-rose-300 text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/50 text-xs h-7 shrink-0 gap-1.5"
+                    className="border-rose-300 text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/50 text-xs shrink-0 gap-1.5"
                   >
                     <Unlock className="size-3" />
                     {unlockMutation.isPending ? "Unlocking..." : "Unlock"}
@@ -353,7 +353,7 @@ export function UserDetailPanel({
                       <p className="font-semibold text-sky-900 dark:text-sky-300">
                         Hasn&apos;t signed in yet
                       </p>
-                      <p className="text-sky-800/90 dark:text-sky-400 text-[11px]">
+                      <p className="text-sky-800/90 dark:text-sky-400 text-[15px]">
                         {invitationSentDate
                           ? `Invitation sent ${invitationSentDate}.`
                           : "Invitation dispatched to corporate email."}
@@ -366,7 +366,7 @@ export function UserDetailPanel({
                     size="sm"
                     onClick={handleResendInvite}
                     disabled={inviteMutation.isPending}
-                    className="border-sky-300 text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-900/50 text-xs h-7 shrink-0 gap-1.5"
+                    className="border-sky-300 text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-900/50 text-xs shrink-0 gap-1.5"
                   >
                     <Send className="size-3" />
                     {inviteMutation.isPending ? "Sending..." : "Resend invitation"}
@@ -408,7 +408,7 @@ export function UserDetailPanel({
 
             {/* Open Full Profile Button (§Part 1 & 4) */}
             <div className="pt-4">
-              <Button asChild className="w-full h-10 text-xs gap-2 font-medium shadow-xs">
+              <Button asChild className="w-full text-xs gap-2 font-medium shadow-xs">
                 <Link href={`/app/administration/users/${userId}?tab=overview`}>
                   <span>Open full profile</span>
                   <ExternalLink className="size-3.5" />

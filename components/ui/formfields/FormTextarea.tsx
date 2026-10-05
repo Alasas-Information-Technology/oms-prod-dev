@@ -51,7 +51,7 @@ export function FormTextarea({
       <div className="flex items-center gap-2">
         <label
           htmlFor={name}
-          className="text-sm font-medium text-foreground"
+          className="text-[16px] leading-[1.5] font-semibold text-foreground"
         >
           {label}
         </label>
@@ -78,13 +78,13 @@ export function FormTextarea({
       />
 
       {description && (
-        <p className="text-xs text-foreground-tertiary">
+        <p className="text-[15px] leading-[1.5] text-muted-foreground">
           {description}
         </p>
       )}
 
       {hasError && (
-        <p className="text-sm font-medium text-destructive">
+        <p className="text-[15px] leading-[1.5] font-medium text-destructive">
           {error.message as string}
         </p>
       )}

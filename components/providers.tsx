@@ -6,6 +6,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "./theme-provider";
 import { ConfirmProvider } from "@/hooks/use-confirm";
 import { TooltipProvider } from "./ui/tooltip";
+import { Toaster } from "./ui/sonner";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(
@@ -32,6 +33,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                     <AuthProvider>
                         <ConfirmProvider>
                             {children}
+                            <Toaster />
                         </ConfirmProvider>
                     </AuthProvider>
                 </TooltipProvider>

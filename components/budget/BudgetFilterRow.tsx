@@ -204,7 +204,7 @@ export function BudgetFilterRow({
                 <button
                   type="button"
                   onClick={() => setLocalSearch("")}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
                   title="Clear search"
                 >
                   <X className="size-3.5" />
@@ -218,7 +218,7 @@ export function BudgetFilterRow({
                 variant="ghost"
                 size="sm"
                 onClick={handleClearNonLockedFilters}
-                className="text-[11px] h-8 px-2 shrink-0 text-muted-foreground hover:text-foreground gap-1.5 cursor-pointer font-medium"
+                className="text-[15px] px-2 shrink-0 text-muted-foreground hover:text-foreground gap-1.5 cursor-pointer font-medium"
                 title="Reset Filters"
               >
                 <RotateCcw className="size-3" />
@@ -233,7 +233,7 @@ export function BudgetFilterRow({
             <button
               type="button"
               onClick={() => setSimulatedScope("GLOBAL")}
-              className={`px-2 py-1 rounded-md text-[10px] font-medium transition-all cursor-pointer ${
+              className={`px-2 py-1 rounded-md text-[15px] font-medium transition-all cursor-pointer ${
                 simulatedScope === "GLOBAL"
                   ? "bg-background text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -244,7 +244,7 @@ export function BudgetFilterRow({
             <button
               type="button"
               onClick={() => setSimulatedScope("DEPT_LOCKED")}
-              className={`px-2 py-1 rounded-md text-[10px] font-medium transition-all flex items-center gap-1 cursor-pointer ${
+              className={`px-2 py-1 rounded-md text-[15px] font-medium transition-all flex items-center gap-1 cursor-pointer ${
                 simulatedScope === "DEPT_LOCKED"
                   ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"

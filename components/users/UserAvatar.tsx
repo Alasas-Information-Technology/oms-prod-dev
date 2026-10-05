@@ -49,7 +49,7 @@ export function UserAvatar({
   const tintClass = getTintForString(email || name);
 
   const sizeClasses = {
-    24: "size-6 text-[10px]",
+    24: "size-6 text-[15px]",
     32: "size-8 text-xs",
     40: "size-10 text-sm",
     56: "size-14 text-base font-semibold",

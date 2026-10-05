@@ -137,7 +137,7 @@ function FlexisCard({ model, onClick }: { model: any; onClick: () => void }) {
             {model.id}
           </span>
         </div>
-        <div className="size-8 rounded-full border border-border/60 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all">
+        <div className="size-8 rounded-md border border-border/60 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all">
           <ArrowRight className="size-4 text-muted-foreground group-hover:text-white transition-colors" />
         </div>
       </div>
@@ -202,7 +202,7 @@ function FlexisModal({
           </div>
           <button 
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="p-2 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           >
             <X className="size-5 text-muted-foreground" />
           </button>
@@ -219,7 +219,7 @@ function FlexisModal({
             <div className="space-y-8">
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Ideal For
                 </h4>
                 <p className="text-sm sm:text-base text-foreground bg-secondary/40 p-4 rounded-lg border border-border/50 leading-relaxed font-medium">
@@ -229,7 +229,7 @@ function FlexisModal({
 
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Use Cases
                 </h4>
                 <ul className="space-y-2.5">
@@ -247,7 +247,7 @@ function FlexisModal({
             <div className="space-y-8">
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Benefits
                 </h4>
                 <ul className="space-y-2.5">
@@ -262,7 +262,7 @@ function FlexisModal({
 
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Agreement Type
                 </h4>
                 <p className="text-sm sm:text-base font-semibold text-primary">
@@ -282,7 +282,7 @@ function FlexisModal({
               size="icon"
               onClick={onPrev}
               disabled={!hasPrev}
-              className="rounded-full h-10 w-10 disabled:opacity-30"
+              className="rounded-md w-10 disabled:opacity-30"
             >
               <ChevronLeft className="w-5 h-5" />
             </Button>
@@ -291,13 +291,13 @@ function FlexisModal({
               size="icon"
               onClick={onNext}
               disabled={!hasNext}
-              className="rounded-full h-10 w-10 disabled:opacity-30"
+              className="rounded-md w-10 disabled:opacity-30"
             >
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
 
-          <Button className="w-full sm:w-auto rounded-full px-8 h-12 shadow-md shadow-primary/20">
+          <Button className="w-full sm:w-auto rounded-md px-8 shadow-md shadow-primary/20">
             Request Consultation
           </Button>
         </div>

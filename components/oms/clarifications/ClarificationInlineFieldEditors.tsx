@@ -135,7 +135,7 @@ export function ClarificationInlineFieldEditors({
               {!readOnly && (
                 <span
                   className={cn(
-                    "text-xs font-semibold px-2.5 py-0.5 rounded-full transition-colors",
+                    "text-xs font-semibold px-2.5 py-0.5 rounded-sm transition-colors",
                     isAnyFieldChanged
                       ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                       : "bg-muted text-muted-foreground border border-border/60"
@@ -160,7 +160,7 @@ export function ClarificationInlineFieldEditors({
             variant="outline"
             size="sm"
             onClick={onRevertAll}
-            className="h-8 px-3 text-xs font-semibold text-muted-foreground hover:text-foreground shrink-0 shadow-2xs"
+            className="px-3 text-xs font-semibold text-muted-foreground hover:text-foreground shrink-0 shadow-2xs"
           >
             <RotateCcw className="size-3.5 mr-1.5" />
             <span>Revert all changes</span>
@@ -213,7 +213,7 @@ export function ClarificationInlineFieldEditors({
                     </label>
 
                     {isFlaggedByHR && (
-                      <span className="text-[10.5px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                      <span className="text-[10.5px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-sm bg-primary/10 text-primary border border-primary/20">
                         Flagged by HR
                       </span>
                     )}
@@ -223,12 +223,12 @@ export function ClarificationInlineFieldEditors({
                 <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
                   {/* Status Tag */}
                   {isChanged ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
+                    <span className="inline-flex items-center gap-1 text-[15px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
                       <Sparkles className="size-3 text-emerald-600 dark:text-emerald-400" />
                       <span>Modified</span>
                     </span>
                   ) : (
-                    <span className="text-[11px] font-medium text-muted-foreground/80 bg-muted/50 px-2 py-0.5 rounded-md border border-border/40">
+                    <span className="text-[15px] font-medium text-muted-foreground/80 bg-muted/50 px-2 py-0.5 rounded-md border border-border/40">
                       Original
                     </span>
                   )}
@@ -250,7 +250,7 @@ export function ClarificationInlineFieldEditors({
                 {/* Before / Proposed Value Comparison Ribbon */}
                 <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-lg bg-muted/30 border border-border/50 text-xs">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <span className="font-semibold text-muted-foreground/70 uppercase text-[10px] tracking-wider">
+                    <span className="font-semibold text-muted-foreground/70 uppercase text-[15px] tracking-wider">
                       Current Value:
                     </span>
                     <strong className="text-foreground font-semibold">
@@ -262,7 +262,7 @@ export function ClarificationInlineFieldEditors({
                     <>
                       <ArrowRight className="size-3.5 text-primary shrink-0" />
                       <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-semibold">
-                        <span className="uppercase text-[10px] tracking-wider">
+                        <span className="uppercase text-[15px] tracking-wider">
                           New Value:
                         </span>
                         <span>{formatValueDisplay(field, activeValue)}</span>
@@ -295,7 +295,7 @@ export function ClarificationInlineFieldEditors({
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    <span className="text-[15px] font-bold uppercase tracking-wider text-muted-foreground block">
                       Edit Value
                     </span>
 

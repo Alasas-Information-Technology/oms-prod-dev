@@ -102,14 +102,14 @@ export function VendorContextBar({
               size="sm"
               onClick={onSaveDraft}
               disabled={isSavingDraft || isSubmitting}
-              className="cursor-pointer text-muted-foreground hover:text-foreground text-xs h-9 px-3"
+              className="cursor-pointer text-muted-foreground hover:text-foreground text-xs px-3"
             >
               <Save className="size-3.5 mr-1.5" />
               {isSavingDraft ? "Saving..." : "Save draft"}
             </Button>
 
             {submitDisabled && submitDisabledReason && (
-              <span className="text-[11px] text-muted-foreground italic text-right max-w-xs leading-tight">
+              <span className="text-[15px] text-muted-foreground italic text-right max-w-xs leading-tight">
                 {submitDisabledReason}
               </span>
             )}
@@ -122,7 +122,7 @@ export function VendorContextBar({
                 onClick={onSubmit}
                 disabled={submitDisabled || isSubmitting}
                 className={cn(
-                  "cursor-pointer text-xs h-9 px-4 font-semibold shadow-xs transition-all shrink-0",
+                  "cursor-pointer text-xs px-4 font-semibold shadow-xs transition-all shrink-0",
                   "bg-teal-600 hover:bg-teal-700 text-white dark:bg-teal-600 dark:hover:bg-teal-500",
                   submitDisabled && "opacity-60 cursor-not-allowed"
                 )}

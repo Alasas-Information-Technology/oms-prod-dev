@@ -147,7 +147,7 @@ export function AskList({
 
           <span
             className={cn(
-              "text-xs font-semibold px-2.5 py-0.5 rounded-full transition-colors",
+              "text-xs font-semibold px-2.5 py-0.5 rounded-sm transition-colors",
               allDone
                 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                 : "bg-muted text-muted-foreground border border-border/60"
@@ -176,11 +176,11 @@ export function AskList({
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   {isAddressed ? (
-                    <div className="size-5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="size-5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="size-4.5" />
                     </div>
                   ) : (
-                    <div className="size-5 rounded-full text-muted-foreground/50 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="size-5 rounded-md text-muted-foreground/50 flex items-center justify-center shrink-0 mt-0.5">
                       <Circle className="size-4.5" />
                     </div>
                   )}
@@ -286,7 +286,7 @@ export function AskList({
             {title || "What you need"}
           </span>
         </div>
-        <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-full bg-muted border border-border/60">
+        <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border/60">
           {asks.length} {asks.length === 1 ? "item" : "items"}
         </span>
       </div>
@@ -340,7 +340,7 @@ export function AskList({
                       <GripVertical className="size-4" />
                     </span>
 
-                    <span className="size-5 rounded-full bg-muted text-muted-foreground text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="size-5 rounded-md bg-muted text-muted-foreground text-[15px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
@@ -349,7 +349,7 @@ export function AskList({
                       </p>
                       {/* Linked field pill / selector */}
                       <div className="flex items-center gap-2 pt-0.5">
-                        <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                        <span className="text-[15px] text-muted-foreground inline-flex items-center gap-1">
                           <LinkIcon className="size-3 text-muted-foreground/70" />
                           {linkedField ? (
                             <span className="text-primary font-medium">
@@ -363,7 +363,7 @@ export function AskList({
                           <select
                             value={ask.fieldKey || ""}
                             onChange={(e) => handleLinkField(ask.id, e.target.value)}
-                            className="text-[11px] bg-background border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="text-[15px] bg-background border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
                           >
                             <option value="">Link field...</option>
                             {selectableFields.map((f) => (
@@ -420,44 +420,52 @@ export function AskList({
 
         {/* Input Composer: Type item & press Enter */}
         <div className="space-y-2">
-          <div className="flex gap-2">
-            <Input
-              value={newAskText}
-              onChange={(e) => setNewAskText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Add what you need (e.g. Update the engagement end date)..."
-              className="h-9 text-xs"
-            />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+            <div className="flex-1">
+              <Input
+                label="Add Clarification Item"
+                value={newAskText}
+                onChange={(e) => setNewAskText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Add what you need (e.g. Update the engagement end date)..."
+              />
+            </div>
             {selectableFields.length > 0 && (
-              <select
-                value={selectedFieldKey}
-                onChange={(e) => setSelectedFieldKey(e.target.value)}
-                className="h-9 text-xs bg-background border border-border rounded-md px-2 text-muted-foreground max-w-[150px]"
-              >
-                <option value="">Optional field...</option>
-                {selectableFields.map((f) => (
-                  <option key={f.key} value={f.key}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-col gap-1.5 sm:max-w-[180px]">
+                <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+                  Linked Field
+                </label>
+                <select
+                  value={selectedFieldKey}
+                  onChange={(e) => setSelectedFieldKey(e.target.value)}
+                  className="min-h-[56px] text-[18px] bg-surface-2 border-[1.5px] border-border/80 rounded-md px-3 text-foreground"
+                >
+                  <option value="">Optional field...</option>
+                  {selectableFields.map((f) => (
+                    <option key={f.key} value={f.key}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => handleAddAsk()}
-              disabled={!newAskText.trim()}
-              className="h-9 px-3 text-xs shrink-0"
-            >
-              <Plus className="size-3.5 mr-1" />
-              Add
-            </Button>
+            <div className="pb-0.5">
+              <Button
+                type="button"
+                onClick={() => handleAddAsk()}
+                disabled={!newAskText.trim()}
+                className="shrink-0"
+              >
+                <Plus className="size-4 mr-1" />
+                Add
+              </Button>
+            </div>
           </div>
 
           {/* Suggested Asks beneath input per Part 4.2 */}
           {suggestedAsks && suggestedAsks.length > 0 && (
             <div className="pt-2">
-              <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1 mb-1.5">
+              <span className="text-[15px] font-semibold text-muted-foreground flex items-center gap-1 mb-1.5">
                 <Sparkles className="size-3 text-primary" />
                 <span>Suggested asks (click to add):</span>
               </span>
@@ -467,7 +475,7 @@ export function AskList({
                     key={idx}
                     type="button"
                     onClick={() => handleAddAsk(sug.text, sug.fieldKey)}
-                    className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-md bg-muted/50 hover:bg-muted border border-border/60 text-foreground transition-colors"
+                    className="inline-flex items-center gap-1 text-[15px] px-2 py-1 rounded-md bg-muted/50 hover:bg-muted border border-border/60 text-foreground transition-colors"
                   >
                     <Plus className="size-2.5 text-muted-foreground" />
                     <span>{sug.text}</span>

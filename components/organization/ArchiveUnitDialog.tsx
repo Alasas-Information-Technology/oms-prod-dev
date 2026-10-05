@@ -118,7 +118,7 @@ export function ArchiveUnitDialog({
             size="sm"
             onClick={handleToggleArchive}
             disabled={isPending}
-            className="gap-1.5 text-xs h-8 font-semibold rounded-lg"
+            className="gap-1.5 text-xs font-semibold rounded-lg"
           >
             {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isCurrentlyActive ? `Archive ${typeName}` : `Restore ${typeName}`}

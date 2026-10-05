@@ -64,7 +64,7 @@ export function HeroSection() {
             className="flex flex-col items-start text-left lg:pr-8"
           >
             <motion.div variants={itemVariants} className="mb-6">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border/80 bg-card shadow-xs text-xs font-bold uppercase tracking-wider text-primary">
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm border border-border/80 bg-card shadow-xs text-xs font-bold uppercase tracking-wider text-primary">
                 <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
                 Enterprise Outsource Management
               </span>
@@ -87,13 +87,13 @@ export function HeroSection() {
             </motion.p>
 
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-              <Button asChild size="lg" className="rounded-full h-14 px-8 text-base shadow-lg shadow-primary/10 hover:shadow-xl hover:shadow-primary/20 transition-all duration-300 w-full sm:w-auto hover:-translate-y-0.5 group">
+              <Button asChild size="lg" className="rounded-md px-8 text-base shadow-lg shadow-primary/10 hover:shadow-xl hover:shadow-primary/20 transition-all duration-300 w-full sm:w-auto hover:-translate-y-0.5 group">
                 <Link href="#platform">
                   Explore OMS Platform
                   <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform ease-out" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-full h-14 px-8 text-base bg-card hover:bg-secondary/50 border-border/80 transition-all duration-300 w-full sm:w-auto hover:-translate-y-0.5">
+              <Button asChild size="lg" variant="outline" className="rounded-md px-8 text-base bg-card hover:bg-secondary/50 border-border/80 transition-all duration-300 w-full sm:w-auto hover:-translate-y-0.5">
                 <Link href="#flexis">
                   Discover FLEXIS
                 </Link>
@@ -124,7 +124,7 @@ export function HeroSection() {
               transition={{ duration: 0.8, ease: "easeOut" as any, delay: 0.8 }}
               className="absolute bottom-4 left-0 right-0 w-full flex flex-col items-center pointer-events-auto z-20"
             >
-              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">
+              <span className="text-[15px] font-bold uppercase tracking-widest text-muted-foreground mb-4">
                 Integrated Workforce Models
               </span>
               <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap px-4">
@@ -136,13 +136,13 @@ export function HeroSection() {
                     transition={{ duration: 0.4, delay: 1 + (i * 0.1), ease: "easeOut" as any }}
                     className="group relative"
                   >
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-card border border-border/60 shadow-sm rounded-full flex items-center justify-center hover:bg-primary hover:border-primary transition-all duration-300 cursor-default">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-card border border-border/60 shadow-sm rounded-md flex items-center justify-center hover:bg-primary hover:border-primary transition-all duration-300 cursor-default">
                       <span className="font-bold text-sm sm:text-base text-primary group-hover:text-white">{node.id}</span>
                     </div>
                     
                     {/* Tooltip */}
                     <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                      <div className="bg-heading dark:bg-card dark:text-card-foreground text-white text-[10px] font-semibold uppercase tracking-wider py-1.5 px-3 rounded-lg whitespace-nowrap shadow-xl border dark:border-border/50">
+                      <div className="bg-heading dark:bg-card dark:text-card-foreground text-white text-[15px] font-semibold uppercase tracking-wider py-1.5 px-3 rounded-lg whitespace-nowrap shadow-xl border dark:border-border/50">
                         {node.label}
                         <div className="w-2 h-2 bg-heading dark:bg-card rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2 dark:border-r dark:border-b dark:border-border/50" />
                       </div>
@@ -162,7 +162,7 @@ export function HeroSection() {
         transition={{ delay: 1.5, duration: 1 }}
         className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none"
       >
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+        <span className="text-[15px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
           Scroll to explore
         </span>
         <motion.div

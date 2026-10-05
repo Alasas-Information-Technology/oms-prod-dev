@@ -35,6 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { Label } from "@/components/ui/label";
 import {
   useVendorUsers,
@@ -55,6 +56,7 @@ export default function VendorUsersPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [vendorToDeactivate, setVendorToDeactivate] = React.useState<{ vendorId: string; vendorName: string } | null>(null);
+  const [userToDeactivate, setUserToDeactivate] = React.useState<VendorUserDto | null>(null);
 
   // Form State
   const [username, setUsername] = React.useState("");
@@ -136,10 +138,16 @@ export default function VendorUsersPage() {
     }
   };
 
-  const handleDeactivateSingle = async (user: VendorUserDto) => {
+  const handleDeactivateSingle = (user: VendorUserDto) => {
+    setUserToDeactivate(user);
+  };
+
+  const handleConfirmDeactivateSingle = async () => {
+    if (!userToDeactivate) return;
     try {
-      await deactivateUserMutation.mutateAsync(user.userId);
-      toast.success(`Vendor user [${user.username}] deactivated.`);
+      await deactivateUserMutation.mutateAsync(userToDeactivate.userId);
+      toast.success(`Vendor user [${userToDeactivate.username}] deactivated.`);
+      setUserToDeactivate(null);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || "Failed to deactivate");
     }
@@ -160,6 +168,13 @@ export default function VendorUsersPage() {
 
   return (
     <div className="p-6 space-y-6 w-full">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", href: "/app/administration/users" },
+          { label: "Vendor Users", isCurrent: true },
+        ]}
+      />
       {/* Unified Single-Row Action Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full border-b border-border/80 pb-4">
         {/* Left: Navigation Tabs */}
@@ -183,38 +198,39 @@ export default function VendorUsersPage() {
         </div>
 
         {/* Right: Search & Actions */}
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:ml-auto">
-          <div className="relative w-full sm:w-[240px] xl:w-[280px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <div className="flex flex-wrap items-end gap-2 w-full lg:w-auto lg:ml-auto">
+          <div className="w-full sm:w-[240px] xl:w-[280px]">
             <Input
+              label="Search Vendor Users"
               placeholder="Search vendor user, email, vendor ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 h-9 text-xs bg-background shadow-2xs border-border/80 w-full"
+              startIcon={<Search className="size-4" />}
             />
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="h-9 w-9 p-0 shrink-0 text-muted-foreground"
-            title="Refresh"
-          >
-            <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin" : ""}`} />
-          </Button>
+          <div className="flex items-center gap-2 pb-1">
+            <Button
+              variant="ghost"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="p-0 shrink-0 text-muted-foreground"
+              aria-label="Refresh vendor users"
+              tooltip="Refresh vendor users"
+            >
+              <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
+            </Button>
 
-          <div className="h-5 w-px bg-border/60 mx-1 hidden sm:block" />
+            <div className="h-5 w-px bg-border/60 mx-1 hidden sm:block" />
 
-          <Button
-            size="sm"
-            onClick={() => setIsCreateOpen(true)}
-            className="gap-1.5 text-xs h-9 shadow-xs shrink-0"
-          >
-            <UserPlus className="size-4" />
-            <span className="hidden sm:inline">New Vendor User</span>
-          </Button>
+            <Button
+              onClick={() => setIsCreateOpen(true)}
+              className="gap-1.5 shadow-xs shrink-0"
+            >
+              <UserPlus className="size-4" />
+              <span className="hidden sm:inline">New Vendor User</span>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -281,7 +297,7 @@ export default function VendorUsersPage() {
                               vendorName: `Vendor (${user.vendorId.substring(0, 8)}...)`,
                             })
                           }
-                          className="h-6 px-1.5 text-[11px] text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                          className="h-6 px-1.5 text-[15px] text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                           title="Deactivate all accounts for this vendor"
                         >
                           Deactivate All
@@ -448,6 +464,33 @@ export default function VendorUsersPage() {
               className="bg-rose-600 hover:bg-rose-700 text-white"
             >
               Cascade Deactivate
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Single Vendor User Deactivation Confirmation */}
+      <AlertDialog
+        open={Boolean(userToDeactivate)}
+        onOpenChange={(o) => !o && setUserToDeactivate(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+              <AlertTriangle className="size-5 text-rose-600" />
+              Turn off access for this vendor user?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to deactivate <strong>{userToDeactivate?.username}</strong> ({userToDeactivate?.vendorName})? They will immediately lose access to the vendor portal.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDeactivateSingle}
+              className="bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Turn Off Access
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

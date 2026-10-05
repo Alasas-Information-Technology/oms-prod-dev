@@ -42,6 +42,12 @@ function useCarousel() {
   return context;
 }
 
+/**
+ * Accessible Skeuomorphic Carousel (Spec Section 5 & 8)
+ *
+ * Mandatory rule: No auto-advancing carousels anywhere in the system.
+ * Carousel must remain completely user-controlled (manual click/drag/keyboard).
+ */
 function Carousel({
   orientation = "horizontal",
   opts,
@@ -51,12 +57,17 @@ function Carousel({
   children,
   ...props
 }: React.ComponentProps<"div"> & CarouselProps) {
+  // Ensure no autoplay plugins are passed per spec section 5 & 8
+  const safePlugins = plugins?.filter(
+    (p: any) => p?.name !== "autoplay" && p?.name !== "autoScroll"
+  );
+
   const [carouselRef, api] = useEmblaCarousel(
     {
       ...opts,
       axis: orientation === "horizontal" ? "x" : "y",
     },
-    plugins,
+    safePlugins,
   );
   const [canScrollPrev, setCanScrollPrev] = React.useState(false);
   const [canScrollNext, setCanScrollNext] = React.useState(false);
@@ -185,7 +196,7 @@ function CarouselPrevious({
       variant={variant}
       size={size}
       className={cn(
-        "absolute size-8 rounded-full",
+        "absolute size-8 rounded-md",
         orientation === "horizontal"
           ? "top-1/2 -left-12 -translate-y-1/2"
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
@@ -215,7 +226,7 @@ function CarouselNext({
       variant={variant}
       size={size}
       className={cn(
-        "absolute size-8 rounded-full",
+        "absolute size-8 rounded-md",
         orientation === "horizontal"
           ? "top-1/2 -right-12 -translate-y-1/2"
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",

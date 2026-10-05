@@ -115,7 +115,7 @@ export function ClarificationThread({
               {entry.actor.avatarUrl && (
                 <AvatarImage src={entry.actor.avatarUrl} alt={entry.actor.name} />
               )}
-              <AvatarFallback className="text-[10px] font-semibold bg-muted text-foreground">
+              <AvatarFallback className="text-[15px] font-semibold bg-muted text-foreground">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -125,7 +125,7 @@ export function ClarificationThread({
                 {entry.actor.name}
               </span>
               {entry.actor.role && (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[15px] text-muted-foreground">
                   ({entry.actor.role})
                 </span>
               )}
@@ -136,7 +136,7 @@ export function ClarificationThread({
           </div>
 
           {formattedDate && (
-            <span className="text-[11px] text-muted-foreground shrink-0 font-medium">
+            <span className="text-[15px] text-muted-foreground shrink-0 font-medium">
               {formattedDate}
             </span>
           )}
@@ -156,7 +156,7 @@ export function ClarificationThread({
                 >
                   <Paperclip className="size-3 text-muted-foreground" />
                   <span className="truncate max-w-[180px] font-medium">{att.name}</span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     ({formatBytes(att.sizeBytes)})
                   </span>
                   {att.url && (
@@ -190,7 +190,7 @@ export function ClarificationThread({
         </div>
 
         {cycleNumber !== undefined && cycleNumber >= 2 && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
+          <span className="inline-flex items-center gap-1 text-[15px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50">
             <Info className="size-3 text-muted-foreground/70" />
             <span>Cycle {cycleNumber} · No limit on clarification cycles</span>
           </span>

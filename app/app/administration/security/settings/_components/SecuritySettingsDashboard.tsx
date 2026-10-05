@@ -157,7 +157,7 @@ export function SecuritySettingsDashboard() {
               variant="default"
               size="sm"
               disabled={isSaving || !hasUnsavedChanges}
-              className="h-9 px-3.5 gap-1.5 text-xs font-semibold rounded-md shadow-xs transition-all cursor-pointer disabled:opacity-40"
+              className="px-3.5 gap-1.5 text-xs font-semibold rounded-md shadow-xs transition-all cursor-pointer disabled:opacity-40"
             >
               <CheckCircle2 className="size-3.5" />
               <span>{isSaving ? "Saving..." : "Save Policies"}</span>
@@ -179,7 +179,7 @@ export function SecuritySettingsDashboard() {
                   <h1 className="text-xl md:text-2xl font-bold font-display text-foreground tracking-tight">
                     Security Administration & Access Governance
                   </h1>
-                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] font-semibold">
+                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[15px] font-semibold">
                     SOC Enforced
                   </Badge>
                 </div>
@@ -193,10 +193,10 @@ export function SecuritySettingsDashboard() {
             {/* Quick Status Badges */}
             <div className="flex items-center gap-2 shrink-0">
               <div className="text-right hidden lg:block bg-background/50 p-2.5 rounded-lg border border-border/50 backdrop-blur-md">
-                <span className="text-[11px] font-bold text-foreground block">
+                <span className="text-[15px] font-bold text-foreground block">
                   UAE Cyber Compliance
                 </span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-[15px] text-muted-foreground">
                   ISO 27001 / NESA Aligned
                 </span>
               </div>

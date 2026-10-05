@@ -157,7 +157,7 @@ export function CreateDelegationDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="del-reason">Delegation Reason *</Label>
-              <span className="text-[11px] text-rose-500 font-semibold">Mandatory</span>
+              <span className="text-[15px] text-rose-500 font-semibold">Mandatory</span>
             </div>
             <Textarea
               id="del-reason"

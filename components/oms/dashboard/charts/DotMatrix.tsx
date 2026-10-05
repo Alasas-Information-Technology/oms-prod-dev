@@ -190,7 +190,7 @@ export function DotMatrix({
                 {/* Period Label */}
                 <span
                   className={cn(
-                    "text-[11px] font-medium tracking-tight truncate w-full text-center transition-colors leading-none",
+                    "text-[15px] font-medium tracking-tight truncate w-full text-center transition-colors leading-none",
                     isHovered ? "text-foreground font-semibold" : "text-muted-foreground"
                   )}
                 >

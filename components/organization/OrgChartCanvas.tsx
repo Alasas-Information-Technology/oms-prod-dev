@@ -889,7 +889,7 @@ function OrgChartCanvasInner({
       {/* Error State with Reason and Retry (Part 6.5) */}
       {isErrorRoots && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 bg-card space-y-3 text-center">
-          <div className="h-10 w-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
+          <div className="h-10 w-10 rounded-md bg-destructive/10 text-destructive flex items-center justify-center">
             <RotateCw className="h-5 w-5" />
           </div>
           <div className="space-y-1">
@@ -998,7 +998,7 @@ function OrgChartCanvasInner({
         </Button>
 
         <span
-          className="text-[11px] font-medium text-foreground min-w-[32px] text-center select-none"
+          className="text-[15px] font-medium text-foreground min-w-[32px] text-center select-none"
           title="Current zoom level"
         >
           {zoomPercentage}%
@@ -1070,7 +1070,7 @@ function OrgChartCanvasInner({
           disabled={!hasCustomPositions}
           title="Reset card positions"
           className={cn(
-            "h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity",
+            "w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity",
             !hasCustomPositions && "opacity-40 cursor-not-allowed"
           )}
         >

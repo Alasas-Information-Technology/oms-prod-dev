@@ -66,12 +66,12 @@ export function EvaluationScorecard({
 
         {/* Unrated summary pill per TASK 5 */}
         {unratedCriteria.length > 0 ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+          <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-sm border border-amber-500/20">
             <AlertCircle className="size-3" aria-hidden="true" />
             {unratedCriteria.length} unrated
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-sm border border-emerald-500/20">
             All rated
           </span>
         )}
@@ -141,7 +141,7 @@ export function EvaluationScorecard({
             {overallScore !== null ? `${overallScore}%` : "—"}
           </span>
           {isSaving && (
-            <span className="block text-[10px] text-muted-foreground font-medium animate-pulse">
+            <span className="block text-[15px] text-muted-foreground font-medium animate-pulse">
               Recalculating...
             </span>
           )}

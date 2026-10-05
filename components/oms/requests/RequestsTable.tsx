@@ -287,7 +287,7 @@ export function RequestsTable({
                 className="h-44 text-center py-10"
               >
                 <div className="flex flex-col items-center justify-center gap-2">
-                  <div className="size-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1">
+                  <div className="size-10 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1">
                     <CheckCircle2 className="size-5" />
                   </div>
                   <p className="text-sm font-semibold text-foreground">
@@ -386,7 +386,7 @@ export function RequestsTable({
                         {request.actingFor && (
                           <Badge
                             variant="outline"
-                            className="text-[9px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20 w-max px-1.5 py-0 truncate max-w-[130px]"
+                            className="text-[15px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20 w-max px-1.5 py-0 truncate max-w-[130px]"
                             title={`Acting for ${request.actingFor.name}`}
                           >
                             Acting for {request.actingFor.name}
@@ -415,7 +415,7 @@ export function RequestsTable({
                           <Badge
                             variant="outline"
                             className={cn(
-                              "gap-1 font-medium text-[10px] w-max py-0.5 px-1.5 whitespace-nowrap",
+                              "gap-1 font-medium text-[15px] w-max py-0.5 px-1.5 whitespace-nowrap",
                               slaColor
                             )}
                           >
@@ -464,7 +464,7 @@ export function RequestsTable({
                                 >
                                   <Button
                                     size="sm"
-                                    className="h-8 w-32 rounded-lg px-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white text-center justify-center shadow-xs"
+                                    className="w-32 rounded-lg px-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white text-center justify-center shadow-xs"
                                   >
                                     Review & approve
                                   </Button>
@@ -472,7 +472,7 @@ export function RequestsTable({
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-8 rounded-lg px-2 text-xs"
+                                  className="rounded-lg px-2 text-xs"
                                 >
                                   Release
                                 </Button>
@@ -489,7 +489,7 @@ export function RequestsTable({
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-8 w-32 rounded-lg px-2 text-xs font-semibold border-primary/30 text-primary hover:bg-primary/5 text-center justify-center"
+                                  className="w-32 rounded-lg px-2 text-xs font-semibold border-primary/30 text-primary hover:bg-primary/5 text-center justify-center"
                                 >
                                   Claim
                                 </Button>
@@ -502,7 +502,7 @@ export function RequestsTable({
                             >
                               <Button
                                 size="sm"
-                                className="h-8 w-32 rounded-lg px-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white text-center justify-center shadow-xs"
+                                className="w-32 rounded-lg px-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white text-center justify-center shadow-xs"
                               >
                                 Review & approve
                               </Button>
@@ -512,7 +512,7 @@ export function RequestsTable({
                           <Link href={`/app/requests/${request.requestId}/clarifications/clar-001`}>
                             <Button
                               size="sm"
-                              className="h-8 w-32 rounded-lg px-2 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white text-center justify-center shadow-xs"
+                              className="w-32 rounded-lg px-2 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white text-center justify-center shadow-xs"
                             >
                               Respond to HR
                             </Button>
@@ -521,7 +521,7 @@ export function RequestsTable({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-8 w-32 rounded-lg px-2 text-xs font-medium text-center justify-center truncate"
+                            className="w-32 rounded-lg px-2 text-xs font-medium text-center justify-center truncate"
                             onClick={() => toggleExpanded(request.requestId)}
                           >
                             {request.nextAction}
@@ -577,7 +577,7 @@ export function RequestsTable({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 w-8 p-0"
+            className="w-8 p-0"
             disabled={safePageIndex === 0}
             onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
           >
@@ -592,7 +592,7 @@ export function RequestsTable({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 w-8 p-0"
+            className="w-8 p-0"
             disabled={safePageIndex >= totalPages - 1}
             onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
           >

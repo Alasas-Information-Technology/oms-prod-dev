@@ -97,10 +97,10 @@ export function EvaluationOutcomePanel({
         {selectedOutcome && (
           <span
             className={cn(
-              "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border tracking-wider",
+              "text-[15px] font-bold uppercase px-2 py-0.5 rounded-sm border tracking-wider",
               selectedOutcome === "QUALIFY"
-                ? "bg-[var(--rasikh-gold)] text-[#111827] dark:text-[#0F1115] border-[var(--rasikh-gold)]/60 shadow-2xs"
-                : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                ? "bg-success/10 text-success border-success/30 shadow-2xs"
+                : "bg-danger/10 text-danger border-danger/30"
             )}
           >
             {selectedOutcome === "QUALIFY" ? "Qualified" : "Reject"}
@@ -158,7 +158,7 @@ export function EvaluationOutcomePanel({
               </span>
 
               {isOverBudget && (
-                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-500/30">
+                <span className="text-[15px] font-bold text-amber-700 dark:text-amber-300 uppercase px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-500/30">
                   Budget amendment required
                 </span>
               )}
@@ -235,7 +235,7 @@ export function EvaluationOutcomePanel({
               <span>Retention reason code (Mandatory)</span>
             </label>
             {!selectedRejectionReasonCode && (
-              <span className="text-[11px] font-bold text-destructive animate-pulse flex items-center gap-1">
+              <span className="text-[15px] font-bold text-destructive animate-pulse flex items-center gap-1">
                 <AlertCircle className="size-3" />
                 Required to submit
               </span>
@@ -292,7 +292,7 @@ export function EvaluationOutcomePanel({
                         {reason.label}
                       </span>
                       {reason.deletionDate && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0 flex items-center gap-1">
+                        <span className="text-[15px] px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border shrink-0 flex items-center gap-1">
                           <Calendar className="size-2.5" />
                           Deletion: {reason.deletionDate}
                         </span>
@@ -300,7 +300,7 @@ export function EvaluationOutcomePanel({
                     </div>
 
                     {/* Retention consequence stating plain language action */}
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <p className="text-[15px] text-muted-foreground leading-relaxed">
                       {reason.retentionConsequence}
                     </p>
                   </div>
@@ -311,7 +311,7 @@ export function EvaluationOutcomePanel({
 
           {/* Warning text when reject selected but no reason chosen */}
           {!selectedRejectionReasonCode && (
-            <p className="text-[11px] text-destructive bg-destructive/10 p-2 rounded-md border border-destructive/20 leading-relaxed">
+            <p className="text-[15px] text-destructive bg-destructive/10 p-2 rounded-md border border-destructive/20 leading-relaxed">
               ⚠️ A rejection without a reason code leaves the CV in an undefined retention state. Select one of the statutory retention reasons above to enable submission.
             </p>
           )}

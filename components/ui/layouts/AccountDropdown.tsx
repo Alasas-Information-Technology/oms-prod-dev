@@ -98,8 +98,8 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 className={cn(
                     "group relative flex items-center outline-hidden transition-all duration-200 select-none cursor-pointer",
                     showLabel
-                        ? "shadow-lg gap-2 px-1 py-1 rounded-full bg-background border border-2 border-primary-500/30 hover:border-teal-500/50 hover:border-2 dark:hover:bg-white/5 text-foreground/90 dark:text-foreground/90"
-                        : "justify-center p-0.5 rounded-full hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        ? "shadow-lg gap-2 px-1 py-1 rounded-sm bg-background border border-2 border-primary-500/30 hover:border-teal-500/50 hover:border-2 dark:hover:bg-white/5 text-foreground/90 dark:text-foreground/90"
+                        : "justify-center p-0.5 rounded-md hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                     className
                 )}
                 {...props}
@@ -204,7 +204,7 @@ export function AccountHeader({
                     </span>
                     <span
                         className={cn(
-                            "shrink-0 px-1.5 py-0.2 rounded-full text-[9px] font-semibold uppercase tracking-wide border",
+                            "shrink-0 px-1.5 py-0.2 rounded-sm text-[15px] font-semibold uppercase tracking-wide border",
                             isVendor
                                 ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
                                 : "bg-primary/10 text-primary border-primary/20"
@@ -215,14 +215,14 @@ export function AccountHeader({
                 </div>
                 {companyName && (
                     <span
-                        className="text-[10px] font-medium text-teal-600 dark:text-teal-400 truncate"
+                        className="text-[15px] font-medium text-teal-600 dark:text-teal-400 truncate"
                         title={companyName}
                     >
                         {companyName}
                     </span>
                 )}
                 <span
-                    className="text-[11px] text-muted-foreground truncate"
+                    className="text-[15px] text-muted-foreground truncate"
                     title={displayEmail}
                 >
                     {displayEmail}
@@ -269,7 +269,7 @@ export function AccountMenuItem({
                     <span className="text-foreground group-hover:text-foreground font-medium truncate">
                         {title}
                     </span>
-                    <span className="text-[10px] text-muted-foreground truncate">{subtitle}</span>
+                    <span className="text-[15px] text-muted-foreground truncate">{subtitle}</span>
                 </div>
             </div>
             {badge ? (
@@ -309,7 +309,7 @@ export function AccountLogoutItem({ isLoggingOut, onLogout }: AccountLogoutItemP
                 <span className="font-semibold">
                     {isLoggingOut ? "Signing out..." : "Sign Out"}
                 </span>
-                <span className="text-[10px] text-rose-500/80 dark:text-rose-400/70">
+                <span className="text-[15px] text-rose-500/80 dark:text-rose-400/70">
                     End your current session
                 </span>
             </div>
@@ -502,7 +502,7 @@ export function AccountDropdown({
                             iconTheme="emerald"
                             onClick={() => handleNavigate("/vendor/documents")}
                             badge={
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span className="px-1.5 py-0.5 rounded text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                     Verified
                                 </span>
                             }
@@ -551,7 +551,7 @@ export function AccountDropdown({
                                 iconTheme="emerald"
                                 onClick={() => handleNavigate("/app/profile?tab=sessions")}
                                 badge={
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span className="px-1.5 py-0.5 rounded text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                         Active
                                     </span>
                                 }
@@ -582,12 +582,12 @@ export function AccountDropdown({
                                             <span className="text-foreground group-hover:text-foreground font-medium truncate">
                                                 Primitives & UI Demos
                                             </span>
-                                            <span className="text-[10px] text-muted-foreground truncate">
+                                            <span className="text-[15px] text-muted-foreground truncate">
                                                 Component living showcases
                                             </span>
                                         </div>
                                     </div>
-                                    <span className="ml-auto mr-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                    <span className="ml-auto mr-1.5 px-1.5 py-0.2 rounded-sm text-[15px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                                         Demo
                                     </span>
                                 </DropdownMenuSubTrigger>
@@ -596,7 +596,7 @@ export function AccountDropdown({
                                     sideOffset={8}
                                     className="w-76 p-1.5 rounded-lg bg-popover! border border-border/70 shadow-2xl shadow-black/50 dark:shadow-black/40 space-y-0.5"
                                 >
-                                    <DropdownMenuLabel className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    <DropdownMenuLabel className="px-2.5 py-1 text-[15px] font-semibold uppercase tracking-wider text-muted-foreground">
                                         Living Primitives Showcases
                                     </DropdownMenuLabel>
 

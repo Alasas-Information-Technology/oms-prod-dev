@@ -146,7 +146,7 @@ export function ApproveDialog({
               </div>
 
               {error.code === "APPROVAL_BUDGET_CHANGED" && error.newImpact && (
-                <div className="mt-1 p-2.5 rounded bg-card border border-destructive/30 text-[11px] grid grid-cols-2 gap-2 text-foreground">
+                <div className="mt-1 p-2.5 rounded bg-card border border-destructive/30 text-[15px] grid grid-cols-2 gap-2 text-foreground">
                   <div>
                     <span className="text-muted-foreground">New Available Before:</span>{" "}
                     <strong className="tabular-nums font-semibold">
@@ -171,7 +171,7 @@ export function ApproveDialog({
               className="text-xs font-medium text-foreground flex items-center justify-between"
             >
               <span>Approval Comment</span>
-              <span className="text-[11px] text-muted-foreground font-normal">Optional</span>
+              <span className="text-[15px] text-muted-foreground font-normal">Optional</span>
             </label>
             <Textarea
               id="approve-comment"

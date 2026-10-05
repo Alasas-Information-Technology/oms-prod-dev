@@ -68,7 +68,7 @@ export function CollapsedSiblingsCard({ data, targetPosition }: NodeProps<Collap
         className="!opacity-0 !w-2 !h-2 !pointer-events-none !border-0 !bg-transparent"
       />
 
-      <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+      <div className="h-8 w-8 rounded-md bg-primary/10 text-primary flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
         <PlusCircle className="h-4 w-4" />
       </div>
 
@@ -76,7 +76,7 @@ export function CollapsedSiblingsCard({ data, targetPosition }: NodeProps<Collap
         + {collapsedCount} more {childTypeWord}
       </p>
 
-      <p className="text-[11px] text-muted-foreground mt-1">
+      <p className="text-[15px] text-muted-foreground mt-1">
         Show all {totalCount} {childTypeWord}
       </p>
     </div>

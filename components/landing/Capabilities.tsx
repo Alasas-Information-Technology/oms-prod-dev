@@ -96,7 +96,7 @@ export function Capabilities() {
                 {cap.description}
               </p>
               <div className="mt-auto pt-2 border-t border-border/40">
-                <span className="inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+                <span className="inline-flex px-3 py-1 rounded-sm bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
                   {cap.metric}
                 </span>
               </div>

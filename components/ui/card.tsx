@@ -13,18 +13,20 @@ const paddingMap = {
 
 interface CardProps extends React.ComponentProps<"div"> {
   padding?: "sm" | "md" | "lg" | "default";
+  surface?: "default" | "solid" | "glass" | "bordered";
 }
 
 function Card({
   className,
   padding = "default",
+  surface = "default",
   ...props
 }: CardProps) {
   return (
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-[6px] bg-surface text-card-foreground transition-all duration-200 ease-out",
+        "flex flex-col gap-4 rounded-lg bg-surface text-card-foreground transition-all duration-200 ease-out",
         "shadow-[0_2px_6px_rgba(38,44,80,0.08),_0_1px_2px_rgba(38,44,80,0.06),_inset_0_1px_0_rgba(255,255,255,0.8)]",
         "border-none", // Border is handled by inset shadow per spec
         paddingMap[padding],

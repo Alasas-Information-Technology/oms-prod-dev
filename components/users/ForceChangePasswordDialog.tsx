@@ -80,7 +80,7 @@ export function ForceChangePasswordDialog({
             <KeyRound className="size-5" />
             Force Password Change
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed text-muted-foreground/80 pt-1">
+          <DialogDescription className="text-[15px] leading-relaxed text-muted-foreground/80 pt-1">
             You are overriding the password for <span className="font-semibold text-foreground/80">{user.username}</span>. 
             They will be required to use this new password immediately.
           </DialogDescription>
@@ -89,7 +89,7 @@ export function ForceChangePasswordDialog({
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 py-4">
             {error && (
-              <div className="bg-destructive/10 text-destructive text-[13px] p-3 rounded-md flex items-center gap-2">
+              <div className="bg-destructive/10 text-destructive text-[15px] p-3 rounded-md flex items-center gap-2">
                 <ShieldAlert className="size-4 shrink-0" />
                 <p>{error}</p>
               </div>
@@ -103,7 +103,6 @@ export function ForceChangePasswordDialog({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter new password"
-                className="h-9"
                 required
               />
             </div>
@@ -116,7 +115,6 @@ export function ForceChangePasswordDialog({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
-                className="h-9"
                 required
               />
             </div>
@@ -126,14 +124,15 @@ export function ForceChangePasswordDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="rounded-md h-9 text-xs border-border/50 shadow-none font-medium"
+              className="border-border/50 font-medium"
               disabled={isPending}
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="rounded-md h-9 text-xs font-semibold shadow-xs bg-rose-600 hover:bg-rose-700 text-white"
+              variant="primary"
+              className="font-semibold"
               disabled={isPending || !newPassword || !confirmPassword}
             >
               {isPending ? "Updating..." : "Change Password"}

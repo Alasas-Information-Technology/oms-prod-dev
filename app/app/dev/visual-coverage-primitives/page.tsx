@@ -287,7 +287,7 @@ export default function VisualCoveragePrimitivesDemo() {
                 <SeverityDot severity={item.level} />
                 <div className="flex flex-col">
                   <span className="text-xs font-semibold text-foreground">{item.level}</span>
-                  <span className="text-[10px] text-muted-foreground">{item.token}</span>
+                  <span className="text-[15px] text-muted-foreground">{item.token}</span>
                 </div>
               </div>
             ))}
@@ -484,7 +484,7 @@ export default function VisualCoveragePrimitivesDemo() {
                   D1 (Emiratisation Quota with BU horizontal bars) &amp; D8 (Pending HR Decisions with severity dots)
                 </p>
               </div>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+              <span className="text-xs px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary font-medium">
                 HR Scope
               </span>
             </div>
@@ -513,7 +513,7 @@ export default function VisualCoveragePrimitivesDemo() {
                   D2 (Budget Period Status with 4px stage rail) &amp; D3 (Reconciliation Exceptions with severity dots)
                 </p>
               </div>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+              <span className="text-xs px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary font-medium">
                 Finance Scope
               </span>
             </div>
@@ -542,7 +542,7 @@ export default function VisualCoveragePrimitivesDemo() {
                   D5 (Interview Schedule list unchanged per allow-list) &amp; D7 (Draft Expiry Watch with DotMatrix)
                 </p>
               </div>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+              <span className="text-xs px-2.5 py-0.5 rounded-sm bg-primary/10 text-primary font-medium">
                 Line Manager Scope
               </span>
             </div>

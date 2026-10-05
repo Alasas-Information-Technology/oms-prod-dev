@@ -49,27 +49,32 @@ export function DepartmentBudgetTable() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <div className="flex items-end gap-3">
+          <div className="w-[220px]">
             <Input
+              label="Search Department"
               placeholder="Search department..."
-              className="pl-8 w-[200px]"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              startIcon={<Search className="h-4 w-4" />}
             />
           </div>
 
-          <Select value={year} onValueChange={setYear}>
-            <SelectTrigger className="w-[110px]">
-              <SelectValue placeholder="Year" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="2026">2026</SelectItem>
-              <SelectItem value="2025">2025</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-1.5 w-[120px]">
+            <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+              Year
+            </label>
+            <Select value={year} onValueChange={setYear}>
+              <SelectTrigger className="w-full cursor-pointer">
+                <SelectValue placeholder="Year" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="2026">2026</SelectItem>
+                <SelectItem value="2025">2025</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 

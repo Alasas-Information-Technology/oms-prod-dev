@@ -85,14 +85,14 @@ export function RateLimitPressureWidget({
                 >
                   {/* Left: Tier Label & Limit */}
                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-3">
-                    <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                    <span className="text-[15px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                       T{t.tier}
                     </span>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[13px] font-medium text-foreground truncate leading-tight">
+                      <span className="text-[15px] font-medium text-foreground truncate leading-tight">
                         {t.label}
                       </span>
-                      <span className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                      <span className="text-[15px] text-muted-foreground truncate leading-tight mt-0.5">
                         Limit: {t.limit} req/min
                       </span>
                     </div>
@@ -111,12 +111,12 @@ export function RateLimitPressureWidget({
                   {/* Right: Hits & Unique Users */}
                   <div className="flex flex-col items-end shrink-0">
                     <span className={cn(
-                      "text-[13px] font-semibold tabular-nums leading-tight",
+                      "text-[15px] font-semibold tabular-nums leading-tight",
                       hasHits ? "text-brand-teal" : "text-muted-foreground"
                     )}>
                       {t.hits} hit{t.hits === 1 ? "" : "s"}
                     </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
+                    <span className="text-[15px] text-muted-foreground tabular-nums mt-0.5">
                       {t.uniqueUsers} user{t.uniqueUsers === 1 ? "" : "s"} throttled
                     </span>
                   </div>
@@ -127,7 +127,7 @@ export function RateLimitPressureWidget({
         </div>
 
         {/* Operational Context Copy */}
-        <div className="flex items-start gap-2 p-2.5 rounded-md bg-muted/30 border border-border/30 text-[11px] text-muted-foreground leading-relaxed">
+        <div className="flex items-start gap-2 p-2.5 rounded-md bg-muted/30 border border-border/30 text-[15px] text-muted-foreground leading-relaxed">
           <Info className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
           <span>
             Hits indicate user throttling occurrences, not total request traffic. Repeated tier hits typically indicate that rate limits should be adjusted.

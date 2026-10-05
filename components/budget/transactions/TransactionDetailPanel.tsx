@@ -73,7 +73,7 @@ export function TransactionDetailPanel({
   if (!transaction) {
     return (
       <div className="rounded-lg border border-dashed border-border/70 bg-card/40 p-6 flex flex-col items-center justify-center text-center min-h-[300px] sticky top-4">
-        <div className="h-9 w-9 rounded-full bg-muted/60 flex items-center justify-center mb-2 text-muted-foreground">
+        <div className="h-9 w-9 rounded-md bg-muted/60 flex items-center justify-center mb-2 text-muted-foreground">
           <Info className="h-4 w-4" />
         </div>
         <h3 className="text-sm font-semibold text-foreground">Transaction Summary</h3>
@@ -105,7 +105,7 @@ export function TransactionDetailPanel({
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="h-6 w-6 p-0 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+              className="w-6 p-0 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               <span className="sr-only">Close</span>

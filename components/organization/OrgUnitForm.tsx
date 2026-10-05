@@ -252,7 +252,7 @@ export function OrgUnitForm({
                     <div className="flex items-center justify-between">
                       <p className="text-sm font-bold text-foreground leading-tight">{t.name}</p>
                       {isSelected && (
-                        <span className="h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                        <span className="h-5 w-5 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
                           <Check className="h-3 w-3" />
                         </span>
                       )}
@@ -278,7 +278,7 @@ export function OrgUnitForm({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-6 text-xs text-muted-foreground hover:text-foreground px-2"
+                className="text-xs text-muted-foreground hover:text-foreground px-2"
                 onClick={() => {
                   setSelectedParentId(null);
                   form.setValue("parentOrgUnitId", null);
@@ -346,7 +346,7 @@ export function OrgUnitForm({
               <Label htmlFor="code" className="text-sm font-semibold text-foreground">
                 Code <span className="text-destructive">*</span>
               </Label>
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <span className="text-[15px] text-muted-foreground flex items-center gap-1">
                 <Sparkles className="h-3 w-3 text-amber-500" />
                 Auto-generated
               </span>
@@ -377,7 +377,7 @@ export function OrgUnitForm({
               {...form.register("costCenterCode")}
               className="uppercase text-sm h-11 shadow-2xs"
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Used for financial budget tracking.
             </p>
           </div>
@@ -406,21 +406,21 @@ export function OrgUnitForm({
           <div className="p-4 pt-2 border-t border-border/60 space-y-4 bg-muted/10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="effectiveFrom" className="text-xs font-semibold">
+                <Label htmlFor="effectiveFrom">
                   Start date
                 </Label>
-                <Input id="effectiveFrom" type="date" {...form.register("effectiveFrom")} className="h-9 text-sm" />
+                <Input id="effectiveFrom" type="date" {...form.register("effectiveFrom")} />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="effectiveTo" className="text-xs font-semibold">
+                <Label htmlFor="effectiveTo">
                   End date
                 </Label>
-                <Input id="effectiveTo" type="date" {...form.register("effectiveTo")} className="h-9 text-sm" />
+                <Input id="effectiveTo" type="date" {...form.register("effectiveTo")} />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="emailAddress" className="text-xs font-semibold">
+                <Label htmlFor="emailAddress">
                   Contact Email
                 </Label>
                 <Input
@@ -428,43 +428,39 @@ export function OrgUnitForm({
                   type="email"
                   placeholder="department@diez.ae"
                   {...form.register("emailAddress")}
-                  className="h-9 text-sm"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="phoneNumber" className="text-xs font-semibold">
+                <Label htmlFor="phoneNumber">
                   Contact Phone
                 </Label>
                 <Input
                   id="phoneNumber"
                   placeholder="+971 4 123 4567"
                   {...form.register("phoneNumber")}
-                  className="h-9 text-sm"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="oracleOrgCode" className="text-xs font-semibold">
+                <Label htmlFor="oracleOrgCode">
                   Oracle ERP Code
                 </Label>
                 <Input
                   id="oracleOrgCode"
                   placeholder="e.g. ORCL_801"
                   {...form.register("oracleOrgCode")}
-                  className="h-9 text-sm"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="shortName" className="text-xs font-semibold">
+                <Label htmlFor="shortName">
                   Short Acronym
                 </Label>
                 <Input
                   id="shortName"
                   placeholder="e.g. ENG"
                   {...form.register("shortName")}
-                  className="h-9 text-sm"
                 />
               </div>
             </div>
@@ -493,7 +489,7 @@ export function OrgUnitForm({
             variant="outline"
             onClick={onCancel}
             disabled={effectiveSubmitting}
-            className="h-11 px-6 text-sm font-medium"
+            className="px-6 text-sm font-medium"
           >
             Cancel
           </Button>
@@ -501,7 +497,7 @@ export function OrgUnitForm({
         <Button
           type="submit"
           disabled={effectiveSubmitting}
-          className="h-11 px-8 text-sm font-semibold gap-2 shadow-xs min-w-[150px]"
+          className="px-8 text-sm font-semibold gap-2 shadow-xs min-w-[150px]"
         >
           {effectiveSubmitting ? (
             <>
