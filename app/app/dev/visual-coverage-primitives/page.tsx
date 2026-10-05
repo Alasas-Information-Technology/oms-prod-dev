@@ -202,7 +202,7 @@ export default function VisualCoveragePrimitivesDemo() {
               valueKey="sent"
               periodKey="day"
               accessibilitySummary="Transactional notification volume per day across 7 days"
-              color="var(--rasikh-teal, #23879C)"
+              color="var(--rasikh-teal, #4AB7B6)"
               maxDotsPerColumn={6}
               height={100}
             />

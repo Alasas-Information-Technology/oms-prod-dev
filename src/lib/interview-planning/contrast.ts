@@ -154,9 +154,9 @@ export function buildContrastAuditList(): ContrastAuditItem[] {
       category: "Semantic Text",
       token: "success-text on success-surface",
       lightPair: {
-        fg: "#1E5C42",
+        fg: "#2E7D32",
         bg: "#EBF5EE",
-        ratio: calculateContrastRatio("#1E5C42", "#EBF5EE"),
+        ratio: calculateContrastRatio("#2E7D32", "#EBF5EE"),
       },
       darkPair: {
         fg: "#A7E8C7",
@@ -194,9 +194,9 @@ export function buildContrastAuditList(): ContrastAuditItem[] {
       category: "Semantic Text",
       token: "warning-text on warning-surface",
       lightPair: {
-        fg: "#7A4E0C",
+        fg: "#ED6C02",
         bg: "#FBF2E3",
-        ratio: calculateContrastRatio("#7A4E0C", "#FBF2E3"),
+        ratio: calculateContrastRatio("#ED6C02", "#FBF2E3"),
       },
       darkPair: {
         fg: "#F5D89A",
@@ -234,9 +234,9 @@ export function buildContrastAuditList(): ContrastAuditItem[] {
       category: "Semantic Text",
       token: "danger-text on danger-surface",
       lightPair: {
-        fg: "#7A2818",
+        fg: "#C62828",
         bg: "#FBEDEA",
-        ratio: calculateContrastRatio("#7A2818", "#FBEDEA"),
+        ratio: calculateContrastRatio("#C62828", "#FBEDEA"),
       },
       darkPair: {
         fg: "#F5B8A5",
@@ -451,9 +451,9 @@ export function buildContrastAuditList(): ContrastAuditItem[] {
       category: "Candidate Identity",
       token: "candidate-2 (bronze) left border",
       lightPair: {
-        fg: "#A65A2E",
+        fg: "#ED6C02",
         bg: SURFACE_LIGHT_CARD,
-        ratio: calculateContrastRatio("#A65A2E", SURFACE_LIGHT_CARD),
+        ratio: calculateContrastRatio("#ED6C02", SURFACE_LIGHT_CARD),
       },
       darkPair: {
         fg: "#D3894F",

@@ -90,16 +90,16 @@ export function UserProfileCard({
     }
   };
 
-  let bandGradient = "from-zinc-500/10 to-zinc-500/5";
+  let bandGradient = " ";
   let statusDotClass = "bg-zinc-400 border-zinc-200 dark:border-zinc-800";
   if (userStatus === "ACTIVE") {
-    bandGradient = "from-emerald-500/15 to-emerald-500/5";
+    bandGradient = " ";
     statusDotClass = "bg-emerald-500 border-emerald-100 dark:border-emerald-900";
   } else if (userStatus === "INVITED") {
-    bandGradient = "from-sky-500/15 to-sky-500/5";
+    bandGradient = " ";
     statusDotClass = "bg-sky-500 border-sky-100 dark:border-sky-900";
   } else if (userStatus === "LOCKED") {
-    bandGradient = "from-rose-500/15 to-rose-500/5";
+    bandGradient = " ";
     statusDotClass = "bg-rose-500 border-rose-100 dark:border-rose-900";
   }
 
@@ -142,7 +142,7 @@ export function UserProfileCard({
           {/* Top Section: Status Band & Avatar */}
           <div className="relative">
             {/* Status Band (120px) */}
-            <div className={cn("h-[120px] bg-gradient-to-b w-full", bandGradient)} />
+            <div className={cn("h-[120px]  w-full", bandGradient)} />
 
             {/* Avatar overlapping band */}
             <div className="absolute top-[72px] inset-x-0 flex justify-center">

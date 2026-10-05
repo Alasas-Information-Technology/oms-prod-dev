@@ -1,21 +1,55 @@
 import * as React from "react";
-
 import { cn } from "./utils";
+import { AlertCircle } from "lucide-react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        "file:text-foreground placeholder:text-muted-foreground selection:bg-primary/20 selection:text-primary dark:bg-card/30 border-input flex h-9 w-full min-w-0 rounded-sm border bg-background px-3 py-1.5 text-sm transition-[color,box-shadow,border-color] duration-200 ease-out outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 hover:border-ring/50",
-        "focus-visible:border-ring focus-visible:ring-ring/20 focus-visible:ring-[3px]",
-        "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
-        className,
-      )}
-      {...props}
-    />
-  );
+interface InputProps extends React.ComponentProps<"input"> {
+  label?: string;
+  error?: string;
+  description?: string;
 }
+
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, type, label, error, description, ...props }, ref) => {
+    return (
+      <div className="flex flex-col gap-1.5 w-full">
+        {label && (
+          <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+            {label}
+            {props.required && <span className="text-destructive ml-1">*</span>}
+          </label>
+        )}
+        <div className="relative w-full">
+          <input
+            type={type}
+            data-slot="input"
+            ref={ref}
+            className={cn(
+              "flex min-h-[56px] w-full rounded-[6px] bg-surface-2 px-4 py-3 text-[18px] transition-all outline-none",
+              "shadow-[inset_0_1px_3px_rgba(38,44,80,0.1)]",
+              "placeholder:text-muted-foreground",
+              "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2",
+              "disabled:cursor-not-allowed disabled:opacity-40",
+              error ? "border-[1.5px] border-destructive pr-10" : "border-[1.5px] border-border/80",
+              className
+            )}
+            {...props}
+          />
+          {error && (
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+              <AlertCircle className="size-5 text-destructive" />
+            </div>
+          )}
+        </div>
+        {description && !error && (
+          <p className="text-[15px] leading-[1.5] text-muted-foreground">{description}</p>
+        )}
+        {error && (
+          <p className="text-[15px] leading-[1.5] text-destructive font-medium">{error}</p>
+        )}
+      </div>
+    );
+  }
+);
+Input.displayName = "Input";
 
 export { Input };

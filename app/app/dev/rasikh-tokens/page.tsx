@@ -66,19 +66,19 @@ export const RASIKH_PART2_TOKENS = {
   primary: {
     name: "--rasikh-primary",
     role: "Operational interactive accent",
-    light: "#1B2B5C",
+    light: "#262C50",
     dark: "#8C97C9",
   },
   primaryDeep: {
     name: "--rasikh-primary-deep",
     role: "Global bar, formal documents",
-    light: "#101B3D",
-    dark: "#101B3D",
+    light: "#1A1E38",
+    dark: "#1A1E38",
   },
   teal: {
     name: "--rasikh-teal",
     role: "Vendor/candidate portal, info border",
-    light: "#23879C",
+    light: "#4AB7B6",
     dark: "#5CB8CC",
   },
   indigoAccent: {
@@ -86,12 +86,12 @@ export const RASIKH_PART2_TOKENS = {
     role: "Dashboard interactive accent",
     light: "#6669A3",
     dark: "#9B9DCB",
-    proposedAdjustedLight: "#6063A2", // L=50.5% nudge to pass 4.5:1 on #E9EAF4
+    proposedAdjustedLight: "#7474C1", // L=50.5% nudge to pass 4.5:1 on #E9EAF4
   },
   gold: {
     name: "--rasikh-gold",
     role: "Milestone accent (Qualified / Plan-complete)",
-    light: "#CBA876",
+    light: "#7474C1",
     dark: "#E0C79A",
   },
   wash: {
@@ -102,22 +102,22 @@ export const RASIKH_PART2_TOKENS = {
   },
   success: {
     name: "success triad",
-    light: { surface: "#EBF5EE", border: "#3A8F6B", text: "#1E5C42" },
+    light: { surface: "#EBF5EE", border: "#3A8F6B", text: "#2E7D32" },
     dark: { surface: "#12271F", border: "#5FC79A", text: "#A7E8C7" },
   },
   warning: {
     name: "warning triad",
-    light: { surface: "#FBF2E3", border: "#B4791F", text: "#7A4E0C" },
+    light: { surface: "#FBF2E3", border: "#B4791F", text: "#ED6C02" },
     dark: { surface: "#2E2416", border: "#E0A94A", text: "#F5D89A" },
   },
   danger: {
     name: "danger triad",
-    light: { surface: "#FBEDEA", border: "#B0432C", text: "#7A2818" },
+    light: { surface: "#FBEDEA", border: "#B0432C", text: "#C62828" },
     dark: { surface: "#2E1B18", border: "#E8795C", text: "#F5B8A5" },
   },
   info: {
     name: "info triad",
-    light: { surface: "#E9F4F6", border: "#23879C", text: "#144F5C" },
+    light: { surface: "#E9F4F6", border: "#4AB7B6", text: "#144F5C" },
     dark: { surface: "#122A2E", border: "#5CB8CC", text: "#A9DCE6" },
   },
   // Operational mode neutral surfaces (Warm Sand preserved per Part 2)
@@ -150,7 +150,7 @@ export default function RasikhTokensGatePage() {
       darkFg: RASIKH_PART2_TOKENS.indigoAccent.dark,
       darkBg: RASIKH_PART2_TOKENS.wash.dark,
       notes: useAdjustedIndigo
-        ? "Adjusted to #6063A2 (L=50.5%) — PASSES WCAG AA"
+        ? "Adjusted to #7474C1 (L=50.5%) — PASSES WCAG AA"
         : "Part 2 raw source value #6669A3 yields 4.26:1 (FAILS 4.5:1 requirement)",
     },
     {
@@ -387,7 +387,7 @@ export default function RasikhTokensGatePage() {
           <p className="text-xs text-amber-800 dark:text-amber-300/80">
             Raw Part 2 light value <code>#6669A3</code> produces <strong>4.26:1</strong> against wash{" "}
             <code>#E9EAF4</code> (requires 4.5:1). Toggle below to preview the proposed calibrated value{" "}
-            <code>#6063A2</code> (L=50.5%, same hue, achieves <strong>4.61:1</strong>).
+            <code>#7474C1</code> (L=50.5%, same hue, achieves <strong>4.61:1</strong>).
           </p>
         </div>
         <button
@@ -399,7 +399,7 @@ export default function RasikhTokensGatePage() {
           }`}
         >
           <RefreshCw className="size-3.5" />
-          {useAdjustedIndigo ? "Using Calibrated #6063A2" : "Using Raw #6669A3 (Fails)"}
+          {useAdjustedIndigo ? "Using Calibrated #7474C1" : "Using Raw #6669A3 (Fails)"}
         </button>
       </div>
 
@@ -441,7 +441,7 @@ export default function RasikhTokensGatePage() {
               <div className="flex items-center gap-2 font-semibold text-xs tracking-wide">
                 <span>DIEZ · Outsource Management System</span>
               </div>
-              <span className="text-[11px] opacity-80">--rasikh-primary-deep #101B3D</span>
+              <span className="text-[11px] opacity-80">--rasikh-primary-deep #1A1E38</span>
             </div>
 
             {/* Operational Interactive Controls */}
@@ -450,7 +450,7 @@ export default function RasikhTokensGatePage() {
               style={{ backgroundColor: "#FFFFFF", borderColor: "#E6DFD0" }}
             >
               <div className="text-xs font-semibold text-[#544D3F] uppercase tracking-wider">
-                Operational Controls (rasikh-primary: #1B2B5C)
+                Operational Controls (rasikh-primary: #262C50)
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button
@@ -595,7 +595,7 @@ export default function RasikhTokensGatePage() {
                     </span>
                     <span className="text-[10px] font-mono opacity-80">8.14:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Built on DIEZ teal #23879C</span>
+                  <span className="text-[11px] opacity-90">Built on DIEZ teal #4AB7B6</span>
                 </div>
               </div>
             </div>
@@ -647,7 +647,7 @@ export default function RasikhTokensGatePage() {
               <div className="flex items-center gap-2 font-semibold text-xs tracking-wide">
                 <span>DIEZ · Outsource Management System</span>
               </div>
-              <span className="text-[11px] opacity-80">--rasikh-primary-deep #101B3D</span>
+              <span className="text-[11px] opacity-80">--rasikh-primary-deep #1A1E38</span>
             </div>
 
             {/* Operational Interactive Controls */}

@@ -7,7 +7,7 @@ import { Providers } from "@/components/providers";
 const fontDisplay = Urbanist({
   subsets: ["latin"],
   variable: "--font-display",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["600", "700"],
 });
 
 const fontUI = Google_Sans_Flex({

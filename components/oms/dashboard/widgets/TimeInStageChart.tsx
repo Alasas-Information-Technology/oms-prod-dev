@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 /** Curated authoritative palette: DIEZ Navy, Cobalt Blue, Teal, Slate, with Amber for Bottleneck */
 const STAGE_COLOR_MAP: Record<string, string> = {
-  DRAFT: "#1B2B5C",
+  DRAFT: "#262C50",
   LINE_MANAGER: "#475569",
   HOD: "#0D9488",
   HR_REVIEW: "#D97706",
@@ -24,7 +24,7 @@ const STAGE_COLOR_MAP: Record<string, string> = {
 };
 
 const FALLBACK_PALETTE = [
-  "#1B2B5C",
+  "#262C50",
   "#2563EB",
   "#0D9488",
   "#475569",
