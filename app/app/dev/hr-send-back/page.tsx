@@ -89,7 +89,7 @@ export default function HrSendBackDevPage() {
             size="sm"
             variant="secondary"
             onClick={handleOpenProductionRoute}
-            className="h-7 text-xs flex items-center gap-1.5"
+            className="text-xs flex items-center gap-1.5"
             title="Open real HR Review workspace in new tab"
           >
             <span>Open in HR Review</span>

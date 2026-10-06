@@ -60,7 +60,7 @@ export default function BudgetPrimitivesDemoPage() {
       <div className="relative overflow-hidden rounded-md border border-primary/20 bg-gradient-to-b from-primary/10 via-card to-card p-6 md:p-8 shadow-xs">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
               <Coins className="size-3.5" />
               <span>Domain 2 / Prompt B2</span>
             </div>
@@ -75,7 +75,7 @@ export default function BudgetPrimitivesDemoPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Button asChild variant="outline" size="sm" className="rounded-md text-xs gap-1.5 h-9">
+            <Button asChild variant="outline" size="sm" className="rounded-md text-xs gap-1.5">
               <Link href="/app/administration/users">
                 <span>User Admin</span>
                 <ArrowRight className="size-3.5" />
@@ -256,7 +256,7 @@ export default function BudgetPrimitivesDemoPage() {
           </CardHeader>
           <CardContent className="pt-4 space-y-4">
             <div className="space-y-2">
-              <span className="text-[11px] uppercase font-semibold tracking-wider text-muted-foreground">
+              <span className="text-[15px] uppercase font-semibold tracking-wider text-muted-foreground">
                 Default Size
               </span>
               <div className="flex flex-wrap gap-2">
@@ -267,7 +267,7 @@ export default function BudgetPrimitivesDemoPage() {
             </div>
 
             <div className="space-y-2 pt-2">
-              <span className="text-[11px] uppercase font-semibold tracking-wider text-muted-foreground">
+              <span className="text-[15px] uppercase font-semibold tracking-wider text-muted-foreground">
                 Small Size (Table Cells)
               </span>
               <div className="flex flex-wrap gap-2">
@@ -347,7 +347,7 @@ export default function BudgetPrimitivesDemoPage() {
             </div>
 
             <div className="p-3 rounded-md bg-background/60 border border-border/60 space-y-1">
-              <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider block">
+              <span className="text-[15px] text-muted-foreground font-medium uppercase tracking-wider block">
                 formatAmount()
               </span>
               <div className="text-sm font-bold text-foreground tabular-nums">
@@ -356,7 +356,7 @@ export default function BudgetPrimitivesDemoPage() {
             </div>
 
             <div className="p-3 rounded-md bg-background/60 border border-border/60 space-y-1">
-              <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider block">
+              <span className="text-[15px] text-muted-foreground font-medium uppercase tracking-wider block">
                 formatAbbreviated()
               </span>
               <div className="text-sm font-bold text-primary tabular-nums">

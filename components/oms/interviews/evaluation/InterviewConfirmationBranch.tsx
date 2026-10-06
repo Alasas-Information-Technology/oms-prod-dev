@@ -85,7 +85,7 @@ export function InterviewConfirmationBranch({
 
   return (
     <div className={cn("max-w-2xl mx-auto py-10 px-4", className)}>
-      <div className="bg-card border border-border rounded-xl shadow-xs p-6 sm:p-8 space-y-6">
+      <div className="bg-card border border-border rounded-lg shadow-xs p-6 sm:p-8 space-y-6">
         {/* Header */}
         <div className="space-y-1.5 text-center sm:text-left">
           <h2 className="text-lg sm:text-xl font-semibold text-foreground tracking-tight">
@@ -167,7 +167,7 @@ export function InterviewConfirmationBranch({
 
         {/* Footer Actions */}
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border">
-          <span className="text-[11px] text-muted-foreground order-2 sm:order-1">
+          <span className="text-[15px] text-muted-foreground order-2 sm:order-1">
             {selectedChoice === "WENT_AHEAD"
               ? "Selecting this opens the evaluation scorecard."
               : "Submitting this closes or reroutes the evaluation step."}
@@ -177,7 +177,7 @@ export function InterviewConfirmationBranch({
             type="button"
             onClick={handleAction}
             disabled={isSubmitting}
-            className="w-full sm:w-auto font-semibold text-xs h-9 px-4 gap-1.5 cursor-pointer order-1 sm:order-2"
+            className="w-full sm:w-auto font-semibold text-xs px-4 gap-1.5 cursor-pointer order-1 sm:order-2"
           >
             {isSubmitting ? (
               <>

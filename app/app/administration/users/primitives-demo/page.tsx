@@ -96,7 +96,7 @@ export default function UserPrimitivesDemoPage() {
                 <CheckCircle2 className="size-5 text-primary" />
                 1. UserStatusBadge (§Part 2)
               </CardTitle>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-[15px]">
                 UserStatusBadge.tsx
               </Badge>
             </div>
@@ -148,7 +148,7 @@ export default function UserPrimitivesDemoPage() {
                 <Users className="size-5 text-primary" />
                 2. UserAvatar (Sizes 24, 32, 56)
               </CardTitle>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-[15px]">
                 UserAvatar.tsx
               </Badge>
             </div>
@@ -206,7 +206,7 @@ export default function UserPrimitivesDemoPage() {
                 <Shield className="size-5 text-primary" />
                 3. RoleChip with Plain Explanation Tooltip
               </CardTitle>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-[15px]">
                 RoleChip.tsx
               </Badge>
             </div>
@@ -241,7 +241,7 @@ export default function UserPrimitivesDemoPage() {
                 <Building2 className="size-5 text-primary" />
                 4. SummaryCard Metric Rows (§Part 3.3)
               </CardTitle>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-[15px]">
                 SummaryCard.tsx
               </Badge>
             </div>
@@ -269,7 +269,7 @@ export default function UserPrimitivesDemoPage() {
                 value="34 capabilities"
                 onClick={() => toast.info("Opening full Permissions Audit Modal...")}
                 badge={
-                  <Badge variant="secondary" className="text-[10px]">
+                  <Badge variant="secondary" className="text-[15px]">
                     Audit
                   </Badge>
                 }
@@ -293,7 +293,7 @@ export default function UserPrimitivesDemoPage() {
               <Shield className="size-5 text-primary" />
               5. RoleOption Checkbox Rows (§Part 3.5 & Invite Flow)
             </CardTitle>
-            <Badge variant="outline" className="text-[11px]">
+            <Badge variant="outline" className="text-[15px]">
               RoleOption.tsx
             </Badge>
           </div>
@@ -347,7 +347,7 @@ export default function UserPrimitivesDemoPage() {
               <AlertTriangle className="size-5 text-amber-500" />
               6. Domain 3 Plain Language Error & Permission Mapping Engine
             </CardTitle>
-            <Badge variant="outline" className="text-[11px]">
+            <Badge variant="outline" className="text-[15px]">
               user-admin.constants.ts
             </Badge>
           </div>
@@ -408,7 +408,7 @@ export default function UserPrimitivesDemoPage() {
                     &quot;{getPermissionPlainName(searchPermCode)}&quot;
                   </span>
                 </div>
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-[15px]">
                   {getPermissionArea(searchPermCode)}
                 </Badge>
               </div>

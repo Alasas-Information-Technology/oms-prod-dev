@@ -317,7 +317,7 @@ export function HrSendBackWorkspace({
         size="sm"
         onClick={handleManualSave}
         disabled={isSavingDraft || submitMutation.isPending}
-        className="h-9 px-3.5 text-xs font-medium border border-border/70 hover:bg-accent cursor-pointer"
+        className="px-3.5 text-xs font-medium border border-border/70 hover:bg-accent cursor-pointer"
       >
         <Bookmark className="size-3.5 mr-1.5" />
         Save draft
@@ -327,7 +327,7 @@ export function HrSendBackWorkspace({
         size="sm"
         onClick={handleOpenSubmit}
         disabled={submitMutation.isPending || !isMessageValid}
-        className="h-9 px-4 text-xs font-medium shadow-xs cursor-pointer"
+        className="px-4 text-xs font-medium shadow-xs cursor-pointer"
       >
         <Send className="size-3.5 mr-1.5" />
         Send back
@@ -365,7 +365,7 @@ export function HrSendBackWorkspace({
       />
 
       {/* 4. Your Message Textarea */}
-      <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden space-y-4">
+      <div className="rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden space-y-4">
         <div className="px-4 py-3 sm:px-5 sm:py-3.5 bg-muted/40 border-b border-border/70 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageSquareText className="size-4 text-primary" />
@@ -373,7 +373,7 @@ export function HrSendBackWorkspace({
               Your message
             </span>
           </div>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[15px] text-muted-foreground">
             {message.length} characters
           </span>
         </div>

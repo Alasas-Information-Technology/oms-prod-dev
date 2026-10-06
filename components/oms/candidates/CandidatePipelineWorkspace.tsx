@@ -175,32 +175,32 @@ export function CandidatePipelineWorkspace() {
 
         {/* Metric KPI Chips */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Total Seed Candidates
             </span>
             <div className="text-xl font-bold text-foreground">{stats.total}</div>
           </div>
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Interview Planning
             </span>
             <div className="text-xl font-bold text-blue-600">{stats.interviewCount}</div>
           </div>
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Evaluated / Amendment
             </span>
             <div className="text-xl font-bold text-indigo-600">{stats.evaluatedCount}</div>
           </div>
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Vendor Onboarding
             </span>
             <div className="text-xl font-bold text-emerald-600">{stats.onboardingCount}</div>
           </div>
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Rejected
             </span>
             <div className="text-xl font-bold text-rose-600">{stats.rejectedCount}</div>
@@ -208,23 +208,26 @@ export function CandidatePipelineWorkspace() {
         </div>
 
         {/* Filter Toolbar */}
-        <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 backdrop-blur-xs flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
+        <div className="p-4 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs flex flex-wrap items-end justify-between gap-3 shadow-2xs">
+          <div className="flex flex-wrap items-end gap-3 flex-1 min-w-[280px]">
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <div className="flex-1 min-w-[200px] max-w-sm">
               <Input
+                label="Search Candidates"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search candidate ref, name, requisition..."
-                className="pl-9 h-9 text-xs"
+                startIcon={<Search className="size-4" />}
               />
             </div>
 
             {/* Requisition Dropdown */}
-            <div className="w-[260px]">
+            <div className="flex flex-col gap-1.5 w-[260px]">
+              <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+                Filter Requisition
+              </label>
               <Select value={selectedReqId} onValueChange={setSelectedReqId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger>
                   <SelectValue placeholder="All Requisitions" />
                 </SelectTrigger>
                 <SelectContent>
@@ -277,7 +280,7 @@ export function CandidatePipelineWorkspace() {
             return (
               <div
                 key={req.id}
-                className="rounded-xl border border-border/70 bg-card overflow-hidden shadow-2xs transition-all"
+                className="rounded-lg border border-border/70 bg-card overflow-hidden shadow-2xs transition-all"
               >
                 {/* Requisition Section Header */}
                 <div className="p-4 bg-muted/40 border-b border-border/50 flex flex-wrap items-center justify-between gap-3">
@@ -289,20 +292,20 @@ export function CandidatePipelineWorkspace() {
                       <h2 className="text-sm font-bold text-foreground hover:text-primary transition-colors">
                         <Link href={`/app/requests/${req.id}`}>{req.positionTitle}</Link>
                       </h2>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-[15px] text-muted-foreground">
                         {req.departmentName} &middot; Stage: <strong>{req.stageLabel}</strong> &middot; Budget: AED {(req.budgetAmount / 100).toLocaleString()}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Button asChild variant="ghost" size="sm" className="text-xs h-8 gap-1">
+                    <Button asChild variant="ghost" size="sm" className="text-xs gap-1">
                       <Link href={`/app/requests/${req.id}`}>
                         <span>View Request</span>
                         <ExternalLink className="size-3" />
                       </Link>
                     </Button>
-                    <Button asChild variant="outline" size="sm" className="text-xs h-8 gap-1">
+                    <Button asChild variant="outline" size="sm" className="text-xs gap-1">
                       <Link href={`/app/candidates/interviews/plan/${req.id}`}>
                         <Calendar className="size-3.5 text-primary" />
                         <span>Interview Planning</span>
@@ -333,10 +336,10 @@ export function CandidatePipelineWorkspace() {
                                 <span className="text-sm font-semibold text-foreground">
                                   {cand.fullName}
                                 </span>
-                                <Badge variant="outline" className="text-[10px] font-bold uppercase py-0 px-1.5">
+                                <Badge variant="outline" className="text-[15px] font-bold uppercase py-0 px-1.5">
                                   {cand.priority}
                                 </Badge>
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-[15px] text-muted-foreground">
                                   ({cand.anonymisedRef})
                                 </span>
                               </div>
@@ -357,19 +360,19 @@ export function CandidatePipelineWorkspace() {
                           {/* Cost Breakdown */}
                           <div className="flex flex-col sm:flex-row sm:items-center gap-4 text-xs">
                             <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-0.5 min-w-[170px]">
-                              <div className="text-muted-foreground text-[11px]">Annual Cost / Budget</div>
+                              <div className="text-muted-foreground text-[15px]">Annual Cost / Budget</div>
                               <div className="font-semibold text-foreground">
                                 AED {((cand.expectedAnnualCost || 0) / 100).toLocaleString()}{" "}
-                                <span className="text-muted-foreground font-normal text-[11px]">
+                                <span className="text-muted-foreground font-normal text-[15px]">
                                   / AED {((cand.approvedBudget || 0) / 100).toLocaleString()}
                                 </span>
                               </div>
                               {isOverBudget ? (
-                                <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                <div className="text-[15px] font-semibold text-amber-600 dark:text-amber-400">
                                   +AED {(costDiff / 100).toLocaleString()} over budget
                                 </div>
                               ) : (
-                                <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                                <div className="text-[15px] text-emerald-600 dark:text-emerald-400">
                                   Within approved budget
                                 </div>
                               )}
@@ -378,25 +381,25 @@ export function CandidatePipelineWorkspace() {
                             {/* Status Chip */}
                             <div className="min-w-[140px]">
                               {cand.status === "QUALIFIED_PENDING_BUDGET" && (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                                   <AlertTriangle className="size-3.5 text-amber-600" />
                                   <span>Qualified (Over Budget)</span>
                                 </span>
                               )}
                               {cand.status === "SHORTLISTED" && (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/30">
                                   <Clock className="size-3.5 text-blue-600" />
                                   <span>Interview Pending</span>
                                 </span>
                               )}
                               {cand.status === "ONBOARDING" && (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                                   <CheckCircle2 className="size-3.5 text-emerald-600" />
                                   <span>Onboarding Active</span>
                                 </span>
                               )}
                               {cand.status === "REJECTED" && (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
                                   <XCircle className="size-3.5 text-rose-600" />
                                   <span>Rejected (CV Purged)</span>
                                 </span>
@@ -409,14 +412,14 @@ export function CandidatePipelineWorkspace() {
                             {/* Candidate C-014: Over budget amendment path */}
                             {cand.candidateRef === "C-014" && (
                               <>
-                                <Button asChild variant="outline" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                                <Button asChild variant="outline" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                                   <Link href={`/app/candidates/interviews/evaluate/${req.id}/${cand.candidateRef}`}>
                                     <FileText className="size-3.5 text-indigo-600" />
                                     <span>View Evaluation</span>
                                   </Link>
                                 </Button>
                                 {amd && (
-                                  <Button asChild variant="default" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white">
+                                  <Button asChild variant="default" size="sm" className="text-xs .5 gap-1.5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white">
                                     <Link href={`/app/requests/${req.id}/amendments/${amd.id}`}>
                                       <span>View Amendment</span>
                                       <ArrowRight className="size-3.5" />
@@ -428,7 +431,7 @@ export function CandidatePipelineWorkspace() {
 
                             {/* Candidate C-021: Plan interview */}
                             {cand.candidateRef === "C-021" && (
-                              <Button asChild variant="default" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                              <Button asChild variant="default" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                                 <Link href={`/app/candidates/interviews/plan/${req.id}`}>
                                   <Calendar className="size-3.5" />
                                   <span>Plan Interview</span>
@@ -440,14 +443,14 @@ export function CandidatePipelineWorkspace() {
                             {/* Candidates C-030 and C-031: Onboarding case */}
                             {(cand.candidateRef === "C-030" || cand.candidateRef === "C-031") && (
                               <>
-                                <Button asChild variant="outline" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                                <Button asChild variant="outline" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                                   <Link href={`/app/candidates/interviews/evaluate/${req.id}/${cand.candidateRef}`}>
                                     <FileText className="size-3.5 text-primary" />
                                     <span>View Evaluation</span>
                                   </Link>
                                 </Button>
                                 {onb && (
-                                  <Button asChild variant="default" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white">
+                                  <Button asChild variant="default" size="sm" className="text-xs .5 gap-1.5 cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white">
                                     <Link href={`/vendor/onboarding/${onb.id}/documents`}>
                                       <Briefcase className="size-3.5" />
                                       <span>Onboarding Docs</span>
@@ -460,7 +463,7 @@ export function CandidatePipelineWorkspace() {
 
                             {/* Candidate C-040: Rejected */}
                             {cand.candidateRef === "C-040" && (
-                              <Button asChild variant="outline" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                              <Button asChild variant="outline" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                                 <Link href={`/app/candidates/interviews/evaluate/${req.id}/${cand.candidateRef}`}>
                                   <FileText className="size-3.5 text-rose-600" />
                                   <span>View Scorecard</span>
@@ -487,7 +490,7 @@ export function CandidatePipelineWorkspace() {
                           ? "Awaiting Requisition Clarification"
                           : "No candidates in pipeline"}
                       </h4>
-                      <p className="text-[11px] text-muted-foreground mt-1">
+                      <p className="text-[15px] text-muted-foreground mt-1">
                         {req.id === "OMS-2026-0141"
                           ? "Salma Al Ketbi (Procurement) has opened requirements to accredited vendor agencies. No candidates submitted to date."
                           : req.id === "OMS-2026-0143"

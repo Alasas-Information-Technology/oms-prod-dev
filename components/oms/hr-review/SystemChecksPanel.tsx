@@ -17,12 +17,12 @@ const formatTimestamp = (isoString: string) => {
 
 export function SystemChecksPanel({ checks }: SystemChecksPanelProps) {
   return (
-    <div className="rounded-xl border border-border/80 bg-card p-5 shadow-xs space-y-3.5 transition-colors hover:border-border">
+    <div className="rounded-lg border border-border/80 bg-card p-5 shadow-xs space-y-3.5 transition-colors hover:border-border">
       <div className="flex items-center gap-2">
         <div className="flex size-7 items-center justify-center rounded-md bg-teal-500/10 text-teal-600 dark:text-teal-400">
           <ServerCog className="size-4" />
         </div>
-        <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-foreground">
+        <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-foreground">
           Verified by the System
         </h3>
       </div>
@@ -46,7 +46,7 @@ export function SystemChecksPanel({ checks }: SystemChecksPanelProps) {
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <span
                   className={cn(
-                    "flex size-5.5 shrink-0 items-center justify-center rounded-full",
+                    "flex size-5.5 shrink-0 items-center justify-center rounded-md",
                     isFailed
                       ? "text-rose-600 dark:text-rose-400 bg-rose-500/20"
                       : "text-emerald-600 dark:text-emerald-400 bg-emerald-500/20"
@@ -62,7 +62,7 @@ export function SystemChecksPanel({ checks }: SystemChecksPanelProps) {
                 <div className="min-w-0 flex-1">
                   <p
                     className={cn(
-                      "text-[13px] font-medium truncate",
+                      "text-[15px] font-medium truncate",
                       isBlocking ? "text-rose-700 dark:text-rose-400 font-semibold" : "text-foreground"
                     )}
                   >
@@ -78,7 +78,7 @@ export function SystemChecksPanel({ checks }: SystemChecksPanelProps) {
 
               <span
                 className={cn(
-                  "text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 uppercase tracking-wider",
+                  "text-[10.5px] font-semibold px-2 py-0.5 rounded-sm shrink-0 uppercase tracking-wider",
                   isFailed
                     ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
                     : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"

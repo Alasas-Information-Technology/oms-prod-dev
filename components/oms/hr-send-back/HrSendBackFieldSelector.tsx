@@ -107,7 +107,7 @@ export function HrSendBackFieldSelector({
     <>
       <div
         className={cn(
-          "rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden space-y-4",
+          "rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden space-y-4",
           className
         )}
       >
@@ -119,7 +119,7 @@ export function HrSendBackFieldSelector({
               Fields she can change
             </span>
           </div>
-          <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-full bg-muted border border-border/60">
+          <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border/60">
             {selectedKeys.length} of {activeFields.length} selected
           </span>
         </div>
@@ -164,7 +164,7 @@ export function HrSendBackFieldSelector({
                       </label>
 
                       {hasLinkedAsk && (
-                        <p className="text-[11px] text-primary font-medium flex items-center gap-1">
+                        <p className="text-[15px] text-primary font-medium flex items-center gap-1">
                           <LinkIcon className="size-3" />
                           <span>
                             linked to ask {linkedAsks.map((a) => a.askIndex).join(", ")}
@@ -176,7 +176,7 @@ export function HrSendBackFieldSelector({
 
                   {/* FINANCIAL FIELDS show warning BESIDE checkbox BEFORE selection */}
                   {field.financialImpact && (
-                    <div className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400 font-medium px-2 py-1 rounded bg-amber-500/10 border border-amber-500/20 shrink-0">
+                    <div className="flex items-center gap-1.5 text-[15px] text-amber-600 dark:text-amber-400 font-medium px-2 py-1 rounded bg-amber-500/10 border border-amber-500/20 shrink-0">
                       <AlertTriangle className="size-3.5 shrink-0" />
                       <span>
                         {field.warning ||

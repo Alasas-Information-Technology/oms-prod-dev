@@ -151,7 +151,7 @@ function getKpiTheme(title: string, colorProp?: string, bgProp?: string) {
       textColor: "text-teal-600 dark:text-teal-400",
       bgColor: "bg-teal-500/10 dark:bg-teal-500/15",
       borderColor: "border-teal-500/20",
-      sparklineHex: "var(--info-border, var(--rasikh-teal, #23879C))",
+      sparklineHex: "var(--info-border, var(--rasikh-teal, #4AB7B6))",
     };
   }
   if (t.includes("elevated") || t.includes("account") || t.includes("privilege") || t.includes("integrity")) {
@@ -167,7 +167,7 @@ function getKpiTheme(title: string, colorProp?: string, bgProp?: string) {
       textColor: "text-cyan-600 dark:text-cyan-400",
       bgColor: "bg-cyan-500/10 dark:bg-cyan-500/15",
       borderColor: "border-cyan-500/20",
-      sparklineHex: "var(--info-border, var(--rasikh-teal, #23879C))",
+      sparklineHex: "var(--info-border, var(--rasikh-teal, #4AB7B6))",
     };
   }
 
@@ -176,7 +176,7 @@ function getKpiTheme(title: string, colorProp?: string, bgProp?: string) {
     textColor: "text-brand-teal dark:text-brand-teal", // or specific classes if needed, but let's stick to teal
     bgColor: "bg-brand-teal/10 dark:bg-brand-teal/15",
     borderColor: "border-brand-teal/20",
-    sparklineHex: "var(--chart-1, var(--rasikh-teal, #23879C))",
+    sparklineHex: "var(--chart-1, var(--rasikh-teal, #4AB7B6))",
   };
 }
 
@@ -239,11 +239,11 @@ export function SimpleKpiCard({
     <Card
       aria-busy={isLoading}
       className={cn(
-        "relative rounded-[20px] p-5 flex flex-col justify-between overflow-hidden select-none",
+        "relative rounded-lg p-5 flex flex-col justify-between overflow-hidden select-none",
         "bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-sm border border-[var(--glass-border-light)] dark:border-[var(--glass-border-dark)]",
         isWhite
-          ? "border-white/15 shadow-md before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent"
-          : "before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-foreground/[0.08] before:to-transparent",
+          ? "border-white/15 shadow-md before:absolute before:inset-x-0 before:top-0 before:h-[1px] before: before: before: before:"
+          : "before:absolute before:inset-x-0 before:top-0 before:h-[1px] before: before: before:.08] before:",
         className?.includes("bg-[url") && "bg-cover bg-center",
         href && "hover:border-primary/40 dark:hover:border-primary/40 cursor-pointer group",
         hasSparkline ? "h-[152px]" : "h-[124px]",
@@ -254,7 +254,7 @@ export function SimpleKpiCard({
         <div className="flex flex-col justify-between h-full w-full">
           <div className="flex items-start justify-between">
             <Shimmer className={cn("h-3.5 w-24 mt-1", isWhite && "bg-white/20")} />
-            {showIcon && <Shimmer className={cn("size-8 rounded-xl", isWhite && "bg-white/20")} />}
+            {showIcon && <Shimmer className={cn("size-8 rounded-lg", isWhite && "bg-white/20")} />}
           </div>
           <Shimmer className={cn("h-8 w-28 my-auto", isWhite && "bg-white/20")} />
           <Shimmer className={cn("h-3 w-32 mb-1", isWhite && "bg-white/20")} />
@@ -441,7 +441,7 @@ export function SimpleKpiCard({
 
   if (href) {
     return (
-      <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
+      <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg">
         {content}
       </Link>
     );

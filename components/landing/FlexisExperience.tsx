@@ -126,18 +126,18 @@ function FlexisCard({ model, onClick }: { model: any; onClick: () => void }) {
       onClick={onClick}
       whileHover={{ y: -4 }}
       transition={{ duration: 0.3, ease: "easeOut" as any }}
-      className="bg-card border border-border/70 rounded-xl p-6 sm:p-8 cursor-pointer overflow-hidden relative group hover:shadow-xl hover:shadow-primary/5 hover:border-primary/40 h-full flex flex-col"
+      className="bg-card border border-border/70 rounded-lg p-6 sm:p-8 cursor-pointer overflow-hidden relative group hover:shadow-xl hover:shadow-primary/5 hover:border-primary/40 h-full flex flex-col"
     >
       {/* Background Gradient Accent */}
       <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors duration-500" />
       
       <div className="flex items-start justify-between relative z-10 mb-6">
-        <div className="size-14 sm:size-16 rounded-xl bg-secondary/60 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors duration-300">
+        <div className="size-14 sm:size-16 rounded-lg bg-secondary/60 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors duration-300">
           <span className="text-2xl sm:text-3xl font-extrabold text-primary group-hover:text-white transition-colors">
             {model.id}
           </span>
         </div>
-        <div className="size-8 rounded-full border border-border/60 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all">
+        <div className="size-8 rounded-md border border-border/60 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all">
           <ArrowRight className="size-4 text-muted-foreground group-hover:text-white transition-colors" />
         </div>
       </div>
@@ -187,12 +187,12 @@ function FlexisModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         transition={{ duration: 0.25, ease: "easeOut" as any }}
-        className="relative w-full h-full md:h-auto md:max-h-[90vh] md:max-w-4xl bg-card border-border md:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative w-full h-full md:h-auto md:max-h-[90vh] md:max-w-4xl bg-card border-border md:rounded-lg shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 sm:px-8 py-6 border-b border-border/50 bg-secondary/30">
           <div className="flex items-center gap-4">
-            <div className="size-12 rounded-xl bg-primary flex items-center justify-center text-white shadow-xs">
+            <div className="size-12 rounded-lg bg-primary flex items-center justify-center text-white shadow-xs">
               <span className="text-2xl font-bold">{model.id}</span>
             </div>
             <div>
@@ -202,7 +202,7 @@ function FlexisModal({
           </div>
           <button 
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="p-2 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           >
             <X className="size-5 text-muted-foreground" />
           </button>
@@ -219,17 +219,17 @@ function FlexisModal({
             <div className="space-y-8">
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Ideal For
                 </h4>
-                <p className="text-sm sm:text-base text-foreground bg-secondary/40 p-4 rounded-xl border border-border/50 leading-relaxed font-medium">
+                <p className="text-sm sm:text-base text-foreground bg-secondary/40 p-4 rounded-lg border border-border/50 leading-relaxed font-medium">
                   {model.idealFor}
                 </p>
               </div>
 
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Use Cases
                 </h4>
                 <ul className="space-y-2.5">
@@ -247,7 +247,7 @@ function FlexisModal({
             <div className="space-y-8">
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Benefits
                 </h4>
                 <ul className="space-y-2.5">
@@ -262,7 +262,7 @@ function FlexisModal({
 
               <div>
                 <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-bold mb-3 flex items-center gap-2">
-                  <span className="w-3 h-0.5 bg-primary rounded-full"></span>
+                  <span className="w-3 h-0.5 bg-primary rounded-sm"></span>
                   Agreement Type
                 </h4>
                 <p className="text-sm sm:text-base font-semibold text-primary">
@@ -282,7 +282,7 @@ function FlexisModal({
               size="icon"
               onClick={onPrev}
               disabled={!hasPrev}
-              className="rounded-full h-10 w-10 disabled:opacity-30"
+              className="rounded-md w-10 disabled:opacity-30"
             >
               <ChevronLeft className="w-5 h-5" />
             </Button>
@@ -291,13 +291,13 @@ function FlexisModal({
               size="icon"
               onClick={onNext}
               disabled={!hasNext}
-              className="rounded-full h-10 w-10 disabled:opacity-30"
+              className="rounded-md w-10 disabled:opacity-30"
             >
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
 
-          <Button className="w-full sm:w-auto rounded-full px-8 h-12 shadow-md shadow-primary/20">
+          <Button className="w-full sm:w-auto rounded-md px-8 shadow-md shadow-primary/20">
             Request Consultation
           </Button>
         </div>

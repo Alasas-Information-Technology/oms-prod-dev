@@ -30,21 +30,21 @@ export function DocumentHealthPanel({
   return (
     <div
       className={cn(
-        "bg-card border border-border/70 rounded-xl p-5 shadow-xs space-y-4",
+        "bg-card border border-border/70 rounded-lg p-5 shadow-xs space-y-4",
         className
       )}
       aria-label="Document Health Summary"
     >
       <div className="flex items-center justify-between border-b border-border/50 pb-2.5">
         <div className="space-y-0.5">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">
             Document Health
           </span>
           <h4 className="text-xs font-semibold text-foreground">
             Compliance Reconciliation
           </h4>
         </div>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-[15px] text-muted-foreground">
           Derived counts
         </span>
       </div>

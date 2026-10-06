@@ -72,7 +72,7 @@ export function RoleOption({
             {futureStartDate && (
               <Badge
                 variant="outline"
-                className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 px-1.5 py-0"
+                className="text-[15px] bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 px-1.5 py-0"
               >
                 Starts {futureStartDate}
               </Badge>
@@ -85,7 +85,7 @@ export function RoleOption({
                   e.stopPropagation();
                   onSetDatesClick();
                 }}
-                className="text-[11px] text-muted-foreground hover:text-foreground underline transition-colors"
+                className="text-[15px] text-muted-foreground hover:text-foreground underline transition-colors"
               >
                 Set dates
               </button>
@@ -93,7 +93,7 @@ export function RoleOption({
           </div>
         </div>
 
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-[15px] text-muted-foreground leading-relaxed">
           {explanation}
         </p>
       </div>

@@ -108,7 +108,7 @@ export function EvaluationCommentsAndTags({
     <section
       aria-labelledby="comments-heading"
       className={cn(
-        "bg-card border border-border rounded-xl p-5 sm:p-6 space-y-6 shadow-2xs transition-colors",
+        "bg-card border border-border rounded-lg p-5 sm:p-6 space-y-6 shadow-2xs transition-colors",
         className
       )}
     >
@@ -135,7 +135,7 @@ export function EvaluationCommentsAndTags({
           <div
             aria-live="polite"
             className={cn(
-              "text-[11px] font-medium transition-colors px-2 py-0.5 rounded-md",
+              "text-[15px] font-medium transition-colors px-2 py-0.5 rounded-md",
               isSaving
                 ? "text-amber-600 dark:text-amber-400 animate-pulse bg-amber-500/10"
                 : "text-muted-foreground bg-muted/40"
@@ -156,7 +156,7 @@ export function EvaluationCommentsAndTags({
             <span>Interviewer observations</span>
             <span
               className={cn(
-                "text-[11px] font-normal px-1.5 py-0.2 rounded border",
+                "text-[15px] font-normal px-1.5 py-0.2 rounded border",
                 outcome === "REJECT"
                   ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold border-rose-500/30"
                   : "bg-muted/60 text-muted-foreground border-border/60"
@@ -169,7 +169,7 @@ export function EvaluationCommentsAndTags({
                 : "Required on reject · Optional on qualify"}
             </span>
           </span>
-          <span className="text-[11px] text-muted-foreground font-normal">
+          <span className="text-[15px] text-muted-foreground font-normal">
             Autosaves 2s after typing
           </span>
         </label>
@@ -205,7 +205,7 @@ export function EvaluationCommentsAndTags({
             >
               Strengths
             </label>
-            <span className="text-[11px] text-muted-foreground">Press Enter to add</span>
+            <span className="text-[15px] text-muted-foreground">Press Enter to add</span>
           </div>
 
           {/* Active Strengths Chips */}
@@ -213,7 +213,7 @@ export function EvaluationCommentsAndTags({
             {strengthTags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 shadow-2xs animate-in fade-in zoom-in-95 duration-150"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 shadow-2xs animate-in fade-in zoom-in-95 duration-150"
               >
                 <span>+ {tag}</span>
                 {!disabled && (
@@ -221,7 +221,7 @@ export function EvaluationCommentsAndTags({
                     type="button"
                     onClick={() => handleRemoveStrength(tag)}
                     aria-label={`Remove strength ${tag}`}
-                    className="size-3.5 rounded-full hover:bg-emerald-500/20 inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="size-3.5 rounded-sm hover:bg-emerald-500/20 inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <X className="size-2.5" />
                   </button>
@@ -265,7 +265,7 @@ export function EvaluationCommentsAndTags({
           {/* One-click suggestions for Strengths */}
           {suggestedTags.length > 0 && (
             <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+              <span className="text-[15px] font-medium text-muted-foreground flex items-center gap-1">
                 <Sparkles className="size-3 text-emerald-600 dark:text-emerald-400" />
                 Suggested from profile:
               </span>
@@ -281,7 +281,7 @@ export function EvaluationCommentsAndTags({
                       disabled={isAdded || disabled}
                       onClick={() => handleAddStrength(suggestion)}
                       className={cn(
-                        "text-[11px] px-2 py-0.5 rounded-md border transition-all inline-flex items-center gap-1",
+                        "text-[15px] px-2 py-0.5 rounded-md border transition-all inline-flex items-center gap-1",
                         isAdded
                           ? "bg-muted/40 text-muted-foreground/60 border-border/60 cursor-default"
                           : "bg-background hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-800 dark:hover:text-emerald-300 border-border hover:border-emerald-500/30 cursor-pointer shadow-2xs"
@@ -306,7 +306,7 @@ export function EvaluationCommentsAndTags({
             >
               To develop
             </label>
-            <span className="text-[11px] text-muted-foreground">Press Enter to add</span>
+            <span className="text-[15px] text-muted-foreground">Press Enter to add</span>
           </div>
 
           {/* Active Development Chips */}
@@ -314,7 +314,7 @@ export function EvaluationCommentsAndTags({
             {developmentTags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 shadow-2xs animate-in fade-in zoom-in-95 duration-150"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25 shadow-2xs animate-in fade-in zoom-in-95 duration-150"
               >
                 <span>+ {tag}</span>
                 {!disabled && (
@@ -322,7 +322,7 @@ export function EvaluationCommentsAndTags({
                     type="button"
                     onClick={() => handleRemoveDevelopment(tag)}
                     aria-label={`Remove development area ${tag}`}
-                    className="size-3.5 rounded-full hover:bg-amber-500/20 inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="size-3.5 rounded-sm hover:bg-amber-500/20 inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <X className="size-2.5" />
                   </button>
@@ -366,7 +366,7 @@ export function EvaluationCommentsAndTags({
           {/* One-click suggestions for Development */}
           {suggestedTags.length > 0 && (
             <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+              <span className="text-[15px] font-medium text-muted-foreground flex items-center gap-1">
                 <Sparkles className="size-3 text-amber-600 dark:text-amber-400" />
                 Suggested from profile:
               </span>
@@ -382,7 +382,7 @@ export function EvaluationCommentsAndTags({
                       disabled={isAdded || disabled}
                       onClick={() => handleAddDevelopment(suggestion)}
                       className={cn(
-                        "text-[11px] px-2 py-0.5 rounded-md border transition-all inline-flex items-center gap-1",
+                        "text-[15px] px-2 py-0.5 rounded-md border transition-all inline-flex items-center gap-1",
                         isAdded
                           ? "bg-muted/40 text-muted-foreground/60 border-border/60 cursor-default"
                           : "bg-background hover:bg-amber-500/10 text-muted-foreground hover:text-amber-800 dark:hover:text-amber-300 border-border hover:border-amber-500/30 cursor-pointer shadow-2xs"

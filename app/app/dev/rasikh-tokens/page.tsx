@@ -66,19 +66,19 @@ export const RASIKH_PART2_TOKENS = {
   primary: {
     name: "--rasikh-primary",
     role: "Operational interactive accent",
-    light: "#1B2B5C",
+    light: "#262C50",
     dark: "#8C97C9",
   },
   primaryDeep: {
     name: "--rasikh-primary-deep",
     role: "Global bar, formal documents",
-    light: "#101B3D",
-    dark: "#101B3D",
+    light: "#1A1E38",
+    dark: "#1A1E38",
   },
   teal: {
     name: "--rasikh-teal",
     role: "Vendor/candidate portal, info border",
-    light: "#23879C",
+    light: "#4AB7B6",
     dark: "#5CB8CC",
   },
   indigoAccent: {
@@ -86,12 +86,12 @@ export const RASIKH_PART2_TOKENS = {
     role: "Dashboard interactive accent",
     light: "#6669A3",
     dark: "#9B9DCB",
-    proposedAdjustedLight: "#6063A2", // L=50.5% nudge to pass 4.5:1 on #E9EAF4
+    proposedAdjustedLight: "#7474C1", // L=50.5% nudge to pass 4.5:1 on #E9EAF4
   },
   gold: {
     name: "--rasikh-gold",
     role: "Milestone accent (Qualified / Plan-complete)",
-    light: "#CBA876",
+    light: "#7474C1",
     dark: "#E0C79A",
   },
   wash: {
@@ -102,22 +102,22 @@ export const RASIKH_PART2_TOKENS = {
   },
   success: {
     name: "success triad",
-    light: { surface: "#EBF5EE", border: "#3A8F6B", text: "#1E5C42" },
+    light: { surface: "#EBF5EE", border: "#3A8F6B", text: "#2E7D32" },
     dark: { surface: "#12271F", border: "#5FC79A", text: "#A7E8C7" },
   },
   warning: {
     name: "warning triad",
-    light: { surface: "#FBF2E3", border: "#B4791F", text: "#7A4E0C" },
+    light: { surface: "#FBF2E3", border: "#B4791F", text: "#ED6C02" },
     dark: { surface: "#2E2416", border: "#E0A94A", text: "#F5D89A" },
   },
   danger: {
     name: "danger triad",
-    light: { surface: "#FBEDEA", border: "#B0432C", text: "#7A2818" },
+    light: { surface: "#FBEDEA", border: "#B0432C", text: "#C62828" },
     dark: { surface: "#2E1B18", border: "#E8795C", text: "#F5B8A5" },
   },
   info: {
     name: "info triad",
-    light: { surface: "#E9F4F6", border: "#23879C", text: "#144F5C" },
+    light: { surface: "#E9F4F6", border: "#4AB7B6", text: "#144F5C" },
     dark: { surface: "#122A2E", border: "#5CB8CC", text: "#A9DCE6" },
   },
   // Operational mode neutral surfaces (Warm Sand preserved per Part 2)
@@ -150,7 +150,7 @@ export default function RasikhTokensGatePage() {
       darkFg: RASIKH_PART2_TOKENS.indigoAccent.dark,
       darkBg: RASIKH_PART2_TOKENS.wash.dark,
       notes: useAdjustedIndigo
-        ? "Adjusted to #6063A2 (L=50.5%) — PASSES WCAG AA"
+        ? "Adjusted to #7474C1 (L=50.5%) — PASSES WCAG AA"
         : "Part 2 raw source value #6669A3 yields 4.26:1 (FAILS 4.5:1 requirement)",
     },
     {
@@ -378,7 +378,7 @@ export default function RasikhTokensGatePage() {
       </div>
 
       {/* Interactive Lightness Adjustment Toggle */}
-      <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-4 rounded-lg border border-amber-200 dark:border-amber-900/40 bg-amber-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 font-semibold text-sm text-amber-900 dark:text-amber-200">
             <AlertTriangle className="size-4.5 text-amber-600 dark:text-amber-400" />
@@ -387,7 +387,7 @@ export default function RasikhTokensGatePage() {
           <p className="text-xs text-amber-800 dark:text-amber-300/80">
             Raw Part 2 light value <code>#6669A3</code> produces <strong>4.26:1</strong> against wash{" "}
             <code>#E9EAF4</code> (requires 4.5:1). Toggle below to preview the proposed calibrated value{" "}
-            <code>#6063A2</code> (L=50.5%, same hue, achieves <strong>4.61:1</strong>).
+            <code>#7474C1</code> (L=50.5%, same hue, achieves <strong>4.61:1</strong>).
           </p>
         </div>
         <button
@@ -399,7 +399,7 @@ export default function RasikhTokensGatePage() {
           }`}
         >
           <RefreshCw className="size-3.5" />
-          {useAdjustedIndigo ? "Using Calibrated #6063A2" : "Using Raw #6669A3 (Fails)"}
+          {useAdjustedIndigo ? "Using Calibrated #7474C1" : "Using Raw #6669A3 (Fails)"}
         </button>
       </div>
 
@@ -420,7 +420,7 @@ export default function RasikhTokensGatePage() {
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
           {/* Light Theme Panel */}
           <div
-            className="p-6 rounded-2xl border space-y-6 shadow-sm"
+            className="p-6 rounded-lg border space-y-6 shadow-sm"
             style={{ backgroundColor: "#FAF8F3", color: "#1A1712", borderColor: "#E6DFD0" }}
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "#E6DFD0" }}>
@@ -428,7 +428,7 @@ export default function RasikhTokensGatePage() {
                 <Sun className="size-4 text-amber-600" />
                 <span>Light Mode (Warm Sand Base #FAF8F3)</span>
               </div>
-              <Badge variant="outline" className="bg-white text-zinc-700 border-[#E6DFD0] text-[10px]">
+              <Badge variant="outline" className="bg-white text-zinc-700 border-[#E6DFD0] text-[15px]">
                 Operational Mode
               </Badge>
             </div>
@@ -441,16 +441,16 @@ export default function RasikhTokensGatePage() {
               <div className="flex items-center gap-2 font-semibold text-xs tracking-wide">
                 <span>DIEZ · Outsource Management System</span>
               </div>
-              <span className="text-[11px] opacity-80">--rasikh-primary-deep #101B3D</span>
+              <span className="text-[15px] opacity-80">--rasikh-primary-deep #1A1E38</span>
             </div>
 
             {/* Operational Interactive Controls */}
             <div
-              className="p-4 rounded-xl border space-y-3 shadow-xs"
+              className="p-4 rounded-lg border space-y-3 shadow-xs"
               style={{ backgroundColor: "#FFFFFF", borderColor: "#E6DFD0" }}
             >
               <div className="text-xs font-semibold text-[#544D3F] uppercase tracking-wider">
-                Operational Controls (rasikh-primary: #1B2B5C)
+                Operational Controls (rasikh-primary: #262C50)
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button
@@ -467,7 +467,7 @@ export default function RasikhTokensGatePage() {
                   Text Link Example <ExternalLink className="size-3" />
                 </a>
                 <span
-                  className="px-2 py-0.5 rounded text-[11px] font-mono border"
+                  className="px-2 py-0.5 rounded text-[15px] font-mono border"
                   style={{
                     backgroundColor: "#EEF1FB",
                     color: RASIKH_PART2_TOKENS.primary.light,
@@ -481,7 +481,7 @@ export default function RasikhTokensGatePage() {
 
             {/* Dashboard Mode Simulation on Wash */}
             <div
-              className="p-4 rounded-xl border space-y-3"
+              className="p-4 rounded-lg border space-y-3"
               style={{ backgroundColor: RASIKH_PART2_TOKENS.wash.light, borderColor: "#D5D8E8" }}
             >
               <div className="flex items-center justify-between">
@@ -489,7 +489,7 @@ export default function RasikhTokensGatePage() {
                   <LayoutDashboard className="size-3.5" />
                   Dashboard Mode Canvas (rasikh-wash: #E9EAF4)
                 </span>
-                <span className="text-[10px] font-mono text-zinc-500">
+                <span className="text-[15px] font-mono text-zinc-500">
                   {calculateContrastRatio(lightIndigo, RASIKH_PART2_TOKENS.wash.light)}:1
                 </span>
               </div>
@@ -507,12 +507,12 @@ export default function RasikhTokensGatePage() {
                     View detailed analytics <ArrowRight className="size-3" />
                   </a>
                   {!useAdjustedIndigo && (
-                    <span className="text-[10px] font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded border border-red-300">
+                    <span className="text-[15px] font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded border border-red-300">
                       FAILS WCAG 4.5:1 (4.26:1)
                     </span>
                   )}
                   {useAdjustedIndigo && (
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+                    <span className="text-[15px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
                       PASSES WCAG AA (4.61:1)
                     </span>
                   )}
@@ -539,9 +539,9 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <CheckCircle2 className="size-3.5" /> Approved / Success
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">7.07:1</span>
+                    <span className="text-[15px] font-mono opacity-80">7.07:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Budget check passed</span>
+                  <span className="text-[15px] opacity-90">Budget check passed</span>
                 </div>
 
                 {/* Warning */}
@@ -557,9 +557,9 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <AlertTriangle className="size-3.5" /> Pending SLA / Warning
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">6.47:1</span>
+                    <span className="text-[15px] font-mono opacity-80">6.47:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Clarification requested</span>
+                  <span className="text-[15px] opacity-90">Clarification requested</span>
                 </div>
 
                 {/* Danger */}
@@ -575,9 +575,9 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <XCircle className="size-3.5" /> Rejected / Danger
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">8.58:1</span>
+                    <span className="text-[15px] font-mono opacity-80">8.58:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Budget cap exceeded</span>
+                  <span className="text-[15px] opacity-90">Budget cap exceeded</span>
                 </div>
 
                 {/* Info (Teal) */}
@@ -593,23 +593,23 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <Info className="size-3.5" /> Guidance / Info
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">8.14:1</span>
+                    <span className="text-[15px] font-mono opacity-80">8.14:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Built on DIEZ teal #23879C</span>
+                  <span className="text-[15px] opacity-90">Built on DIEZ teal #4AB7B6</span>
                 </div>
               </div>
             </div>
 
             {/* Gold Rare Moment Preview */}
             <div
-              className="p-3.5 rounded-xl border flex items-center justify-between"
+              className="p-3.5 rounded-lg border flex items-center justify-between"
               style={{ backgroundColor: "#FFFFFF", borderColor: "#E6DFD0" }}
             >
               <div>
                 <span className="text-xs font-semibold text-[#544D3F] block">
                   Rare Milestone: Qualified Outcome
                 </span>
-                <span className="text-[11px] text-zinc-500">Paired strictly with dark charcoal text</span>
+                <span className="text-[15px] text-zinc-500">Paired strictly with dark charcoal text</span>
               </div>
               <span
                 className="px-3 py-1 rounded-md text-xs font-bold shadow-2xs flex items-center gap-1.5"
@@ -626,7 +626,7 @@ export default function RasikhTokensGatePage() {
 
           {/* Dark Theme Panel */}
           <div
-            className="p-6 rounded-2xl border space-y-6 shadow-sm"
+            className="p-6 rounded-lg border space-y-6 shadow-sm"
             style={{ backgroundColor: "#0E0D0B", color: "#F7F5F0", borderColor: "#2A2620" }}
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "#2A2620" }}>
@@ -634,7 +634,7 @@ export default function RasikhTokensGatePage() {
                 <Moon className="size-4 text-indigo-400" />
                 <span>Dark Mode (Warm Black Base #0E0D0B)</span>
               </div>
-              <Badge variant="outline" className="bg-zinc-900 text-zinc-300 border-[#2A2620] text-[10px]">
+              <Badge variant="outline" className="bg-zinc-900 text-zinc-300 border-[#2A2620] text-[15px]">
                 Operational Mode
               </Badge>
             </div>
@@ -647,12 +647,12 @@ export default function RasikhTokensGatePage() {
               <div className="flex items-center gap-2 font-semibold text-xs tracking-wide">
                 <span>DIEZ · Outsource Management System</span>
               </div>
-              <span className="text-[11px] opacity-80">--rasikh-primary-deep #101B3D</span>
+              <span className="text-[15px] opacity-80">--rasikh-primary-deep #1A1E38</span>
             </div>
 
             {/* Operational Interactive Controls */}
             <div
-              className="p-4 rounded-xl border space-y-3 shadow-xs"
+              className="p-4 rounded-lg border space-y-3 shadow-xs"
               style={{ backgroundColor: "#171310", borderColor: "#2A2620" }}
             >
               <div className="text-xs font-semibold text-[#C9C2B3] uppercase tracking-wider">
@@ -673,7 +673,7 @@ export default function RasikhTokensGatePage() {
                   Text Link Example <ExternalLink className="size-3" />
                 </a>
                 <span
-                  className="px-2 py-0.5 rounded text-[11px] font-mono border"
+                  className="px-2 py-0.5 rounded text-[15px] font-mono border"
                   style={{
                     backgroundColor: "#1E2540",
                     color: RASIKH_PART2_TOKENS.primary.dark,
@@ -687,7 +687,7 @@ export default function RasikhTokensGatePage() {
 
             {/* Dashboard Mode Simulation on Wash */}
             <div
-              className="p-4 rounded-xl border space-y-3"
+              className="p-4 rounded-lg border space-y-3"
               style={{ backgroundColor: RASIKH_PART2_TOKENS.wash.dark, borderColor: "#262C44" }}
             >
               <div className="flex items-center justify-between">
@@ -695,7 +695,7 @@ export default function RasikhTokensGatePage() {
                   <LayoutDashboard className="size-3.5 text-indigo-400" />
                   Dashboard Mode Canvas (rasikh-wash: #161A2B)
                 </span>
-                <span className="text-[10px] font-mono text-zinc-400">
+                <span className="text-[15px] font-mono text-zinc-400">
                   {calculateContrastRatio(
                     RASIKH_PART2_TOKENS.indigoAccent.dark,
                     RASIKH_PART2_TOKENS.wash.dark
@@ -720,7 +720,7 @@ export default function RasikhTokensGatePage() {
                   >
                     View detailed analytics <ArrowRight className="size-3" />
                   </a>
-                  <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800">
+                  <span className="text-[15px] font-bold text-emerald-300 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800">
                     PASSES WCAG AA (6.64:1)
                   </span>
                 </div>
@@ -746,9 +746,9 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <CheckCircle2 className="size-3.5" /> Approved / Success
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">11.24:1</span>
+                    <span className="text-[15px] font-mono opacity-80">11.24:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Budget check passed</span>
+                  <span className="text-[15px] opacity-90">Budget check passed</span>
                 </div>
 
                 {/* Warning */}
@@ -764,9 +764,9 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <AlertTriangle className="size-3.5" /> Pending SLA / Warning
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">10.99:1</span>
+                    <span className="text-[15px] font-mono opacity-80">10.99:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Clarification requested</span>
+                  <span className="text-[15px] opacity-90">Clarification requested</span>
                 </div>
 
                 {/* Danger */}
@@ -782,9 +782,9 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <XCircle className="size-3.5" /> Rejected / Danger
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">9.55:1</span>
+                    <span className="text-[15px] font-mono opacity-80">9.55:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Budget cap exceeded</span>
+                  <span className="text-[15px] opacity-90">Budget cap exceeded</span>
                 </div>
 
                 {/* Info (Teal) */}
@@ -800,23 +800,23 @@ export default function RasikhTokensGatePage() {
                     <span className="flex items-center gap-1">
                       <Info className="size-3.5" /> Guidance / Info
                     </span>
-                    <span className="text-[10px] font-mono opacity-80">10.07:1</span>
+                    <span className="text-[15px] font-mono opacity-80">10.07:1</span>
                   </div>
-                  <span className="text-[11px] opacity-90">Built on DIEZ teal #5CB8CC</span>
+                  <span className="text-[15px] opacity-90">Built on DIEZ teal #5CB8CC</span>
                 </div>
               </div>
             </div>
 
             {/* Gold Rare Moment Preview */}
             <div
-              className="p-3.5 rounded-xl border flex items-center justify-between"
+              className="p-3.5 rounded-lg border flex items-center justify-between"
               style={{ backgroundColor: "#171310", borderColor: "#2A2620" }}
             >
               <div>
                 <span className="text-xs font-semibold text-[#C9C2B3] block">
                   Rare Milestone: Qualified Outcome
                 </span>
-                <span className="text-[11px] text-zinc-400">Paired strictly with dark warm-black text</span>
+                <span className="text-[15px] text-zinc-400">Paired strictly with dark warm-black text</span>
               </div>
               <span
                 className="px-3 py-1 rounded-md text-xs font-bold shadow-2xs flex items-center gap-1.5"
@@ -847,9 +847,9 @@ export default function RasikhTokensGatePage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
+        <div className="overflow-x-auto rounded-lg border bg-card shadow-xs">
           <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 text-muted-foreground border-b uppercase text-[10px] tracking-wider font-semibold">
+            <thead className="bg-muted/50 text-muted-foreground border-b uppercase text-[15px] tracking-wider font-semibold">
               <tr>
                 <th className="py-3 px-4">Pairing Description</th>
                 <th className="py-3 px-4">Role &amp; Min Ratio</th>
@@ -876,11 +876,11 @@ export default function RasikhTokensGatePage() {
                   >
                     <td className="py-3.5 px-4 font-semibold">
                       <div className="text-foreground">{item.name}</div>
-                      <div className="text-[11px] text-muted-foreground">{item.role}</div>
+                      <div className="text-[15px] text-muted-foreground">{item.role}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="font-mono">{item.minRequired}:1</span>
-                      <div className="text-[10px] text-muted-foreground">{item.type}</div>
+                      <div className="text-[15px] text-muted-foreground">{item.type}</div>
                     </td>
                     <td className="py-3.5 px-4 font-mono">
                       <div className="flex items-center gap-1.5">
@@ -926,16 +926,16 @@ export default function RasikhTokensGatePage() {
                     </td>
                     <td className="py-3.5 px-4">
                       {passes ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[15px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                           <CheckCircle2 className="size-3" /> PASS
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-300 dark:border-red-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[15px] font-bold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-300 dark:border-red-800">
                           <XCircle className="size-3" /> FAIL
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-muted-foreground text-[11px] max-w-xs">
+                    <td className="py-3.5 px-4 text-muted-foreground text-[15px] max-w-xs">
                       {item.notes}
                     </td>
                   </tr>

@@ -47,7 +47,7 @@ export function RequestApprovalRouteSummary({
             <h4 className="text-sm font-semibold text-foreground tracking-tight">
               Governance & Approval Route
             </h4>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Real-time multi-stage approval authorization track
             </p>
           </div>

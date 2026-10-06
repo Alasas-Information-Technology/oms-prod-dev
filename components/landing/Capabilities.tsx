@@ -84,9 +84,9 @@ export function Capabilities() {
             <motion.div
               key={i}
               variants={itemVariants}
-              className="bg-card border border-border/70 rounded-xl p-6 sm:p-8 group flex flex-col h-full hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300 ease-out"
+              className="bg-card border border-border/70 rounded-lg p-6 sm:p-8 group flex flex-col h-full hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300 ease-out"
             >
-              <div className="size-14 rounded-xl bg-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-white transition-colors duration-300 text-primary">
+              <div className="size-14 rounded-lg bg-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-white transition-colors duration-300 text-primary">
                 <Icon className="size-6 transition-colors" />
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-heading mb-2.5 leading-snug tracking-tight">
@@ -96,7 +96,7 @@ export function Capabilities() {
                 {cap.description}
               </p>
               <div className="mt-auto pt-2 border-t border-border/40">
-                <span className="inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
+                <span className="inline-flex px-3 py-1 rounded-sm bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
                   {cap.metric}
                 </span>
               </div>

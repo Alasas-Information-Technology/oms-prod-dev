@@ -236,7 +236,7 @@ export function WeekCalendar({
     <div
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      className="rounded-xl border border-border bg-card shadow-xs overflow-hidden focus:outline-none focus:ring-1 focus:ring-primary/40"
+      className="rounded-lg border border-border bg-card shadow-xs overflow-hidden focus:outline-none focus:ring-1 focus:ring-primary/40"
       aria-label="Interactive Interview Planning Calendar"
     >
       {/* SVG Hatch Patterns (Once per calendar) */}
@@ -271,7 +271,7 @@ export function WeekCalendar({
           </h2>
 
           {isPast && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground px-2 py-0.5 rounded-full bg-muted border border-border">
+            <span className="inline-flex items-center gap-1 text-[15px] font-medium text-muted-foreground px-2 py-0.5 rounded-sm bg-muted border border-border">
               <Lock className="size-3" />
               Past week (Read-only)
             </span>
@@ -280,9 +280,9 @@ export function WeekCalendar({
 
         <div className="flex items-center gap-2">
           {activeCandidateRef && (
-            <span className="text-[11px] text-muted-foreground hidden sm:inline-flex items-center gap-1.5">
+            <span className="text-[15px] text-muted-foreground hidden sm:inline-flex items-center gap-1.5">
               <span>Proposing for:</span>
-              <strong className="text-foreground font-bold px-1.5 py-0.5 rounded bg-muted border border-border text-[10px]">
+              <strong className="text-foreground font-bold px-1.5 py-0.5 rounded bg-muted border border-border text-[15px]">
                 {activeCandidateRef}
               </strong>
             </span>
@@ -291,7 +291,7 @@ export function WeekCalendar({
             variant="outline"
             size="sm"
             onClick={handleToday}
-            className="h-8 px-3 text-xs font-medium cursor-pointer"
+            className="px-3 text-xs font-medium cursor-pointer"
           >
             Today
           </Button>
@@ -313,7 +313,7 @@ export function WeekCalendar({
         <div className="min-w-[640px] max-h-[540px] overflow-y-auto overscroll-contain">
           {/* Day Headers */}
           <div className="sticky top-0 z-30 grid grid-cols-[60px_repeat(5,1fr)] border-b border-border bg-card/95 backdrop-blur-xs">
-            <div className="p-2 border-r border-border text-[11px] text-muted-foreground text-center">
+            <div className="p-2 border-r border-border text-[15px] text-muted-foreground text-center">
               GST
             </div>
             {weekDays.map((day) => {
@@ -327,7 +327,7 @@ export function WeekCalendar({
                   <span className="text-xs font-semibold text-foreground block">
                     {weekday}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     {dayNum}
                   </span>
                 </div>
@@ -348,7 +348,7 @@ export function WeekCalendar({
                     className="h-7 border-b border-border/30 px-1 text-right flex items-center justify-end"
                   >
                     {isHour && (
-                      <span className="text-[10px] text-muted-foreground/80">
+                      <span className="text-[15px] text-muted-foreground/80">
                         {String(hour).padStart(2, "0")}:00
                       </span>
                     )}
@@ -411,7 +411,7 @@ export function WeekCalendar({
                       }}
                       className="absolute inset-x-1 z-25 rounded-md bg-primary/25 border-2 border-primary border-dashed pointer-events-none p-1 flex items-start justify-between shadow-xs transition-all"
                     >
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-bold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary text-primary-foreground text-[15px] font-bold">
                         {dragState.durationMinutes}m
                       </span>
                     </div>
@@ -448,7 +448,7 @@ export function WeekCalendar({
 
       {/* 4. Legend & Instructions Footer */}
       <div className="p-3.5 border-t border-border bg-muted/20 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-        <div className="flex flex-wrap items-center gap-4 text-[11px]">
+        <div className="flex flex-wrap items-center gap-4 text-[15px]">
           {/* Candidate identity indicator */}
           <div className="flex items-center gap-1.5">
             <span className="size-3 rounded-xs border-l-2 border-l-violet-600 bg-violet-500/20 shrink-0" />
@@ -488,7 +488,7 @@ export function WeekCalendar({
           </div>
         </div>
 
-        <div className="text-[11px] text-muted-foreground/80 flex items-center gap-2">
+        <div className="text-[15px] text-muted-foreground/80 flex items-center gap-2">
           <span>Click/drag to propose · Press <kbd className="px-1 py-0.2 rounded bg-muted border text-[9.5px]">C</kbd> to toggle view</span>
         </div>
       </div>

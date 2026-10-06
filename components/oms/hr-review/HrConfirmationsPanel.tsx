@@ -71,7 +71,7 @@ export function HrConfirmationsPanel({
     <div className="space-y-4">
       <div className="flex items-center gap-2 text-foreground">
         <UserCheck className="size-4 text-primary" />
-        <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+        <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
           For you to confirm
         </h3>
       </div>
@@ -92,13 +92,13 @@ export function HrConfirmationsPanel({
                 <div className="min-w-0 flex-1">
                   <Label 
                     htmlFor={`conf-${conf.code}`}
-                    className="text-[13px] font-medium text-foreground cursor-pointer leading-tight block"
+                    className="text-[15px] font-medium text-foreground cursor-pointer leading-tight block"
                   >
                     {conf.label}
                   </Label>
                   
                   {conf.context && conf.code === "EMIRATISATION" && (
-                    <p className="mt-1 text-[12px] font-normal text-muted-foreground">
+                    <p className="mt-1 text-[15px] font-normal text-muted-foreground">
                       Currently {conf.context.current}{conf.context.unit === "PERCENT" ? "%" : ""} against a {conf.context.target}{conf.context.unit === "PERCENT" ? "%" : ""} target
                     </p>
                   )}
@@ -115,7 +115,7 @@ export function HrConfirmationsPanel({
                           }))
                         }
                         onBlur={(e) => handleNoteBlur(conf.code, e.target.value)}
-                        className="h-20 text-[13px] font-normal resize-none bg-muted/30"
+                        className="h-20 text-[15px] font-normal resize-none bg-muted/30"
                       />
                     </div>
                   )}

@@ -143,11 +143,11 @@ export function VendorSupportWorkspace({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="text-[15px] font-bold tracking-wider uppercase text-muted-foreground">
               Operational Helpdesk
             </span>
             <span className="text-muted-foreground/40">/</span>
-            <span className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+            <span className="text-[15px] font-medium text-teal-600 dark:text-teal-400">
               Procurement Desk
             </span>
           </div>
@@ -166,7 +166,7 @@ export function VendorSupportWorkspace({
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-9 gap-1.5 border-border/70 hover:bg-muted/40"
+              className="text-xs gap-1.5 border-border/70 hover:bg-muted/40"
             >
               <Building2 className="w-3.5 h-3.5" />
               Company Profile
@@ -176,7 +176,7 @@ export function VendorSupportWorkspace({
       </div>
 
       {/* Prominent Blind-Review Boundary Callout (Mandatory requirement from 4.11) */}
-      <div className="p-4 sm:p-5 rounded-xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent text-xs text-foreground/90 backdrop-blur-sm space-y-2">
+      <div className="p-4 sm:p-5 rounded-lg border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent text-xs text-foreground/90 backdrop-blur-sm space-y-2">
         <div className="flex items-start gap-3">
           <div className="p-2 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5">
             <ShieldAlert className="w-4 h-4" />
@@ -184,11 +184,11 @@ export function VendorSupportWorkspace({
           <div className="space-y-1">
             <p className="font-bold text-foreground flex items-center gap-1.5">
               General Operations Support Only — Strict Separation from Candidate Evaluation
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+              <span className="text-[15px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
                 RFP Section 4.11
               </span>
             </p>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">
+            <p className="text-muted-foreground text-[15px] leading-relaxed">
               This channel connects directly with the DIEZ Procurement Division for administrative,
               invoicing, contract addenda, and statutory compliance inquiries. In accordance with
               UAE government blind-review governance,{" "}
@@ -211,7 +211,7 @@ export function VendorSupportWorkspace({
               <MessageSquare className="w-4 h-4 text-teal-600 dark:text-teal-400" />
               Communication Thread
             </h2>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               {messages.length} Messages Recorded
             </span>
           </div>
@@ -224,7 +224,7 @@ export function VendorSupportWorkspace({
                 <Card
                   key={msg.id}
                   className={cn(
-                    "p-5 rounded-xl border transition-all duration-200 text-xs space-y-3 bg-card",
+                    "p-5 rounded-lg border transition-all duration-200 text-xs space-y-3 bg-card",
                     isVendor
                       ? "border-teal-500/30 bg-teal-500/[0.02]"
                       : "border-border/70 dark:border-white/[0.08]"
@@ -236,7 +236,7 @@ export function VendorSupportWorkspace({
                       <span className="font-bold text-foreground">{msg.senderName}</span>
                       <span
                         className={cn(
-                          "text-[10px] px-2 py-0.5 rounded font-semibold border",
+                          "text-[15px] px-2 py-0.5 rounded font-semibold border",
                           isVendor
                             ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
                             : "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30"
@@ -246,8 +246,8 @@ export function VendorSupportWorkspace({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                      <Badge variant="outline" className="text-[10px] border-border/60">
+                    <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
+                      <Badge variant="outline" className="text-[15px] border-border/60">
                         {formatCategoryLabel(msg.category)}
                       </Badge>
                       <span>{msg.sentAt.replace("T", " ").substring(0, 16)}</span>
@@ -265,7 +265,7 @@ export function VendorSupportWorkspace({
                   {/* Attachments (if any) */}
                   {msg.attachments && msg.attachments.length > 0 && (
                     <div className="pt-2 border-t border-border/40 space-y-1.5">
-                      <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                      <span className="text-[15px] font-medium text-muted-foreground flex items-center gap-1">
                         <Paperclip className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                         Attached Files ({msg.attachments.length}):
                       </span>
@@ -273,7 +273,7 @@ export function VendorSupportWorkspace({
                         {msg.attachments.map((att) => (
                           <div
                             key={att.id}
-                            className="p-2 rounded-md bg-muted/40 border border-border/60 text-[11px] text-foreground flex items-center gap-1.5"
+                            className="p-2 rounded-md bg-muted/40 border border-border/60 text-[15px] text-foreground flex items-center gap-1.5"
                           >
                             <FileText className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                             <span>{att.name}</span>
@@ -290,7 +290,7 @@ export function VendorSupportWorkspace({
         </div>
 
         {/* Right 5 Cols: Compose New Message */}
-        <Card className="lg:col-span-5 p-5 sm:p-6 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card space-y-4 sticky top-6">
+        <Card className="lg:col-span-5 p-5 sm:p-6 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card space-y-4 sticky top-6">
           <div className="border-b border-border/40 pb-3">
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
               <Send className="w-4 h-4 text-teal-600 dark:text-teal-400" />
@@ -318,20 +318,20 @@ export function VendorSupportWorkspace({
                 value={category}
                 onValueChange={(val: SupportCategory) => setCategory(val)}
               >
-                <SelectTrigger id="sup-cat" className="text-xs h-9 font-medium">
+                <SelectTrigger id="sup-cat" className="font-medium">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="GENERAL_INQUIRY" className="text-xs">
+                  <SelectItem value="GENERAL_INQUIRY">
                     General Operational Inquiry
                   </SelectItem>
-                  <SelectItem value="TECHNICAL_ISSUE" className="text-xs">
+                  <SelectItem value="TECHNICAL_ISSUE">
                     Technical / Portal Access Issue
                   </SelectItem>
-                  <SelectItem value="CONTRACT_QUERY" className="text-xs">
+                  <SelectItem value="CONTRACT_QUERY">
                     Contract, Addendum & Rate Cards
                   </SelectItem>
-                  <SelectItem value="BILLING" className="text-xs">
+                  <SelectItem value="BILLING">
                     Invoicing & Timesheet Payment
                   </SelectItem>
                 </SelectContent>
@@ -340,7 +340,7 @@ export function VendorSupportWorkspace({
 
             {/* Subject */}
             <div className="space-y-1.5">
-              <Label htmlFor="sup-subject" className="text-xs font-medium text-foreground">
+              <Label htmlFor="sup-subject" className="text-foreground">
                 Subject <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -348,7 +348,6 @@ export function VendorSupportWorkspace({
                 placeholder="e.g. Commercial Trade Licence update..."
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="text-xs h-9 font-medium"
                 required
               />
             </div>
@@ -389,7 +388,7 @@ export function VendorSupportWorkspace({
             <Button
               type="submit"
               disabled={isSending}
-              className="w-full text-xs h-9 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-xs"
+              className="w-full text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-xs"
             >
               <Send className="w-3.5 h-3.5" />
               {isSending ? "Dispatching..." : "Send Message to Procurement"}
@@ -400,13 +399,13 @@ export function VendorSupportWorkspace({
 
       {/* Floating Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-4 rounded-xl bg-card border border-teal-500/40 shadow-xl text-xs flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 max-w-md">
+        <div className="fixed bottom-6 right-6 z-50 p-4 rounded-lg bg-card border border-teal-500/40 shadow-xl text-xs flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 max-w-md">
           <div className="p-2 rounded-lg bg-teal-500/20 text-teal-600 dark:text-teal-400 shrink-0">
             <CheckCircle2 className="w-4 h-4" />
           </div>
           <div className="space-y-0.5">
             <p className="font-bold text-foreground">Message Dispatched</p>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">{toastMessage}</p>
+            <p className="text-muted-foreground text-[15px] leading-relaxed">{toastMessage}</p>
           </div>
           <button
             onClick={() => setToastMessage(null)}

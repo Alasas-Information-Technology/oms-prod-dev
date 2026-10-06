@@ -40,7 +40,7 @@ export function DepartmentApprovalTrail({
 
             {/* Step Circle */}
             <span
-              className="relative z-10 flex size-5.5 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white text-[11px] font-bold shadow-xs mt-0.5 ring-4 ring-card"
+              className="relative z-10 flex size-5.5 shrink-0 items-center justify-center rounded-md bg-brand-teal text-white text-[15px] font-bold shadow-xs mt-0.5 ring-4 ring-card"
             >
               {index + 1}
             </span>
@@ -49,7 +49,7 @@ export function DepartmentApprovalTrail({
             <div className="flex flex-col gap-1 min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-semibold text-foreground">
+                  <span className="text-[15px] font-semibold text-foreground">
                     {item.label}
                   </span>
                   <span className="rounded-md bg-muted px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground border border-border/50 uppercase tracking-wider">
@@ -60,12 +60,12 @@ export function DepartmentApprovalTrail({
                   {formatStepperDate(item.at)}
                 </span>
               </div>
-              <span className="text-[12px] font-medium text-muted-foreground">
+              <span className="text-[15px] font-medium text-muted-foreground">
                 {item.user.name}
               </span>
               
               {detailed && item.comment && (
-                <div className="mt-2 rounded-lg bg-muted/40 border border-border/60 p-3 text-[13px] font-normal text-foreground-secondary italic">
+                <div className="mt-2 rounded-lg bg-muted/40 border border-border/60 p-3 text-[15px] font-normal text-foreground-secondary italic">
                   &ldquo;{item.comment}&rdquo;
                 </div>
               )}

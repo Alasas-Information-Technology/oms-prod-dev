@@ -136,7 +136,7 @@ export function AuditTrailGrid() {
   };
 
   return (
-    <Card className="rounded-xl border border-foreground/15 bg-card shadow-sm overflow-hidden">
+    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
       <CardHeader className="pb-4 border-b border-border/50">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -157,7 +157,7 @@ export function AuditTrailGrid() {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            className="h-8 px-3 text-xs gap-1.5 rounded-md font-semibold cursor-pointer"
+            className="px-3 text-xs gap-1.5 rounded-md font-semibold cursor-pointer"
           >
             <Download className="size-3.5 text-muted-foreground" />
             <span>Export CSV</span>
@@ -185,7 +185,7 @@ export function AuditTrailGrid() {
                 variant={selectedCategory === cat ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setSelectedCategory(cat)}
-                className="h-7 px-2.5 text-[10px] font-semibold rounded-lg"
+                className="h-7 px-2.5 text-[15px] font-semibold rounded-lg"
               >
                 {cat}
               </Button>
@@ -195,59 +195,59 @@ export function AuditTrailGrid() {
       </CardHeader>
 
       <CardContent className="pt-4 space-y-4">
-        <div className="rounded-md border border-border/70 overflow-hidden bg-background/50">
+        <div className="rounded-lg border border-border/80 overflow-hidden bg-card shadow-2xs">
           <Table>
-            <TableHeader className="bg-muted/40">
-              <TableRow>
-                <TableHead className="text-xs font-semibold">Timestamp</TableHead>
-                <TableHead className="text-xs font-semibold">Administrator</TableHead>
-                <TableHead className="text-xs font-semibold">Security Setting</TableHead>
-                <TableHead className="text-xs font-semibold">Previous</TableHead>
-                <TableHead className="text-xs font-semibold">Applied</TableHead>
-                <TableHead className="text-xs font-semibold text-right">Origin IP</TableHead>
+            <TableHeader>
+              <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">Timestamp</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Administrator</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Security Setting</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Previous</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Applied</TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right pr-6">Origin IP</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
+                  <TableCell colSpan={6} className="text-center py-12 text-xs text-muted-foreground">
                     No matching audit trail records found.
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredLogs.map((log) => (
-                  <TableRow key={log.id} className="hover:bg-muted/30">
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                  <TableRow key={log.id} className="hover:bg-muted/30 transition-colors border-b border-border/60">
+                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap pl-6 py-3.5">
                       {log.date}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="py-3.5">
                       <div className="space-y-0.5">
                         <span className="text-xs font-semibold text-foreground block">
                           {log.changedBy}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">{log.role}</span>
+                        <span className="text-xs text-muted-foreground">{log.role}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs font-medium text-foreground">
+                    <TableCell className="text-xs font-medium text-foreground py-3.5">
                       {log.setting}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="py-3.5">
                       <Badge
                         variant="outline"
-                        className="text-[10px] bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20"
+                        className="text-xs bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20"
                       >
                         {log.oldVal}
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="py-3.5">
                       <Badge
                         variant="outline"
-                        className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+                        className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
                       >
                         {log.newVal}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
+                    <TableCell className="text-right pr-6 py-3.5 text-xs text-muted-foreground">
                       {log.ipAddress}
                     </TableCell>
                   </TableRow>
@@ -257,14 +257,14 @@ export function AuditTrailGrid() {
           </Table>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Showing {filteredLogs.length} logged modifications</span>
+        <div className="flex items-center justify-between text-xs text-muted-foreground px-2">
+          <span>Showing <strong className="text-foreground font-semibold">{filteredLogs.length}</strong> logged modifications</span>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" disabled className="h-7 w-7 p-0 rounded-lg">
+            <Button variant="outline" size="sm" disabled className="w-7 h-7 p-0 rounded-lg">
               <ChevronLeft className="size-3.5" />
             </Button>
-            <span className="text-[11px] px-1.5">1 / 1</span>
-            <Button variant="outline" size="sm" disabled className="h-7 w-7 p-0 rounded-lg">
+            <span className="text-xs px-1.5">1 / 1</span>
+            <Button variant="outline" size="sm" disabled className="w-7 h-7 p-0 rounded-lg">
               <ChevronRight className="size-3.5" />
             </Button>
           </div>

@@ -239,13 +239,13 @@ export function AddOrgUnitWizard({
               <div key={label} className="space-y-1">
                 <div
                   className={cn(
-                    "h-1.5 rounded-full transition-all duration-300",
+                    "h-1.5 rounded-sm transition-all duration-300",
                     isDone ? "bg-primary" : isCurrent ? "bg-primary/80" : "bg-muted"
                   )}
                 />
                 <span
                   className={cn(
-                    "text-[10px] hidden sm:block truncate",
+                    "text-[15px] hidden sm:block truncate",
                     isCurrent ? "font-semibold text-foreground" : "text-muted-foreground"
                   )}
                 >
@@ -313,7 +313,7 @@ export function AddOrgUnitWizard({
             {/* Parent Card Preview */}
             {selectedParent && !isTopLevel && (
               <div className="p-4 rounded-md border border-border bg-card shadow-2xs space-y-2 mt-3 animate-in fade-in-50">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                <span className="text-[15px] font-semibold text-muted-foreground uppercase">
                   Selected Parent Preview
                 </span>
                 <div className="flex items-center gap-3">
@@ -388,7 +388,7 @@ export function AddOrgUnitWizard({
                         <h4 className="text-sm font-bold text-foreground leading-tight">
                           {type.name}
                         </h4>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[15px] text-muted-foreground">
                           Level {type.canonicalLevel}
                         </span>
                       </div>
@@ -396,7 +396,7 @@ export function AddOrgUnitWizard({
 
                     <div
                       className={cn(
-                        "h-5 w-5 rounded-full border flex items-center justify-center transition-colors",
+                        "h-5 w-5 rounded-md border flex items-center justify-center transition-colors",
                         isSelected
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border/80 group-hover:border-muted-foreground"
@@ -440,14 +440,13 @@ export function AddOrgUnitWizard({
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
                 placeholder="e.g. Information Technology"
-                className="h-9 text-xs"
                 autoFocus
               />
             </div>
 
             {/* Arabic Name (RTL Isolated) */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-foreground">
+              <Label className="text-foreground">
                 Arabic Name (Optional)
               </Label>
               <Input
@@ -456,30 +455,30 @@ export function AddOrgUnitWizard({
                 value={nameAr}
                 onChange={(e) => setNameAr(e.target.value)}
                 placeholder="مثال: تقنية المعلومات"
-                className="h-9 text-xs font-arabic text-right"
+                className="font-arabic text-right"
               />
             </div>
 
             {/* Short Code with Live Check */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-foreground">
+                <Label className="text-foreground">
                   Short Code <span className="text-destructive">*</span>
                 </Label>
                 {codeCheckStatus === "available" && (
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                  <span className="text-[15px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
                     <CheckCircle2 className="h-3 w-3" />
                     Code is available
                   </span>
                 )}
                 {codeCheckStatus === "taken" && (
-                  <span className="text-[11px] text-destructive font-medium flex items-center gap-1">
+                  <span className="text-[15px] text-destructive font-medium flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" />
                     Code is already taken
                   </span>
                 )}
                 {codeCheckStatus === "checking" && (
-                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <span className="text-[15px] text-muted-foreground flex items-center gap-1">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     Checking...
                   </span>
@@ -494,25 +493,25 @@ export function AddOrgUnitWizard({
                 }}
                 placeholder="e.g. IT"
                 className={cn(
-                  "h-9 text-xs uppercase tracking-wider",
+                  "uppercase tracking-wider",
                   codeCheckStatus === "taken" ? "border-destructive focus-visible:ring-destructive" : ""
                 )}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Unique identifier used across reports and integrations.
               </p>
             </div>
 
             {/* Cost Centre */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-foreground">
+              <Label className="text-foreground">
                 Cost Centre Code (Optional)
               </Label>
               <Input
                 value={costCenterCode}
                 onChange={(e) => setCostCenterCode(e.target.value.toUpperCase())}
                 placeholder="e.g. CC-1042"
-                className="h-9 text-xs uppercase"
+                className="uppercase"
               />
             </div>
           </div>
@@ -535,18 +534,15 @@ export function AddOrgUnitWizard({
 
           <div className="space-y-4 pt-1">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-foreground">
+              <Label className="text-foreground">
                 Leader User ID / Username (Optional)
               </Label>
-              <div className="relative">
-                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  value={leaderUserId}
-                  onChange={(e) => setLeaderUserId(e.target.value)}
-                  placeholder="Enter employee ID or user email..."
-                  className="h-9 pl-8 text-xs"
-                />
-              </div>
+              <Input
+                value={leaderUserId}
+                onChange={(e) => setLeaderUserId(e.target.value)}
+                placeholder="Enter employee ID or user email..."
+                startIcon={<User className="h-4 w-4" />}
+              />
             </div>
 
             {/* Skippable Reminder Note */}
@@ -554,7 +550,7 @@ export function AddOrgUnitWizard({
               <Crown className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <p className="font-semibold">Skipping leadership assignment</p>
-                <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                <p className="text-[15px] text-amber-800 dark:text-amber-300">
                   If skipped, the card on the organization chart will show a subtle amber reminder dot until a leader is assigned.
                 </p>
               </div>
@@ -587,7 +583,7 @@ export function AddOrgUnitWizard({
               size="sm"
               onClick={onCancel}
               disabled={isSubmitting || isLoading}
-              className="text-xs h-8 text-muted-foreground hover:text-foreground"
+              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Cancel
             </Button>

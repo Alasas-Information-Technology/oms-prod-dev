@@ -94,7 +94,7 @@ export function EmiratisationQuotaWidget({
                       <span className="font-medium text-foreground truncate max-w-[160px]" title={bu.name}>
                         {bu.name}
                       </span>
-                      <div className="flex items-center gap-2 text-[11px] tabular-nums">
+                      <div className="flex items-center gap-2 text-[15px] tabular-nums">
                         <span className="text-muted-foreground">
                           {bu.uaeNationalHeadcount}/{bu.totalHeadcount}
                         </span>
@@ -112,9 +112,9 @@ export function EmiratisationQuotaWidget({
                     </div>
 
                     {/* Horizontal Bar with Target Line */}
-                    <div className="relative w-full h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                    <div className="relative w-full h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-sm overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all duration-300"
+                        className="h-full rounded-md transition-all duration-300"
                         style={{
                           width: `${barPercent}%`,
                           backgroundColor: barColor,

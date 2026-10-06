@@ -87,15 +87,15 @@ export function VendorsWorkspace() {
 
         {/* ── KPI Strip ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Accredited Agencies
             </span>
             <div className="text-xl font-bold text-foreground">{allVendors.length}</div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Active Headcount
             </span>
             <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -103,8 +103,8 @@ export function VendorsWorkspace() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Onboarding Pipeline
             </span>
             <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
@@ -112,8 +112,8 @@ export function VendorsWorkspace() {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Rate Card Governance
             </span>
             <div className="text-xl font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
@@ -124,17 +124,17 @@ export function VendorsWorkspace() {
         </div>
 
         {/* ── Filter Bar ── */}
-        <div className="p-3.5 rounded-xl border border-border/60 bg-card/60 backdrop-blur-xs flex items-center justify-between gap-3 shadow-2xs">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <div className="p-4 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 shadow-2xs">
+          <div className="flex-1 max-w-sm">
             <Input
+              label="Search Accredited Vendors"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search vendor name, code, contact person..."
-              className="pl-9 h-9 text-xs"
+              startIcon={<Search className="size-4" />}
             />
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[15px] text-muted-foreground pb-1">
             Showing {filteredVendors.length} accredited agency partners
           </span>
         </div>
@@ -150,11 +150,11 @@ export function VendorsWorkspace() {
             return (
               <div
                 key={vendor.id}
-                className="p-5 rounded-xl border border-border/70 bg-card shadow-2xs space-y-4 hover:border-border transition-all"
+                className="p-5 rounded-lg border border-border/70 bg-card shadow-2xs space-y-4 hover:border-border transition-all"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="flex items-start gap-4">
-                    <div className="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0 border border-primary/20">
+                    <div className="size-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0 border border-primary/20">
                       <Store className="size-6" />
                     </div>
 
@@ -166,7 +166,7 @@ export function VendorsWorkspace() {
                         <span className="text-xs px-2 py-0.5 rounded bg-muted border border-border/60 text-foreground">
                           {vendor.code}
                         </span>
-                        <Badge variant="outline" className="text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                        <Badge variant="outline" className="text-[15px] font-bold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
                           <CheckCircle2 className="size-3 mr-1" />
                           Accredited
                         </Badge>
@@ -197,17 +197,17 @@ export function VendorsWorkspace() {
                   {/* Placements & Stats */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-xs">
                     <div className="p-3 rounded-lg bg-muted/40 border border-border/40 min-w-[150px] space-y-0.5 text-center sm:text-left">
-                      <div className="text-[11px] text-muted-foreground">Active Placements</div>
+                      <div className="text-[15px] text-muted-foreground">Active Placements</div>
                       <div className="text-base font-bold text-foreground">{activePlacements} active</div>
                     </div>
 
                     <div className="p-3 rounded-lg bg-muted/40 border border-border/40 min-w-[150px] space-y-0.5 text-center sm:text-left">
-                      <div className="text-[11px] text-muted-foreground">In Onboarding</div>
+                      <div className="text-[15px] text-muted-foreground">In Onboarding</div>
                       <div className="text-base font-bold text-blue-600">{vendorOnboarding.length} candidates</div>
                     </div>
 
                     <div className="flex items-center gap-2 self-end sm:self-center">
-                      <Button asChild variant="outline" size="sm" className="text-xs h-9 gap-1.5 cursor-pointer">
+                      <Button asChild variant="outline" size="sm" className="text-xs gap-1.5 cursor-pointer">
                         <Link href="/app/workforce">
                           <span>View Placements</span>
                           <ArrowRight className="size-3.5" />
@@ -236,7 +236,7 @@ export function VendorsWorkspace() {
                     </span>
                   </div>
 
-                  <span className="text-[11px]">
+                  <span className="text-[15px]">
                     Internal Vendor ID: {vendor.id}
                   </span>
                 </div>

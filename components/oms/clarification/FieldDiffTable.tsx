@@ -47,7 +47,7 @@ export function FieldDiffTable({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden transition-opacity duration-200",
+        "rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden transition-opacity duration-200",
         isLive && isLoading && "opacity-70",
         className
       )}
@@ -61,7 +61,7 @@ export function FieldDiffTable({
           </span>
         </div>
         {items.length > 0 && (
-          <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-full bg-muted border border-border/60">
+          <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border/60">
             {items.filter((d) => d.changed).length} modified
           </span>
         )}
@@ -95,7 +95,7 @@ export function FieldDiffTable({
                   </span>
                   <span
                     className={cn(
-                      "text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full",
+                      "text-[15px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-sm",
                       isChanged
                         ? "bg-primary/10 text-primary border border-primary/20"
                         : "bg-muted text-muted-foreground border border-border/60"
@@ -109,7 +109,7 @@ export function FieldDiffTable({
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 pt-0.5 text-xs">
                   {/* Before */}
                   <div className="min-w-0 p-2.5 rounded-lg bg-muted/40 border border-border/60 text-muted-foreground">
-                    <span className="text-[10px] uppercase font-bold block text-muted-foreground/70 mb-1">
+                    <span className="text-[15px] uppercase font-bold block text-muted-foreground/70 mb-1">
                       {isLive ? "Original" : "Current"}
                     </span>
                     <p className="truncate line-clamp-2 leading-relaxed">
@@ -130,7 +130,7 @@ export function FieldDiffTable({
                   >
                     <span
                       className={cn(
-                        "text-[10px] uppercase font-bold block mb-1",
+                        "text-[15px] uppercase font-bold block mb-1",
                         isChanged
                           ? "text-emerald-700 dark:text-emerald-400"
                           : "text-muted-foreground/70"

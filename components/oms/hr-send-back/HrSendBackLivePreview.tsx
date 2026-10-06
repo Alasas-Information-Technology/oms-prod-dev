@@ -53,7 +53,7 @@ export function HrSendBackLivePreview({
           asksAddressed={[]}
         />
       ) : (
-        <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden">
+        <div className="rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden">
           <div className="px-4 py-3 sm:px-5 sm:py-3.5 bg-muted/40 border-b border-border/70 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ListChecks className="size-4 text-primary" />
@@ -61,7 +61,7 @@ export function HrSendBackLivePreview({
                 What she will see
               </span>
             </div>
-            <span className="text-xs text-muted-foreground font-medium px-2 py-0.5 rounded-full bg-muted border border-border/60">
+            <span className="text-xs text-muted-foreground font-medium px-2 py-0.5 rounded-sm bg-muted border border-border/60">
               0 items
             </span>
           </div>
@@ -72,18 +72,18 @@ export function HrSendBackLivePreview({
       )}
 
       {/* 2. Message preview beneath the checklist as it will appear to her */}
-      <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden">
+      <div className="rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden">
         {/* Header with HR Author details matching ClarificationMessagePanel */}
         <div className="px-4 py-3.5 sm:px-5 sm:py-4 bg-muted/40 border-b border-border/70 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="size-8 rounded-full bg-primary/10 text-primary border border-border/80 flex items-center justify-center font-semibold text-xs shrink-0">
+            <div className="size-8 rounded-md bg-primary/10 text-primary border border-border/80 flex items-center justify-center font-semibold text-xs shrink-0">
               HR
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-foreground truncate">
                 You (HR Review)
               </p>
-              <p className="text-[11px] text-muted-foreground font-medium truncate">
+              <p className="text-[15px] text-muted-foreground font-medium truncate">
                 HR Specialist · Message she will read
               </p>
             </div>
@@ -119,7 +119,7 @@ export function HrSendBackLivePreview({
       </div>
 
       {/* 3. List of fields she will be able to change */}
-      <div className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden">
+      <div className="rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden">
         <div className="px-4 py-3 sm:px-5 sm:py-3.5 bg-muted/40 border-b border-border/70 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sliders className="size-4 text-primary" />
@@ -127,7 +127,7 @@ export function HrSendBackLivePreview({
               Fields she can change
             </span>
           </div>
-          <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-full bg-muted border border-border/60">
+          <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border/60">
             {selectedFieldObjects.length} unlocked
           </span>
         </div>
@@ -152,12 +152,12 @@ export function HrSendBackLivePreview({
                           {field.label}
                         </p>
                         {linkedAsk && (
-                          <span className="text-[10px] text-primary font-medium bg-primary/10 border border-primary/20 px-1.5 py-0.2 rounded shrink-0">
+                          <span className="text-[15px] text-primary font-medium bg-primary/10 border border-primary/20 px-1.5 py-0.2 rounded shrink-0">
                             Linked to checklist
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                      <p className="text-[15px] text-muted-foreground tabular-nums">
                         Current:{" "}
                         {field.type === "MONEY"
                           ? `AED ${formatAmount(field.currentValue)}`
@@ -170,7 +170,7 @@ export function HrSendBackLivePreview({
                           Financial
                         </span>
                       )}
-                      <span className="text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/60">
+                      <span className="text-[15px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/60">
                         {field.type}
                       </span>
                     </div>

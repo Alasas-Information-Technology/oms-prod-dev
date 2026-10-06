@@ -39,7 +39,7 @@ export function VendorHeader() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 p-0 text-white/80 dark:text-foreground/80 hover:text-white dark:hover:text-foreground hover:bg-white/10 dark:hover:bg-white/5 cursor-pointer"
+              className="w-8 p-0 text-white/80 dark:text-foreground/80 hover:text-white dark:hover:text-foreground hover:bg-white/10 dark:hover:bg-white/5 cursor-pointer"
               onClick={toggleSidebar}
               aria-label="Toggle vendor sidebar"
             >
@@ -47,7 +47,7 @@ export function VendorHeader() {
             </Button>
           )}
 
-          <Link href="/vendor/onboarding" className="flex items-center gap-2">
+          <Link href="/vendor" className="flex items-center gap-2" aria-label="Return to Vendor Dashboard">
             <AppLogo />
             <div className="flex items-center gap-2 pl-2 border-l border-border/60">
               <span className="font-semibold text-sm tracking-tight text-white dark:text-foreground">
@@ -55,7 +55,7 @@ export function VendorHeader() {
               </span>
               <Badge
                 variant="outline"
-                className="hidden sm:inline-flex text-[10px] uppercase px-1.5 py-0 bg-teal-500/15 text-teal-300 border-teal-500/40"
+                className="hidden sm:inline-flex text-[15px] uppercase px-1.5 py-0 bg-teal-500/15 text-teal-300 border-teal-500/40"
               >
                 Accredited Partner
               </Badge>
@@ -93,7 +93,7 @@ export function VendorHeader() {
 
         {/* Right section: Utilities + Vendor Account Dropdown */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="hidden lg:flex items-center gap-1.5 text-xs text-white/70 dark:text-muted-foreground text-[11px] pr-2 border-r border-border/40">
+          <div className="hidden lg:flex items-center gap-1.5 text-xs text-white/70 dark:text-muted-foreground text-[15px] pr-2 border-r border-border/40">
             <ShieldCheck className="size-3.5 text-teal-400" />
             <span>Vendor TLS Session</span>
           </div>

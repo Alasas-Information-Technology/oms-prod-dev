@@ -86,11 +86,11 @@ export function VendorOnboardingIndexWorkspace({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="text-[15px] font-bold tracking-wider uppercase text-muted-foreground">
               Candidate Onboarding
             </span>
             <span className="text-muted-foreground/40">/</span>
-            <span className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+            <span className="text-[15px] font-medium text-teal-600 dark:text-teal-400">
               Active Cases
             </span>
           </div>
@@ -109,7 +109,7 @@ export function VendorOnboardingIndexWorkspace({
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-9 gap-1.5 border-border/70 hover:bg-muted/40"
+              className="text-xs gap-1.5 border-border/70 hover:bg-muted/40"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
               Vendor Compliance Repository
@@ -120,9 +120,9 @@ export function VendorOnboardingIndexWorkspace({
 
       {/* KPI Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <Card className="p-4 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
+        <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Active Cases</span>
+            <span className="text-[15px] font-medium text-muted-foreground">Active Cases</span>
             <p className="text-2xl font-bold text-foreground">{cases.length}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
@@ -130,9 +130,9 @@ export function VendorOnboardingIndexWorkspace({
           </div>
         </Card>
 
-        <Card className="p-4 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
+        <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">UAE Onshore</span>
+            <span className="text-[15px] font-medium text-muted-foreground">UAE Onshore</span>
             <p className="text-2xl font-bold text-foreground">{onshoreCount}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-muted/60 text-muted-foreground">
@@ -140,9 +140,9 @@ export function VendorOnboardingIndexWorkspace({
           </div>
         </Card>
 
-        <Card className="p-4 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
+        <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">International Offshore</span>
+            <span className="text-[15px] font-medium text-muted-foreground">International Offshore</span>
             <p className="text-2xl font-bold text-foreground">{offshoreCount}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-muted/60 text-muted-foreground">
@@ -150,9 +150,9 @@ export function VendorOnboardingIndexWorkspace({
           </div>
         </Card>
 
-        <Card className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex items-center justify-between">
+        <Card className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+            <span className="text-[15px] font-medium text-amber-700 dark:text-amber-300">
               Awaiting E-Signature
             </span>
             <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
@@ -179,7 +179,7 @@ export function VendorOnboardingIndexWorkspace({
             )}
           >
             <span>All Cases</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {cases.length}
             </span>
           </button>
@@ -193,7 +193,7 @@ export function VendorOnboardingIndexWorkspace({
             )}
           >
             <span>Onshore (UAE)</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {onshoreCount}
             </span>
           </button>
@@ -207,20 +207,20 @@ export function VendorOnboardingIndexWorkspace({
             )}
           >
             <span>Offshore</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {offshoreCount}
             </span>
           </button>
         </div>
 
         {/* Search */}
-        <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="w-full sm:w-80">
           <Input
+            label="Search Onboarding Cases"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search candidate, ref, role, req..."
-            className="pl-9 text-xs h-9"
+            startIcon={<Search className="w-4 h-4" />}
           />
         </div>
       </div>
@@ -228,7 +228,7 @@ export function VendorOnboardingIndexWorkspace({
       {/* Cases Table / Rows */}
       <div className="space-y-3">
         {filteredCases.length === 0 ? (
-          <Card className="p-8 rounded-xl border border-dashed text-center space-y-2">
+          <Card className="p-8 rounded-lg border border-dashed text-center space-y-2">
             <p className="text-sm font-semibold text-foreground">No onboarding cases found</p>
             <p className="text-xs text-muted-foreground">
               No active onboarding workflows matched your search filters.
@@ -247,7 +247,7 @@ export function VendorOnboardingIndexWorkspace({
             return (
               <Card
                 key={onb.id}
-                className="p-5 sm:p-6 rounded-xl border border-border/70 dark:border-white/[0.08] hover:border-teal-500/40 transition-all duration-200 bg-card space-y-4"
+                className="p-5 sm:p-6 rounded-lg border border-border/70 dark:border-white/[0.08] hover:border-teal-500/40 transition-all duration-200 bg-card space-y-4"
               >
                 {/* Top Row: Case ID, Resident Badge, Req Link */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-3.5">
@@ -261,7 +261,7 @@ export function VendorOnboardingIndexWorkspace({
                     <Badge
                       variant="outline"
                       className={cn(
-                        "text-[10px] font-semibold px-2 py-0.5",
+                        "text-[15px] font-semibold px-2 py-0.5",
                         isOnshore
                           ? "border-teal-500/30 text-teal-700 dark:text-teal-300 bg-teal-500/10"
                           : "border-blue-500/30 text-blue-700 dark:text-blue-300 bg-blue-500/10"
@@ -290,21 +290,21 @@ export function VendorOnboardingIndexWorkspace({
                     <p className="text-xs text-muted-foreground">
                       {onb.positionTitle} · {onb.candidate.nationality}
                     </p>
-                    <p className="text-[11px] text-muted-foreground/80">
+                    <p className="text-[15px] text-muted-foreground/80">
                       {onb.candidate.email}
                     </p>
                   </div>
 
                   {/* Joining Date (col 2) */}
                   <div className="md:col-span-2 space-y-1">
-                    <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                    <span className="text-[15px] font-medium text-muted-foreground flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       Joining Date
                     </span>
                     <p className="text-xs font-bold text-foreground">
                       {onb.candidate.expectedJoining}
                     </p>
-                    <span className="inline-block text-[10px] px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground">
+                    <span className="inline-block text-[15px] px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground">
                       {onb.deadline.daysRemaining} days left
                     </span>
                   </div>
@@ -322,17 +322,17 @@ export function VendorOnboardingIndexWorkspace({
                     </div>
 
                     {/* Progress Rail */}
-                    <div className="w-full bg-muted/70 rounded-full h-1.5 overflow-hidden">
+                    <div className="w-full bg-muted/70 rounded-sm h-1.5 overflow-hidden">
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-300",
+                          "h-full rounded-md transition-all duration-300",
                           percent === 100 ? "bg-emerald-500" : "bg-teal-500"
                         )}
                         style={{ width: `${percent}%` }}
                       />
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                    <div className="flex items-center justify-between text-[15px] text-muted-foreground">
                       <span>{percent}% verified</span>
                       {health.expiringSoon > 0 && (
                         <span className="text-amber-600 dark:text-amber-400 font-semibold">
@@ -344,16 +344,16 @@ export function VendorOnboardingIndexWorkspace({
 
                   {/* Signature Status (col 3) */}
                   <div className="md:col-span-3 space-y-1.5 sm:text-right">
-                    <span className="text-[11px] font-medium text-muted-foreground block">
+                    <span className="text-[15px] font-medium text-muted-foreground block">
                       NDA E-Signature
                     </span>
                     {isSigned ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Signed & Executed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
                         <Clock className="w-3.5 h-3.5" />
                         Sent (Pending Signature)
                       </span>
@@ -371,7 +371,7 @@ export function VendorOnboardingIndexWorkspace({
                   <Link href={`/vendor/onboarding/${onb.id}/documents`}>
                     <Button
                       size="sm"
-                      className="text-xs h-8 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
+                      className="text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
                     >
                       Manage Documents & Signatures
                       <ChevronRight className="w-3.5 h-3.5" />

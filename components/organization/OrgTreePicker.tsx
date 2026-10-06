@@ -67,7 +67,7 @@ export function OrgTreePicker({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="w-full justify-between h-9 text-xs font-normal border-border/80 shadow-xs hover:bg-accent/50 hover:text-accent-foreground"
+            className="w-full justify-between text-xs font-normal border-border/80 shadow-xs hover:bg-accent/50 hover:text-accent-foreground"
           >
             {selectedUnit ? (
               <span className="truncate pr-2 font-medium">
@@ -81,7 +81,7 @@ export function OrgTreePicker({
                 <div
                   role="button"
                   tabIndex={0}
-                  className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground mr-1"
+                  className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground mr-1"
                   onClick={handleClear}
                 >
                   <X className="size-3" />
@@ -92,7 +92,7 @@ export function OrgTreePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent 
-          className="w-[350px] p-0 overflow-hidden rounded-xl border-border shadow-lg" 
+          className="w-[350px] p-0 overflow-hidden rounded-lg border-border shadow-lg" 
           align="start"
         >
           <div className="flex items-center px-3 py-2 border-b border-border/50 bg-muted/20">

@@ -410,7 +410,7 @@ export function InterviewEvaluationWorkspace({
 
   if (error || !data) {
     return (
-      <div className="p-8 text-center max-w-md mx-auto my-12 bg-card border border-border rounded-xl">
+      <div className="p-8 text-center max-w-md mx-auto my-12 bg-card border border-border rounded-lg">
         <p className="text-sm font-semibold text-destructive">
           Failed to load interview evaluation workspace.
         </p>
@@ -441,12 +441,12 @@ export function InterviewEvaluationWorkspace({
       <PageBarActions>
         <div className="flex items-center gap-2">
           {/* Subtle fixture switcher for testing Phase EV1-EV6 */}
-          <div className="hidden md:flex items-center gap-1 mr-2 px-2 py-0.5 rounded-md bg-muted/40 border border-border text-[11px] text-muted-foreground">
+          <div className="hidden md:flex items-center gap-1 mr-2 px-2 py-0.5 rounded-md bg-muted/40 border border-border text-[15px] text-muted-foreground">
             <span className="font-semibold text-foreground/80">Fixture:</span>
             <select
               value={activeFixtureKey || "reference"}
               onChange={(e) => handleFixtureChange(e.target.value)}
-              className="bg-transparent border-none text-[11px] font-medium text-foreground focus:outline-hidden cursor-pointer"
+              className="bg-transparent border-none text-[15px] font-medium text-foreground focus:outline-hidden cursor-pointer"
               aria-label="Select evaluation fixture"
             >
               <option value="reference">a) Reference (C-014)</option>
@@ -464,7 +464,7 @@ export function InterviewEvaluationWorkspace({
             size="sm"
             disabled={!effectiveOccurred || draftMutation.isSaving}
             onClick={handleSaveDraft}
-            className="h-9 px-3 text-xs font-medium cursor-pointer"
+            className="px-3 text-xs font-medium cursor-pointer"
           >
             {draftMutation.isSaving ? "Saving..." : "Save draft"}
           </Button>
@@ -474,7 +474,7 @@ export function InterviewEvaluationWorkspace({
             size="sm"
             disabled={!effectiveOccurred || submitMutation.isPending}
             onClick={handleOpenSubmit}
-            className="h-9 px-4 text-xs font-semibold cursor-pointer"
+            className="px-4 text-xs font-semibold cursor-pointer"
           >
             {data.isMainInterviewer ? "Submit" : "Submit my ratings"}
           </Button>

@@ -43,7 +43,7 @@ export function VendorRequisitionDetailWorkspace({
 
   if (!requisition) {
     return (
-      <div className="p-8 max-w-2xl mx-auto my-12 bg-destructive/10 border border-destructive/30 rounded-xl text-center space-y-4">
+      <div className="p-8 max-w-2xl mx-auto my-12 bg-destructive/10 border border-destructive/30 rounded-lg text-center space-y-4">
         <Lock className="size-10 text-destructive mx-auto" />
         <h2 className="text-lg font-bold text-foreground">
           Requirement Not Found
@@ -130,7 +130,7 @@ export function VendorRequisitionDetailWorkspace({
               <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-muted/80 text-foreground border border-border/50">
                 {requisition.id}
               </span>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
+              <span className="text-[15px] px-2.5 py-0.5 rounded-sm bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
                 {requisition.positions.required} Resource{requisition.positions.required > 1 ? "s" : ""} Required
               </span>
             </div>
@@ -145,7 +145,7 @@ export function VendorRequisitionDetailWorkspace({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Button asChild variant="outline" size="sm" className="h-9 text-xs">
+            <Button asChild variant="outline" size="sm" className="text-xs">
               <Link href="/vendor/requisitions">
                 <ArrowLeft className="size-3.5 mr-1.5" />
                 All Requirements
@@ -153,14 +153,14 @@ export function VendorRequisitionDetailWorkspace({
             </Button>
 
             {isClosed ? (
-              <Button size="sm" disabled variant="secondary" className="h-9 text-xs cursor-not-allowed">
+              <Button size="sm" disabled variant="secondary" className="text-xs cursor-not-allowed">
                 Window Closed
               </Button>
             ) : (
               <Button
                 asChild
                 size="sm"
-                className="h-9 gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+                className="gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
               >
                 <Link href={`/vendor/submissions?requisitionId=${requisition.id}`}>
                   <Sparkles className="size-3.5" />
@@ -176,7 +176,7 @@ export function VendorRequisitionDetailWorkspace({
         {/* 2. Submission Window Severity Banner */}
         <div
           className={cn(
-            "p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+            "p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3",
             severity.bannerClass
           )}
         >
@@ -187,7 +187,7 @@ export function VendorRequisitionDetailWorkspace({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold">{severity.title}</h3>
-                <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", severity.badgeClass)}>
+                <span className={cn("text-[15px] px-2 py-0.5 rounded-sm border", severity.badgeClass)}>
                   {isClosed ? "Closed" : `${submissionWindow.daysRemaining}d Left`}
                 </span>
               </div>
@@ -214,7 +214,7 @@ export function VendorRequisitionDetailWorkspace({
           {/* Left Column: Role Details, Description, Responsibilities, Skills */}
           <div className="lg:col-span-8 space-y-6">
             {/* Position Overview Card */}
-            <Card className="rounded-xl border border-border/70 dark:border-white/[0.08] bg-card p-6 space-y-4">
+            <Card className="rounded-lg border border-border/70 dark:border-white/[0.08] bg-card p-6 space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b border-border/50">
                 <FileText className="size-4 text-teal-600 dark:text-teal-400" />
                 <h2 className="text-sm font-semibold text-foreground tracking-tight">
@@ -238,7 +238,7 @@ export function VendorRequisitionDetailWorkspace({
 
             {/* Key Responsibilities */}
             {requisition.responsibilities && requisition.responsibilities.length > 0 && (
-              <Card className="rounded-xl border border-border/70 dark:border-white/[0.08] bg-card p-6 space-y-4">
+              <Card className="rounded-lg border border-border/70 dark:border-white/[0.08] bg-card p-6 space-y-4">
                 <div className="flex items-center gap-2 pb-2 border-b border-border/50">
                   <Briefcase className="size-4 text-teal-600 dark:text-teal-400" />
                   <h2 className="text-sm font-semibold text-foreground tracking-tight">
@@ -258,7 +258,7 @@ export function VendorRequisitionDetailWorkspace({
             )}
 
             {/* Required Skills & Competencies */}
-            <Card className="rounded-xl border border-border/70 dark:border-white/[0.08] bg-card p-6 space-y-4">
+            <Card className="rounded-lg border border-border/70 dark:border-white/[0.08] bg-card p-6 space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b border-border/50">
                 <ShieldCheck className="size-4 text-teal-600 dark:text-teal-400" />
                 <h2 className="text-sm font-semibold text-foreground tracking-tight">
@@ -294,7 +294,7 @@ export function VendorRequisitionDetailWorkspace({
           {/* Right Column: Parameters, Batch Counter, and Blind Review Notice */}
           <div className="lg:col-span-4 space-y-6">
             {/* Engagement Parameters Summary */}
-            <Card className="rounded-xl border border-border/70 dark:border-white/[0.08] bg-card p-5 space-y-4">
+            <Card className="rounded-lg border border-border/70 dark:border-white/[0.08] bg-card p-5 space-y-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground pb-1 border-b border-border/50">
                 Engagement Parameters
               </h2>
@@ -328,7 +328,7 @@ export function VendorRequisitionDetailWorkspace({
             </Card>
 
             {/* Falcon Tech Submission Batch Tracker */}
-            <Card className="rounded-xl border border-border/70 dark:border-white/[0.08] bg-card p-5 space-y-3">
+            <Card className="rounded-lg border border-border/70 dark:border-white/[0.08] bg-card p-5 space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground pb-1 border-b border-border/50">
                 Falcon Tech Batch Limit
               </h2>
@@ -341,10 +341,10 @@ export function VendorRequisitionDetailWorkspace({
                   </span>
                 </div>
 
-                <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                <div className="w-full bg-muted rounded-sm h-2 overflow-hidden">
                   <div
                     className={cn(
-                      "h-full rounded-full transition-all",
+                      "h-full rounded-md transition-all",
                       requisition.mySubmissionsCount >= 10
                         ? "bg-rose-500"
                         : requisition.mySubmissionsCount > 0
@@ -360,7 +360,7 @@ export function VendorRequisitionDetailWorkspace({
                   />
                 </div>
 
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[15px] text-muted-foreground">
                   Per RFP Step 4, vendor candidate submissions are capped at 10 CVs per requirement batch.
                 </p>
               </div>
@@ -380,7 +380,7 @@ export function VendorRequisitionDetailWorkspace({
             </Card>
 
             {/* Blind Review Assurance Notice */}
-            <Card className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-2 text-xs">
+            <Card className="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-2 text-xs">
               <div className="flex items-center gap-1.5 text-foreground font-semibold">
                 <ShieldCheck className="size-4 text-teal-600 dark:text-teal-400" />
                 <span>Vendor Isolation & Blind Review</span>

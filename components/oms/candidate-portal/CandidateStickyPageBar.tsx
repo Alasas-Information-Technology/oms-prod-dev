@@ -118,7 +118,7 @@ export function CandidateStickyPageBar({
             <div
               id="candidate-status-chip"
               data-status="READY"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-tight border bg-[#ECFDF5] dark:bg-[#142924] border-[#059669] dark:border-[#34D399] text-[#065F46] dark:text-[#A7F3D0] shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold tracking-tight border bg-success/10 border-success/30 text-success shadow-2xs"
               role="status"
               aria-label="Status: Ready"
             >
@@ -129,7 +129,7 @@ export function CandidateStickyPageBar({
             <div
               id="candidate-status-chip"
               data-status="ACTION_NEEDED"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-tight border bg-[#FFFBEB] dark:bg-[#2E2416] border-[#B45309] dark:border-[#FBBF24] text-[#78350F] dark:text-[#FDE68A] shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold tracking-tight border bg-warning/10 border-warning/30 text-warning shadow-2xs"
               role="status"
               aria-label="Status: Action Needed From You"
             >
@@ -145,7 +145,7 @@ export function CandidateStickyPageBar({
             id="candidate-expected-joining"
             className="flex flex-col sm:items-end gap-0.5"
           >
-            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[15px] sm:text-[15px] font-semibold uppercase tracking-wider text-muted-foreground">
               Expected Joining
             </span>
             <span className="text-sm sm:text-base font-bold tabular-nums text-foreground">

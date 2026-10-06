@@ -114,7 +114,7 @@ export function UserRolesTimeline({
                 <div key={role.userRoleId || role.roleId} className="relative group">
                   {/* Timeline Node Icon */}
                   <div
-                    className={`absolute -left-6 top-1.5 size-5 rounded-full flex items-center justify-center border-2 bg-background ${
+                    className={`absolute -left-6 top-1.5 size-5 rounded-md flex items-center justify-center border-2 bg-background ${
                       isFutureDated
                         ? "border-amber-500 text-amber-500 ring-4 ring-amber-500/10"
                         : isCurrentlyActive

@@ -41,7 +41,7 @@ export function RequestNeedsActionSubFilters({
             <span>{f.label}</span>
             <span
               className={cn(
-                "inline-flex items-center justify-center min-w-[1.25rem] h-4.5 px-1.5 rounded-full text-[10px] font-bold tabular-nums",
+                "inline-flex items-center justify-center min-w-[1.25rem] h-4.5 px-1.5 rounded-sm text-[15px] font-bold tabular-nums",
                 isActive
                   ? "bg-primary-foreground/20 text-primary-foreground"
                   : "bg-muted-foreground/15 text-muted-foreground"

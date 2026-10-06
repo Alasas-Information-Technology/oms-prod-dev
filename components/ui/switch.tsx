@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
-
 import { cn } from "./utils";
 
 function Switch({
@@ -10,21 +9,29 @@ function Switch({
   ...props
 }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
-    <SwitchPrimitive.Root
-      data-slot="switch"
-      className={cn(
-        "peer data-[state=checked]:bg-primary data-[state=unchecked]:bg-switch-background focus-visible:border-ring focus-visible:ring-ring/50 dark:data-[state=unchecked]:bg-input/80 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    >
-      <SwitchPrimitive.Thumb
-        data-slot="switch-thumb"
+    <div className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center p-1">
+      <SwitchPrimitive.Root
+        data-slot="switch"
         className={cn(
-          "bg-card dark:data-[state=unchecked]:bg-card-foreground dark:data-[state=checked]:bg-primary-foreground pointer-events-none block size-4 rounded-full ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0",
+          "peer relative inline-flex h-7 w-12 shrink-0 items-center rounded-md transition-all outline-none",
+          "border-[1.5px] border-border/80",
+          "data-[state=checked]:bg-primary data-[state=unchecked]:bg-surface-2",
+          "focus:outline-none focus-visible:outline-none",
+          "disabled:cursor-not-allowed disabled:opacity-40",
+          className,
         )}
-      />
-    </SwitchPrimitive.Root>
+        {...props}
+      >
+        <SwitchPrimitive.Thumb
+          data-slot="switch-thumb"
+          className={cn(
+            "pointer-events-none block size-5 rounded-sm bg-white transition-transform",
+            "shadow-xs",
+            "data-[state=checked]:translate-x-[24px] data-[state=unchecked]:translate-x-[2px]"
+          )}
+        />
+      </SwitchPrimitive.Root>
+    </div>
   );
 }
 

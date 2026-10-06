@@ -58,7 +58,7 @@ export function Timeline({ items, className }: TimelineProps) {
             <div className="relative z-10 shrink-0 flex items-start pt-0.5 transition-transform">
               <div
                 className={cn(
-                  "size-8 rounded-full border-2 flex items-center justify-center shrink-0 shadow-sm",
+                  "size-8 rounded-md border-2 flex items-center justify-center shrink-0 shadow-sm",
                   config.dotClass
                 )}
               >

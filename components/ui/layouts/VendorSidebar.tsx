@@ -160,7 +160,7 @@ export function VendorSidebar({ ...props }: React.ComponentProps<typeof Sidebar>
           {vendorNavGroups.map((group, groupIdx) => (
             <SidebarGroup key={group.groupLabel || `group-${groupIdx}`} className="px-2 py-1">
               {!isCollapsed && group.groupLabel && (
-                <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground/70 px-3 mb-1 mt-1 flex items-center gap-2">
+                <SidebarGroupLabel className="text-[15px] font-semibold uppercase tracking-[0.06em] text-muted-foreground/70 px-3 mb-1 mt-1 flex items-center gap-2">
                   <span>{group.groupLabel}</span>
                 </SidebarGroupLabel>
               )}

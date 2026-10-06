@@ -99,16 +99,16 @@ export function CandidateSummaryPanel({
       )}
       aria-label="Candidate Summary Reference"
     >
-      <div className="bg-card border border-border/70 rounded-xl p-4.5 shadow-xs space-y-4">
+      <div className="bg-card border border-border/70 rounded-lg p-4.5 shadow-xs space-y-4">
         {/* Panel Header */}
         <div className="space-y-1.5 border-b border-border/50 pb-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">
               Candidate
             </span>
             <Badge
               variant="outline"
-              className="text-[10px] px-1.5 py-0 font-normal text-muted-foreground bg-muted/40 border-border/60"
+              className="text-[15px] px-1.5 py-0 font-normal text-muted-foreground bg-muted/40 border-border/60"
             >
               From your submission
             </Badge>
@@ -137,7 +137,7 @@ export function CandidateSummaryPanel({
             <Badge
               variant="secondary"
               className={cn(
-                "text-[10px] font-medium uppercase tracking-wider px-1.5 py-0",
+                "text-[15px] font-medium uppercase tracking-wider px-1.5 py-0",
                 candidate.residentStatus === "ONSHORE"
                   ? "bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20"
                   : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20"
@@ -161,13 +161,13 @@ export function CandidateSummaryPanel({
           <div className="pt-2 border-t border-border/40 space-y-1.5">
             <div className="flex items-center gap-1.5 text-muted-foreground" title={candidate.email}>
               <Mail className="size-3.5 text-muted-foreground/70 shrink-0" />
-              <span className="truncate text-foreground/90 select-all text-[11px]">
+              <span className="truncate text-foreground/90 select-all text-[15px]">
                 {candidate.email}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <Phone className="size-3.5 text-muted-foreground/70 shrink-0" />
-              <span className="text-foreground/90 select-all text-[11px]">
+              <span className="text-foreground/90 select-all text-[15px]">
                 {candidate.mobile}
               </span>
             </div>
@@ -185,7 +185,7 @@ export function CandidateSummaryPanel({
             )}
           >
             <Check className="size-3.5 stroke-[2.5] text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="font-medium text-[11px]">
+            <span className="font-medium text-[15px]">
               Privacy notice acknowledged
             </span>
           </div>
@@ -208,8 +208,8 @@ export function CandidateSummaryPanel({
                   <ShieldCheck className="size-4 text-teal-600 dark:text-teal-400" />
                   <span>Secure platform</span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] text-muted-foreground group-hover:text-foreground">
-                  <span className="text-[10px]">6 controls</span>
+                <div className="flex items-center gap-1 text-[15px] text-muted-foreground group-hover:text-foreground">
+                  <span className="text-[15px]">6 controls</span>
                   <ChevronDown
                     className={cn(
                       "size-3.5 transition-transform duration-200",
@@ -221,15 +221,15 @@ export function CandidateSummaryPanel({
             </CollapsibleTrigger>
 
             <CollapsibleContent className="space-y-1.5 pt-1 overflow-hidden transition-all data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-              <div className="p-2.5 bg-muted/20 border border-border/50 rounded-lg space-y-2 text-[11px]">
+              <div className="p-2.5 bg-muted/20 border border-border/50 rounded-lg space-y-2 text-[15px]">
                 {SECURITY_FACTS.map((fact, idx) => (
                   <div key={idx} className="flex items-start gap-2">
                     <fact.icon className="size-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
                     <div>
-                      <p className="font-semibold text-foreground text-[11px] leading-tight">
+                      <p className="font-semibold text-foreground text-[15px] leading-tight">
                         {fact.title}
                       </p>
-                      <p className="text-[10px] text-muted-foreground leading-tight">
+                      <p className="text-[15px] text-muted-foreground leading-tight">
                         {fact.desc}
                       </p>
                     </div>
@@ -237,7 +237,7 @@ export function CandidateSummaryPanel({
                 ))}
 
                 {/* Audit Timestamp per §1.10 (Gulf Standard Time) */}
-                <div className="pt-1.5 border-t border-border/40 text-[10px] text-muted-foreground/80">
+                <div className="pt-1.5 border-t border-border/40 text-[15px] text-muted-foreground/80">
                   Audited: {formatAuditTimestamp(new Date())}
                 </div>
               </div>

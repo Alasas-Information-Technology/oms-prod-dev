@@ -76,7 +76,7 @@ export function BudgetImpactPanel({
     return (
       <div
         className={cn(
-          "rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden",
+          "rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden",
           className
         )}
       >
@@ -117,7 +117,7 @@ export function BudgetImpactPanel({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden transition-opacity duration-200",
+        "rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden transition-opacity duration-200",
         isLoading && "opacity-70",
         className
       )}
@@ -133,19 +133,19 @@ export function BudgetImpactPanel({
 
         {/* Server Result Badge */}
         {result === "WITHIN_BUDGET" && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
             <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             Still within budget
           </span>
         )}
         {result === "REQUIRES_AMENDMENT" && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
             <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400" />
             Starts budget amendment
           </span>
         )}
         {result === "INSUFFICIENT" && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/30">
             <XCircle className="size-3.5 text-red-600 dark:text-red-400" />
             Not enough budget
           </span>

@@ -172,7 +172,7 @@ export default function VendorDocumentsDevPage() {
             size="sm"
             variant="outline"
             onClick={handleSetVendorSessionCookie}
-            className="h-7 text-xs flex items-center gap-1.5 text-teal-700 dark:text-teal-400 border-teal-500/30 hover:bg-teal-500/10"
+            className="text-xs flex items-center gap-1.5 text-teal-700 dark:text-teal-400 border-teal-500/30 hover:bg-teal-500/10"
             title="Inject vendor session cookie for cross-portal testing"
           >
             {cookieSet ? <Check className="size-3.5 text-teal-600" /> : <KeyRound className="size-3.5" />}
@@ -184,7 +184,7 @@ export default function VendorDocumentsDevPage() {
             size="sm"
             variant="secondary"
             onClick={handleOpenProductionRoute}
-            className="h-7 text-xs flex items-center gap-1.5"
+            className="text-xs flex items-center gap-1.5"
             title="Open real /vendor/* route in new tab"
           >
             <span>Open in /vendor/*</span>
@@ -200,7 +200,7 @@ export default function VendorDocumentsDevPage() {
           <span>·</span>
           <span>{currentFixtureConfig.desc}</span>
         </div>
-        <div className="text-[11px] text-muted-foreground/80">
+        <div className="text-[15px] text-muted-foreground/80">
           ID: <span className="text-foreground">{activeWorkspace.onboardingId}</span> ({activeWorkspace.candidateRef})
         </div>
       </div>

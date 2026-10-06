@@ -162,7 +162,7 @@ export function VendorDocumentsWorkspace({
   if (isLoading && !workspace) {
     return (
       <div className="flex items-center justify-center min-h-[400px] text-muted-foreground text-sm">
-        <div className="animate-spin size-5 border-2 border-primary border-t-transparent rounded-full mr-2.5" />
+        <div className="animate-spin size-5 border-2 border-primary border-t-transparent rounded-md mr-2.5" />
         Loading candidate documents workspace...
       </div>
     );
@@ -170,14 +170,19 @@ export function VendorDocumentsWorkspace({
 
   if (error || !workspace) {
     return (
-      <div className="p-8 max-w-2xl mx-auto my-12 bg-destructive/10 border border-destructive/30 rounded-xl text-center space-y-3">
+      <div className="p-8 max-w-2xl mx-auto my-12 bg-destructive/10 border border-destructive/30 rounded-md text-center space-y-3">
         <ShieldAlert className="size-8 text-destructive mx-auto" />
         <h2 className="text-lg font-semibold text-foreground">
           Unable to load onboarding documents
         </h2>
-        <p className="text-xs text-muted-foreground">
-          {error?.message || "Record not found or access unauthorized."}
+        <p className="text-[15px] text-muted-foreground">
+          We couldn&apos;t load the onboarding documents. Please check your network connection or verify that you have permission to view this candidate.
         </p>
+        {error?.message && (
+          <p className="text-[15px] text-muted-foreground/70 font-mono">
+            Support reference: {error.message}
+          </p>
+        )}
       </div>
     );
   }
@@ -334,7 +339,7 @@ export function VendorDocumentsWorkspace({
 
         {/* Read-only Banner when user cannot edit (§5 Task 4) */}
         {!effectiveCanEdit && !submissionSuccess && !workspace.receiptIssued && (
-          <div className="p-3.5 rounded-xl bg-muted/40 border border-border/70 text-xs text-muted-foreground flex items-center gap-2.5">
+          <div className="p-3.5 rounded-lg bg-muted/40 border border-border/70 text-xs text-muted-foreground flex items-center gap-2.5">
             <Lock className="size-4 text-muted-foreground shrink-0" />
             <span>
               <strong>Read-only mode:</strong>{" "}

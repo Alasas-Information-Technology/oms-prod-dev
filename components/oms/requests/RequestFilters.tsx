@@ -164,7 +164,7 @@ export function RequestFilters({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
+              className="rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
             >
               <CalendarRange className="size-3.5 mr-1.5" />
               Date
@@ -189,7 +189,6 @@ export function RequestFilters({
                   onChange={(event) =>
                     updateFilter("startDate", event.target.value)
                   }
-                  className="h-9 rounded-md"
                 />
               </div>
 
@@ -202,7 +201,6 @@ export function RequestFilters({
                   onChange={(event) =>
                     updateFilter("endDate", event.target.value)
                   }
-                  className="h-9 rounded-md"
                 />
               </div>
             </div>
@@ -213,13 +211,12 @@ export function RequestFilters({
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              size="sm"
-              className="h-8 rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
+              className="px-2.5 bg-background border-border/50 shadow-sm"
             >
               <Filter className="size-3.5 mr-1.5" />
               More
               {activeFilterCount > 0 && (
-                <Badge className="ml-1.5 min-w-4 px-1 py-0 text-[10px]">
+                <Badge className="ml-1.5 min-w-4 px-1 py-0 text-[15px]">
                   {activeFilterCount}
                 </Badge>
               )}
@@ -326,7 +323,7 @@ export function RequestFilters({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            className="rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
             onClick={onClear}
           >
             <X className="size-3.5 mr-1" />
@@ -337,7 +334,7 @@ export function RequestFilters({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
+          className="rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
           onClick={onExport}
           disabled={exportDisabled}
         >

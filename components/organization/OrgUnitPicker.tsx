@@ -104,7 +104,7 @@ export function OrgUnitPicker({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="w-full justify-between font-normal bg-background hover:bg-muted/50 border-input h-10 px-3"
+            className="w-full justify-between font-normal bg-background hover:bg-muted/50 border-input px-3"
           >
             <div className="flex items-center gap-2 truncate">
               <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -129,7 +129,7 @@ export function OrgUnitPicker({
                 <span
                   role="button"
                   tabIndex={0}
-                  className="rounded-full p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="rounded-md p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
                     onChange?.(null);
@@ -149,17 +149,15 @@ export function OrgUnitPicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[420px] p-0 shadow-lg border-border" align="start">
-          <div className="p-2 border-b border-border bg-muted/20">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search unit by code or name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8 h-9 text-sm bg-background"
-                autoFocus
-              />
-            </div>
+          <div className="p-3 border-b border-border bg-muted/20">
+            <Input
+              label="Search Organization Units"
+              placeholder="Search unit by code or name..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              startIcon={<Search className="h-4 w-4" />}
+              autoFocus
+            />
           </div>
 
           <div className="max-h-[280px] overflow-y-auto p-1 divide-y divide-border/40">
@@ -207,7 +205,7 @@ export function OrgUnitPicker({
                         </span>
                         <span className="text-sm font-semibold truncate">{unit.name}</span>
                         {typeInfo && (
-                          <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-normal">
+                          <Badge variant="outline" className="text-[15px] py-0 px-1.5 font-normal">
                             {typeInfo.name}
                           </Badge>
                         )}

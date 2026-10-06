@@ -186,7 +186,7 @@ export function EvaluationSubmitConfirmationContent({
             {isMainInterviewer ? (
               <span
                 className={cn(
-                  "font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-[11px] border inline-flex items-center gap-1",
+                  "font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm text-[15px] border inline-flex items-center gap-1",
                   outcome === "QUALIFY"
                     ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
                     : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30"
@@ -232,11 +232,11 @@ export function EvaluationSubmitConfirmationContent({
               </span>
               <div className="p-2.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-900 dark:text-rose-200 text-xs space-y-1">
                 <span className="font-bold block">{rejectionReason.label}</span>
-                <p className="text-[11px] text-rose-800/90 dark:text-rose-300/90">
+                <p className="text-[15px] text-rose-800/90 dark:text-rose-300/90">
                   {rejectionReason.retentionConsequence}
                 </p>
                 {rejectionReason.deletionDate && (
-                  <span className="inline-flex items-center gap-1 text-[10px] mt-1 text-rose-700 dark:text-rose-300">
+                  <span className="inline-flex items-center gap-1 text-[15px] mt-1 text-rose-700 dark:text-rose-300">
                     <Calendar className="size-2.5" />
                     Scheduled deletion: {rejectionReason.deletionDate}
                   </span>
@@ -251,7 +251,7 @@ export function EvaluationSubmitConfirmationContent({
               <FileText className="size-3" />
               What happens next:
             </span>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">
+            <p className="text-muted-foreground text-[15px] leading-relaxed">
               {whatHappensNextText}
             </p>
           </div>
@@ -267,7 +267,7 @@ export function EvaluationSubmitConfirmationContent({
                   unratedCriteria.length === 1 ? "criterion" : "criteria"
                 }:`}
               </span>
-              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="text-[15px] text-amber-800 dark:text-amber-300">
                 {unratedCriteria.map((c) => c.label).join(", ")}.
               </p>
             </div>
@@ -282,7 +282,7 @@ export function EvaluationSubmitConfirmationContent({
               <span className="font-bold text-foreground block">
                 Panel evaluation still pending:
               </span>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 {pendingContributors.map((c) => c.name).join(", ")}{" "}
                 {pendingContributors.length === 1 ? "has" : "have"} not completed evaluation yet. As Main Interviewer, you may proceed with the decision now.
               </p>
@@ -291,7 +291,7 @@ export function EvaluationSubmitConfirmationContent({
         )}
 
         {/* ── Immutability Notice ── */}
-        <div className="p-2.5 rounded-md bg-muted/40 border border-border/60 text-[11px] text-muted-foreground flex items-center gap-2">
+        <div className="p-2.5 rounded-md bg-muted/40 border border-border/60 text-[15px] text-muted-foreground flex items-center gap-2">
           <Lock className="size-3.5 shrink-0 text-primary" />
           <span>{immutabilityNotice}</span>
         </div>
@@ -306,7 +306,7 @@ export function EvaluationSubmitConfirmationContent({
               <AlertCircle className="size-3.5" />
               {errorDisplay.title}
             </span>
-            <p className="text-[11px] leading-relaxed">{errorDisplay.message}</p>
+            <p className="text-[15px] leading-relaxed">{errorDisplay.message}</p>
           </div>
         )}
 

@@ -47,7 +47,7 @@ export function CandidateKpiSurface({
       id="candidate-kpi-surface"
       aria-label="Candidate Joining Key Performance Indicators"
       className={cn(
-        "w-full rounded-xl border border-border/60 bg-card select-none transition-colors shadow-2xs overflow-hidden",
+        "w-full rounded-lg border border-border/60 bg-card select-none transition-colors shadow-2xs overflow-hidden",
         className
       )}
     >
@@ -57,7 +57,7 @@ export function CandidateKpiSurface({
           id="kpi-readiness-score"
           className="flex flex-col justify-between p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-foreground/8 relative"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground block">
             Readiness Score
           </span>
 
@@ -79,7 +79,7 @@ export function CandidateKpiSurface({
                     className={cn(
                       "w-[2px] h-3 rounded-[1px] transition-colors",
                       isFilled
-                        ? "bg-[var(--brand-teal,#0D9488)]"
+                        ? "bg-secondary"
                         : "bg-foreground/12 dark:bg-foreground/15"
                     )}
                     aria-hidden="true"
@@ -104,7 +104,7 @@ export function CandidateKpiSurface({
           id="kpi-documents"
           className="flex flex-col justify-between p-4 sm:p-5 border-b sm:border-b-0 lg:border-r border-foreground/8 relative"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground block">
             Documents
           </span>
 
@@ -128,7 +128,7 @@ export function CandidateKpiSurface({
           id="kpi-offer-reference"
           className="flex flex-col justify-between p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-foreground/8 relative"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground block">
             Offer Reference
           </span>
 
@@ -148,14 +148,14 @@ export function CandidateKpiSurface({
           id="kpi-biometric-appointment"
           className="flex flex-col justify-between p-4 sm:p-5 border-b sm:border-b-0 lg:border-r border-foreground/8 relative"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground block">
             Biometric Appointment
           </span>
 
           <div className="mt-2 sm:mt-0">
             {bioStatus === "SCHEDULED" ? (
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-teal-500/10 border-teal-500/30 text-teal-700 dark:text-teal-300 shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border bg-secondary/10 border-secondary/30 text-secondary shadow-2xs"
                 role="status"
               >
                 <CalendarCheck className="size-3.5 shrink-0" aria-hidden="true" />
@@ -163,7 +163,7 @@ export function CandidateKpiSurface({
               </div>
             ) : bioStatus === "NOT_REQUIRED" ? (
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-muted/60 border-border/60 text-muted-foreground"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border bg-muted/60 border-border/60 text-muted-foreground"
                 role="status"
               >
                 <Check className="size-3.5 shrink-0" aria-hidden="true" />
@@ -171,7 +171,7 @@ export function CandidateKpiSurface({
               </div>
             ) : bioStatus === "COMPLETED" ? (
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#ECFDF5] dark:bg-[#142924] border-[#059669] dark:border-[#34D399] text-[#065F46] dark:text-[#A7F3D0]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border bg-success/10 border-success/30 text-success"
                 role="status"
               >
                 <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
@@ -179,7 +179,7 @@ export function CandidateKpiSurface({
               </div>
             ) : (
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#FFFBEB] dark:bg-[#2E2416] border-[#B45309] dark:border-[#FBBF24] text-[#78350F] dark:text-[#FDE68A]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border bg-warning/10 border-warning/30 text-warning"
                 role="status"
               >
                 <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
@@ -198,14 +198,14 @@ export function CandidateKpiSurface({
           id="kpi-joining-confirmation"
           className="flex flex-col justify-between p-4 sm:p-5 relative"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground block">
             Joining Confirmation
           </span>
 
           <div className="mt-2 sm:mt-0">
             {kpi.joiningConfirmed ? (
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#ECFDF5] dark:bg-[#142924] border-[#059669] dark:border-[#34D399] text-[#065F46] dark:text-[#A7F3D0] shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border bg-success/10 border-success/30 text-success shadow-2xs"
                 role="status"
               >
                 <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
@@ -213,7 +213,7 @@ export function CandidateKpiSurface({
               </div>
             ) : (
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-[#FFFBEB] dark:bg-[#2E2416] border-[#B45309] dark:border-[#FBBF24] text-[#78350F] dark:text-[#FDE68A]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border bg-warning/10 border-warning/30 text-warning"
                 role="status"
               >
                 <Clock className="size-3.5 shrink-0" aria-hidden="true" />

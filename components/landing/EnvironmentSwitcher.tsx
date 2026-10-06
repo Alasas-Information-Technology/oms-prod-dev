@@ -59,7 +59,7 @@ export function EnvironmentSwitcher() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.2, ease: "easeOut" as any }}
-            className="w-[52px] h-[52px] rounded-full bg-card/80 backdrop-blur-xl border border-border/60 shadow-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group"
+            className="w-[52px] h-[52px] rounded-md bg-card/80 backdrop-blur-xl border border-border/60 shadow-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group"
             aria-label="Select Digital Environment"
           >
             <div className="relative flex items-center justify-center w-6 h-6 transition-transform group-hover:scale-110">
@@ -79,7 +79,7 @@ export function EnvironmentSwitcher() {
             <div className="px-6 py-4 border-b border-border/40 bg-secondary/30 flex justify-between items-center">
               <div>
                 <h3 className="text-sm font-bold text-heading">Select Environment</h3>
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mt-1">
+                <p className="text-[15px] uppercase tracking-widest text-muted-foreground font-semibold mt-1">
                   Digital Workspace
                 </p>
               </div>
@@ -88,7 +88,7 @@ export function EnvironmentSwitcher() {
                   e.stopPropagation();
                   setIsOpen(false);
                 }}
-                className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-muted-foreground hover:text-heading transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10 text-muted-foreground hover:text-heading transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 aria-label="Close Environment Switcher"
               >
                 <X className="w-4 h-4" />
@@ -163,7 +163,7 @@ function ThemeOption({
       aria-pressed={isActive}
     >
       <div className={cn(
-        "shrink-0 mt-0.5 w-8 h-8 rounded-full flex items-center justify-center transition-colors",
+        "shrink-0 mt-0.5 w-8 h-8 rounded-md flex items-center justify-center transition-colors",
         isActive ? "bg-card shadow-sm border border-border/50" : "bg-transparent"
       )}>
         {icon}
@@ -180,7 +180,7 @@ function ThemeOption({
 
       {/* Active Indicator */}
       {isActive && (
-        <div className="absolute top-4 right-4 w-5 h-5 bg-primary rounded-full flex items-center justify-center shadow-sm">
+        <div className="absolute top-4 right-4 w-5 h-5 bg-primary rounded-md flex items-center justify-center shadow-sm">
           <Check className="w-3 h-3 text-white" strokeWidth={3} />
         </div>
       )}

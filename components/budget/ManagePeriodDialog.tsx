@@ -109,7 +109,7 @@ export function ManagePeriodDialog({
   if (view === "confirm-close") {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md rounded-xl p-0 overflow-hidden [&>button.absolute]:hidden">
+        <DialogContent className="sm:max-w-md rounded-lg p-0 overflow-hidden [&>button.absolute]:hidden">
           <div className="p-6 space-y-5">
             <div className="flex items-start gap-4">
               <div className="size-10 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0">
@@ -139,7 +139,7 @@ export function ManagePeriodDialog({
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2.5 text-[15px] leading-relaxed text-amber-900 dark:text-amber-200">
               <Info className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
               <span>
                 <strong>Governance rule:</strong> Reopening requires the same three-level approval
@@ -178,7 +178,7 @@ export function ManagePeriodDialog({
   if (view === "confirm-reopen") {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md rounded-xl p-0 overflow-hidden [&>button.absolute]:hidden">
+        <DialogContent className="sm:max-w-md rounded-lg p-0 overflow-hidden [&>button.absolute]:hidden">
           <div className="p-6 space-y-5">
             <div className="flex items-start gap-4">
               <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -208,7 +208,7 @@ export function ManagePeriodDialog({
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg bg-muted/50 border border-border/60 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            <div className="flex items-start gap-2 rounded-lg bg-muted/50 border border-border/60 px-3 py-2.5 text-[15px] leading-relaxed text-muted-foreground">
               <Info className="size-3.5 shrink-0 mt-0.5" />
               <span>
                 Submitting this request will initiate the three-level approval workflow.
@@ -246,7 +246,7 @@ export function ManagePeriodDialog({
   // ── Main View ───────────────────────────────────────────────────────────────
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl rounded-xl p-0 overflow-hidden max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
+      <DialogContent className="sm:max-w-xl rounded-lg p-0 overflow-hidden max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-border/40 shrink-0">
           <div className="flex items-center justify-between mb-3">
@@ -305,12 +305,12 @@ export function ManagePeriodDialog({
               {approval?.isComplete ? (
                 <Badge
                   variant="outline"
-                  className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 text-[10px] font-semibold gap-1 py-0 px-1.5"
+                  className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 text-[15px] font-semibold gap-1 py-0 px-1.5"
                 >
                   <CheckCircle2 className="size-2.5" /> Completed
                 </Badge>
               ) : (
-                <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                <span className="text-[15px] text-amber-600 dark:text-amber-400 font-medium">
                   Level {approval?.currentLevel ?? 1} of {approval?.totalLevels ?? 3}
                 </span>
               )}
@@ -335,7 +335,7 @@ export function ManagePeriodDialog({
                     >
                       <div
                         className={cn(
-                          "size-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5",
+                          "size-6 rounded-md flex items-center justify-center text-[15px] font-bold shrink-0 mt-0.5",
                           isApproved
                             ? "bg-emerald-500 text-white"
                             : isPending
@@ -350,15 +350,15 @@ export function ManagePeriodDialog({
                           <span className="font-semibold text-foreground truncate">
                             {step.roleDisplayName || step.role}
                           </span>
-                          <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">
+                          <span className="text-[15px] text-muted-foreground whitespace-nowrap shrink-0">
                             {isApproved ? formatTimestamp(step.approvedAt) : isPending ? "Awaiting" : "—"}
                           </span>
                         </div>
                         {step.approverName && (
-                          <span className="text-[11px] text-muted-foreground">{step.approverName}</span>
+                          <span className="text-[15px] text-muted-foreground">{step.approverName}</span>
                         )}
                         {step.comments && isApproved && (
-                          <p className="text-[10px] text-muted-foreground/80 mt-0.5 italic leading-relaxed">
+                          <p className="text-[15px] text-muted-foreground/80 mt-0.5 italic leading-relaxed">
                             &quot;{step.comments}&quot;
                           </p>
                         )}
@@ -378,12 +378,12 @@ export function ManagePeriodDialog({
                     className="flex items-center justify-between p-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 text-xs"
                   >
                     <span className="font-medium flex items-center gap-2">
-                      <span className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold">
+                      <span className="size-5 rounded-md bg-emerald-500 text-white flex items-center justify-center text-[15px] font-bold">
                         {s.level}
                       </span>
                       {s.label}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">{s.time}</span>
+                    <span className="text-[15px] text-muted-foreground">{s.time}</span>
                   </div>
                 ))
               )}
@@ -393,7 +393,7 @@ export function ManagePeriodDialog({
           <Separator className="opacity-40" />
 
           {/* ── Governance Rule ── */}
-          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-muted/50 border border-border/60 text-[11px] leading-relaxed text-muted-foreground">
+          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-muted/50 border border-border/60 text-[15px] leading-relaxed text-muted-foreground">
             <Info className="size-3.5 shrink-0 text-primary mt-0.5" />
             <p>
               <strong className="text-foreground font-semibold">Governance rule:</strong>{" "}

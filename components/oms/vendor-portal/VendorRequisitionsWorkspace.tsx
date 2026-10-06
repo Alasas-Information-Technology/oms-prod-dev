@@ -138,7 +138,7 @@ export function VendorRequisitionsWorkspace({
             <Button
               asChild
               size="sm"
-              className="h-9 gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+              className="gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
             >
               <Link href="/vendor/submissions">
                 <Sparkles className="size-3.5" />
@@ -152,14 +152,14 @@ export function VendorRequisitionsWorkspace({
       <div className="px-4 sm:px-6 space-y-6 max-w-[1600px] mx-auto w-full">
         {/* 2. Controls Row: Search + Filter Tabs */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <div className="flex-1 max-w-md">
             <Input
+              label="Search Requisitions"
               type="search"
               placeholder="Search by title, code, department, skills..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9 text-xs"
+              startIcon={<Search className="size-4" />}
             />
           </div>
 
@@ -202,7 +202,7 @@ export function VendorRequisitionsWorkspace({
 
         {/* 3. Requisition Cards Grid / List */}
         {filteredRequisitions.length === 0 ? (
-          <div className="py-16 text-center space-y-3 bg-muted/10 border border-border/50 rounded-xl">
+          <div className="py-16 text-center space-y-3 bg-muted/10 border border-border/50 rounded-lg">
             <Briefcase className="size-10 text-muted-foreground/60 mx-auto" />
             <h3 className="text-sm font-semibold text-foreground">
               No matching requirements found
@@ -222,7 +222,7 @@ export function VendorRequisitionsWorkspace({
                 <Card
                   key={req.id}
                   className={cn(
-                    "rounded-xl border transition-all duration-200 overflow-hidden select-none group",
+                    "rounded-lg border transition-all duration-200 overflow-hidden select-none group",
                     isClosed
                       ? "border-border/50 bg-muted/15 opacity-85"
                       : "border-border/70 dark:border-white/[0.08] bg-card hover:border-teal-500/40 hover:shadow-xs"
@@ -239,10 +239,10 @@ export function VendorRequisitionsWorkspace({
                           <Building2 className="size-3 text-muted-foreground" />
                           {req.departmentName}
                         </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
+                        <span className="text-[15px] px-2 py-0.5 rounded-sm bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
                           {req.positions.required} Resource{req.positions.required > 1 ? "s" : ""} Needed
                         </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-muted/60 text-muted-foreground">
+                        <span className="text-[15px] px-2 py-0.5 rounded-md bg-muted/60 text-muted-foreground">
                           Grade {req.salaryGrade}
                         </span>
                       </div>
@@ -263,7 +263,7 @@ export function VendorRequisitionsWorkspace({
                         {req.requiredSkills.map((skill) => (
                           <span
                             key={skill}
-                            className="text-[11px] px-2 py-0.5 rounded-md bg-muted/50 border border-border/40 text-foreground/80"
+                            className="text-[15px] px-2 py-0.5 rounded-md bg-muted/50 border border-border/40 text-foreground/80"
                           >
                             {skill}
                           </span>
@@ -287,7 +287,7 @@ export function VendorRequisitionsWorkspace({
                         <div className="flex items-center lg:justify-end gap-1.5">
                           <span
                             className={cn(
-                              "text-xs px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5",
+                              "text-xs px-2.5 py-1 rounded-sm border inline-flex items-center gap-1.5",
                               windowBadge.severityClass
                             )}
                           >
@@ -298,7 +298,7 @@ export function VendorRequisitionsWorkspace({
 
                         {/* Closed Reason or Deadline */}
                         {isClosed ? (
-                          <p className="text-[11px] text-muted-foreground italic lg:text-right">
+                          <p className="text-[15px] text-muted-foreground italic lg:text-right">
                             {req.submissionWindow.closedReason || "Submission window closed."}
                           </p>
                         ) : (
@@ -310,10 +310,10 @@ export function VendorRequisitionsWorkspace({
                               </span>
                             </div>
                             {/* Visual batch limit progress */}
-                            <div className="w-full bg-muted/80 rounded-full h-1.5 overflow-hidden">
+                            <div className="w-full bg-muted/80 rounded-sm h-1.5 overflow-hidden">
                               <div
                                 className={cn(
-                                  "h-full rounded-full transition-all",
+                                  "h-full rounded-md transition-all",
                                   req.mySubmissionsCount >= 10
                                     ? "bg-rose-500"
                                     : req.mySubmissionsCount > 0
@@ -328,7 +328,7 @@ export function VendorRequisitionsWorkspace({
                                 }}
                               />
                             </div>
-                            <p className="text-[10px] text-muted-foreground/80 lg:text-right">
+                            <p className="text-[15px] text-muted-foreground/80 lg:text-right">
                               RFP 10-CV batch ceiling enforced
                             </p>
                           </div>
@@ -341,7 +341,7 @@ export function VendorRequisitionsWorkspace({
                           asChild
                           variant="outline"
                           size="sm"
-                          className="h-8 px-3 text-xs font-medium flex-1 sm:flex-none lg:flex-1"
+                          className="px-3 text-xs font-medium flex-1 sm:flex-none lg:flex-1"
                         >
                           <Link href={`/vendor/requisitions/${req.id}`}>
                             View Details
@@ -353,7 +353,7 @@ export function VendorRequisitionsWorkspace({
                             size="sm"
                             disabled
                             variant="secondary"
-                            className="h-8 px-3 text-xs font-medium cursor-not-allowed flex-1 sm:flex-none lg:flex-1"
+                            className="px-3 text-xs font-medium cursor-not-allowed flex-1 sm:flex-none lg:flex-1"
                           >
                             Window Closed
                           </Button>
@@ -361,7 +361,7 @@ export function VendorRequisitionsWorkspace({
                           <Button
                             asChild
                             size="sm"
-                            className="h-8 px-3 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-2xs gap-1 flex-1 sm:flex-none lg:flex-1"
+                            className="px-3 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-2xs gap-1 flex-1 sm:flex-none lg:flex-1"
                           >
                             <Link href={`/vendor/submissions?requisitionId=${req.id}`}>
                               Submit CV

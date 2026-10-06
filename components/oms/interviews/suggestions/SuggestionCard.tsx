@@ -121,7 +121,7 @@ export function SuggestionCard({
   return (
     <div
       className={cn(
-        "group relative rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs transition-all duration-180 ease-[cubic-bezier(0.2,0,0,1)] hover:shadow-sm hover:border-slate-300 dark:hover:border-slate-700",
+        "group relative rounded-lg border border-border bg-card p-4 sm:p-5 shadow-xs transition-all duration-180 ease-[cubic-bezier(0.2,0,0,1)] hover:shadow-sm hover:border-slate-300 dark:hover:border-slate-700",
         hasBusy && "opacity-85 hover:opacity-100",
         isFocused && "ring-2 ring-primary ring-offset-2 dark:ring-offset-background border-primary/60 shadow-sm",
         isDismissing && "translate-x-12 opacity-0 pointer-events-none"
@@ -135,7 +135,7 @@ export function SuggestionCard({
           {shortcutNumber !== undefined && shortcutNumber >= 1 && shortcutNumber <= 9 && (
             <kbd
               title={`Press ${shortcutNumber} to add to active candidate`}
-              className="size-5 flex items-center justify-center rounded bg-muted border border-border text-[10px] font-bold text-foreground shadow-2xs"
+              className="size-5 flex items-center justify-center rounded bg-muted border border-border text-[15px] font-bold text-foreground shadow-2xs"
             >
               {shortcutNumber}
             </kbd>
@@ -143,13 +143,13 @@ export function SuggestionCard({
           {suggestion.isBestMatch ? (
             <Badge
               variant="outline"
-              className="bg-accent-surface border-accent-border/40 text-accent-text font-semibold px-2.5 py-0.5 text-[11px] gap-1.5 shadow-2xs"
+              className="bg-accent-surface border-accent-border/40 text-accent-text font-semibold px-2.5 py-0.5 text-[15px] gap-1.5 shadow-2xs"
             >
               <Sparkles className="size-3 text-accent-border fill-accent-border/20 shrink-0" />
               Best match
             </Badge>
           ) : (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               Option {suggestion.rank}
             </span>
           )}
@@ -165,7 +165,7 @@ export function SuggestionCard({
         >
           <X className="size-4" />
           {isFocused && (
-            <span className="absolute -top-1 -right-1 text-[9px] font-bold px-1 bg-muted rounded border border-border text-foreground shadow-2xs">
+            <span className="absolute -top-1 -right-1 text-[15px] font-bold px-1 bg-muted rounded border border-border text-foreground shadow-2xs">
               X
             </span>
           )}
@@ -183,7 +183,7 @@ export function SuggestionCard({
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
         {/* Availability Dots (One per interviewer, filled when free, names on hover, never color alone) */}
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-muted-foreground mr-0.5">Panel:</span>
+          <span className="text-[15px] text-muted-foreground mr-0.5">Panel:</span>
           <TooltipProvider delayDuration={150}>
             {suggestion.availability.map((interviewer) => (
               <Tooltip key={interviewer.userId}>
@@ -193,7 +193,7 @@ export function SuggestionCard({
                     role="img"
                     aria-label={`${interviewer.name}: ${interviewer.free ? "Free" : `Busy (${interviewer.reason || "Busy"})`}`}
                     className={cn(
-                      "size-5 rounded-full flex items-center justify-center transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring",
+                      "size-5 rounded-md flex items-center justify-center transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring",
                       interviewer.free
                         ? "bg-emerald-600 text-white dark:bg-emerald-500 shadow-2xs"
                         : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-400 dark:border-rose-700"
@@ -258,7 +258,7 @@ export function SuggestionCard({
 
       {/* Bottom Action Row */}
       <div className="mt-4 pt-3 border-t border-border/80 flex items-center justify-between gap-3">
-        <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+        <div className="text-[15px] text-muted-foreground flex items-center gap-1.5">
           <Clock className="size-3.5 text-muted-foreground/80" />
           <span>{suggestion.durationMinutes} min session</span>
         </div>
@@ -270,14 +270,14 @@ export function SuggestionCard({
               <DropdownMenuTrigger asChild>
                 <Button
                   size="sm"
-                  className="h-8 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
+                  className="px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
                 >
                   Add to plan
                   <ChevronDown className="size-3.5 opacity-70" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 text-xs">
-                <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
+                <DropdownMenuLabel className="text-[15px] font-semibold text-muted-foreground">
                   Select candidate for this slot
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -304,7 +304,7 @@ export function SuggestionCard({
                       <div className="flex items-center gap-2">
                         <span
                           className={cn(
-                            "px-1.5 py-0.5 rounded text-[10px] font-bold border-l-2",
+                            "px-1.5 py-0.5 rounded text-[15px] font-bold border-l-2",
                             color.classes.chip
                           )}
                         >
@@ -314,7 +314,7 @@ export function SuggestionCard({
                           Candidate {idx + 1}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[15px] text-muted-foreground">
                         {isFull ? (
                           <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                             ✓ 3/3 ready

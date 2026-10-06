@@ -59,12 +59,12 @@ export function FormCheckbox({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor={name}
-                className="text-sm font-medium text-foreground cursor-pointer"
+                className="text-[16px] leading-[1.5] font-medium text-foreground cursor-pointer"
               >
                 {label}
               </label>
               {description && (
-                <p className="text-xs text-foreground-tertiary">
+                <p className="text-[15px] leading-[1.5] text-muted-foreground">
                   {description}
                 </p>
               )}
@@ -74,7 +74,7 @@ export function FormCheckbox({
       />
 
       {hasError && (
-        <p className="text-sm font-medium text-destructive">
+        <p className="text-[15px] leading-[1.5] font-medium text-destructive">
           {error.message as string}
         </p>
       )}

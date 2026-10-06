@@ -1,6 +1,5 @@
 import { InternalSidebar } from "@/components/ui/layouts/InternalSidebar";
 import { InternalHeader } from "@/components/ui/layouts/InternalHeader";
-import { AppBreadcrumb } from "@/components/ui/layouts/app-breadcrumb";
 import { PageBarProvider } from "@/components/ui/layouts/page-bar-context";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSurfaceInset } from "@/components/ui/layouts/AppSurfaceInset";
@@ -26,11 +25,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <InternalSidebar />
 
               <AppSurfaceInset>
-                {/* Global bar inside inset */}
+                {/* Global app bar with integrated breadcrumbs and search */}
                 <InternalHeader />
-
-                {/* Page bar: 56px sticky directly beneath global bar (Part 4) */}
-                <AppBreadcrumb />
 
                 {/* Content: THE ONLY scroll container (Part 7 & 8) */}
                 <div

@@ -115,7 +115,7 @@ export function BudgetPeriodStatusWidget({
 
         {/* Last amended footer */}
         {lastAmendedAt && (
-          <div className="pt-2 border-t border-border/40 flex justify-between items-center text-[11px] text-muted-foreground">
+          <div className="pt-2 border-t border-border/40 flex justify-between items-center text-[15px] text-muted-foreground">
             <span>Last amended</span>
             <span className="font-medium text-foreground">{lastAmendedAt}</span>
           </div>

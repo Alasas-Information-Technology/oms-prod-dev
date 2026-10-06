@@ -58,7 +58,7 @@ export default function InterviewTokensDemoPage() {
           {/* Light Theme Column */}
           {/* ─────────────────────────────────────────────────────────── */}
           <div
-            className="p-6 rounded-2xl border border-slate-200 space-y-6 shadow-sm"
+            className="p-6 rounded-lg border border-slate-200 space-y-6 shadow-sm"
             style={{ backgroundColor: SURFACE_LIGHT_BASE, color: "#0F1419" }}
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -66,7 +66,7 @@ export default function InterviewTokensDemoPage() {
                 <Sun className="size-4.5 text-amber-500" />
                 <span className="font-semibold text-sm">Light Mode (Base: #FAFBFC)</span>
               </div>
-              <Badge variant="outline" className="bg-white text-slate-700 text-[10px]">
+              <Badge variant="outline" className="bg-white text-slate-700 text-[15px]">
                 Border: 8% alpha · Tint: 8%
               </Badge>
             </div>
@@ -79,7 +79,7 @@ export default function InterviewTokensDemoPage() {
 
               {/* Accent */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#EEF2FF",
                   borderColor: "#4F46E5",
@@ -93,14 +93,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Used for recommended actions, active tab, and progress</span>
                   </div>
                 </div>
-                <Badge className="bg-white/80 border border-indigo-200 text-indigo-900 text-[10px] shrink-0">
+                <Badge className="bg-white/80 border border-indigo-200 text-indigo-900 text-[15px] shrink-0">
                   9.02:1
                 </Badge>
               </div>
 
               {/* Success */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#ECFDF5",
                   borderColor: "#059669",
@@ -114,14 +114,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">All 3 interviewers free · 3 of 3 ready to send</span>
                   </div>
                 </div>
-                <Badge className="bg-white/80 border border-emerald-200 text-emerald-900 text-[10px] shrink-0">
+                <Badge className="bg-white/80 border border-emerald-200 text-emerald-900 text-[15px] shrink-0">
                   7.11:1
                 </Badge>
               </div>
 
               {/* Warning */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#FFFBEB",
                   borderColor: "#B45309",
@@ -135,14 +135,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Omar is busy · Preference mismatch · Short notice</span>
                   </div>
                 </div>
-                <Badge className="bg-white/80 border border-amber-200 text-amber-900 text-[10px] shrink-0">
+                <Badge className="bg-white/80 border border-amber-200 text-amber-900 text-[15px] shrink-0">
                   8.52:1
                 </Badge>
               </div>
 
               {/* Danger */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#FFF1F2",
                   borderColor: "#E11D48",
@@ -156,14 +156,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Interview slot taken by colleague · Relay unavailable</span>
                   </div>
                 </div>
-                <Badge className="bg-white/80 border border-rose-200 text-rose-900 text-[10px] shrink-0">
+                <Badge className="bg-white/80 border border-rose-200 text-rose-900 text-[15px] shrink-0">
                   8.63:1
                 </Badge>
               </div>
 
               {/* Info */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "var(--info-surface)",
                   borderColor: "var(--info-border)",
@@ -177,7 +177,7 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">System generated suggestions · Sent via vendor relay</span>
                   </div>
                 </div>
-                <Badge className="bg-white/80 border border-sky-200 text-sky-900 text-[10px] shrink-0">
+                <Badge className="bg-white/80 border border-sky-200 text-sky-900 text-[15px] shrink-0">
                   6.99:1
                 </Badge>
               </div>
@@ -200,7 +200,7 @@ export default function InterviewTokensDemoPage() {
                   >
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="size-6 rounded-full font-bold flex items-center justify-center text-[10px]"
+                        className="size-6 rounded-md font-bold flex items-center justify-center text-[15px]"
                         style={{
                           backgroundColor: cand.light.avatarBg,
                           color: cand.light.avatarText,
@@ -215,7 +215,7 @@ export default function InterviewTokensDemoPage() {
                         {cand.name} identity
                       </span>
                     </div>
-                    <Badge className="bg-white/80 border border-slate-200 text-slate-800 text-[10px]">
+                    <Badge className="bg-white/80 border border-slate-200 text-slate-800 text-[15px]">
                       Border: {cand.light.border}
                     </Badge>
                   </div>
@@ -230,16 +230,16 @@ export default function InterviewTokensDemoPage() {
               </span>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="p-3 rounded-lg border border-slate-200 bg-[#FAFBFC]">
-                  <strong className="block text-[11px]">Base Page</strong>
-                  <span className="text-[10px] text-slate-500">#FAFBFC</span>
+                  <strong className="block text-[15px]">Base Page</strong>
+                  <span className="text-[15px] text-slate-500">#FAFBFC</span>
                 </div>
                 <div className="p-3 rounded-lg border border-slate-200 bg-white shadow-xs">
-                  <strong className="block text-[11px]">Elevation 1 (Card)</strong>
-                  <span className="text-[10px] text-slate-500">#FFFFFF</span>
+                  <strong className="block text-[15px]">Elevation 1 (Card)</strong>
+                  <span className="text-[15px] text-slate-500">#FFFFFF</span>
                 </div>
                 <div className="p-3 rounded-lg border border-slate-300 bg-white shadow-sm">
-                  <strong className="block text-[11px]">Elevation 2 (Popover)</strong>
-                  <span className="text-[10px] text-slate-500">#FFFFFF</span>
+                  <strong className="block text-[15px]">Elevation 2 (Popover)</strong>
+                  <span className="text-[15px] text-slate-500">#FFFFFF</span>
                 </div>
               </div>
             </div>
@@ -249,7 +249,7 @@ export default function InterviewTokensDemoPage() {
           {/* Dark Theme Column (Redesign at Lower Luminance) */}
           {/* ─────────────────────────────────────────────────────────── */}
           <div
-            className="p-6 rounded-2xl border border-slate-800 space-y-6 shadow-sm"
+            className="p-6 rounded-lg border border-slate-800 space-y-6 shadow-sm"
             style={{ backgroundColor: SURFACE_DARK_BASE, color: "#F9FAFB" }}
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -257,7 +257,7 @@ export default function InterviewTokensDemoPage() {
                 <Moon className="size-4.5 text-indigo-400" />
                 <span className="font-semibold text-sm">Dark Mode (Base: #0B0F17)</span>
               </div>
-              <Badge variant="outline" className="bg-slate-900 border-slate-700 text-slate-300 text-[10px]">
+              <Badge variant="outline" className="bg-slate-900 border-slate-700 text-slate-300 text-[15px]">
                 Border: 14% alpha · Tint: 12%
               </Badge>
             </div>
@@ -270,7 +270,7 @@ export default function InterviewTokensDemoPage() {
 
               {/* Accent */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "var(--accent-surface)",
                   borderColor: "var(--accent-border)",
@@ -284,14 +284,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Primary actions, suggestions selection, progress rail</span>
                   </div>
                 </div>
-                <Badge className="bg-[#161B26] border border-indigo-800 text-indigo-200 text-[10px] shrink-0">
+                <Badge className="bg-[#161B26] border border-indigo-800 text-indigo-200 text-[15px] shrink-0">
                   9.64:1
                 </Badge>
               </div>
 
               {/* Success */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#142924",
                   borderColor: "#34D399",
@@ -305,14 +305,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">All three free · Plan ready · Confirmed</span>
                   </div>
                 </div>
-                <Badge className="bg-[#161B26] border border-emerald-800 text-emerald-200 text-[10px] shrink-0">
+                <Badge className="bg-[#161B26] border border-emerald-800 text-emerald-200 text-[15px] shrink-0">
                   10.68:1
                 </Badge>
               </div>
 
               {/* Warning */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#2E2416",
                   borderColor: "#FBBF24",
@@ -326,14 +326,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Omar is busy · Preference mismatch · Short notice</span>
                   </div>
                 </div>
-                <Badge className="bg-[#161B26] border border-amber-800 text-amber-200 text-[10px] shrink-0">
+                <Badge className="bg-[#161B26] border border-amber-800 text-amber-200 text-[15px] shrink-0">
                   10.77:1
                 </Badge>
               </div>
 
               {/* Danger */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "#2E1B22",
                   borderColor: "#FB7185",
@@ -347,14 +347,14 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Conflict · Declined · Vendor relay unavailable</span>
                   </div>
                 </div>
-                <Badge className="bg-[#161B26] border border-rose-800 text-rose-200 text-[10px] shrink-0">
+                <Badge className="bg-[#161B26] border border-rose-800 text-rose-200 text-[15px] shrink-0">
                   10.34:1
                 </Badge>
               </div>
 
               {/* Info */}
               <div
-                className="p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-lg border flex items-start justify-between gap-3 text-xs"
                 style={{
                   backgroundColor: "var(--info-surface)",
                   borderColor: "var(--info-border)",
@@ -368,7 +368,7 @@ export default function InterviewTokensDemoPage() {
                     <span className="opacity-90">Suggestions computed · Blind boundary relay</span>
                   </div>
                 </div>
-                <Badge className="bg-[#161B26] border border-sky-800 text-sky-200 text-[10px] shrink-0">
+                <Badge className="bg-[#161B26] border border-sky-800 text-sky-200 text-[15px] shrink-0">
                   10.50:1
                 </Badge>
               </div>
@@ -380,7 +380,7 @@ export default function InterviewTokensDemoPage() {
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
                   Candidate Identity Palette (UX 5.2 &amp; Part 6: 12% Tint)
                 </span>
-                <span className="text-[10px] text-emerald-400 font-medium">
+                <span className="text-[15px] text-emerald-400 font-medium">
                   ✓ Survives on #161B26
                 </span>
               </div>
@@ -396,7 +396,7 @@ export default function InterviewTokensDemoPage() {
                   >
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="size-6 rounded-full font-bold flex items-center justify-center text-[10px]"
+                        className="size-6 rounded-md font-bold flex items-center justify-center text-[15px]"
                         style={{
                           backgroundColor: cand.dark.avatarBg,
                           color: cand.dark.avatarText,
@@ -411,7 +411,7 @@ export default function InterviewTokensDemoPage() {
                         {cand.name} identity
                       </span>
                     </div>
-                    <Badge className="bg-[#161B26] border border-slate-700 text-slate-300 text-[10px]">
+                    <Badge className="bg-[#161B26] border border-slate-700 text-slate-300 text-[15px]">
                       Border: {cand.dark.border}
                     </Badge>
                   </div>
@@ -429,22 +429,22 @@ export default function InterviewTokensDemoPage() {
                   className="p-3 rounded-lg border border-slate-800"
                   style={{ backgroundColor: SURFACE_DARK_BASE }}
                 >
-                  <strong className="block text-[11px]">Base Page</strong>
-                  <span className="text-[10px] text-slate-400">#0B0F17</span>
+                  <strong className="block text-[15px]">Base Page</strong>
+                  <span className="text-[15px] text-slate-400">#0B0F17</span>
                 </div>
                 <div
                   className="p-3 rounded-lg border border-slate-700/80"
                   style={{ backgroundColor: SURFACE_DARK_CARD }}
                 >
-                  <strong className="block text-[11px]">Elevation 1 (Card)</strong>
-                  <span className="text-[10px] text-slate-400">#161B26 (+4%)</span>
+                  <strong className="block text-[15px]">Elevation 1 (Card)</strong>
+                  <span className="text-[15px] text-slate-400">#161B26 (+4%)</span>
                 </div>
                 <div
                   className="p-3 rounded-lg border border-slate-600/80"
                   style={{ backgroundColor: SURFACE_DARK_ELEV2 }}
                 >
-                  <strong className="block text-[11px]">Elevation 2 (Elevated)</strong>
-                  <span className="text-[10px] text-slate-400">#212838 (+4%)</span>
+                  <strong className="block text-[15px]">Elevation 2 (Elevated)</strong>
+                  <span className="text-[15px] text-slate-400">#212838 (+4%)</span>
                 </div>
               </div>
             </div>
@@ -469,7 +469,7 @@ export default function InterviewTokensDemoPage() {
           </Badge>
         </div>
 
-        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-xs">
+        <div className="border border-border rounded-lg overflow-hidden bg-card shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-muted/50 border-b border-border text-muted-foreground font-semibold">
@@ -487,7 +487,7 @@ export default function InterviewTokensDemoPage() {
                   <tr key={idx} className="hover:bg-muted/20 transition-colors">
                     <td className="py-2.5 px-4 font-sans font-medium text-foreground">
                       {item.token}
-                      <span className="block text-[11px] text-muted-foreground font-normal">
+                      <span className="block text-[15px] text-muted-foreground font-normal">
                         {item.description}
                       </span>
                     </td>
@@ -501,7 +501,7 @@ export default function InterviewTokensDemoPage() {
                       <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                         {item.lightPair.ratio.toFixed(2)}:1
                       </span>
-                      <span className="block text-[10px] text-muted-foreground">
+                      <span className="block text-[15px] text-muted-foreground">
                         {item.lightPair.fg} on {item.lightPair.bg}
                       </span>
                     </td>
@@ -509,12 +509,12 @@ export default function InterviewTokensDemoPage() {
                       <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                         {item.darkPair.ratio.toFixed(2)}:1
                       </span>
-                      <span className="block text-[10px] text-muted-foreground">
+                      <span className="block text-[15px] text-muted-foreground">
                         {item.darkPair.fg} on {item.darkPair.bg}
                       </span>
                     </td>
                     <td className="py-2.5 px-4 text-right">
-                      <Badge className="bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-semibold">
+                      <Badge className="bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[15px] font-semibold">
                         <CheckCircle2 className="size-3 mr-1" />
                         PASS
                       </Badge>

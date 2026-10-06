@@ -131,7 +131,7 @@ export function UserActivityTimeline({
               <div className="flex gap-3">
                 <Icon className={`size-4 mt-0.5 ${event.color}`} />
                 <div className="space-y-1">
-                  <div className="font-semibold text-foreground text-[13px]">{event.title}</div>
+                  <div className="font-semibold text-foreground text-[15px]">{event.title}</div>
                   <div className="text-muted-foreground text-xs">{event.description}</div>
                 </div>
               </div>
@@ -153,7 +153,7 @@ export function UserActivityTimeline({
               <div className="flex gap-3">
                 <Icon className={`size-4 mt-0.5 ${event.color}`} />
                 <div className="space-y-1">
-                  <div className="font-semibold text-foreground text-[13px]">{event.title}</div>
+                  <div className="font-semibold text-foreground text-[15px]">{event.title}</div>
                   <div className="text-muted-foreground text-xs">{event.description}</div>
                 </div>
               </div>

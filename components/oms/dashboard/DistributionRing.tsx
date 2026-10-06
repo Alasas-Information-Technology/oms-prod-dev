@@ -61,7 +61,7 @@ export function DistributionRing({ segments, className, totalLabel = "Total" }: 
         {/* Center Total */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           <span className="text-3xl font-bold tracking-tight text-foreground">{totalValue.toLocaleString()}</span>
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{totalLabel}</span>
+          <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider">{totalLabel}</span>
         </div>
         
         {/* Ring Chart */}
@@ -100,7 +100,7 @@ export function DistributionRing({ segments, className, totalLabel = "Total" }: 
                         <span className="text-sm font-bold text-foreground">
                           {data.formatted !== undefined ? data.formatted : data.value.toLocaleString()}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">({data.percent.toFixed(1)}%)</span>
+                        <span className="text-[15px] text-muted-foreground">({data.percent.toFixed(1)}%)</span>
                       </div>
                     </div>
                   );
@@ -121,13 +121,13 @@ export function DistributionRing({ segments, className, totalLabel = "Total" }: 
                 className={cn("w-2.5 h-2.5 rounded-[2px] shrink-0", seg.isResidual && "border border-primary/30")}
                 style={{ backgroundColor: seg.resolvedColor }}
               />
-              <span className="text-[13px] font-medium text-foreground">{seg.label}</span>
+              <span className="text-[15px] font-medium text-foreground">{seg.label}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold tabular-nums text-foreground">
+              <span className="text-[15px] font-semibold tabular-nums text-foreground">
                 {seg.formatted !== undefined ? seg.formatted : seg.value.toLocaleString()}
               </span>
-              <span className="text-[11px] text-muted-foreground tabular-nums w-10 text-right">
+              <span className="text-[15px] text-muted-foreground tabular-nums w-10 text-right">
                 {seg.percent.toFixed(1)}%
               </span>
             </div>

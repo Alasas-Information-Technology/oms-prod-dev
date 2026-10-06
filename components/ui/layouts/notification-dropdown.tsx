@@ -55,10 +55,13 @@ export default function NotificationsDrawer() {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-8 w-8 p-0 text-primary/80 dark:text-foreground/80 hover:text-brand-teal dark:hover:text-foreground hover:bg-white/10 dark:hover:bg-white/5 rounded-lg cursor-pointer"
+            className="relative w-9 h-9 p-0 text-foreground/80 hover:text-foreground hover:bg-muted/60 rounded-md transition-colors cursor-pointer"
             aria-label="Notifications"
           >
             <Icon icon="line-md:bell-filled" className="h-4.5 w-4.5" />
+            {notifications.some((n) => !n.read) && (
+              <span className="absolute top-2 right-2 size-2 rounded-full bg-secondary ring-2 ring-background" />
+            )}
           </Button>
         </DropdownMenuTrigger>
 

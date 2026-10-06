@@ -61,7 +61,7 @@ export function BudgetKpiCard({ reserved, consumed }: BudgetKpiCardProps) {
             {/* Top row */}
             <div className="flex items-center justify-between">
               <Shimmer className="h-4 w-28" />
-              <Shimmer className="h-9 w-9 rounded-full" />
+              <Shimmer className="h-9 w-9 rounded-md" />
             </div>
 
             {/* Middle values */}
@@ -72,7 +72,7 @@ export function BudgetKpiCard({ reserved, consumed }: BudgetKpiCardProps) {
 
             {/* Bottom progress */}
             <div className="space-y-1">
-              <Shimmer className="h-2 w-full rounded-full" />
+              <Shimmer className="h-2 w-full rounded-sm" />
               <div className="flex justify-between">
                 <Shimmer className="h-3 w-16" />
                 <Shimmer className="h-3 w-16" />
@@ -87,7 +87,7 @@ export function BudgetKpiCard({ reserved, consumed }: BudgetKpiCardProps) {
         <span className="text-sm font-medium text-muted-foreground">
           Budget Overview
         </span>
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon icon="solar:wallet-money-linear" className="h-5 w-5" />
         </div>
       </div>

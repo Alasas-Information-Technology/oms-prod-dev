@@ -861,25 +861,22 @@ export function InterviewPlanningWorkspace({
             {data.bypass?.available && (
               <Button
                 variant="ghost"
-                size="sm"
                 onClick={() => setShowBypassModal(true)}
-                className="h-9 px-3 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer"
+                className="font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer"
               >
                 Request bypass
               </Button>
             )}
             <Button
               variant="outline"
-              size="sm"
               onClick={handleManualSaveDraft}
               disabled={isSaving}
-              className="h-9 px-3 text-xs font-medium cursor-pointer"
+              className="font-medium cursor-pointer"
             >
               {isSaving ? "Saving..." : "Save draft"}
             </Button>
             <Button
-              variant="default"
-              size="sm"
+              variant="primary"
               onClick={() => {
                 if (proposedSlotsCount === 0) {
                   toast.error("Please propose at least one interview slot.");
@@ -898,7 +895,7 @@ export function InterviewPlanningWorkspace({
                 (data.blindBoundary && !data.blindBoundary.relayActive) ||
                 sendSlotsMutation.isPending
               }
-              className="h-9 px-4 text-xs font-semibold cursor-pointer"
+              className="font-semibold cursor-pointer"
             >
               {sendSlotsMutation.isPending ? (
                 <>
@@ -934,7 +931,7 @@ export function InterviewPlanningWorkspace({
           {/* Candidate Switcher Chips with prominent active highlight */}
           {data.candidates && data.candidates.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto py-0.5" role="tablist" aria-label="Select active candidate">
-              <span className="text-muted-foreground text-[11px] font-medium mr-0.5 hidden sm:inline">Candidate:</span>
+              <span className="text-muted-foreground text-[15px] font-medium mr-0.5 hidden sm:inline">Candidate:</span>
               {data.candidates.map((cand, idx) => {
                 const isSelected = cand.candidateRef === selectedCandidateRef;
                 const candColor = getCandidateColor(idx);
@@ -947,7 +944,7 @@ export function InterviewPlanningWorkspace({
                     role="tab"
                     aria-selected={isSelected}
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer select-none",
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-all cursor-pointer select-none",
                       isSelected
                         ? "bg-primary text-primary-foreground shadow-xs font-semibold ring-2 ring-primary/30"
                         : "bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/80"
@@ -963,7 +960,7 @@ export function InterviewPlanningWorkspace({
                     <span>{cand.candidateRef}</span>
                     <span
                       className={cn(
-                        "text-[10px] px-1 rounded-full",
+                        "text-[15px] px-1 rounded-sm",
                         isSelected
                           ? "bg-primary-foreground/20 text-primary-foreground"
                           : "bg-muted text-muted-foreground"
@@ -972,7 +969,7 @@ export function InterviewPlanningWorkspace({
                       {slotCount}/3
                     </span>
                     {isSelected && (
-                      <span className="text-[10px] uppercase font-bold tracking-wider opacity-90">
+                      <span className="text-[15px] uppercase font-bold tracking-wider opacity-90">
                         Active
                       </span>
                     )}
@@ -984,7 +981,7 @@ export function InterviewPlanningWorkspace({
         </div>
 
         {lastSavedAt && data.isMainInterviewer && (
-          <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+          <div className="text-[15px] text-muted-foreground flex items-center gap-1.5">
             <CheckCircle2 className="size-3 text-success" />
             <span>Draft saved at {new Date(lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
           </div>
@@ -1006,13 +1003,13 @@ export function InterviewPlanningWorkspace({
 
       {/* 6. Service Health Blocking Banner (Task 2: ONLY shown when relay is down) */}
       {data.blindBoundary && !data.blindBoundary.relayActive && (
-        <div className="mx-6 mt-4 p-3.5 rounded-xl border border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-3 text-xs font-medium">
+        <div className="mx-6 mt-4 p-3.5 rounded-lg border border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-3 text-xs font-medium">
           <AlertCircle className="size-4.5 shrink-0 text-destructive" />
           <div className="space-y-0.5">
             <p className="font-semibold text-foreground">
               The vendor relay is unavailable. Slots can&apos;t be sent right now.
             </p>
-            <p className="text-muted-foreground text-[11px]">
+            <p className="text-muted-foreground text-[15px]">
               You may continue preparing slots and save as a draft. Relay transmission will resume once connection is restored.
             </p>
           </div>
@@ -1021,7 +1018,7 @@ export function InterviewPlanningWorkspace({
 
       {/* 7. Read-only Banner (Task 6): Shown when isMainInterviewer is false */}
       {!data.isMainInterviewer && (
-        <div className="mx-6 mt-4 p-3.5 rounded-xl border border-border bg-card shadow-2xs flex items-start gap-3 text-xs">
+        <div className="mx-6 mt-4 p-3.5 rounded-lg border border-border bg-card shadow-2xs flex items-start gap-3 text-xs">
           <ShieldAlert className="size-4.5 text-amber-500 mt-0.5 shrink-0" />
           <div className="space-y-0.5">
             <p className="font-semibold text-foreground">Read-only view</p>
@@ -1045,7 +1042,7 @@ export function InterviewPlanningWorkspace({
           <div className="min-w-0 flex flex-col">
             {/* Reschedule Banner (Task 5 & Fixture D) */}
             {activeCandidate?.status === "RESCHEDULING" && activeCandidate.withdrawnSlot && (
-              <div className="mb-4 rounded-xl border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 shadow-2xs">
+              <div className="mb-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 shadow-2xs">
                 <div className="flex items-start gap-2.5">
                   <RotateCcw className="size-4.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                   <div className="space-y-1.5 flex-1">
@@ -1054,7 +1051,7 @@ export function InterviewPlanningWorkspace({
                         Interview Reschedule Requested
                       </span>
                       {activeCandidate.rescheduleCount > 0 && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-200/60 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[15px] font-medium bg-amber-200/60 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
                           {activeCandidate.rescheduleCount === 1
                             ? "Rescheduled once"
                             : activeCandidate.rescheduleCount === 2
@@ -1076,7 +1073,7 @@ export function InterviewPlanningWorkspace({
                         Reason: &ldquo;{activeCandidate.withdrawnSlot.reason}&rdquo;
                       </p>
                     )}
-                    <p className="text-[11px] text-muted-foreground font-medium pt-0.5">
+                    <p className="text-[15px] text-muted-foreground font-medium pt-0.5">
                       Please propose new interview slots below and send updated options to {activeCandidate.candidateRef}.
                     </p>
                   </div>
@@ -1086,7 +1083,7 @@ export function InterviewPlanningWorkspace({
 
             {/* Next Candidate Post-Send Prompt (Task 7) */}
             {otherNotSentCandidate && justSentCandidateRef === activeCandidate?.candidateRef && (
-              <div className="mb-4 p-3.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-xs flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div className="mb-4 p-3.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-xs flex flex-wrap items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>
@@ -1127,7 +1124,7 @@ export function InterviewPlanningWorkspace({
                   {suggestionsData && (
                     <Badge
                       variant="secondary"
-                      className="text-[10px] px-1.5 py-0 h-4 font-bold"
+                      className="text-[15px] px-1.5 py-0 h-4 font-bold"
                     >
                       {
                         suggestionsData.suggestions.filter(
@@ -1154,7 +1151,7 @@ export function InterviewPlanningWorkspace({
                   {calendarCandidateSlots.length > 0 && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] px-1.5 py-0 h-4 font-bold"
+                      className="text-[15px] px-1.5 py-0 h-4 font-bold"
                     >
                       {calendarCandidateSlots.length}
                     </Badge>
@@ -1162,7 +1159,7 @@ export function InterviewPlanningWorkspace({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground pb-3">
+              <div className="flex items-center gap-2 text-[15px] text-muted-foreground pb-3">
                 {undoStack.length > 0 && (
                   <button
                     type="button"
@@ -1175,7 +1172,7 @@ export function InterviewPlanningWorkspace({
                   </button>
                 )}
                 <span className="hidden md:inline-flex items-center gap-1.5 font-medium">
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-muted border text-[10px] text-foreground">C</kbd> to toggle
+                  Press <kbd className="px-1.5 py-0.5 rounded bg-muted border text-[15px] text-foreground">C</kbd> to toggle
                 </span>
                 <button
                   type="button"
@@ -1183,7 +1180,7 @@ export function InterviewPlanningWorkspace({
                   className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer ml-1"
                   title="Keyboard shortcuts (?)"
                 >
-                  <kbd className="px-1.5 py-0.5 rounded bg-muted border text-[10px] text-foreground">?</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-muted border text-[15px] text-foreground">?</kbd>
                   <span className="hidden sm:inline">Shortcuts</span>
                 </button>
               </div>
@@ -1297,7 +1294,7 @@ export function InterviewPlanningWorkspace({
         </div>
 
         {/* Footnote per Part 2 */}
-        <div className="mt-6 flex items-center gap-2 text-[12px] text-muted-foreground">
+        <div className="mt-6 flex items-center gap-2 text-[15px] text-muted-foreground">
           <Info className="size-3.5 text-muted-foreground/80 shrink-0" />
           <span>Either party can reschedule. Every change is audited.</span>
         </div>

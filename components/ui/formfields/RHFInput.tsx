@@ -38,7 +38,7 @@ export default function RHFInput({
           />
 
           {errors[name] && (
-            <p className="text-red-500 text-sm">
+            <p className="text-destructive text-[14px] font-medium ">
               {errors[name]?.message as string}
             </p>
           )}

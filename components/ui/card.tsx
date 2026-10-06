@@ -1,55 +1,33 @@
 import * as React from "react";
-
 import { cn } from "./utils";
 
 /* ─── Padding scale ───────────────────────────────────────────────── */
 const paddingMap = {
   sm: "p-4",
-  md: "p-5",
-  lg: "p-6",
+  md: "p-6",
+  lg: "p-8",
+  default: "p-6", // 24px padding default
 } as const;
 
 /* ─── Card ────────────────────────────────────────────────────────── */
 
 interface CardProps extends React.ComponentProps<"div"> {
-  /** Surface style. `solid` (default) for data-dense screens; `glass` for dashboards/overviews. */
-  surface?: "solid" | "glass";
-  /** Padding preset */
-  padding?: "sm" | "md" | "lg";
+  padding?: "sm" | "md" | "lg" | "default";
+  surface?: "default" | "solid" | "glass" | "bordered";
 }
 
 function Card({
   className,
-  surface = "solid",
-  padding,
+  padding = "default",
+  surface = "default",
   ...props
 }: CardProps) {
   return (
     <div
       data-slot="card"
-      data-surface={surface}
       className={cn(
-        // Base — exact spec: 20px padding (p-5), 16px gap (gap-4), 20px radius
-        "flex flex-col gap-4 p-5 rounded-[20px] border-0 transition-all duration-300 ease-out",
-        // Light-mode shadow: exact spec
-        "[box-shadow:0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)]",
-        // Dark mode: no shadow, elevated surface contrast only
-        "dark:[box-shadow:none]",
-        // Solid surface
-        surface === "solid" && "bg-card text-card-foreground dark:bg-[var(--card)]",
-        // Glass surface
-        surface === "glass" && [
-          "text-card-foreground",
-          "bg-[var(--glass-bg-light)]",
-          "border border-[var(--glass-border-light)] dark:border-[var(--glass-border-dark)]",
-          "backdrop-blur-[var(--glass-blur)] backdrop-saturate-[var(--glass-saturate)]",
-          "[backdrop-filter:blur(var(--glass-blur))_saturate(var(--glass-saturate))]",
-          "[-webkit-backdrop-filter:blur(var(--glass-blur))_saturate(var(--glass-saturate))]",
-          // Dark mode glass — elevated surface contrast
-          "dark:bg-[var(--glass-bg-dark)]",
-        ],
-        // Padding
-        padding && paddingMap[padding],
+        "flex flex-col gap-4 rounded-lg bg-surface text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs transition-all duration-200 ease-out",
+        paddingMap[padding],
         className,
       )}
       {...props}
@@ -74,7 +52,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <h4
       data-slot="card-title"
-      className={cn("leading-tight font-semibold text-2xl text-heading", className)}
+      className={cn("leading-snug font-semibold text-base sm:text-lg text-heading", className)}
       {...props}
     />
   );
@@ -84,7 +62,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("text-muted-foreground text-base", className)}
+      className={cn("text-muted-foreground text-sm", className)}
       {...props}
     />
   );
@@ -115,7 +93,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex items-center", className)}
+      className={cn("flex items-center pt-4", className)}
       {...props}
     />
   );

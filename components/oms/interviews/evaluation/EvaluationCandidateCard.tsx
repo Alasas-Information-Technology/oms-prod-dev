@@ -46,7 +46,7 @@ export function EvaluationCandidateCard({
     <section
       aria-labelledby="candidate-panel-heading"
       className={cn(
-        "bg-card border border-border rounded-xl p-5 space-y-4 shadow-2xs transition-colors",
+        "bg-card border border-border rounded-lg p-5 space-y-4 shadow-2xs transition-colors",
         className
       )}
     >
@@ -65,7 +65,7 @@ export function EvaluationCandidateCard({
           <Badge
             variant="outline"
             className={cn(
-              "px-1.5 py-0.5 text-[10px] rounded uppercase tracking-wider",
+              "px-1.5 py-0.5 text-[15px] rounded uppercase tracking-wider",
               PRIORITY_STYLES[priority] || PRIORITY_STYLES.P2
             )}
           >

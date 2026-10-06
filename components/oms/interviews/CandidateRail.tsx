@@ -48,7 +48,7 @@ function StatusPill({
       return (
         <Badge
           variant="outline"
-          className="rounded-md border-border bg-muted/60 text-muted-foreground px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-md border-border bg-muted/60 text-muted-foreground px-2 py-0.5 text-[15px] font-medium"
         >
           Not sent
         </Badge>
@@ -57,7 +57,7 @@ function StatusPill({
       return (
         <Badge
           variant="outline"
-          className="rounded-md border-blue-200 dark:border-blue-800/40 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-md border-blue-200 dark:border-blue-800/40 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[15px] font-medium"
         >
           <Clock className="size-3 mr-1 shrink-0" />
           Awaiting reply {daysWaiting > 0 && `· ${daysWaiting}d`}
@@ -67,7 +67,7 @@ function StatusPill({
       return (
         <Badge
           variant="outline"
-          className="rounded-md border-red-200 dark:border-red-800/40 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-md border-red-200 dark:border-red-800/40 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 px-2 py-0.5 text-[15px] font-medium"
         >
           <XCircle className="size-3 mr-1 shrink-0" />
           Slots declined
@@ -77,7 +77,7 @@ function StatusPill({
       return (
         <Badge
           variant="outline"
-          className="rounded-md border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-md border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[15px] font-medium"
         >
           <CheckCircle2 className="size-3 mr-1 shrink-0" />
           Confirmed
@@ -96,7 +96,7 @@ function StatusPill({
       return (
         <Badge
           variant="outline"
-          className="rounded-md border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-md border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[15px] font-medium"
         >
           <RotateCcw className="size-3 mr-1 shrink-0" />
           {rescheduleLabel}
@@ -108,7 +108,7 @@ function StatusPill({
         <Badge
           variant="outline"
           className={cn(
-            "rounded-md px-2 py-0.5 text-[11px] font-medium",
+            "rounded-md px-2 py-0.5 text-[15px] font-medium",
             isOverdue
               ? "border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 ring-1 ring-amber-500/20"
               : "border-border bg-muted/70 text-foreground"
@@ -123,7 +123,7 @@ function StatusPill({
       return (
         <Badge
           variant="outline"
-          className="rounded-md border-purple-200 dark:border-purple-800/40 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 px-2 py-0.5 text-[11px] font-medium"
+          className="rounded-md border-purple-200 dark:border-purple-800/40 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 px-2 py-0.5 text-[15px] font-medium"
         >
           <Clock className="size-3 mr-1 shrink-0" />
           Bypass requested
@@ -147,7 +147,7 @@ function PriorityPill({ priority }: { priority: CandidatePriority }) {
   return (
     <Badge
       variant="outline"
-      className={cn("px-1.5 py-0 text-[10px] rounded", styles[priority])}
+      className={cn("px-1.5 py-0 text-[15px] rounded", styles[priority])}
     >
       {priority}
     </Badge>
@@ -165,14 +165,14 @@ function PreferenceIndicator({
   switch (preference) {
     case "ONLINE":
       return (
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1 text-[15px] text-muted-foreground">
           <Video className="size-3 text-muted-foreground/70 shrink-0" />
           <span>Prefers online</span>
         </div>
       );
     case "PHYSICAL":
       return (
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1 text-[15px] text-muted-foreground">
           <Building2 className="size-3 text-muted-foreground/70 shrink-0" />
           <span>Prefers in person</span>
         </div>
@@ -180,7 +180,7 @@ function PreferenceIndicator({
     case "NO_PREFERENCE":
     default:
       return (
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1 text-[15px] text-muted-foreground">
           <HelpCircle className="size-3 text-muted-foreground/50 shrink-0" />
           <span>No preference</span>
         </div>
@@ -196,18 +196,18 @@ export function CandidateRail({
   onBypassClick,
 }: CandidateRailProps) {
   return (
-    <div className="w-full xl:w-[280px] shrink-0 flex flex-col rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+    <div className="w-full xl:w-[280px] shrink-0 flex flex-col rounded-lg border border-border bg-card shadow-xs overflow-hidden">
       {/* Header */}
       <div className="px-4 py-3.5 border-b border-border bg-muted/30 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-foreground tracking-tight">
+          <span className="text-[15px] font-semibold text-foreground tracking-tight">
             Candidates
           </span>
-          <span className="text-[11px] font-medium text-muted-foreground px-1.5 py-0.5 rounded-full bg-muted border border-border tabular-nums">
+          <span className="text-[15px] font-medium text-muted-foreground px-1.5 py-0.5 rounded-sm bg-muted border border-border tabular-nums">
             {candidates.length}
           </span>
         </div>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[15px] text-muted-foreground">
           Select one
         </span>
       </div>
@@ -246,7 +246,7 @@ export function CandidateRail({
                 </div>
 
                 {cand.isOffshore && (
-                  <span className="text-[10px] font-medium text-muted-foreground px-1 py-0.2 rounded bg-muted/50 border border-border">
+                  <span className="text-[15px] font-medium text-muted-foreground px-1 py-0.2 rounded bg-muted/50 border border-border">
                     Offshore
                   </span>
                 )}
@@ -266,7 +266,7 @@ export function CandidateRail({
               <div className="mt-2 pt-2 border-t border-border/50 flex items-center justify-between">
                 <PreferenceIndicator preference={cand.methodPreference} />
                 {cand.proposal?.slots?.length > 0 && (
-                  <span className="text-[10px] font-medium text-primary/80 tabular-nums">
+                  <span className="text-[15px] font-medium text-primary/80 tabular-nums">
                     {cand.proposal.slots.length} {cand.proposal.slots.length === 1 ? "slot" : "slots"}
                   </span>
                 )}
@@ -288,7 +288,7 @@ export function CandidateRail({
               Bypass interview
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
-            <span className="text-[11px] text-muted-foreground leading-tight">
+            <span className="text-[15px] text-muted-foreground leading-tight">
               Requires HOD approval from {bypass.requiresApprovalFrom.name}
             </span>
           </button>

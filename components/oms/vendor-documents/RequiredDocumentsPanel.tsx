@@ -53,7 +53,7 @@ export function RequiredDocumentsPanel({
       aria-label={`Required documents for ${locationLabel} candidate`}
       className={cn("space-y-4 min-w-0", className)}
     >
-      <div className="bg-card border border-border/70 rounded-xl p-5 shadow-xs space-y-4">
+      <div className="bg-card border border-border/70 rounded-lg p-5 shadow-xs space-y-4">
         {/* Panel Header per §4.2: Count and Location-Driven set */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/50 pb-3">
           <div className="space-y-0.5">
@@ -63,7 +63,7 @@ export function RequiredDocumentsPanel({
               </h3>
               <Badge
                 variant="secondary"
-                className="text-[11px] font-semibold px-2 py-0.5 bg-muted text-foreground/90"
+                className="text-[15px] font-semibold px-2 py-0.5 bg-muted text-foreground/90"
               >
                 {`${health.uploaded}/${health.required}`}
               </Badge>
@@ -86,7 +86,7 @@ export function RequiredDocumentsPanel({
               <ShieldAlert className="size-4 shrink-0" />
               <span>Cybersecurity Threat Quarantined</span>
             </div>
-            <p className="text-[11px] text-destructive/90 leading-relaxed pl-6">
+            <p className="text-[15px] text-destructive/90 leading-relaxed pl-6">
               {`File "${scanFailedDoc.file?.name || "Upload"}" failed server-side malware scanning. Submission to DIEZ is blocked until you replace this file with a clean scan.`}
             </p>
           </div>
@@ -102,7 +102,7 @@ export function RequiredDocumentsPanel({
               <AlertTriangle className="size-4 shrink-0" />
               <span>Document Action Required</span>
             </div>
-            <p className="text-[11px] text-destructive/90 leading-relaxed pl-6">
+            <p className="text-[15px] text-destructive/90 leading-relaxed pl-6">
               {`One or more documents were declined during DIEZ compliance review (${rejectedDoc.label}). Replace the declined item to proceed.`}
             </p>
           </div>

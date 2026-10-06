@@ -72,7 +72,7 @@ export function HrReviewFilters({
     department !== "all";
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+    <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -194,7 +194,7 @@ export function HrReviewFilters({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-[12px] font-normal text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-[15px] font-normal text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <SlidersHorizontal className="size-3.5" />
           Filter the HR review queue

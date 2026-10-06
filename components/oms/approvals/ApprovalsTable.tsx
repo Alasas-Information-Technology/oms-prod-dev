@@ -44,11 +44,11 @@ export function ApprovalsTable({
       render: (_, row) => (
         <div className="flex flex-col gap-1 min-w-[200px]">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
+            <span className="text-[15px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
               {row.subjectRef}
             </span>
             {row.actingFor && (
-              <Badge variant="outline" className="text-[10px] font-medium bg-indigo-50 text-indigo-700 border-indigo-200">
+              <Badge variant="outline" className="text-[15px] font-medium bg-indigo-50 text-indigo-700 border-indigo-200">
                 Acting for {row.actingFor.name}
               </Badge>
             )}
@@ -74,7 +74,7 @@ export function ApprovalsTable({
           <span className="font-semibold tabular-nums text-sm">
             {formatAmount(row.amount)}
           </span>
-          <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+          <span className="text-[15px] text-muted-foreground font-medium uppercase tracking-wider">
             {row.currency}
           </span>
         </div>
@@ -133,10 +133,10 @@ export function ApprovalsTable({
           if (isClaimedByMe) {
             return (
               <div className="flex justify-end items-center gap-2">
-                <Button variant="default" size="sm" className="h-8 text-xs font-semibold px-3">
+                <Button variant="default" size="sm" className="text-xs font-semibold px-3">
                   Review
                 </Button>
-                <Button variant="outline" size="sm" className="h-8 text-xs px-3">
+                <Button variant="outline" size="sm" className="text-xs px-3">
                   Release
                 </Button>
               </div>
@@ -153,7 +153,7 @@ export function ApprovalsTable({
           }
           return (
             <div className="flex justify-end">
-              <Button variant="outline" size="sm" className="h-8 text-xs font-semibold px-4 border-primary/30 text-primary hover:bg-primary/5">
+              <Button variant="outline" size="sm" className="text-xs font-semibold px-4 border-primary/30 text-primary hover:bg-primary/5">
                 Claim Task
               </Button>
             </div>
@@ -163,7 +163,7 @@ export function ApprovalsTable({
         // Default named assignment
         return (
           <div className="flex justify-end">
-            <Button variant="default" size="sm" className="h-8 text-xs font-semibold px-4">
+            <Button variant="default" size="sm" className="text-xs font-semibold px-4">
               Review
             </Button>
           </div>

@@ -85,7 +85,7 @@ export function EvaluationAuditTrail({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card shadow-2xs transition-colors overflow-hidden",
+        "rounded-lg border border-border bg-card shadow-2xs transition-colors overflow-hidden",
         className
       )}
     >
@@ -105,7 +105,7 @@ export function EvaluationAuditTrail({
         </div>
 
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <span className="text-[11px] font-normal">{isOpen ? "Hide history" : "Show history"}</span>
+          <span className="text-[15px] font-normal">{isOpen ? "Hide history" : "Show history"}</span>
           {isOpen ? (
             <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
           ) : (
@@ -128,13 +128,13 @@ export function EvaluationAuditTrail({
             >
               {/* Left: Icon, plain-language label & actor */}
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="size-6 rounded-full bg-muted/70 flex items-center justify-center shrink-0">
+                <div className="size-6 rounded-md bg-muted/70 flex items-center justify-center shrink-0">
                   {getAuditEventIcon(entry.event)}
                 </div>
                 <div className="space-y-0.5 min-w-0">
                   <p className="font-medium text-foreground truncate">{entry.label}</p>
                   {entry.actor && (
-                    <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                    <p className="text-[15px] text-muted-foreground flex items-center gap-1">
                       <User className="size-2.5" aria-hidden="true" />
                       <span>{entry.actor}</span>
                     </p>
@@ -145,7 +145,7 @@ export function EvaluationAuditTrail({
               {/* Right: Timestamp in plain language format */}
               <time
                 dateTime={entry.at}
-                className="text-[11px] text-muted-foreground shrink-0 tabular-nums"
+                className="text-[15px] text-muted-foreground shrink-0 tabular-nums"
               >
                 {formatAuditTimestamp(entry.at)}
               </time>

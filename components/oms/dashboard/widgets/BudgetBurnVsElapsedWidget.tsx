@@ -91,7 +91,7 @@ export function BudgetBurnVsElapsedWidget({
             {caption}
           </span>
           {consumedFormatted && totalFormatted && (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-[15px] text-muted-foreground tabular-nums">
               {consumedFormatted} / {totalFormatted}
             </span>
           )}

@@ -23,6 +23,7 @@ import { OrgUnitSummaryDto } from "@/lib/types/organization.types";
 import { UserType } from "@/lib/types/authorization.types";
 import { useCreateUser, useMasterRoles } from "@/hooks/useAuthorization";
 import { usePermission } from "@/hooks/usePermission";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { toast } from "sonner";
 
 export default function NewUserPage() {
@@ -91,6 +92,13 @@ export default function NewUserPage() {
 
   return (
     <div className="p-6 space-y-6 w-full">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", href: "/app/administration/users" },
+          { label: "Create User", isCurrent: true },
+        ]}
+      />
       {/* Back button */}
       <button
         onClick={() => router.push("/app/administration/users")}

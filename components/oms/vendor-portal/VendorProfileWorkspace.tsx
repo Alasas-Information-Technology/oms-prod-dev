@@ -50,11 +50,11 @@ export function VendorProfileWorkspace({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="text-[15px] font-bold tracking-wider uppercase text-muted-foreground">
               Account & Governance
             </span>
             <span className="text-muted-foreground/40">/</span>
-            <span className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+            <span className="text-[15px] font-medium text-teal-600 dark:text-teal-400">
               Company Registration
             </span>
           </div>
@@ -72,7 +72,7 @@ export function VendorProfileWorkspace({
           <Link href="/vendor/support">
             <Button
               size="sm"
-              className="text-xs h-9 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white shadow-sm"
+              className="text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white shadow-sm"
             >
               Request Account Changes
             </Button>
@@ -83,12 +83,12 @@ export function VendorProfileWorkspace({
       {/* Main Grid: Company Details + Primary Contact */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left 2 Cols: Corporate Registration & Details */}
-        <Card className="lg:col-span-2 p-5 sm:p-6 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card space-y-5">
+        <Card className="lg:col-span-2 p-5 sm:p-6 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-bold text-foreground">{profile.companyName}</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1 text-[15px] font-semibold px-2 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                   <CheckCircle2 className="w-3 h-3" />
                   VERIFIED VENDOR
                 </span>
@@ -102,7 +102,7 @@ export function VendorProfileWorkspace({
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs h-8 gap-1.5 border-border/70 hover:bg-muted/40"
+                className="text-xs gap-1.5 border-border/70 hover:bg-muted/40"
               >
                 <FileText className="w-3.5 h-3.5" />
                 View Active Contracts ({profile.activeContractsCount})
@@ -112,14 +112,14 @@ export function VendorProfileWorkspace({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground block">Commercial Licence Ref</span>
+              <span className="text-[15px] text-muted-foreground block">Commercial Licence Ref</span>
               <span className="font-bold text-foreground">
                 {profile.tradeLicenceNumber}
               </span>
             </div>
 
             <div className="space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground block">
+              <span className="text-[15px] text-muted-foreground block">
                 Tax Registration Number (TRN)
               </span>
               <span className="font-bold text-foreground">
@@ -128,19 +128,19 @@ export function VendorProfileWorkspace({
             </div>
 
             <div className="space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground block">Accredited Jurisdiction</span>
+              <span className="text-[15px] text-muted-foreground block">Accredited Jurisdiction</span>
               <span className="font-medium text-foreground">{profile.jurisdiction}</span>
             </div>
 
             <div className="space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground block">Registered Website</span>
+              <span className="text-[15px] text-muted-foreground block">Registered Website</span>
               <span className="text-teal-600 dark:text-teal-400">
                 {profile.website}
               </span>
             </div>
 
             <div className="sm:col-span-2 space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <span className="text-[15px] text-muted-foreground flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                 Registered Business Address
               </span>
@@ -148,7 +148,7 @@ export function VendorProfileWorkspace({
             </div>
 
             <div className="space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <span className="text-[15px] text-muted-foreground flex items-center gap-1">
                 <Mail className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                 Central Dispatch Email
               </span>
@@ -156,7 +156,7 @@ export function VendorProfileWorkspace({
             </div>
 
             <div className="space-y-1 p-3 rounded-lg bg-muted/20 border border-border/50">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <span className="text-[15px] text-muted-foreground flex items-center gap-1">
                 <Phone className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                 Main Office Telephone
               </span>
@@ -166,14 +166,14 @@ export function VendorProfileWorkspace({
         </Card>
 
         {/* Right Col: Primary Authorized Representative */}
-        <Card className="p-5 sm:p-6 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card space-y-4 flex flex-col justify-between">
+        <Card className="p-5 sm:p-6 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-border/40 pb-3">
               <span className="text-xs font-bold text-foreground uppercase tracking-wide flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                 Primary Contact
               </span>
-              <Badge variant="outline" className="text-[10px] border-teal-500/30 text-teal-600">
+              <Badge variant="outline" className="text-[15px] border-teal-500/30 text-teal-600">
                 Signatory
               </Badge>
             </div>
@@ -196,7 +196,7 @@ export function VendorProfileWorkspace({
               </div>
             </div>
 
-            <p className="text-[11px] text-muted-foreground bg-muted/30 p-3 rounded-lg border border-border/40 leading-relaxed">
+            <p className="text-[15px] text-muted-foreground bg-muted/30 p-3 rounded-lg border border-border/40 leading-relaxed">
               Designated as the primary commercial and legal point of contact for SLA notifications,
               MSA amendments, and formal communications from DIEZ.
             </p>
@@ -206,7 +206,7 @@ export function VendorProfileWorkspace({
             <Button
               variant="outline"
               size="sm"
-              className="w-full text-xs h-8 gap-1 border-border/70 hover:bg-muted/40"
+              className="w-full text-xs gap-1 border-border/70 hover:bg-muted/40"
             >
               Update Contact via Support
             </Button>
@@ -215,7 +215,7 @@ export function VendorProfileWorkspace({
       </div>
 
       {/* Coordinators Directory & Domain 3 Rule V8 Governance Section */}
-      <Card className="p-5 sm:p-6 rounded-xl border border-border/70 dark:border-white/[0.08] bg-card space-y-4">
+      <Card className="p-5 sm:p-6 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
           <div>
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">
@@ -228,13 +228,13 @@ export function VendorProfileWorkspace({
             </p>
           </div>
 
-          <span className="text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground self-start sm:self-center">
+          <span className="text-[15px] px-2 py-0.5 rounded bg-muted text-muted-foreground self-start sm:self-center">
             {profile.coordinators.length} Authorized Users
           </span>
         </div>
 
         {/* Domain 3 Rule V8 Governance Notice (Crucial requirement from 4.10) */}
-        <div className="p-4 rounded-xl border border-teal-500/30 bg-teal-500/5 text-xs text-foreground/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-lg border border-teal-500/30 bg-teal-500/5 text-xs text-foreground/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-lg bg-teal-500/20 text-teal-700 dark:text-teal-300 shrink-0 mt-0.5 sm:mt-0">
               <Lock className="w-4 h-4" />
@@ -242,13 +242,13 @@ export function VendorProfileWorkspace({
             <div className="space-y-0.5">
               <p className="font-semibold text-foreground flex items-center gap-1.5">
                 Coordinator Management Governance (Domain 3 Rule V8)
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">
+                <span className="text-[15px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">
                   VENDORUSER.MANAGE
                 </span>
               </p>
-              <p className="text-muted-foreground text-[11px] leading-relaxed">
+              <p className="text-muted-foreground text-[15px] leading-relaxed">
                 Permission to provision, edit, or deactivate vendor coordinator accounts (
-                <code className="text-[10px] text-foreground font-semibold">
+                <code className="text-[15px] text-foreground font-semibold">
                   VENDORUSER.MANAGE
                 </code>
                 ) is held exclusively by DIEZ Procurement Division to prevent unauthorized agency
@@ -267,45 +267,48 @@ export function VendorProfileWorkspace({
         </div>
 
         {/* Coordinators Table */}
-        <div className="overflow-x-auto rounded-lg border border-border/60">
+        <div className="overflow-x-auto rounded-lg border border-border/80 bg-card shadow-2xs">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-border/70 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
-                <th className="py-2.5 px-3">Coordinator Name</th>
-                <th className="py-2.5 px-3">Email Address</th>
-                <th className="py-2.5 px-3">Contact Phone</th>
-                <th className="py-2.5 px-3">Agency Role</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Governed By</th>
+              <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-xs">
+                <th className="py-3.5 pl-6">Coordinator Name</th>
+                <th className="py-3.5 px-4">Email Address</th>
+                <th className="py-3.5 px-4">Contact Phone</th>
+                <th className="py-3.5 px-4">Agency Role</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 pr-6 text-right">Governed By</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/40">
+            <tbody className="divide-y divide-border/60">
               {profile.coordinators.map((coord) => (
-                <tr key={coord.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="py-3 px-3 font-semibold text-foreground flex items-center gap-2">
+                <tr key={coord.id} className="hover:bg-muted/30 transition-colors border-b border-border/60">
+                  <td className="py-3.5 pl-6 font-semibold text-foreground flex items-center gap-2">
                     {coord.name}
                     {coord.isPrimary && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-500/30">
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-500/30">
                         Primary
                       </span>
                     )}
                   </td>
-                  <td className="py-3 px-3 text-muted-foreground">{coord.email}</td>
-                  <td className="py-3 px-3 text-muted-foreground">{coord.phone}</td>
-                  <td className="py-3 px-3 text-foreground">{coord.role}</td>
-                  <td className="py-3 px-3">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="w-3 h-3" />
+                  <td className="py-3.5 px-4 text-muted-foreground">{coord.email}</td>
+                  <td className="py-3.5 px-4 text-muted-foreground">{coord.phone}</td>
+                  <td className="py-3.5 px-4 text-foreground">{coord.role}</td>
+                  <td className="py-3.5 px-4">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                       Active
                     </span>
                   </td>
-                  <td className="py-3 px-3 text-right text-[11px] text-muted-foreground">
+                  <td className="py-3.5 pr-6 text-right text-xs text-muted-foreground">
                     DIEZ Procurement
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <div className="px-6 py-3 bg-muted/20 border-t border-border/70 text-xs text-muted-foreground">
+            Showing <strong className="text-foreground font-semibold">{profile.coordinators.length}</strong> registered agency coordinators
+          </div>
         </div>
       </Card>
     </div>

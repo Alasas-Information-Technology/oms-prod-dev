@@ -60,7 +60,7 @@ export function WidgetShell({
 
   return (
     <Card
-      surface="glass"
+      surface="default"
       padding="sm"
       className={cn(
         "group relative flex flex-col h-full w-full overflow-hidden select-none",
@@ -72,7 +72,7 @@ export function WidgetShell({
       <header className="h-[38px] min-h-[38px] flex items-center justify-between border-b border-border/10 dark:border-white/[0.04]  select-none">
         {/* Left: Widget Title (13px/600 font-sans) */}
         <div className="flex items-center gap-2 min-w-0 pr-2">
-          <h2 className="text-[13px] font-semibold text-foreground/90 font-sans tracking-tight truncate">
+          <h2 className="text-[15px] font-semibold text-foreground/90 font-sans tracking-tight truncate">
             {title}
           </h2>
           {updatedAt && (
@@ -141,21 +141,26 @@ export function WidgetShell({
           </div>
         ) : error ? (
           <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
-            <div className="w-8 h-8 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-1.5">
+            <div className="w-8 h-8 rounded-md bg-destructive/10 text-destructive flex items-center justify-center mb-1.5">
               <AlertCircle className="w-4 h-4" />
             </div>
-            <p className="text-xs font-semibold text-foreground">
+            <p className="text-[16px] font-semibold text-foreground">
               Unable to load widget
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5 max-w-[240px] line-clamp-2">
-              {typeof error === "string" ? error : error.message || "An unexpected error occurred."}
+            <p className="text-[15px] text-muted-foreground mt-0.5 max-w-[240px] line-clamp-2">
+              We couldn&apos;t load this information. Please check your connection or try again.
             </p>
+            {error && (
+              <p className="text-[13px] text-muted-foreground/70 font-mono mt-0.5 truncate max-w-[240px]">
+                {typeof error === "string" ? error : error.message}
+              </p>
+            )}
             {onRetry && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={onRetry}
-                className="mt-2.5 h-7 text-[11px] gap-1 border-border/60 hover:bg-muted rounded-md px-2.5"
+                className="mt-2.5 text-[15px] gap-1 border-border/60 hover:bg-muted rounded-md px-2.5"
               >
                 <RefreshCw className="w-3 h-3" />
                 Retry

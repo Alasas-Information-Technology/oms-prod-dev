@@ -86,7 +86,7 @@ export function EvaluationPanelSection({
     <section
       aria-labelledby="panel-heading"
       className={cn(
-        "bg-card border border-border rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs transition-colors",
+        "bg-card border border-border rounded-lg p-5 sm:p-6 space-y-4 shadow-2xs transition-colors",
         className
       )}
     >
@@ -104,9 +104,9 @@ export function EvaluationPanelSection({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-muted/60 border border-border text-xs font-semibold text-foreground">
+        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-muted/60 border border-border text-xs font-semibold text-foreground">
           <span>{`${panel.completedCount} of ${panel.targetCount}`}</span>
-          <span className="text-[11px] text-muted-foreground font-normal">
+          <span className="text-[15px] text-muted-foreground font-normal">
             completed
           </span>
         </div>
@@ -138,7 +138,7 @@ export function EvaluationPanelSection({
               );
             })}
           </div>
-          <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 pl-6">
+          <p className="text-[15px] text-amber-800/80 dark:text-amber-300/80 pl-6">
             Disagreements are preserved to inform the Main Interviewer&apos;s final qualification decision.
           </p>
         </div>
@@ -178,7 +178,7 @@ export function EvaluationPanelSection({
                         {contrib.name}
                       </span>
                       {contrib.isYou && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-primary/10 text-primary uppercase tracking-wider">
+                        <span className="text-[15px] font-bold px-1.5 py-0.2 rounded bg-primary/10 text-primary uppercase tracking-wider">
                           You
                         </span>
                       )}
@@ -208,7 +208,7 @@ export function EvaluationPanelSection({
                   {isPending && (
                     <div>
                       {isReminded ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/20">
+                        <span className="inline-flex items-center gap-1 text-[15px] font-medium text-emerald-700 dark:text-emerald-300 px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/20">
                           <Check className="size-3" />
                           Reminded
                         </span>
@@ -249,7 +249,7 @@ export function EvaluationPanelSection({
               {/* Expanded Contributor Scorecard */}
               {isExpanded && hasCriteria && (
                 <div className="p-3.5 rounded-lg bg-muted/30 border border-border/70 space-y-2 text-xs animate-in fade-in-50 duration-150">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block border-b border-border/40 pb-1.5">
+                  <span className="text-[15px] font-bold uppercase tracking-wider text-muted-foreground block border-b border-border/40 pb-1.5">
                     {contrib.name}&apos;s Criterion Ratings
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

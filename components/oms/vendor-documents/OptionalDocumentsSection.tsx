@@ -44,7 +44,7 @@ export function OptionalDocumentsSection({
   return (
     <div
       className={cn(
-        "bg-card border border-border/70 rounded-xl p-4.5 shadow-xs space-y-3 transition-colors",
+        "bg-card border border-border/70 rounded-lg p-4.5 shadow-xs space-y-3 transition-colors",
         className
       )}
     >
@@ -64,7 +64,7 @@ export function OptionalDocumentsSection({
             </div>
 
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-foreground">
-              <span className="text-[11px]">
+              <span className="text-[15px]">
                 {isOpen ? "Collapse" : "Expand"}
               </span>
               <ChevronDown
@@ -98,7 +98,7 @@ export function OptionalDocumentsSection({
               <p className="text-xs font-medium text-foreground/80">
                 No optional documents attached
               </p>
-              <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
+              <p className="text-[15px] text-muted-foreground max-w-md mx-auto">
                 Supplementary certifications, project references, or additional diplomas are optional and not mandatory for submission.
               </p>
             </div>

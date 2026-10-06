@@ -68,7 +68,7 @@ export function SectionHeader({
       {badge && (
         <span
           className={cn(
-            "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 sm:mb-6",
+            "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm text-xs font-bold uppercase tracking-wider mb-4 sm:mb-6",
             light
               ? "bg-white/10 text-white/90 border border-white/15"
               : "bg-primary/10 text-primary border border-primary/20"

@@ -30,7 +30,7 @@ interface Props {
 export function SecurityMonitoringCard({ summary, isLoading }: Props) {
   if (isLoading || !summary) {
     return (
-      <Card className="rounded-xl border border-foreground/15 bg-card shadow-sm overflow-hidden">
+      <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
         <CardHeader className="pb-4">
           <Skeleton className="h-5 w-48 rounded-md" />
           <Skeleton className="h-4 w-72 rounded-md" />
@@ -74,7 +74,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
   ];
 
   return (
-    <Card className="rounded-xl border border-foreground/15 bg-card shadow-sm overflow-hidden">
+    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
       <CardHeader className="pb-4 border-b border-border/50">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -90,7 +90,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
               </CardDescription>
             </div>
           </div>
-          <Badge variant="outline" className={cn("text-[10px] font-semibold", healthBadge)}>
+          <Badge variant="outline" className={cn("text-[15px] font-semibold", healthBadge)}>
             {healthText}
           </Badge>
         </div>
@@ -127,7 +127,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
               <span className="text-4xl font-bold tracking-tight" style={{ color: healthColor }}>
                 {healthScore}%
               </span>
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
+              <span className="text-[15px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
                 Security Index
               </span>
             </div>
@@ -171,7 +171,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
             <span className="text-xl font-bold text-foreground block">
               {summary.activeSessions || 0}
             </span>
-            <span className="text-[10px] text-muted-foreground">Live connections</span>
+            <span className="text-[15px] text-muted-foreground">Live connections</span>
           </div>
 
           <div className="p-3.5 rounded-md border border-border/70 bg-background/60 space-y-1">
@@ -182,7 +182,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
             <span className="text-xl font-bold text-foreground block">
               {summary.lockedUsers || 0}
             </span>
-            <span className="text-[10px] text-muted-foreground">Admin unlock req</span>
+            <span className="text-[15px] text-muted-foreground">Admin unlock req</span>
           </div>
 
           <div className="p-3.5 rounded-md border border-border/70 bg-background/60 space-y-1">
@@ -193,7 +193,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
             <span className="text-xl font-bold text-foreground block">
               {summary.failedLogins24Hours || 0}
             </span>
-            <span className="text-[10px] text-muted-foreground">Last 24 hours</span>
+            <span className="text-[15px] text-muted-foreground">Last 24 hours</span>
           </div>
 
           <div className="p-3.5 rounded-md border border-border/70 bg-background/60 space-y-1">
@@ -204,7 +204,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
             <span className="text-xl font-bold text-foreground block">
               {summary.securityEvents24Hours || 0}
             </span>
-            <span className="text-[10px] text-muted-foreground">Audit logs</span>
+            <span className="text-[15px] text-muted-foreground">Audit logs</span>
           </div>
 
           <div className="p-3.5 rounded-md border border-border/70 bg-background/60 space-y-1">
@@ -215,7 +215,7 @@ export function SecurityMonitoringCard({ summary, isLoading }: Props) {
             <span className="text-xl font-bold text-foreground block">
               {summary.refreshTokenReplayEvents24Hours || 0}
             </span>
-            <span className="text-[10px] text-muted-foreground">Blocked instances</span>
+            <span className="text-[15px] text-muted-foreground">Blocked instances</span>
           </div>
         </div>
       </CardContent>

@@ -192,7 +192,7 @@ export const interviewPlanningApi = {
       return {
         subject: "Interview Invitation — Senior Cybersecurity Analyst",
         bodyText: `You are invited to an interview for the Senior Cybersecurity Analyst position.\n\nMethod: Online (Microsoft Teams)\nDuration: 45 minutes\n\nProposed Times (GST):\n- Mon, 10 Aug 2026 at 10:00 GST\n- Mon, 10 Aug 2026 at 14:00 GST\n- Tue, 11 Aug 2026 at 14:00 GST\n\nPlease confirm your preferred time by 14 Aug 2026.`,
-        bodyHtml: `<div style="font-family: sans-serif; line-height: 1.5; color: #1e293b;">
+        bodyHtml: `<div style="font-family: sans-serif; line-height: 1.5; color: #1A1F3D;">
           <p>Dear Candidate,</p>
           <p>You have been shortlisted and invited to an interview for the <strong>Senior Cybersecurity Analyst</strong> role.</p>
           <p><strong>Method:</strong> Online (Microsoft Teams)<br/><strong>Duration:</strong> 45 minutes</p>

@@ -59,12 +59,12 @@ export function Amount({
 
     const sizeClasses = {
       sm: {
-        currency: "text-[10px] font-normal text-muted-foreground mr-1",
+        currency: "text-[15px] font-normal text-muted-foreground mr-1",
         integer: "text-xs font-bold text-foreground",
-        decimal: "text-[11px] font-normal text-muted-foreground",
+        decimal: "text-[15px] font-normal text-muted-foreground",
       },
       md: {
-        currency: "text-[11px] font-normal text-muted-foreground mr-1",
+        currency: "text-[15px] font-normal text-muted-foreground mr-1",
         integer: "text-sm font-bold text-foreground",
         decimal: "text-xs font-normal text-muted-foreground",
       },
@@ -74,7 +74,7 @@ export function Amount({
         decimal: "text-sm font-normal text-muted-foreground",
       },
       xl: {
-        currency: "text-[12px] font-normal text-muted-foreground mr-1",
+        currency: "text-[15px] font-normal text-muted-foreground mr-1",
         integer: "text-[30px] font-semibold text-foreground tracking-tight",
         decimal: "text-[30px] font-normal text-muted-foreground",
       },
