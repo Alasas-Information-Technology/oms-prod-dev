@@ -4,8 +4,7 @@ import * as React from "react";
 import { usePageBar } from "@/components/ui/layouts/page-bar-context";
 import { GlassBackground } from "@/components/ui/GlassBackground";
 import {
-  TransactionKpisLeft,
-  TransactionKpiRight,
+  TransactionKpiStrip,
   TransactionsTable,
   TransactionDetailPanel,
 } from "@/components/budget/transactions";
@@ -171,15 +170,18 @@ export default function BudgetTransactionsPage() {
         </div>
       </div>
 
-      {/* Main Split Layout: Left Column (3 KPIs + Table) and Right Column (1 KPI + Summary) */}
+      {/* ── 1. Full-width 4-KPI Card Strip ── */}
+      <TransactionKpiStrip
+        totalCount={transactions.length}
+        totalVolume={totalVolume}
+        lockedAmount={lockedAmount}
+        consumedAmount={consumedAmount}
+      />
+
+      {/* ── 2. Main Split Layout: Left Column (Table) and Right Column (Detail Panel) ── */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4 items-start">
-        {/* Left Column: 3 KPI Cards + Transactions Table */}
-        <div className="min-w-0 space-y-3">
-          <TransactionKpisLeft
-            totalCount={transactions.length}
-            totalVolume={totalVolume}
-            lockedAmount={lockedAmount}
-          />
+        {/* Left Column: Transactions Table */}
+        <div className="min-w-0">
           <TransactionsTable
             transactions={transactions}
             selectedTxnId={selectedTxn?.txn_id ?? null}
@@ -187,11 +189,8 @@ export default function BudgetTransactionsPage() {
           />
         </div>
 
-        {/* Right Column: 1 KPI Card + Summary Details Panel */}
+        {/* Right Column: Summary Details Panel */}
         <div className="space-y-3">
-          <TransactionKpiRight
-            consumedAmount={consumedAmount}
-          />
           <TransactionDetailPanel
             transaction={selectedTxn}
             onClose={() => setSelectedTxn(null)}

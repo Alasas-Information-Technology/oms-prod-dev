@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Search, Calendar, FileSpreadsheet } from "lucide-react";
+import { Plus, Search, Calendar, FileSpreadsheet, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -156,6 +156,10 @@ export function BudgetPeriodTab() {
   const [search, setSearch] = React.useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = React.useState(false);
 
+  // Pagination State
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
+
   // Filtered list
   const filteredList = React.useMemo(() => {
     return budgetPeriods.filter((item) => {
@@ -171,6 +175,16 @@ export function BudgetPeriodTab() {
       );
     });
   }, [budgetPeriods, search]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [search]);
+
+  const totalPages = Math.ceil(filteredList.length / pageSize) || 1;
+  const paginatedList = React.useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredList.slice(start, start + pageSize);
+  }, [filteredList, page, pageSize]);
 
   const handleCreateBudgetPeriod = (data: ICreateBudgetPeriodDto) => {
     // Generate UUID for period_id
@@ -203,7 +217,7 @@ export function BudgetPeriodTab() {
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in-50 duration-200">
+    <div className="flex flex-col flex-1 min-h-[calc(100vh-230px)] space-y-4 animate-in fade-in-50 duration-200">
       {/* Action Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card/60 p-3 rounded-lg border border-border/60">
         <div className="relative flex-1 max-w-sm">
@@ -226,123 +240,170 @@ export function BudgetPeriodTab() {
         </Button>
       </div>
 
-      {/* Main Table */}
-      <div className="rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm overflow-hidden shadow-xs">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-[260px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
-                Period ID (UUID)
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                Period Code
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                Fiscal Year
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                Period Name
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                Start Date
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                End Date
-              </TableHead>
-              <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                Status
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
-                Oracle Period Name
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredList.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <FileSpreadsheet className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="text-sm font-medium">No budget periods found.</p>
-                    <p className="text-xs text-muted-foreground/70">
-                      {search
-                        ? "Try clearing your search to view all records."
-                        : "Click 'Add Budget Period' above to create the first record."}
-                    </p>
-                  </div>
-                </TableCell>
+      {/* Main Table Container (Flexed to fill remaining height) */}
+      <div className="flex flex-col flex-1 justify-between rounded-xl border border-border/70 bg-card/80 backdrop-blur-sm overflow-hidden shadow-xs hover:shadow-sm transition-all duration-200">
+        <div className="flex-1 overflow-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10 backdrop-blur-md">
+                <TableHead className="w-[260px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
+                  Period ID (UUID)
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                  Period Code
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                  Fiscal Year
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                  Period Name
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                  Start Date
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                  End Date
+                </TableHead>
+                <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                  Status
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
+                  Oracle Period Name
+                </TableHead>
               </TableRow>
-            ) : (
-              filteredList.map((item) => (
-                <TableRow
-                  key={String(item.period_id)}
-                  className="hover:bg-muted/30 transition-colors border-b border-border/50"
-                >
-                  {/* period_id (UUID) */}
-                  <TableCell className="pl-6 py-4 font-mono text-xs text-muted-foreground select-all">
-                    {String(item.period_id)}
-                  </TableCell>
-
-                  {/* period_code */}
-                  <TableCell className="py-4">
-                    <span className="font-semibold text-foreground text-sm">
-                      {item.period_code}
-                    </span>
-                  </TableCell>
-
-                  {/* Fiscal Year */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground font-medium">
-                    {item.fiscal_year_code || "FY"}
-                  </TableCell>
-
-                  {/* period_name */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground">
-                    {item.period_name}
-                  </TableCell>
-
-                  {/* start_date */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" />
-                      <span>{formatDate(item.start_date)}</span>
+            </TableHeader>
+            <TableBody>
+              {paginatedList.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <FileSpreadsheet className="h-8 w-8 text-muted-foreground/40" />
+                      <p className="text-sm font-medium">No budget periods found.</p>
+                      <p className="text-xs text-muted-foreground/70">
+                        {search
+                          ? "Try clearing your search to view all records."
+                          : "Click 'Add Budget Period' above to create the first record."}
+                      </p>
                     </div>
-                  </TableCell>
-
-                  {/* end_date */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" />
-                      <span>{formatDate(item.end_date)}</span>
-                    </div>
-                  </TableCell>
-
-                  {/* status */}
-                  <TableCell className="py-4">
-                    <StatusBadge status={item.status} />
-                  </TableCell>
-
-                  {/* oracle_period_name */}
-                  <TableCell className="pr-6 py-4">
-                    {item.oracle_period_name ? (
-                      <span className="inline-block font-mono text-xs text-foreground bg-muted/60 px-2 py-1 rounded border border-border/40">
-                        {item.oracle_period_name}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground text-xs italic">-</span>
-                    )}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                paginatedList.map((item) => (
+                  <TableRow
+                    key={String(item.period_id)}
+                    className="hover:bg-muted/30 transition-colors border-b border-border/50"
+                  >
+                    {/* period_id (UUID) */}
+                    <TableCell className="pl-6 py-3.5 font-mono text-xs text-muted-foreground select-all">
+                      {String(item.period_id)}
+                    </TableCell>
 
-        {/* Footer row with record count */}
-        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            Showing <strong className="text-foreground">{filteredList.length}</strong> of{" "}
-            <strong className="text-foreground">{budgetPeriods.length}</strong> budget periods
-          </span>
+                    {/* period_code */}
+                    <TableCell className="py-3.5">
+                      <span className="font-semibold text-foreground text-sm">
+                        {item.period_code}
+                      </span>
+                    </TableCell>
+
+                    {/* Fiscal Year */}
+                    <TableCell className="py-3.5 text-xs sm:text-sm text-foreground font-medium">
+                      {item.fiscal_year_code || "FY"}
+                    </TableCell>
+
+                    {/* period_name */}
+                    <TableCell className="py-3.5 text-xs sm:text-sm text-foreground">
+                      {item.period_name}
+                    </TableCell>
+
+                    {/* start_date */}
+                    <TableCell className="py-3.5 text-xs sm:text-sm text-foreground">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" />
+                        <span>{formatDate(item.start_date)}</span>
+                      </div>
+                    </TableCell>
+
+                    {/* end_date */}
+                    <TableCell className="py-3.5 text-xs sm:text-sm text-foreground">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" />
+                        <span>{formatDate(item.end_date)}</span>
+                      </div>
+                    </TableCell>
+
+                    {/* status */}
+                    <TableCell className="py-3.5">
+                      <StatusBadge status={item.status} />
+                    </TableCell>
+
+                    {/* oracle_period_name */}
+                    <TableCell className="pr-6 py-3.5">
+                      {item.oracle_period_name ? (
+                        <span className="inline-block font-mono text-xs text-foreground bg-muted/60 px-2 py-1 rounded border border-border/40">
+                          {item.oracle_period_name}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground text-xs italic">-</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Footer row with record count & pagination */}
+        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
+          <div className="flex items-center gap-4">
+            <span className="font-medium text-foreground">
+              {filteredList.length === 0
+                ? "0 of 0"
+                : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, filteredList.length)} of ${filteredList.length}`}
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <span>Rows:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-7 rounded border border-border/60 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground font-medium mr-1">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="h-7 px-2 text-xs font-medium cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5 mr-1" />
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="h-7 px-2 text-xs font-medium cursor-pointer"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            </Button>
+          </div>
         </div>
       </div>
 
