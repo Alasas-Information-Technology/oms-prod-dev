@@ -1,6 +1,11 @@
 .workspace {
   min-width: 0;
+  width: 100%;
 }
+
+/* =========================================================
+   SALARY & GRADE DIRECTORY CARDS
+   ========================================================= */
 
 .cards {
   display: grid;
@@ -14,62 +19,125 @@
   min-width: 0;
   min-height: 132px;
   text-align: left;
+
   border: 1px solid
-    color-mix(in srgb, var(--primary) 20%, var(--border));
+    color-mix(
+      in srgb,
+      var(--primary) 20%,
+      var(--border)
+    );
+
   border-radius: 14px;
+
   padding: 22px 18px;
+
   color: var(--foreground);
-  background: linear-gradient(
-    150deg,
-    var(--card) 0%,
-    color-mix(in srgb, var(--primary) 8%, var(--card)) 100%
-  );
+
+  background:
+    linear-gradient(
+      150deg,
+      var(--card) 0%,
+      color-mix(
+        in srgb,
+        var(--primary) 8%,
+        var(--card)
+      ) 100%
+    );
+
   box-shadow:
     inset 0 3px 0 #ffffff70,
     inset 0 -3px 0 #00000006,
-    0 7px 0 color-mix(in srgb, var(--primary) 26%, var(--card)),
+    0 7px 0
+      color-mix(
+        in srgb,
+        var(--primary) 26%,
+        var(--card)
+      ),
     0 11px 16px -8px #16244250;
 }
 
 .activeCard {
-  background: linear-gradient(
-    145deg,
-    var(--card),
-    color-mix(in srgb, #168b58 12%, var(--card))
-  );
+  background:
+    linear-gradient(
+      145deg,
+      var(--card),
+      color-mix(
+        in srgb,
+        #168b58 12%,
+        var(--card)
+      )
+    );
+
   border-color:
-    color-mix(in srgb, #168b58 26%, var(--border));
+    color-mix(
+      in srgb,
+      #168b58 26%,
+      var(--border)
+    );
+
   box-shadow:
     inset 0 3px 0 #ffffff60,
-    0 7px 0 color-mix(in srgb, #168b58 35%, var(--card)),
+    0 7px 0
+      color-mix(
+        in srgb,
+        #168b58 35%,
+        var(--card)
+      ),
     0 11px 16px -8px #16442d45;
 }
 
 .inactiveCard {
-  background: linear-gradient(
-    145deg,
-    var(--card),
-    color-mix(in srgb, #ba842e 10%, var(--card))
-  );
+  background:
+    linear-gradient(
+      145deg,
+      var(--card),
+      color-mix(
+        in srgb,
+        #ba842e 10%,
+        var(--card)
+      )
+    );
+
   border-color:
-    color-mix(in srgb, #ba842e 23%, var(--border));
+    color-mix(
+      in srgb,
+      #ba842e 23%,
+      var(--border)
+    );
+
   box-shadow:
     inset 0 3px 0 #ffffff60,
-    0 7px 0 color-mix(in srgb, #ba842e 30%, var(--card)),
+    0 7px 0
+      color-mix(
+        in srgb,
+        #ba842e 30%,
+        var(--card)
+      ),
     0 11px 16px -8px #44331640;
 }
 
 .addCard {
   cursor: pointer;
   color: white;
-  background: linear-gradient(145deg, #345ba6, #1b2b5c 75%);
+
+  background:
+    linear-gradient(
+      145deg,
+      #345ba6,
+      #1b2b5c 75%
+    );
+
   border-color: #486caf;
+
   box-shadow:
     inset 0 3px 0 #ffffff35,
     inset 0 -2px 0 #00000020,
     0 7px 0 #101b3d,
     0 12px 18px -8px #142a5a75;
-  transition: transform 0.15s, box-shadow 0.15s;
+
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
 }
 
 .addCard:hover {
@@ -78,6 +146,7 @@
 
 .addCard:active {
   transform: translateY(4px);
+
   box-shadow:
     inset 0 2px 0 #ffffff25,
     0 3px 0 #101b3d,
@@ -94,6 +163,10 @@
   cursor: not-allowed;
   transform: none;
 }
+
+/* =========================================================
+   DEPLOYMENT COLOURS
+   ========================================================= */
 
 .green {
   color: #147445;
@@ -119,7 +192,10 @@
   color: #cea6ff;
 }
 
-/* Keep the existing shared DataTable appearance. */
+/* =========================================================
+   DIRECTORY TABLE
+   ========================================================= */
+
 .directory {
   min-width: 0;
 }
@@ -142,60 +218,93 @@
   padding-right: 4px;
 }
 
-.directory :global([data-slot="table-container"]) {
+.directory
+  :global([data-slot="table-container"]) {
   overflow-x: auto;
 }
 
-.directory :global([role="button"]) {
+.directory
+  :global([role="button"]) {
   cursor: pointer;
 }
 
-.groupTabs :global([role="tablist"]) {
+/* =========================================================
+   DIRECTORY TABS
+   ========================================================= */
+
+.groupTabs
+  :global([role="tablist"]) {
   flex-wrap: wrap;
 }
 
-.groupTabs :global([role="tab"]):nth-child(2) {
+.groupTabs
+  :global([role="tab"]):nth-child(2) {
   color: #147445;
 }
 
-.groupTabs :global([role="tab"]):nth-child(3) {
+.groupTabs
+  :global([role="tab"]):nth-child(3) {
   color: #2364bb;
 }
 
-.groupTabs :global([role="tab"]):nth-child(4) {
+.groupTabs
+  :global([role="tab"]):nth-child(4) {
   color: #7942b5;
 }
 
-.groupTabs :global([role="tab"][data-state="active"]):nth-child(2) {
+.groupTabs
+  :global(
+    [role="tab"][data-state="active"]
+  ):nth-child(2) {
   background: #eaf7ef;
   border-color: #168b5855;
 }
 
-.groupTabs :global([role="tab"][data-state="active"]):nth-child(3) {
+.groupTabs
+  :global(
+    [role="tab"][data-state="active"]
+  ):nth-child(3) {
   background: #edf4ff;
   border-color: #2876d255;
 }
 
-.groupTabs :global([role="tab"][data-state="active"]):nth-child(4) {
+.groupTabs
+  :global(
+    [role="tab"][data-state="active"]
+  ):nth-child(4) {
   background: #f5edff;
   border-color: #8355c755;
 }
 
-:global(.dark) .groupTabs :global([role="tab"]):nth-child(2) {
+:global(.dark)
+  .groupTabs
+  :global([role="tab"]):nth-child(2) {
   color: #79dba6;
 }
 
-:global(.dark) .groupTabs :global([role="tab"]):nth-child(3) {
+:global(.dark)
+  .groupTabs
+  :global([role="tab"]):nth-child(3) {
   color: #8bbcff;
 }
 
-:global(.dark) .groupTabs :global([role="tab"]):nth-child(4) {
+:global(.dark)
+  .groupTabs
+  :global([role="tab"]):nth-child(4) {
   color: #cea6ff;
 }
 
-:global(.dark) .groupTabs :global([role="tab"][data-state="active"]) {
+:global(.dark)
+  .groupTabs
+  :global(
+    [role="tab"][data-state="active"]
+  ) {
   background: var(--card);
 }
+
+/* =========================================================
+   GENERAL DIALOG
+   ========================================================= */
 
 .dialog {
   display: flex;
@@ -220,9 +329,16 @@
 
 .choice[aria-pressed="true"] {
   border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor;
+
+  box-shadow:
+    0 0 0 1px currentColor;
+
   background:
-    color-mix(in srgb, currentColor 5%, var(--card));
+    color-mix(
+      in srgb,
+      currentColor 5%,
+      var(--card)
+    );
 }
 
 .choice:focus-visible {
@@ -230,34 +346,631 @@
   outline-offset: 3px;
 }
 
+/* =========================================================
+   CREATE NEW GRADE PAGE
+   ========================================================= */
+
+.createPage {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.createHeader {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+}
+
+/* =========================================================
+   WIZARD STEPS
+   ========================================================= */
+
+.wizardSteps {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  width: 100%;
+  max-width: none;
+
+  list-style: none;
+
+  padding: 0 32px;
+  margin: 0;
+}
+
+.wizardStep {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  min-width: 0;
+  padding: 0 10px;
+
+  color:
+    var(--muted-foreground);
+
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.wizardStep:not(:last-child)::after {
+  content: "";
+
+  position: absolute;
+
+  height: 1px;
+
+  width:
+    calc(100% - 72px);
+
+  background:
+    var(--border);
+
+  left:
+    calc(50% + 36px);
+
+  top: 18px;
+}
+
+.wizardStepComplete:not(:last-child)::after {
+  background:
+    var(--primary);
+}
+
+.wizardStepCurrent,
+.wizardStepComplete {
+  color:
+    var(--foreground);
+}
+
+.wizardNumber {
+  z-index: 1;
+
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+
+  flex:
+    0 0 36px;
+
+  border:
+    1px solid
+    var(--border);
+
+  border-radius:
+    999px;
+
+  background:
+    var(--background);
+
+  color:
+    var(--muted-foreground);
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.wizardStepCurrent
+  .wizardNumber {
+  border-color:
+    var(--primary);
+
+  background:
+    var(--primary);
+
+  color:
+    var(--primary-foreground);
+
+  box-shadow:
+    0 0 0 4px
+      color-mix(
+        in srgb,
+        var(--primary) 13%,
+        transparent
+      );
+}
+
+.wizardStepComplete
+  .wizardNumber {
+  border-color:
+    var(--primary);
+
+  background:
+    var(--primary);
+
+  color:
+    var(--primary-foreground);
+}
+
+/* =========================================================
+   MAIN FULL-WIDTH FORM PANEL
+   ========================================================= */
+
+.wizardPanel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+
+  border:
+    1px solid
+    var(--border);
+
+  border-radius:
+    14px;
+
+  padding:
+    clamp(
+      24px,
+      2.5vw,
+      40px
+    );
+
+  background:
+    var(--card);
+
+  box-shadow:
+    0 2px 8px
+      #1624420c;
+}
+
+.stepHeader {
+  width: 100%;
+
+  margin-bottom:
+    30px;
+
+  border-bottom:
+    1px solid
+    var(--border);
+
+  padding-bottom:
+    22px;
+}
+
+/* =========================================================
+   FULL WIDTH FORM GRID
+   ========================================================= */
+
+.formFieldsWide {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  width: 100%;
+
+  gap:
+    28px 32px;
+}
+
+.fullWidthField {
+  grid-column:
+    1 / -1;
+
+  min-width: 0;
+  width: 100%;
+}
+
+.halfWidthField {
+  min-width: 0;
+  width: 100%;
+}
+
+/* =========================================================
+   DEPLOYMENT BUTTONS
+   ========================================================= */
+
+.deploymentGrid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      3,
+      minmax(0, 1fr)
+    );
+
+  width: 100%;
+
+  gap: 18px;
+}
+
+.deploymentButton {
+  width: 100%;
+  min-height: 56px;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--muted) 30%,
+      var(--background)
+    );
+
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.deploymentButton:hover {
+  transform:
+    translateY(-1px);
+}
+
+.deploymentSelected {
+  border-color:
+    currentColor !important;
+
+  background:
+    color-mix(
+      in srgb,
+      currentColor 5%,
+      var(--background)
+    );
+
+  box-shadow:
+    0 0 0 1px
+      currentColor;
+}
+
+/* =========================================================
+   SALARY
+   ========================================================= */
+
+.autoSalary {
+  min-height: 44px;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--muted) 45%,
+      var(--background)
+    );
+
+  color:
+    var(--foreground);
+
+  font-variant-numeric:
+    tabular-nums;
+}
+
+/* =========================================================
+   BENEFITS STEP
+   ========================================================= */
+
+.officeSetupCard {
+  display: flex;
+
+  width: 100%;
+  min-height: 100px;
+
+  align-items: flex-start;
+
+  gap: 14px;
+
+  border:
+    1px solid
+    var(--border);
+
+  border-radius:
+    10px;
+
+  padding: 20px;
+
+  background:
+    var(--background);
+}
+
+.coverageCard {
+  width: 100%;
+  min-height: 100px;
+
+  border:
+    1px solid
+    var(--border);
+
+  border-radius:
+    10px;
+
+  padding: 20px;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--muted) 22%,
+      var(--background)
+    );
+}
+
+/* =========================================================
+   REVIEW STEP
+   ========================================================= */
+
+.reviewContent {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  max-width: none;
+
+  gap: 28px;
+
+  margin: 0;
+}
+
+.reviewList {
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      2,
+      minmax(0, 1fr)
+    );
+
+  width: 100%;
+
+  gap: 18px;
+
+  margin: 0;
+}
+
+.reviewRow {
+  min-width: 0;
+
+  border:
+    1px solid
+    var(--border);
+
+  border-radius:
+    10px;
+
+  padding:
+    18px 20px;
+
+  background:
+    var(--background);
+}
+
+.reviewRow dt {
+  margin-bottom:
+    7px;
+
+  color:
+    var(--muted-foreground);
+
+  font-size:
+    12px;
+
+  font-weight:
+    600;
+
+  text-transform:
+    uppercase;
+
+  letter-spacing:
+    0.04em;
+}
+
+.reviewRow dd {
+  margin: 0;
+
+  color:
+    var(--foreground);
+
+  font-size:
+    14px;
+
+  font-weight:
+    500;
+
+  overflow-wrap:
+    anywhere;
+}
+
+.reviewCoverage {
+  width: 100%;
+
+  border:
+    1px solid
+    var(--border);
+
+  border-radius:
+    10px;
+
+  padding:
+    20px;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--muted) 25%,
+      var(--background)
+    );
+}
+
+/* =========================================================
+   FORM FOOTER
+   ========================================================= */
+
+.wizardFooter {
+  display: flex;
+
+  width: 100%;
+
+  align-items: center;
+  justify-content:
+    space-between;
+
+  gap: 16px;
+
+  margin-top: 32px;
+
+  border-top:
+    1px solid
+    var(--border);
+
+  padding-top: 24px;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 1100px) {
   .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns:
+      repeat(
+        2,
+        minmax(0, 1fr)
+      );
+  }
+
+  .formFieldsWide {
+    gap: 24px;
+  }
+}
+
+@media (max-width: 900px) {
+  .formFieldsWide {
+    grid-template-columns:
+      1fr;
+  }
+
+  .fullWidthField,
+  .halfWidthField {
+    grid-column:
+      1 / -1;
+  }
+
+  .reviewList {
+    grid-template-columns:
+      1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .deploymentGrid {
+    grid-template-columns:
+      1fr;
+  }
+
+  .wizardSteps {
+    padding:
+      0;
   }
 }
 
 @media (max-width: 640px) {
+  .wizardStep {
+    flex-direction:
+      column;
+
+    gap: 6px;
+
+    padding:
+      0 4px;
+
+    font-size:
+      11px;
+  }
+
+  .wizardStep:not(:last-child)::after {
+    width:
+      calc(
+        100% - 48px
+      );
+
+    left:
+      calc(
+        50% + 24px
+      );
+
+    top:
+      18px;
+  }
+
+  .wizardNumber {
+    width: 32px;
+    height: 32px;
+
+    flex-basis:
+      32px;
+  }
+
+  .wizardPanel {
+    padding:
+      20px 16px;
+  }
+
+  .wizardFooter {
+    flex-direction:
+      column-reverse;
+
+    align-items:
+      stretch;
+  }
+
+  .wizardFooter button {
+    width: 100%;
+  }
+
   .raised {
-    padding: 16px 12px;
-    min-height: 125px;
+    padding:
+      16px 12px;
+
+    min-height:
+      125px;
   }
 
   .cards {
-    gap: 14px;
+    gap:
+      14px;
   }
 
   .directory table {
-    min-width: 720px;
+    min-width:
+      720px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .addCard {
-    transition: none;
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (
+  prefers-reduced-motion:
+    reduce
+) {
+  .addCard,
+  .deploymentButton {
+    transition:
+      none;
   }
 
   .addCard:hover,
-  .addCard:active {
-    transform: none;
+  .addCard:active,
+  .deploymentButton:hover {
+    transform:
+      none;
   }
 }
