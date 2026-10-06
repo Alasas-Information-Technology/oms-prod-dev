@@ -73,11 +73,11 @@ function SectionHeading({
 }) {
   return (
     <div className="flex items-center justify-between px-5 py-2 bg-muted/30 border-b border-t border-border/40">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+      <span className="text-[15px] font-bold uppercase tracking-widest text-muted-foreground">
         {children}
       </span>
       {count !== undefined && (
-        <span className="text-[10px] font-bold text-muted-foreground tabular-nums">{count}</span>
+        <span className="text-[15px] font-bold text-muted-foreground tabular-nums">{count}</span>
       )}
     </div>
   );
@@ -115,7 +115,7 @@ function PeriodStrip({
 
   return (
     <div className={cn("flex items-center justify-between px-5 py-2", stripClass)}>
-      <div className="flex items-center gap-1.5 text-[11px] font-medium">
+      <div className="flex items-center gap-1.5 text-[15px] font-medium">
         {isClosed && <Lock className="size-3 shrink-0" />}
         {isPending && <AlertCircle className="size-3 shrink-0" />}
         <span>{label}</span>
@@ -124,7 +124,7 @@ function PeriodStrip({
         <button
           type="button"
           onClick={onManage}
-          className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 ml-2"
+          className="text-[15px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 ml-2"
         >
           Manage <ChevronRight className="size-3" />
         </button>
@@ -142,7 +142,7 @@ function LedgerRow({ movement }: { movement: IFundMovementDto }) {
   return (
     <div className="flex items-start gap-3 px-5 py-2.5 text-xs border-b border-border/30 last:border-0 hover:bg-muted/30 transition-colors">
       {/* Date */}
-      <span className="text-[11px] text-muted-foreground whitespace-nowrap w-20 shrink-0 pt-0.5">
+      <span className="text-[15px] text-muted-foreground whitespace-nowrap w-20 shrink-0 pt-0.5">
         {date}
       </span>
 
@@ -151,7 +151,7 @@ function LedgerRow({ movement }: { movement: IFundMovementDto }) {
         {movement.requestCode && (
           <a
             href={`/app/requisitions/${movement.requestId}`}
-            className="text-[10px] text-primary hover:underline truncate block"
+            className="text-[15px] text-primary hover:underline truncate block"
           >
             {movement.requestCode}
           </a>
@@ -237,7 +237,7 @@ function PanelContents({
 
         {/* Empty state prompt */}
         <div className="px-5 py-4 bg-muted/20 border-b border-border/40">
-          <p className="text-[11px] text-muted-foreground italic">
+          <p className="text-[15px] text-muted-foreground italic">
             Select a budget line to see its detail.
           </p>
         </div>
@@ -250,7 +250,7 @@ function PanelContents({
               {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 rounded-md" />)}
             </div>
           ) : deptMovements.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground px-5 py-4 italic">
+            <p className="text-[15px] text-muted-foreground px-5 py-4 italic">
               No recent movements across this department.
             </p>
           ) : (
@@ -280,7 +280,7 @@ function PanelContents({
         <div className="px-5 py-4 space-y-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[11px] text-muted-foreground block">
+              <span className="text-[15px] text-muted-foreground block">
                 {line.code}
               </span>
               <h3 className="text-[17px] font-semibold text-foreground leading-snug mt-0.5">
@@ -333,7 +333,7 @@ function PanelContents({
 
           {/* Closed-period action gate */}
           {isClosed && (
-            <div className="flex items-center gap-1.5 text-[11px] text-zinc-600 dark:text-zinc-400 mt-1">
+            <div className="flex items-center gap-1.5 text-[15px] text-zinc-600 dark:text-zinc-400 mt-1">
               <Lock className="size-3 shrink-0" />
               <span>Actions disabled — period is closed</span>
             </div>
@@ -361,7 +361,7 @@ function PanelContents({
         <SectionHeading>Fund Movements</SectionHeading>
 
         {/* Column headers */}
-        <div className="flex items-center gap-3 px-5 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/30">
+        <div className="flex items-center gap-3 px-5 py-1.5 text-[15px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/30">
           <span className="w-20 shrink-0">Date</span>
           <span className="flex-1">Request · Event</span>
           <span className="text-right">AED</span>
@@ -372,7 +372,7 @@ function PanelContents({
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 rounded" />)}
           </div>
         ) : movements.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground px-5 py-4 italic">
+          <p className="text-[15px] text-muted-foreground px-5 py-4 italic">
             No movements yet on this budget line.
           </p>
         ) : (
@@ -381,7 +381,7 @@ function PanelContents({
             <div className="px-5 py-2">
               <a
                 href={`/app/budget/dept-budget?code=${line.code}`}
-                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
+                className="text-[15px] font-semibold text-primary hover:underline flex items-center gap-1"
               >
                 View ledger <ArrowUpRight className="size-3" />
               </a>
@@ -401,7 +401,7 @@ function PanelContents({
             {[1, 2].map((i) => <Skeleton key={i} className="h-9 rounded" />)}
           </div>
         ) : lineRequests.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground px-5 py-4 italic">
+          <p className="text-[15px] text-muted-foreground px-5 py-4 italic">
             No open requests on this line.
           </p>
         ) : (
@@ -413,14 +413,14 @@ function PanelContents({
                 className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs border-b border-border/30 last:border-0 hover:bg-muted/30 transition-colors group"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <span className="text-[10px] text-primary block">{req.requestCode}</span>
+                  <span className="text-[15px] text-primary block">{req.requestCode}</span>
                   <span className="text-muted-foreground truncate block">{req.typeLabel}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-[9px] px-1.5 py-0 font-semibold",
+                      "text-[15px] px-1.5 py-0 font-semibold",
                       req.status === "APPROVED" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
                       req.status === "AWAITING_APPROVAL" && "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
                       req.status === "EXCEPTION" && "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30"

@@ -150,8 +150,8 @@ export function RateLimitingCard() {
                         variant="outline"
                         className={
                           item.status === "STRICT"
-                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px]"
-                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px]"
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[15px]"
+                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[15px]"
                         }
                       >
                         {item.status === "STRICT" ? "Strict Filter" : "Active"}
@@ -221,7 +221,7 @@ export function RateLimitingCard() {
                 <Info className="size-3.5 text-primary" />
                 <span>Selected Profile: {selectedPreset === "strict" ? "Strict Government Compliance" : selectedPreset === "balanced" ? "Standard Balanced Protection" : "High-Throughput Load"}</span>
               </div>
-              <p className="text-[11px] leading-relaxed">
+              <p className="text-[15px] leading-relaxed">
                 Applies edge sliding-window counters with Redis token buckets. Violations yield RFC 7807 `429 Too Many Requests` responses with `Retry-After` headers.
               </p>
             </div>
@@ -240,7 +240,7 @@ export function RateLimitingCard() {
               variant="default"
               size="sm"
               onClick={handleSaveThresholds}
-              className="rounded-md text-xs h-9 font-semibold"
+              className="rounded-md text-xs font-semibold"
             >
               Apply Thresholds
             </Button>

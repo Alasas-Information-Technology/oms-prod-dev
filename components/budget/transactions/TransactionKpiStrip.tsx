@@ -26,62 +26,19 @@ export function TransactionKpiCard({
   iconColor: string;
 }) {
   return (
-    <Card className="px-3.5 py-3 rounded-lg border border-border/60 bg-card/80 backdrop-blur-xs shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col justify-between min-h-[72px]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+    <Card className="p-4 rounded-lg border border-border/80 bg-card shadow-2xs flex flex-col justify-between gap-2.5">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground font-medium">
           {title}
         </span>
-        <div className="p-1 rounded-md bg-muted/60 shrink-0">
-          <Icon className={cn("h-3.5 w-3.5", iconColor)} />
+        <div className="size-7 rounded-md bg-muted/50 border border-border/60 flex items-center justify-center shrink-0">
+          <Icon className={cn("size-3.5", iconColor)} />
         </div>
       </div>
-      <div className="text-base font-semibold tracking-tight text-foreground tabular-nums mt-1 leading-tight">
+      <div className="text-lg font-bold tracking-tight text-foreground font-mono tabular-nums">
         {value}
       </div>
     </Card>
-  );
-}
-
-interface TransactionKpiStripProps {
-  totalCount: number;
-  totalVolume: number;
-  lockedAmount: number;
-  consumedAmount: number;
-}
-
-export function TransactionKpiStrip({
-  totalCount,
-  totalVolume,
-  lockedAmount,
-  consumedAmount,
-}: TransactionKpiStripProps) {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <TransactionKpiCard
-        title="Total Transactions"
-        value={totalCount.toLocaleString()}
-        icon={Layers}
-        iconColor="text-primary"
-      />
-      <TransactionKpiCard
-        title="Transaction Volume"
-        value={formatAED(totalVolume)}
-        icon={ArrowUpRight}
-        iconColor="text-indigo-600 dark:text-indigo-400"
-      />
-      <TransactionKpiCard
-        title="Locked & Committed"
-        value={formatAED(lockedAmount)}
-        icon={Lock}
-        iconColor="text-amber-600 dark:text-amber-400"
-      />
-      <TransactionKpiCard
-        title="Consumed Expenditure"
-        value={formatAED(consumedAmount)}
-        icon={CheckCircle2}
-        iconColor="text-emerald-600 dark:text-emerald-400"
-      />
-    </div>
   );
 }
 

@@ -63,7 +63,7 @@ export function UserDelegationsPanel({
       {/* Card 1: Standing in for colleagues */}
       <UserPanelCard title="Standing in for colleagues">
         {standingInForOthers.length === 0 ? (
-          <div className="p-6 text-center text-[13px] text-muted-foreground bg-muted/10">
+          <div className="p-6 text-center text-[15px] text-muted-foreground bg-muted/10">
             They are not currently standing in for any colleagues.
           </div>
         ) : (
@@ -88,7 +88,7 @@ export function UserDelegationsPanel({
               onClick={onOpenCreateDialog}
               variant="ghost"
               size="sm"
-              className="text-primary hover:text-primary hover:bg-primary/10 -mr-3 h-8"
+              className="text-primary hover:text-primary hover:bg-primary/10 -mr-3"
             >
               <Plus className="size-4 mr-1.5" />
               Add arrangement
@@ -111,7 +111,7 @@ export function UserDelegationsPanel({
         </div>
 
         {othersStandingIn.length === 0 ? (
-          <div className="p-6 text-center text-[13px] text-muted-foreground bg-muted/10">
+          <div className="p-6 text-center text-[15px] text-muted-foreground bg-muted/10">
             No colleagues are currently standing in for them.
           </div>
         ) : (
@@ -183,23 +183,23 @@ function DelegationRow({
           {del.isActive ? (
             <Badge
               variant="outline"
-              className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] px-1.5 py-0 h-4 uppercase tracking-wider font-semibold"
+              className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[15px] px-1.5 py-0 h-4 uppercase tracking-wider font-semibold"
             >
               Active
             </Badge>
           ) : (
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 uppercase tracking-wider font-semibold">
+            <Badge variant="secondary" className="text-[15px] px-1.5 py-0 h-4 uppercase tracking-wider font-semibold">
               Ended
             </Badge>
           )}
         </div>
-        <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+        <div className="flex items-center gap-2.5 text-[15px] text-muted-foreground">
           <span title="Start date">{safeFormatDate(del.startDate)}</span>
           <ArrowRight className="size-3 text-border/80" />
           <span title="End date">{safeFormatDate(del.endDate)}</span>
         </div>
         {del.reason && (
-          <p className="text-[13px] text-muted-foreground italic mt-2 truncate max-w-lg">
+          <p className="text-[15px] text-muted-foreground italic mt-2 truncate max-w-lg">
             &quot;{del.reason}&quot;
           </p>
         )}

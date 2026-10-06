@@ -49,7 +49,7 @@ export function ReapprovalRoute({
             {title || (isReturnPath ? "Who it goes back through" : "Approval Route")}
           </span>
         </div>
-        <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-full bg-muted border border-border/60">
+        <span className="text-xs text-muted-foreground font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border/60">
           {`${route.length} stages`}
         </span>
       </div>
@@ -71,7 +71,7 @@ export function ReapprovalRoute({
                   <div className="flex flex-col items-center">
                     <div
                       className={cn(
-                        "size-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border",
+                        "size-7 rounded-md flex items-center justify-center text-xs font-bold shrink-0 border",
                         isCurrent
                           ? "bg-primary text-primary-foreground border-primary shadow-xs"
                           : isComplete

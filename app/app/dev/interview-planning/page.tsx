@@ -512,7 +512,7 @@ export default function InterviewPlanningDevPage() {
                 role="tab"
                 aria-selected={isSelected}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer select-none",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-medium transition-all cursor-pointer select-none",
                   isSelected
                     ? "bg-primary text-primary-foreground shadow-xs font-semibold ring-2 ring-primary/30"
                     : "bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/80"
@@ -528,7 +528,7 @@ export default function InterviewPlanningDevPage() {
                 <span>{cand.candidateRef}</span>
                 <span
                   className={cn(
-                    "text-[10px] px-1 rounded-full",
+                    "text-[15px] px-1 rounded-sm",
                     isSelected
                       ? "bg-primary-foreground/20 text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -537,7 +537,7 @@ export default function InterviewPlanningDevPage() {
                   {slotCount}/3
                 </span>
                 {isSelected && (
-                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-90">
+                  <span className="text-[15px] uppercase font-bold tracking-wider opacity-90">
                     Active
                   </span>
                 )}
@@ -545,7 +545,7 @@ export default function InterviewPlanningDevPage() {
             );
           })}
         </div>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[15px] text-muted-foreground">
           Tip: Press <kbd className="px-1 py-0.5 rounded bg-muted border text-foreground">Tab</kbd> to cycle candidate
         </span>
       </div>
@@ -572,7 +572,7 @@ export default function InterviewPlanningDevPage() {
                 <span>Suggested times</span>
                 <Badge
                   variant="secondary"
-                  className="text-[10px] px-1.5 py-0 h-4 font-bold"
+                  className="text-[15px] px-1.5 py-0 h-4 font-bold"
                 >
                   {currentDataset.suggestions.filter((s) => !dismissedSlotIds.includes(s.slotId)).length}
                 </Badge>
@@ -594,7 +594,7 @@ export default function InterviewPlanningDevPage() {
                 {calendarCandidateSlots.length > 0 && (
                   <Badge
                     variant="outline"
-                    className="text-[10px] px-1.5 py-0 h-4 font-bold"
+                    className="text-[15px] px-1.5 py-0 h-4 font-bold"
                   >
                     {calendarCandidateSlots.length}
                   </Badge>
@@ -602,9 +602,9 @@ export default function InterviewPlanningDevPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground pb-3">
+            <div className="flex items-center gap-2 text-[15px] text-muted-foreground pb-3">
               <span className="hidden sm:inline-flex items-center gap-1.5 font-medium">
-                Press <kbd className="px-1.5 py-0.5 rounded bg-muted border text-[10px] text-foreground">C</kbd> to toggle view
+                Press <kbd className="px-1.5 py-0.5 rounded bg-muted border text-[15px] text-foreground">C</kbd> to toggle view
               </span>
             </div>
           </div>
@@ -713,7 +713,7 @@ export default function InterviewPlanningDevPage() {
               <CheckCircle2 className="size-4 text-emerald-600" />
               Task 1 — Underline Tabs
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               Underline pair above working area. &ldquo;Suggested times&rdquo; is default. Selection persists in localStorage.
             </p>
           </div>
@@ -723,7 +723,7 @@ export default function InterviewPlanningDevPage() {
               <CheckCircle2 className="size-4 text-emerald-600" />
               Task 2 — Calendar &amp; Identity Colours
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               Two tabs, one plan. Slots appear identically in tray. Slots render in candidate&apos;s identity colour (left border, soft tint, reference badge).
             </p>
           </div>
@@ -733,7 +733,7 @@ export default function InterviewPlanningDevPage() {
               <CheckCircle2 className="size-4 text-emerald-600" />
               Task 3 — Keyboard Engine
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               1-9 add to plan, ↑↓ navigate suggestions, X dismiss, Tab cycle candidate in tray, C toggle view, ? shortcut overlay.
             </p>
           </div>
@@ -743,7 +743,7 @@ export default function InterviewPlanningDevPage() {
               <CheckCircle2 className="size-4 text-emerald-600" />
               Task 4 — 20-Step Undo History
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               Every plan change is undoable: add, remove, reassign, dismiss. ⌘Z pops snapshot and restores cleanly.
             </p>
           </div>
@@ -753,7 +753,7 @@ export default function InterviewPlanningDevPage() {
               <CheckCircle2 className="size-4 text-emerald-600" />
               Task 5 — Discoverability
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               Small keyboard hint beneath suggestion list with keycaps, plus the ? modal overlay.
             </p>
           </div>
@@ -763,7 +763,7 @@ export default function InterviewPlanningDevPage() {
               <CheckCircle2 className="size-4 text-emerald-600" />
               Inertness Guard
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               Shortcuts are completely inert while focused inside text inputs, textareas, or open dialogs.
             </p>
           </div>

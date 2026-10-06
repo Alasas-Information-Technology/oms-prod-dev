@@ -87,7 +87,7 @@ export function SessionsTab({
                             <span className="text-sm font-medium text-foreground capitalize">
                                 {String(row.deviceType ?? "").toLowerCase()}
                             </span>
-                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getBrowserBadge(String(row.browserName ?? ""))}`}>
+                            <span className={`text-[15px] font-semibold px-1.5 py-0.5 rounded border ${getBrowserBadge(String(row.browserName ?? ""))}`}>
                                 {String(row.browserName ?? "").toUpperCase()}
                             </span>
                         </div>
@@ -144,7 +144,7 @@ export function SessionsTab({
             sortable: false,
             render: (value) =>
                 value ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-accent border border-primary/20 px-2.5 py-1 rounded-full whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-accent border border-primary/20 px-2.5 py-1 rounded-sm whitespace-nowrap">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                         Active
                     </span>

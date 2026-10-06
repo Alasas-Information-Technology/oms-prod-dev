@@ -49,7 +49,7 @@ export function ProposedSlotsList({
           <h3 className="text-sm font-semibold text-foreground tracking-tight">
             Proposed Slots
           </h3>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted border border-border tabular-nums text-foreground">
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border tabular-nums text-foreground">
             {count}
           </span>
         </div>
@@ -112,7 +112,7 @@ export function ProposedSlotsList({
                       <span className="text-xs font-semibold text-primary">
                         {gstRange}
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[15px] text-muted-foreground">
                         ({slot.durationMinutes} min)
                       </span>
                     </div>
@@ -131,7 +131,7 @@ export function ProposedSlotsList({
 
                     {/* Candidate local hours warning per Task 6 */}
                     {localHoursCheck.isOutside && (
-                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-[11px] font-medium">
+                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-[15px] font-medium">
                         <AlertTriangle className="size-3 shrink-0" />
                         <span>
                           Outside candidate&apos;s local hours (starts at {localHoursCheck.candidateLocalTime})

@@ -96,10 +96,10 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 type="button"
                 aria-label="User Account Menu"
                 className={cn(
-                    "group relative flex items-center outline-hidden transition-all duration-200 select-none cursor-pointer",
+                    "group relative flex items-center outline-hidden transition-all duration-150 select-none cursor-pointer",
                     showLabel
-                        ? "shadow-lg gap-2 px-1 py-1 rounded-full bg-background border border-2 border-primary-500/30 hover:border-teal-500/50 hover:border-2 dark:hover:bg-white/5 text-foreground/90 dark:text-foreground/90"
-                        : "justify-center p-0.5 rounded-full hover:ring-2 hover:ring-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        ? "gap-2.5 pl-1.5 pr-2.5 py-1 rounded-md border border-transparent hover:border-border/70 hover:bg-muted/60 text-foreground"
+                        : "justify-center p-1 rounded-md hover:bg-muted/60 outline-none",
                     className
                 )}
                 {...props}
@@ -107,8 +107,8 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 <div className="relative shrink-0">
                     <Avatar
                         className={cn(
-                            "size-8 transition-transform duration-200 group-hover:scale-105 group-active:scale-95 border shadow-xs",
-                            isVendor ? "border-teal-500/40" : "border-border/70"
+                            "size-8.5 transition-transform duration-200 group-hover:scale-105 group-active:scale-95 border shadow-2xs",
+                            isVendor ? "border-teal-500/40" : "border-border/80"
                         )}
                     >
                         <AvatarImage src="" alt={displayName} />
@@ -117,27 +117,27 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                                 "font-semibold text-xs tracking-wider",
                                 isVendor
                                     ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
-                                    : "bg-linear-to-br from-primary/85 to-primary text-primary-foreground"
+                                    : "bg-linear-to-br from-primary/90 to-primary text-primary-foreground"
                             )}
                         >
                             {initials}
                         </AvatarFallback>
                     </Avatar>
                     {/* Online Presence Indicator */}
-                    <span className="absolute bottom-0 right-0 size-1.5 rounded-full bg-emerald-500 ring-1 ring-background" />
+                    <span className="absolute bottom-0 right-0 size-2 rounded-full bg-emerald-500 ring-2 ring-background" />
                 </div>
                 {showLabel && (
-                    <div className="hidden sm:flex flex-col text-left pr-1 min-w-0">
-                        <span className="text-sm font-semibold leading-tight truncate max-w-[130px]">
+                    <div className="hidden sm:flex flex-col text-left pr-0.5 min-w-0">
+                        <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[130px]">
                             {companyName || displayName}
                         </span>
-                        <span className="text-xs text-teal-300 dark:text-teal-400/80 leading-none truncate max-w-[130px]">
+                        <span className="text-[11px] text-muted-foreground leading-tight truncate max-w-[130px]">
                             {displayName}
                         </span>
                     </div>
                 )}
                 {showLabel && (
-                    <ChevronDown className="size-3 text-white/60 group-hover:text-white dark:text-muted-foreground transition-colors mr-0.5 shrink-0" />
+                    <ChevronDown className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
                 )}
             </button>
         );
@@ -169,7 +169,7 @@ export function AccountHeader({
                 "p-2.5 mb-1 rounded-md border flex items-center gap-3 transition-colors",
                 isVendor
                     ? "bg-teal-500/10 border-teal-500/25 dark:bg-teal-950/30 dark:border-teal-500/30"
-                    : "bg-muted/40 border-border/40"
+                    : "bg-primary/20 border-border/40"
             )}
         >
             <div className="relative shrink-0">
@@ -195,34 +195,37 @@ export function AccountHeader({
             </div>
 
             <div className="flex flex-col min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1.5">
-                    <span
-                        className="text-xs font-semibold text-foreground truncate"
-                        title={displayName}
-                    >
-                        {displayName}
-                    </span>
-                    <span
-                        className={cn(
-                            "shrink-0 px-1.5 py-0.2 rounded-full text-[9px] font-semibold uppercase tracking-wide border",
-                            isVendor
-                                ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
-                                : "bg-primary/10 text-primary border-primary/20"
-                        )}
-                    >
-                        {userRole}
-                    </span>
-                </div>
+
+                <span
+                    className="text-xs font-semibold text-foreground truncate"
+                    title={displayName}
+                >
+                    {displayName}
+                </span>
+
+
+
+                <span
+                    className={cn(
+                        "shrink-0 text-[10px] font-semibold uppercase tracking-wide",
+                        isVendor
+                            ? "text-teal-700 dark:text-teal-300"
+                            : "text-primary"
+                    )}
+                >
+                    {userRole}
+                </span>
+
                 {companyName && (
                     <span
-                        className="text-[10px] font-medium text-teal-600 dark:text-teal-400 truncate"
+                        className="text-[15px] font-medium text-teal-600 dark:text-teal-400 truncate"
                         title={companyName}
                     >
                         {companyName}
                     </span>
                 )}
                 <span
-                    className="text-[11px] text-muted-foreground truncate"
+                    className="text-[15px] text-muted-foreground truncate"
                     title={displayEmail}
                 >
                     {displayEmail}
@@ -269,7 +272,7 @@ export function AccountMenuItem({
                     <span className="text-foreground group-hover:text-foreground font-medium truncate">
                         {title}
                     </span>
-                    <span className="text-[10px] text-muted-foreground truncate">{subtitle}</span>
+                    <span className="text-[11px] text-muted-foreground truncate">{subtitle}</span>
                 </div>
             </div>
             {badge ? (
@@ -309,7 +312,7 @@ export function AccountLogoutItem({ isLoggingOut, onLogout }: AccountLogoutItemP
                 <span className="font-semibold">
                     {isLoggingOut ? "Signing out..." : "Sign Out"}
                 </span>
-                <span className="text-[10px] text-rose-500/80 dark:text-rose-400/70">
+                <span className="text-[11px] text-rose-500/80 dark:text-rose-400/70">
                     End your current session
                 </span>
             </div>
@@ -470,7 +473,7 @@ export function AccountDropdown({
                 align={align}
                 sideOffset={8}
                 className={cn(
-                    "w-80 p-1.5 rounded-lg bg-popover! border border-border/70 shadow-2xl shadow-black/50 dark:shadow-black/40",
+                    "w-80 p-1.5  bg-popover! border border-border/70 shadow-2xl shadow-black/50 dark:shadow-black/40",
                     "origin-top-right transition-all duration-200 ease-out"
                 )}
             >
@@ -502,7 +505,7 @@ export function AccountDropdown({
                             iconTheme="emerald"
                             onClick={() => handleNavigate("/vendor/documents")}
                             badge={
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span className="px-1.5 py-0.5 rounded text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                     Verified
                                 </span>
                             }
@@ -551,7 +554,7 @@ export function AccountDropdown({
                                 iconTheme="emerald"
                                 onClick={() => handleNavigate("/app/profile?tab=sessions")}
                                 badge={
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span className="px-1.5 py-0.5 rounded text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                         Active
                                     </span>
                                 }
@@ -582,12 +585,12 @@ export function AccountDropdown({
                                             <span className="text-foreground group-hover:text-foreground font-medium truncate">
                                                 Primitives & UI Demos
                                             </span>
-                                            <span className="text-[10px] text-muted-foreground truncate">
+                                            <span className="text-[11px] text-muted-foreground truncate">
                                                 Component living showcases
                                             </span>
                                         </div>
                                     </div>
-                                    <span className="ml-auto mr-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                    <span className="ml-auto mr-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                                         Demo
                                     </span>
                                 </DropdownMenuSubTrigger>
@@ -596,7 +599,7 @@ export function AccountDropdown({
                                     sideOffset={8}
                                     className="w-76 p-1.5 rounded-lg bg-popover! border border-border/70 shadow-2xl shadow-black/50 dark:shadow-black/40 space-y-0.5"
                                 >
-                                    <DropdownMenuLabel className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                                         Living Primitives Showcases
                                     </DropdownMenuLabel>
 

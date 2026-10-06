@@ -3,7 +3,7 @@
 import { DashboardGrid } from "@/components/oms/dashboard/DashboardGrid";
 import { NewRequisitionDialog } from "@/components/oms/requests/NewRequisitionDialog";
 import { Button } from "@/components/ui/button";
-import { GlassBackground } from "@/components/ui/GlassBackground";
+
 import { PageBarActions } from "@/components/ui/layouts/page-bar-context";
 import {
   Select,
@@ -178,7 +178,7 @@ function DashboardPageContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/40">
           <div className="flex items-center gap-2.5">
             <Skeleton className="h-6 w-48 rounded-md" />
-            <Skeleton className="h-5 w-28 rounded-full" />
+            <Skeleton className="h-5 w-28 rounded-md" />
           </div>
           <div className="flex items-center gap-2.5">
             <Skeleton className="h-7 w-28 rounded-md" />
@@ -230,7 +230,7 @@ function DashboardPageContent() {
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 max-w-[1600px] mx-auto pb-16 w-full relative z-0">
-      <GlassBackground />
+
 
       {/* Inject Persona Switcher into the sticky Breadcrumb / Page Bar */}
       <div>
@@ -241,7 +241,7 @@ function DashboardPageContent() {
               id="degraded-fixture-toggle"
               onClick={() => setIsDegraded((prev) => !prev)}
               className={cn(
-                "px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors cursor-pointer",
+                "px-2 py-0.5 rounded-md border text-[15px] font-medium transition-colors cursor-pointer",
                 isDegraded
                   ? "bg-[var(--danger-surface)] text-[var(--danger-text)] border-[var(--danger-border)] font-semibold"
                   : "bg-muted/40 text-muted-foreground border-border/40 hover:bg-muted/60"
@@ -251,7 +251,7 @@ function DashboardPageContent() {
             </button>
           )}
           {/* U5 — Comparison Period Control */}
-          <div className="flex items-center gap-1 bg-muted/40 hover:bg-muted/60 transition-colors px-2 py-0.5 rounded-md border border-border/40 text-[11px] shadow-2xs cursor-pointer">
+          <div className="flex items-center gap-1 bg-muted/40 hover:bg-muted/60 transition-colors px-2 py-0.5 rounded-md border border-border/40 text-[15px] shadow-2xs cursor-pointer">
             <span className="text-muted-foreground font-medium whitespace-nowrap hidden sm:inline">
               Last 90 days
             </span>
@@ -263,16 +263,16 @@ function DashboardPageContent() {
               <path d="M3 5L6 8L9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <div className="flex items-center gap-1 bg-muted/40 hover:bg-muted/60 transition-colors px-2 py-0.5 rounded-md border border-border/40 text-[11px] shadow-2xs">
+          <div className="flex items-center gap-1 bg-muted/40 hover:bg-muted/60 transition-colors px-2 py-0.5 rounded-md border border-border/40 text-[15px] shadow-2xs">
             <Layers className="size-3 text-muted-foreground" />
-            <span className="text-muted-foreground font-medium text-[11px] hidden sm:inline whitespace-nowrap">
+            <span className="text-muted-foreground font-medium text-[15px] hidden sm:inline whitespace-nowrap">
               View as:
             </span>
             <Select
               value={persona}
               onValueChange={(val) => setSelectedPersona(val as DashboardPersona)}
             >
-              <SelectTrigger size="xs" className="h-5 border-none bg-transparent shadow-none text-[11px] font-semibold focus:ring-0 px-1 py-0 text-foreground gap-1">
+              <SelectTrigger size="xs" className="h-5 border-none bg-transparent shadow-none text-[15px] font-semibold focus:ring-0 px-1 py-0 text-foreground gap-1">
                 <SelectValue placeholder="Persona" />
               </SelectTrigger>
               <SelectContent align="end">

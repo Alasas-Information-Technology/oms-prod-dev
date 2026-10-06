@@ -136,7 +136,7 @@ export function PrivilegeChangesWidget({
                   dataKey="day"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 10, fill: "var(--muted-foreground)", fontFamily: "var(--font-sans)" }}
+                  tick={{ fontSize: 15, fill: "var(--muted-foreground)", fontFamily: "var(--font-sans)" }}
                   tickMargin={4}
                 />
                 <Tooltip
@@ -196,7 +196,7 @@ export function PrivilegeChangesWidget({
                     </div>
 
                     <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-1.5 text-[12px] font-medium text-foreground/90 truncate leading-tight group-hover:text-primary transition-colors">
+                      <div className="flex items-center gap-1.5 text-[15px] font-medium text-foreground/90 truncate leading-tight group-hover:text-primary transition-colors">
                         <span className="truncate">{change.detail}</span>
                         <ArrowRight className="w-3 h-3 text-muted-foreground/60 shrink-0" />
                         <span className="font-semibold text-foreground truncate">{change.subject.name}</span>
@@ -206,7 +206,7 @@ export function PrivilegeChangesWidget({
                   </div>
 
                   {/* Right: Timestamp */}
-                  <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
+                  <span className="text-[15px] text-muted-foreground tabular-nums shrink-0">
                     {formatRelativeTime(change.at)}
                   </span>
                 </div>
@@ -219,7 +219,7 @@ export function PrivilegeChangesWidget({
           <div className="pt-1 text-center">
             <Link
               href="/app/administration/security-dashboard?tab=privileges"
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               View all {changes.length} privilege changes →
             </Link>

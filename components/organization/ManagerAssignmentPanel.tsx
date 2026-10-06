@@ -32,6 +32,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Timeline, TimelineItem } from "@/components/shared/Timeline";
@@ -136,16 +146,22 @@ export function ManagerAssignmentPanel({
     }
   };
 
-  const handleRemove = async (managerId: string) => {
-    if (!confirm("Are you sure you want to remove this manager assignment?")) return;
+  const [managerIdToRemove, setManagerIdToRemove] = React.useState<string | null>(null);
 
+  const handleConfirmRemove = async () => {
+    if (!managerIdToRemove) return;
     try {
-      await removeMutation.mutateAsync(managerId);
+      await removeMutation.mutateAsync(managerIdToRemove);
       toast.success("Manager assignment removed successfully.");
+      setManagerIdToRemove(null);
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "Failed to remove manager assignment.";
       toast.error(errorMsg);
     }
+  };
+
+  const handleRemove = (managerId: string) => {
+    setManagerIdToRemove(managerId);
   };
 
   // Build timeline items from managersList
@@ -211,7 +227,7 @@ export function ManagerAssignmentPanel({
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Current Primary Head
                 </span>
-                <Badge variant="default" className="text-[10px] py-0 px-1.5">
+                <Badge variant="default" className="text-[15px] py-0 px-1.5">
                   RULE G7 ACTIVE
                 </Badge>
               </div>
@@ -277,11 +293,11 @@ export function ManagerAssignmentPanel({
                           <span className="font-semibold text-sm text-foreground">
                             {mgr.userDisplayName || mgr.username}
                           </span>
-                          <Badge variant="outline" className="text-[10px] py-0">
+                          <Badge variant="outline" className="text-[15px] py-0">
                             {mgr.managerRoleCode}
                           </Badge>
                           {mgr.isPrimary && (
-                            <Badge variant="default" className="text-[10px] py-0 bg-primary">
+                            <Badge variant="default" className="text-[15px] py-0 bg-primary">
                               PRIMARY
                             </Badge>
                           )}
@@ -543,6 +559,27 @@ export function ManagerAssignmentPanel({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation Dialog: Remove Manager Assignment */}
+      <AlertDialog open={Boolean(managerIdToRemove)} onOpenChange={(o) => !o && setManagerIdToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove manager assignment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to remove this manager assignment? The person will no longer be designated as a manager or head for this organizational unit.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmRemove}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Remove Manager
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

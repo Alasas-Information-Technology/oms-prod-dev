@@ -103,7 +103,7 @@ export function RequestDetailDecisionView({
               You&apos;re acting for <strong>{actingFor.name}</strong> until 15 Aug. Your decision will be recorded under both names.
             </span>
           </div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded bg-indigo-800 text-indigo-200">
+          <span className="text-[15px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded bg-indigo-800 text-indigo-200">
             Delegated Mode
           </span>
         </div>
@@ -229,7 +229,7 @@ export function RequestDetailDecisionView({
         <div className="rounded-lg border border-border bg-card p-6 shadow-xs w-full">
           <div className="flex items-center justify-between pb-3 border-b border-border mb-1">
             <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">Approval Route Pipeline</span>
-            <span className="text-[11px] font-semibold text-muted-foreground bg-muted/60 px-2.5 py-0.5 rounded-md border border-border/50">
+            <span className="text-[15px] font-semibold text-muted-foreground bg-muted/60 px-2.5 py-0.5 rounded-md border border-border/50">
               Stage: {task.stage.label}
             </span>
           </div>

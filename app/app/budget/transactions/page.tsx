@@ -1,202 +1,296 @@
 "use client";
 
 import * as React from "react";
-import { usePageBar } from "@/components/ui/layouts/page-bar-context";
-import { GlassBackground } from "@/components/ui/GlassBackground";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { PageBarActions, usePageBar } from "@/components/ui/layouts/page-bar-context";
 import {
-  TransactionKpiStrip,
-  TransactionsTable,
-  TransactionDetailPanel,
-} from "@/components/budget/transactions";
-import { IBudgetTransactionDto } from "@/lib/types/budget-master.types";
+  BudgetHeaderActions,
+  BudgetKpiStrip,
+  FundStateBar,
+  BudgetFilterRow,
+  BudgetFilterValues,
+  BudgetLinesTable,
+  BudgetRequestsSection,
+  SelectedLinePanel,
+  UploadBudgetDialog,
+  ManagePeriodDialog,
+  PeriodClosedNotice,
+} from "@/components/budget";
+import { useBudgetSummary, useBudgetPeriod, useBudgetLines } from "@/hooks/useBudget";
+import { Skeleton } from "@/components/ui/skeleton";
+import { GlassBackground } from "@/components/ui/GlassBackground";
+import { IBudgetLineDto } from "@/lib/types/budget.types";
 
-// Seed dataset matching [budget].[tbl_Budget_Transactions]
-const INITIAL_TRANSACTIONS: IBudgetTransactionDto[] = [
-  {
-    txn_id: 88452,
-    budget_line_id: 1001,
-    period_id: 202610,
-    revision_id: null,
-    requisition_id: 186,
-    contract_id: 3001,
-    bucket: "LOCKED",
-    amount: 271700.0,
-    txn_type: "LOCK",
-    txn_date: "2026-10-25",
-    source_doc_type: "PO",
-    approved_by: "3f8a9120-4b5c-4d6e-8f90-123456789abc",
-    approved_by_name: "Sarah Jenkins (Finance)",
-    approved_at: "2026-10-25 15:20",
-    oracle_reference: "OBL-551230",
-    created_date: "2026-10-25T15:20:00Z",
-  },
-  {
-    txn_id: 88451,
-    budget_line_id: 1001,
-    period_id: 202610,
-    revision_id: null,
-    requisition_id: 186,
-    contract_id: null,
-    bucket: "RESERVED",
-    amount: 271700.0,
-    txn_type: "RESERVE",
-    txn_date: "2026-10-24",
-    source_doc_type: "REQ",
-    approved_by: "2e7a8019-3a4b-4c5d-7e89-0123456789ab",
-    approved_by_name: "Mark Davies (HOD)",
-    approved_at: "2026-10-24 11:45",
-    oracle_reference: "OBL-551229",
-    created_date: "2026-10-24T11:45:00Z",
-  },
-  {
-    txn_id: 88450,
-    budget_line_id: 1002,
-    period_id: 202610,
-    revision_id: null,
-    requisition_id: 175,
-    contract_id: 2980,
-    bucket: "CONSUMED",
-    amount: 425000.0,
-    txn_type: "CONSUME",
-    txn_date: "2026-10-22",
-    source_doc_type: "INVOICE",
-    approved_by: "3f8a9120-4b5c-4d6e-8f90-123456789abc",
-    approved_by_name: "Sarah Jenkins (Finance)",
-    approved_at: "2026-10-22 09:30",
-    oracle_reference: "OBL-549810",
-    created_date: "2026-10-22T09:30:00Z",
-  },
-  {
-    txn_id: 88449,
-    budget_line_id: 1003,
-    period_id: 202609,
-    revision_id: null,
-    requisition_id: null,
-    contract_id: null,
-    bucket: "BUDGET",
-    amount: 1200000.0,
-    txn_type: "ALLOCATE",
-    txn_date: "2026-10-01",
-    source_doc_type: "DIRECT",
-    approved_by: "1d6a7018-2a3b-3c4d-6e78-90123456789a",
-    approved_by_name: "System Controller",
-    approved_at: "2026-10-01 08:00",
-    oracle_reference: "OBL-548001",
-    created_date: "2026-10-01T08:00:00Z",
-  },
-  {
-    txn_id: 88448,
-    budget_line_id: 1001,
-    period_id: 202609,
-    revision_id: 12,
-    requisition_id: null,
-    contract_id: null,
-    bucket: "BUDGET",
-    amount: 500000.0,
-    txn_type: "REVISION",
-    txn_date: "2026-09-15",
-    source_doc_type: "DIRECT",
-    approved_by: "3f8a9120-4b5c-4d6e-8f90-123456789abc",
-    approved_by_name: "Sarah Jenkins (Finance)",
-    approved_at: "2026-09-15 14:10",
-    oracle_reference: "OBL-547210",
-    created_date: "2026-09-15T14:10:00Z",
-  },
-  {
-    txn_id: 88447,
-    budget_line_id: 1004,
-    period_id: 202610,
-    revision_id: null,
-    requisition_id: 190,
-    contract_id: 3015,
-    bucket: "LOCKED",
-    amount: 145000.0,
-    txn_type: "LOCK",
-    txn_date: "2026-10-26",
-    source_doc_type: "PO",
-    approved_by: "3f8a9120-4b5c-4d6e-8f90-123456789abc",
-    approved_by_name: "Sarah Jenkins (Finance)",
-    approved_at: "2026-10-26 16:05",
-    oracle_reference: "OBL-551340",
-    created_date: "2026-10-26T16:05:00Z",
-  },
-];
-
-export default function BudgetTransactionsPage() {
+function BudgetControlCenterContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { setCustomCrumbs } = usePageBar();
-  const [transactions] = React.useState<IBudgetTransactionDto[]>(INITIAL_TRANSACTIONS);
-  const [selectedTxn, setSelectedTxn] = React.useState<IBudgetTransactionDto | null>(
-    INITIAL_TRANSACTIONS[0]
+
+  // Period Selection State (governs the whole page per Part 2.3)
+  const initialPeriod = searchParams.get("period") || "period-fy26";
+  const [selectedPeriod, setSelectedPeriod] = React.useState<string>(initialPeriod);
+
+  // Pagination & Sorting State for Budget Lines Table
+  const [page, setPage] = React.useState<number>(1);
+  const [pageSize, setPageSize] = React.useState<number>(10);
+
+  // Single-Row Selection State — persisted in ?line= URL param (shareable + back-button safe)
+  const initialLineId = searchParams.get("line") || null;
+  const [selectedLineId, setSelectedLineId] = React.useState<string | null>(initialLineId);
+
+  // Filter Row State initialized from URL search params
+  const [filters, setFilters] = React.useState<BudgetFilterValues>({
+    orgUnitId: searchParams.get("org") || undefined,
+    businessUnitId: searchParams.get("bu") || undefined,
+    departmentId: searchParams.get("dept") || undefined,
+    search: searchParams.get("q") || searchParams.get("search") || undefined,
+  });
+
+  // Sync state with URL if user navigates via browser back/forward
+  React.useEffect(() => {
+    const lineInUrl = searchParams.get("line");
+    if (lineInUrl !== selectedLineId) {
+      setSelectedLineId(lineInUrl);
+    }
+    
+    const periodInUrl = searchParams.get("period") || "period-fy26";
+    if (periodInUrl !== selectedPeriod) {
+      setSelectedPeriod(periodInUrl);
+    }
+
+    setFilters(prev => {
+      const org = searchParams.get("org") || undefined;
+      const bu = searchParams.get("bu") || undefined;
+      const dept = searchParams.get("dept") || undefined;
+      const q = searchParams.get("q") || searchParams.get("search") || undefined;
+      
+      if (prev.orgUnitId !== org || prev.businessUnitId !== bu || prev.departmentId !== dept || prev.search !== q) {
+        return { orgUnitId: org, businessUnitId: bu, departmentId: dept, search: q };
+      }
+      return prev;
+    });
+  }, [searchParams]); // selectedLineId & selectedPeriod removed from deps intentionally to avoid circular sync
+
+  // Keep URL query params synchronized with active filters + line selection
+  const updateUrlParams = React.useCallback(
+    (newFilters: BudgetFilterValues, period: string, lineId?: string | null) => {
+      const params = new URLSearchParams();
+      if (period && period !== "period-fy26") params.set("period", period);
+      if (newFilters.orgUnitId) params.set("org", newFilters.orgUnitId);
+      if (newFilters.businessUnitId) params.set("bu", newFilters.businessUnitId);
+      if (newFilters.departmentId) params.set("dept", newFilters.departmentId);
+      if (newFilters.search) params.set("q", newFilters.search);
+      if (lineId) params.set("line", lineId);
+
+      const queryString = params.toString();
+      const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      router.replace(targetUrl, { scroll: false });
+    },
+    [pathname, router]
   );
 
-  // Set breadcrumbs on mount
+  const handleFilterChange = React.useCallback(
+    (newFilters: BudgetFilterValues) => {
+      setFilters(newFilters);
+      setPage(1);
+      // Changing a filter clears line selection (BL3.4)
+      setSelectedLineId(null);
+      updateUrlParams(newFilters, selectedPeriod, null);
+    },
+    [selectedPeriod, updateUrlParams]
+  );
+
+  const handlePeriodChange = React.useCallback(
+    (newPeriod: string) => {
+      setSelectedPeriod(newPeriod);
+      updateUrlParams(filters, newPeriod, selectedLineId);
+    },
+    [filters, selectedLineId, updateUrlParams]
+  );
+
+  const handleSelectLine = React.useCallback(
+    (line: IBudgetLineDto) => {
+      const newId = line.id;
+      setSelectedLineId(newId);
+      updateUrlParams(filters, selectedPeriod, newId);
+    },
+    [filters, selectedPeriod, updateUrlParams]
+  );
+
+  const handleClearSelection = React.useCallback(() => {
+    setSelectedLineId(null);
+    updateUrlParams(filters, selectedPeriod, null);
+  }, [filters, selectedPeriod, updateUrlParams]);
+
+  // Modal Dialog States
+  const [uploadDialogOpen, setUploadDialogOpen] = React.useState(false);
+  const [managePeriodDialogOpen, setManagePeriodDialogOpen] = React.useState(false);
+
+  // Set explicit Page Bar Breadcrumbs on mount
   React.useEffect(() => {
     setCustomCrumbs([
       { label: "Administration", href: "/app/administration" },
       { label: "Budget", href: "/app/budget" },
-      { label: "Transactions", isCurrent: true },
+      { label: "Budget Control Center", isCurrent: true },
     ]);
     return () => setCustomCrumbs(null);
   }, [setCustomCrumbs]);
 
-  // Aggregate KPI summary stats
-  const totalVolume = React.useMemo(() => {
-    return transactions.reduce((acc, curr) => acc + curr.amount, 0);
-  }, [transactions]);
+  // Fetch Scope-Filtered Budget Summary (Recalculates on filter change per Part 5.5)
+  const { data: summaryData, isLoading: isSummaryLoading } = useBudgetSummary({
+    periodId: selectedPeriod,
+    orgUnitId: filters.orgUnitId,
+    businessUnitId: filters.businessUnitId,
+    departmentId: filters.departmentId,
+    ...(filters.search ? { search: filters.search } : {}),
+  } as any);
 
-  const lockedAmount = React.useMemo(() => {
-    return transactions
-      .filter((t) => t.bucket === "LOCKED" || t.bucket === "RESERVED")
-      .reduce((acc, curr) => acc + curr.amount, 0);
-  }, [transactions]);
+  // Fetch Paginated Budget Lines Table (Step 0 Framework per Part 3 & B4)
+  const { data: linesData, isLoading: isLinesLoading } = useBudgetLines({
+    periodId: selectedPeriod,
+    orgUnitId: filters.orgUnitId,
+    businessUnitId: filters.businessUnitId,
+    departmentId: filters.departmentId,
+    search: filters.search,
+    page,
+    limit: pageSize,
+  });
 
-  const consumedAmount = React.useMemo(() => {
-    return transactions
-      .filter((t) => t.bucket === "CONSUMED")
-      .reduce((acc, curr) => acc + curr.amount, 0);
-  }, [transactions]);
+  // Fetch Period Governance Data
+  const { data: periodData, isLoading: isPeriodLoading } = useBudgetPeriod(selectedPeriod);
+
+  const isClosed = periodData ? periodData.status === "CLOSED" : false;
+  const periodCode = periodData?.code || "FY 2026";
+
+  // Reconciled figure fallbacks if loading
+  const totalFils = summaryData?.totalFils ?? BigInt("2480000000");
+  const availableFils = summaryData?.availableFils ?? BigInt("1020000000");
+  const reservedFils = summaryData?.reservedFils ?? BigInt("540000000");
+  const lockedFils = summaryData?.lockedFils ?? BigInt("710000000");
+  const consumedFils = summaryData?.consumedFils ?? BigInt("210000000");
+
+  const selectedLine = linesData?.items.find((l) => l.id === selectedLineId);
 
   return (
-    <div className="flex flex-col flex-1 h-full w-full p-4 sm:p-5 md:p-6 space-y-3.5 animate-in fade-in-50 duration-200">
+    <div className="flex flex-col flex-1 h-full w-full p-6 space-y-6 animate-in fade-in-50 duration-200">
       <GlassBackground />
+      {/* ── Page Bar Portal Actions (Top 56px sticky bar per Part 3) ── */}
+      <PageBarActions>
+        <BudgetHeaderActions
+          selectedPeriod={selectedPeriod}
+          onPeriodChange={handlePeriodChange}
+          periodData={periodData}
+          onOpenUploadDialog={() => setUploadDialogOpen(true)}
+          onOpenManagePeriodDialog={() => setManagePeriodDialogOpen(true)}
+        />
+      </PageBarActions>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 pb-1 border-b border-border/40">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h1 className="text-base font-semibold text-foreground">Budget Transactions</h1>
-          <span className="text-xs text-muted-foreground hidden sm:inline">
-            Audit ledger of fund allocations, reservations, PO commitments, and consumed actuals
-          </span>
-        </div>
-      </div>
+      {/* ── Closed Period Informative Banner (Part 6) ── */}
+      {isClosed && (
+        <PeriodClosedNotice
+          periodCode={periodCode}
+          onRequestReopen={() => setManagePeriodDialogOpen(true)}
+        />
+      )}
 
-      {/* ── 1. Full-width 4-KPI Card Strip ── */}
-      <TransactionKpiStrip
-        totalCount={transactions.length}
-        totalVolume={totalVolume}
-        lockedAmount={lockedAmount}
-        consumedAmount={consumedAmount}
+      {/* ── 1. KPI Summary Cards Strip (5 Cards — Total distinct per Part 3 & 4) ── */}
+      <BudgetKpiStrip
+        summary={summaryData}
+        isLoading={isSummaryLoading}
       />
 
-      {/* ── 2. Main Split Layout: Left Column (Table) and Right Column (Detail Panel) ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4 items-start">
-        {/* Left Column: Transactions Table */}
-        <div className="min-w-0">
-          <TransactionsTable
-            transactions={transactions}
-            selectedTxnId={selectedTxn?.txn_id ?? null}
-            onSelectTransaction={(txn) => setSelectedTxn(txn)}
+      {/* ── 2. Fund State Stacked Bar with Interactive Legend (Part 3 & B2) ── */}
+      <FundStateBar
+        title={`${periodCode} Fund Distribution`}
+        totalFils={totalFils}
+        availableFils={availableFils}
+        reservedFils={reservedFils}
+        lockedFils={lockedFils}
+        consumedFils={consumedFils}
+      />
+
+      {/* ── 3. Scope-Aware Cascading Filter Row (Org, BU, Dept, Search per Part 3 & 5) ── */}
+      <BudgetFilterRow
+        filters={filters}
+        onChange={handleFilterChange}
+      />
+
+      {/* ── 4. Main Control Center Grid (Part 3: 1fr 420px, responsive stack under 1280px) ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-6 items-start">
+        {/* Left Column: Budget Lines Table */}
+        <div className="space-y-8 min-w-0">
+          <BudgetLinesTable
+            lines={linesData?.items || []}
+            totalCount={linesData?.meta?.totalItems || 0}
+            pageCount={linesData?.meta?.totalPages || 1}
+            pageIndex={page - 1}
+            pageSize={pageSize}
+            isLoading={isLinesLoading}
+            selectedLineId={selectedLineId}
+            onSelectLine={handleSelectLine}
+            onPageChange={(newPage) => setPage(newPage)}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setPage(1);
+            }}
+            onOpenUploadDialog={() => setUploadDialogOpen(true)}
           />
         </div>
 
-        {/* Right Column: Summary Details Panel */}
-        <div className="space-y-3">
-          <TransactionDetailPanel
-            transaction={selectedTxn}
-            onClose={() => setSelectedTxn(null)}
-          />
-        </div>
+        {/* Right Column: Selected Line Detail Panel — spec Part 3, grid 1fr 420px */}
+        <SelectedLinePanel
+          selectedLine={selectedLine}
+          periodData={periodData}
+          periodId={selectedPeriod}
+          departmentId={filters.departmentId}
+          onOpenManagePeriodDialog={() => setManagePeriodDialogOpen(true)}
+          onClose={handleClearSelection}
+        />
       </div>
+
+      {/* ── 5. Full Width Bottom Section ── */}
+      <div className="pt-6 border-t border-border/40 mt-6">
+        <BudgetRequestsSection
+          periodId={selectedPeriod}
+          departmentId={filters.departmentId}
+        />
+      </div>
+
+      {/* ── Dialog Modals ── */}
+      <UploadBudgetDialog
+        open={uploadDialogOpen}
+        onOpenChange={setUploadDialogOpen}
+        periodCode={periodCode}
+      />
+
+      <ManagePeriodDialog
+        open={managePeriodDialogOpen}
+        onOpenChange={setManagePeriodDialogOpen}
+        periodData={periodData}
+        affectedLinesCount={linesData?.meta?.totalItems ?? 12}
+        openRequestsCount={7}
+      />
     </div>
+  );
+}
+
+export default function BudgetControlCenterPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="p-6 space-y-6">
+          <div className="grid grid-cols-5 gap-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-28 rounded-md" />
+            ))}
+          </div>
+          <Skeleton className="h-24 rounded-md" />
+          <Skeleton className="h-16 rounded-md" />
+        </div>
+      }
+    >
+      <BudgetControlCenterContent />
+    </React.Suspense>
   );
 }

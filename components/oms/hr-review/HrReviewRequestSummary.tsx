@@ -46,8 +46,8 @@ function MetricItem({
         <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{label}</p>
-        <p className="text-[14px] font-bold text-foreground tabular-nums truncate">{value}</p>
+        <p className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider">{label}</p>
+        <p className="text-[15px] font-bold text-foreground tabular-nums truncate">{value}</p>
       </div>
     </div>
   );
@@ -70,7 +70,7 @@ export function HrReviewRequestSummary({
                 key={badge}
                 variant="outline"
                 className={cn(
-                  "rounded-md px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
+                  "rounded-md px-2.5 py-0.5 text-[15px] font-semibold transition-colors",
                   badge === "BUDGET_VERIFIED" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shadow-2xs",
                   badge === "NEW" && "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
                   badge === "RETURNED" && "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400"
@@ -97,14 +97,14 @@ export function HrReviewRequestSummary({
 
             <Badge
               variant="outline"
-              className="rounded-md font-medium text-[11px] border-purple-500/25 bg-purple-500/10 text-purple-700 dark:text-purple-400 px-2.5 py-0.5"
+              className="rounded-md font-medium text-[15px] border-purple-500/25 bg-purple-500/10 text-purple-700 dark:text-purple-400 px-2.5 py-0.5"
             >
               {request.candidateRoute}
             </Badge>
 
             <Badge
               variant="outline"
-              className="rounded-md font-medium text-[11px] border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2.5 py-0.5"
+              className="rounded-md font-medium text-[15px] border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2.5 py-0.5"
             >
               <MapPin className="size-3 mr-1" />
               {request.workLocation}

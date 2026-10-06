@@ -79,7 +79,7 @@ export function NotificationPanel({
           <Bell size={15} className="text-muted-foreground" />
           <span className="text-sm font-semibold text-foreground">Notifications</span>
           {unread > 0 && (
-            <span className="inline-flex items-center justify-center px-1.5 min-w-[20px] h-5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
+            <span className="inline-flex items-center justify-center px-1.5 min-w-[20px] h-5 rounded-sm bg-primary text-primary-foreground text-xs font-semibold">
               {unread}
             </span>
           )}
@@ -117,7 +117,7 @@ export function NotificationPanel({
               >
                 <div
                   className={cn(
-                    "size-7 rounded-full flex items-center justify-center shrink-0 mt-0.5",
+                    "size-7 rounded-md flex items-center justify-center shrink-0 mt-0.5",
                     config.bgClass
                   )}
                 >
@@ -138,7 +138,7 @@ export function NotificationPanel({
                   <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                     {n.description}
                   </p>
-                  <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground/70">
+                  <div className="flex items-center gap-3 mt-2 text-[15px] text-muted-foreground/70">
                     <span>{n.timestamp}</span>
                     {n.module && (
                       <>

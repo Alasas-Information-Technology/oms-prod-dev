@@ -33,7 +33,7 @@ export function RequestLifecycleStepper({
             <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2 xl:flex-col xl:bg-transparent xl:p-0 xl:text-center">
               <span
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full border-2 bg-card dark:bg-background",
+                  "flex size-8 shrink-0 items-center justify-center rounded-md border-2 bg-card dark:bg-background",
 
                   isCompleted &&
                     "border-primary bg-primary text-primary-foreground",
@@ -68,7 +68,7 @@ export function RequestLifecycleStepper({
                   {step.label}
                 </p>
 
-                <p className="mt-1 whitespace-normal text-[11px] text-muted-foreground">
+                <p className="mt-1 whitespace-normal text-[15px] text-muted-foreground">
                   {step.completedAt ??
                     (isCurrent
                       ? "In progress"

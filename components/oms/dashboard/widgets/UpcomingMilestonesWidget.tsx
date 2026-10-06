@@ -101,7 +101,7 @@ export function UpcomingMilestonesWidget({
                   trailing={
                     <span
                       className={cn(
-                        "text-[12px]",
+                        "text-[15px]",
                         isOverdue
                           ? "text-rose-600 dark:text-rose-400 font-semibold"
                           : "text-muted-foreground tabular-nums"

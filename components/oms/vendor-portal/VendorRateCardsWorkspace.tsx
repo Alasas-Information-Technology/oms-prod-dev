@@ -455,11 +455,11 @@ export function VendorRateCardsWorkspace({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="text-[15px] font-bold tracking-wider uppercase text-muted-foreground">
               Master Data & Commercials
             </span>
             <span className="text-muted-foreground/40">/</span>
-            <span className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+            <span className="text-[15px] font-medium text-teal-600 dark:text-teal-400">
               5 RFP Templates
             </span>
           </div>
@@ -479,7 +479,7 @@ export function VendorRateCardsWorkspace({
             variant="outline"
             size="sm"
             onClick={handleDownloadTemplate}
-            className="text-xs h-9 gap-1.5 border-border/70 hover:bg-muted/40"
+            className="text-xs gap-1.5 border-border/70 hover:bg-muted/40"
           >
             <Download className="w-3.5 h-3.5" />
             Download CSV Template
@@ -491,27 +491,28 @@ export function VendorRateCardsWorkspace({
               setPreviewError(null);
               setIsUploadModalOpen(true);
             }}
-            className="text-xs h-9 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white shadow-sm"
+            variant="primary"
+            className="gap-1.5 cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5" />
+            <Upload className="w-4 h-4" />
             Upload Rate Card (CSV)
           </Button>
         </div>
       </div>
 
       {/* 3-Step Lifecycle Visual Stepper & Governance Rule */}
-      <div className="p-4 sm:p-5 rounded-lg border border-teal-500/30 bg-gradient-to-r from-teal-500/10 via-teal-500/5 to-transparent text-xs backdrop-blur-sm space-y-3">
+      <div className="p-4 sm:p-5 rounded-lg border border-border/80 bg-surface-2 text-xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
+              <span className="text-[15px] font-bold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
                 Master Data Governance Lifecycle
               </span>
-              <Badge variant="outline" className="text-[10px] border-teal-500/40 text-teal-600">
+              <Badge variant="outline" className="text-[15px] border-teal-500/40 text-teal-600">
                 Part 4.7
               </Badge>
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed max-w-2xl">
+            <p className="text-[15px] text-muted-foreground leading-relaxed max-w-2xl">
               Per RFP Step 4, Negotiable cost mode in Submit a Candidate (VP2) reads exclusively
               from <strong className="text-foreground">Published</strong> rate cards. Unapproved cards in Draft
               or Submitted status are strictly non-selectable.
@@ -542,7 +543,7 @@ export function VendorRateCardsWorkspace({
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Total Rate Cards</span>
+            <span className="text-[15px] font-medium text-muted-foreground">Total Rate Cards</span>
             <p className="text-2xl font-bold text-foreground">{rateCards.length}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-muted/60 text-muted-foreground">
@@ -552,7 +553,7 @@ export function VendorRateCardsWorkspace({
 
         <Card className="p-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-500/10 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="text-[15px] font-medium text-emerald-700 dark:text-emerald-300">
               Published (Usable in VP2)
             </span>
             <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -566,7 +567,7 @@ export function VendorRateCardsWorkspace({
 
         <Card className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+            <span className="text-[15px] font-medium text-amber-700 dark:text-amber-300">
               Under Review (Submitted)
             </span>
             <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
@@ -580,7 +581,7 @@ export function VendorRateCardsWorkspace({
 
         <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Draft Schedules</span>
+            <span className="text-[15px] font-medium text-muted-foreground">Draft Schedules</span>
             <p className="text-2xl font-bold text-muted-foreground">{draftCount}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-muted/60 text-muted-foreground">
@@ -603,7 +604,7 @@ export function VendorRateCardsWorkspace({
             )}
           >
             <span>All Cards</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {rateCards.length}
             </span>
           </button>
@@ -617,7 +618,7 @@ export function VendorRateCardsWorkspace({
             )}
           >
             <span>Published</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
               {publishedCount}
             </span>
           </button>
@@ -631,7 +632,7 @@ export function VendorRateCardsWorkspace({
             )}
           >
             <span>Submitted</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400">
               {submittedCount}
             </span>
           </button>
@@ -645,50 +646,43 @@ export function VendorRateCardsWorkspace({
             )}
           >
             <span>Draft</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {draftCount}
             </span>
           </button>
         </div>
 
         {/* Template Selector & Search */}
-        <div className="flex flex-col sm:flex-row items-center gap-2.5">
-          <Select
-            value={templateFilter}
-            onValueChange={(val: TemplateFilter) => setTemplateFilter(val)}
-          >
-            <SelectTrigger className="w-full sm:w-56 text-xs h-9 font-medium">
-              <SelectValue placeholder="All 5 RFP Templates" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL" className="text-xs">
-                All 5 Templates
-              </SelectItem>
-              <SelectItem value="DIEZA_PREMISES" className="text-xs">
-                DIEZA Premises (Onsite)
-              </SelectItem>
-              <SelectItem value="UAE_REMOTE_WFH" className="text-xs">
-                UAE Remote (WFH)
-              </SelectItem>
-              <SelectItem value="UAE_REMOTE_OFFICE" className="text-xs">
-                UAE Remote (Vendor Office)
-              </SelectItem>
-              <SelectItem value="REMOTE_ABROAD" className="text-xs">
-                Remote (Abroad)
-              </SelectItem>
-              <SelectItem value="PRE_AGREED" className="text-xs">
-                Pre-Agreed Contracted Rate
-              </SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="flex flex-col sm:flex-row items-end gap-3">
+          <div className="flex flex-col gap-1.5 w-full sm:w-60">
+            <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+              Filter Template
+            </label>
+            <Select
+              value={templateFilter}
+              onValueChange={(val: TemplateFilter) => setTemplateFilter(val)}
+            >
+              <SelectTrigger className="w-full font-medium">
+                <SelectValue placeholder="All 5 RFP Templates" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All 5 Templates</SelectItem>
+                <SelectItem value="DIEZA_PREMISES">DIEZA Premises (Onsite)</SelectItem>
+                <SelectItem value="UAE_REMOTE_WFH">UAE Remote (WFH)</SelectItem>
+                <SelectItem value="UAE_REMOTE_OFFICE">UAE Remote (Vendor Office)</SelectItem>
+                <SelectItem value="REMOTE_ABROAD">Remote (Abroad)</SelectItem>
+                <SelectItem value="PRE_AGREED">Pre-Agreed Contracted Rate</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="w-full sm:w-72">
             <Input
+              label="Search Rate Cards"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search code, role, grade..."
-              className="pl-9 text-xs h-9"
+              startIcon={<Search className="w-4 h-4" />}
             />
           </div>
         </div>
@@ -734,7 +728,7 @@ export function VendorRateCardsWorkspace({
                       </span>
                       <Badge
                         variant="outline"
-                        className="text-[11px] font-medium border-teal-500/30 text-teal-700 dark:text-teal-300 bg-teal-500/10 flex items-center gap-1"
+                        className="text-[15px] font-medium border-teal-500/30 text-teal-700 dark:text-teal-300 bg-teal-500/10 flex items-center gap-1"
                       >
                         <MapPin className="w-3 h-3" />
                         {formatTemplateLabel(card.template)}
@@ -742,19 +736,19 @@ export function VendorRateCardsWorkspace({
 
                       {/* Status Badge */}
                       {isPublished && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                        <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold px-2.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                           <Check className="w-3 h-3" />
                           PUBLISHED · Active in VP2
                         </span>
                       )}
                       {isSubmitted && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold px-2.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
                           <Clock className="w-3 h-3" />
                           SUBMITTED · In Procurement Review
                         </span>
                       )}
                       {isDraft && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-muted/70 text-muted-foreground border border-border">
+                        <span className="inline-flex items-center gap-1.5 text-[15px] font-medium px-2.5 py-0.5 rounded-sm bg-muted/70 text-muted-foreground border border-border">
                           <Edit2 className="w-3 h-3" />
                           DRAFT · Unapproved
                         </span>
@@ -799,7 +793,7 @@ export function VendorRateCardsWorkspace({
                         <Layers className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                         Approved Role Grade Matrix & Commercial Rates
                       </h4>
-                      <span className="text-muted-foreground text-[11px]">
+                      <span className="text-muted-foreground text-[15px]">
                         Minor units integer arithmetic · fils
                       </span>
                     </div>
@@ -808,7 +802,7 @@ export function VendorRateCardsWorkspace({
                     <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="border-b border-border/70 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
+                          <tr className="border-b border-border/70 bg-muted/40 text-[15px] font-semibold text-muted-foreground">
                             <th className="py-2.5 px-3">Grade</th>
                             <th className="py-2.5 px-3">Level Band</th>
                             <th className="py-2.5 px-3">Role Classification</th>
@@ -832,7 +826,7 @@ export function VendorRateCardsWorkspace({
                               <td className="py-3 px-3 font-sans">
                                 <span
                                   className={cn(
-                                    "px-2 py-0.5 rounded text-[11px] font-medium border",
+                                    "px-2 py-0.5 rounded text-[15px] font-medium border",
                                     grade.level.toLowerCase().includes("senior") ||
                                       grade.level.toLowerCase().includes("lead")
                                       ? "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/30"
@@ -865,7 +859,7 @@ export function VendorRateCardsWorkspace({
 
                     {/* Card Actions Footer */}
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/40 text-xs">
-                      <div className="text-muted-foreground text-[11px] flex items-center gap-1.5">
+                      <div className="text-muted-foreground text-[15px] flex items-center gap-1.5">
                         {isPublished ? (
                           <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -912,7 +906,7 @@ export function VendorRateCardsWorkspace({
                             <Button
                               variant="outline"
                               size="sm"
-                              className="text-xs h-8 gap-1 border-teal-500/30 text-teal-600 dark:text-teal-400 hover:bg-teal-500/10"
+                              className="text-xs gap-1 border-teal-500/30 text-teal-600 dark:text-teal-400 hover:bg-teal-500/10"
                             >
                               Use in Candidate Submission
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -972,7 +966,7 @@ export function VendorRateCardsWorkspace({
                   value={selectedTemplate}
                   onValueChange={(val: RateCardTemplate) => setSelectedTemplate(val)}
                 >
-                  <SelectTrigger id="upload-template" className="w-full text-xs h-9 font-medium">
+                  <SelectTrigger id="upload-template" className="w-full font-medium">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1007,14 +1001,14 @@ export function VendorRateCardsWorkspace({
                   className="hidden"
                   onChange={handleFileUpload}
                 />
-                <div className="w-12 h-12 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 mx-auto flex items-center justify-center">
+                <div className="w-12 h-12 rounded-md bg-teal-500/10 text-teal-600 dark:text-teal-400 mx-auto flex items-center justify-center">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
                   <p className="font-semibold text-foreground text-sm">
                     Click to browse or drop your CSV rate sheet here
                   </p>
-                  <p className="text-muted-foreground text-[11px]">
+                  <p className="text-muted-foreground text-[15px]">
                     Supports CSV formatted per DIEZ Master Data schema (.csv)
                   </p>
                 </div>
@@ -1027,7 +1021,7 @@ export function VendorRateCardsWorkspace({
                     <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                     Instant Demonstration Mode
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     Load sample 2-level grading structure for UAE Remote (Vendor Office) to inspect
                     the parsed preview table immediately.
                   </p>
@@ -1035,7 +1029,7 @@ export function VendorRateCardsWorkspace({
                 <Button
                   size="sm"
                   onClick={handleLoadSamplePreview}
-                  className="text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white shrink-0 ml-3"
+                  className="text-xs bg-teal-600 hover:bg-teal-700 text-white shrink-0 ml-3"
                 >
                   Load Sample Preview &rarr;
                 </Button>
@@ -1049,14 +1043,14 @@ export function VendorRateCardsWorkspace({
               {/* Header Fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 p-3.5 rounded-lg bg-muted/30 border border-border/60">
                 <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground">Template</Label>
+                  <Label className="text-[15px] text-muted-foreground">Template</Label>
                   <p className="font-semibold text-foreground text-xs">
                     {formatTemplateLabel(selectedTemplate)}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="pv-code" className="text-[11px] text-muted-foreground">
+                  <Label htmlFor="pv-code" className="text-[15px] text-muted-foreground">
                     Card Code
                   </Label>
                   <Input
@@ -1068,7 +1062,7 @@ export function VendorRateCardsWorkspace({
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="pv-from" className="text-[11px] text-muted-foreground">
+                  <Label htmlFor="pv-from" className="text-[15px] text-muted-foreground">
                     Effective From
                   </Label>
                   <Input
@@ -1081,7 +1075,7 @@ export function VendorRateCardsWorkspace({
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="pv-to" className="text-[11px] text-muted-foreground">
+                  <Label htmlFor="pv-to" className="text-[15px] text-muted-foreground">
                     Effective To
                   </Label>
                   <Input
@@ -1101,7 +1095,7 @@ export function VendorRateCardsWorkspace({
                     <h4 className="font-bold text-foreground text-xs uppercase tracking-wide">
                       Parsed Grade Matrix (Editable Prior to Submit)
                     </h4>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[15px] text-muted-foreground">
                       Adjust salary limits or service charge; monthly and daily rates compute
                       live.
                     </p>
@@ -1110,7 +1104,7 @@ export function VendorRateCardsWorkspace({
                     variant="outline"
                     size="sm"
                     onClick={handleAddGradeRow}
-                    className="text-xs h-7 gap-1 border-dashed"
+                    className="text-xs gap-1 border-dashed"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Grade Row
@@ -1120,7 +1114,7 @@ export function VendorRateCardsWorkspace({
                 <div className="overflow-x-auto rounded-lg border border-border/70">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-border/70 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
+                      <tr className="border-b border-border/70 bg-muted/40 text-[15px] font-semibold text-muted-foreground">
                         <th className="py-2 px-2.5 w-16">Grade</th>
                         <th className="py-2 px-2.5 w-28">Level</th>
                         <th className="py-2 px-2.5">Role Title</th>
@@ -1288,7 +1282,7 @@ export function VendorRateCardsWorkspace({
                     variant="outline"
                     size="sm"
                     onClick={handleSaveDraft}
-                    className="text-xs h-8 gap-1.5"
+                    className="text-xs gap-1.5"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     Save as Draft
@@ -1296,7 +1290,7 @@ export function VendorRateCardsWorkspace({
                   <Button
                     size="sm"
                     onClick={handleSubmitForApproval}
-                    className="text-xs h-8 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
+                    className="text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
                   >
                     <Send className="w-3.5 h-3.5" />
                     Submit for DIEZ Approval
@@ -1305,7 +1299,7 @@ export function VendorRateCardsWorkspace({
               </>
             ) : (
               <>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[15px] text-muted-foreground">
                   Need the master template format? Use the download button above.
                 </span>
                 <Button
@@ -1330,7 +1324,7 @@ export function VendorRateCardsWorkspace({
           </div>
           <div className="space-y-0.5">
             <p className="font-bold text-foreground">{toastMessage.title}</p>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">
+            <p className="text-muted-foreground text-[15px] leading-relaxed">
               {toastMessage.description}
             </p>
           </div>

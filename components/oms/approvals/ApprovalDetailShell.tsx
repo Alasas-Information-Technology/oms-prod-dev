@@ -52,7 +52,7 @@ export function ApprovalDetailShell({
               decision will be recorded under both names in the audit trail.
             </span>
           </div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-800 text-indigo-200">
+          <span className="text-[15px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-800 text-indigo-200">
             Delegated Mode
           </span>
         </div>
@@ -79,7 +79,7 @@ export function ApprovalDetailShell({
         <div className="flex items-start justify-between">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span className="text-[11px] font-medium bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded text-foreground">
+              <span className="text-[15px] font-medium bg-muted/50 border border-border/40 px-1.5 py-0.5 rounded text-foreground">
                 {task.subjectRef}
               </span>
               <span>&middot;</span>

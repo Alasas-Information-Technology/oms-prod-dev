@@ -194,7 +194,7 @@ export function HrReviewWorkspace() {
 
           <div className="hidden xl:flex items-center gap-2 px-3 h-8 rounded-md border border-border bg-card hover:bg-muted/50 shadow-xs">
             <Switch id="overdue-only" checked={overdueOnly} onCheckedChange={setOverdueOnly} />
-            <Label htmlFor="overdue-only" className="text-[13px] font-medium cursor-pointer">Overdue only</Label>
+            <Label htmlFor="overdue-only" className="text-[15px] font-medium cursor-pointer">Overdue only</Label>
           </div>
 
           <Select value={department} onValueChange={setDepartment}>
@@ -229,7 +229,7 @@ export function HrReviewWorkspace() {
             />
           </div>
 
-          <div className="ml-2 text-[13px] font-medium text-foreground-secondary border-l border-border pl-4 tabular-nums">
+          <div className="ml-2 text-[15px] font-medium text-foreground-secondary border-l border-border pl-4 tabular-nums">
             {processedQueueItems.length} requests
           </div>
         </div>
@@ -242,7 +242,7 @@ export function HrReviewWorkspace() {
 
         {isDetailLoading ? (
           <div className="flex h-64 items-center justify-center">
-            <p className="text-[13px] font-normal text-muted-foreground">Loading detail...</p>
+            <p className="text-[15px] font-normal text-muted-foreground">Loading detail...</p>
           </div>
         ) : detailResponse ? (
           <div className="min-w-0 space-y-6">
@@ -260,26 +260,26 @@ export function HrReviewWorkspace() {
               {activeTab === "overview" && <HrReviewOverview detail={detailResponse} onNavigateTab={(tab) => setActiveTab(tab)} />}
               {activeTab === "approval-trail" && (
                 <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
-                  <h3 className="text-[14px] font-semibold text-foreground mb-4">Approval Trail</h3>
+                  <h3 className="text-[15px] font-semibold text-foreground mb-4">Approval Trail</h3>
                   <DepartmentApprovalTrail items={detailResponse.approvalTrail} detailed />
                 </div>
               )}
               {activeTab === "budget" && (
                 <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
-                  <h3 className="text-[14px] font-semibold text-foreground mb-4">Budget Position</h3>
-                  <p className="text-[13px] font-normal text-muted-foreground">Full BudgetPositionPanel placeholder (Waiting for Budget component update)</p>
+                  <h3 className="text-[15px] font-semibold text-foreground mb-4">Budget Position</h3>
+                  <p className="text-[15px] font-normal text-muted-foreground">Full BudgetPositionPanel placeholder (Waiting for Budget component update)</p>
                 </div>
               )}
               {activeTab === "attachments" && (
                 <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
-                  <h3 className="text-[14px] font-semibold text-foreground mb-4">Attachments</h3>
-                  <p className="text-[13px] font-normal text-muted-foreground">Attachments tab placeholder</p>
+                  <h3 className="text-[15px] font-semibold text-foreground mb-4">Attachments</h3>
+                  <p className="text-[15px] font-normal text-muted-foreground">Attachments tab placeholder</p>
                 </div>
               )}
               {activeTab === "audit" && (
                 <div className="rounded-lg border border-border bg-card p-6 shadow-xs">
-                  <h3 className="text-[14px] font-semibold text-foreground mb-4">Audit Trail</h3>
-                  <p className="text-[13px] font-normal text-muted-foreground">Audit trail tab placeholder</p>
+                  <h3 className="text-[15px] font-semibold text-foreground mb-4">Audit Trail</h3>
+                  <p className="text-[15px] font-normal text-muted-foreground">Audit trail tab placeholder</p>
                 </div>
               )}
             </div>
@@ -295,10 +295,10 @@ export function HrReviewWorkspace() {
           <Card className="flex min-h-[440px] items-center justify-center rounded-lg bg-card p-8 text-center shadow-xs hover:translate-y-0">
             <div>
               <CheckCircle2 className="mx-auto size-10 text-muted-foreground/50" />
-              <p className="mt-4 text-[14px] font-semibold text-foreground">
+              <p className="mt-4 text-[15px] font-semibold text-foreground">
                 No matching requests
               </p>
-              <p className="mt-2 text-[13px] font-normal text-muted-foreground">
+              <p className="mt-2 text-[15px] font-normal text-muted-foreground">
                 Change or clear the filters to view the HR review queue.
               </p>
             </div>

@@ -115,7 +115,7 @@ export function ConsequenceBanner({
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-background/80 border border-border/60 text-foreground text-[11.5px] font-medium shadow-2xs">
                   {approver.name}
                   {approver.stage && (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[15px] text-muted-foreground">
                       ({approver.stage.replace(/_/g, " ")})
                     </span>
                   )}

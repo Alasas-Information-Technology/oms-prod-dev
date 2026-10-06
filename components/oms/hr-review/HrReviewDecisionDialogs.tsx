@@ -74,11 +74,11 @@ export function ApproveOmsDialog({ open, onOpenChange, detail, onSuccess }: Shar
         <div className="space-y-4 py-4">
           {unconfirmed.length > 0 && (
             <div className="rounded-lg border border-warning/30 bg-warning-light p-4">
-              <p className="text-[13px] font-semibold text-warning">You have not confirmed:</p>
-              <ul className="mt-1 list-inside list-disc text-[13px] font-normal text-warning">
+              <p className="text-[15px] font-semibold text-warning">You have not confirmed:</p>
+              <ul className="mt-1 list-inside list-disc text-[15px] font-normal text-warning">
                 {unconfirmed.map((c) => <li key={c.code}>{c.label}</li>)}
               </ul>
-              <p className="mt-2 text-[13px] font-semibold text-warning">Approve anyway?</p>
+              <p className="mt-2 text-[15px] font-semibold text-warning">Approve anyway?</p>
             </div>
           )}
 
@@ -151,7 +151,7 @@ export function PermanentHireDialog({ open, onOpenChange, detail, onSuccess }: S
 
         <div className="space-y-6 py-4">
           <div className="rounded-lg border border-destructive/30 bg-destructive-light p-4">
-            <ul className="list-disc list-inside space-y-1 text-[13px] text-destructive font-medium tabular-nums">
+            <ul className="list-disc list-inside space-y-1 text-[15px] text-destructive font-medium tabular-nums">
               <li>This request leaves OMS</li>
               <li>The job profile, justification and any CV upload to Oracle</li>
               <li>The requisition closes with status &quot;Permanent Hire&quot;</li>

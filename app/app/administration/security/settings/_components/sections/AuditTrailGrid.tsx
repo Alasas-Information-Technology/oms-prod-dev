@@ -157,7 +157,7 @@ export function AuditTrailGrid() {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            className="h-8 px-3 text-xs gap-1.5 rounded-md font-semibold cursor-pointer"
+            className="px-3 text-xs gap-1.5 rounded-md font-semibold cursor-pointer"
           >
             <Download className="size-3.5 text-muted-foreground" />
             <span>Export CSV</span>
@@ -185,7 +185,7 @@ export function AuditTrailGrid() {
                 variant={selectedCategory === cat ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setSelectedCategory(cat)}
-                className="h-7 px-2.5 text-[10px] font-semibold rounded-lg"
+                className="h-7 px-2.5 text-[15px] font-semibold rounded-lg"
               >
                 {cat}
               </Button>
@@ -225,7 +225,7 @@ export function AuditTrailGrid() {
                         <span className="text-xs font-semibold text-foreground block">
                           {log.changedBy}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">{log.role}</span>
+                        <span className="text-[15px] text-muted-foreground">{log.role}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-xs font-medium text-foreground">
@@ -234,7 +234,7 @@ export function AuditTrailGrid() {
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className="text-[10px] bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20"
+                        className="text-[15px] bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20"
                       >
                         {log.oldVal}
                       </Badge>
@@ -242,7 +242,7 @@ export function AuditTrailGrid() {
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+                        className="text-[15px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
                       >
                         {log.newVal}
                       </Badge>
@@ -260,11 +260,11 @@ export function AuditTrailGrid() {
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>Showing {filteredLogs.length} logged modifications</span>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" disabled className="h-7 w-7 p-0 rounded-lg">
+            <Button variant="outline" size="sm" disabled className="w-7 p-0 rounded-lg">
               <ChevronLeft className="size-3.5" />
             </Button>
-            <span className="text-[11px] px-1.5">1 / 1</span>
-            <Button variant="outline" size="sm" disabled className="h-7 w-7 p-0 rounded-lg">
+            <span className="text-[15px] px-1.5">1 / 1</span>
+            <Button variant="outline" size="sm" disabled className="w-7 p-0 rounded-lg">
               <ChevronRight className="size-3.5" />
             </Button>
           </div>

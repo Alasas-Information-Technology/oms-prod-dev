@@ -52,9 +52,11 @@ function formatSegmentLabel(segment: string): string {
     .join(" ");
 }
 
-export function AppBreadcrumb() {
+import { cn } from "@/lib/utils";
+
+export function AppBreadcrumb({ className }: { className?: string }) {
   const pathname = usePathname();
-  const { actions, customCrumbs } = usePageBar();
+  const { customCrumbs } = usePageBar();
 
   // Compute crumbs from route unless overridden by customCrumbs
   const items: BreadcrumbItemData[] = React.useMemo(() => {
@@ -88,31 +90,9 @@ export function AppBreadcrumb() {
     });
   }, [pathname, customCrumbs]);
 
-  const normalizedPath = pathname?.replace(/\/$/, "") || "";
-  const isDashboard =
-    !normalizedPath ||
-    normalizedPath === "/" ||
-    normalizedPath === "/app" ||
-    normalizedPath === "/app/dashboard";
-
-  if (isDashboard) {
-    return null;
-  }
-
   return (
-    <nav
-      aria-label="Page Bar"
-      className="h-[56px] sticky print:static print:border-none top-0 z-10 flex items-center justify-between px-6 bg-transparent backdrop-blur-sm border-b border-border dark:border-border/80 shrink-0 select-none transition-colors duration-150"
-    >
-      {/* Left: Breadcrumb as Page Title (Part 5) */}
-      <div className="min-w-0 max-w-[65%]">
-        <Breadcrumb items={items} />
-      </div>
-
-      {/* Right: Page Actions Group (Part 4: exactly 36px tall controls) */}
-      <div id="page-bar-actions-slot" className="flex items-center shrink-0 ml-4">
-        {actions}
-      </div>
-    </nav>
+    <div className={cn("min-w-0 overflow-hidden flex items-center", className)}>
+      <Breadcrumb items={items} maxDirectVisible={3} maxCharLength={26} />
+    </div>
   );
 }

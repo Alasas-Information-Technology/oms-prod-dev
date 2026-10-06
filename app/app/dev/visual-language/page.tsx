@@ -143,7 +143,7 @@ export default function VisualLanguageDevPage() {
             subtitle="Engineering · In Approval"
             center={
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-muted-foreground">Utilisation:</span>
+                <span className="text-[15px] text-muted-foreground">Utilisation:</span>
                 <SegmentedBar value={84} color="var(--warning)" />
               </div>
             }
@@ -160,7 +160,7 @@ export default function VisualLanguageDevPage() {
             subtitle="IT Services · 14 Active Resources"
             center={
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-muted-foreground">Compliance:</span>
+                <span className="text-[15px] text-muted-foreground">Compliance:</span>
                 <SegmentedBar value={92} color="var(--primary)" />
               </div>
             }

@@ -84,14 +84,14 @@ export function SafeguardsPanel({
 
         <Badge
           variant="outline"
-          className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] font-semibold gap-1 py-0.5 px-2 shadow-2xs"
+          className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[15px] font-semibold gap-1 py-0.5 px-2 shadow-2xs"
         >
           <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
           <span>All Controls Enforced</span>
         </Badge>
       </div>
 
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="text-[15px] text-muted-foreground leading-relaxed">
         Active policy enforcement rules providing automated financial integrity and audit protection.
       </p>
 
@@ -112,7 +112,7 @@ export function SafeguardsPanel({
                   <span className="font-semibold text-foreground text-xs leading-snug">
                     {item.title}
                   </span>
-                  <span className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+                  <span className="text-[15px] text-muted-foreground leading-tight mt-0.5">
                     {item.description}
                   </span>
                 </div>
@@ -122,18 +122,18 @@ export function SafeguardsPanel({
               <div className="shrink-0 text-right">
                 {item.isOracleRow ? (
                   <div className="flex flex-col items-end">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground">
+                    <span className="inline-flex items-center gap-1 text-[15px] font-medium text-foreground">
                       <Clock className="size-3 text-muted-foreground" />
                       {lastSyncFormatted}
                     </span>
-                    <span className="text-[9px] text-muted-foreground">
+                    <span className="text-[15px] text-muted-foreground">
                       Batch: ORCL-20260805
                     </span>
                   </div>
                 ) : (
                   <Badge
                     variant="outline"
-                    className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 text-[10px] font-semibold gap-1 py-0 px-1.5 shadow-2xs"
+                    className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 text-[15px] font-semibold gap-1 py-0 px-1.5 shadow-2xs"
                   >
                     <span className="size-1 rounded-full bg-emerald-500" />
                     <span>Active</span>

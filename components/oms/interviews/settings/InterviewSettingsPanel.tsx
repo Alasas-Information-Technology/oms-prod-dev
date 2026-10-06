@@ -204,11 +204,11 @@ export function InterviewSettingsPanel({
       <div className="px-4 py-3.5 border-b border-border bg-muted/30 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <Sliders className="size-4 text-primary" />
-          <h3 className="text-[13px] font-semibold text-foreground tracking-tight">
+          <h3 className="text-[15px] font-semibold text-foreground tracking-tight">
             Interview Settings
           </h3>
         </div>
-        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted border border-border text-foreground">
+        <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border text-foreground">
           {candidate.candidateRef}
         </span>
       </div>
@@ -256,7 +256,7 @@ export function InterviewSettingsPanel({
 
           {/* Candidate Preference Feedback (Task 2) */}
           {isMethodMatching ? (
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium pt-0.5">
+            <div className="flex items-center gap-1.5 text-[15px] text-emerald-600 dark:text-emerald-400 font-medium pt-0.5">
               <CheckCircle2 className="size-3.5 shrink-0" />
               <span>
                 {candidate.methodPreference === "NO_PREFERENCE"
@@ -265,7 +265,7 @@ export function InterviewSettingsPanel({
               </span>
             </div>
           ) : (
-            <div className="p-2.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2">
+            <div className="p-2.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[15px] flex items-start gap-2">
               <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
               <div className="leading-snug">
                 {candidate.candidateRef} asked for an{" "}
@@ -335,7 +335,7 @@ export function InterviewSettingsPanel({
               <Clock className="size-3.5 text-muted-foreground" />
               <span>Duration</span>
             </label>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               {activeDuration} min
             </span>
           </div>
@@ -359,7 +359,7 @@ export function InterviewSettingsPanel({
 
           {/* Duration resize conflict warning (Task 5) */}
           {durationConflictWarning && (
-            <div className="p-2.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2">
+            <div className="p-2.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[15px] flex items-start gap-2">
               <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
               <span className="leading-snug">{durationConflictWarning}</span>
             </div>
@@ -395,13 +395,13 @@ export function InterviewSettingsPanel({
           </Select>
 
           {/* Formatted Reply-By Display */}
-          <div className="text-[11px] text-muted-foreground font-medium">
+          <div className="text-[15px] text-muted-foreground font-medium">
             {formatReplyByDateDisplay(settings.replyByDate, baselineDate)}
           </div>
 
           {/* Invalid Reply-by date rejection notice (Task 4) */}
           {isReplyDateInvalid && (
-            <div className="p-2.5 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-[11px] flex items-start gap-2">
+            <div className="p-2.5 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-[15px] flex items-start gap-2">
               <AlertTriangle className="size-3.5 text-destructive mt-0.5 shrink-0" />
               <span className="leading-snug">
                 Reply deadline must be before the earliest proposed slot (
@@ -422,7 +422,7 @@ export function InterviewSettingsPanel({
               >
                 Candidate can suggest times
               </label>
-              <p className="text-[11px] text-muted-foreground leading-tight">
+              <p className="text-[15px] text-muted-foreground leading-tight">
                 Allows candidate to propose alternatives if all slots clash
               </p>
             </div>
@@ -445,7 +445,7 @@ export function InterviewSettingsPanel({
               >
                 Rescheduling allowed
               </label>
-              <p className="text-[11px] text-muted-foreground leading-tight">
+              <p className="text-[15px] text-muted-foreground leading-tight">
                 Either party may reschedule confirmed interviews
               </p>
             </div>
@@ -469,12 +469,12 @@ export function InterviewSettingsPanel({
             <span>What they get</span>
           </div>
 
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             Sent through the vendor relay. The vendor&apos;s identity stays hidden from you,
             and your contact details stay hidden from them.
           </p>
 
-          <div className="space-y-1.5 text-[11px] rounded-lg bg-card p-2.5 border border-border">
+          <div className="space-y-1.5 text-[15px] rounded-lg bg-card p-2.5 border border-border">
             <div className="flex items-start gap-1.5">
               <span className="font-semibold text-foreground shrink-0">They&apos;ll see:</span>
               <span className="text-muted-foreground">

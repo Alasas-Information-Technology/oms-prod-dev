@@ -278,7 +278,7 @@ export function MoveUnitDialog({
               <div
                 key={title}
                 className={cn(
-                  "h-1.5 rounded-full transition-all duration-300",
+                  "h-1.5 rounded-sm transition-all duration-300",
                   isDone ? "bg-primary" : isCurrent ? "bg-primary/80" : "bg-muted"
                 )}
               />
@@ -299,7 +299,7 @@ export function MoveUnitDialog({
               variant="outline"
               size="sm"
               onClick={handleReloadConflict}
-              className="gap-1.5 text-xs h-8 bg-background"
+              className="gap-1.5 text-xs bg-background"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Reload latest
@@ -371,7 +371,7 @@ export function MoveUnitDialog({
             {/* Selected Destination Preview */}
             {targetParentUnit && targetParentId !== unit.parentOrgUnitId && (
               <div className="p-4 rounded-md border border-border bg-card shadow-2xs space-y-2 mt-3 animate-in fade-in-50">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                <span className="text-[15px] font-semibold text-muted-foreground uppercase">
                   Destination Preview
                 </span>
                 <div className="flex items-center gap-3">
@@ -435,13 +435,13 @@ export function MoveUnitDialog({
                   {/* List of affected sections / sub-units */}
                   {childrenList && childrenList.length > 0 && (
                     <div className="pt-2 border-t border-border/60 space-y-1.5">
-                      <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                      <span className="text-[15px] font-semibold text-muted-foreground uppercase">
                         Affected {childTypeWord}:
                       </span>
                       <ul className="text-xs space-y-1 pl-4 list-disc text-foreground/90 max-h-36 overflow-y-auto">
                         {childrenList.map((c) => (
                           <li key={c.orgUnitId} className="truncate">
-                            {c.name} <span className="text-[10px] text-muted-foreground">({c.code})</span>
+                            {c.name} <span className="text-[15px] text-muted-foreground">({c.code})</span>
                           </li>
                         ))}
                       </ul>
@@ -465,7 +465,7 @@ export function MoveUnitDialog({
         {/* ===================================================================== */}
         {step === 3 && (
           <div className="space-y-4 py-3 text-center">
-            <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+            <div className="h-12 w-12 rounded-md bg-primary/10 text-primary flex items-center justify-center mx-auto">
               <ArrowRightLeft className="h-6 w-6" />
             </div>
 
@@ -550,7 +550,7 @@ export function MoveUnitDialog({
                 size="sm"
                 onClick={handleExecuteMove}
                 disabled={moveMutation.isPending}
-                className="gap-1.5 text-xs h-8 font-semibold rounded-lg bg-primary hover:bg-primary/90"
+                className="gap-1.5 text-xs font-semibold rounded-lg bg-primary hover:bg-primary/90"
               >
                 {moveMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRightLeft className="h-3.5 w-3.5" />}
                 Move {typeName}

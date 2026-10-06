@@ -165,11 +165,10 @@ export function AddBudgetPeriodDialog({
                 onChange={(e) => setPeriodCode(e.target.value)}
                 disabled={isSubmitting}
                 autoFocus
-                className="h-9 text-sm"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bp-fy" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="bp-fy">
                 Fiscal Year <span className="text-destructive">*</span>
               </Label>
               <Select
@@ -177,7 +176,7 @@ export function AddBudgetPeriodDialog({
                 onValueChange={setFiscalYearId}
                 disabled={isSubmitting}
               >
-                <SelectTrigger id="bp-fy" className="h-9 text-sm cursor-pointer">
+                <SelectTrigger id="bp-fy" className="cursor-pointer">
                   <SelectValue placeholder="Select fiscal year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,7 +197,7 @@ export function AddBudgetPeriodDialog({
           {/* Row 2: Period Name & Period Number */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <Label htmlFor="bp-name" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="bp-name">
                 Period Name <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -207,11 +206,10 @@ export function AddBudgetPeriodDialog({
                 value={periodName}
                 onChange={(e) => setPeriodName(e.target.value)}
                 disabled={isSubmitting}
-                className="h-9 text-sm"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bp-num" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="bp-num">
                 Period Number <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -222,7 +220,6 @@ export function AddBudgetPeriodDialog({
                 value={periodNum}
                 onChange={(e) => setPeriodNum(e.target.value === "" ? "" : Number(e.target.value))}
                 disabled={isSubmitting}
-                className="h-9 text-sm"
               />
             </div>
           </div>
@@ -263,7 +260,7 @@ export function AddBudgetPeriodDialog({
               onValueChange={(val) => setStatus(val)}
               disabled={isSubmitting}
             >
-              <SelectTrigger id="bp-status" className="h-9 text-sm cursor-pointer">
+              <SelectTrigger id="bp-status" className="cursor-pointer">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
@@ -285,7 +282,7 @@ export function AddBudgetPeriodDialog({
 
           {/* Row 5: Oracle Period Name */}
           <div className="space-y-1.5">
-            <Label htmlFor="bp-oracle" className="text-xs font-semibold text-foreground">
+            <Label htmlFor="bp-oracle">
               Oracle Period Name
             </Label>
             <Input
@@ -294,7 +291,7 @@ export function AddBudgetPeriodDialog({
               value={oraclePeriodName}
               onChange={(e) => setOraclePeriodName(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 text-sm font-mono text-xs"
+              className="font-mono uppercase"
             />
           </div>
 
@@ -304,7 +301,7 @@ export function AddBudgetPeriodDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="h-9 text-sm cursor-pointer"
+              className="cursor-pointer"
             >
               Cancel
             </Button>
@@ -312,7 +309,7 @@ export function AddBudgetPeriodDialog({
               type="submit"
               variant="primary"
               disabled={isSubmitting}
-              className="h-9 text-sm font-semibold cursor-pointer"
+              className="text-sm font-semibold cursor-pointer"
             >
               {isSubmitting ? (
                 <>

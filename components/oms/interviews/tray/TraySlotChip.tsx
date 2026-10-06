@@ -140,7 +140,7 @@ export function TraySlotChip({
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-200/70 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[15px] font-semibold bg-amber-200/70 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
                       <Link2 className="size-2.5 shrink-0" />
                       Shared offer
                     </span>
@@ -155,7 +155,7 @@ export function TraySlotChip({
 
           {/* Offshore Candidate Local Time */}
           {candidateLocalTimeStr && (
-            <div className="text-[11px] font-medium text-primary dark:text-primary-foreground/90 flex items-center gap-1 mt-0.5">
+            <div className="text-[15px] font-medium text-primary dark:text-primary-foreground/90 flex items-center gap-1 mt-0.5">
               <Clock className="size-2.5 shrink-0 opacity-70" />
               <span>{candidateLocalTimeStr} for candidate</span>
             </div>

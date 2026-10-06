@@ -39,6 +39,16 @@ import {
   PageBarActions,
   PageBarBreadcrumbs,
 } from "@/components/ui/layouts/page-bar-context";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DatePickerField } from "@/components/shared/DatePickerField";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -314,7 +324,18 @@ export function CreateRequisitionWorkspace() {
     }
   };
 
+  const [showDiscardConfirm, setShowDiscardConfirm] = React.useState(false);
+
   const handleCancel = () => {
+    if (jobTitle || justification || resources) {
+      setShowDiscardConfirm(true);
+    } else {
+      router.push("/app/requests/mine");
+    }
+  };
+
+  const handleConfirmDiscard = () => {
+    setShowDiscardConfirm(false);
     router.push("/app/requests/mine");
   };
 
@@ -362,7 +383,7 @@ export function CreateRequisitionWorkspace() {
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md"
+          className="gap-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md"
           onClick={handleCancel}
         >
           <ArrowLeft className="size-3.5" />
@@ -416,7 +437,7 @@ export function CreateRequisitionWorkspace() {
               >
                 <div
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors",
+                    "flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-bold transition-colors",
                     isActive
                       ? "bg-primary text-primary-foreground"
                       : isCompleted
@@ -458,7 +479,7 @@ export function CreateRequisitionWorkspace() {
                       Position Requirements
                     </h2>
                   </div>
-                  <span className="text-[11px] text-muted-foreground">Mandatory fields</span>
+                  <span className="text-[15px] text-muted-foreground">Mandatory fields</span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -472,13 +493,12 @@ export function CreateRequisitionWorkspace() {
                       placeholder="e.g. 2"
                       value={resources}
                       onChange={(e) => setResources(e.target.value)}
-                      className="h-9.5 text-xs font-medium rounded-md"
                     />
                   </div>
 
                   {/* Job Title */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="job-title" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="job-title" className="text-foreground">
                       Job title
                     </Label>
                     <Input
@@ -486,13 +506,12 @@ export function CreateRequisitionWorkspace() {
                       placeholder="e.g. Senior Cybersecurity Analyst"
                       value={jobTitle}
                       onChange={(e) => setJobTitle(e.target.value)}
-                      className="h-9.5 text-xs font-medium rounded-md"
                     />
                   </div>
 
                   {/* Salary Grade */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="salary-grade" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="salary-grade" className="text-foreground">
                       Salary grade
                     </Label>
                     <Input
@@ -500,13 +519,12 @@ export function CreateRequisitionWorkspace() {
                       placeholder="e.g. G8"
                       value={salaryGrade}
                       onChange={(e) => setSalaryGrade(e.target.value)}
-                      className="h-9.5 text-xs font-medium rounded-md"
                     />
                   </div>
 
                   {/* Job Profile */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="job-profile" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="job-profile" className="text-foreground">
                       Job profile code
                     </Label>
                     <Input
@@ -514,7 +532,6 @@ export function CreateRequisitionWorkspace() {
                       placeholder="e.g. IT-SEC-004"
                       value={jobProfile}
                       onChange={(e) => setJobProfile(e.target.value)}
-                      className="h-9.5 text-xs font-medium rounded-md"
                     />
                   </div>
 
@@ -549,14 +566,14 @@ export function CreateRequisitionWorkspace() {
                     <Label className="text-xs font-medium text-foreground">
                       Duration (auto-calculated)
                     </Label>
-                    <div className="flex h-9.5 w-full items-center rounded-md border border-border/60 bg-muted/40 px-3 text-xs font-semibold text-foreground tabular-nums">
+                    <div className="flex min-h-[48px] w-full items-center rounded-md border border-border/60 bg-muted/40 px-3 text-[16px] font-semibold text-foreground tabular-nums">
                       {calculatedDuration}
                     </div>
                   </div>
 
                   {/* Budget Amount */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="budget-amount" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="budget-amount" className="text-foreground">
                       Estimated budget amount (AED)
                     </Label>
                     <Input
@@ -564,7 +581,7 @@ export function CreateRequisitionWorkspace() {
                       placeholder="e.g. AED 620,000"
                       value={budgetAmount}
                       onChange={(e) => setBudgetAmount(e.target.value)}
-                      className="h-9.5 text-xs font-medium tabular-nums rounded-md"
+                      className="tabular-nums"
                     />
                   </div>
                 </div>
@@ -603,7 +620,7 @@ export function CreateRequisitionWorkspace() {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1">
                     {/* Software Requirements */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="software-reqs" className="text-xs font-medium text-foreground">
+                      <Label htmlFor="software-reqs" className="text-foreground">
                         Software requirements
                       </Label>
                       <Input
@@ -611,13 +628,12 @@ export function CreateRequisitionWorkspace() {
                         placeholder="e.g. CrowdStrike, Splunk Enterprise, Jira"
                         value={softwareRequirements}
                         onChange={(e) => setSoftwareRequirements(e.target.value)}
-                        className="h-9.5 text-xs rounded-md"
                       />
                     </div>
 
                     {/* Hardware Requirements */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="hardware-reqs" className="text-xs font-medium text-foreground">
+                      <Label htmlFor="hardware-reqs" className="text-foreground">
                         Hardware requirements
                       </Label>
                       <Input
@@ -625,7 +641,6 @@ export function CreateRequisitionWorkspace() {
                         placeholder="e.g. Secure IT Laptop (Standard Specs)"
                         value={hardwareRequirements}
                         onChange={(e) => setHardwareRequirements(e.target.value)}
-                        className="h-9.5 text-xs rounded-md"
                       />
                     </div>
                   </div>
@@ -724,7 +739,7 @@ export function CreateRequisitionWorkspace() {
                 {/* Sub-info below location */}
                 <div className="grid grid-cols-2 gap-4 pt-3 border-t border-border/40">
                   <div>
-                    <div className="text-[11px] text-muted-foreground font-medium">
+                    <div className="text-[15px] text-muted-foreground font-medium">
                       Office space
                     </div>
                     <div className="text-xs font-semibold text-foreground mt-0.5">
@@ -732,7 +747,7 @@ export function CreateRequisitionWorkspace() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-muted-foreground font-medium">
+                    <div className="text-[15px] text-muted-foreground font-medium">
                       Seating plan
                     </div>
                     <div
@@ -779,7 +794,7 @@ export function CreateRequisitionWorkspace() {
                       <div className="text-xs font-semibold text-foreground">
                         Unknown candidates
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[15px] text-muted-foreground">
                         Attach a job description for vendor sourcing
                       </div>
                     </div>
@@ -805,7 +820,7 @@ export function CreateRequisitionWorkspace() {
                       <div className="text-xs font-semibold text-foreground">
                         Known candidate
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[15px] text-muted-foreground">
                         Attach candidate CV and profile details
                       </div>
                     </div>
@@ -884,7 +899,7 @@ export function CreateRequisitionWorkspace() {
                   <h2 className="text-sm font-bold text-foreground">
                     Assigned Governance Roles
                   </h2>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-[15px] text-muted-foreground mt-0.5">
                     Select verified colleagues from the DIEZ enterprise directory.
                   </p>
                 </div>
@@ -1272,7 +1287,7 @@ export function CreateRequisitionWorkspace() {
                           <td className="py-2.5 px-2 text-right">
                             {line.checked ? (
                               <div className="flex h-8 items-center rounded-md border border-border/80 bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all ml-auto w-36">
-                                <span className="bg-muted/80 px-2.5 text-[11px] font-semibold text-muted-foreground border-r border-border/60 h-full flex items-center shrink-0 select-none">
+                                <span className="bg-muted/80 px-2.5 text-[15px] font-semibold text-muted-foreground border-r border-border/60 h-full flex items-center shrink-0 select-none">
                                   AED
                                 </span>
                                 <Input
@@ -1293,7 +1308,7 @@ export function CreateRequisitionWorkspace() {
                             )}
                           </td>
                           <td className="py-3 px-2 text-center">
-                            <Badge variant="outline" className="text-[10px] px-2 py-0.5">
+                            <Badge variant="outline" className="text-[15px] px-2 py-0.5">
                               {line.period}
                             </Badge>
                           </td>
@@ -1318,7 +1333,7 @@ export function CreateRequisitionWorkspace() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-1">
-                    <div className="text-[11px] font-medium text-muted-foreground">
+                    <div className="text-[15px] font-medium text-muted-foreground">
                       Request amount
                     </div>
                     <div className="text-xs font-bold text-foreground tabular-nums">
@@ -1327,7 +1342,7 @@ export function CreateRequisitionWorkspace() {
                   </div>
 
                   <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-1">
-                    <div className="text-[11px] font-medium text-muted-foreground">
+                    <div className="text-[15px] font-medium text-muted-foreground">
                       Selected allocation
                     </div>
                     <div className="text-xs font-bold text-foreground tabular-nums">
@@ -1336,7 +1351,7 @@ export function CreateRequisitionWorkspace() {
                   </div>
 
                   <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-1">
-                    <div className="text-[11px] font-medium text-muted-foreground">
+                    <div className="text-[15px] font-medium text-muted-foreground">
                       Available across lines
                     </div>
                     <div className="text-xs font-bold text-foreground tabular-nums">
@@ -1345,7 +1360,7 @@ export function CreateRequisitionWorkspace() {
                   </div>
 
                   <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-1">
-                    <div className="text-[11px] font-medium text-muted-foreground">
+                    <div className="text-[15px] font-medium text-muted-foreground">
                       Remaining reservation
                     </div>
                     <div className="text-xs font-bold text-foreground tabular-nums">
@@ -1388,7 +1403,7 @@ export function CreateRequisitionWorkspace() {
                   <h2 className="text-sm font-bold text-foreground">
                     Required & Supporting Attachments
                   </h2>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-[15px] text-muted-foreground mt-0.5">
                     Attach candidate identity verification, certificates, and compliance documentation.
                   </p>
                 </div>
@@ -1413,7 +1428,7 @@ export function CreateRequisitionWorkspace() {
 
                     <div>
                       <h3 className="text-xs font-bold text-foreground">Passport Copy</h3>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                         Clear scan of passport information page (PDF or JPG).
                       </p>
                     </div>
@@ -1421,7 +1436,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs h-8 gap-1.5 rounded-md"
+                      className="w-full text-xs gap-1.5 rounded-md"
                       onClick={() => handleSimulatedFileUpload("Passport Copy")}
                     >
                       <Plus className="size-3.5" />
@@ -1448,7 +1463,7 @@ export function CreateRequisitionWorkspace() {
 
                     <div>
                       <h3 className="text-xs font-bold text-foreground">Emirates ID (EID) Copy</h3>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                         Front and back copy of valid Emirates ID.
                       </p>
                     </div>
@@ -1456,7 +1471,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs h-8 gap-1.5 rounded-md"
+                      className="w-full text-xs gap-1.5 rounded-md"
                       onClick={() => handleSimulatedFileUpload("Emirates ID")}
                     >
                       <Plus className="size-3.5" />
@@ -1483,7 +1498,7 @@ export function CreateRequisitionWorkspace() {
 
                     <div>
                       <h3 className="text-xs font-bold text-foreground">Certificates & Qualifications</h3>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                         Degrees, CISSP, CISM, or professional certifications.
                       </p>
                     </div>
@@ -1491,7 +1506,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs h-8 gap-1.5 rounded-md"
+                      className="w-full text-xs gap-1.5 rounded-md"
                       onClick={() => handleSimulatedFileUpload("Certificates")}
                     >
                       <Plus className="size-3.5" />
@@ -1512,7 +1527,7 @@ export function CreateRequisitionWorkspace() {
 
                     <div>
                       <h3 className="text-xs font-bold text-foreground">Job Specs / Candidate CV</h3>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                         Vendor sourcing spec document or candidate resume.
                       </p>
                     </div>
@@ -1520,7 +1535,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs h-8 gap-1.5 rounded-md"
+                      className="w-full text-xs gap-1.5 rounded-md"
                       onClick={() => handleSimulatedFileUpload("Job Specs")}
                     >
                       <Plus className="size-3.5" />
@@ -1534,14 +1549,14 @@ export function CreateRequisitionWorkspace() {
                   onClick={() => handleSimulatedFileUpload("General Attachment")}
                   className="cursor-pointer rounded-lg border-2 border-dashed border-border/80 bg-muted/20 p-6 text-center hover:border-primary/50 hover:bg-primary/5 transition-all space-y-2 mt-2"
                 >
-                  <div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+                  <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mx-auto">
                     <UploadCloud className="size-5" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-foreground">
                       Click or drag & drop files here to upload
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                    <div className="text-[15px] text-muted-foreground mt-0.5">
                       Supports PDF, DOCX, PNG, JPG up to 15MB each
                     </div>
                   </div>
@@ -1628,7 +1643,7 @@ export function CreateRequisitionWorkspace() {
                   <div className="flex items-center justify-between py-1 border-b border-border/30">
                     <span className="text-muted-foreground">Passport Copy</span>
                     {attachedFiles.some((f) => f.category === "Passport Copy") ? (
-                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[10px]">
+                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[15px]">
                         <Check className="size-3" /> Verified
                       </Badge>
                     ) : (
@@ -1639,7 +1654,7 @@ export function CreateRequisitionWorkspace() {
                   <div className="flex items-center justify-between py-1 border-b border-border/30">
                     <span className="text-muted-foreground">Emirates ID Copy</span>
                     {attachedFiles.some((f) => f.category === "Emirates ID") ? (
-                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[10px]">
+                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[15px]">
                         <Check className="size-3" /> Verified
                       </Badge>
                     ) : (
@@ -1650,7 +1665,7 @@ export function CreateRequisitionWorkspace() {
                   <div className="flex items-center justify-between py-1 border-b border-border/30">
                     <span className="text-muted-foreground">Professional Certificates</span>
                     {attachedFiles.some((f) => f.category === "Certificates") ? (
-                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[10px]">
+                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[15px]">
                         <Check className="size-3" /> Attached
                       </Badge>
                     ) : (
@@ -1660,7 +1675,7 @@ export function CreateRequisitionWorkspace() {
 
                   <div className="flex items-center justify-between py-1">
                     <span className="text-muted-foreground">Malware Security Scan</span>
-                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[10px]">
+                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[15px]">
                       <ShieldCheck className="size-3" /> Clean
                     </Badge>
                   </div>
@@ -1719,7 +1734,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
+                      className="px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
                       onClick={() => setCurrentStep(1)}
                     >
                       <Edit3 className="size-3" /> Edit
@@ -1728,37 +1743,37 @@ export function CreateRequisitionWorkspace() {
 
                   <div className="grid grid-cols-2 gap-3.5 text-xs">
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Job Title</span>
+                      <span className="text-muted-foreground text-[15px]">Job Title</span>
                       <div className="font-semibold text-foreground mt-0.5">
                         {jobTitle || "Senior Cybersecurity Analyst"}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Resources</span>
+                      <span className="text-muted-foreground text-[15px]">Resources</span>
                       <div className="font-semibold text-foreground mt-0.5">
                         {resources || "2 positions"}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Salary Grade</span>
+                      <span className="text-muted-foreground text-[15px]">Salary Grade</span>
                       <div className="font-semibold text-foreground mt-0.5">
                         {salaryGrade || "G8"}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Operating Model</span>
+                      <span className="text-muted-foreground text-[15px]">Operating Model</span>
                       <div className="font-semibold text-foreground capitalize mt-0.5">
                         {workLocation === "diez" ? "DIEZ Premises (Floor 4)" : workLocation}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Duration</span>
+                      <span className="text-muted-foreground text-[15px]">Duration</span>
                       <div className="font-semibold text-foreground mt-0.5">
                         {calculatedDuration !== "Select start & end dates" ? calculatedDuration : "12 months"}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Candidate Route</span>
+                      <span className="text-muted-foreground text-[15px]">Candidate Route</span>
                       <div className="font-semibold text-foreground capitalize mt-0.5">
                         {candidateRoute} candidates
                       </div>
@@ -1767,7 +1782,7 @@ export function CreateRequisitionWorkspace() {
 
                   {justification && (
                     <div className="rounded-lg border border-border/40 bg-muted/20 p-3 text-xs space-y-1">
-                      <span className="font-semibold text-foreground text-[11px]">Business Justification</span>
+                      <span className="font-semibold text-foreground text-[15px]">Business Justification</span>
                       <p className="text-muted-foreground leading-relaxed line-clamp-2">
                         {justification}
                       </p>
@@ -1789,7 +1804,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
+                      className="px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
                       onClick={() => setCurrentStep(2)}
                     >
                       <Edit3 className="size-3" /> Edit
@@ -1798,7 +1813,7 @@ export function CreateRequisitionWorkspace() {
 
                   {/* Visual Approval Chain */}
                   <div className="space-y-2">
-                    <span className="text-[11px] text-muted-foreground font-medium">
+                    <span className="text-[15px] text-muted-foreground font-medium">
                       Approval Flow Sequence
                     </span>
                     <div className="rounded-lg border border-border/60 bg-muted/30 p-3 flex flex-wrap items-center gap-1.5 text-xs">
@@ -1818,13 +1833,13 @@ export function CreateRequisitionWorkspace() {
 
                   <div className="grid grid-cols-2 gap-3.5 text-xs pt-1">
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Main Interviewer</span>
+                      <span className="text-muted-foreground text-[15px]">Main Interviewer</span>
                       <div className="font-semibold text-foreground mt-0.5">
                         {mainInterviewer.length > 0 ? mainInterviewer.join(", ") : "Not assigned"}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Interviewers</span>
+                      <span className="text-muted-foreground text-[15px]">Interviewers</span>
                       <div className="font-semibold text-foreground mt-0.5">
                         {interviewers.length > 0 ? interviewers.join(", ") : "Not assigned"}
                       </div>
@@ -1846,7 +1861,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
+                      className="px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
                       onClick={() => setCurrentStep(2)}
                     >
                       <Edit3 className="size-3" /> Edit
@@ -1855,13 +1870,13 @@ export function CreateRequisitionWorkspace() {
 
                   <div className="grid grid-cols-2 gap-3.5 text-xs">
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Funding Route</span>
+                      <span className="text-muted-foreground text-[15px]">Funding Route</span>
                       <div className="font-semibold text-foreground capitalize mt-0.5">
                         {fundingRoute}
                       </div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Requisition Total</span>
+                      <span className="text-muted-foreground text-[15px]">Requisition Total</span>
                       <div className="font-bold text-foreground text-sm mt-0.5 tabular-nums">
                         {budgetAmount || "AED 620,000"}
                       </div>
@@ -1900,7 +1915,7 @@ export function CreateRequisitionWorkspace() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
+                      className="px-2 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 rounded-md"
                       onClick={() => setCurrentStep(3)}
                     >
                       <Edit3 className="size-3" /> Edit
@@ -1908,7 +1923,7 @@ export function CreateRequisitionWorkspace() {
                   </div>
 
                   <div className="space-y-2">
-                    <span className="text-[11px] text-muted-foreground font-medium">
+                    <span className="text-[15px] text-muted-foreground font-medium">
                       Attached Files ({attachedFiles.length})
                     </span>
                     <div className="space-y-1.5 text-xs">
@@ -1918,7 +1933,7 @@ export function CreateRequisitionWorkspace() {
                             <FileCheck className="size-3.5 text-primary shrink-0" />
                             <span className="font-medium text-foreground truncate">{file.name}</span>
                           </div>
-                          <Badge variant="outline" className="text-[10px] shrink-0">
+                          <Badge variant="outline" className="text-[15px] shrink-0">
                             {file.category}
                           </Badge>
                         </div>
@@ -1959,7 +1974,7 @@ export function CreateRequisitionWorkspace() {
               <Button
                 variant="outline"
                 onClick={handleBack}
-                className="h-9 px-4 text-xs font-medium gap-1.5 rounded-md"
+                className="px-4 text-xs font-medium gap-1.5 rounded-md"
               >
                 <ArrowLeft className="size-3.5" />
                 Back
@@ -1970,7 +1985,7 @@ export function CreateRequisitionWorkspace() {
               <Button
                 variant="outline"
                 onClick={handleCancel}
-                className="h-9 px-4 text-xs font-medium rounded-md"
+                className="px-4 text-xs font-medium rounded-md"
               >
                 Cancel
               </Button>
@@ -1979,7 +1994,7 @@ export function CreateRequisitionWorkspace() {
             <Button
               variant="outline"
               onClick={handleSaveDraft}
-              className="h-9 px-4 text-xs font-medium gap-1.5 rounded-md"
+              className="px-4 text-xs font-medium gap-1.5 rounded-md"
             >
               <Bookmark className="size-3.5" />
               Save Draft
@@ -1987,7 +2002,7 @@ export function CreateRequisitionWorkspace() {
 
             <Button
               onClick={handleContinue}
-              className="h-9 px-5 text-xs font-semibold gap-1.5 rounded-md shadow-xs"
+              className="px-5 text-xs font-semibold gap-1.5 rounded-md shadow-xs"
             >
               {currentStep === 1 && "Continue to Roles & Funding"}
               {currentStep === 2 && "Continue to Attachments"}
@@ -1998,6 +2013,26 @@ export function CreateRequisitionWorkspace() {
           </div>
         </div>
       </footer>
+      {/* Confirmation Dialog: Discard Draft */}
+      <AlertDialog open={showDiscardConfirm} onOpenChange={setShowDiscardConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard requisition draft?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to leave this page? Any requisition information you have entered will be discarded.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Editing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDiscard}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Discard & Leave
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

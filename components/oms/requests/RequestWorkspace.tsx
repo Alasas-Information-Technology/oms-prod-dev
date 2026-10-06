@@ -314,7 +314,7 @@ export function RequestWorkspace({ mode }: RequestWorkspaceProps) {
       () => (
         <Button
           size="sm"
-          className="h-9 rounded-lg gap-1.5"
+          className="rounded-lg gap-1.5"
           asChild
         >
           <Link href="/app/requests/new">

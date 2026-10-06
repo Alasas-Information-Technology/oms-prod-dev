@@ -80,13 +80,13 @@ export function WorkforceOnboardingWorkspace() {
         {/* ── KPI Strip ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Active Onboarding Cases
             </span>
             <div className="text-xl font-bold text-foreground">{allCases.length}</div>
           </div>
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Onshore Cases
             </span>
             <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -94,7 +94,7 @@ export function WorkforceOnboardingWorkspace() {
             </div>
           </div>
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Offshore Cases
             </span>
             <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
@@ -102,7 +102,7 @@ export function WorkforceOnboardingWorkspace() {
             </div>
           </div>
           <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[11px] font-semibold uppercase text-muted-foreground tracking-wider">
+            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
               Pending E-Signature
             </span>
             <div className="text-xl font-bold text-amber-600 dark:text-amber-400">
@@ -137,7 +137,7 @@ export function WorkforceOnboardingWorkspace() {
                         <span className="text-xs px-2 py-0.5 rounded bg-muted border border-border/60 text-foreground">
                           {onb.id}
                         </span>
-                        <Badge variant="outline" className="text-[10px] font-bold uppercase">
+                        <Badge variant="outline" className="text-[15px] font-bold uppercase">
                           {onb.residentStatus}
                         </Badge>
                       </div>
@@ -165,14 +165,14 @@ export function WorkforceOnboardingWorkspace() {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2.5 self-end lg:self-center shrink-0">
-                    <Button asChild variant="outline" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                    <Button asChild variant="outline" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                       <Link href={`/app/candidates/interviews/evaluate/${onb.requisitionId}/${onb.candidateRef}`}>
                         <FileText className="size-3.5 text-primary" />
                         <span>View Evaluation</span>
                       </Link>
                     </Button>
 
-                    <Button asChild variant="default" size="sm" className="text-xs h-8.5 gap-1.5 cursor-pointer">
+                    <Button asChild variant="default" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
                       <Link href={`/vendor/onboarding/${onb.id}/documents`}>
                         <Briefcase className="size-3.5" />
                         <span>Vendor Documents Portal</span>
@@ -196,7 +196,7 @@ export function WorkforceOnboardingWorkspace() {
                       <span
                         key={doc.code}
                         className={cn(
-                          "px-2 py-0.5 rounded text-[11px] font-medium border",
+                          "px-2 py-0.5 rounded text-[15px] font-medium border",
                           doc.status === "APPROVED"
                             ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
                             : doc.status === "UNDER_REVIEW"

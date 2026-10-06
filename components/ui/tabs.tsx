@@ -25,7 +25,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "bg-muted/70 text-muted-foreground inline-flex items-center justify-center rounded-md p-1 border border-border/50 shadow-xs gap-0.5",
+        "inline-flex items-center justify-start gap-6 sm:gap-8 border-b border-border/80 w-full h-auto p-0 bg-transparent rounded-none shadow-none overflow-x-auto overflow-y-hidden scrollbar-none",
         className
       )}
       {...props}
@@ -41,7 +41,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border-border/60 text-muted-foreground hover:text-foreground hover:bg-background/50 inline-flex items-center justify-center gap-2 rounded-sm border border-transparent px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex-none rounded-none border-0 bg-transparent px-1 pb-3 pt-2 text-sm font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-xs after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100 whitespace-nowrap transition-colors outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

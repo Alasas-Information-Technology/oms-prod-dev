@@ -219,7 +219,7 @@ export default function OrgPrimitivesDemoPage() {
             <div className="p-4 rounded-md border border-border bg-card space-y-3">
               <div className="flex items-center justify-between">
                 <OrgTypeIcon type="ORGANIZATION" size="lg" />
-                <Badge variant="outline" className="text-[10px]">Level 1</Badge>
+                <Badge variant="outline" className="text-[15px]">Level 1</Badge>
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">Organization / Holding</p>
@@ -232,7 +232,7 @@ export default function OrgPrimitivesDemoPage() {
             <div className="p-4 rounded-md border border-border bg-card space-y-3">
               <div className="flex items-center justify-between">
                 <OrgTypeIcon type="BUSINESS_UNIT" size="lg" />
-                <Badge variant="outline" className="text-[10px]">Level 2</Badge>
+                <Badge variant="outline" className="text-[15px]">Level 2</Badge>
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">Business Unit</p>
@@ -245,7 +245,7 @@ export default function OrgPrimitivesDemoPage() {
             <div className="p-4 rounded-md border border-border bg-card space-y-3">
               <div className="flex items-center justify-between">
                 <OrgTypeIcon type="DEPARTMENT" size="lg" />
-                <Badge variant="outline" className="text-[10px]">Level 3</Badge>
+                <Badge variant="outline" className="text-[15px]">Level 3</Badge>
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">Department</p>
@@ -258,7 +258,7 @@ export default function OrgPrimitivesDemoPage() {
             <div className="p-4 rounded-md border border-border bg-card space-y-3">
               <div className="flex items-center justify-between">
                 <OrgTypeIcon type="SECTION" size="lg" />
-                <Badge variant="outline" className="text-[10px]">Level 4</Badge>
+                <Badge variant="outline" className="text-[15px]">Level 4</Badge>
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">Section</p>
@@ -395,7 +395,7 @@ export default function OrgPrimitivesDemoPage() {
 
             {/* Live Preview Pane */}
             <div className="flex flex-col items-center justify-center p-6 rounded-md bg-muted/30 border border-border">
-              <span className="text-[11px] text-muted-foreground uppercase mb-4 tracking-wider">
+              <span className="text-[15px] text-muted-foreground uppercase mb-4 tracking-wider">
                 Live Render Output
               </span>
               <OrgUnitCard

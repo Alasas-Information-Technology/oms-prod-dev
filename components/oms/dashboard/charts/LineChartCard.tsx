@@ -77,7 +77,7 @@ export function LineChartCard({
 
       {/* T8: Header Legend */}
       {showHeaderLegend && (
-        <div className="flex items-center justify-end gap-4 text-[12px] text-muted-foreground pb-1">
+        <div className="flex items-center justify-end gap-4 text-[15px] text-muted-foreground pb-1">
           {series.map((s, idx) => {
             const color = s.color || scale[idx] || "var(--primary)";
             return (

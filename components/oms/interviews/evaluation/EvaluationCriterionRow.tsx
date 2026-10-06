@@ -118,11 +118,11 @@ export function EvaluationCriterionRow({
       {/* ── Left Column: Criterion label (14px/500) & Weight (12px muted) ── */}
       <div className="md:w-64 shrink-0 space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[14px] font-medium text-foreground leading-snug">
+          <span className="text-[15px] font-medium text-foreground leading-snug">
             {criterion.label}
           </span>
           {/* Weight beside every criterion per TASK 1 */}
-          <span className="text-[12px] text-muted-foreground font-medium px-1.5 py-0.5 rounded bg-muted/60">
+          <span className="text-[15px] text-muted-foreground font-medium px-1.5 py-0.5 rounded bg-muted/60">
             {`${criterion.weightPercent}%`}
           </span>
         </div>
@@ -134,7 +134,7 @@ export function EvaluationCriterionRow({
               aria-hidden="true"
               className="size-1.5 rounded-full bg-amber-500 animate-pulse"
             />
-            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            <span className="text-[15px] font-medium text-amber-700 dark:text-amber-400">
               Unrated
             </span>
           </div>
@@ -186,7 +186,7 @@ export function EvaluationCriterionRow({
       <div className="md:w-56 text-left md:text-right shrink-0">
         <span
           className={cn(
-            "text-[13px] transition-colors leading-tight block",
+            "text-[15px] transition-colors leading-tight block",
             displayAnchor.isPreview
               ? "text-primary font-medium italic"
               : criterion.rating !== null

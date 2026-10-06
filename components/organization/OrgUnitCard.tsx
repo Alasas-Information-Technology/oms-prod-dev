@@ -103,7 +103,7 @@ export function OrgUnitCard({
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <OrgTypeIcon type={typeCode} size="sm" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">
+          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground truncate">
             {typeName || config.label}
           </span>
         </div>
@@ -111,7 +111,7 @@ export function OrgUnitCard({
         <div className="flex items-center gap-1 shrink-0">
           {needsAttention && (
             <span
-              className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-md border border-amber-300 dark:border-amber-800"
+              className="inline-flex items-center gap-0.5 text-[15px] font-semibold text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-md border border-amber-300 dark:border-amber-800"
               title="Requires Head of Unit assignment"
             >
               <AlertCircle className="size-3" />
@@ -120,12 +120,12 @@ export function OrgUnitCard({
           )}
 
           {isArchived && (
-            <Badge variant="outline" className="text-[10px] bg-muted/60 text-muted-foreground border-border/60">
+            <Badge variant="outline" className="text-[15px] bg-muted/60 text-muted-foreground border-border/60">
               Archived
             </Badge>
           )}
 
-          <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
+          <span className="text-[15px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
             {code}
           </span>
         </div>
@@ -147,17 +147,17 @@ export function OrgUnitCard({
       <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between gap-2 text-xs">
         {/* Head of Unit */}
         <div className="flex items-center gap-1.5 min-w-0 text-muted-foreground" title={headName ? `Head: ${headName}` : "No Head assigned"}>
-          <div className="size-5 rounded-full bg-muted/80 flex items-center justify-center shrink-0 border border-border/60">
+          <div className="size-5 rounded-md bg-muted/80 flex items-center justify-center shrink-0 border border-border/60">
             <User className="size-3 text-muted-foreground" />
           </div>
-          <span className="truncate text-[11px] font-medium text-foreground/90">
+          <span className="truncate text-[15px] font-medium text-foreground/90">
             {headName || <span className="italic text-muted-foreground/70">Unassigned</span>}
           </span>
         </div>
 
         {/* Subordinate counts or expand trigger */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[15px] text-muted-foreground">
             {countSentence}
           </span>
 
@@ -170,7 +170,7 @@ export function OrgUnitCard({
                 e.stopPropagation();
                 onToggleExpand(e);
               }}
-              className="size-6 p-0 text-muted-foreground hover:text-foreground rounded-full"
+              className="size-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
               aria-label={isExpanded ? "Collapse children" : "Expand children"}
             >
               {isExpanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}

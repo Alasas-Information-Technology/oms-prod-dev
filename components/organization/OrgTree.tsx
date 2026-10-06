@@ -504,29 +504,30 @@ export function OrgTree({
 
       {/* Tree Toolbar: Search & View Controls */}
       <div className="p-2.5 border-b border-border bg-muted/20 space-y-2 shrink-0">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search tree by name or code..."
-            className="h-8 pl-8 pr-8 text-xs bg-background"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
-        </div>
+        <Input
+          label="Search Organization Tree"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search tree by name or code..."
+          startIcon={<Search className="h-4 w-4" />}
+          endIcon={
+            searchQuery ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="text-muted-foreground hover:text-foreground p-1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : null
+          }
+        />
 
         {/* Search Results Drawer */}
         {debouncedSearch && (
           <div className="p-2 rounded-lg bg-background border border-border shadow-xs space-y-1.5 max-h-48 overflow-y-auto">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1 pb-1 border-b border-border/40 font-medium">
+            <div className="flex items-center justify-between text-[15px] text-muted-foreground px-1 pb-1 border-b border-border/40 font-medium">
               <span>Search Results ({searchResultsData?.total || 0})</span>
               {isSearching && <span className="text-primary animate-pulse">Searching...</span>}
             </div>
@@ -544,7 +545,7 @@ export function OrgTree({
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-foreground truncate">{result.name}</span>
-                    <span className="text-[10px] text-muted-foreground bg-muted px-1 rounded">
+                    <span className="text-[15px] text-muted-foreground bg-muted px-1 rounded">
                       {result.code}
                     </span>
                   </div>
@@ -554,7 +555,7 @@ export function OrgTree({
                       path={[result.parentName]}
                       currentName={result.name}
                       showCurrent={false}
-                      className="text-[10px] text-muted-foreground/80 mt-0.5"
+                      className="text-[15px] text-muted-foreground/80 mt-0.5"
                     />
                   ) : null}
                 </div>
@@ -574,7 +575,7 @@ export function OrgTree({
           <Lock className="h-3.5 w-3.5 text-amber-600 mt-0.5 shrink-0" />
           <div>
             <span className="font-bold">Your departments</span>
-            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+            <p className="text-[15px] text-muted-foreground leading-tight mt-0.5">
               You&apos;re seeing the parts of the organization you work with.
             </p>
           </div>
@@ -624,7 +625,7 @@ export function OrgTree({
           /* Empty State (Part 2.7) */
           <div className="p-6 text-center space-y-2">
             <p className="text-xs font-medium text-foreground">No organization units available.</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               {isScopedFragment
                 ? "No departments or teams found in your view."
                 : "Add the first organization unit to begin."}
@@ -702,9 +703,9 @@ export function OrgTree({
       </div>
 
       {/* Tree Footer / Unit Count */}
-      <div className="p-2 border-t border-border bg-muted/20 flex items-center justify-between text-[11px] text-muted-foreground shrink-0">
+      <div className="p-2 border-t border-border bg-muted/20 flex items-center justify-between text-[15px] text-muted-foreground shrink-0">
         <span>{flatVisibleNodes.length} units visible</span>
-        <span className="text-[10px]">
+        <span className="text-[15px]">
           {isVirtualised ? "Virtualised (O(1) DOM)" : "Standard Mode"}
         </span>
       </div>
@@ -794,7 +795,7 @@ function TreeRow({
         <OrgTypeIcon type={typeCode} size="xs" className="mr-2 shrink-0" />
 
         {/* Unit Code in Monospace */}
-        <span className="text-[11px] text-muted-foreground font-semibold shrink-0 mr-2">
+        <span className="text-[15px] text-muted-foreground font-semibold shrink-0 mr-2">
           {unit.code}
         </span>
 
@@ -808,7 +809,7 @@ function TreeRow({
           <span
             dir="rtl"
             lang="ar"
-            className="text-[11px] text-muted-foreground/80 font-arabic truncate hidden lg:inline mr-2"
+            className="text-[15px] text-muted-foreground/80 font-arabic truncate hidden lg:inline mr-2"
           >
             {unit.nameAr}
           </span>
@@ -819,7 +820,7 @@ function TreeRow({
       <div className="flex items-center gap-1.5 shrink-0 ml-2">
         {/* Child Count */}
         {unit.childCount !== undefined && unit.childCount > 0 && (
-          <span className="text-[10px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/40">
+          <span className="text-[15px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/40">
             {unit.childCount}
           </span>
         )}

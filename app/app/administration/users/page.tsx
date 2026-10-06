@@ -32,6 +32,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import {
   useDeactivateUser,
   useDeleteUser,
   useInviteUser,
@@ -167,11 +178,18 @@ function PeopleListPageContent() {
     }
   };
 
-  const handleDelete = async (userId: string, username: string) => {
-    if (!confirm(`Are you sure you want to remove ${username}?`)) return;
+  const [userToDelete, setUserToDelete] = React.useState<{ userId: string; username: string } | null>(null);
+
+  const handleDelete = (userId: string, username: string) => {
+    setUserToDelete({ userId, username });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) return;
     try {
-      await deleteMutation.mutateAsync(userId);
+      await deleteMutation.mutateAsync(userToDelete.userId);
       toast.success(`User removed.`);
+      setUserToDelete(null);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || "Failed to remove user");
     }
@@ -241,7 +259,7 @@ function PeopleListPageContent() {
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-foreground truncate">{displayName}</span>
                   {empId && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                    <span className="text-[15px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
                       {empId}
                     </span>
                   )}
@@ -278,7 +296,7 @@ function PeopleListPageContent() {
                   </TooltipTrigger>
                   <TooltipContent side="top" className="text-xs max-w-xs p-2">
                     <p className="font-semibold text-amber-600 dark:text-amber-400">No role assigned</p>
-                    <p className="text-muted-foreground text-[11px] mt-0.5">
+                    <p className="text-muted-foreground text-[15px] mt-0.5">
                       This person can sign in but won&apos;t be able to do anything until given a role.
                     </p>
                   </TooltipContent>
@@ -299,7 +317,7 @@ function PeopleListPageContent() {
                     <TooltipTrigger asChild>
                       <Badge
                         variant="secondary"
-                        className="text-[10px] px-1.5 py-0.5 font-normal cursor-help"
+                        className="text-[15px] px-1.5 py-0.5 font-normal cursor-help"
                       >
                         +{extraCount}
                       </Badge>
@@ -307,7 +325,7 @@ function PeopleListPageContent() {
                     <TooltipContent side="top" className="text-xs p-2 space-y-1">
                       <p className="font-semibold text-foreground">Additional Roles:</p>
                       {roles.slice(1).map((r) => (
-                        <div key={r} className="text-muted-foreground text-[11px]">
+                        <div key={r} className="text-muted-foreground text-[15px]">
                           • {getRoleDisplayName(r)}
                         </div>
                       ))}
@@ -398,6 +416,12 @@ function PeopleListPageContent() {
 
   return (
     <div className="p-6 space-y-6 w-full">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", isCurrent: true },
+        ]}
+      />
       {/* Unified Single-Row Action Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full border-b border-border/80 pb-4">
         {/* Left: Navigation Tabs */}
@@ -435,34 +459,34 @@ function PeopleListPageContent() {
         </div>
 
         {/* Right: Search, Filters & Secondary Actions */}
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:ml-auto">
+        <div className="flex flex-wrap items-end gap-2 w-full lg:w-auto lg:ml-auto">
           {/* Search Input */}
-          <div className="relative w-full sm:w-[240px] xl:w-[280px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <div className="w-full sm:w-[240px] xl:w-[280px]">
             <Input
-              placeholder="Search..."
+              label="Search Users"
+              placeholder="Search by name, email, or role..."
               value={searchInput}
               onChange={(e) => {
                 setSearchInput(e.target.value);
                 setPage(1);
               }}
-              className="pl-9 h-9 text-xs bg-background shadow-2xs border-border/80 w-full"
+              startIcon={<Search className="size-4" />}
             />
           </div>
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5 shadow-2xs border-border/80 relative shrink-0">
-                <SlidersHorizontal className="size-3.5" />
-                Filters
-                {(selectedStatus !== "ALL" || selectedRole !== "ALL" || selectedDepartment || hasNoRoleOnly) && (
-                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-teal opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-teal"></span>
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
+                <Button variant="outline" className="gap-1.5 shadow-2xs border-border/80 relative shrink-0">
+                  <SlidersHorizontal className="size-3.5" />
+                  Filters
+                  {(selectedStatus !== "ALL" || selectedRole !== "ALL" || selectedDepartment || hasNoRoleOnly) && (
+                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-teal opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-teal"></span>
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
             <PopoverContent align="end" className="w-[320px] p-4 shadow-xl border-border/80">
               <div className="space-y-4">
                 <div className="font-semibold text-sm">Filter users</div>
@@ -527,7 +551,7 @@ function PeopleListPageContent() {
               variant="ghost"
               size="sm"
               onClick={handleClearFilters}
-              className="h-9 text-xs text-muted-foreground hover:text-foreground shrink-0"
+              className="text-xs text-muted-foreground hover:text-foreground shrink-0"
             >
               Clear
             </Button>
@@ -627,6 +651,26 @@ function PeopleListPageContent() {
             </Button>
           </div>
         )}
+        {/* Confirmation Dialog: Delete / Remove User */}
+        <AlertDialog open={Boolean(userToDelete)} onOpenChange={(o) => !o && setUserToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove user account?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to remove <strong>{userToDelete?.username}</strong>? Their account access and assignments will be permanently deleted.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleConfirmDelete}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Remove User
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

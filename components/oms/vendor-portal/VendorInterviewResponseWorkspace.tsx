@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import {
   getVendorInterviewProposal,
   selectVendorInterviewSlot,
@@ -70,12 +71,12 @@ export function VendorInterviewResponseWorkspace({
   if (!proposal) {
     return (
       <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <div className="size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+        <div className="size-12 rounded-md bg-muted flex items-center justify-center text-muted-foreground">
           <AlertCircle className="size-6" />
         </div>
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-foreground">Interview Proposal Not Found</h2>
-          <p className="text-xs text-muted-foreground max-w-md">
+          <p className="text-[15px] text-muted-foreground max-w-md">
             Could not find an active interview proposal for candidate reference{" "}
             <code className="px-1.5 py-0.5 rounded bg-muted">{candidateRef}</code>.
             The proposal may have already concluded or is assigned to another vendor.
@@ -101,7 +102,9 @@ export function VendorInterviewResponseWorkspace({
       setActionSuccessMessage("Interview time slot successfully confirmed!");
       setIsRequestingAlternatives(false);
     } catch (err: any) {
-      alert(err?.message || "Failed to confirm interview slot.");
+      toast.error("We couldn't confirm this interview slot. Please check your connection and try again.", {
+        description: err?.message ? `Support reference: ${err.message}` : undefined,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -209,7 +212,7 @@ export function VendorInterviewResponseWorkspace({
       <div className="w-full bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
               <Link href="/vendor" className="hover:text-foreground transition-colors">
                 Vendor Portal
               </Link>
@@ -231,34 +234,34 @@ export function VendorInterviewResponseWorkspace({
                 <Calendar className="size-6 text-teal-600 dark:text-teal-400" />
                 Interview Response · {proposal.candidateName}
               </h1>
-              <Badge variant="outline" className="text-xs border-border/80">
+              <Badge variant="outline" className="text-[15px] border-border/80">
                 {proposal.candidateRef}
               </Badge>
               {isConfirmed ? (
-                <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-xs font-semibold flex items-center gap-1">
+                <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[15px] font-semibold flex items-center gap-1">
                   <CheckCircle2 className="size-3" />
                   Confirmed & Scheduled
                 </Badge>
               ) : isAlternativeRequested ? (
-                <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30 text-xs font-medium">
+                <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30 text-[15px] font-medium">
                   Alternative Slots Requested
                 </Badge>
               ) : (
-                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-xs font-semibold animate-pulse flex items-center gap-1">
+                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[15px] font-semibold animate-pulse flex items-center gap-1">
                   <span className="size-1.5 rounded-full bg-amber-500" />
                   Response Needed
                 </Badge>
               )}
             </div>
 
-            <p className="text-xs sm:text-sm text-muted-foreground">
+            <p className="text-[15px] sm:text-sm text-muted-foreground">
               Candidate: <span className="font-semibold text-foreground">{proposal.candidateName}</span> ·
               Target Position: <span className="font-semibold text-foreground">{proposal.positionTitle}</span> ({proposal.requisitionId})
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button asChild variant="outline" size="sm" className="text-xs gap-1.5">
+            <Button asChild variant="outline" size="sm" className="text-[15px] gap-1.5">
               <Link href="/vendor/submissions/history">
                 <ArrowLeft className="size-3.5" />
                 Back to Submissions
@@ -271,7 +274,7 @@ export function VendorInterviewResponseWorkspace({
       <div className="px-4 sm:px-6 max-w-4xl mx-auto w-full space-y-6">
         {/* Success / Notification Banner */}
         {actionSuccessMessage && (
-          <div className="p-4 rounded-lg border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-3">
+          <div className="p-4 rounded-md border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-200 text-[15px] flex items-center gap-3">
             <CheckCircle2 className="size-5 text-emerald-600 shrink-0" />
             <div className="flex-1 font-medium">{actionSuccessMessage}</div>
           </div>
@@ -281,7 +284,7 @@ export function VendorInterviewResponseWorkspace({
         {!isConfirmed && !isAlternativeRequested && (
           <div
             className={cn(
-              "p-4 rounded-lg border text-xs flex items-start gap-3 transition-colors shadow-2xs",
+              "p-4 rounded-md border text-[15px] flex items-start gap-3 transition-colors shadow-2xs",
               proposal.urgencySeverity === "red"
                 ? "border-rose-500/40 bg-rose-50/70 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200"
                 : proposal.urgencySeverity === "amber"
@@ -304,7 +307,7 @@ export function VendorInterviewResponseWorkspace({
                   ? "Time-Sensitive: Response Deadline Approaching"
                   : "Interview Time Slots Awaiting Response"}
               </div>
-              <p className="text-xs opacity-90">
+              <p className="text-[15px] opacity-90">
                 Please confirm candidate availability for one of the proposed slots by{" "}
                 <span className="font-bold underline">{proposal.replyByDate}</span> (
                 {proposal.daysRemaining <= 1
@@ -318,21 +321,21 @@ export function VendorInterviewResponseWorkspace({
 
         {/* 3. Requisition & Anonymized Interviewer Card */}
         {/* Server Requirement 4: The interviewer renders ONLY as "The hiring team for {Position}." */}
-        <Card className="p-4 sm:p-5 rounded-lg border border-border/80 bg-card shadow-2xs space-y-4">
+        <Card className="p-4 sm:p-5 rounded-md border border-border/80 bg-card shadow-2xs space-y-4">
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-teal-600 dark:text-teal-400" />
               Interview Context & Meeting Details
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               {proposal.requisitionId}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[15px]">
             {/* Anonymized Interviewer */}
             <div className="space-y-1">
-              <span className="text-muted-foreground text-[11px] font-medium block">
+              <span className="text-muted-foreground text-[15px] font-medium block">
                 Conducted by
               </span>
               <div className="font-semibold text-foreground flex items-center gap-1.5">
@@ -344,7 +347,7 @@ export function VendorInterviewResponseWorkspace({
 
             {/* Platform & Method */}
             <div className="space-y-1">
-              <span className="text-muted-foreground text-[11px] font-medium block">
+              <span className="text-muted-foreground text-[15px] font-medium block">
                 Meeting Format
               </span>
               <div className="font-medium text-foreground flex items-center gap-1.5">
@@ -359,7 +362,7 @@ export function VendorInterviewResponseWorkspace({
 
             {/* Candidate */}
             <div className="space-y-1">
-              <span className="text-muted-foreground text-[11px] font-medium block">
+              <span className="text-muted-foreground text-[15px] font-medium block">
                 Candidate
               </span>
               <div className="font-medium text-foreground flex items-center gap-1.5">
@@ -374,19 +377,19 @@ export function VendorInterviewResponseWorkspace({
 
         {/* 4. CONFIRMED READ-ONLY MODE */}
         {isConfirmed && proposal.scheduledSlot ? (
-          <Card className="p-6 rounded-lg border-2 border-emerald-500/40 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-sm space-y-6">
+          <Card className="p-6 rounded-md border-2 border-emerald-500/40 bg-emerald-50/30 dark:bg-emerald-950/20 shadow-sm space-y-6">
             <div className="flex items-start gap-4">
-              <div className="size-10 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="size-10 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <CalendarCheck className="size-6" />
               </div>
               <div className="space-y-1 flex-1">
-                <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <div className="text-[15px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                   Agreed & Confirmed Time
                 </div>
                 <h3 className="text-xl font-bold text-foreground">
                   {proposal.scheduledSlot.dateLabel} · {proposal.scheduledSlot.timeRange}
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[15px] text-muted-foreground">
                   Duration: {proposal.scheduledSlot.durationMinutes} minutes · Video link will be sent
                   prior to the meeting.
                 </p>
@@ -397,7 +400,7 @@ export function VendorInterviewResponseWorkspace({
             <div className="pt-2 border-t border-emerald-500/20 flex flex-wrap items-center gap-3">
               <Button
                 onClick={handleDownloadIcs}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs text-xs gap-2"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs text-[15px] gap-2"
               >
                 <CalendarPlus className="size-4" />
                 Add to Calendar (.ics)
@@ -405,43 +408,43 @@ export function VendorInterviewResponseWorkspace({
               <Button
                 asChild
                 variant="outline"
-                className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs gap-2"
+                className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 text-[15px] gap-2"
               >
                 <a href={getGoogleCalendarLink()} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="size-3.5" />
                   Open Google Calendar
                 </a>
               </Button>
-              <Button asChild variant="ghost" className="text-xs text-muted-foreground hover:text-foreground">
+              <Button asChild variant="ghost" className="text-[15px] text-muted-foreground hover:text-foreground">
                 <Link href="/vendor/submissions/history">Return to Submissions</Link>
               </Button>
             </div>
 
-            <div className="text-[11px] text-muted-foreground bg-background/60 p-3 rounded-lg border border-emerald-500/20">
+            <div className="text-[15px] text-muted-foreground bg-background/60 p-3 rounded-md border border-emerald-500/20">
               Note: If candidate circumstances require an emergency rescheduling, please contact
               Procurement directly through the Support desk.
             </div>
           </Card>
         ) : isAlternativeRequested ? (
           /* ALTERNATIVE REQUESTED READ-ONLY MODE */
-          <Card className="p-6 rounded-lg border border-blue-500/40 bg-blue-50/20 dark:bg-blue-950/20 shadow-2xs space-y-4">
+          <Card className="p-6 rounded-md border border-blue-500/40 bg-blue-50/20 dark:bg-blue-950/20 shadow-2xs space-y-4">
             <div className="flex items-center gap-3">
-              <div className="size-8 rounded-full bg-blue-500/20 text-blue-600 flex items-center justify-center shrink-0">
+              <div className="size-8 rounded-md bg-blue-500/20 text-blue-600 flex items-center justify-center shrink-0">
                 <MessageSquare className="size-4" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-foreground">
                   Alternative Slots Request Submitted
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[15px] text-muted-foreground">
                   The hiring team has been notified with your availability note.
                 </p>
               </div>
             </div>
 
             {proposal.alternativeRequestNote && (
-              <div className="p-3.5 rounded-lg bg-card border border-border/80 text-xs space-y-1">
-                <span className="text-[10px] uppercase font-semibold text-muted-foreground">
+              <div className="p-3.5 rounded-md bg-card border border-border/80 text-[15px] space-y-1">
+                <span className="text-[15px] uppercase font-semibold text-muted-foreground">
                   Your Note to Hiring Team:
                 </span>
                 <p className="text-foreground italic">"{proposal.alternativeRequestNote}"</p>
@@ -449,7 +452,7 @@ export function VendorInterviewResponseWorkspace({
             )}
 
             <div className="pt-2">
-              <Button asChild variant="outline" size="sm" className="text-xs">
+              <Button asChild variant="outline" size="sm" className="text-[15px]">
                 <Link href="/vendor/submissions/history">Return to Submissions</Link>
               </Button>
             </div>
@@ -458,13 +461,13 @@ export function VendorInterviewResponseWorkspace({
           /* 5. INTERACTIVE SLOT SELECTION MODE */
           <div className="space-y-6">
             {/* Slot Options Card */}
-            <Card className="p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-2xs space-y-5">
+            <Card className="p-5 sm:p-6 rounded-md border border-border/80 bg-card shadow-2xs space-y-5">
               <div className="space-y-1">
                 <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                   <Clock className="size-4 text-teal-600 dark:text-teal-400" />
                   Select an Agreed Time Slot
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[15px] text-muted-foreground">
                   Choose one of the interview timeslots proposed by the hiring team.
                   Times are presented in Gulf Standard Time (GST, Asia/Dubai).
                 </p>
@@ -480,7 +483,7 @@ export function VendorInterviewResponseWorkspace({
                       key={slot.slotId}
                       onClick={() => setSelectedSlotStart(slot.start)}
                       className={cn(
-                        "group relative flex items-center justify-between gap-3 p-3.5 rounded-lg border bg-card text-xs text-foreground shadow-2xs cursor-pointer select-none",
+                        "group relative flex items-center justify-between gap-3 p-3.5 rounded-md border bg-card text-[15px] text-foreground shadow-2xs cursor-pointer select-none",
                         "transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
                         isSelected
                           ? "border-teal-500 bg-teal-50/50 dark:bg-teal-950/20 ring-2 ring-teal-500/30 shadow-sm"
@@ -514,14 +517,14 @@ export function VendorInterviewResponseWorkspace({
                             <span className="font-semibold text-sm text-foreground">
                               {slot.dateLabel} · {slot.timeRange}
                             </span>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground border border-border/60">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[15px] font-medium bg-muted text-muted-foreground border border-border/60">
                               {slot.durationMinutes} mins
                             </span>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[15px] font-medium bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
                               Microsoft Teams
                             </span>
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-[15px] text-muted-foreground">
                             {`Option ${index + 1} of ${proposal.proposedSlots.length}`}
                           </div>
                         </div>
@@ -529,7 +532,7 @@ export function VendorInterviewResponseWorkspace({
 
                       {/* Selected checkmark indicator */}
                       {isSelected && (
-                        <div className="text-teal-600 dark:text-teal-400 font-semibold text-xs shrink-0 flex items-center gap-1">
+                        <div className="text-teal-600 dark:text-teal-400 font-semibold text-[15px] shrink-0 flex items-center gap-1">
                           <CheckCircle2 className="size-4" />
                           <span>Selected</span>
                         </div>
@@ -541,7 +544,7 @@ export function VendorInterviewResponseWorkspace({
 
               {/* Primary Action Button */}
               <div className="pt-3 border-t border-border/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-[15px] text-muted-foreground">
                   {selectedSlotStart ? (
                     <span className="text-teal-600 dark:text-teal-400 font-medium">
                       ✓ Time slot selected. Click confirm to lock in the schedule.
@@ -554,7 +557,7 @@ export function VendorInterviewResponseWorkspace({
                 <Button
                   onClick={handleConfirmSlot}
                   disabled={!selectedSlotStart || isSubmitting}
-                  className="bg-teal-600 hover:bg-teal-700 text-white shadow-2xs text-xs font-semibold px-5 h-9"
+                  className="bg-teal-600 hover:bg-teal-700 text-white shadow-2xs text-[15px] font-semibold px-5"
                 >
                   {isSubmitting ? "Confirming..." : "Confirm Selected Time Slot"}
                 </Button>
@@ -563,13 +566,13 @@ export function VendorInterviewResponseWorkspace({
 
             {/* 6. REQUEST ALTERNATIVE SLOTS SECTION */}
             {/* Per RFP's "select a timeslot... or request alternative slots" */}
-            <Card className="p-4 sm:p-5 rounded-lg border border-border/80 bg-card shadow-2xs space-y-3">
+            <Card className="p-4 sm:p-5 rounded-md border border-border/80 bg-card shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-semibold text-foreground">
                     Candidate Unavailable for Proposed Slots?
                   </h3>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     If none of the suggested slots work, you may request the hiring team to propose new times.
                   </p>
                 </div>
@@ -578,7 +581,7 @@ export function VendorInterviewResponseWorkspace({
                   variant="outline"
                   size="sm"
                   onClick={() => setIsRequestingAlternatives((prev) => !prev)}
-                  className="text-xs h-8"
+                  className="text-[15px] h-9 min-h-[36px]"
                 >
                   {isRequestingAlternatives ? "Cancel" : "Request Alternative Slots"}
                 </Button>
@@ -588,9 +591,9 @@ export function VendorInterviewResponseWorkspace({
               {isRequestingAlternatives && (
                 <div className="pt-3 border-t border-border/60 space-y-3 animate-in fade-in duration-200">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                    <label className="text-[15px] font-semibold text-foreground flex items-center justify-between">
                       <span>Candidate Availability Notes (Required)</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">
+                      <span className="text-[15px] text-muted-foreground font-normal">
                         e.g. preferred dates, morning/afternoon windows
                       </span>
                     </label>
@@ -602,10 +605,10 @@ export function VendorInterviewResponseWorkspace({
                         if (noteError) setNoteError(null);
                       }}
                       rows={3}
-                      className={cn("text-xs resize-none bg-background", noteError && "border-destructive")}
+                      className={cn("text-[15px] resize-none bg-background", noteError && "border-destructive")}
                     />
                     {noteError && (
-                      <p className="text-[11px] text-destructive font-medium">{noteError}</p>
+                      <p className="text-[15px] text-destructive font-medium">{noteError}</p>
                     )}
                   </div>
 
@@ -617,7 +620,7 @@ export function VendorInterviewResponseWorkspace({
                         setIsRequestingAlternatives(false);
                         setNoteError(null);
                       }}
-                      className="text-xs h-8"
+                      className="text-[15px] h-9 min-h-[36px]"
                     >
                       Cancel
                     </Button>
@@ -625,7 +628,7 @@ export function VendorInterviewResponseWorkspace({
                       onClick={handleSubmitAlternativeRequest}
                       disabled={isSubmitting}
                       size="sm"
-                      className="bg-amber-600 hover:bg-amber-700 text-white text-xs h-8 gap-1.5"
+                      className="bg-amber-600 hover:bg-amber-700 text-white text-[15px] gap-1.5"
                     >
                       <Send className="size-3" />
                       {isSubmitting ? "Submitting..." : "Submit Alternative Request"}

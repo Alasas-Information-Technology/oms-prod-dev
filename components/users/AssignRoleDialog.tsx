@@ -129,7 +129,7 @@ export function AssignRoleDialog({
                 onChange={(e) => setEffectiveFrom(e.target.value)}
                 className="text-xs"
               />
-              <span className="text-[11px] text-muted-foreground">Default: Immediately</span>
+              <span className="text-[15px] text-muted-foreground">Default: Immediately</span>
             </div>
 
             {/* Effective To */}
@@ -144,7 +144,7 @@ export function AssignRoleDialog({
                 onChange={(e) => setEffectiveTo(e.target.value)}
                 className="text-xs"
               />
-              <span className="text-[11px] text-muted-foreground">Default: Permanent</span>
+              <span className="text-[15px] text-muted-foreground">Default: Permanent</span>
             </div>
           </div>
 

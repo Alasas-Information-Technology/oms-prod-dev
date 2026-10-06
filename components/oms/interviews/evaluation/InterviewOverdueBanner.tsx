@@ -37,7 +37,7 @@ export function InterviewOverdueBanner({
       )}
     >
       <div className="flex items-center gap-2.5 max-w-7xl mx-auto">
-        <div className="p-1 rounded-full bg-destructive/15 text-destructive shrink-0">
+        <div className="p-1 rounded-md bg-destructive/15 text-destructive shrink-0">
           <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
         </div>
         <div className="flex-1 text-xs sm:text-sm font-semibold tracking-tight">

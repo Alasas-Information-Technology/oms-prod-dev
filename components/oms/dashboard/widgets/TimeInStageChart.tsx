@@ -14,22 +14,22 @@ import { TimeInStageData, TimeInStageItem } from "@/types/dashboard";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
 import { cn } from "@/lib/utils";
 
-/** Curated authoritative palette: DIEZ Navy, Cobalt Blue, Teal, Slate, with Amber for Bottleneck */
+/** Curated authoritative palette matching UI System Spec: DIEZ Navy, Cyan, Indigo, Text Secondary, with Amber Warning for Bottleneck */
 const STAGE_COLOR_MAP: Record<string, string> = {
-  DRAFT: "#1B2B5C",
-  LINE_MANAGER: "#475569",
-  HOD: "#0D9488",
-  HR_REVIEW: "#D97706",
-  PROCUREMENT: "#2563EB",
+  DRAFT: "#262C50",
+  LINE_MANAGER: "#5B5F72",
+  HOD: "#4AB7B6",
+  HR_REVIEW: "#ED6C02",
+  PROCUREMENT: "#7474C1",
 };
 
 const FALLBACK_PALETTE = [
-  "#1B2B5C",
-  "#2563EB",
-  "#0D9488",
-  "#475569",
-  "#6366F1",
-  "#0284C7",
+  "#262C50",
+  "#4AB7B6",
+  "#7474C1",
+  "#3B4370",
+  "#3A9796",
+  "#5D5DA3",
 ];
 
 export function TimeInStageChart({
@@ -65,7 +65,7 @@ export function TimeInStageChart({
     let fallbackIdx = 0;
     return stages.map((stage) => {
       let color = stage.isSlowest
-        ? "#D97706"
+        ? "#ED6C02"
         : STAGE_COLOR_MAP[stage.stage];
       if (!color) {
         color = FALLBACK_PALETTE[fallbackIdx % FALLBACK_PALETTE.length];
@@ -99,7 +99,7 @@ export function TimeInStageChart({
         <div className="flex items-center gap-1.5 font-medium text-foreground">
           <span>{row.label}</span>
           {row.isSlowest && (
-            <span className="text-[10px] text-amber-700 dark:text-amber-300 font-bold bg-amber-500/15 px-1.5 py-0.5 rounded">
+            <span className="text-[15px] text-amber-700 dark:text-amber-300 font-bold bg-amber-500/15 px-1.5 py-0.5 rounded">
               Slowest
             </span>
           )}
@@ -168,7 +168,7 @@ export function TimeInStageChart({
                 <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground tabular-nums leading-none">
                   {totalDays.toFixed(1)}d
                 </span>
-                <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">
+                <span className="text-[15px] sm:text-[15px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">
                   Total Cycle
                 </span>
               </div>
@@ -226,11 +226,11 @@ export function TimeInStageChart({
                               <span className="text-sm font-bold text-foreground tabular-nums">
                                 {item.avgDays} days
                               </span>
-                              <span className="text-[11px] text-muted-foreground tabular-nums">
+                              <span className="text-[15px] text-muted-foreground tabular-nums">
                                 ({item.percent.toFixed(1)}% of cycle)
                               </span>
                             </div>
-                            <div className="text-[10px] text-muted-foreground pt-1 border-t border-border/50 flex items-center justify-between gap-3">
+                            <div className="text-[15px] text-muted-foreground pt-1 border-t border-border/50 flex items-center justify-between gap-3">
                               <span>
                                 Target SLA:{" "}
                                 {item.targetDays ? `${item.targetDays}d` : "—"}
@@ -272,7 +272,7 @@ export function TimeInStageChart({
                     onMouseEnter={() => setHoveredIdx(idx)}
                     onMouseLeave={() => setHoveredIdx(null)}
                     className={cn(
-                      "flex items-center justify-between text-[11px] px-1.5 py-0.5 rounded transition-colors cursor-default",
+                      "flex items-center justify-between text-[15px] px-1.5 py-0.5 rounded transition-colors cursor-default",
                       isHovered ? "bg-muted/60" : "hover:bg-muted/30",
                       stage.isSlowest &&
                         "bg-amber-500/[0.07] dark:bg-amber-950/20"

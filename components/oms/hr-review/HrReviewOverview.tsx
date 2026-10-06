@@ -37,10 +37,10 @@ export function HrReviewOverview({
             </div>
             <div className="space-y-3 flex-1 min-w-0">
               <div>
-                <p className="text-[14px] font-semibold text-foreground">
+                <p className="text-[15px] font-semibold text-foreground">
                   You asked for more information on {formatClarificationDate(cCtx.askedAt)}
                 </p>
-                <div className="mt-1 text-[13px] italic text-muted-foreground border-l-2 border-sky-500/40 pl-2.5 bg-sky-500/[0.04] py-1 rounded-r">
+                <div className="mt-1 text-[15px] italic text-muted-foreground border-l-2 border-sky-500/40 pl-2.5 bg-sky-500/[0.04] py-1 rounded-r">
                   &quot;{cCtx.askMessage}&quot;
                 </div>
               </div>
@@ -48,9 +48,9 @@ export function HrReviewOverview({
               <div className="h-px w-full bg-sky-500/15" />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-[13px] font-medium text-foreground">
+                <div className="text-[15px] font-medium text-foreground">
                   <span className="font-semibold text-sky-700 dark:text-sky-300">{cCtx.respondedBy.name}</span> responded on {formatClarificationDate(cCtx.respondedAt)}
-                  <span className="font-normal text-muted-foreground ml-1.5 text-xs bg-muted/80 px-2 py-0.5 rounded-full border border-border/40">
+                  <span className="font-normal text-muted-foreground ml-1.5 text-xs bg-muted/80 px-2 py-0.5 rounded-sm border border-border/40">
                     {cCtx.fieldsChanged} fields changed, {cCtx.attachmentsAdded} attachment added
                   </span>
                 </div>
@@ -75,7 +75,7 @@ export function HrReviewOverview({
               <div className="flex size-7 items-center justify-center rounded-md bg-brand-teal/10 text-brand-teal">
                 <FileText className="size-4" />
               </div>
-              <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-foreground">Business Need</h3>
+              <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-foreground">Business Need</h3>
             </div>
             {/* Full justification, NEVER truncated */}
             <div className="rounded-lg bg-muted/30 border border-border/50 p-3.5 text-[13.5px] leading-relaxed text-foreground/90 whitespace-pre-wrap">
@@ -96,23 +96,23 @@ export function HrReviewOverview({
                 <div className="flex size-7 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                   <Wallet className="size-4" />
                 </div>
-                <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-foreground">Budget Position</h3>
+                <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-foreground">Budget Position</h3>
               </div>
               <button
                 onClick={() => onNavigateTab("budget")}
-                className="text-[12px] text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="text-[15px] text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 View detail <ArrowRight className="size-3" />
               </button>
             </div>
             
             <div className="mt-1 flex flex-col gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Available Remaining</span>
+              <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider">Available Remaining</span>
               <div className="flex items-baseline justify-between gap-2 flex-wrap">
                 <span className="text-[24px] font-bold font-display text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(detail.budget.availableRemaining / 100)}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                   <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
                   {detail.budget.fundingRoute}
                 </span>
@@ -127,11 +127,11 @@ export function HrReviewOverview({
                 <div className="flex size-7 items-center justify-center rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400">
                   <GitCommit className="size-4" />
                 </div>
-                <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-foreground">Approval Trail</h3>
+                <h3 className="text-[15px] font-bold uppercase tracking-[0.06em] text-foreground">Approval Trail</h3>
               </div>
               <button
                 onClick={() => onNavigateTab("approval-trail")}
-                className="text-[12px] text-brand-teal hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="text-[15px] text-brand-teal hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 View all <ArrowRight className="size-3" />
               </button>

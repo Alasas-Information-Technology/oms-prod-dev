@@ -42,7 +42,7 @@ export function NeedsAttentionWidget() {
             className="group py-3 flex items-center justify-between text-sm transition-colors hover:bg-muted/40 px-2 rounded-lg -mx-2"
           >
             <div className="flex items-center gap-3">
-              <span className="w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center tabular-nums">
+              <span className="w-6 h-6 rounded-md bg-primary/10 text-primary font-bold text-xs flex items-center justify-center tabular-nums">
                 {item.count}
               </span>
               <span className="font-medium text-foreground group-hover:text-primary transition-colors">
@@ -51,7 +51,7 @@ export function NeedsAttentionWidget() {
             </div>
 
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-primary transition-colors">
-              <span className="hidden sm:inline text-[11px]">
+              <span className="hidden sm:inline text-[15px]">
                 {item.href.split("?")[0]}
               </span>
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />

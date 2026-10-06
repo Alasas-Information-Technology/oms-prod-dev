@@ -1,21 +1,71 @@
 import * as React from "react";
-
 import { cn } from "./utils";
+import { AlertCircle } from "lucide-react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        "file:text-foreground placeholder:text-muted-foreground selection:bg-primary/20 selection:text-primary dark:bg-card/30 border-input flex h-9 w-full min-w-0 rounded-sm border bg-background px-3 py-1.5 text-sm transition-[color,box-shadow,border-color] duration-200 ease-out outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 hover:border-ring/50",
-        "focus-visible:border-ring focus-visible:ring-ring/20 focus-visible:ring-[3px]",
-        "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
-        className,
-      )}
-      {...props}
-    />
-  );
+interface InputProps extends React.ComponentProps<"input"> {
+  label?: string;
+  error?: string;
+  description?: string;
+  startIcon?: React.ReactNode;
+  endIcon?: React.ReactNode;
 }
+
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, type, label, error, description, startIcon, endIcon, ...props }, ref) => {
+    return (
+      <div className="flex flex-col gap-1.5 w-full">
+        {label && (
+          <label className="text-[16px] leading-[1.5] font-semibold text-foreground">
+            {label}
+            {props.required && <span className="text-destructive ml-1">*</span>}
+          </label>
+        )}
+        <div className="relative w-full">
+          {startIcon && (
+            <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-muted-foreground">
+              {startIcon}
+            </div>
+          )}
+          <input
+            type={type}
+            data-slot="input"
+            ref={ref}
+            className={cn(
+              "flex min-h-[48px] w-full rounded-md bg-surface-2 px-4 py-2 text-[16px] transition-all outline-none",
+              "shadow-[inset_0_1px_3px_rgba(38,44,80,0.1)]",
+              "placeholder:text-muted-foreground",
+              "focus:outline-none focus-visible:outline-none focus:border-primary/80",
+              "disabled:cursor-not-allowed disabled:opacity-40",
+              startIcon && "pl-11",
+              (error || endIcon) && "pr-11",
+              error ? "border-[1.5px] border-destructive" : "border-[1.5px] border-border/80",
+              className
+            )}
+            {...props}
+          />
+          {error ? (
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+              <AlertCircle className="size-5 text-destructive" />
+            </div>
+          ) : endIcon ? (
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground">
+              {endIcon}
+            </div>
+          ) : null}
+        </div>
+        {description && !error && (
+          <p className="text-[15px] leading-[1.5] text-muted-foreground">{description}</p>
+        )}
+        {error && (
+          <p className="text-[15px] leading-[1.5] text-destructive font-medium flex items-center gap-1.5 mt-0.5">
+            <AlertCircle className="size-4 shrink-0 text-destructive" />
+            <span>{error}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+Input.displayName = "Input";
 
 export { Input };

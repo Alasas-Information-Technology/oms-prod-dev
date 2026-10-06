@@ -101,7 +101,7 @@ export function AddOverrideDialog({
                 <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
                 <div>
                   <p className="font-semibold text-xs">Grant Access</p>
-                  <p className="text-[11px] text-muted-foreground">Add specific capability</p>
+                  <p className="text-[15px] text-muted-foreground">Add specific capability</p>
                 </div>
               </button>
 
@@ -117,7 +117,7 @@ export function AddOverrideDialog({
                 <XCircle className="size-4 text-rose-500 shrink-0" />
                 <div>
                   <p className="font-semibold text-xs">Revoke Access</p>
-                  <p className="text-[11px] text-muted-foreground">Block capability explicitly</p>
+                  <p className="text-[15px] text-muted-foreground">Block capability explicitly</p>
                 </div>
               </button>
             </div>
@@ -144,7 +144,7 @@ export function AddOverrideDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="reason">Business Justification / Reason *</Label>
-              <span className="text-[11px] text-rose-500 font-semibold">Mandatory</span>
+              <span className="text-[15px] text-rose-500 font-semibold">Mandatory</span>
             </div>
             <Textarea
               id="reason"

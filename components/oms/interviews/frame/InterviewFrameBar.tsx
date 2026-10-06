@@ -144,7 +144,7 @@ export function InterviewFrameBar({
               type="button"
               disabled={isReadOnly}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
                 isReadOnly && "opacity-75 cursor-default hover:bg-card"
               )}
             >
@@ -155,7 +155,7 @@ export function InterviewFrameBar({
           <PopoverContent align="start" className="w-72 p-3 space-y-3">
             <div className="border-b border-border pb-1.5">
               <h4 className="text-xs font-semibold text-foreground">Panel Interviewers</h4>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Required interviewers for calendar availability
               </p>
             </div>
@@ -168,21 +168,21 @@ export function InterviewFrameBar({
                     className="flex items-center justify-between gap-2 p-1.5 rounded-md hover:bg-muted/50 cursor-pointer text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="size-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px] shrink-0">
+                      <div className="size-6 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[15px] shrink-0">
                         {intv.initials}
                       </div>
                       <div className="truncate">
                         <span className="font-medium text-foreground block truncate">
                           {intv.name}
                         </span>
-                        <span className="text-[10px] text-muted-foreground block truncate">
+                        <span className="text-[15px] text-muted-foreground block truncate">
                           {intv.role || (intv.isMain ? "Lead Interviewer" : "Panelist")}
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {intv.isMain && (
-                        <span className="text-[9px] px-1 py-0.2 rounded font-bold uppercase bg-primary/15 text-primary">
+                        <span className="text-[15px] px-1 py-0.2 rounded font-bold uppercase bg-primary/15 text-primary">
                           Lead
                         </span>
                       )}
@@ -211,7 +211,7 @@ export function InterviewFrameBar({
               type="button"
               disabled={isReadOnly}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
                 isReadOnly && "opacity-75 cursor-default hover:bg-card"
               )}
             >
@@ -222,7 +222,7 @@ export function InterviewFrameBar({
           <PopoverContent align="start" className="w-56 p-3 space-y-3">
             <div className="border-b border-border pb-1.5">
               <h4 className="text-xs font-semibold text-foreground">Interview Duration</h4>
-              <p className="text-[11px] text-muted-foreground">Target length for each proposed slot</p>
+              <p className="text-[15px] text-muted-foreground">Target length for each proposed slot</p>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {[30, 45, 60, 90].map((dur) => (
@@ -254,7 +254,7 @@ export function InterviewFrameBar({
               type="button"
               disabled={isReadOnly}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
                 isReadOnly && "opacity-75 cursor-default hover:bg-card"
               )}
             >
@@ -269,7 +269,7 @@ export function InterviewFrameBar({
           <PopoverContent align="start" className="w-72 p-3 space-y-3">
             <div className="border-b border-border pb-1.5">
               <h4 className="text-xs font-semibold text-foreground">Interview Method</h4>
-              <p className="text-[11px] text-muted-foreground">Online platform or physical room</p>
+              <p className="text-[15px] text-muted-foreground">Online platform or physical room</p>
             </div>
 
             {/* Method switch */}
@@ -313,7 +313,7 @@ export function InterviewFrameBar({
             {/* Method dependent options */}
             {frame.method === "ONLINE" ? (
               <div className="space-y-1 pt-1">
-                <label className="text-[11px] text-muted-foreground font-medium block">
+                <label className="text-[15px] text-muted-foreground font-medium block">
                   Platform
                 </label>
                 <div className="space-y-1">
@@ -344,7 +344,7 @@ export function InterviewFrameBar({
               </div>
             ) : (
               <div className="space-y-1 pt-1">
-                <label className="text-[11px] text-muted-foreground font-medium block">
+                <label className="text-[15px] text-muted-foreground font-medium block">
                   Location
                 </label>
                 <div className="space-y-1">
@@ -373,7 +373,7 @@ export function InterviewFrameBar({
             {candidatePreference !== "NO_PREFERENCE" && (
               <div
                 className={cn(
-                  "p-2 rounded text-[11px] flex items-center gap-1.5",
+                  "p-2 rounded text-[15px] flex items-center gap-1.5",
                   frame.method === candidatePreference
                     ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40"
                     : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40"
@@ -405,7 +405,7 @@ export function InterviewFrameBar({
               type="button"
               disabled={isReadOnly}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
                 isReadOnly && "opacity-75 cursor-default hover:bg-card"
               )}
             >
@@ -416,7 +416,7 @@ export function InterviewFrameBar({
           <PopoverContent align="start" className="w-64 p-3 space-y-3">
             <div className="border-b border-border pb-1.5">
               <h4 className="text-xs font-semibold text-foreground">Earliest Slot Date</h4>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Two working days out gives candidates time to prepare
               </p>
             </div>
@@ -431,7 +431,7 @@ export function InterviewFrameBar({
                 }}
                 className="w-full px-2.5 py-1.5 rounded-md border border-border bg-card text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Proposals before this date are automatically filtered out.
               </p>
             </div>
@@ -448,19 +448,19 @@ export function InterviewFrameBar({
               type="button"
               disabled={isReadOnly}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-border/70 bg-card hover:bg-muted/50 transition-colors font-medium text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-1 focus-visible:ring-primary",
                 isReadOnly && "opacity-75 cursor-default hover:bg-card"
               )}
             >
               <Globe className="size-3.5 text-primary shrink-0" />
               <span>GST</span>
-              {isOffshore && <span className="text-[10px] text-muted-foreground">· IST</span>}
+              {isOffshore && <span className="text-[15px] text-muted-foreground">· IST</span>}
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-72 p-3 space-y-2.5">
             <div className="border-b border-border pb-1.5">
               <h4 className="text-xs font-semibold text-foreground">Timezone Alignment</h4>
-              <p className="text-[11px] text-muted-foreground">Scheduling coordinates in Gulf Standard Time</p>
+              <p className="text-[15px] text-muted-foreground">Scheduling coordinates in Gulf Standard Time</p>
             </div>
             <div className="space-y-1.5 text-xs">
               <div className="p-2 rounded bg-muted/40 flex items-center justify-between">
@@ -473,7 +473,7 @@ export function InterviewFrameBar({
                   <strong className="text-primary">{candidateTimezone} (UTC+5:30)</strong>
                 </div>
               )}
-              <p className="text-[10px] text-muted-foreground leading-tight pt-1">
+              <p className="text-[15px] text-muted-foreground leading-tight pt-1">
                 Slots render candidate local time side-by-side automatically.
               </p>
             </div>
@@ -501,14 +501,14 @@ export function InterviewFrameBar({
               <h4 className="text-xs font-semibold text-foreground">
                 Edit Interview Decisions
               </h4>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Quickly adjust duration, method, and earliest date
               </p>
             </div>
 
             {/* Duration */}
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground block">
+              <label className="text-[15px] font-semibold text-foreground block">
                 Duration
               </label>
               <div className="grid grid-cols-4 gap-1">
@@ -529,7 +529,7 @@ export function InterviewFrameBar({
 
             {/* Method */}
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground block">
+              <label className="text-[15px] font-semibold text-foreground block">
                 Method
               </label>
               <div className="grid grid-cols-2 gap-1.5">
@@ -570,7 +570,7 @@ export function InterviewFrameBar({
 
             {/* Earliest Date */}
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground block">
+              <label className="text-[15px] font-semibold text-foreground block">
                 Earliest date
               </label>
               <input

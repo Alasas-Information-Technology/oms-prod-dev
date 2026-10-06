@@ -18,7 +18,7 @@ export function ProfileHeader({ profile, onEditClick }: ProfileHeaderProps) {
                         {profile.avatarInitials}
                     </div>
                     <button
-                        className="absolute bottom-0 right-0 w-6 h-6 bg-card border border-border rounded-full flex items-center justify-center hover:bg-muted transition-colors shadow-sm"
+                        className="absolute bottom-0 right-0 w-6 h-6 bg-card border border-border rounded-md flex items-center justify-center hover:bg-muted transition-colors shadow-sm"
                         aria-label="Change profile photo"
                     >
                         <Icon icon="mdi:camera" className="w-3 h-3 text-muted-foreground" />

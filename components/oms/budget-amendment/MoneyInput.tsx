@@ -109,7 +109,7 @@ export function MoneyInput({
       {/* Prefixed AED currency label */}
       <span
         aria-hidden="true"
-        className="absolute left-2.5 text-[11px] font-bold text-muted-foreground select-none pointer-events-none"
+        className="absolute left-2.5 text-[15px] font-bold text-muted-foreground select-none pointer-events-none"
       >
         AED
       </span>

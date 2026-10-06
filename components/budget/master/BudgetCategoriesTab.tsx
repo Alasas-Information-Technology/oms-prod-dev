@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Search, FileSpreadsheet, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -79,27 +79,27 @@ function ExpenseTypeBadge({ type }: { type: string }) {
   const normalized = (type || "").toUpperCase();
   if (normalized === "CAPEX") {
     return (
-      <Badge tone="accent" className="font-medium text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 py-0.5 text-xs">
+      <Badge tone="accent" className="h-5 font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 text-[11px] leading-none">
         CAPEX
       </Badge>
     );
   }
   if (normalized === "OPEX") {
     return (
-      <Badge tone="success" className="font-medium px-2 py-0.5 text-xs">
+      <Badge tone="success" className="h-5 font-semibold px-2 text-[11px] leading-none">
         OPEX
       </Badge>
     );
   }
   if (normalized === "DIRECT") {
     return (
-      <Badge tone="warning" className="font-medium text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 py-0.5 text-xs">
+      <Badge tone="warning" className="h-5 font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 text-[11px] leading-none">
         DIRECT
       </Badge>
     );
   }
   return (
-    <Badge tone="neutral" className="font-medium px-2 py-0.5 text-xs">
+    <Badge tone="neutral" className="h-5 font-semibold px-2 text-[11px] leading-none">
       {normalized || "INDIRECT"}
     </Badge>
   );
@@ -108,15 +108,15 @@ function ExpenseTypeBadge({ type }: { type: string }) {
 function ActiveStatusBadge({ isActive }: { isActive: boolean }) {
   if (isActive) {
     return (
-      <Badge tone="success" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+      <Badge tone="success" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
         Active
       </Badge>
     );
   }
   return (
-    <Badge tone="neutral" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-      <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+    <Badge tone="neutral" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+      <span className="size-1.5 rounded-full bg-muted-foreground/60" />
       Inactive
     </Badge>
   );
@@ -126,10 +126,6 @@ export function BudgetCategoriesTab() {
   const [categories, setCategories] = React.useState<IBudgetCategoryDto[]>(INITIAL_BUDGET_CATEGORIES);
   const [search, setSearch] = React.useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = React.useState(false);
-
-  // Pagination State
-  const [page, setPage] = React.useState(1);
-  const [pageSize, setPageSize] = React.useState(10);
 
   // Filtered list
   const filteredList = React.useMemo(() => {
@@ -146,26 +142,16 @@ export function BudgetCategoriesTab() {
     });
   }, [categories, search]);
 
-  React.useEffect(() => {
-    setPage(1);
-  }, [search]);
-
-  const totalPages = Math.ceil(filteredList.length / pageSize) || 1;
-  const paginatedList = React.useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filteredList.slice(start, start + pageSize);
-  }, [filteredList, page, pageSize]);
-
   const handleCreateCategory = (data: ICreateBudgetCategoryDto) => {
     // Generate UUID for budget_category_id
     const newId =
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-            const r = (Math.random() * 16) | 0;
-            const v = c === "x" ? r : (r & 0x3) | 0x8;
-            return v.toString(16);
-          });
+          const r = (Math.random() * 16) | 0;
+          const v = c === "x" ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
 
     const newRecord: IBudgetCategoryDto = {
       budget_category_id: newId,
@@ -183,176 +169,130 @@ export function BudgetCategoriesTab() {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-[calc(100vh-230px)] space-y-4 animate-in fade-in-50 duration-200">
+    <div className="space-y-3.5 animate-in fade-in-50 duration-200">
       {/* Action Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card/60 p-3 rounded-lg border border-border/60">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-lg border border-border/80 shadow-2xs">
+        <div className="relative w-full sm:max-w-md">
           <Input
-            placeholder="Search"
+            placeholder="Search categories, code, name, Oracle account..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-9 text-xs sm:text-sm bg-background/50"
+            startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
+            className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
           />
         </div>
 
-        <Button
-          onClick={() => setIsAddDialogOpen(true)}
-          variant="primary"
-          className="h-9 px-3.5 text-xs sm:text-sm font-semibold shadow-xs cursor-pointer"
-        >
-          <Plus className="h-4 w-4 mr-1.5" />
-          Add Budget Category
-        </Button>
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+          <Button
+            onClick={() => setIsAddDialogOpen(true)}
+            variant="primary"
+            className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
+          >
+            <Plus className="h-4 w-4" />
+            Add Budget Category
+          </Button>
+        </div>
       </div>
 
-      {/* Main Table Container (Flexed to fill remaining height) */}
-      <div className="flex flex-col flex-1 justify-between rounded-xl border border-border/70 bg-card/80 backdrop-blur-sm overflow-hidden shadow-xs hover:shadow-sm transition-all duration-200">
-        <div className="flex-1 overflow-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10 backdrop-blur-md">
-                <TableHead className="w-[280px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
-                  Budget Category ID (UUID)
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                  Code
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                  Name
-                </TableHead>
-                <TableHead className="w-[120px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                  Expense Type
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
-                  Oracle Account Code
-                </TableHead>
-                <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
-                  Status
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedList.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <FileSpreadsheet className="h-8 w-8 text-muted-foreground/40" />
-                      <p className="text-sm font-medium">No budget categories found.</p>
-                      <p className="text-xs text-muted-foreground/70">
-                        {search
-                          ? "Try clearing your search to view all records."
-                          : "Click 'Add Budget Category' above to create the first record."}
-                      </p>
+      {/* Main Table */}
+      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[280px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pl-6">
+                Budget Category ID (UUID)
+              </TableHead>
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
+                Code
+              </TableHead>
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
+                Name
+              </TableHead>
+              <TableHead className="w-[120px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
+                Expense Type
+              </TableHead>
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
+                Oracle Account Code
+              </TableHead>
+              <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pr-6">
+                Status
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredList.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
+                      <FileSpreadsheet className="h-5 w-5" />
                     </div>
+                    <p className="text-sm font-semibold text-foreground">No budget categories found</p>
+                    <p className="text-xs text-muted-foreground max-w-sm">
+                      {search
+                        ? `No records matching "${search}". Try clearing your search query.`
+                        : "No budget categories have been configured yet. Click 'Add Budget Category' above to create one."}
+                    </p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredList.map((item) => (
+                <TableRow
+                  key={String(item.budget_category_id)}
+                  className="hover:bg-muted/30 transition-colors border-b border-border/60"
+                >
+                  {/* budget_category_id (UUID) */}
+                  <TableCell className="pl-6 py-2.5 font-mono text-[11px] text-muted-foreground select-all">
+                    <span className="inline-block px-2 py-0.5 rounded bg-muted/50 border border-border/60 tracking-tight">
+                      {String(item.budget_category_id)}
+                    </span>
+                  </TableCell>
+
+                  {/* code */}
+                  <TableCell className="py-2.5">
+                    <span className="font-semibold text-foreground text-sm tracking-tight">
+                      {item.code}
+                    </span>
+                  </TableCell>
+
+                  {/* name */}
+                  <TableCell className="py-2.5 text-xs sm:text-sm text-foreground font-medium">
+                    {item.name}
+                  </TableCell>
+
+                  {/* expense_type */}
+                  <TableCell className="py-2.5">
+                    <ExpenseTypeBadge type={item.expense_type} />
+                  </TableCell>
+
+                  {/* oracle_account_code */}
+                  <TableCell className="py-2.5">
+                    {item.oracle_account_code ? (
+                      <span className="inline-block font-mono text-[11px] text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60">
+                        {item.oracle_account_code}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground text-xs italic">-</span>
+                    )}
+                  </TableCell>
+
+                  {/* is_active */}
+                  <TableCell className="pr-6 py-2.5">
+                    <ActiveStatusBadge isActive={item.is_active} />
                   </TableCell>
                 </TableRow>
-              ) : (
-                paginatedList.map((item) => (
-                  <TableRow
-                    key={String(item.budget_category_id)}
-                    className="hover:bg-muted/30 transition-colors border-b border-border/50"
-                  >
-                    {/* budget_category_id (UUID) */}
-                    <TableCell className="pl-6 py-3.5 font-mono text-xs text-muted-foreground select-all">
-                      {String(item.budget_category_id)}
-                    </TableCell>
+              ))
+            )}
+          </TableBody>
+        </Table>
 
-                    {/* code */}
-                    <TableCell className="py-3.5">
-                      <span className="font-semibold text-foreground text-sm">
-                        {item.code}
-                      </span>
-                    </TableCell>
-
-                    {/* name */}
-                    <TableCell className="py-3.5 text-xs sm:text-sm text-foreground font-medium">
-                      {item.name}
-                    </TableCell>
-
-                    {/* expense_type */}
-                    <TableCell className="py-3.5">
-                      <ExpenseTypeBadge type={item.expense_type} />
-                    </TableCell>
-
-                    {/* oracle_account_code */}
-                    <TableCell className="py-3.5">
-                      {item.oracle_account_code ? (
-                        <span className="inline-block font-mono text-xs text-foreground bg-muted/60 px-2 py-1 rounded border border-border/40">
-                          {item.oracle_account_code}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground text-xs italic">-</span>
-                      )}
-                    </TableCell>
-
-                    {/* is_active */}
-                    <TableCell className="pr-6 py-3.5">
-                      <ActiveStatusBadge isActive={item.is_active} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        {/* Footer row with record count & pagination */}
-        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
-          <div className="flex items-center gap-4">
-            <span>
-              <strong className="text-foreground">
-                {filteredList.length === 0 ? 0 : (page - 1) * pageSize + 1}
-              </strong>
-              –
-              <strong className="text-foreground">
-                {Math.min(page * pageSize, filteredList.length)}
-              </strong>{" "}
-              of <strong className="text-foreground">{filteredList.length}</strong>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <span>Rows:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="h-7 rounded border border-border/60 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground font-medium mr-1">
-              Page {page} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="h-7 px-2 text-xs font-medium cursor-pointer"
-            >
-              <ChevronLeft className="h-3.5 w-3.5 mr-1" />
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="h-7 px-2 text-xs font-medium cursor-pointer"
-            >
-              Next
-              <ChevronRight className="h-3.5 w-3.5 ml-1" />
-            </Button>
-          </div>
+        {/* Footer row with record count */}
+        <div className="px-6 py-2.5 border-t border-border/70 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
+          <span>
+            Showing <strong className="text-foreground font-semibold">{filteredList.length}</strong> of{" "}
+            <strong className="text-foreground font-semibold">{categories.length}</strong> budget categories
+          </span>
         </div>
       </div>
 

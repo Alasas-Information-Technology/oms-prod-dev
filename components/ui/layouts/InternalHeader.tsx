@@ -11,6 +11,9 @@ import { Menu, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getNeedsAttentionSummary } from "@/lib/fixtures/dashboard-attention.fixtures";
 
+import { AppBreadcrumb } from "./app-breadcrumb";
+import { usePageBar } from "./page-bar-context";
+
 /**
  * Internal Portal Header Component (Part 1 & APP-SHELL-SPEC Part 3)
  *
@@ -23,81 +26,79 @@ export function InternalHeader() {
   const sidebarContext = useSidebar();
   const toggleSidebar = sidebarContext?.toggleSidebar;
   const { totalCount } = getNeedsAttentionSummary();
+  const { actions } = usePageBar();
 
   return (
-    <header className="h-14 md:h-15 shrink-0 w-full z-30 flex items-center justify-between px-4 bg-transparent backdrop-blur-md  print:hidden">
-      {/* Left section: Sidebar toggle + Logo + Distinct Internal Wordmark */}
-      <div className="flex items-center gap-2.5 shrink-0">
-
+    <header className="h-14 shrink-0 w-full z-30 flex items-center justify-between px-3 sm:px-4 lg:px-6 gap-3 bg-background border-b border-border/80 dark:border-border select-none print:hidden">
+      {/* Left section: Sidebar toggle + (Logo if collapsed) + Breadcrumb */}
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-3 sm:mr-4">
         {toggleSidebar && (
-          <div className="p-1 bg-background rounded-full flex items-center gap-3 shadow-lg border border-2 border-primary-500/30 hover:border-teal-500/50 hover:border-2 dark:hover:bg-white/5 text-foreground/90 dark:text-foreground/90 transition-all duration-[800ms] ease-in-out">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 p-0 text-primary/80 dark:text-foreground/80 hover:text-brand-teal dark:hover:text-brand-teal hover:bg-white/10 dark:hover:bg-white/5 cursor-pointer"
-              onClick={toggleSidebar}
-              aria-label="Toggle internal sidebar"
+          <Button
+            variant="ghost"
+            size="icon"
+            className="w-9 h-9 shrink-0 p-0 text-foreground hover:bg-muted/60 cursor-pointer rounded-md border border-transparent hover:border-border/60 transition-colors"
+            onClick={toggleSidebar}
+            aria-label="Toggle internal sidebar"
+          >
+            <Menu className="h-4.5 w-4.5" />
+          </Button>
+        )}
+        {!sidebarContext?.open ? (
+          <>
+            <Link
+              href="/app"
+              className="flex items-center gap-2 group cursor-pointer focus-visible:outline-none shrink-0"
+              aria-label="Return to Dashboard"
             >
-              <Menu className="h-4.5 w-4.5" />
-            </Button>
-
-            {!sidebarContext?.open && (
-              <Link href="/app" className="flex items-center gap-2 pr-2">
-                <AppLogo className="h-8" />
-              </Link>
-            )}
-          </div>
+              <AppLogo className="h-6.5" />
+            </Link>
+            <div className="h-4 w-px bg-border/80 shrink-0 mx-0.5 sm:mx-1 hidden sm:block" />
+          </>
+        ) : (
+          <div className="h-4 w-px bg-border/80 shrink-0 mx-0.5 sm:mx-1 hidden sm:block" />
         )}
 
-        {/* <Link href="/app" className="flex items-center gap-2">
-          <AppLogo />
-          <div className="hidden sm:flex items-center pl-2 border-l border-border/60">
-            <span className="font-semibold text-sm tracking-tight text-white dark:text-foreground">
-              DIEZ · Outsource Management System
-            </span>
-          </div>
-        </Link> */}
+        {/* Breadcrumbs moved to the app bar at the left after nav toggle */}
+        <div className="min-w-0 overflow-hidden flex-1">
+          <AppBreadcrumb />
+        </div>
       </div>
 
-      {/* Center section: Search (420px max, centered) */}
-      {/* 
-      <div className="flex-1 flex justify-center px-4 max-w-xl mx-auto">
-        <div className="w-full max-w-105">
-          <GlobalSearch />
+      {/* Right section: Page Actions (if any) + Shrunk Searchbar + Utilities + Avatar */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ml-auto">
+        {/* Page Actions Slot */}
+        <div id="page-bar-actions-slot" className="flex items-center gap-2 shrink-0">
+          {actions}
         </div>
-      </div> */}
 
-
-
-      {/* Right section: Utilities + Avatar */}
-      <div className="flex items-center gap-3 shrink-0">
+        {/* Shrunk Searchbar moved to the right */}
+        <GlobalSearch />
 
         {/* Needs Attention Global Header Badge */}
         {totalCount > 0 && (
           <Link
             href="/app/requests?tab=needs-my-action"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-xs font-semibold border border-amber-500/30 transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-950 dark:text-amber-200 text-xs font-semibold border border-amber-500/30 transition-colors"
             title={`${totalCount} items need your attention`}
           >
-            <CheckSquare className="size-3.5 text-amber-600 dark:text-amber-400" />
-            <span>Action</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[10px] font-bold tabular-nums">
+            <CheckSquare className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="hidden xl:inline">Action</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold leading-none tabular-nums">
               {totalCount}
             </span>
           </Link>
         )}
 
-        <div className="p-1 bg-background rounded-full flex gap-4 shadow-lg border border-2 border-primary-500/30 hover:border-teal-500/50 hover:border-2 dark:hover:bg-white/5 text-foreground/90 dark:text-foreground/90">
-          <GlobalSearch />
+        {/* Notifications */}
+        <Notification />
 
-          {/* Notification: 32px hit area, 18px glyph */}
-          <Notification />
+        {/* Theme Toggle */}
+        <AnimatedThemeToggler variant="circle" duration={600} />
 
-          {/* Theme toggle: 32px hit area, 18px glyph */}
-          <AnimatedThemeToggler variant="circle" duration={600} />
-        </div>
+        {/* Subtle Separator */}
+        <div className="h-5 w-px bg-border/80 mx-0.5 hidden sm:block" />
 
-        {/* Avatar: 28px */}
+        {/* Avatar / Account Dropdown */}
         <AccountDropdown showLabel />
       </div>
     </header>

@@ -98,7 +98,7 @@ export function ApprovalWorkflow({
               <div className="text-xs text-muted-foreground">
                 {requestedBy.role} · {requestedBy.department}
               </div>
-              <div className="text-[11px] text-muted-foreground/70 mt-0.5">{requestedBy.date}</div>
+              <div className="text-[15px] text-muted-foreground/70 mt-0.5">{requestedBy.date}</div>
             </div>
           )}
         </div>
@@ -117,7 +117,7 @@ export function ApprovalWorkflow({
                   <div className="flex flex-col items-center text-center w-36">
                     <div
                       className={cn(
-                        "size-9 rounded-full flex items-center justify-center font-medium text-xs shadow-sm mb-2",
+                        "size-9 rounded-md flex items-center justify-center font-medium text-xs shadow-sm mb-2",
                         config.dotClass
                       )}
                     >
@@ -133,16 +133,16 @@ export function ApprovalWorkflow({
                     <div className="text-xs font-semibold text-foreground leading-tight max-w-[130px] truncate">
                       {step.approverName}
                     </div>
-                    <div className="text-[11px] text-muted-foreground truncate max-w-[130px]">
+                    <div className="text-[15px] text-muted-foreground truncate max-w-[130px]">
                       {step.approverRole}
                     </div>
-                    <div className="text-[11px] text-muted-foreground/70 truncate max-w-[130px]">
+                    <div className="text-[15px] text-muted-foreground/70 truncate max-w-[130px]">
                       {step.department}
                     </div>
 
                     <div
                       className={cn(
-                        "inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium",
+                        "inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-sm text-[15px] font-medium",
                         config.textClass,
                         step.status === "approved" && "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400",
                         step.status === "rejected" && "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400",
@@ -156,7 +156,7 @@ export function ApprovalWorkflow({
                     </div>
 
                     {step.timestamp && (
-                      <div className="text-[10px] text-muted-foreground/70 mt-1">{step.timestamp}</div>
+                      <div className="text-[15px] text-muted-foreground/70 mt-1">{step.timestamp}</div>
                     )}
                   </div>
 
@@ -187,7 +187,7 @@ export function ApprovalWorkflow({
 
                   <div
                     className={cn(
-                      "relative z-10 size-8 rounded-full flex items-center justify-center font-medium text-xs shadow-sm shrink-0",
+                      "relative z-10 size-8 rounded-md flex items-center justify-center font-medium text-xs shadow-sm shrink-0",
                       config.dotClass
                     )}
                   >
@@ -213,7 +213,7 @@ export function ApprovalWorkflow({
                       <div className="text-right">
                         <div
                           className={cn(
-                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
+                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-medium",
                             config.textClass,
                             step.status === "approved" && "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400",
                             step.status === "rejected" && "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400",
@@ -226,7 +226,7 @@ export function ApprovalWorkflow({
                           {config.label}
                         </div>
                         {step.timestamp && (
-                          <div className="text-[11px] text-muted-foreground/70 mt-0.5">
+                          <div className="text-[15px] text-muted-foreground/70 mt-0.5">
                             {step.timestamp}
                           </div>
                         )}

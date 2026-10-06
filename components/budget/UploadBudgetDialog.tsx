@@ -74,7 +74,7 @@ export function UploadBudgetDialog({
               <p className="text-xs font-semibold text-foreground">
                 {selectedFile ? selectedFile.name : "Click to select or drop budget file here"}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Supports .xlsx or .csv formatted with minor units (fils) integer values
               </p>
             </div>
@@ -111,7 +111,7 @@ export function UploadBudgetDialog({
             size="sm"
             disabled={!selectedFile || isUploading}
             onClick={handleUploadSubmit}
-            className="rounded-md text-xs h-9 font-semibold"
+            className="rounded-md text-xs font-semibold"
           >
             {isUploading ? "Validating & Uploading..." : "Upload & Validate"}
           </Button>

@@ -42,7 +42,7 @@ export function Waffle({ percent, label, valueFormatter, className }: WaffleProp
             {displayValue}
           </span>
           {label && (
-            <span className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider mt-1">
+            <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider mt-1">
               {label}
             </span>
           )}

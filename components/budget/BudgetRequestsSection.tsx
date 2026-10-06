@@ -127,7 +127,7 @@ export function BudgetRequestsSection({
             <h2 className="text-sm font-bold font-display text-foreground">
               Requests & Exceptions
             </h2>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               · Unbudgeted, top-up, amendment and reconciliation events
             </span>
           </div>
@@ -155,7 +155,7 @@ export function BudgetRequestsSection({
             )}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wide">
                 Unbudgeted
               </span>
               <FilePlus2 className="size-3.5 text-blue-600 dark:text-blue-400" />
@@ -164,7 +164,7 @@ export function BudgetRequestsSection({
               <span className="text-2xl font-bold font-display text-foreground">
                 {summaryCounts.unbudgetedCount}
               </span>
-              <span className="text-[11px] text-muted-foreground">open</span>
+              <span className="text-[15px] text-muted-foreground">open</span>
             </div>
           </button>
 
@@ -180,7 +180,7 @@ export function BudgetRequestsSection({
             )}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wide">
                 Top-Up
               </span>
               <TrendingUp className="size-3.5 text-purple-600 dark:text-purple-400" />
@@ -189,7 +189,7 @@ export function BudgetRequestsSection({
               <span className="text-2xl font-bold font-display text-foreground">
                 {summaryCounts.topUpCount}
               </span>
-              <span className="text-[11px] text-muted-foreground">open</span>
+              <span className="text-[15px] text-muted-foreground">open</span>
             </div>
           </button>
 
@@ -205,7 +205,7 @@ export function BudgetRequestsSection({
             )}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wide">
                 Amendments
               </span>
               <FileCode className="size-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -214,7 +214,7 @@ export function BudgetRequestsSection({
               <span className="text-2xl font-bold font-display text-foreground">
                 {summaryCounts.amendmentsCount}
               </span>
-              <span className="text-[11px] text-muted-foreground">pending</span>
+              <span className="text-[15px] text-muted-foreground">pending</span>
             </div>
           </button>
 
@@ -231,7 +231,7 @@ export function BudgetRequestsSection({
             )}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide flex items-center gap-1">
+              <span className="text-[15px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide flex items-center gap-1">
                 <AlertOctagon className="size-3 shrink-0" />
                 Exceptions
               </span>
@@ -243,7 +243,7 @@ export function BudgetRequestsSection({
               <span className="text-2xl font-bold font-display text-amber-800 dark:text-amber-300">
                 {summaryCounts.exceptionsCount}
               </span>
-              <span className="text-[11px] text-amber-700/80 dark:text-amber-400/80 font-medium">
+              <span className="text-[15px] text-amber-700/80 dark:text-amber-400/80 font-medium">
                 needs action
               </span>
             </div>
@@ -256,7 +256,7 @@ export function BudgetRequestsSection({
             <div className="flex items-center gap-1.5">
               <Filter className="size-3 text-primary" />
               <span className="text-muted-foreground">Filtered by:</span>
-              <Badge variant="secondary" className="text-[11px] font-semibold">
+              <Badge variant="secondary" className="text-[15px] font-semibold">
                 {TYPE_CONFIG[selectedType]?.label || selectedType}
               </Badge>
             </div>
@@ -300,7 +300,7 @@ export function BudgetRequestsSection({
                       <div className="flex flex-col items-center justify-center space-y-2">
                         <Inbox className="size-8 text-muted-foreground/50" />
                         <p className="font-semibold text-foreground text-xs">No open requests</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[15px] text-muted-foreground">
                           {selectedType !== "ALL"
                             ? `No ${TYPE_CONFIG[selectedType]?.label.toLowerCase()} requests match the current filter.`
                             : "There are no pending requests or reconciliation exceptions."}
@@ -336,7 +336,7 @@ export function BudgetRequestsSection({
                           <Badge
                             variant="outline"
                             className={cn(
-                              "text-[10px] font-medium px-2 py-0.5 inline-flex items-center gap-1",
+                              "text-[15px] font-medium px-2 py-0.5 inline-flex items-center gap-1",
                               typeCfg.badgeClass
                             )}
                           >
@@ -351,7 +351,7 @@ export function BudgetRequestsSection({
                               {req.description}
                             </span>
                             {req.budgetLineCode && (
-                              <span className="text-[10px] text-muted-foreground mt-0.5">
+                              <span className="text-[15px] text-muted-foreground mt-0.5">
                                 Line: {req.budgetLineCode}
                               </span>
                             )}
@@ -371,7 +371,7 @@ export function BudgetRequestsSection({
                           {req.status === "EXCEPTION" ? (
                             <Badge
                               variant="outline"
-                              className="text-[10px] font-medium px-2 py-0.5 inline-flex items-center gap-1 bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 shadow-2xs"
+                              className="text-[15px] font-medium px-2 py-0.5 inline-flex items-center gap-1 bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 shadow-2xs"
                             >
                               <span className="size-1.5 rounded-full bg-red-500 shrink-0" />
                               <span>Exception</span>
@@ -391,7 +391,7 @@ export function BudgetRequestsSection({
                             <span className="text-xs font-semibold text-foreground truncate">
                               {req.ownerName}
                             </span>
-                            <span className="text-[10px] text-muted-foreground truncate">
+                            <span className="text-[15px] text-muted-foreground truncate">
                               {req.departmentName}
                             </span>
                           </div>

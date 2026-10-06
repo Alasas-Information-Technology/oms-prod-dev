@@ -123,11 +123,11 @@ export function VendorContractsWorkspace({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider uppercase text-muted-foreground">
+            <span className="text-[15px] font-bold tracking-wider uppercase text-muted-foreground">
               Commercial & Procurement
             </span>
             <span className="text-muted-foreground/40">/</span>
-            <span className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+            <span className="text-[15px] font-medium text-teal-600 dark:text-teal-400">
               Master Agreements
             </span>
           </div>
@@ -146,7 +146,7 @@ export function VendorContractsWorkspace({
             <Button
               variant="outline"
               size="sm"
-              className="text-xs h-9 gap-1.5 border-border/70 hover:bg-muted/40"
+              className="text-xs gap-1.5 border-border/70 hover:bg-muted/40"
             >
               <Coins className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
               View Rate Cards
@@ -155,7 +155,7 @@ export function VendorContractsWorkspace({
           <Link href="/vendor/support">
             <Button
               size="sm"
-              className="text-xs h-9 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white shadow-sm"
+              className="text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white shadow-sm"
             >
               Contact Procurement
             </Button>
@@ -172,11 +172,11 @@ export function VendorContractsWorkspace({
           <div className="space-y-0.5">
             <p className="font-semibold text-foreground flex items-center gap-1.5">
               Read-Mostly Master Data — Procurement Origination
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">
+              <span className="text-[15px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">
                 Domain 3 Governance
               </span>
             </p>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">
+            <p className="text-muted-foreground text-[15px] leading-relaxed">
               Contracts originate from and are legally managed by the DIEZ Procurement Division. Commercial terms,
               pre-agreed rate schedules, and validity dates are binding. Amendments or role scope additions require
               formal addenda through DIEZ Procurement.
@@ -196,7 +196,7 @@ export function VendorContractsWorkspace({
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Total Agreements</span>
+            <span className="text-[15px] font-medium text-muted-foreground">Total Agreements</span>
             <p className="text-2xl font-bold text-foreground">{contracts.length}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-muted/60 text-muted-foreground">
@@ -206,7 +206,7 @@ export function VendorContractsWorkspace({
 
         <Card className="p-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-500/10 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="text-[15px] font-medium text-emerald-700 dark:text-emerald-300">
               Active MSA
             </span>
             <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -220,7 +220,7 @@ export function VendorContractsWorkspace({
 
         <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Historical / Expired</span>
+            <span className="text-[15px] font-medium text-muted-foreground">Historical / Expired</span>
             <p className="text-2xl font-bold text-muted-foreground">
               {expiredContractsCount}
             </p>
@@ -232,10 +232,10 @@ export function VendorContractsWorkspace({
 
         <Card className="p-4 rounded-lg border border-border/70 dark:border-white/[0.08] bg-card flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Pre-Agreed Rate Cap</span>
+            <span className="text-[15px] font-medium text-muted-foreground">Pre-Agreed Rate Cap</span>
             <p className="text-lg font-bold tabular-nums text-foreground">
               AED {formatAmount(contracts[0]?.preAgreedMonthlyRate || 0)}
-              <span className="text-[11px] font-normal text-muted-foreground">/mo</span>
+              <span className="text-[15px] font-normal text-muted-foreground">/mo</span>
             </p>
           </div>
           <div className="p-2.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
@@ -258,7 +258,7 @@ export function VendorContractsWorkspace({
             )}
           >
             <span>All Contracts</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {contracts.length}
             </span>
           </button>
@@ -272,7 +272,7 @@ export function VendorContractsWorkspace({
             )}
           >
             <span>Active Agreements</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
               {activeContractsCount}
             </span>
           </button>
@@ -286,20 +286,20 @@ export function VendorContractsWorkspace({
             )}
           >
             <span>Historical & Expired</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted">
+            <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-muted">
               {expiredContractsCount}
             </span>
           </button>
         </div>
 
         {/* Search */}
-        <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="w-full sm:w-80">
           <Input
+            label="Search Contracts"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search code, title, role..."
-            className="pl-9 text-xs h-9"
+            startIcon={<Search className="w-4 h-4" />}
           />
         </div>
       </div>
@@ -335,18 +335,18 @@ export function VendorContractsWorkspace({
                     </span>
                     <Badge
                       variant="outline"
-                      className="text-[11px] font-medium border-teal-500/30 text-teal-700 dark:text-teal-300 bg-teal-500/10 flex items-center gap-1"
+                      className="text-[15px] font-medium border-teal-500/30 text-teal-700 dark:text-teal-300 bg-teal-500/10 flex items-center gap-1"
                     >
                       <MapPin className="w-3 h-3" />
                       {formatTemplateLabel(contract.template)}
                     </Badge>
                     {isActive ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold px-2.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         ACTIVE
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border">
+                      <span className="inline-flex items-center gap-1 text-[15px] font-medium px-2.5 py-0.5 rounded-sm bg-muted/60 text-muted-foreground border border-border">
                         EXPIRED
                       </span>
                     )}
@@ -359,11 +359,11 @@ export function VendorContractsWorkspace({
                       {contract.validFrom} &rarr; {contract.validTo}
                     </span>
                     {isActive ? (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                      <span className="text-[15px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                         Active Term
                       </span>
                     ) : (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="text-[15px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                         Concluded
                       </span>
                     )}
@@ -384,7 +384,7 @@ export function VendorContractsWorkspace({
 
                     {/* Applicable Positions */}
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                      <span className="text-[15px] font-medium text-muted-foreground flex items-center gap-1.5">
                         <Briefcase className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                         Pre-Approved Contracted Roles:
                       </span>
@@ -392,7 +392,7 @@ export function VendorContractsWorkspace({
                         {contract.applicablePositions.map((pos) => (
                           <span
                             key={pos}
-                            className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-muted/60 text-foreground border border-border/50"
+                            className="text-[15px] font-medium px-2 py-0.5 rounded-md bg-muted/60 text-foreground border border-border/50"
                           >
                             {pos}
                           </span>
@@ -408,7 +408,7 @@ export function VendorContractsWorkspace({
                         <Coins className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                         Pre-Agreed Contract Rate
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground">
+                      <span className="text-[15px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground">
                         RFP Mode 3
                       </span>
                     </div>
@@ -428,7 +428,7 @@ export function VendorContractsWorkspace({
                       </div>
                     </div>
 
-                    <p className="text-[10px] text-muted-foreground border-t border-border/40 pt-1.5">
+                    <p className="text-[15px] text-muted-foreground border-t border-border/40 pt-1.5">
                       Directly resolvable in Candidate Submission (VP2) under "Pre-Agreed" mode.
                     </p>
                   </div>
@@ -521,7 +521,7 @@ export function VendorContractsWorkspace({
                     Key Legal Provisions & Service Level Covenants
                   </h4>
 
-                  <div className="space-y-2 text-[11px] leading-relaxed text-muted-foreground">
+                  <div className="space-y-2 text-[15px] leading-relaxed text-muted-foreground">
                     <div className="p-3 rounded-lg bg-muted/20 border border-border/50">
                       <strong className="text-foreground">Article 4 — Payment Terms:</strong> Net 30 days
                       following the receipt of a valid tax invoice and DIEZ hiring department monthly
@@ -567,7 +567,7 @@ export function VendorContractsWorkspace({
               </div>
 
               <DialogFooter className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-border/50 pt-3">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[15px] text-muted-foreground">
                   Reference: DIEZ-PROC-MSA-SEC-42
                 </span>
                 <div className="flex items-center gap-2">
@@ -605,7 +605,7 @@ export function VendorContractsWorkspace({
           </div>
           <div>
             <p className="font-bold text-foreground">Agreement Export Ready</p>
-            <p className="text-muted-foreground text-[11px]">
+            <p className="text-muted-foreground text-[15px]">
               The official executed contract PDF has been prepared for download.
             </p>
           </div>

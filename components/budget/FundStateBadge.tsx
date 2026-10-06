@@ -81,7 +81,7 @@ export function FundStateBadge({
       className={cn(
         "font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs",
         config.badgeClass,
-        size === "sm" && "text-[10px] px-1.5 py-0.5",
+        size === "sm" && "text-[15px] px-1.5 py-0.5",
         size === "default" && "text-xs px-2.5 py-0.5",
         size === "lg" && "text-sm px-3 py-1",
         className
@@ -91,7 +91,7 @@ export function FundStateBadge({
       {showDot && (
         <span
           className={cn(
-            "rounded-full shrink-0",
+            "rounded-md shrink-0",
             config.dotColor,
             size === "sm" ? "size-1.5" : "size-2"
           )}

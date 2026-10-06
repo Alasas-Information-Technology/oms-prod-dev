@@ -223,17 +223,17 @@ export function UserPermissionsList({
               <Key className="size-5 text-primary" />
               Permissions
             </h3>
-            <p className="text-[13px] text-muted-foreground mt-1 max-w-xl leading-relaxed">
+            <p className="text-[15px] text-muted-foreground mt-1 max-w-xl leading-relaxed">
               Live evaluation of all operational permissions with source attribution and security audit trails.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Button type="button" variant="outline" size="sm" onClick={handlePrint} className="h-9 text-xs">
+            <Button type="button" variant="outline" size="sm" onClick={handlePrint} className="text-xs">
               <Printer className="size-3.5 mr-2" />
               Print audit
             </Button>
             {can("USER.OVERRIDE.MANAGE") && onOpenOverrideDialog && (
-              <Button type="button" onClick={onOpenOverrideDialog} size="sm" className="h-9 text-xs shadow-xs">
+              <Button type="button" onClick={onOpenOverrideDialog} size="sm" className="text-xs shadow-xs">
                 <Plus className="size-3.5 mr-2" />
                 Special access
               </Button>
@@ -241,18 +241,18 @@ export function UserPermissionsList({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div className="flex-1">
             <Input
+              label="Search Capabilities"
               placeholder="Search capabilities (e.g. approve, budget)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 h-9 text-[13px] bg-card border-border/60 shadow-xs"
+              startIcon={<Search className="size-4" />}
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border/50 text-[13px]">
+          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border/50 text-[15px]">
             <button
               type="button"
               onClick={() => setFilterSource("ALL")}
@@ -303,14 +303,14 @@ export function UserPermissionsList({
 
       {/* Content */}
       {isLoading ? (
-        <div className="py-12 text-center text-[13px] text-muted-foreground">
+        <div className="py-12 text-center text-[15px] text-muted-foreground">
           Evaluating effective capabilities and attribution...
         </div>
       ) : filteredActiveGroups.length === 0 && filteredRevoked.length === 0 ? (
         <div className="py-12 text-center border border-dashed border-border/60 rounded-lg bg-muted/20">
           <Key className="size-8 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-[14px] font-medium text-foreground">No capabilities found</p>
-          <p className="text-[13px] text-muted-foreground mt-1">
+          <p className="text-[15px] font-medium text-foreground">No capabilities found</p>
+          <p className="text-[15px] text-muted-foreground mt-1">
             Try adjusting your search query or filter source.
           </p>
         </div>
@@ -330,7 +330,7 @@ export function UserPermissionsList({
                       </span>
                     </div>
                     <div className="w-full sm:w-[55%] text-left sm:text-right">
-                      <span className="text-muted-foreground text-[13px] leading-snug">
+                      <span className="text-muted-foreground text-[15px] leading-snug">
                         {sourceText}
                       </span>
                     </div>
@@ -356,7 +356,7 @@ export function UserPermissionsList({
                       </span>
                     </div>
                     <div className="w-full sm:w-[55%] text-left sm:text-right">
-                      <span className="text-rose-700 dark:text-rose-400 text-[13px] italic leading-snug">
+                      <span className="text-rose-700 dark:text-rose-400 text-[15px] italic leading-snug">
                         Blocked{r.reason ? `: ${r.reason}` : ""}
                       </span>
                     </div>

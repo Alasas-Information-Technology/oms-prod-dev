@@ -41,7 +41,7 @@ export function HrReviewSlaBadge({
     <Badge
       variant="outline"
       className={cn(
-        "rounded-md px-2 py-1 text-[11px] font-medium tabular-nums",
+        "rounded-md px-2 py-1 text-[15px] font-medium tabular-nums",
 
         state === "within-target" &&
           "border-success/30 bg-success-light text-success",

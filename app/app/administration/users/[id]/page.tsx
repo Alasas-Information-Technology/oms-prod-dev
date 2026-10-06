@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { PageBarActions, usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
+import { PageBarActions, PageBarBreadcrumbs, usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
 import { AddOverrideDialog } from "@/components/users/AddOverrideDialog";
 import { CreateDelegationDialog } from "@/components/users/CreateDelegationDialog";
 import { EditUserDialog } from "@/components/users/EditUserDialog";
@@ -637,7 +637,7 @@ function UserDetailPageContent() {
             The requested account could not be found or is no longer available in the organizational directory.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm" className="gap-2 text-xs rounded-md h-9">
+        <Button asChild variant="outline" size="sm" className="gap-2 text-xs rounded-md">
           <Link href="/app/administration/users">
             <ArrowLeft className="size-3.5" />
             Back to people list
@@ -675,6 +675,13 @@ function UserDetailPageContent() {
 
   return (
     <div className="p-6 space-y-6 animate-in fade-in-50 duration-200">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", href: "/app/administration/users" },
+          { label: displayName || "User Profile", isCurrent: true },
+        ]}
+      />
       {/* Action Injection into Shell Page Bar */}
       <PageBarActions>
         <div className="flex items-center gap-2">
@@ -687,7 +694,7 @@ function UserDetailPageContent() {
                 size="sm"
                 onClick={handleDiscardCurrentTab}
                 disabled={isSaving}
-                className="h-9 text-xs rounded-md cursor-pointer"
+                className="text-xs rounded-md cursor-pointer"
               >
                 Cancel
               </Button>
@@ -696,7 +703,7 @@ function UserDetailPageContent() {
                 size="sm"
                 onClick={handleSaveCurrentTab}
                 disabled={isSaving}
-                className="h-9 text-xs rounded-md shadow-xs gap-1.5 font-semibold cursor-pointer"
+                className="text-xs rounded-md shadow-xs gap-1.5 font-semibold cursor-pointer"
               >
                 <Save className="size-3.5" />
                 {isSaving ? "Saving..." : "Save changes"}
@@ -755,7 +762,7 @@ function UserDetailPageContent() {
                   headerAction={
                     <button
                       type="button"
-                      className="text-primary hover:underline text-[13px] font-medium flex items-center gap-1"
+                      className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1"
                       onClick={() => handleTabChange("activity")}
                     >
                       See all <ChevronRight className="size-3" />
@@ -843,7 +850,7 @@ function UserDetailPageContent() {
                     can("USER.UPDATE") ? (
                       <button
                         type="button"
-                        className="text-primary hover:underline text-[13px] font-medium flex items-center gap-1 cursor-pointer"
+                        className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1 cursor-pointer"
                         onClick={() => setIsEditOpen(true)}
                       >
                         <Edit className="size-3" /> Edit

@@ -169,7 +169,7 @@ export function SendBackDialog({
               className="text-xs font-medium text-foreground flex items-center justify-between"
             >
               <span>Feedback & Return Reason <span className="text-red-500">*</span></span>
-              <span className="text-[11px] text-red-500 font-normal">Required</span>
+              <span className="text-[15px] text-red-500 font-normal">Required</span>
             </label>
             <Textarea
               id="sendback-comment"

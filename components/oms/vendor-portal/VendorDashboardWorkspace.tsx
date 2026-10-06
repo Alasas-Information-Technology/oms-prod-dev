@@ -154,7 +154,7 @@ export function VendorDashboardWorkspace({
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                 Falcon Tech Resourcing
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-medium bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
                 <span className="size-1.5 rounded-full bg-teal-500 animate-pulse" />
                 Primary Talent Partner
               </span>
@@ -173,7 +173,7 @@ export function VendorDashboardWorkspace({
               asChild
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 text-xs font-medium"
+              className="gap-1.5 text-xs font-medium"
             >
               <Link href="/vendor/requisitions">
                 <Briefcase className="size-3.5" />
@@ -183,7 +183,7 @@ export function VendorDashboardWorkspace({
             <Button
               asChild
               size="sm"
-              className="h-9 gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+              className="gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
             >
               <Link href="/vendor/submissions">
                 <Sparkles className="size-3.5" />
@@ -279,7 +279,7 @@ export function VendorDashboardWorkspace({
                     </h2>
                     <Badge
                       variant="secondary"
-                      className="text-[11px] font-semibold px-2 py-0 bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20"
+                      className="text-[15px] font-semibold px-2 py-0 bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20"
                     >
                       {actionItems.length} pending
                     </Badge>
@@ -355,7 +355,7 @@ export function VendorDashboardWorkspace({
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border",
+                                "inline-flex items-center gap-1 text-[15px] font-medium px-2 py-0.5 rounded-md border",
                                 typeBadge.className
                               )}
                             >
@@ -366,7 +366,7 @@ export function VendorDashboardWorkspace({
                             </span>
                             <span
                               className={cn(
-                                "text-[11px] px-2 py-0.5 rounded-full border inline-flex items-center gap-1",
+                                "text-[15px] px-2 py-0.5 rounded-sm border inline-flex items-center gap-1",
                                 urgencyBadge.className
                               )}
                             >
@@ -394,7 +394,7 @@ export function VendorDashboardWorkspace({
                               day: "numeric",
                             })}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-[15px] text-muted-foreground">
                             SLA Window
                           </div>
                         </div>
@@ -404,7 +404,7 @@ export function VendorDashboardWorkspace({
                           size="sm"
                           variant={item.urgency === "CRITICAL" ? "default" : "outline"}
                           className={cn(
-                            "h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs",
+                            "px-3 text-xs font-medium gap-1.5 shadow-2xs",
                             item.urgency === "CRITICAL" && "bg-amber-600 hover:bg-amber-700 text-white"
                           )}
                         >
@@ -460,7 +460,7 @@ export function VendorDashboardWorkspace({
                         <span className="text-xs text-muted-foreground">
                           {req.departmentName}
                         </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-medium">
+                        <span className="text-[15px] px-2 py-0.5 rounded-sm bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-medium">
                           {req.positions.required} Resource{req.positions.required > 1 ? "s" : ""}
                         </span>
                       </div>
@@ -489,7 +489,7 @@ export function VendorDashboardWorkspace({
                         asChild
                         size="sm"
                         variant="outline"
-                        className="h-8 px-3 text-xs font-medium gap-1.5"
+                        className="px-3 text-xs font-medium gap-1.5"
                       >
                         <Link href={`/vendor/submissions?requisitionId=${req.id}`}>
                           Submit CV
@@ -533,14 +533,14 @@ export function VendorDashboardWorkspace({
                       <span className="text-xs font-semibold text-foreground">
                         {rc.name}
                       </span>
-                      <Badge className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-medium">
+                      <Badge className="text-[15px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-medium">
                         {rc.status}
                       </Badge>
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-[15px] text-muted-foreground">
                       Templates: DIEZA Premises · UAE Remote (WFH)
                     </div>
-                    <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/30">
+                    <div className="flex items-center justify-between text-[15px] pt-1 border-t border-border/30">
                       <span className="text-muted-foreground">
                         Grades: {rc.grades.map((g) => g.gradeCode).join(", ")}
                       </span>
@@ -587,7 +587,7 @@ export function VendorDashboardWorkspace({
                     <div className="flex items-center gap-2 shrink-0">
                       <span
                         className={cn(
-                          "text-[10px] font-medium px-1.5 py-0.5 rounded border",
+                          "text-[15px] font-medium px-1.5 py-0.5 rounded border",
                           doc.severity === "CRITICAL"
                             ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
                             : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
