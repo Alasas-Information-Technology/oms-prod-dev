@@ -243,8 +243,8 @@ export function TransactionsTable({
         {/* Footer row with record count */}
         <div className="px-4 py-2.5 border-t border-border/80 bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            Showing <strong className="text-foreground">{filteredList.length}</strong> of{" "}
-            <strong className="text-foreground">{transactions.length}</strong> transactions
+            <strong className="text-foreground">{filteredList.length}</strong> of{" "}
+            <strong className="text-foreground">{transactions.length}</strong>
           </span>
           <span className="text-xs text-muted-foreground hidden sm:inline">
             Click any row to view full details
