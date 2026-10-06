@@ -15,7 +15,7 @@ const ROUTE_NAME_MAP: Record<string, string> = {
   sections: "Sections",
   "security-dashboard": "Security dashboard",
   security: "Security",
-  budget: "Budget Control Center",
+  budget: "Budget",
   "control-center": "Budget Control Center",
   dashboard: "Dashboard",
   "dept-budget": "Department budget",
