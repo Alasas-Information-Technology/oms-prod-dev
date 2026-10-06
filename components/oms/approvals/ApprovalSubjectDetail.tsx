@@ -46,7 +46,7 @@ export function ApprovalSubjectDetail({ subject }: ApprovalSubjectDetailProps) {
               Requisition Specifications
             </h3>
           </div>
-          <span className="text-[11px] font-semibold text-muted-foreground">
+          <span className="text-[15px] font-semibold text-muted-foreground">
             Official Submission Parameters
           </span>
         </div>
@@ -57,7 +57,7 @@ export function ApprovalSubjectDetail({ subject }: ApprovalSubjectDetailProps) {
               key={param.label}
               className="flex flex-col gap-1 p-3.5 rounded-lg border border-border bg-muted/20"
             >
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[15px] font-bold uppercase tracking-wider text-muted-foreground">
                 {param.label}
               </span>
               <span className="text-sm font-semibold text-foreground tracking-tight">
@@ -92,7 +92,7 @@ export function ApprovalSubjectDetail({ subject }: ApprovalSubjectDetailProps) {
               Compliance & Supporting Evidence
             </h3>
           </div>
-          <span className="text-[11px] font-medium text-muted-foreground">
+          <span className="text-[15px] font-medium text-muted-foreground">
             Audit Documentation
           </span>
         </div>

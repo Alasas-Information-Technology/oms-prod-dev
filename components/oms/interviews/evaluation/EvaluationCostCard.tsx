@@ -75,7 +75,7 @@ export function EvaluationCostCard({
 
         <span
           className={cn(
-            "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border inline-flex items-center gap-1",
+            "text-[15px] font-bold uppercase px-2 py-0.5 rounded-sm border inline-flex items-center gap-1",
             isOverBudget
               ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
               : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
@@ -136,7 +136,7 @@ export function EvaluationCostCard({
 
       {/* Over budget consequence notice if present */}
       {isOverBudget && cost.overBudgetConsequence && (
-        <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-[11px] leading-relaxed space-y-2">
+        <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-[15px] leading-relaxed space-y-2">
           <p>{cost.overBudgetConsequence}</p>
           {amendmentId && requestId && (
             <Link

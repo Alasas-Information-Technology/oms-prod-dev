@@ -15,6 +15,7 @@ import {
 
 import { cn } from "./utils";
 import { Label } from "./label";
+import { AlertCircle } from "lucide-react";
 
 const Form = FormProvider;
 
@@ -130,7 +131,7 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="form-description"
       id={formDescriptionId}
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-[15px] leading-[1.5]", className)}
       {...props}
     />
   );
@@ -148,10 +149,11 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="form-message"
       id={formMessageId}
-      className={cn("text-destructive text-sm", className)}
+      className={cn("text-destructive text-[15px] leading-[1.5] font-medium flex items-center gap-1.5 mt-1", className)}
       {...props}
     >
-      {body}
+      <AlertCircle className="size-4 shrink-0 text-destructive" />
+      <span>{body}</span>
     </p>
   );
 }

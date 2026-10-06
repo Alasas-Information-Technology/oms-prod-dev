@@ -92,7 +92,7 @@ export function FlexisNode({ id, label, position, delay, isDark }: FlexisNodePro
         zIndexRange={[100, 0]}
       >
         <div 
-          className={`flex items-center gap-2 bg-card/95 backdrop-blur-md text-foreground text-[11px] sm:text-xs font-semibold py-1.5 px-3 sm:py-2 sm:px-4 rounded-full shadow-lg border border-border/50 whitespace-nowrap transition-all duration-300 ${hovered ? 'scale-105 shadow-primary/20 border-primary/30' : ''}`}
+          className={`flex items-center gap-2 bg-card/95 backdrop-blur-md text-foreground text-[15px] sm:text-xs font-semibold py-1.5 px-3 sm:py-2 sm:px-4 rounded-sm shadow-lg border border-border/50 whitespace-nowrap transition-all duration-300 ${hovered ? 'scale-105 shadow-primary/20 border-primary/30' : ''}`}
         >
           <div className="w-1.5 h-1.5 rounded-full bg-primary" />
           {id}

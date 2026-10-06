@@ -49,7 +49,7 @@ export function HrReviewTabs({
               {tab.count > 0 && (
                 <span
                   className={cn(
-                    "ml-1.5 rounded-full px-1.5 py-0.2 text-[11px] font-semibold tabular-nums",
+                    "ml-1.5 rounded-sm px-1.5 py-0.2 text-[15px] font-semibold tabular-nums",
                     isActive
                       ? "bg-brand-teal/15 text-brand-teal"
                       : "bg-muted text-muted-foreground"

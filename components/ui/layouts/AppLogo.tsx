@@ -3,7 +3,7 @@ import { cn } from "../utils";
 
 export function AppLogo({ className }: { className?: string }) {
   return (
-    <div className="flex items-center h-[20px] py-2">
+    <div className="flex items-center shrink-0">
       <Image
         src="/logos/Logo_DIEZ_xl.svg"
         alt="DIEZ"
@@ -11,7 +11,7 @@ export function AppLogo({ className }: { className?: string }) {
         width={140}
         priority
         style={{ width: "auto" }}
-        className={cn("h-12 w-auto object-contain cursor-pointer", className)}
+        className={cn("h-7 w-auto object-contain cursor-pointer", className)}
       />
     </div>
   );

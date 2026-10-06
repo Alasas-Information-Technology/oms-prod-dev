@@ -124,7 +124,7 @@ export function RequestsByLifecycleStageChart({
       minHeight={215}
       headerActions={
         /* Compact period switcher so title never truncates */
-        <div className="flex items-center p-0.5 rounded-md bg-muted/60 border border-border/50 text-[11px] font-medium select-none">
+        <div className="flex items-center p-0.5 rounded-md bg-muted/60 border border-border/50 text-[15px] font-medium select-none">
           {(["30d", "90d", "FY"] as const).map((p) => (
             <button
               key={p}

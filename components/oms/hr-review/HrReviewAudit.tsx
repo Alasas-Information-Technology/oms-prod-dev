@@ -25,11 +25,11 @@ export function HrReviewAudit({
           </span>
 
           <div>
-            <p className="text-[14px] font-semibold text-foreground">
+            <p className="text-[15px] font-semibold text-foreground">
               Audit History
             </p>
 
-            <p className="mt-1 text-[12px] font-normal text-muted-foreground">
+            <p className="mt-1 text-[15px] font-normal text-muted-foreground">
               Immutable activity history for
               this request.
             </p>
@@ -38,7 +38,7 @@ export function HrReviewAudit({
 
         <Badge
           variant="secondary"
-          className="rounded-full text-[11px] font-medium tabular-nums"
+          className="rounded-sm text-[15px] font-medium tabular-nums"
         >
           {entries.length}
         </Badge>
@@ -59,30 +59,30 @@ export function HrReviewAudit({
                 />
               )}
 
-              <span className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
+              <span className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-primary">
                 <Activity className="size-4" />
               </span>
 
               <div className="min-w-0 flex-1 rounded-lg border border-border/70 bg-muted/30 p-3">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                  <p className="whitespace-normal text-[13px] font-semibold text-foreground">
+                  <p className="whitespace-normal text-[15px] font-semibold text-foreground">
                     {entry.action}
                   </p>
 
-                  <span className="whitespace-nowrap text-[12px] font-normal text-muted-foreground tabular-nums">
+                  <span className="whitespace-nowrap text-[15px] font-normal text-muted-foreground tabular-nums">
                     {
                       entry.occurredAt
                     }
                   </span>
                 </div>
 
-                <p className="mt-2 whitespace-normal text-[13px] font-normal leading-6 text-foreground-secondary">
+                <p className="mt-2 whitespace-normal text-[15px] font-normal leading-6 text-foreground-secondary">
                   {
                     entry.description
                   }
                 </p>
 
-                <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-normal text-muted-foreground">
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[15px] font-normal text-muted-foreground">
                   <UserRound className="size-3.5" />
 
                   {entry.actor}

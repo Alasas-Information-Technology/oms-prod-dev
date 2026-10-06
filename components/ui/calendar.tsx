@@ -25,7 +25,7 @@ function Calendar({
         button_next: "size-7 pointer-events-auto inline-flex items-center justify-center rounded-sm border border-border bg-background hover:bg-accent text-foreground transition-colors cursor-pointer shadow-xs",
         month_grid: "w-full border-collapse mt-2",
         weekdays: "grid grid-cols-7 w-full text-center text-xs font-semibold text-muted-foreground pb-2 border-b border-border/40",
-        weekday: "flex items-center justify-center h-6 text-[11px] font-semibold text-muted-foreground",
+        weekday: "flex items-center justify-center h-6 text-[15px] font-semibold text-muted-foreground",
         weeks: "flex flex-col gap-1 pt-1",
         week: "grid grid-cols-7 w-full",
         day: "size-8 flex items-center justify-center text-xs rounded-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-all font-medium cursor-pointer mx-auto",

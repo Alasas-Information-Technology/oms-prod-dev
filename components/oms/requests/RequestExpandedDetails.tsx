@@ -98,7 +98,7 @@ export function RequestExpandedDetails({
           <Link href={`/app/requests/${request.requestId}/clarifications/clar-001`}>
             <Button
               size="sm"
-              className="h-8 px-3.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs shrink-0"
+              className="px-3.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs shrink-0"
             >
               <span>Respond to Clarification</span>
               <ArrowRight className="size-3.5 ml-1.5" />

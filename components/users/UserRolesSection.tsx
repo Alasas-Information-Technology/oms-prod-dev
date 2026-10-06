@@ -100,7 +100,7 @@ export function UserRolesSection({
   return (
     <div id="roles-section" className={cn("space-y-6", className)}>
       {!canAssignRoles && (
-        <div className="p-4 rounded-md border bg-muted/40 text-[13px] text-muted-foreground flex items-center gap-2">
+        <div className="p-4 rounded-md border bg-muted/40 text-[15px] text-muted-foreground flex items-center gap-2">
           <Lock className="size-4 text-muted-foreground shrink-0" />
           <span>Role assignments are managed by administrators with role assignment authority.</span>
         </div>
@@ -181,7 +181,7 @@ export function UserRolesSection({
                         variant="link"
                         size="sm"
                         onClick={() => setExpandedDatesRole(isDateExpanded ? null : code)}
-                        className="text-[12px] h-8 text-muted-foreground"
+                        className="text-[15px] h-8 text-muted-foreground"
                       >
                         Set dates
                       </Button>
@@ -201,30 +201,24 @@ export function UserRolesSection({
                   <div className="px-6 py-4 border-t border-border/50 bg-muted/20">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label htmlFor={`start-${code}`} className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Starts</Label>
-                        <div className="relative">
-                          <Calendar className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                          <Input
-                            id={`start-${code}`}
-                            type="date"
-                            value={staged?.effectiveFrom || ""}
-                            onChange={(e) => onUpdateRoleDates(code, roleId, e.target.value, staged?.effectiveTo)}
-                            className="pl-9 h-9 text-xs"
-                          />
-                        </div>
+                        <Label htmlFor={`start-${code}`} className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">Starts</Label>
+                        <Input
+                          id={`start-${code}`}
+                          type="date"
+                          value={staged?.effectiveFrom || ""}
+                          onChange={(e) => onUpdateRoleDates(code, roleId, e.target.value, staged?.effectiveTo)}
+                          startIcon={<Calendar className="size-4" />}
+                        />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor={`end-${code}`} className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Ends</Label>
-                        <div className="relative">
-                          <Calendar className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                          <Input
-                            id={`end-${code}`}
-                            type="date"
-                            value={staged?.effectiveTo || ""}
-                            onChange={(e) => onUpdateRoleDates(code, roleId, staged?.effectiveFrom, e.target.value)}
-                            className="pl-9 h-9 text-xs"
-                          />
-                        </div>
+                        <Label htmlFor={`end-${code}`} className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">Ends</Label>
+                        <Input
+                          id={`end-${code}`}
+                          type="date"
+                          value={staged?.effectiveTo || ""}
+                          onChange={(e) => onUpdateRoleDates(code, roleId, staged?.effectiveFrom, e.target.value)}
+                          startIcon={<Calendar className="size-4" />}
+                        />
                       </div>
                     </div>
                   </div>

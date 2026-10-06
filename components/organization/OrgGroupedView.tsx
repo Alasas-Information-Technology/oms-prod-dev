@@ -164,7 +164,7 @@ export function OrgGroupedView({
                 <span className="font-semibold text-sm text-foreground hover:text-primary transition-colors truncate">
                   {unit.name}
                 </span>
-                <span className="text-[11px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/50">
+                <span className="text-[15px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/50">
                   {unit.code}
                 </span>
               </div>
@@ -220,7 +220,7 @@ export function OrgGroupedView({
 
         return (
           <div className="flex items-center gap-2 text-xs">
-            <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px]">
+            <div className="h-6 w-6 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[15px]">
               {headName.charAt(0)}
             </div>
             <span className="text-foreground font-medium truncate">{headName}</span>
@@ -251,7 +251,7 @@ export function OrgGroupedView({
         return (
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold border",
+              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-semibold border",
               unit.isActive
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
                 : "bg-muted text-muted-foreground border-border"
@@ -293,13 +293,13 @@ export function OrgGroupedView({
         </Tabs>
 
         {/* Local Search */}
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <div className="w-full sm:w-72">
           <Input
+            label="Search within group"
             placeholder="Search within group..."
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            className="pl-8 h-9 text-xs rounded-md bg-background"
+            startIcon={<Search className="h-4 w-4" />}
           />
         </div>
       </div>

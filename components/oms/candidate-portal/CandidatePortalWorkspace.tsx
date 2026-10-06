@@ -150,12 +150,12 @@ export function CandidatePortalWorkspace({
   return (
     <div
       id="candidate-portal-root"
-      className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-[var(--brand-teal,#0D9488)]/20 selection:text-teal-900 dark:selection:text-teal-200"
+      className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-[var(--secondary,#4AB7B6)]/20 selection:text-secondary-dark dark:selection:text-secondary-light"
       style={
         {
-          "--primary": "var(--brand-teal, #0D9488)",
+          "--primary": "var(--secondary, #4AB7B6)",
           "--primary-foreground": "#FFFFFF",
-          "--ring": "var(--brand-teal, #0D9488)",
+          "--ring": "var(--secondary, #4AB7B6)",
         } as React.CSSProperties
       }
     >

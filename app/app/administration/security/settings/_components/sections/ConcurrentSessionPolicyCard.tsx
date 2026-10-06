@@ -58,7 +58,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               </CardDescription>
             </div>
           </div>
-          <Badge variant="outline" className="text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30">
+          <Badge variant="outline" className="text-[15px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30">
             Session Policy
           </Badge>
         </div>
@@ -75,7 +75,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               <span className="text-xs font-semibold text-foreground block">
                 Live Active User Sessions
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[15px] text-muted-foreground">
                 Currently authenticated across DIEZ OMS services
               </span>
             </div>
@@ -89,7 +89,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               asChild
               variant="ghost"
               size="sm"
-              className="h-8 px-2.5 text-xs text-primary gap-1"
+              className="px-2.5 text-xs text-primary gap-1"
             >
               <Link href="/app/administration/security-dashboard">
                 <span>View All</span>
@@ -182,7 +182,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
                     <span className="text-xs font-semibold text-foreground block">
                       Auto-Revoke Oldest Session
                     </span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                    <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                       New login succeeds seamlessly by terminating the least recently active session.
                     </p>
                   </div>
@@ -215,7 +215,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
                     <span className="text-xs font-semibold text-foreground block">
                       Deny New Sign-In Attempt
                     </span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                    <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                       Rejects new login until the user explicitly signs out from an existing device.
                     </p>
                   </div>

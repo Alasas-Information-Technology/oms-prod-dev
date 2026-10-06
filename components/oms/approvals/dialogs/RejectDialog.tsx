@@ -113,7 +113,7 @@ export function RejectDialog({
           <div className="p-4 rounded-lg border border-red-300 bg-red-50 text-xs text-red-950 flex items-start gap-3">
             <AlertTriangle className="size-5 text-red-600 shrink-0 mt-0.5" />
             <div className="flex flex-col gap-1 leading-relaxed">
-              <span className="font-bold text-red-900 uppercase tracking-wide text-[11px]">
+              <span className="font-bold text-red-900 uppercase tracking-wide text-[15px]">
                 Warning: Rejection is Final
               </span>
               <span>
@@ -161,7 +161,7 @@ export function RejectDialog({
               className="text-xs font-medium text-foreground flex items-center justify-between"
             >
               <span>Reason Code <span className="text-red-500">*</span></span>
-              <span className="text-[11px] text-red-500 font-normal">Required</span>
+              <span className="text-[15px] text-red-500 font-normal">Required</span>
             </label>
             <Select
               value={reasonCode}
@@ -193,7 +193,7 @@ export function RejectDialog({
               className="text-xs font-medium text-foreground flex items-center justify-between"
             >
               <span>Detailed Remarks <span className="text-red-500">*</span></span>
-              <span className="text-[11px] text-red-500 font-normal">Required</span>
+              <span className="text-[15px] text-red-500 font-normal">Required</span>
             </label>
             <Textarea
               id="reject-comment"

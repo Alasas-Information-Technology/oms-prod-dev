@@ -241,16 +241,16 @@ export function ClarificationSubmitDialog({
             variant="ghost"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="text-xs h-9"
           >
             Cancel
           </Button>
 
           <Button
             type="button"
+            variant="primary"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="text-xs h-9 px-4 font-semibold shadow-xs"
+            className="font-semibold shadow-xs"
           >
             {isSubmitting ? (
               <>

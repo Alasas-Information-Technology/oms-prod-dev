@@ -154,7 +154,7 @@ const SECTION_TITLES: Record<string, string> = {
 
 function SL({ children, className }: { children: ReactNode; className?: string }) {
     return (
-        <p className={cn("text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-3", className)}>
+        <p className={cn("text-[15px] font-semibold uppercase tracking-widest text-slate-500 mb-3", className)}>
             {children}
         </p>
     );
@@ -239,7 +239,7 @@ function FoundationSection() {
                                 <div className={cn("w-16 h-10 rounded border border-black/10", s.cls)} />
                                 <div className="text-center">
                                     <div className="text-xs font-semibold text-slate-600">{s.name}</div>
-                                    <div className="text-[10px] text-muted-foreground">{s.hex}</div>
+                                    <div className="text-[15px] text-muted-foreground">{s.hex}</div>
                                 </div>
                             </div>
                         ))}
@@ -257,7 +257,7 @@ function FoundationSection() {
                             <div key={name} className="flex flex-col items-center gap-2">
                                 <div className={cn("w-12 h-12 bg-primary/20 border-2 border-primary/40", cls)} />
                                 <div className="text-xs font-medium text-slate-600">{name}</div>
-                                <div className="text-[10px] text-muted-foreground">{val}</div>
+                                <div className="text-[15px] text-muted-foreground">{val}</div>
                             </div>
                         ))}
                     </div>
@@ -290,7 +290,7 @@ function TypographySection() {
         { name: "Body / Default", cls: "text-sm text-slate-700 leading-relaxed", sample: "All procurement activities shall comply with RA 9184 and its Implementing Rules and Regulations. Contracts must be properly documented and endorsed to the BAC Secretariat within the prescribed timelines." },
         { name: "Body Small", cls: "text-xs text-slate-600 leading-relaxed", sample: "Supplementary information, helper text, and secondary descriptions use this size for de-emphasis in high-density interfaces and data-rich screens." },
         { name: "Caption", cls: "text-xs text-muted-foreground", sample: "Last updated: January 2025 · OMS v1.0 · Philippines Economic Zone Authority" },
-        { name: "Label / Overline", cls: "text-[11px] font-semibold uppercase tracking-widest text-slate-500", sample: "Contract Status · Vendor Type · Approval Level · Procurement Mode" },
+        { name: "Label / Overline", cls: "text-[15px] font-semibold uppercase tracking-widest text-slate-500", sample: "Contract Status · Vendor Type · Approval Level · Procurement Mode" },
         { name: "Mono / Code", cls: "text-sm text-slate-700 bg-slate-100 px-2 py-0.5 rounded", sample: "OMS-2025-PRO-0421" },
     ];
 
@@ -758,7 +758,7 @@ function NavigationSection() {
                             <CardContent className="pt-4 grid grid-cols-3 gap-4">
                                 {[["Contract Value", "₱4,500,000.00"], ["Contract Type", "IT Services"], ["Term", "Jan 1 – Dec 31, 2025"], ["Funding Source", "GAA FY 2025"], ["Mode of Procurement", "Public Bidding"], ["Current Status", "Active"]].map(([k, v]) => (
                                     <div key={k}>
-                                        <div className="text-[11px] text-muted-foreground uppercase tracking-wider">{k}</div>
+                                        <div className="text-[15px] text-muted-foreground uppercase tracking-wider">{k}</div>
                                         <div className="text-sm font-semibold text-slate-800 mt-0.5">{v}</div>
                                     </div>
                                 ))}
@@ -1051,7 +1051,7 @@ function ExtrasSection() {
                     <div className="flex -space-x-2">
                         {["JR", "MS", "RL", "AC", "+3"].map((initials, i) => (
                             <Avatar key={i} className="size-8 border-2 border-background">
-                                <AvatarFallback className={cn("text-[10px] font-bold", i === 4 ? "bg-muted text-muted-foreground" : "bg-primary text-white")}>{initials}</AvatarFallback>
+                                <AvatarFallback className={cn("text-[15px] font-bold", i === 4 ? "bg-muted text-muted-foreground" : "bg-primary text-white")}>{initials}</AvatarFallback>
                             </Avatar>
                         ))}
                     </div>
@@ -1141,7 +1141,7 @@ function ExtrasSection() {
                     <Card className="shadow-none">
                         <CardContent className="p-5 space-y-3">
                             <div className="flex items-center gap-3">
-                                <Skeleton className="h-10 w-10 rounded-full" />
+                                <Skeleton className="h-10 w-10 rounded-md" />
                                 <div className="space-y-2 flex-1">
                                     <Skeleton className="h-4 w-3/4" />
                                     <Skeleton className="h-3 w-1/2" />
@@ -1351,12 +1351,12 @@ export default function DesignSystemPage() {
                         </div>
                         <div>
                             <div className="text-white font-bold text-sm leading-none">OMS</div>
-                            <div className="text-[10px] text-sidebar-foreground/40 leading-none mt-0.5 uppercase tracking-widest">Design System</div>
+                            <div className="text-[15px] text-sidebar-foreground/40 leading-none mt-0.5 uppercase tracking-widest">Design System</div>
                         </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between px-2 py-1 bg-sidebar-accent/70 rounded">
-                        <span className="text-[10px] text-sidebar-foreground/50">v1.0.0</span>
-                        <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded">STABLE</span>
+                        <span className="text-[15px] text-sidebar-foreground/50">v1.0.0</span>
+                        <span className="text-[15px] font-semibold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded">STABLE</span>
                     </div>
                 </div>
 
@@ -1364,7 +1364,7 @@ export default function DesignSystemPage() {
                 <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
                     {NAV_GROUPS.map((group) => (
                         <div key={group.label}>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/30 px-2 mb-1">
+                            <p className="text-[15px] font-bold uppercase tracking-widest text-sidebar-foreground/30 px-2 mb-1">
                                 {group.label}
                             </p>
                             <div className="space-y-0.5">

@@ -185,7 +185,7 @@ export function UserScopeSection({
   return (
     <div id="access-section" className={cn("space-y-6", className)}>
       {!canAssignScope && (
-        <div className="p-4 rounded-md border bg-muted/40 text-[13px] text-muted-foreground flex items-center gap-2">
+        <div className="p-4 rounded-md border bg-muted/40 text-[15px] text-muted-foreground flex items-center gap-2">
           <Lock className="size-4 text-muted-foreground shrink-0" />
           <span>Organizational visibility is managed by administrators with scope assignment authority.</span>
         </div>
@@ -214,7 +214,7 @@ export function UserScopeSection({
                     <Label
                       htmlFor={radioId}
                       className={cn(
-                        "font-medium text-[13px] text-foreground leading-none",
+                        "font-medium text-[15px] text-foreground leading-none",
                         canAssignScope && "cursor-pointer"
                       )}
                     >

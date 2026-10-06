@@ -45,12 +45,12 @@ export function AmendmentPageActions({
     <div className="flex items-center gap-2">
       {/* Subtle fixture switcher for testing Phase BA1-BA6 (especially Fixture d) */}
       {onFixtureChange && (
-        <div className="hidden lg:flex items-center gap-1 mr-2 px-2 py-1 rounded-md bg-muted/50 border border-border text-[11px] text-muted-foreground">
+        <div className="hidden lg:flex items-center gap-1 mr-2 px-2 py-1 rounded-md bg-muted/50 border border-border text-[15px] text-muted-foreground">
           <span className="font-semibold text-foreground/80">Fixture:</span>
           <select
             value={activeFixtureKey}
             onChange={(e) => onFixtureChange(e.target.value)}
-            className="bg-transparent border-none text-[11px] font-medium text-foreground focus:outline-hidden cursor-pointer"
+            className="bg-transparent border-none text-[15px] font-medium text-foreground focus:outline-hidden cursor-pointer"
             aria-label="Select budget amendment fixture"
             id="fixture-selector"
           >
@@ -66,7 +66,7 @@ export function AmendmentPageActions({
       {cancelConsequence && (
         <span
           data-slot="cancel-consequence-note"
-          className="hidden md:inline-flex items-center text-[11px] text-muted-foreground/80 italic pr-1 select-none max-w-[280px] lg:max-w-none truncate"
+          className="hidden md:inline-flex items-center text-[15px] text-muted-foreground/80 italic pr-1 select-none max-w-[280px] lg:max-w-none truncate"
           title={cancelConsequence}
         >
           {cancelConsequence}
@@ -78,7 +78,7 @@ export function AmendmentPageActions({
         variant="ghost"
         size="sm"
         onClick={onCancel}
-        className="h-9 px-3 text-xs font-medium text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer shrink-0"
+        className="px-3 text-xs font-medium text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer shrink-0"
         id="btn-cancel-amendment"
       >
         Cancel
@@ -90,7 +90,7 @@ export function AmendmentPageActions({
         size="sm"
         onClick={onSaveDraft}
         disabled={isSavingDraft}
-        className="h-9 px-3 text-xs font-medium cursor-pointer"
+        className="px-3 text-xs font-medium cursor-pointer"
         id="btn-save-draft"
       >
         {isSavingDraft ? "Saving..." : "Save draft"}
@@ -100,7 +100,7 @@ export function AmendmentPageActions({
       {!balanced && shortfallRemaining > 0 && (
         <span
           data-slot="submit-shortfall-inline"
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive bg-destructive/10 border border-destructive/20 px-2 py-1 rounded shrink-0"
+          className="inline-flex items-center gap-1 text-[15px] font-semibold text-destructive bg-destructive/10 border border-destructive/20 px-2 py-1 rounded shrink-0"
           title={`Short by AED ${formatAmount(shortfallRemaining)}`}
         >
           <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
@@ -114,7 +114,7 @@ export function AmendmentPageActions({
         size="sm"
         onClick={onSubmit}
         disabled={isSubmitting || submitDisabled || !balanced}
-        className="h-9 px-4 text-xs font-semibold cursor-pointer shrink-0"
+        className="px-4 text-xs font-semibold cursor-pointer shrink-0"
         id="btn-submit-amendment"
       >
         {isSubmitting ? "Submitting..." : "Submit"}

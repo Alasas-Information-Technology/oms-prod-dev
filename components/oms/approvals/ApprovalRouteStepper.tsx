@@ -66,7 +66,7 @@ export function ApprovalRouteStepper({
                     <TooltipTrigger asChild>
                       <div
                         className={cn(
-                          "relative z-10 flex items-center justify-center size-8 rounded-full text-xs font-bold transition-all duration-200 shrink-0 cursor-default select-none",
+                          "relative z-10 flex items-center justify-center size-8 rounded-md text-xs font-bold transition-all duration-200 shrink-0 cursor-default select-none",
                           isComplete
                             ? "bg-primary text-primary-foreground shadow-2xs"
                             : isCurrent
@@ -84,21 +84,21 @@ export function ApprovalRouteStepper({
                     {isComplete && step.at ? (
                       <TooltipContent side="top" className="text-xs">
                         <p className="font-semibold">{step.label}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[15px] text-muted-foreground">
                           Completed on {format(new Date(step.at), "MMM d, yyyy 'at' HH:mm")}
                         </p>
                       </TooltipContent>
                     ) : isCurrent ? (
                       <TooltipContent side="top" className="text-xs">
                         <p className="font-semibold">{step.label}</p>
-                        <p className="text-[11px] text-primary font-medium">
+                        <p className="text-[15px] text-primary font-medium">
                           Currently awaiting decision
                         </p>
                       </TooltipContent>
                     ) : (
                       <TooltipContent side="top" className="text-xs">
                         <p className="font-semibold">{step.label}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[15px] text-muted-foreground">
                           Step {step.index} of {route.length} (Pending)
                         </p>
                       </TooltipContent>
@@ -135,13 +135,13 @@ export function ApprovalRouteStepper({
                 </span>
 
                 {step.user?.name && (
-                  <span className="text-[11px] text-muted-foreground mt-0.5 truncate w-full font-normal">
+                  <span className="text-[15px] text-muted-foreground mt-0.5 truncate w-full font-normal">
                     {step.user.name}
                   </span>
                 )}
 
                 {isCurrent && showCurrentBadge && (
-                  <span className="mt-1 inline-flex items-center text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+                  <span className="mt-1 inline-flex items-center text-[15px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                     {currentBadgeLabel}
                   </span>
                 )}

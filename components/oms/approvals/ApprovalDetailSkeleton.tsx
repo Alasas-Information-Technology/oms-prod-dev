@@ -13,7 +13,7 @@ export function ApprovalDetailSkeleton() {
           <Skeleton className="h-4 w-48" />
         </div>
         <div className="flex flex-col items-end gap-2">
-          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="h-6 w-24 rounded-md" />
           <Skeleton className="h-4 w-32" />
         </div>
       </div>
@@ -24,7 +24,7 @@ export function ApprovalDetailSkeleton() {
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="flex items-center gap-4">
               <div className="flex flex-col items-center gap-2">
-                <Skeleton className="h-8 w-8 rounded-full" />
+                <Skeleton className="h-8 w-8 rounded-md" />
                 <Skeleton className="h-3 w-20" />
               </div>
               {i !== 5 && <Skeleton className="h-[2px] w-12" />}

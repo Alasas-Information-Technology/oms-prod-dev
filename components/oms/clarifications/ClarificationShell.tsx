@@ -74,7 +74,7 @@ export function ClarificationShell({
         size="sm"
         onClick={onSaveDraft}
         disabled={isSavingDraft || isSubmitting}
-        className="h-9 px-3.5 text-xs font-medium border border-border/60 hover:bg-accent"
+        className="px-3.5 text-xs font-medium border border-border/60 hover:bg-accent"
       >
         <Bookmark className="size-3.5 mr-1.5" />
         {isSavingDraft ? "Saving..." : "Save draft"}
@@ -84,7 +84,7 @@ export function ClarificationShell({
         size="sm"
         onClick={onSubmitResponse}
         disabled={isSubmitting}
-        className="h-9 px-4 text-xs font-medium shadow-xs"
+        className="px-4 text-xs font-medium shadow-xs"
       >
         <Send className="size-3.5 mr-1.5" />
         {isSubmitting ? "Submitting..." : "Submit response"}

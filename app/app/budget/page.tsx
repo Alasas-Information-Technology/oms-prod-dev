@@ -3,23 +3,50 @@
 import * as React from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { PageBarActions, usePageBar } from "@/components/ui/layouts/page-bar-context";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   BudgetHeaderActions,
   BudgetKpiStrip,
-  FundStateBar,
-  BudgetFilterRow,
-  BudgetFilterValues,
-  BudgetLinesTable,
-  BudgetRequestsSection,
-  SelectedLinePanel,
   UploadBudgetDialog,
   ManagePeriodDialog,
   PeriodClosedNotice,
 } from "@/components/budget";
-import { useBudgetSummary, useBudgetPeriod, useBudgetLines } from "@/hooks/useBudget";
+import {
+  BudgetLineTab,
+  BudgetRevisionTab,
+  BudgetBalanceTab,
+} from "@/components/budget/control-center";
+import { useBudgetSummary, useBudgetPeriod } from "@/hooks/useBudget";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassBackground } from "@/components/ui/GlassBackground";
-import { IBudgetLineDto } from "@/lib/types/budget.types";
+
+type ControlCenterTabId = "budget-line" | "budget-revision" | "budget-balance";
+
+interface ControlCenterTab {
+  id: ControlCenterTabId;
+  label: string;
+  description: string;
+}
+
+const CONTROL_CENTER_TABS: ControlCenterTab[] = [
+  {
+    id: "budget-line",
+    label: "Budget Line",
+    description: "Manage budget line items, Oracle account strings, and owners.",
+  },
+  {
+    id: "budget-revision",
+    label: "Budget Revision",
+    description: "Audit budget revisions, reference numbers, and approval workflows.",
+  },
+  {
+    id: "budget-balance",
+    label: "Budget Balance",
+    description: "Monitor allocated, reserved, locked, consumed, and available funds.",
+  },
+];
+
+const DEFAULT_TAB: ControlCenterTabId = CONTROL_CENTER_TABS[0].id;
 
 function BudgetControlCenterContent() {
   const router = useRouter();
@@ -27,155 +54,72 @@ function BudgetControlCenterContent() {
   const searchParams = useSearchParams();
   const { setCustomCrumbs } = usePageBar();
 
-  // Period Selection State (governs the whole page per Part 2.3)
+  // Period Selection State
   const initialPeriod = searchParams.get("period") || "period-fy26";
   const [selectedPeriod, setSelectedPeriod] = React.useState<string>(initialPeriod);
 
-  // Pagination & Sorting State for Budget Lines Table
-  const [page, setPage] = React.useState<number>(1);
-  const [pageSize, setPageSize] = React.useState<number>(10);
+  // Tab State persisted in ?tab= URL param (shareable + back-button safe, matching Budget Master)
+  const tabFromUrl = searchParams.get("tab") as ControlCenterTabId | null;
+  const activeTab: ControlCenterTabId = CONTROL_CENTER_TABS.some((t) => t.id === tabFromUrl)
+    ? (tabFromUrl as ControlCenterTabId)
+    : DEFAULT_TAB;
 
-  // Single-Row Selection State — persisted in ?line= URL param (shareable + back-button safe)
-  const initialLineId = searchParams.get("line") || null;
-  const [selectedLineId, setSelectedLineId] = React.useState<string | null>(initialLineId);
-
-  // Filter Row State initialized from URL search params
-  const [filters, setFilters] = React.useState<BudgetFilterValues>({
-    orgUnitId: searchParams.get("org") || undefined,
-    businessUnitId: searchParams.get("bu") || undefined,
-    departmentId: searchParams.get("dept") || undefined,
-    search: searchParams.get("q") || searchParams.get("search") || undefined,
-  });
-
-  // Sync state with URL if user navigates via browser back/forward
-  React.useEffect(() => {
-    const lineInUrl = searchParams.get("line");
-    if (lineInUrl !== selectedLineId) {
-      setSelectedLineId(lineInUrl);
-    }
-    
-    const periodInUrl = searchParams.get("period") || "period-fy26";
-    if (periodInUrl !== selectedPeriod) {
-      setSelectedPeriod(periodInUrl);
-    }
-
-    setFilters(prev => {
-      const org = searchParams.get("org") || undefined;
-      const bu = searchParams.get("bu") || undefined;
-      const dept = searchParams.get("dept") || undefined;
-      const q = searchParams.get("q") || searchParams.get("search") || undefined;
-      
-      if (prev.orgUnitId !== org || prev.businessUnitId !== bu || prev.departmentId !== dept || prev.search !== q) {
-        return { orgUnitId: org, businessUnitId: bu, departmentId: dept, search: q };
-      }
-      return prev;
-    });
-  }, [searchParams]); // selectedLineId & selectedPeriod removed from deps intentionally to avoid circular sync
-
-  // Keep URL query params synchronized with active filters + line selection
-  const updateUrlParams = React.useCallback(
-    (newFilters: BudgetFilterValues, period: string, lineId?: string | null) => {
-      const params = new URLSearchParams();
-      if (period && period !== "period-fy26") params.set("period", period);
-      if (newFilters.orgUnitId) params.set("org", newFilters.orgUnitId);
-      if (newFilters.businessUnitId) params.set("bu", newFilters.businessUnitId);
-      if (newFilters.departmentId) params.set("dept", newFilters.departmentId);
-      if (newFilters.search) params.set("q", newFilters.search);
-      if (lineId) params.set("line", lineId);
-
-      const queryString = params.toString();
-      const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
-      router.replace(targetUrl, { scroll: false });
+  const handleTabChange = React.useCallback(
+    (value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value === DEFAULT_TAB) params.delete("tab");
+      else params.set("tab", value);
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [pathname, router]
-  );
-
-  const handleFilterChange = React.useCallback(
-    (newFilters: BudgetFilterValues) => {
-      setFilters(newFilters);
-      setPage(1);
-      // Changing a filter clears line selection (BL3.4)
-      setSelectedLineId(null);
-      updateUrlParams(newFilters, selectedPeriod, null);
-    },
-    [selectedPeriod, updateUrlParams]
+    [pathname, router, searchParams]
   );
 
   const handlePeriodChange = React.useCallback(
     (newPeriod: string) => {
       setSelectedPeriod(newPeriod);
-      updateUrlParams(filters, newPeriod, selectedLineId);
+      const params = new URLSearchParams(searchParams.toString());
+      if (newPeriod && newPeriod !== "period-fy26") params.set("period", newPeriod);
+      else params.delete("period");
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [filters, selectedLineId, updateUrlParams]
+    [pathname, router, searchParams]
   );
-
-  const handleSelectLine = React.useCallback(
-    (line: IBudgetLineDto) => {
-      const newId = line.id;
-      setSelectedLineId(newId);
-      updateUrlParams(filters, selectedPeriod, newId);
-    },
-    [filters, selectedPeriod, updateUrlParams]
-  );
-
-  const handleClearSelection = React.useCallback(() => {
-    setSelectedLineId(null);
-    updateUrlParams(filters, selectedPeriod, null);
-  }, [filters, selectedPeriod, updateUrlParams]);
 
   // Modal Dialog States
   const [uploadDialogOpen, setUploadDialogOpen] = React.useState(false);
   const [managePeriodDialogOpen, setManagePeriodDialogOpen] = React.useState(false);
 
-  // Set explicit Page Bar Breadcrumbs on mount
+  // Active tab label for breadcrumbs
+  const activeTabLabel = CONTROL_CENTER_TABS.find((t) => t.id === activeTab)?.label ?? "";
+
+  // Set explicit Page Bar Breadcrumbs on mount (matching Budget Master pattern)
   React.useEffect(() => {
     setCustomCrumbs([
       { label: "Administration", href: "/app/administration" },
       { label: "Budget", href: "/app/budget" },
-      { label: "Budget Control Center", isCurrent: true },
+      { label: "Control Center", href: "/app/budget" },
+      { label: activeTabLabel, isCurrent: true },
     ]);
-    return () => setCustomCrumbs(null);
-  }, [setCustomCrumbs]);
+  }, [setCustomCrumbs, activeTabLabel]);
 
-  // Fetch Scope-Filtered Budget Summary (Recalculates on filter change per Part 5.5)
+  React.useEffect(() => () => setCustomCrumbs(null), [setCustomCrumbs]);
+
+  // Fetch Scope-Filtered Budget Summary & Governance Data
   const { data: summaryData, isLoading: isSummaryLoading } = useBudgetSummary({
     periodId: selectedPeriod,
-    orgUnitId: filters.orgUnitId,
-    businessUnitId: filters.businessUnitId,
-    departmentId: filters.departmentId,
-    ...(filters.search ? { search: filters.search } : {}),
   } as any);
 
-  // Fetch Paginated Budget Lines Table (Step 0 Framework per Part 3 & B4)
-  const { data: linesData, isLoading: isLinesLoading } = useBudgetLines({
-    periodId: selectedPeriod,
-    orgUnitId: filters.orgUnitId,
-    businessUnitId: filters.businessUnitId,
-    departmentId: filters.departmentId,
-    search: filters.search,
-    page,
-    limit: pageSize,
-  });
-
-  // Fetch Period Governance Data
-  const { data: periodData, isLoading: isPeriodLoading } = useBudgetPeriod(selectedPeriod);
-
+  const { data: periodData } = useBudgetPeriod(selectedPeriod);
   const isClosed = periodData ? periodData.status === "CLOSED" : false;
   const periodCode = periodData?.code || "FY 2026";
 
-  // Reconciled figure fallbacks if loading
-  const totalFils = summaryData?.totalFils ?? BigInt("2480000000");
-  const availableFils = summaryData?.availableFils ?? BigInt("1020000000");
-  const reservedFils = summaryData?.reservedFils ?? BigInt("540000000");
-  const lockedFils = summaryData?.lockedFils ?? BigInt("710000000");
-  const consumedFils = summaryData?.consumedFils ?? BigInt("210000000");
-
-  const selectedLine = linesData?.items.find((l) => l.id === selectedLineId);
-
   return (
-    <div className="flex flex-col flex-1 h-full w-full p-6 space-y-6 animate-in fade-in-50 duration-200">
+    <div className="flex flex-col flex-1 h-full w-full p-6 space-y-5 animate-in fade-in-50 duration-200">
       <GlassBackground />
-      {/* ── Page Bar Portal Actions (Top 56px sticky bar per Part 3) ── */}
+
+      {/* ── Page Bar Portal Actions ── */}
       <PageBarActions>
         <BudgetHeaderActions
           selectedPeriod={selectedPeriod}
@@ -186,7 +130,7 @@ function BudgetControlCenterContent() {
         />
       </PageBarActions>
 
-      {/* ── Closed Period Informative Banner (Part 6) ── */}
+      {/* ── Closed Period Notice ── */}
       {isClosed && (
         <PeriodClosedNotice
           periodCode={periodCode}
@@ -194,68 +138,52 @@ function BudgetControlCenterContent() {
         />
       )}
 
-      {/* ── 1. KPI Summary Cards Strip (5 Cards — Total distinct per Part 3 & 4) ── */}
+      {/* ── 1. Compact Executive KPI Strip Cards ── */}
       <BudgetKpiStrip
         summary={summaryData}
         isLoading={isSummaryLoading}
       />
 
-      {/* ── 2. Fund State Stacked Bar with Interactive Legend (Part 3 & B2) ── */}
-      <FundStateBar
-        title={`${periodCode} Fund Distribution`}
-        totalFils={totalFils}
-        availableFils={availableFils}
-        reservedFils={reservedFils}
-        lockedFils={lockedFils}
-        consumedFils={consumedFils}
-      />
+      {/* ── 2. Three Tabs (Budget Line, Budget Revision, Budget Balance) ── */}
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5 mt-2">
+        {/* Header row: title on the left, underline-style tabs on the right (matching Budget Master structure) */}
+        <div className="flex flex-col gap-3 border-b border-border sm:flex-row sm:items-end sm:justify-between">
+          <div className="pb-2.5">
+            <h1 className="text-lg font-semibold text-foreground">Budget Control Center</h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Overview of budget lines, revision audit logs, and period fund balances
+            </p>
+          </div>
 
-      {/* ── 3. Scope-Aware Cascading Filter Row (Org, BU, Dept, Search per Part 3 & 5) ── */}
-      <BudgetFilterRow
-        filters={filters}
-        onChange={handleFilterChange}
-      />
-
-      {/* ── 4. Main Control Center Grid (Part 3: 1fr 420px, responsive stack under 1280px) ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_420px] gap-6 items-start">
-        {/* Left Column: Budget Lines Table */}
-        <div className="space-y-8 min-w-0">
-          <BudgetLinesTable
-            lines={linesData?.items || []}
-            totalCount={linesData?.meta?.totalItems || 0}
-            pageCount={linesData?.meta?.totalPages || 1}
-            pageIndex={page - 1}
-            pageSize={pageSize}
-            isLoading={isLinesLoading}
-            selectedLineId={selectedLineId}
-            onSelectLine={handleSelectLine}
-            onPageChange={(newPage) => setPage(newPage)}
-            onPageSizeChange={(newSize) => {
-              setPageSize(newSize);
-              setPage(1);
-            }}
-            onOpenUploadDialog={() => setUploadDialogOpen(true)}
-          />
+          <TabsList className="h-auto justify-start gap-8 rounded-none border-0 bg-transparent p-0 shadow-none">
+            {CONTROL_CENTER_TABS.map((tab) => (
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                id={`budget-control-tab-${tab.id}`}
+                className="relative flex-none rounded-none border-0 bg-transparent px-1 pb-2.5 pt-1 text-sm font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
 
-        {/* Right Column: Selected Line Detail Panel — spec Part 3, grid 1fr 420px */}
-        <SelectedLinePanel
-          selectedLine={selectedLine}
-          periodData={periodData}
-          periodId={selectedPeriod}
-          departmentId={filters.departmentId}
-          onOpenManagePeriodDialog={() => setManagePeriodDialogOpen(true)}
-          onClose={handleClearSelection}
-        />
-      </div>
+        {/* Tab 1: Budget Line */}
+        <TabsContent value="budget-line" className="mt-4">
+          <BudgetLineTab />
+        </TabsContent>
 
-      {/* ── 5. Full Width Bottom Section ── */}
-      <div className="pt-6 border-t border-border/40 mt-6">
-        <BudgetRequestsSection
-          periodId={selectedPeriod}
-          departmentId={filters.departmentId}
-        />
-      </div>
+        {/* Tab 2: Budget Revision */}
+        <TabsContent value="budget-revision" className="mt-4">
+          <BudgetRevisionTab />
+        </TabsContent>
+
+        {/* Tab 3: Budget Balance */}
+        <TabsContent value="budget-balance" className="mt-4">
+          <BudgetBalanceTab />
+        </TabsContent>
+      </Tabs>
 
       {/* ── Dialog Modals ── */}
       <UploadBudgetDialog
@@ -268,7 +196,7 @@ function BudgetControlCenterContent() {
         open={managePeriodDialogOpen}
         onOpenChange={setManagePeriodDialogOpen}
         periodData={periodData}
-        affectedLinesCount={linesData?.meta?.totalItems ?? 12}
+        affectedLinesCount={12}
         openRequestsCount={7}
       />
     </div>
@@ -282,11 +210,11 @@ export default function BudgetControlCenterPage() {
         <div className="p-6 space-y-6">
           <div className="grid grid-cols-5 gap-4">
             {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-28 rounded-md" />
+              <Skeleton key={i} className="h-20 rounded-md" />
             ))}
           </div>
-          <Skeleton className="h-24 rounded-md" />
-          <Skeleton className="h-16 rounded-md" />
+          <Skeleton className="h-12 rounded-md" />
+          <Skeleton className="h-80 rounded-md" />
         </div>
       }
     >

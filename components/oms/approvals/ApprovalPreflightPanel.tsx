@@ -67,7 +67,7 @@ export function ApprovalPreflightPanel({ preflight }: ApprovalPreflightPanelProp
         </div>
         <span
           className={cn(
-            "px-2.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border",
+            "px-2.5 py-0.5 rounded text-[15px] font-bold tracking-wider uppercase border",
             preflight.allPassed
               ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
               : "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
@@ -92,7 +92,7 @@ export function ApprovalPreflightPanel({ preflight }: ApprovalPreflightPanelProp
                 {getCheckStateIcon(check.state)}
               </div>
               <span className="flex-1 leading-snug text-foreground/90">{check.label}</span>
-              <span className={cn("text-[10px] uppercase tracking-wider", style.badge)}>
+              <span className={cn("text-[15px] uppercase tracking-wider", style.badge)}>
                 {check.state}
               </span>
             </div>

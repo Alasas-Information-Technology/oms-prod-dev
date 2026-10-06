@@ -59,7 +59,7 @@ export function ApprovalHistory({ history }: ApprovalHistoryProps) {
           <History className="size-4 text-primary" />
           <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Audit & Decision Trail</h3>
         </div>
-        <span className="text-[11px] font-semibold text-muted-foreground bg-muted/50 px-2.5 py-0.5 rounded border border-border">
+        <span className="text-[15px] font-semibold text-muted-foreground bg-muted/50 px-2.5 py-0.5 rounded border border-border">
           {history.length} Event{history.length === 1 ? "" : "s"} Recorded
         </span>
       </div>
@@ -74,7 +74,7 @@ export function ApprovalHistory({ history }: ApprovalHistoryProps) {
             <div key={`${item.user.id}-${item.at}`} className="flex gap-4 relative">
               {/* Timeline Connector & Node */}
               <div className="flex flex-col items-center">
-                <div className={cn("z-10 flex items-center justify-center size-7 rounded-full text-xs font-bold shrink-0", meta.nodeClass)}>
+                <div className={cn("z-10 flex items-center justify-center size-7 rounded-md text-xs font-bold shrink-0", meta.nodeClass)}>
                   <ActionIcon className="size-3.5 stroke-[2.5]" />
                 </div>
                 {!isLast && (
@@ -88,7 +88,7 @@ export function ApprovalHistory({ history }: ApprovalHistoryProps) {
                   <span className="text-sm font-bold text-foreground">
                     {item.user.name}
                   </span>
-                  <span className={cn("inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border", meta.pillClass)}>
+                  <span className={cn("inline-flex items-center gap-1 text-[15px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border", meta.pillClass)}>
                     {meta.label}
                   </span>
                   <span className="text-xs text-muted-foreground">

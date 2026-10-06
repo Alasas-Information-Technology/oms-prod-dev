@@ -298,7 +298,7 @@ export function CandidateSubmissionForm({
       <div className={cn("w-full max-w-3xl mx-auto px-4 py-8 space-y-6 select-none", className)}>
         <Card className="rounded-lg border border-teal-500/30 bg-card p-6 sm:p-8 space-y-6 shadow-sm">
           <div className="text-center space-y-2">
-            <div className="size-14 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 flex items-center justify-center mx-auto">
+            <div className="size-14 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 flex items-center justify-center mx-auto">
               <CheckCircle2 className="size-8" />
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-foreground">
@@ -320,7 +320,7 @@ export function CandidateSubmissionForm({
             </div>
             <div className="flex items-center justify-between py-2">
               <span className="text-muted-foreground">Cost Mode:</span>
-              <Badge variant="outline" className="text-[11px]">{receipt.costMode}</Badge>
+              <Badge variant="outline" className="text-[15px]">{receipt.costMode}</Badge>
             </div>
             <div className="flex items-center justify-between py-2">
               <span className="text-muted-foreground">Quoted Rate:</span>
@@ -391,7 +391,7 @@ export function CandidateSubmissionForm({
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                 Submit Candidate
               </h1>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
+              <span className="text-xs px-2.5 py-0.5 rounded-sm bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
                 RFP Sourcing Workflow
               </span>
             </div>
@@ -402,7 +402,7 @@ export function CandidateSubmissionForm({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Button asChild variant="outline" size="sm" className="h-9 text-xs font-medium">
+            <Button asChild variant="outline" size="sm" className="text-xs font-medium">
               <Link href="/vendor/requisitions">
                 <Briefcase className="size-3.5 mr-1.5" />
                 Browse Requirements
@@ -480,16 +480,16 @@ export function CandidateSubmissionForm({
                 </div>
 
                 <div className="space-y-1 pt-1">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div className="flex items-center justify-between text-[15px] text-muted-foreground">
                     <span>Falcon Tech Batch Usage:</span>
                     <span className="font-bold text-foreground tabular-nums">
                       {currentReq.mySubmissionsCount} of {currentReq.submissionWindow.maxBatchSize} CVs submitted
                     </span>
                   </div>
-                  <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                  <div className="w-full bg-muted rounded-sm h-1.5 overflow-hidden">
                     <div
                       className={cn(
-                        "h-full rounded-full transition-all",
+                        "h-full rounded-md transition-all",
                         currentReq.mySubmissionsCount >= 10
                           ? "bg-rose-500"
                           : currentReq.mySubmissionsCount > 0
@@ -507,12 +507,12 @@ export function CandidateSubmissionForm({
                 </div>
 
                 {isBatchLimitReached && (
-                  <p className="text-[11px] text-destructive font-semibold pt-1">
+                  <p className="text-[15px] text-destructive font-semibold pt-1">
                     ⚠️ Batch limit reached: You have submitted the maximum 10 CVs permitted for this requirement.
                   </p>
                 )}
                 {isWindowClosed && (
-                  <p className="text-[11px] text-destructive font-semibold pt-1">
+                  <p className="text-[15px] text-destructive font-semibold pt-1">
                     ⚠️ Sourcing window is closed for this requirement ({currentReq.submissionWindow.closedReason}).
                   </p>
                 )}
@@ -539,13 +539,12 @@ export function CandidateSubmissionForm({
                   placeholder="e.g. Tariq Al-Hashmi"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="text-xs h-9"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cand-email" className="text-xs font-medium">
+                <Label htmlFor="cand-email">
                   Candidate Email <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -554,13 +553,12 @@ export function CandidateSubmissionForm({
                   placeholder="tariq@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="text-xs h-9"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cand-mobile" className="text-xs font-medium">
+                <Label htmlFor="cand-mobile">
                   Mobile Number <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -568,13 +566,12 @@ export function CandidateSubmissionForm({
                   placeholder="+971 50 123 4567"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
-                  className="text-xs h-9"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cand-nat" className="text-xs font-medium">
+                <Label htmlFor="cand-nat">
                   Nationality
                 </Label>
                 <Input
@@ -582,30 +579,29 @@ export function CandidateSubmissionForm({
                   placeholder="e.g. UAE, Jordan, India, UK"
                   value={nationality}
                   onChange={(e) => setNationality(e.target.value)}
-                  className="text-xs h-9"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cand-res" className="text-xs font-medium">
+                <Label htmlFor="cand-res">
                   Residency Status
                 </Label>
                 <Select
                   value={residentStatus}
                   onValueChange={(val: "ONSHORE" | "OFFSHORE") => setResidentStatus(val)}
                 >
-                  <SelectTrigger id="cand-res" className="text-xs h-9">
+                  <SelectTrigger id="cand-res">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ONSHORE" className="text-xs">UAE Onshore Resident</SelectItem>
-                    <SelectItem value="OFFSHORE" className="text-xs">Offshore / Remote International</SelectItem>
+                    <SelectItem value="ONSHORE">UAE Onshore Resident</SelectItem>
+                    <SelectItem value="OFFSHORE">Offshore / Remote International</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cand-exp" className="text-xs font-medium">
+                <Label htmlFor="cand-exp">
                   Relevant Experience (Years)
                 </Label>
                 <Input
@@ -615,12 +611,11 @@ export function CandidateSubmissionForm({
                   max={40}
                   value={experienceYears}
                   onChange={(e) => setExperienceYears(parseInt(e.target.value) || 0)}
-                  className="text-xs h-9"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cand-notice" className="text-xs font-medium">
+                <Label htmlFor="cand-notice">
                   Notice Period
                 </Label>
                 <Input
@@ -628,7 +623,6 @@ export function CandidateSubmissionForm({
                   placeholder="e.g. Immediate, 2 weeks, 30 days"
                   value={noticePeriod}
                   onChange={(e) => setNoticePeriod(e.target.value)}
-                  className="text-xs h-9"
                 />
               </div>
             </div>
@@ -662,7 +656,7 @@ export function CandidateSubmissionForm({
                 }}
                 title="Candidate CV File"
               />
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <p className="text-[15px] text-muted-foreground flex items-center gap-1.5">
                 <ShieldCheck className="size-3.5 text-teal-600" />
                 Uploaded CVs are automatically scanned for malware before forwarding to DIEZ hiring managers.
               </p>
@@ -701,11 +695,11 @@ export function CandidateSubmissionForm({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground">Fixed</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground">
+                    <span className="text-[15px] px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground">
                       Single Rate
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     Custom fixed rate quote in exact AED.
                   </p>
                 </div>
@@ -722,11 +716,11 @@ export function CandidateSubmissionForm({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground">Negotiable</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">
+                    <span className="text-[15px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-700 dark:text-teal-300">
                       Rate Card
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     Resolves strictly from Falcon Tech's published rate card.
                   </p>
                 </div>
@@ -743,11 +737,11 @@ export function CandidateSubmissionForm({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground">Pre-Agreed</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground">
+                    <span className="text-[15px] px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground">
                       Contract MSA
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     Read-only rate resolved from active DIEZ contract.
                   </p>
                 </div>
@@ -777,7 +771,7 @@ export function CandidateSubmissionForm({
                       required
                     />
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     Equivalent to <strong className="text-foreground">AED {formatAmount(resolvedCost.monthlyFils)}</strong> / month.
                   </p>
                 </div>
@@ -822,7 +816,7 @@ export function CandidateSubmissionForm({
                             }
                           }}
                         >
-                          <SelectTrigger id="rate-card-select" className="w-full text-xs h-9 font-medium">
+                          <SelectTrigger id="rate-card-select" className="w-full font-medium">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -841,7 +835,7 @@ export function CandidateSubmissionForm({
                         <Label htmlFor="grade-select" className="text-xs font-medium text-foreground">
                           Select Published Rate Card Grade <span className="text-destructive">*</span>
                         </Label>
-                        <span className="text-[11px] text-teal-600 dark:text-teal-400">
+                        <span className="text-[15px] text-teal-600 dark:text-teal-400">
                           Card: {activeRateCard.code} · Status: PUBLISHED
                         </span>
                       </div>
@@ -891,7 +885,7 @@ export function CandidateSubmissionForm({
                         AED {formatAmount(selectedGrade.monthlyRate)} / mo
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <div className="flex items-center justify-between text-[15px] text-muted-foreground">
                       <span>Annualized Total Quoted Rate:</span>
                       <span className="text-foreground font-semibold">
                         AED {formatAmount(resolvedCost.annualFils)}
@@ -899,7 +893,7 @@ export function CandidateSubmissionForm({
                     </div>
                   </div>
                 )}
-                <p className="text-[10px] text-muted-foreground italic">
+                <p className="text-[15px] text-muted-foreground italic">
                   * Hand-typed amounts are prohibited under Negotiable mode. The rate resolves directly from your official DIEZ-approved published rate card.
                 </p>
               </div>
@@ -911,7 +905,7 @@ export function CandidateSubmissionForm({
                   <span className="text-xs font-bold text-foreground">
                     Active Master Contract: {activeContract.contractCode}
                   </span>
-                  <Badge variant="outline" className="text-[10px] text-emerald-600">
+                  <Badge variant="outline" className="text-[15px] text-emerald-600">
                     {activeContract.status}
                   </Badge>
                 </div>
@@ -933,14 +927,14 @@ export function CandidateSubmissionForm({
                       AED {formatAmount(activeContract.preAgreedDailyRate)} / day
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px]">
+                  <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[15px]">
                     <span className="text-muted-foreground">Annualized Pre-Agreed Value:</span>
                     <span className="font-bold text-teal-600 dark:text-teal-400">
                       AED {formatAmount(resolvedCost.annualFils)}
                     </span>
                   </div>
                 </div>
-                <p className="text-[10px] text-muted-foreground italic">
+                <p className="text-[15px] text-muted-foreground italic">
                   * Read-only contract rate governed by active DIEZ Master Services Agreement.
                 </p>
               </div>
@@ -959,7 +953,6 @@ export function CandidateSubmissionForm({
                   max={180}
                   value={leadTimeDays}
                   onChange={(e) => setLeadTimeDays(parseInt(e.target.value) || 0)}
-                  className="text-xs h-9"
                   required
                 />
               </div>
@@ -995,7 +988,7 @@ export function CandidateSubmissionForm({
               type="submit"
               disabled={isBatchLimitReached || isWindowClosed}
               className={cn(
-                "text-xs font-semibold px-6 h-10 shadow-xs gap-1.5",
+                "text-xs font-semibold px-6 shadow-xs gap-1.5",
                 isBatchLimitReached || isWindowClosed
                   ? "bg-muted text-muted-foreground cursor-not-allowed"
                   : "bg-teal-600 hover:bg-teal-700 text-white"

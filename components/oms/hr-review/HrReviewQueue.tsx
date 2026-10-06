@@ -36,20 +36,20 @@ export function HrReviewQueue({
     <Card className="sticky top-6 flex h-[calc(100vh-156px)] min-h-[500px] flex-col overflow-hidden rounded-md bg-card p-0 shadow-xs hover:translate-y-0">
       <div className="flex items-center justify-between border-b border-border/70 px-3.5 py-2.5 shrink-0 bg-muted/20">
         <div>
-          <p className="text-[13px] font-semibold text-foreground">Review Queue</p>
+          <p className="text-[15px] font-semibold text-foreground">Review Queue</p>
         </div>
 
         <div className="flex items-center gap-1.5">
           {overdueCount > 0 && (
             <Badge
               variant="outline"
-              className="rounded-full border-amber-500/30 bg-amber-500/10 px-2 py-0 text-[10.5px] font-medium text-amber-600 dark:text-amber-400 tabular-nums h-5 flex items-center gap-1"
+              className="rounded-sm border-amber-500/30 bg-amber-500/10 px-2 py-0 text-[10.5px] font-medium text-amber-600 dark:text-amber-400 tabular-nums h-5 flex items-center gap-1"
             >
               <CircleAlert className="size-2.5" />
               {overdueCount} overdue
             </Badge>
           )}
-          <Badge variant="secondary" className="rounded-full text-[11px] font-medium tabular-nums h-5 px-2 py-0">
+          <Badge variant="secondary" className="rounded-sm text-[15px] font-medium tabular-nums h-5 px-2 py-0">
             {totalCount}
           </Badge>
         </div>
@@ -78,13 +78,13 @@ export function HrReviewQueue({
             {hasActiveFilters ? (
               <>
                 <Inbox className="size-8 text-muted-foreground/60" />
-                <p className="mt-3 text-[13px] font-medium text-foreground">
+                <p className="mt-3 text-[15px] font-medium text-foreground">
                   No requests match these filters
                 </p>
                 {onClearFilters && (
                   <button
                     onClick={onClearFilters}
-                    className="mt-3 text-[12px] font-medium text-primary hover:underline cursor-pointer"
+                    className="mt-3 text-[15px] font-medium text-primary hover:underline cursor-pointer"
                   >
                     Clear filters
                   </button>
@@ -93,10 +93,10 @@ export function HrReviewQueue({
             ) : (
               <>
                 <Inbox className="size-8 text-success/60" />
-                <p className="mt-3 text-[13px] font-medium text-success">
+                <p className="mt-3 text-[15px] font-medium text-success">
                   Nothing waiting for review.
                 </p>
-                <p className="mt-1 text-[12px] font-normal text-muted-foreground">
+                <p className="mt-1 text-[15px] font-normal text-muted-foreground">
                   You&apos;re all caught up!
                 </p>
               </>
@@ -138,7 +138,7 @@ export function HrReviewQueue({
                 <div className="flex items-start justify-between gap-2">
                   <p
                     className={cn(
-                      "text-[13px] font-semibold leading-snug truncate",
+                      "text-[15px] font-semibold leading-snug truncate",
                       isSelected
                         ? "text-brand-teal dark:text-brand-teal"
                         : "text-foreground group-hover:text-foreground"
@@ -147,7 +147,7 @@ export function HrReviewQueue({
                     {request.position}
                   </p>
 
-                  <span className="text-[11px] font-medium text-muted-foreground/80 tabular-nums shrink-0 mt-0.5">
+                  <span className="text-[15px] font-medium text-muted-foreground/80 tabular-nums shrink-0 mt-0.5">
                     {request.ageDays}d old
                   </span>
                 </div>
@@ -167,26 +167,26 @@ export function HrReviewQueue({
                 {hasBadges && (
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     {isOverdue && (
-                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 tabular-nums">
+                      <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[15px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 tabular-nums">
                         <CircleAlert className="size-2.5 shrink-0" />
                         {request.sla.overdueDays}d overdue
                       </span>
                     )}
 
                     {request.flags.includes("BUDGET_VERIFIED") && (
-                      <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                      <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
                         Budget verified
                       </span>
                     )}
 
                     {request.returnedFromClarification && (
-                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/25">
+                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[15px] font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/25">
                         Returned
                       </span>
                     )}
 
                     {request.flags.includes("NEW") && (
-                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25">
+                      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[15px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25">
                         New
                       </span>
                     )}
@@ -204,7 +204,7 @@ export function HrReviewQueue({
         </span>
         <div className="flex items-center gap-3 font-normal tabular-nums">
           {positionLabel && <span className="font-medium text-foreground">{positionLabel}</span>}
-          <span className="text-muted-foreground/70 hidden sm:inline-block">Press <kbd className="bg-card border border-border px-1 py-0.5 rounded text-[10px]">?</kbd> for shortcuts</span>
+          <span className="text-muted-foreground/70 hidden sm:inline-block">Press <kbd className="bg-card border border-border px-1 py-0.5 rounded text-[15px]">?</kbd> for shortcuts</span>
         </div>
       </div>
     </Card>

@@ -59,7 +59,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
         <div className="grid grid-cols-2 gap-2.5">
           {/* Available Before */}
           <div className="flex flex-col gap-1 p-3 rounded-lg border border-border bg-muted/20">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-bold text-muted-foreground uppercase tracking-wider">
               Available Before
             </span>
             <span className="font-semibold tabular-nums text-foreground text-sm">
@@ -70,7 +70,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
 
           {/* Requested */}
           <div className="flex flex-col gap-1 p-3 rounded-lg border border-border bg-muted/20">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-bold text-muted-foreground uppercase tracking-wider">
               Requested
             </span>
             <span className="font-semibold tabular-nums text-foreground text-sm">
@@ -81,7 +81,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
 
           {/* Reserved Now */}
           <div className="flex flex-col gap-1 p-3 rounded-lg border border-border bg-muted/20">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-bold text-muted-foreground uppercase tracking-wider">
               Reserved Now
             </span>
             <span className="font-semibold tabular-nums text-foreground text-sm">
@@ -92,7 +92,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
 
           {/* Remaining After */}
           <div className="flex flex-col gap-1 p-3 rounded-lg border border-border bg-muted/30">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-bold text-muted-foreground uppercase tracking-wider">
               Remaining After
             </span>
             <span className={cn("font-bold tabular-nums text-sm", isAvailable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
@@ -127,7 +127,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
           </div>
           <div
             className={cn(
-              "px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border",
+              "px-2.5 py-0.5 rounded text-[15px] font-bold uppercase tracking-wider border",
               impact.periodOpen
                 ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
                 : "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
@@ -147,7 +147,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
                 <span className="text-xs font-semibold text-foreground">
                   {alloc.name}
                 </span>
-                <span className="text-[11px] font-mono text-muted-foreground">
+                <span className="text-[15px] font-mono text-muted-foreground">
                   {alloc.code}
                 </span>
               </div>
@@ -155,7 +155,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
                 <span className="text-xs font-bold tabular-nums text-foreground">
                   {formatAmount(alloc.amount)}
                 </span>
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">
                   {impact.currency}
                 </span>
               </div>
@@ -175,7 +175,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
             <span className="text-base font-bold tabular-nums text-foreground">
               {formatAmount(impact.requested)}
             </span>
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[15px] font-bold text-muted-foreground uppercase tracking-wider">
               {impact.currency}
             </span>
           </div>
@@ -200,7 +200,7 @@ export function ApprovalImpactPanel({ impact }: ApprovalImpactPanelProps) {
             </div>
           </div>
 
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-[15px] text-muted-foreground leading-relaxed">
             Final availability check executes atomically at the moment of approval confirmation.
           </p>
         </div>

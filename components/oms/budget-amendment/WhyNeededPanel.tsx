@@ -102,7 +102,7 @@ export function WhyNeededPanel({
         {cost.shortfall > 0 || cost.status === "OVER_BUDGET" ? (
           <div
             data-slot="status-badge-over-budget"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-destructive/10 text-destructive text-[11px] font-semibold border border-destructive/20"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-destructive/10 text-destructive text-[15px] font-semibold border border-destructive/20"
           >
             <span className="size-1.5 rounded-full bg-destructive animate-pulse" />
             <span>{`Over budget by ${cost.variancePercent}%`}</span>
@@ -110,7 +110,7 @@ export function WhyNeededPanel({
         ) : (
           <div
             data-slot="status-badge-within-budget"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted text-muted-foreground text-[11px] font-medium border border-border"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-muted text-muted-foreground text-[15px] font-medium border border-border"
           >
             <span className="size-1.5 rounded-full bg-muted-foreground/60" />
             <span>Within budget after correction</span>
@@ -131,7 +131,7 @@ export function WhyNeededPanel({
           <span
             data-slot="justification-counter"
             className={cn(
-              "text-[11px]",
+              "text-[15px]",
               isTooShort
                 ? "text-amber-800 dark:text-amber-400 font-semibold"
                 : "text-emerald-800 dark:text-emerald-400 font-medium"
@@ -160,7 +160,7 @@ export function WhyNeededPanel({
         {isTooShort && (
           <p
             data-slot="justification-warning"
-            className="text-[11px] text-amber-800 dark:text-amber-400 flex items-center gap-1 pt-0.5"
+            className="text-[15px] text-amber-800 dark:text-amber-400 flex items-center gap-1 pt-0.5"
           >
             <AlertCircle className="size-3 shrink-0" />
             <span>

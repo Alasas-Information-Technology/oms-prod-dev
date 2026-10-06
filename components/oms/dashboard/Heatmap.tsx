@@ -79,7 +79,7 @@ export function Heatmap<R extends HeatmapRow, C extends HeatmapCol>({
             <div className="flex flex-1">
               {cols.map((col) => (
                 <div key={col.id} className="flex-1 flex justify-center items-end pb-2 min-w-[24px]">
-                  <span className="text-[10px] font-medium text-muted-foreground truncate transform -rotate-45 origin-bottom-left" title={col.label}>
+                  <span className="text-[15px] font-medium text-muted-foreground truncate transform -rotate-45 origin-bottom-left" title={col.label}>
                     {col.label}
                   </span>
                 </div>
@@ -141,7 +141,7 @@ export function Heatmap<R extends HeatmapRow, C extends HeatmapCol>({
       </TooltipProvider>
 
       {/* Legend */}
-      <div className="flex items-center justify-end gap-3 mt-4 text-[11px] font-medium text-muted-foreground">
+      <div className="flex items-center justify-end gap-3 mt-4 text-[15px] font-medium text-muted-foreground">
         {diverging ? (
           <>
             <div className="flex items-center gap-1.5">

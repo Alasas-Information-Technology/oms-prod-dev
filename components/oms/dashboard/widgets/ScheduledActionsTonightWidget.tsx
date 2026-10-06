@@ -92,14 +92,14 @@ export function ScheduledActionsTonightWidget({
                 <Coins className="w-3.5 h-3.5 text-success-text" />
               </div>
               <div>
-                <div className="text-[12px] font-semibold text-foreground">Scheduled Financial Release</div>
+                <div className="text-[15px] font-semibold text-foreground">Scheduled Financial Release</div>
                 <div className="text-[10.5px] text-muted-foreground">
                   Unused funds automatically unlocked to departmental budgets
                 </div>
               </div>
             </div>
             <div className="text-right shrink-0">
-              <span className="text-[14px] font-bold text-success-text tabular-nums">
+              <span className="text-[15px] font-bold text-success-text tabular-nums">
                 {formatAbbreviated(totalFundsReleased)}
               </span>
             </div>
@@ -154,7 +154,7 @@ export function ScheduledActionsTonightWidget({
           <div className="pt-1 text-center">
             <Link
               href="/app/administration/jobs"
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               View all {actions.length} scheduled actions →
             </Link>

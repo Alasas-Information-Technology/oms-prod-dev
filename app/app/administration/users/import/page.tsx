@@ -22,6 +22,7 @@ import {
 import { userImportApi } from "@/lib/api/authorization";
 import { usePermission } from "@/hooks/usePermission";
 import { ImportValidationResultDto, UserImportRowDto } from "@/lib/types/authorization.types";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { toast } from "sonner";
 
 export default function UserImportPage() {
@@ -142,6 +143,13 @@ export default function UserImportPage() {
 
   return (
     <div className="p-6 space-y-6 w-full">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", href: "/app/administration/users" },
+          { label: "Bulk Import", isCurrent: true },
+        ]}
+      />
       {/* Back link */}
       <button
         onClick={() => router.push("/app/administration/users")}
@@ -245,7 +253,7 @@ export default function UserImportPage() {
                       <span>
                         <strong>Row {err.rowNumber}:</strong> [{err.field}] {err.message}
                       </span>
-                      <code className="text-[10px] bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
+                      <code className="text-[15px] bg-rose-50 dark:bg-rose-950/50 px-1.5 py-0.5 rounded">
                         {err.errorCode}
                       </code>
                     </div>

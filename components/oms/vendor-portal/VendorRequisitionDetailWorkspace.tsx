@@ -130,7 +130,7 @@ export function VendorRequisitionDetailWorkspace({
               <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-muted/80 text-foreground border border-border/50">
                 {requisition.id}
               </span>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
+              <span className="text-[15px] px-2.5 py-0.5 rounded-sm bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
                 {requisition.positions.required} Resource{requisition.positions.required > 1 ? "s" : ""} Required
               </span>
             </div>
@@ -145,7 +145,7 @@ export function VendorRequisitionDetailWorkspace({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Button asChild variant="outline" size="sm" className="h-9 text-xs">
+            <Button asChild variant="outline" size="sm" className="text-xs">
               <Link href="/vendor/requisitions">
                 <ArrowLeft className="size-3.5 mr-1.5" />
                 All Requirements
@@ -153,14 +153,14 @@ export function VendorRequisitionDetailWorkspace({
             </Button>
 
             {isClosed ? (
-              <Button size="sm" disabled variant="secondary" className="h-9 text-xs cursor-not-allowed">
+              <Button size="sm" disabled variant="secondary" className="text-xs cursor-not-allowed">
                 Window Closed
               </Button>
             ) : (
               <Button
                 asChild
                 size="sm"
-                className="h-9 gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+                className="gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
               >
                 <Link href={`/vendor/submissions?requisitionId=${requisition.id}`}>
                   <Sparkles className="size-3.5" />
@@ -187,7 +187,7 @@ export function VendorRequisitionDetailWorkspace({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold">{severity.title}</h3>
-                <span className={cn("text-[10px] px-2 py-0.5 rounded-full border", severity.badgeClass)}>
+                <span className={cn("text-[15px] px-2 py-0.5 rounded-sm border", severity.badgeClass)}>
                   {isClosed ? "Closed" : `${submissionWindow.daysRemaining}d Left`}
                 </span>
               </div>
@@ -341,10 +341,10 @@ export function VendorRequisitionDetailWorkspace({
                   </span>
                 </div>
 
-                <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                <div className="w-full bg-muted rounded-sm h-2 overflow-hidden">
                   <div
                     className={cn(
-                      "h-full rounded-full transition-all",
+                      "h-full rounded-md transition-all",
                       requisition.mySubmissionsCount >= 10
                         ? "bg-rose-500"
                         : requisition.mySubmissionsCount > 0
@@ -360,7 +360,7 @@ export function VendorRequisitionDetailWorkspace({
                   />
                 </div>
 
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[15px] text-muted-foreground">
                   Per RFP Step 4, vendor candidate submissions are capped at 10 CVs per requirement batch.
                 </p>
               </div>

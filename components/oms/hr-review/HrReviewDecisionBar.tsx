@@ -32,9 +32,8 @@ export function HrReviewDecisionBar({ detail, activeDialog, setActiveDialog, onS
         <div className="flex items-center gap-3">
           <Button
             onClick={() => setActiveDialog("APPROVE")}
-            variant="default"
-            size="sm"
-            className="bg-brand-teal hover:bg-brand-teal/90 text-white font-semibold shadow-xs gap-1.5 h-9 px-4 cursor-pointer"
+            variant="primary"
+            className="font-semibold shadow-xs gap-1.5 cursor-pointer"
           >
             <CheckCircle2 className="size-4" />
             Approve as OMS
@@ -43,10 +42,9 @@ export function HrReviewDecisionBar({ detail, activeDialog, setActiveDialog, onS
           <Button
             onClick={() => router.push(`/app/hr-review/${encodeURIComponent(detail.request.id)}/send-back`)}
             variant="outline"
-            size="sm"
-            className="border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 font-medium gap-1.5 h-9 px-3.5 cursor-pointer"
+            className="border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 font-medium gap-1.5 cursor-pointer"
           >
-            <RotateCcw className="size-3.5" />
+            <RotateCcw className="size-4" />
             Send back
           </Button>
         </div>
@@ -55,20 +53,18 @@ export function HrReviewDecisionBar({ detail, activeDialog, setActiveDialog, onS
           <Button
             onClick={() => setActiveDialog("PERM_HIRE")}
             variant="outline"
-            size="sm"
-            className="border-indigo-500/30 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-500/10 hover:border-indigo-500/50 font-medium gap-1.5 h-9 px-3.5 cursor-pointer"
+            className="border-indigo-500/30 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-500/10 hover:border-indigo-500/50 font-medium gap-1.5 cursor-pointer"
           >
-            <Sparkles className="size-3.5" />
+            <Sparkles className="size-4" />
             Convert to permanent hire
           </Button>
 
           <Button
             onClick={() => setActiveDialog("REJECT")}
             variant="outline"
-            size="sm"
-            className="border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/50 font-medium gap-1.5 h-9 px-3.5 cursor-pointer"
+            className="border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/50 font-medium gap-1.5 cursor-pointer"
           >
-            <XCircle className="size-3.5" />
+            <XCircle className="size-4" />
             Reject
           </Button>
         </div>

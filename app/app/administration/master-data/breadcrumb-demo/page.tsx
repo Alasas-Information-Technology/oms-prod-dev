@@ -70,7 +70,7 @@ export default function BreadcrumbDemoPage() {
                 <Badge variant="outline" className="text-xs">Case 1</Badge>
                 2 Crumbs (Standard 1st-level view)
               </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Length: 2</span>
+              <span className="text-[15px] text-muted-foreground">Length: 2</span>
             </div>
             <CardDescription className="text-xs">
               Simple 2-level trail with 1 ancestor and 1 active current page.
@@ -85,7 +85,7 @@ export default function BreadcrumbDemoPage() {
                 ]}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Ancestor is 14px / 400 (`--text-secondary`), separator is “/” (`mx-2`), current page is 15px / 500 (`--text-primary`).
             </p>
           </CardContent>
@@ -99,7 +99,7 @@ export default function BreadcrumbDemoPage() {
                 <Badge variant="outline" className="text-xs">Case 2</Badge>
                 3 Crumbs (Master Data drill-down)
               </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Length: 3</span>
+              <span className="text-[15px] text-muted-foreground">Length: 3</span>
             </div>
             <CardDescription className="text-xs">
               Direct path matching the route tree without sidebar grouping noise.
@@ -115,7 +115,7 @@ export default function BreadcrumbDemoPage() {
                 ]}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Shows all 3 levels directly without collapsing. No home icon.
             </p>
           </CardContent>
@@ -129,7 +129,7 @@ export default function BreadcrumbDemoPage() {
                 <Badge variant="outline" className="text-xs">Case 3</Badge>
                 4 Crumbs (Maximum Full Display)
               </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Length: 4</span>
+              <span className="text-[15px] text-muted-foreground">Length: 4</span>
             </div>
             <CardDescription className="text-xs">
               Exactly at the 4-crumb limit — displays all 4 crumbs without collapsing into “…”.
@@ -146,7 +146,7 @@ export default function BreadcrumbDemoPage() {
                 ]}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Per Part 5: &quot;Up to 4 crumbs: show all.&quot;
             </p>
           </CardContent>
@@ -160,7 +160,7 @@ export default function BreadcrumbDemoPage() {
                 <Badge variant="outline" className="text-xs">Case 4</Badge>
                 6 Crumbs (Collapsed Menu Menu “…”)
               </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Length: 6</span>
+              <span className="text-[15px] text-muted-foreground">Length: 6</span>
             </div>
             <CardDescription className="text-xs">
               5 or more crumbs: shows first, “…” button opening dropdown menu, then last two.
@@ -179,7 +179,7 @@ export default function BreadcrumbDemoPage() {
                 ]}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+            <p className="text-[15px] text-muted-foreground flex items-center gap-1.5">
               <MousePointerClick className="h-3 w-3 text-primary" />
               Click the <span className="font-bold px-1 bg-muted rounded">…</span> button to reveal the 3 hidden levels (Master data, Organization, Technology).
             </p>
@@ -194,7 +194,7 @@ export default function BreadcrumbDemoPage() {
                 <Badge variant="outline" className="text-xs">Case 5</Badge>
                 Very Long Crumb Name (&gt; 28 Characters)
               </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Length: 63 chars</span>
+              <span className="text-[15px] text-muted-foreground">Length: 63 chars</span>
             </div>
             <CardDescription className="text-xs">
               Any crumb over 28 characters truncates with an ellipsis and displays the full title inside a hover tooltip.
@@ -212,7 +212,7 @@ export default function BreadcrumbDemoPage() {
                 ]}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+            <p className="text-[15px] text-muted-foreground flex items-center gap-1.5">
               <Info className="h-3.5 w-3.5 text-primary" />
               Hover over the long department name to see the full 63-character string in the floating tooltip.
             </p>
@@ -227,7 +227,7 @@ export default function BreadcrumbDemoPage() {
                 <Badge variant="outline" className="text-xs">Case 6</Badge>
                 Deep Drill-Down Replacement Pattern (Org Units &gt; 3 levels)
               </CardTitle>
-              <span className="text-[11px] text-muted-foreground">Replace vs Extend</span>
+              <span className="text-[15px] text-muted-foreground">Replace vs Extend</span>
             </div>
             <CardDescription className="text-xs">
               For units nested deeper than three levels, replace rather than extend because the org chart canvas already communicates tree depth.
@@ -242,7 +242,7 @@ export default function BreadcrumbDemoPage() {
                 ]}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Even if Information Technology is 5 levels deep in the corporate tree, the top breadcrumb stays clean and readable as `Organization / Information Technology`.
             </p>
           </CardContent>
@@ -286,7 +286,7 @@ export default function BreadcrumbDemoPage() {
               type="button"
               onClick={addCrumb}
               disabled={!newCrumbInput.trim()}
-              className="h-10 px-4 text-xs font-semibold gap-1.5 shrink-0 rounded-md cursor-pointer w-full sm:w-auto"
+              className="px-4 text-xs font-semibold gap-1.5 shrink-0 rounded-md cursor-pointer w-full sm:w-auto"
             >
               <Plus className="h-4 w-4" />
               Add Crumb
@@ -305,7 +305,7 @@ export default function BreadcrumbDemoPage() {
                   variant="secondary"
                   className="pl-3 pr-1.5 py-1 text-xs gap-2 rounded-lg border border-border"
                 >
-                  <span className="text-[10px] text-muted-foreground">{idx + 1}.</span>
+                  <span className="text-[15px] text-muted-foreground">{idx + 1}.</span>
                   <span className="font-medium truncate max-w-[200px]">{crumb}</span>
                   <button
                     type="button"

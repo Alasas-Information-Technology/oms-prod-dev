@@ -157,12 +157,12 @@ export function DistributionBar({
                 )}
               >
                 <span className={cn(
-                  "text-[12px] font-medium font-sans truncate leading-tight transition-colors",
+                  "text-[15px] font-medium font-sans truncate leading-tight transition-colors",
                   isHovered ? "text-primary font-semibold" : "text-muted-foreground"
                 )}>
                   {seg.label}
                 </span>
-                <div className="text-[13px] font-bold text-foreground font-sans tabular-nums truncate mt-0.5">
+                <div className="text-[15px] font-bold text-foreground font-sans tabular-nums truncate mt-0.5">
                   {seg.formatted !== undefined
                     ? seg.formatted
                     : typeof seg.value === "number"
@@ -242,12 +242,12 @@ export function DistributionBar({
                         ? seg.value.toLocaleString()
                         : seg.value.toString()}
                     </span>
-                    <span className="text-[11px] font-normal text-muted-foreground">
+                    <span className="text-[15px] font-normal text-muted-foreground">
                       ({seg.percent.toFixed(1)}%)
                     </span>
                   </div>
                   {seg.subtext && (
-                    <p className="text-[11px] text-muted-foreground mt-1 pt-1 border-t border-border/40">
+                    <p className="text-[15px] text-muted-foreground mt-1 pt-1 border-t border-border/40">
                       {seg.subtext}
                     </p>
                   )}
@@ -271,7 +271,7 @@ export function DistributionBar({
                   idx > 0 && "pl-2.5"
                 )}
               >
-                <span className="text-[11px] font-normal text-muted-foreground font-sans tabular-nums truncate">
+                <span className="text-[15px] font-normal text-muted-foreground font-sans tabular-nums truncate">
                   {seg.percent.toFixed(1)}%
                 </span>
               </div>
@@ -381,7 +381,7 @@ export function DistributionBar({
                       : seg.value.toString()}
                   </span>
 
-                  <span className="text-[11px] font-normal text-muted-foreground text-right w-11">
+                  <span className="text-[15px] font-normal text-muted-foreground text-right w-11">
                     {seg.percent.toFixed(1)}%
                   </span>
                 </div>
