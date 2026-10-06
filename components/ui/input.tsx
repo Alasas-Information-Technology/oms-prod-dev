@@ -32,13 +32,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             className={cn(
               "flex min-h-[48px] w-full rounded-md bg-surface-2 px-4 py-2 text-[16px] transition-all outline-none",
-              "shadow-[inset_0_1px_3px_rgba(38,44,80,0.1)]",
+              "shadow-2xs focus:shadow-xs focus:bg-surface",
               "placeholder:text-muted-foreground",
               "focus:outline-none focus-visible:outline-none focus:border-primary/80",
               "disabled:cursor-not-allowed disabled:opacity-40",
               startIcon && "pl-11",
               (error || endIcon) && "pr-11",
-              error ? "border-[1.5px] border-destructive" : "border-[1.5px] border-border/80",
+              error ? "border-[1.5px] border-destructive" : "border border-border/80",
               className
             )}
             {...props}

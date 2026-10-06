@@ -115,7 +115,7 @@ export function TransactionDetailPanel({
       </div>
 
       {/* Amount Box */}
-      <div className="rounded-lg bg-surface-2/60 border border-border/80 p-3.5 flex items-center justify-between shadow-[inset_0_1px_3px_rgba(38,44,80,0.06)]">
+      <div className="rounded-lg bg-surface-2/60 border border-border/80 p-3.5 flex items-center justify-between shadow-2xs">
         <div>
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Amount

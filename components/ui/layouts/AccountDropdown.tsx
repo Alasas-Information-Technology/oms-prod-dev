@@ -473,7 +473,7 @@ export function AccountDropdown({
                 align={align}
                 sideOffset={8}
                 className={cn(
-                    "w-80 p-1.5  bg-popover! border border-border/70 shadow-2xl shadow-black/50 dark:shadow-black/40",
+                    "w-80 p-1.5 bg-popover border border-border/70 shadow-xl",
                     "origin-top-right transition-all duration-200 ease-out"
                 )}
             >
@@ -597,7 +597,7 @@ export function AccountDropdown({
 
                                 <DropdownMenuSubContent
                                     sideOffset={8}
-                                    className="w-76 p-1.5 rounded-lg bg-popover! border border-border/70 shadow-2xl shadow-black/50 dark:shadow-black/40 space-y-0.5"
+                                    className="w-76 p-1.5 rounded-lg bg-popover border border-border/70 shadow-xl space-y-0.5"
                                 >
                                     <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                                         Living Primitives Showcases

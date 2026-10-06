@@ -114,7 +114,7 @@ export function TransactionsTable({
 
         <div className="w-full sm:w-[180px]">
           <Select value={bucketFilter} onValueChange={setBucketFilter}>
-            <SelectTrigger className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80 cursor-pointer shadow-[inset_0_1px_3px_rgba(38,44,80,0.1)]">
+            <SelectTrigger className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80 cursor-pointer shadow-2xs">
               <SelectValue placeholder="Bucket" />
             </SelectTrigger>
             <SelectContent>

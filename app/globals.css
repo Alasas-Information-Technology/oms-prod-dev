@@ -86,6 +86,17 @@
   --button-height-md: 36px;
   --button-height-lg: 48px;
 
+  /* Natural Layered Elevation Shadows */
+  --shadow-2xs: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
+  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 40, 0.05), 0 1px 3px 0 rgba(16, 24, 40, 0.03);
+  --shadow-sm: 0 2px 4px -1px rgba(16, 24, 40, 0.06), 0 1px 2px -1px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.06), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+  --shadow-lg: 0 12px 16px -4px rgba(16, 24, 40, 0.08), 0 4px 6px -2px rgba(16, 24, 40, 0.03);
+  --shadow-xl: 0 20px 24px -4px rgba(16, 24, 40, 0.08), 0 8px 8px -4px rgba(16, 24, 40, 0.03);
+  --shadow-2xl: 0 24px 48px -12px rgba(16, 24, 40, 0.14);
+  --shadow: var(--shadow-xs);
+  --shadow-inner: inset 0 1px 2px 0 rgba(16, 24, 40, 0.04);
+
   /* Legacy remappings to ensure max 6px */
   --radius: var(--radius-md);
   --radius-xs: var(--radius-sm);
@@ -154,6 +165,17 @@
   --sidebar-accent: #262638;
   --sidebar-accent-foreground: var(--text-primary);
   --sidebar-ring: transparent;
+
+  /* Natural Layered Elevation Shadows (Dark Mode) */
+  --shadow-2xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 4px -1px rgba(0, 0, 0, 0.45), 0 1px 2px -1px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 8px -2px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 18px -4px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 26px -4px rgba(0, 0, 0, 0.65), 0 8px 10px -4px rgba(0, 0, 0, 0.45);
+  --shadow-2xl: 0 28px 52px -12px rgba(0, 0, 0, 0.75);
+  --shadow: var(--shadow-xs);
+  --shadow-inner: inset 0 1px 2px 0 rgba(0, 0, 0, 0.25);
 }
 
 @theme inline {
@@ -240,6 +262,17 @@
   --ease-in-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.2, 0, 0, 1);
   --ease-linear: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Natural Layered Shadows */
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+  --shadow: var(--shadow);
+  --shadow-inner: var(--shadow-inner);
 }
 
 @layer base {

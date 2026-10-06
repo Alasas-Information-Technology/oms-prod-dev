@@ -26,10 +26,7 @@ function Card({
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-lg bg-surface text-card-foreground transition-all duration-200 ease-out",
-        "shadow-[0_2px_6px_rgba(38,44,80,0.08),_0_1px_2px_rgba(38,44,80,0.06),_inset_0_1px_0_rgba(255,255,255,0.8)]",
-        "dark:shadow-[0_2px_8px_rgba(0,0,0,0.3),_0_1px_2px_rgba(0,0,0,0.2),_inset_0_1px_0_rgba(255,255,255,0.04)]",
-        "border-none", // Border is handled by inset shadow per spec
+        "flex flex-col gap-4 rounded-lg bg-surface text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs transition-all duration-200 ease-out",
         paddingMap[padding],
         className,
       )}
@@ -55,7 +52,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <h4
       data-slot="card-title"
-      className={cn("leading-tight font-semibold text-2xl text-heading", className)}
+      className={cn("leading-snug font-semibold text-base sm:text-lg text-heading", className)}
       {...props}
     />
   );
@@ -65,7 +62,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("text-muted-foreground text-lg", className)}
+      className={cn("text-muted-foreground text-sm", className)}
       {...props}
     />
   );

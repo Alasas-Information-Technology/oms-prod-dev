@@ -593,7 +593,7 @@ export function OrgUnitDetailView({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
 
               {/* Properties */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] space-y-4">
+              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
                 <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
                   Properties
                 </h3>
@@ -616,7 +616,7 @@ export function OrgUnitDetailView({
               </div>
 
               {/* Leadership */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] space-y-4">
+              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
                     Leadership
@@ -639,7 +639,7 @@ export function OrgUnitDetailView({
               </div>
 
               {/* Budget */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] space-y-4">
+              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
                 <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
                   Budget Owner
                 </h3>
@@ -668,7 +668,7 @@ export function OrgUnitDetailView({
               </div>
 
               {/* Signoff Chain */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] space-y-4">
+              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
                 <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
                   Approval Route
                 </h3>
@@ -716,7 +716,7 @@ export function OrgUnitDetailView({
 
           {/* CHILDREN */}
           <TabsContent value="children" className="m-0 focus-visible:outline-none h-full">
-            <div className="rounded-lg border border-border/40 bg-card shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col h-full min-h-[400px]">
+            <div className="rounded-lg border border-border/40 bg-card shadow-2xs overflow-hidden flex flex-col h-full min-h-[400px]">
               <div className="p-6 pb-4 flex items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-semibold text-foreground">{childMeta.tabLabel}</h3>
@@ -746,14 +746,14 @@ export function OrgUnitDetailView({
 
           {/* PEOPLE */}
           <TabsContent value="people" className="m-0 focus-visible:outline-none">
-            <div className="rounded-lg border border-border/40 bg-card shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden">
+            <div className="rounded-lg border border-border/40 bg-card shadow-2xs overflow-hidden">
               <ManagerAssignmentPanel orgUnitId={unit.orgUnitId} unitName={unit.name} />
             </div>
           </TabsContent>
 
           {/* HISTORY */}
           <TabsContent value="history" className="m-0 focus-visible:outline-none">
-            <div className="rounded-lg border border-border/40 bg-card shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden">
+            <div className="rounded-lg border border-border/40 bg-card shadow-2xs overflow-hidden">
               <div className="p-6 border-b border-slate-100 dark:border-slate-800/50">
                 <h3 className="text-base font-semibold text-foreground">Change Log</h3>
                 <p className="text-[15px] text-slate-500 mt-0.5">

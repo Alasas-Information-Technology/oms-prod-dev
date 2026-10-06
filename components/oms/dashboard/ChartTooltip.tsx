@@ -30,7 +30,7 @@ export function ChartTooltip({
   return (
     <div
       className={cn(
-        "rounded-lg bg-popover/95 border border-border/70 p-[10px_12px] shadow-[0_4px_16px_rgba(0,0,0,0.16)] backdrop-blur-md min-w-[120px] select-none",
+        "rounded-lg bg-popover/95 border border-border/70 p-[10px_12px] shadow-lg backdrop-blur-md min-w-[120px] select-none",
         className
       )}
     >

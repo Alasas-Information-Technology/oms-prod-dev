@@ -26,7 +26,7 @@ function Switch({
           data-slot="switch-thumb"
           className={cn(
             "pointer-events-none block size-5 rounded-sm bg-white transition-transform",
-            "shadow-[0_1px_3px_rgba(38,44,80,0.25),_0_1px_1px_rgba(38,44,80,0.15)]",
+            "shadow-xs",
             "data-[state=checked]:translate-x-[24px] data-[state=unchecked]:translate-x-[2px]"
           )}
         />

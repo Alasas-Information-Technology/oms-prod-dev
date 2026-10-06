@@ -15,17 +15,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-primary text-white border-transparent shadow-[0_2px_4px_rgba(38,44,80,0.12),_0_1px_2px_rgba(38,44,80,0.08),_inset_0_1px_0_rgba(255,255,255,0.4)] hover:brightness-105 active:shadow-[inset_0_2px_4px_rgba(38,44,80,0.18)] active:translate-y-[0.5px]",
+          "bg-primary text-white border border-transparent shadow-2xs hover:shadow-xs hover:brightness-105 active:shadow-none active:scale-[0.99] transition-all",
         default:
-          "bg-primary text-white border-transparent shadow-[0_2px_4px_rgba(38,44,80,0.12),_0_1px_2px_rgba(38,44,80,0.08),_inset_0_1px_0_rgba(255,255,255,0.4)] hover:brightness-105 active:shadow-[inset_0_2px_4px_rgba(38,44,80,0.18)] active:translate-y-[0.5px]",
+          "bg-primary text-white border border-transparent shadow-2xs hover:shadow-xs hover:brightness-105 active:shadow-none active:scale-[0.99] transition-all",
         secondary:
-          "bg-surface border-[1.5px] border-primary text-primary shadow-[0_2px_4px_rgba(38,44,80,0.12),_0_1px_2px_rgba(38,44,80,0.08),_inset_0_1px_0_rgba(255,255,255,0.4)] hover:bg-surface-2 active:shadow-[inset_0_2px_4px_rgba(38,44,80,0.18)] active:translate-y-[0.5px]",
+          "bg-surface border border-border/80 text-foreground shadow-2xs hover:bg-surface-2 hover:border-border hover:shadow-xs active:shadow-none active:scale-[0.99] transition-all",
         outline:
-          "bg-surface border-[1.5px] border-primary text-primary shadow-[0_2px_4px_rgba(38,44,80,0.12),_0_1px_2px_rgba(38,44,80,0.08),_inset_0_1px_0_rgba(255,255,255,0.4)] hover:bg-surface-2 active:shadow-[inset_0_2px_4px_rgba(38,44,80,0.18)] active:translate-y-[0.5px]",
+          "bg-card border border-border/80 text-foreground shadow-2xs hover:bg-muted/40 hover:border-foreground/20 hover:shadow-xs active:shadow-none active:scale-[0.99] transition-all",
         ghost:
-          "hover:bg-accent/10 hover:text-primary shadow-none active:shadow-[inset_0_2px_4px_rgba(38,44,80,0.18)]",
+          "hover:bg-muted/50 hover:text-foreground text-foreground/80 shadow-none active:scale-[0.99] transition-all",
         destructive:
-          "bg-destructive text-white border-transparent shadow-[0_2px_4px_rgba(38,44,80,0.12),_0_1px_2px_rgba(38,44,80,0.08),_inset_0_1px_0_rgba(255,255,255,0.4)] hover:brightness-105 active:shadow-[inset_0_2px_4px_rgba(38,44,80,0.18)] active:translate-y-[0.5px]",
+          "bg-destructive text-white border border-transparent shadow-2xs hover:shadow-xs hover:brightness-105 active:shadow-none active:scale-[0.99] transition-all",
         link: "text-primary underline-offset-4 hover:underline shadow-none bg-transparent px-2",
       },
       size: {
