@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { usePageBar } from "@/components/ui/layouts/page-bar-context";
-import { GlassBackground } from "@/components/ui/GlassBackground";
 import {
   TransactionKpisLeft,
   TransactionKpiRight,
@@ -158,23 +157,19 @@ export default function BudgetTransactionsPage() {
   }, [transactions]);
 
   return (
-    <div className="flex flex-col flex-1 h-full w-full p-4 sm:p-5 md:p-6 space-y-3.5 animate-in fade-in-50 duration-200">
-      <GlassBackground />
-
+    <div className="flex flex-col flex-1 h-full w-full p-6 space-y-6 animate-in fade-in-50 duration-200">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 pb-1 border-b border-border/40">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h1 className="text-base font-semibold text-foreground">Budget Transactions</h1>
-          <span className="text-xs text-muted-foreground hidden sm:inline">
-            Audit ledger of fund allocations, reservations, PO commitments, and consumed actuals
-          </span>
-        </div>
+      <div className="flex flex-col gap-1 border-b border-border/80 pb-3">
+        <h1 className="text-lg font-bold tracking-tight text-foreground">Budget Transactions</h1>
+        <p className="text-xs text-muted-foreground">
+          Audit ledger of fund allocations, reservations, PO commitments, and consumed actuals
+        </p>
       </div>
 
       {/* Main Split Layout: Left Column (3 KPIs + Table) and Right Column (1 KPI + Summary) */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6 items-start">
         {/* Left Column: 3 KPI Cards + Transactions Table */}
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-4">
           <TransactionKpisLeft
             totalCount={transactions.length}
             totalVolume={totalVolume}
@@ -188,7 +183,7 @@ export default function BudgetTransactionsPage() {
         </div>
 
         {/* Right Column: 1 KPI Card + Summary Details Panel */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           <TransactionKpiRight
             consumedAmount={consumedAmount}
           />

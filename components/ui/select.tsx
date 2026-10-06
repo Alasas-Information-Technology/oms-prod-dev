@@ -43,10 +43,9 @@ function SelectTrigger({
       className={cn(
         "flex w-full items-center justify-between gap-1.5 rounded-md bg-surface-2 px-4 py-3 text-[18px] transition-all outline-none",
         "border-[1.5px] border-border/80 shadow-[inset_0_1px_3px_rgba(38,44,80,0.1)]",
-        "data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground",
-        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2",
+        "focus:outline-none focus-visible:outline-none focus:border-primary/80",
         "aria-invalid:border-[1.5px] aria-invalid:border-destructive",
-        "disabled:cursor-not-allowed disabled:opacity-40 min-h-[56px]",
+        "disabled:cursor-not-allowed disabled:opacity-40 min-h-[48px]",
         "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
         className,
       )}

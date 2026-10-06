@@ -438,7 +438,7 @@ export function AskList({
                 <select
                   value={selectedFieldKey}
                   onChange={(e) => setSelectedFieldKey(e.target.value)}
-                  className="min-h-[56px] text-[18px] bg-surface-2 border-[1.5px] border-border/80 rounded-md px-3 text-foreground"
+                  className="min-h-[48px] text-[18px] bg-surface-2 border-[1.5px] border-border/80 rounded-md px-3 text-foreground"
                 >
                   <option value="">Optional field...</option>
                   {selectableFields.map((f) => (

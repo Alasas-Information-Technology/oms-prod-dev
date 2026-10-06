@@ -566,7 +566,7 @@ export function CreateRequisitionWorkspace() {
                     <Label className="text-xs font-medium text-foreground">
                       Duration (auto-calculated)
                     </Label>
-                    <div className="flex min-h-[56px] w-full items-center rounded-md border border-border/60 bg-muted/40 px-3 text-[18px] font-semibold text-foreground tabular-nums">
+                    <div className="flex min-h-[48px] w-full items-center rounded-md border border-border/60 bg-muted/40 px-3 text-[16px] font-semibold text-foreground tabular-nums">
                       {calculatedDuration}
                     </div>
                   </div>

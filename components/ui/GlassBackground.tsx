@@ -17,41 +17,6 @@ interface GlassBackgroundProps {
  * Only for dashboard/overview surfaces — never on tables, forms, or approval queues.
  */
 export function GlassBackground({ className }: GlassBackgroundProps) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "fixed inset-0 -z-10 overflow-hidden pointer-events-none",
-        className
-      )}
-    >
-      {/* Bedrock Indigo / Interactive Accent — top-left anchor */}
-      <div
-        className="absolute -top-[20%] -left-[10%] w-[60vw] h-[60vh] rounded-md"
-        style={{
-          background: "var(--accent-interactive, var(--primary))",
-          opacity: 0.18,
-          filter: "blur(80px)",
-        }}
-      />
-      {/* Root Bronze / warm accent — center-right */}
-      <div
-        className="absolute top-[30%] -right-[5%] w-[50vw] h-[50vh] rounded-md"
-        style={{
-          background: "var(--root-bronze, #B87333)",
-          opacity: 0.15,
-          filter: "blur(80px)",
-        }}
-      />
-      {/* Teal — bottom-left */}
-      <div
-        className="absolute -bottom-[10%] left-[15%] w-[45vw] h-[45vh] rounded-md"
-        style={{
-          background: "var(--brand-teal)",
-          opacity: 0.2,
-          filter: "blur(80px)",
-        }}
-      />
-    </div>
-  );
+  // Plain colors only — glassmorphism and gradient background fields removed per spec
+  return null;
 }

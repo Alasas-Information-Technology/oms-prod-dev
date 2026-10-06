@@ -60,7 +60,7 @@ export function WidgetShell({
 
   return (
     <Card
-      surface="glass"
+      surface="default"
       padding="sm"
       className={cn(
         "group relative flex flex-col h-full w-full overflow-hidden select-none",

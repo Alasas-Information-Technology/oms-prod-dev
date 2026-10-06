@@ -83,31 +83,31 @@ function StatusBadge({ status }: { status: string }) {
   const normalized = (status || "").toUpperCase();
   if (normalized === "OPEN" || normalized === "ACTIVE") {
     return (
-      <Badge tone="success" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+      <Badge tone="success" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
         OPEN
       </Badge>
     );
   }
   if (normalized === "DRAFT" || normalized === "PLANNING") {
     return (
-      <Badge tone="warning" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      <Badge tone="warning" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+        <span className="size-1.5 rounded-full bg-amber-500" />
         DRAFT
       </Badge>
     );
   }
   if (normalized === "FROZEN") {
     return (
-      <Badge tone="accent" className="gap-1.5 font-medium px-2 py-0.5 text-xs text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20">
-        <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+      <Badge tone="accent" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20">
+        <span className="size-1.5 rounded-full bg-sky-500" />
         FROZEN
       </Badge>
     );
   }
   return (
-    <Badge tone="neutral" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-      <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+    <Badge tone="neutral" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+      <span className="size-1.5 rounded-full bg-muted-foreground/60" />
       {normalized || "CLOSED"}
     </Badge>
   );
@@ -137,10 +137,10 @@ export function FiscalYearTab() {
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-            const r = (Math.random() * 16) | 0;
-            const v = c === "x" ? r : (r & 0x3) | 0x8;
-            return v.toString(16);
-          });
+          const r = (Math.random() * 16) | 0;
+          const v = c === "x" ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
 
     const newRecord: IFiscalYearDto = {
       fiscal_year_id: newId,
@@ -160,34 +160,34 @@ export function FiscalYearTab() {
   return (
     <div className="space-y-4 animate-in fade-in-50 duration-200">
       {/* Action Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 bg-card/60 p-4 rounded-lg border border-border/60">
-        <div className="flex-1 max-w-sm">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs">
+        <div className="relative w-full sm:max-w-md">
           <Input
-            label="Search Fiscal Years"
-            placeholder="Search fiscal years..."
+            placeholder="Search fiscal years, code, Oracle name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            startIcon={<Search className="h-4 w-4" />}
+            startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
+            className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
           />
         </div>
 
-        <div className="pb-1">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
           <Button
             onClick={() => setIsAddDialogOpen(true)}
             variant="primary"
-            className="gap-2 cursor-pointer"
+            className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
           >
-            <Plus className="h-4 w-4 mr-1.5" />
+            <Plus className="h-4 w-4" />
             Add Fiscal Year
           </Button>
         </div>
       </div>
 
       {/* Main Table */}
-      <div className="rounded-lg border border-border/70 bg-card/60 backdrop-blur-sm overflow-hidden shadow-xs">
+      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
         <Table>
           <TableHeader>
-            <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40">
+            <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
               <TableHead className="w-[300px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
                 Fiscal Year ID (UUID)
               </TableHead>
@@ -211,14 +211,16 @@ export function FiscalYearTab() {
           <TableBody>
             {filteredList.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <FileSpreadsheet className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="text-sm font-medium">No fiscal years found.</p>
-                    <p className="text-xs text-muted-foreground/70">
+                <TableCell colSpan={6} className="text-center py-14 text-muted-foreground">
+                  <div className="flex flex-col items-center justify-center gap-2.5">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
+                      <FileSpreadsheet className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">No fiscal years found</p>
+                    <p className="text-xs text-muted-foreground max-w-sm">
                       {search
-                        ? "Try clearing your search to view all records."
-                        : "Click 'Add Fiscal Year' above to create the first record."}
+                        ? `No records matching "${search}". Try clearing your search query.`
+                        : "No fiscal years have been configured yet. Click 'Add Fiscal Year' above to create one."}
                     </p>
                   </div>
                 </TableCell>
@@ -227,45 +229,47 @@ export function FiscalYearTab() {
               filteredList.map((item) => (
                 <TableRow
                   key={String(item.fiscal_year_id)}
-                  className="hover:bg-muted/30 transition-colors border-b border-border/50"
+                  className="hover:bg-muted/30 transition-colors border-b border-border/60"
                 >
                   {/* fiscal_year_id (UUID) */}
-                  <TableCell className="pl-6 py-4 font-mono text-xs text-muted-foreground select-all">
-                    {String(item.fiscal_year_id)}
+                  <TableCell className="pl-6 py-3.5 font-mono text-[11px] text-muted-foreground select-all">
+                    <span className="inline-block px-2 py-0.5 rounded bg-muted/50 border border-border/60 tracking-tight">
+                      {String(item.fiscal_year_id)}
+                    </span>
                   </TableCell>
 
                   {/* code */}
-                  <TableCell className="py-4">
-                    <span className="font-semibold text-foreground text-sm">
+                  <TableCell className="py-3.5">
+                    <span className="font-semibold text-foreground text-sm tracking-tight">
                       {item.code}
                     </span>
                   </TableCell>
 
                   {/* start_date */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground">
+                  <TableCell className="py-3.5 text-xs text-foreground/90">
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" />
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span>{formatDate(item.start_date)}</span>
                     </div>
                   </TableCell>
 
                   {/* end_date */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground">
+                  <TableCell className="py-3.5 text-xs text-foreground/90">
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-muted-foreground/60" />
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span>{formatDate(item.end_date)}</span>
                     </div>
                   </TableCell>
 
                   {/* status */}
-                  <TableCell className="py-4">
+                  <TableCell className="py-3.5">
                     <StatusBadge status={item.status} />
                   </TableCell>
 
                   {/* oracle_budget_name */}
-                  <TableCell className="pr-6 py-4">
+                  <TableCell className="pr-6 py-3.5">
                     {item.oracle_budget_name ? (
-                      <span className="inline-block font-mono text-xs text-foreground bg-muted/60 px-2 py-1 rounded border border-border/40">
+                      <span className="inline-block font-mono text-[11px] text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60">
                         {item.oracle_budget_name}
                       </span>
                     ) : (
@@ -279,10 +283,10 @@ export function FiscalYearTab() {
         </Table>
 
         {/* Footer row with record count */}
-        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            Showing <strong className="text-foreground">{filteredList.length}</strong> of{" "}
-            <strong className="text-foreground">{fiscalYears.length}</strong> fiscal years
+            Showing <strong className="text-foreground font-semibold">{filteredList.length}</strong> of{" "}
+            <strong className="text-foreground font-semibold">{fiscalYears.length}</strong> fiscal years
           </span>
         </div>
       </div>

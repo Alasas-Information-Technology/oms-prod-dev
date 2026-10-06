@@ -113,7 +113,7 @@ export function AddBudgetCategoryDialog({
               disabled={isSubmitting}
               autoFocus
             />
-            <p className="text-[15px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Unique fiscal identifier
             </p>
           </div>

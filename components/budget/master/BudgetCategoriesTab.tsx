@@ -79,27 +79,27 @@ function ExpenseTypeBadge({ type }: { type: string }) {
   const normalized = (type || "").toUpperCase();
   if (normalized === "CAPEX") {
     return (
-      <Badge tone="accent" className="font-medium text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 py-0.5 text-xs">
+      <Badge tone="accent" className="h-5 font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 text-[11px] leading-none">
         CAPEX
       </Badge>
     );
   }
   if (normalized === "OPEX") {
     return (
-      <Badge tone="success" className="font-medium px-2 py-0.5 text-xs">
+      <Badge tone="success" className="h-5 font-semibold px-2 text-[11px] leading-none">
         OPEX
       </Badge>
     );
   }
   if (normalized === "DIRECT") {
     return (
-      <Badge tone="warning" className="font-medium text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 py-0.5 text-xs">
+      <Badge tone="warning" className="h-5 font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 text-[11px] leading-none">
         DIRECT
       </Badge>
     );
   }
   return (
-    <Badge tone="neutral" className="font-medium px-2 py-0.5 text-xs">
+    <Badge tone="neutral" className="h-5 font-semibold px-2 text-[11px] leading-none">
       {normalized || "INDIRECT"}
     </Badge>
   );
@@ -108,15 +108,15 @@ function ExpenseTypeBadge({ type }: { type: string }) {
 function ActiveStatusBadge({ isActive }: { isActive: boolean }) {
   if (isActive) {
     return (
-      <Badge tone="success" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+      <Badge tone="success" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+        <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
         Active
       </Badge>
     );
   }
   return (
-    <Badge tone="neutral" className="gap-1.5 font-medium px-2 py-0.5 text-xs">
-      <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+    <Badge tone="neutral" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+      <span className="size-1.5 rounded-full bg-muted-foreground/60" />
       Inactive
     </Badge>
   );
@@ -148,10 +148,10 @@ export function BudgetCategoriesTab() {
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-            const r = (Math.random() * 16) | 0;
-            const v = c === "x" ? r : (r & 0x3) | 0x8;
-            return v.toString(16);
-          });
+          const r = (Math.random() * 16) | 0;
+          const v = c === "x" ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
 
     const newRecord: IBudgetCategoryDto = {
       budget_category_id: newId,
@@ -169,52 +169,52 @@ export function BudgetCategoriesTab() {
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in-50 duration-200">
+    <div className="space-y-3.5 animate-in fade-in-50 duration-200">
       {/* Action Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 bg-card/60 p-4 rounded-lg border border-border/60">
-        <div className="flex-1 max-w-sm">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-lg border border-border/80 shadow-2xs">
+        <div className="relative w-full sm:max-w-md">
           <Input
-            label="Search Categories"
-            placeholder="Search categories..."
+            placeholder="Search categories, code, name, Oracle account..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            startIcon={<Search className="h-4 w-4" />}
+            startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
+            className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
           />
         </div>
 
-        <div className="pb-1">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
           <Button
             onClick={() => setIsAddDialogOpen(true)}
             variant="primary"
-            className="gap-2 cursor-pointer"
+            className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
           >
-            <Plus className="h-4 w-4 mr-1.5" />
+            <Plus className="h-4 w-4" />
             Add Budget Category
           </Button>
         </div>
       </div>
 
       {/* Main Table */}
-      <div className="rounded-lg border border-border/70 bg-card/60 backdrop-blur-sm overflow-hidden shadow-xs">
+      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
         <Table>
           <TableHeader>
-            <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-[280px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
+            <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[280px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pl-6">
                 Budget Category ID (UUID)
               </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                 Code
               </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                 Name
               </TableHead>
-              <TableHead className="w-[120px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+              <TableHead className="w-[120px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                 Expense Type
               </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                 Oracle Account Code
               </TableHead>
-              <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
+              <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pr-6">
                 Status
               </TableHead>
             </TableRow>
@@ -224,12 +224,14 @@ export function BudgetCategoriesTab() {
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <FileSpreadsheet className="h-8 w-8 text-muted-foreground/40" />
-                    <p className="text-sm font-medium">No budget categories found.</p>
-                    <p className="text-xs text-muted-foreground/70">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
+                      <FileSpreadsheet className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">No budget categories found</p>
+                    <p className="text-xs text-muted-foreground max-w-sm">
                       {search
-                        ? "Try clearing your search to view all records."
-                        : "Click 'Add Budget Category' above to create the first record."}
+                        ? `No records matching "${search}". Try clearing your search query.`
+                        : "No budget categories have been configured yet. Click 'Add Budget Category' above to create one."}
                     </p>
                   </div>
                 </TableCell>
@@ -238,34 +240,36 @@ export function BudgetCategoriesTab() {
               filteredList.map((item) => (
                 <TableRow
                   key={String(item.budget_category_id)}
-                  className="hover:bg-muted/30 transition-colors border-b border-border/50"
+                  className="hover:bg-muted/30 transition-colors border-b border-border/60"
                 >
                   {/* budget_category_id (UUID) */}
-                  <TableCell className="pl-6 py-4 font-mono text-xs text-muted-foreground select-all">
-                    {String(item.budget_category_id)}
+                  <TableCell className="pl-6 py-2.5 font-mono text-[11px] text-muted-foreground select-all">
+                    <span className="inline-block px-2 py-0.5 rounded bg-muted/50 border border-border/60 tracking-tight">
+                      {String(item.budget_category_id)}
+                    </span>
                   </TableCell>
 
                   {/* code */}
-                  <TableCell className="py-4">
-                    <span className="font-semibold text-foreground text-sm">
+                  <TableCell className="py-2.5">
+                    <span className="font-semibold text-foreground text-sm tracking-tight">
                       {item.code}
                     </span>
                   </TableCell>
 
                   {/* name */}
-                  <TableCell className="py-4 text-xs sm:text-sm text-foreground font-medium">
+                  <TableCell className="py-2.5 text-xs sm:text-sm text-foreground font-medium">
                     {item.name}
                   </TableCell>
 
                   {/* expense_type */}
-                  <TableCell className="py-4">
+                  <TableCell className="py-2.5">
                     <ExpenseTypeBadge type={item.expense_type} />
                   </TableCell>
 
                   {/* oracle_account_code */}
-                  <TableCell className="py-4">
+                  <TableCell className="py-2.5">
                     {item.oracle_account_code ? (
-                      <span className="inline-block font-mono text-xs text-foreground bg-muted/60 px-2 py-1 rounded border border-border/40">
+                      <span className="inline-block font-mono text-[11px] text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60">
                         {item.oracle_account_code}
                       </span>
                     ) : (
@@ -274,7 +278,7 @@ export function BudgetCategoriesTab() {
                   </TableCell>
 
                   {/* is_active */}
-                  <TableCell className="pr-6 py-4">
+                  <TableCell className="pr-6 py-2.5">
                     <ActiveStatusBadge isActive={item.is_active} />
                   </TableCell>
                 </TableRow>
@@ -284,10 +288,10 @@ export function BudgetCategoriesTab() {
         </Table>
 
         {/* Footer row with record count */}
-        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
+        <div className="px-6 py-2.5 border-t border-border/70 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            Showing <strong className="text-foreground">{filteredList.length}</strong> of{" "}
-            <strong className="text-foreground">{categories.length}</strong> budget categories
+            Showing <strong className="text-foreground font-semibold">{filteredList.length}</strong> of{" "}
+            <strong className="text-foreground font-semibold">{categories.length}</strong> budget categories
           </span>
         </div>
       </div>

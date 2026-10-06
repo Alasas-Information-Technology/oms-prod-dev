@@ -44,8 +44,8 @@ export function DatePickerField({
             disabled={disabled}
             className={cn(
               "flex h-9 w-full min-w-0 items-center justify-between rounded-sm border border-input bg-background dark:bg-card/30 px-3 py-1.5 text-sm text-left transition-[color,box-shadow,border-color] duration-200 ease-out outline-none hover:border-ring/50",
-              "focus:outline-none focus-visible:border-ring focus-visible:ring-ring/20 focus-visible:ring-[3px]",
-              open && "border-ring ring-[3px] ring-ring/20",
+              "focus:outline-none focus-visible:outline-none",
+              open && "border-primary",
               !value ? "text-muted-foreground" : "text-foreground",
               error && "border-destructive ring-destructive/20 focus-visible:ring-destructive/20 focus-visible:border-destructive",
               disabled && "opacity-50 cursor-not-allowed pointer-events-none"

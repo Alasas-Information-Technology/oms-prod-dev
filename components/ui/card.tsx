@@ -28,6 +28,7 @@ function Card({
       className={cn(
         "flex flex-col gap-4 rounded-lg bg-surface text-card-foreground transition-all duration-200 ease-out",
         "shadow-[0_2px_6px_rgba(38,44,80,0.08),_0_1px_2px_rgba(38,44,80,0.06),_inset_0_1px_0_rgba(255,255,255,0.8)]",
+        "dark:shadow-[0_2px_8px_rgba(0,0,0,0.3),_0_1px_2px_rgba(0,0,0,0.2),_inset_0_1px_0_rgba(255,255,255,0.04)]",
         "border-none", // Border is handled by inset shadow per spec
         paddingMap[padding],
         className,

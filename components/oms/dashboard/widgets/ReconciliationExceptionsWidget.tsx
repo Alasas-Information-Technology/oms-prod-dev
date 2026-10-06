@@ -66,7 +66,7 @@ export function ReconciliationExceptionsWidget({
             
             {total > 0 && (
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-muted-foreground text-[15px]">Oldest:</span>
+                <span className="text-muted-foreground">Oldest:</span>
                 <span className={cn(
                   "font-bold tabular-nums",
                   oldest > 7 ? "text-danger-text" : "text-warning-text"
@@ -91,6 +91,7 @@ export function ReconciliationExceptionsWidget({
 
                 return (
                   <div
+                    key={sys.system || sys.label}
                     className="flex items-center justify-between h-[48px] px-2.5 sm:px-3 rounded-sm transition-colors border hover:bg-accent border-foreground/10 dark:border-foreground/4 text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">

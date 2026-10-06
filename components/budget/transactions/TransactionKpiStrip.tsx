@@ -26,14 +26,16 @@ export function TransactionKpiCard({
   iconColor: string;
 }) {
   return (
-    <Card className="p-3.5 rounded-lg border border-border/60 bg-card/60 backdrop-blur-sm shadow-xs flex flex-col justify-between h-[74px]">
+    <Card className="p-4 rounded-lg border border-border/80 bg-card shadow-2xs flex flex-col justify-between gap-2.5">
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground font-medium">
           {title}
         </span>
-        <Icon className={cn("h-4 w-4", iconColor)} />
+        <div className="size-7 rounded-md bg-muted/50 border border-border/60 flex items-center justify-center shrink-0">
+          <Icon className={cn("size-3.5", iconColor)} />
+        </div>
       </div>
-      <div className="text-base font-semibold text-foreground">
+      <div className="text-lg font-bold tracking-tight text-foreground font-mono tabular-nums">
         {value}
       </div>
     </Card>

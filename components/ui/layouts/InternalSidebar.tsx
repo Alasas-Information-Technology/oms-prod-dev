@@ -35,6 +35,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { AppLogo } from "./AppLogo";
+import Image from "next/image";
 
 /**
  * Internal Portal Sidebar Component (Part 1, Part 2 & APP-SHELL-SPEC Part 6)
@@ -161,20 +162,20 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
   return (
     <Sidebar
       collapsible="icon"
-      className="border-r border-sidebar-border bg-sidebar select-none w-[240px] data-[state=collapsed]:w-[56px] print:hidden"
+      className="border-r border-[#1C2042] select-none w-[240px] data-[state=collapsed]:w-[56px] print:hidden"
       {...props}
     >
-      <SidebarContent className="pb-6 px-0 overflow-y-auto">
+      <SidebarContent className="pb-6 px-0 overflow-y-auto bg-[#282c52]!">
 
         {/* Application Header */}
         <div
           className={cn(
-            "h-14 md:h-15 shrink-0 w-full z-30 flex items-center print:hidden border-b transition-all",
+            "h-14 md:h-15 shrink-0 w-full z-30 flex items-center print:hidden border-b border-white/10 transition-all",
             isCollapsed ? "justify-center px-0" : "justify-between px-4"
           )}
         >
           <Link href="/app" className="flex items-center justify-center">
-            <AppLogo className={isCollapsed ? "h-6 w-auto" : undefined} />
+            <Image src={"/logos/DIEZ_Logo_white.svg"} alt="DIEZ_logo" width={90} height={130} style={{ height: "auto" }} priority />
           </Link>
         </div>
 
@@ -192,20 +193,20 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                 key={group.id || group.groupLabel || gIdx}
                 className={cn("py-0 transition-all", isCollapsed ? "px-0 items-center" : "px-2.5")}
               >
-                {/* Group label: 11px uppercase, 0.05em tracking, --text-muted, 24px top margin (Part 6) */}
+                {/* Group label: high contrast text on dark navy */}
                 {!isCollapsed && (
                   <SidebarGroupLabel
                     className={cn(
-                      "text-[15px] font-semibold uppercase tracking-[0.06em] text-sidebar-foreground/60 px-3 mb-2 flex items-center gap-2 relative",
+                      "text-xs font-semibold uppercase tracking-[0.08em] text-white/55 px-3 mb-2 flex items-center gap-2 relative",
                       gIdx === 0 ? "mt-2" : "mt-5",
-                      isGroupActive && "text-sidebar-foreground font-bold"
+                      isGroupActive && "text-white font-bold"
                     )}
                   >
                     {/* 2px accent bar on the left edge of the group label */}
                     {isGroupActive && (
                       <span
                         aria-hidden="true"
-                        className="w-[2px] h-3.5 rounded-sm bg-primary -ml-2 shrink-0"
+                        className="w-[2px] h-3.5 rounded-sm bg-secondary -ml-2 shrink-0"
                       />
                     )}
                     <span>{group.groupLabel}</span>
@@ -236,10 +237,10 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                 <SidebarMenuButton
                                   isActive={isItemActive}
                                   className={cn(
-                                    "size-10! p-0! justify-center! mx-auto rounded-sm text-sm font-medium transition-all",
+                                    "size-10! p-0! justify-center! mx-auto rounded-md text-sm font-medium transition-colors",
                                     isItemActive
-                                      ? "bg-[url('/images/sidebar-light.svg')] dark:bg-[url('/images/sidebar-dark.svg')] bg-cover bg-center text-white shadow-sm font-semibold data-[active=true]:bg-[url('/images/sidebar-light.svg')] dark:data-[active=true]:bg-[url('/images/sidebar-dark.svg')] data-[active=true]:bg-cover data-[active=true]:bg-center data-[active=true]:text-white hover:bg-[url('/images/sidebar-light.svg')] dark:hover:bg-[url('/images/sidebar-dark.svg')] hover:text-white"
-                                      : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
+                                      ? "bg-secondary! text-[#101432]! font-bold shadow-xs [&>svg]:text-[#101432]!"
+                                      : "text-white/75 hover:text-white hover:bg-white/10"
                                   )}
                                   onClick={() => toggleItem(item.title)}
                                 >
@@ -247,13 +248,13 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                   <span className="sr-only">{item.title}</span>
                                 </SidebarMenuButton>
                               </TooltipTrigger>
-                              <TooltipContent side="right" align="center" className="text-xs">
-                                <p className="font-semibold">{item.title}</p>
-                                <div className="mt-1 flex flex-col gap-1 border-t border-sidebar-border pt-1 text-[15px] text-sidebar-foreground/70">
+                              <TooltipContent side="right" align="center" className="text-xs bg-[#1C2042] border-white/20 text-white shadow-xl">
+                                <p className="font-semibold text-white">{item.title}</p>
+                                <div className="mt-1 flex flex-col gap-1 border-t border-white/20 pt-1 text-[15px] text-white/70">
                                   {item.items!.map((sub) => (
                                     <span
                                       key={sub.url}
-                                      className={cn(sub.url === activeUrl && "font-bold text-sidebar-foreground")}
+                                      className={cn(sub.url === activeUrl ? "font-bold text-secondary" : "text-white/70")}
                                     >
                                       {sub.title}
                                     </span>
@@ -264,31 +265,31 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                           ) : (
                             // Expanded state collapsible menu
                             <>
-                                <SidebarMenuButton
-                                  isActive={isItemActive}
+                              <SidebarMenuButton
+                                isActive={isItemActive}
+                                className={cn(
+                                  "h-10 px-3 rounded-md text-[15px] font-medium transition-colors w-full justify-between cursor-pointer",
+                                  isItemActive
+                                    ? "bg-secondary! text-[#101432]! shadow-xs font-bold hover:bg-secondary/90! [&>div>svg]:text-[#101432]! [&>svg]:text-[#101432]!"
+                                    : "text-white/80 hover:text-white hover:bg-white/10"
+                                )}
+                                onClick={() => toggleItem(item.title)}
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <Icon className="h-5! w-5! shrink-0" />
+                                  <span className="truncate">{item.title}</span>
+                                </div>
+                                <ChevronRight
                                   className={cn(
-                                    "h-10.5 px-3.5 rounded-sm text-[15px] font-medium transition-all w-full justify-between cursor-pointer",
-                                    isItemActive
-                                      ? "bg-[url('/images/sidebar-light.svg')] dark:bg-[url('/images/sidebar-dark.svg')] bg-cover bg-center text-white shadow-sm font-semibold data-[active=true]:bg-[url('/images/sidebar-light.svg')] dark:data-[active=true]:bg-[url('/images/sidebar-dark.svg')] data-[active=true]:bg-cover data-[active=true]:bg-center data-[active=true]:text-white hover:bg-[url('/images/sidebar-light.svg')] dark:hover:bg-[url('/images/sidebar-dark.svg')] hover:text-white [&>svg]:text-white"
-                                      : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
+                                    "h-4 w-4 transition-transform duration-200 shrink-0",
+                                    isItemActive ? "text-[#101432]/80" : "text-white/50",
+                                    isOpen && "rotate-90"
                                   )}
-                                  onClick={() => toggleItem(item.title)}
-                                >
-                                  <div className="flex items-center gap-3 min-w-0">
-                                    <Icon className="h-5! w-5! shrink-0" />
-                                    <span className="truncate">{item.title}</span>
-                                  </div>
-                                  <ChevronRight
-                                    className={cn(
-                                      "h-4 w-4 text-sidebar-foreground/50 transition-transform duration-200 shrink-0",
-                                      isItemActive && "text-white/90",
-                                      isOpen && "rotate-90"
-                                    )}
-                                  />
-                                </SidebarMenuButton>
+                                />
+                              </SidebarMenuButton>
 
                               {isOpen && (
-                                <SidebarMenuSub className="ml-4 pl-3.5 border-l border-sidebar-border/70 my-1 space-y-1">
+                                <SidebarMenuSub className="ml-4 pl-3.5 border-l-2 border-white/15 my-1 space-y-1">
                                   {item.items!.map((sub) => {
                                     const isSubActive = sub.url === activeUrl;
                                     return (
@@ -299,8 +300,8 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                           className={cn(
                                             "h-9 px-3 rounded-md text-[13.5px] font-medium transition-colors",
                                             isSubActive
-                                              ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold shadow-xs"
-                                              : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
+                                              ? "bg-secondary/20! text-[#6EE7E7]! font-semibold shadow-2xs"
+                                              : "text-white/70 hover:text-white hover:bg-white/10"
                                           )}
                                         >
                                           <Link href={sub.url} className="truncate">
@@ -324,13 +325,13 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                         asChild
                         isActive={isDirectActive}
                         className={cn(
-                          "h-10.5 rounded-sm text-[15px] font-medium transition-all",
+                          "h-10 rounded-md text-[15px] font-medium transition-colors",
                           isCollapsed
                             ? "size-10! p-0! justify-center! mx-auto"
-                            : "px-3.5 w-full",
+                            : "px-3 w-full",
                           isDirectActive
-                            ? "bg-[url('/images/sidebar-light.svg')] dark:bg-[url('/images/sidebar-dark.svg')] bg-cover bg-center text-white shadow-sm font-semibold data-[active=true]:bg-[url('/images/sidebar-light.svg')] dark:data-[active=true]:bg-[url('/images/sidebar-dark.svg')] data-[active=true]:bg-cover data-[active=true]:bg-center data-[active=true]:text-white hover:bg-[url('/images/sidebar-light.svg')] dark:hover:bg-[url('/images/sidebar-dark.svg')] hover:text-white [&>svg]:text-white"
-                            : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60"
+                            ? "bg-secondary! text-primary-foreground! shadow-xs font-bold hover:bg-secondary/90! [&>div>svg]:text-white! [&>svg]:text-white!"
+                            : "text-white/80 hover:text-white hover:bg-white/10"
                         )}
                       >
                         <Link
@@ -371,6 +372,8 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
             );
           })}
         </TooltipProvider>
+
+
       </SidebarContent>
     </Sidebar>
   );

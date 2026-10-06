@@ -31,10 +31,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             data-slot="input"
             ref={ref}
             className={cn(
-              "flex min-h-[56px] w-full rounded-md bg-surface-2 px-4 py-3 text-[18px] transition-all outline-none",
+              "flex min-h-[48px] w-full rounded-md bg-surface-2 px-4 py-2 text-[16px] transition-all outline-none",
               "shadow-[inset_0_1px_3px_rgba(38,44,80,0.1)]",
               "placeholder:text-muted-foreground",
-              "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2",
+              "focus:outline-none focus-visible:outline-none focus:border-primary/80",
               "disabled:cursor-not-allowed disabled:opacity-40",
               startIcon && "pl-11",
               (error || endIcon) && "pr-11",

@@ -16,8 +16,7 @@ function Switch({
           "peer relative inline-flex h-7 w-12 shrink-0 items-center rounded-md transition-all outline-none",
           "border-[1.5px] border-border/80",
           "data-[state=checked]:bg-primary data-[state=unchecked]:bg-surface-2",
-          "shadow-[0_2px_4px_rgba(38,44,80,0.12),_0_1px_2px_rgba(38,44,80,0.08),_inset_0_1px_0_rgba(255,255,255,0.4)]",
-          "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2",
+          "focus:outline-none focus-visible:outline-none",
           "disabled:cursor-not-allowed disabled:opacity-40",
           className,
         )}

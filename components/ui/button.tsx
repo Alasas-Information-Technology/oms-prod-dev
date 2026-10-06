@@ -10,7 +10,7 @@ import { cn } from "./utils";
 // Every icon-only button must carry aria-label and a visible tooltip.
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-all duration-200 ease-out disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-5 shrink-0 outline-none focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent focus-visible:ring-offset-2 relative pointer-coarse:after:content-[''] pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:min-w-[44px] pointer-coarse:after:min-h-[44px]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-all duration-200 ease-out disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-5 shrink-0 outline-none focus:outline-none focus-visible:outline-none relative pointer-coarse:after:content-[''] pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:min-w-[44px] pointer-coarse:after:min-h-[44px]",
   {
     variants: {
       variant: {
@@ -29,10 +29,10 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline shadow-none bg-transparent px-2",
       },
       size: {
-        md: "h-[var(--button-height-md,36px)] px-4 text-[16px]",
-        lg: "h-[var(--button-height-lg,48px)] px-6 text-[18px]",
-        default: "h-[var(--button-height-md,36px)] px-4 text-[16px]",
-        sm: "h-[var(--button-height-md,36px)] px-4 text-[16px]",
+        md: "h-[var(--button-height-md,48px)] px-4 text-[14px]",
+        lg: "h-[var(--button-height-lg,56px)] px-6 text-[16px]",
+        default: "h-[var(--button-height-md,36px)] px-4 text-[14px]",
+        sm: "h-[var(--button-height-md,36px)] px-4 text-[12px]",
         icon: "h-[var(--button-height-md,36px)] w-[var(--button-height-md,36px)] p-0",
       },
     },
@@ -45,7 +45,7 @@ const buttonVariants = cva(
 
 interface ButtonProps
   extends React.ComponentProps<"button">,
-    VariantProps<typeof buttonVariants> {
+  VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   iconOnly?: boolean;
   "aria-label"?: string;

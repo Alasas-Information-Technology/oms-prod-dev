@@ -3,7 +3,7 @@
 import { DashboardGrid } from "@/components/oms/dashboard/DashboardGrid";
 import { NewRequisitionDialog } from "@/components/oms/requests/NewRequisitionDialog";
 import { Button } from "@/components/ui/button";
-import { GlassBackground } from "@/components/ui/GlassBackground";
+
 import { PageBarActions } from "@/components/ui/layouts/page-bar-context";
 import {
   Select,
@@ -230,7 +230,7 @@ function DashboardPageContent() {
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 max-w-[1600px] mx-auto pb-16 w-full relative z-0">
-      <GlassBackground />
+
 
       {/* Inject Persona Switcher into the sticky Breadcrumb / Page Bar */}
       <div>

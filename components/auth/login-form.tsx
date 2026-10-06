@@ -93,17 +93,14 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="relative overflow-hidden border-border/50 shadow-xl">
-        <a href="#" className="flex items-center gap-2 self-center font-medium mt-8">
-          <Image src={"/c-logo.png"} alt="DIEZ_logo" width={180} height={180} style={{ width: "auto", height: "auto" }} priority />
-        </a>
-
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-extrabold">Welcome back</CardTitle>
-          <CardDescription className="text-muted-foreground">
-            Login with your account
+      <Card className="relative overflow-hidden border-border/50 shadow-sm! py-10 px-6">
+        <CardHeader className="flex flex-col gap-0 mb-6">
+          <CardDescription className="text-muted-foreground text-md">
+            Welcome to DIEZ OMS
           </CardDescription>
+          <h1 className="text-2xl font-extrabold">Sign In with your account</h1>
         </CardHeader>
+
         <CardContent>
           <FormProvider {...form}>
             <form onSubmit={handleSubmit(onSubmit)}>
@@ -146,7 +143,7 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button type="submit" size="lg" disabled={isSubmitting}>
                     {isSubmitting ? "Logging in..." : "Login"}
                   </Button>
                 </Field>
@@ -156,7 +153,7 @@ export function LoginForm({
                 </FieldSeparator>
 
                 <Field>
-                  <Button variant="outline" type="button" className="gap-2">
+                  <Button variant="outline" size="lg" type="button" className="gap-2">
                     <img
                       src="/microft-logo.png"
                       alt="Microsoft"
@@ -170,10 +167,10 @@ export function LoginForm({
           </FormProvider>
         </CardContent>
       </Card>
-      <FieldDescription className="px-6 text-center">
+      {/* <FieldDescription className="px-6 text-center">
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
-      </FieldDescription>
+      </FieldDescription> */}
 
       <AlertDialog open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
         <AlertDialogContent>

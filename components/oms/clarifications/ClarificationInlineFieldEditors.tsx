@@ -308,7 +308,7 @@ export function ClarificationInlineFieldEditors({
                               id={`input-${field.key}`}
                               variant="outline"
                               className={cn(
-                                "w-full max-w-[280px] justify-between text-left font-normal transition-[color,box-shadow,border-color] duration-200 ease-out hover:border-ring/50 focus-visible:border-ring focus-visible:ring-ring/20 focus-visible:ring-[3px]",
+                                "w-full max-w-[280px] justify-between text-left font-normal transition-[color,box-shadow,border-color] duration-200 ease-out hover:border-primary/50 focus:outline-none focus-visible:outline-none",
                                 !activeValue && "text-muted-foreground"
                               )}
                             >

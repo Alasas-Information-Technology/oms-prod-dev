@@ -252,7 +252,7 @@ export const AnimatedThemeToggler = ({
       ref={buttonRef}
       onClick={toggleTheme}
       className={cn(
-        "w-8 p-0 text-primary/80! dark:text-foreground/80! hover:text-brand-teal! dark:hover:text-foreground! rounded-lg cursor-pointer hover:bg-white/10 dark:hover:bg-white/5 transition-colors",
+        "w-9 h-9 p-0 text-foreground/80 hover:text-foreground hover:bg-muted/60 rounded-md cursor-pointer transition-colors",
         className
       )}
       {...props}
