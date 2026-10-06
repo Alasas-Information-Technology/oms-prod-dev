@@ -170,31 +170,31 @@ export function BudgetRevisionTab() {
   return (
     <div className="flex flex-col flex-1 min-h-[calc(100vh-280px)] space-y-4 animate-in fade-in-50 duration-200">
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card/60 p-3 rounded-lg border border-border/60 backdrop-blur-xs">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs">
+        <div className="relative flex-1 max-w-md w-full sm:w-auto">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
             placeholder="Search revisions by reference no, reason, fiscal year, approver..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-9 text-xs sm:text-sm bg-background/50"
+            className="pl-9 h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
           />
         </div>
 
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">
-            Total Revisions: <strong className="text-foreground">{filteredList.length}</strong>
+            Total Revisions: <strong className="text-foreground font-semibold">{filteredList.length}</strong>
           </span>
         </div>
       </div>
 
-      {/* Main Table Container (Flexed to fill remaining height) */}
-      <div className="flex flex-col flex-1 justify-between rounded-xl border border-border/70 bg-card/80 backdrop-blur-sm overflow-hidden shadow-xs hover:shadow-sm transition-all duration-200">
+      {/* Main Table Container */}
+      <div className="flex flex-col flex-1 justify-between rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
         <div className="flex-1 overflow-auto">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-border/70 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10 backdrop-blur-md">
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-4">
+              <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
                   Revision
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
@@ -215,7 +215,7 @@ export function BudgetRevisionTab() {
                 <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
                   Approved By
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-4">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
                   Approved At
                 </TableHead>
               </TableRow>
@@ -223,12 +223,14 @@ export function BudgetRevisionTab() {
             <TableBody>
               {paginatedList.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                  <TableCell colSpan={8} className="py-14 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <FileSpreadsheet className="h-8 w-8 text-muted-foreground/40" />
-                      <p className="text-sm font-medium">No budget revisions found.</p>
-                      <p className="text-xs text-muted-foreground/70">
-                        Try clearing your search query.
+                      <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
+                        <FileSpreadsheet className="h-6 w-6" />
+                      </div>
+                      <p className="text-sm font-semibold text-foreground">No budget revisions found</p>
+                      <p className="text-xs text-muted-foreground max-w-sm">
+                        Try clearing or modifying your search query.
                       </p>
                     </div>
                   </TableCell>
@@ -237,10 +239,10 @@ export function BudgetRevisionTab() {
                 paginatedList.map((item) => (
                   <TableRow
                     key={String(item.revision_id)}
-                    className="hover:bg-muted/30 transition-colors border-b border-border/50"
+                    className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
                     {/* Revision (ID Badge / Code) */}
-                    <TableCell className="pl-4 py-3.5">
+                    <TableCell className="pl-6 py-3.5">
                       <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground">
                         <Hash className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                         <span>REV-{item.revision_id}</span>
@@ -289,7 +291,7 @@ export function BudgetRevisionTab() {
                     </TableCell>
 
                     {/* Approved At */}
-                    <TableCell className="pr-4 py-3.5 text-xs text-muted-foreground">
+                    <TableCell className="pr-6 py-3.5 text-xs text-muted-foreground">
                       {formatDate(item.approved_at)}
                     </TableCell>
                   </TableRow>
@@ -300,17 +302,18 @@ export function BudgetRevisionTab() {
         </div>
 
         {/* Footer row with record count & pagination */}
-        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
           <div className="flex items-center gap-4">
             <span>
-              <strong className="text-foreground">
+              Showing{" "}
+              <strong className="text-foreground font-semibold">
                 {filteredList.length === 0 ? 0 : (page - 1) * pageSize + 1}
               </strong>
               –
-              <strong className="text-foreground">
+              <strong className="text-foreground font-semibold">
                 {Math.min(page * pageSize, filteredList.length)}
               </strong>{" "}
-              of <strong className="text-foreground">{filteredList.length}</strong>
+              of <strong className="text-foreground font-semibold">{filteredList.length}</strong>
             </span>
 
             <div className="flex items-center gap-1.5">
@@ -321,7 +324,7 @@ export function BudgetRevisionTab() {
                   setPageSize(Number(e.target.value));
                   setPage(1);
                 }}
-                className="h-7 rounded border border-border/60 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-7 rounded border border-border/70 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -339,7 +342,7 @@ export function BudgetRevisionTab() {
               size="sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="h-7 px-2 text-xs font-medium cursor-pointer"
+              className="h-8 px-2.5 text-xs font-medium cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5 mr-1" />
               Previous
@@ -349,7 +352,7 @@ export function BudgetRevisionTab() {
               size="sm"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              className="h-7 px-2 text-xs font-medium cursor-pointer"
+              className="h-8 px-2.5 text-xs font-medium cursor-pointer"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5 ml-1" />

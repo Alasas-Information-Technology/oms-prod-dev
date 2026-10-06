@@ -267,45 +267,48 @@ export function VendorProfileWorkspace({
         </div>
 
         {/* Coordinators Table */}
-        <div className="overflow-x-auto rounded-lg border border-border/60">
+        <div className="overflow-x-auto rounded-lg border border-border/80 bg-card shadow-2xs">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-border/70 bg-muted/40 text-[15px] font-semibold text-muted-foreground">
-                <th className="py-2.5 px-3">Coordinator Name</th>
-                <th className="py-2.5 px-3">Email Address</th>
-                <th className="py-2.5 px-3">Contact Phone</th>
-                <th className="py-2.5 px-3">Agency Role</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Governed By</th>
+              <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-xs">
+                <th className="py-3.5 pl-6">Coordinator Name</th>
+                <th className="py-3.5 px-4">Email Address</th>
+                <th className="py-3.5 px-4">Contact Phone</th>
+                <th className="py-3.5 px-4">Agency Role</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 pr-6 text-right">Governed By</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/40">
+            <tbody className="divide-y divide-border/60">
               {profile.coordinators.map((coord) => (
-                <tr key={coord.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="py-3 px-3 font-semibold text-foreground flex items-center gap-2">
+                <tr key={coord.id} className="hover:bg-muted/30 transition-colors border-b border-border/60">
+                  <td className="py-3.5 pl-6 font-semibold text-foreground flex items-center gap-2">
                     {coord.name}
                     {coord.isPrimary && (
-                      <span className="text-[15px] px-1.5 py-0.2 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-500/30">
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 font-semibold border border-teal-500/30">
                         Primary
                       </span>
                     )}
                   </td>
-                  <td className="py-3 px-3 text-muted-foreground">{coord.email}</td>
-                  <td className="py-3 px-3 text-muted-foreground">{coord.phone}</td>
-                  <td className="py-3 px-3 text-foreground">{coord.role}</td>
-                  <td className="py-3 px-3">
-                    <span className="inline-flex items-center gap-1 text-[15px] font-medium text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="w-3 h-3" />
+                  <td className="py-3.5 px-4 text-muted-foreground">{coord.email}</td>
+                  <td className="py-3.5 px-4 text-muted-foreground">{coord.phone}</td>
+                  <td className="py-3.5 px-4 text-foreground">{coord.role}</td>
+                  <td className="py-3.5 px-4">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                       Active
                     </span>
                   </td>
-                  <td className="py-3 px-3 text-right text-[15px] text-muted-foreground">
+                  <td className="py-3.5 pr-6 text-right text-xs text-muted-foreground">
                     DIEZ Procurement
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <div className="px-6 py-3 bg-muted/20 border-t border-border/70 text-xs text-muted-foreground">
+            Showing <strong className="text-foreground font-semibold">{profile.coordinators.length}</strong> registered agency coordinators
+          </div>
         </div>
       </Card>
     </div>

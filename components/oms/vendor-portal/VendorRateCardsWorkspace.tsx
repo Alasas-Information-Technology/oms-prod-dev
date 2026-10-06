@@ -799,34 +799,34 @@ export function VendorRateCardsWorkspace({
                     </div>
 
                     {/* Table */}
-                    <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">
+                    <div className="overflow-x-auto rounded-lg border border-border/80 bg-card shadow-2xs">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="border-b border-border/70 bg-muted/40 text-[15px] font-semibold text-muted-foreground">
-                            <th className="py-2.5 px-3">Grade</th>
-                            <th className="py-2.5 px-3">Level Band</th>
-                            <th className="py-2.5 px-3">Role Classification</th>
-                            <th className="py-2.5 px-3 text-right">Base Salary Band (AED)</th>
-                            <th className="py-2.5 px-3 text-right">Agency Fee</th>
-                            <th className="py-2.5 px-3 text-right text-teal-600 dark:text-teal-400">
+                          <tr className="border-b border-border/80 bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            <th className="py-3.5 pl-6">Grade</th>
+                            <th className="py-3.5 px-4">Level Band</th>
+                            <th className="py-3.5 px-4">Role Classification</th>
+                            <th className="py-3.5 px-4 text-right">Base Salary Band (AED)</th>
+                            <th className="py-3.5 px-4 text-right">Agency Fee</th>
+                            <th className="py-3.5 px-4 text-right text-teal-600 dark:text-teal-400">
                               Monthly Rate (AED)
                             </th>
-                            <th className="py-2.5 px-3 text-right">Daily Rate</th>
+                            <th className="py-3.5 pr-6 text-right">Daily Rate</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border/40">
+                        <tbody className="divide-y divide-border/60">
                           {card.grades.map((grade) => (
                             <tr
                               key={grade.gradeCode}
-                              className="hover:bg-muted/20 transition-colors"
+                              className="hover:bg-muted/30 transition-colors border-b border-border/60"
                             >
-                              <td className="py-3 px-3 font-bold text-foreground">
+                              <td className="py-3.5 pl-6 font-bold text-foreground">
                                 {grade.gradeCode}
                               </td>
-                              <td className="py-3 px-3 font-sans">
+                              <td className="py-3.5 px-4 font-sans">
                                 <span
                                   className={cn(
-                                    "px-2 py-0.5 rounded text-[15px] font-medium border",
+                                    "px-2 py-0.5 rounded text-xs font-medium border",
                                     grade.level.toLowerCase().includes("senior") ||
                                       grade.level.toLowerCase().includes("lead")
                                       ? "bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/30"
@@ -836,19 +836,19 @@ export function VendorRateCardsWorkspace({
                                   {grade.level}
                                 </span>
                               </td>
-                              <td className="py-3 px-3 font-sans font-medium text-foreground">
+                              <td className="py-3.5 px-4 font-sans font-medium text-foreground">
                                 {grade.roleTitle}
                               </td>
-                              <td className="py-3 px-3 text-right tabular-nums text-muted-foreground">
+                              <td className="py-3.5 px-4 text-right tabular-nums text-muted-foreground">
                                 AED {formatAmount(grade.minSalary)} – {formatAmount(grade.maxSalary)}
                               </td>
-                              <td className="py-3 px-3 text-right tabular-nums text-foreground font-semibold">
+                              <td className="py-3.5 px-4 text-right tabular-nums text-foreground font-semibold">
                                 {grade.serviceChargePercent}%
                               </td>
-                              <td className="py-3 px-3 text-right tabular-nums font-bold text-teal-600 dark:text-teal-400 text-sm">
+                              <td className="py-3.5 px-4 text-right tabular-nums font-bold text-teal-600 dark:text-teal-400 text-sm">
                                 AED {formatAmount(grade.monthlyRate)}
                               </td>
-                              <td className="py-3 px-3 text-right tabular-nums text-muted-foreground">
+                              <td className="py-3.5 pr-6 text-right tabular-nums text-muted-foreground">
                                 AED {formatAmount(grade.dailyRate)}
                               </td>
                             </tr>

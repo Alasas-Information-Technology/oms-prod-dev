@@ -15,6 +15,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 
 import {
@@ -235,57 +243,61 @@ export default function VendorUsersPage() {
       </div>
 
       {/* Vendor Users Table */}
-      <Card className="border-border/60 shadow-xs overflow-hidden">
+      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 text-muted-foreground border-b text-xs font-medium uppercase tracking-wider">
-              <tr>
-                <th className="px-4 py-3">Vendor User</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Vendor ID Reference</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Joined</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60 bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
+                <TableHead className="py-3.5 pl-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor User</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Email</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor ID Reference</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Status</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Joined</TableHead>
+                <TableHead className="py-3.5 pr-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-muted-foreground text-sm">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-14 text-center text-muted-foreground text-sm">
                     Loading vendor users...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-muted-foreground">
-                    <Store className="size-8 text-muted-foreground/40 mx-auto mb-2" />
-                    <p className="font-medium text-foreground">No vendor users found</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Click &quot;New Vendor User&quot; to register an external supplier representative.
-                    </p>
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={6} className="py-14 text-center text-muted-foreground">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
+                        <Store className="h-6 w-6" />
+                      </div>
+                      <p className="font-semibold text-foreground text-sm">No vendor users found</p>
+                      <p className="text-xs text-muted-foreground max-w-sm">
+                        Click &quot;New Vendor User&quot; to register an external supplier representative.
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredUsers.map((user) => (
-                  <tr key={user.userId} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3.5">
+                  <TableRow key={user.userId} className="hover:bg-muted/30 transition-colors border-b border-border/60">
+                    <TableCell className="pl-6 py-3.5">
                       <div>
-                        <span className="font-semibold text-foreground">
+                        <span className="font-semibold text-foreground text-sm">
                           {user.profile?.displayName || user.username}
                         </span>
                         <div className="text-xs text-muted-foreground">
                           @{user.username}
                         </div>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
                       {user.email}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5">
+                    <TableCell className="px-4 py-3.5">
                       <div className="flex items-center gap-1.5">
-                        <code className="text-xs px-2 py-0.5 bg-muted rounded text-foreground">
+                        <code className="text-xs px-2 py-0.5 bg-muted rounded text-foreground font-mono">
                           {user.vendorId}
                         </code>
                         <Button
@@ -297,23 +309,23 @@ export default function VendorUsersPage() {
                               vendorName: `Vendor (${user.vendorId.substring(0, 8)}...)`,
                             })
                           }
-                          className="h-6 px-1.5 text-[15px] text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                          className="h-6 px-1.5 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                           title="Deactivate all accounts for this vendor"
                         >
                           Deactivate All
                         </Button>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5">
+                    <TableCell className="px-4 py-3.5">
                       <UserStatusBadge user={user} />
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
                       {user.createdAt ? format(new Date(user.createdAt), "dd MMM yyyy") : "—"}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5 text-right">
+                    <TableCell className="pr-6 py-3.5 text-right">
                       {user.isActive && (
                         <Button
                           variant="ghost"
@@ -325,14 +337,21 @@ export default function VendorUsersPage() {
                           <UserX className="size-4" />
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </Card>
+
+        {/* Footer */}
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
+          <span>
+            Showing <strong className="text-foreground font-semibold">{filteredUsers.length}</strong> vendor users
+          </span>
+        </div>
+      </div>
 
       {/* Create Vendor User Dialog */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

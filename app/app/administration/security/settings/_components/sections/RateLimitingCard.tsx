@@ -119,39 +119,39 @@ export function RateLimitingCard() {
         </CardHeader>
 
         <CardContent className="pt-6 space-y-4">
-          <div className="rounded-md border border-border/70 overflow-hidden bg-background/50">
+          <div className="rounded-lg border border-border/80 overflow-hidden bg-card shadow-2xs">
             <Table>
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead className="text-xs font-semibold">Protected Endpoint</TableHead>
-                  <TableHead className="text-xs font-semibold">Category</TableHead>
-                  <TableHead className="text-xs font-semibold">Rate Threshold</TableHead>
-                  <TableHead className="text-xs font-semibold">Window</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Policy Status</TableHead>
+              <TableHeader>
+                <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">Protected Endpoint</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Category</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Rate Threshold</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">Window</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right pr-6">Policy Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {limits.map((item) => (
-                  <TableRow key={item.endpoint} className="hover:bg-muted/30">
-                    <TableCell className="text-xs font-semibold text-foreground">
+                  <TableRow key={item.endpoint} className="hover:bg-muted/30 transition-colors border-b border-border/60">
+                    <TableCell className="text-xs font-mono font-semibold text-foreground pl-6 py-3.5">
                       {item.endpoint}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-xs text-muted-foreground py-3.5">
                       {item.category}
                     </TableCell>
-                    <TableCell className="text-xs font-medium">
-                      <span>{item.limit}</span> reqs (+{item.burstAllowance} burst)
+                    <TableCell className="text-xs font-medium py-3.5">
+                      <span className="font-semibold text-foreground">{item.limit}</span> reqs (+{item.burstAllowance} burst)
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-xs text-muted-foreground py-3.5">
                       {item.windowMinutes} min
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right pr-6 py-3.5">
                       <Badge
                         variant="outline"
                         className={
                           item.status === "STRICT"
-                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[15px]"
-                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[15px]"
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-xs"
+                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-xs"
                         }
                       >
                         {item.status === "STRICT" ? "Strict Filter" : "Active"}

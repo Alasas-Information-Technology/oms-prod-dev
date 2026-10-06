@@ -406,29 +406,31 @@ export function VendorSubmissionHistoryWorkspace({
           </div>
         </div>
 
-        {/* 4. Submissions Table per 4.5 */}
-        <Card className="rounded-lg border border-border/80 shadow-2xs overflow-hidden">
+        {/* 4. Submissions Table */}
+        <div className="rounded-lg border border-border/80 bg-card shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border/70 bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-[15px]">
-                  <th className="py-3 px-4 min-w-[200px]">Candidate</th>
-                  <th className="py-3 px-4 min-w-[220px]">Target Requirement</th>
-                  <th className="py-3 px-4 min-w-[170px]">Status</th>
-                  <th className="py-3 px-4 min-w-[130px] text-right">Quoted Rate</th>
-                  <th className="py-3 px-4 min-w-[100px]">Lead Time</th>
-                  <th className="py-3 px-4 min-w-[110px]">Submitted</th>
-                  <th className="py-3 px-4 min-w-[140px] text-right">Action</th>
+                <tr className="border-b border-border/80 bg-muted/40 text-muted-foreground font-semibold uppercase tracking-wider text-xs">
+                  <th className="py-3.5 pl-6 min-w-[200px]">Candidate</th>
+                  <th className="py-3.5 px-4 min-w-[220px]">Target Requirement</th>
+                  <th className="py-3.5 px-4 min-w-[170px]">Status</th>
+                  <th className="py-3.5 px-4 min-w-[130px] text-right">Quoted Rate</th>
+                  <th className="py-3.5 px-4 min-w-[100px]">Lead Time</th>
+                  <th className="py-3.5 px-4 min-w-[110px]">Submitted</th>
+                  <th className="py-3.5 pr-6 min-w-[140px] text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {filteredSubmissions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-muted-foreground">
+                    <td colSpan={7} className="py-14 text-center text-muted-foreground">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <Users className="size-8 text-muted-foreground/50" />
-                        <p className="text-sm font-medium">No candidates match this filter.</p>
-                        <p className="text-xs text-muted-foreground">
+                        <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
+                          <Users className="size-6" />
+                        </div>
+                        <p className="text-sm font-semibold text-foreground">No candidates match this filter</p>
+                        <p className="text-xs text-muted-foreground max-w-sm">
                           Try adjusting your search criteria or filter tabs.
                         </p>
                       </div>
@@ -442,13 +444,13 @@ export function VendorSubmissionHistoryWorkspace({
                       <tr
                         key={item.candidateRef}
                         className={cn(
-                          "group hover:bg-muted/30 transition-colors",
+                          "group hover:bg-muted/30 transition-colors border-b border-border/60",
                           isProposed &&
                             "bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-100/40 dark:hover:bg-amber-950/30 font-medium"
                         )}
                       >
                         {/* 1. Candidate Reference & Name */}
-                        <td className="py-3 px-4 align-top">
+                        <td className="py-3.5 pl-6 align-top">
                           <div className="space-y-0.5">
                             <div className="font-semibold text-foreground flex items-center gap-1.5">
                               <span>{item.candidateName}</span>
@@ -510,12 +512,12 @@ export function VendorSubmissionHistoryWorkspace({
                         </td>
 
                         {/* 6. Submitted Date */}
-                        <td className="py-3 px-4 align-top text-muted-foreground text-[15px]">
+                        <td className="py-3.5 px-4 align-top text-muted-foreground text-xs">
                           {formatDate(item.submittedAt)}
                         </td>
 
                         {/* 7. Action */}
-                        <td className="py-3 px-4 align-top text-right">
+                        <td className="py-3.5 pr-6 align-top text-right">
                           {isProposed ? (
                             <Button
                               asChild
@@ -562,17 +564,16 @@ export function VendorSubmissionHistoryWorkspace({
           </div>
 
           {/* Table footer / compliance note */}
-          <div className="p-3 bg-muted/30 border-t border-border/60 text-[15px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-teal-500" />
-              Evaluation progress is updated by DIEZ in real-time. Candidate submissions are strictly
-              private to your agency.
+          <div className="px-6 py-3 bg-muted/20 border-t border-border/70 text-xs text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>
+              Showing <strong className="text-foreground font-semibold">{filteredSubmissions.length}</strong> of <strong className="text-foreground font-semibold">{submissions.length}</strong> candidates
             </span>
-            <span className="text-[15px]">
-              Showing {filteredSubmissions.length} of {submissions.length} candidates
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-teal-500" />
+              Evaluation progress is updated by DIEZ in real-time.
             </span>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

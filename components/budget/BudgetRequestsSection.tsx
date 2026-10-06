@@ -24,6 +24,14 @@ import { Amount } from "./Amount";
 import { StatusBadge, OMSStatus } from "@/components/shared/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 export interface BudgetRequestsSectionProps {
@@ -272,106 +280,108 @@ export function BudgetRequestsSection({
         )}
 
         {/* ── 2. Requests Table ── */}
-        <div className="rounded-md border border-border/40 bg-card overflow-hidden h-fit">
+        <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-border/70 bg-muted/30 text-muted-foreground">
-                  <th className="py-2.5 px-4 font-semibold w-32">Request ID</th>
-                  <th className="py-2.5 px-3 font-semibold w-28">Type</th>
-                  <th className="py-2.5 px-4 font-semibold min-w-48">Description</th>
-                  <th className="py-2.5 px-4 font-semibold text-right w-32">Amount (AED)</th>
-                  <th className="py-2.5 px-3 font-semibold text-center w-36">Status</th>
-                  <th className="py-2.5 px-4 font-semibold min-w-36">Owner</th>
-                  <th className="py-2.5 px-4 font-semibold w-32">Requested On</th>
-                </tr>
-              </thead>
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
+                  <TableHead className="py-3.5 pl-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground w-32">Request ID</TableHead>
+                  <TableHead className="py-3.5 px-3 font-semibold uppercase tracking-wider text-xs text-muted-foreground w-28">Type</TableHead>
+                  <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground min-w-48">Description</TableHead>
+                  <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground text-right w-32">Amount (AED)</TableHead>
+                  <TableHead className="py-3.5 px-3 font-semibold uppercase tracking-wider text-xs text-muted-foreground text-center w-36">Status</TableHead>
+                  <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground min-w-36">Owner</TableHead>
+                  <TableHead className="py-3.5 pr-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground w-32">Requested On</TableHead>
+                </TableRow>
+              </TableHeader>
 
-              <tbody className="divide-y divide-border/40">
+              <TableBody>
                 {isLoading ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-14 text-center text-muted-foreground">
                       Loading requests...
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : requests.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center space-y-2">
-                        <Inbox className="size-8 text-muted-foreground/50" />
-                        <p className="font-semibold text-foreground text-xs">No open requests</p>
-                        <p className="text-[15px] text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-14 text-center text-muted-foreground">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
+                          <Inbox className="h-6 w-6" />
+                        </div>
+                        <p className="font-semibold text-foreground text-sm">No open requests</p>
+                        <p className="text-xs text-muted-foreground max-w-sm">
                           {selectedType !== "ALL"
                             ? `No ${TYPE_CONFIG[selectedType]?.label.toLowerCase()} requests match the current filter.`
                             : "There are no pending requests or reconciliation exceptions."}
                         </p>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   requests.map((req) => {
                     const typeCfg = TYPE_CONFIG[req.type] || TYPE_CONFIG.UNBUDGETED;
-                    const { omsStatus, labelOverride } = mapRequestStatusToOms(req.status);
+                    const { omsStatus } = mapRequestStatusToOms(req.status);
                     const formattedDate = formatRequestDate(req.requestedOn);
 
                     return (
-                      <tr
+                      <TableRow
                         key={req.id}
-                        className="hover:bg-muted/30 transition-colors group"
+                        className="hover:bg-muted/30 transition-colors border-b border-border/60 group"
                       >
                         {/* Request ID */}
-                        <td className="py-3 px-4">
+                        <TableCell className="py-3.5 pl-6">
                           <a
                             href={`/app/budget/dept-budget#${encodeURIComponent(req.requestCode)}`}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-primary/80 hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-primary/80 hover:underline cursor-pointer font-mono"
                             title={`View request ${req.requestCode}`}
                           >
                             <span>{req.requestCode}</span>
                             <ArrowUpRight className="size-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </a>
-                        </td>
+                        </TableCell>
 
                         {/* Type Badge */}
-                        <td className="py-3 px-3">
+                        <TableCell className="py-3.5 px-3">
                           <Badge
                             variant="outline"
                             className={cn(
-                              "text-[15px] font-medium px-2 py-0.5 inline-flex items-center gap-1",
+                              "text-xs font-medium px-2 py-0.5 inline-flex items-center gap-1",
                               typeCfg.badgeClass
                             )}
                           >
                             {typeCfg.label}
                           </Badge>
-                        </td>
+                        </TableCell>
 
                         {/* Description */}
-                        <td className="py-3 px-4">
+                        <TableCell className="py-3.5 px-4">
                           <div className="flex flex-col min-w-0">
-                            <span className="font-medium text-foreground text-xs truncate" title={req.description}>
+                            <span className="font-medium text-foreground text-xs truncate max-w-xs" title={req.description}>
                               {req.description}
                             </span>
                             {req.budgetLineCode && (
-                              <span className="text-[15px] text-muted-foreground mt-0.5">
+                              <span className="text-xs text-muted-foreground mt-0.5">
                                 Line: {req.budgetLineCode}
                               </span>
                             )}
                           </div>
-                        </td>
+                        </TableCell>
 
                         {/* Amount */}
-                        <td className="py-3 px-4 text-right">
+                        <TableCell className="py-3.5 px-4 text-right">
                           <Amount
                             value={req.amountFils}
-                            className="font-semibold text-xs text-foreground"
+                            className="font-semibold text-xs text-foreground font-mono"
                           />
-                        </td>
+                        </TableCell>
 
                         {/* Status */}
-                        <td className="py-3 px-3 text-center">
+                        <TableCell className="py-3.5 px-3 text-center">
                           {req.status === "EXCEPTION" ? (
                             <Badge
                               variant="outline"
-                              className="text-[15px] font-medium px-2 py-0.5 inline-flex items-center gap-1 bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 shadow-2xs"
+                              className="text-xs font-medium px-2 py-0.5 inline-flex items-center gap-1 bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 shadow-2xs"
                             >
                               <span className="size-1.5 rounded-full bg-red-500 shrink-0" />
                               <span>Exception</span>
@@ -383,30 +393,30 @@ export function BudgetRequestsSection({
                               className="inline-flex"
                             />
                           )}
-                        </td>
+                        </TableCell>
 
                         {/* Owner */}
-                        <td className="py-3 px-4">
+                        <TableCell className="py-3.5 px-4">
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs font-semibold text-foreground truncate">
                               {req.ownerName}
                             </span>
-                            <span className="text-[15px] text-muted-foreground truncate">
+                            <span className="text-xs text-muted-foreground truncate">
                               {req.departmentName}
                             </span>
                           </div>
-                        </td>
+                        </TableCell>
 
-                        {/* Requested On (formatted as "3 Aug 2026") */}
-                        <td className="py-3 px-4 text-muted-foreground font-medium text-xs whitespace-nowrap">
+                        {/* Requested On */}
+                        <TableCell className="py-3.5 pr-6 text-muted-foreground font-medium text-xs whitespace-nowrap">
                           {formattedDate}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       </div>

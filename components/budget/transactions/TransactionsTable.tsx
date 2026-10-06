@@ -133,7 +133,7 @@ export function TransactionsTable({
         <Table>
           <TableHeader>
             <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-[100px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-4">
+              <TableHead className="w-[100px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
                 Txn ID
               </TableHead>
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
@@ -154,7 +154,7 @@ export function TransactionsTable({
               <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
                 Doc
               </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-4">
+              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
                 Oracle Ref
               </TableHead>
             </TableRow>
@@ -162,12 +162,16 @@ export function TransactionsTable({
           <TableBody>
             {filteredList.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <FileSpreadsheet className="h-7 w-7 text-muted-foreground/40" />
-                    <p className="text-sm font-medium text-foreground">No transactions found</p>
-                    <p className="text-xs text-muted-foreground">
-                      Try adjusting your search query or bucket filter.
+                <TableCell colSpan={8} className="text-center py-14 text-muted-foreground">
+                  <div className="flex flex-col items-center justify-center gap-2.5">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
+                      <FileSpreadsheet className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground">No transactions found</p>
+                    <p className="text-xs text-muted-foreground max-w-sm">
+                      {search
+                        ? `No transactions matching "${search}". Try adjusting your search query.`
+                        : "No transactions match the selected bucket filter."}
                     </p>
                   </div>
                 </TableCell>
@@ -182,49 +186,49 @@ export function TransactionsTable({
                     className={cn(
                       "cursor-pointer transition-colors border-b border-border/60 select-none",
                       isSelected
-                        ? "bg-primary/10 border-l-4 border-l-primary hover:bg-primary/15"
-                        : "hover:bg-muted/40"
+                        ? "bg-primary/10 border-l-4 border-l-primary hover:bg-primary/15 font-medium"
+                        : "hover:bg-muted/30"
                     )}
                   >
                     {/* Txn ID */}
-                    <TableCell className="pl-4 py-3 font-mono text-xs font-semibold text-foreground">
+                    <TableCell className="pl-6 py-3.5 font-mono text-xs font-semibold text-foreground">
                       #{item.txn_id}
                     </TableCell>
 
                     {/* Txn Date */}
-                    <TableCell className="py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
+                    <TableCell className="py-3.5 font-mono text-xs text-muted-foreground whitespace-nowrap">
                       {item.txn_date}
                     </TableCell>
 
                     {/* Budget Line */}
-                    <TableCell className="py-3 font-mono text-xs text-foreground">
+                    <TableCell className="py-3.5 font-mono text-xs text-foreground">
                       #{item.budget_line_id}
                     </TableCell>
 
                     {/* Bucket */}
-                    <TableCell className="py-3">
+                    <TableCell className="py-3.5">
                       <BucketBadge bucket={item.bucket} />
                     </TableCell>
 
                     {/* Txn Type */}
-                    <TableCell className="py-3 text-xs font-medium text-muted-foreground">
+                    <TableCell className="py-3.5 text-xs font-medium text-muted-foreground">
                       {item.txn_type}
                     </TableCell>
 
                     {/* Amount */}
-                    <TableCell className="py-3 font-mono text-xs font-bold tabular-nums text-foreground text-right whitespace-nowrap">
+                    <TableCell className="py-3.5 font-mono text-xs font-bold tabular-nums text-foreground text-right whitespace-nowrap">
                       {formatAED(item.amount)}
                     </TableCell>
 
                     {/* Source Doc */}
-                    <TableCell className="py-3">
+                    <TableCell className="py-3.5">
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-muted/70 text-foreground border border-border/60">
                         {item.source_doc_type}
                       </span>
                     </TableCell>
 
                     {/* Oracle Reference */}
-                    <TableCell className="pr-4 py-3">
+                    <TableCell className="pr-6 py-3.5">
                       {item.oracle_reference ? (
                         <span className="font-mono text-[11px] text-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded">
                           {item.oracle_reference}
@@ -241,10 +245,10 @@ export function TransactionsTable({
         </Table>
 
         {/* Footer row with record count */}
-        <div className="px-4 py-2.5 border-t border-border/80 bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            <strong className="text-foreground">{filteredList.length}</strong> of{" "}
-            <strong className="text-foreground">{transactions.length}</strong>
+            Showing <strong className="text-foreground font-semibold">{filteredList.length}</strong> of{" "}
+            <strong className="text-foreground font-semibold">{transactions.length}</strong> transactions
           </span>
           <span className="text-xs text-muted-foreground hidden sm:inline">
             Click any row to view full details
