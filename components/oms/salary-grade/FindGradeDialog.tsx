@@ -1,13 +1,12 @@
 "use client";
 
 import {
+  useEffect,
+  useMemo,
   useState,
 } from "react";
 
-import {
-  Button,
-} from "@/components/ui/button";
-
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -17,90 +16,70 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import {
-  MasterSearch,
-} from "./MasterSearch";
+import { MasterSearch } from "./MasterSearch";
 
 import {
-  DEPLOYMENTS,
-  salaryLabel,
-} from "./grade-configuration";
+  salaryGradeApi,
+  type DeploymentModelDto,
+  type SalaryGradeConfigurationDto,
+} from "./salary-grade.api";
 
-import type {
-  Configuration,
-  Option,
-} from "./grade-configuration";
+interface Option {
+  id: string;
+  label: string;
+}
 
 const STEPS = [
   {
-    key: "deployment",
-    label:
-      "Deployment Type",
+    key: "deploymentId",
+    label: "Deployment Type",
   },
-
   {
     key: "categoryId",
     label: "Category",
   },
-
   {
     key: "designationId",
-    label:
-      "Designation",
+    label: "Designation",
   },
-
   {
     key: "gradeId",
     label: "Grade",
   },
-
   {
     key: "tierId",
-    label:
-      "Dependency Tier",
+    label: "Dependency Tier",
   },
-
   {
-    key: "packageId",
+    key: "benefitId",
     label: "Benefit",
   },
-
   {
-    key: "office",
-    label:
-      "Office Setup",
+    key: "officeSetup",
+    label: "Office Setup",
   },
 ] as const;
 
 type Field =
   (typeof STEPS)[number]["key"];
 
-type Answers =
-  Record<Field, string>;
+type Answers = Record<Field, string>;
 
 const EMPTY: Answers = {
-  deployment: "",
-
+  deploymentId: "",
   categoryId: "",
-
   designationId: "",
-
   gradeId: "",
-
   tierId: "",
-
-  packageId: "",
-
-  office: "",
+  benefitId: "",
+  officeSetup: "",
 };
 
 interface FindGradeDialogProps {
-  records: Configuration[];
-
   onClose: () => void;
 
   onView: (
-    record: Configuration,
+    record: SalaryGradeConfigurationDto,
   ) => void;
 }
 
@@ -109,32 +88,203 @@ function uniqueOptions(
 ): Option[] {
   return Array.from(
     new Map(
-      options.map(
-        (option) => [
-          option.id,
-          option,
-        ],
-      ),
+      options.map((option) => [
+        option.id,
+        option,
+      ]),
     ).values(),
   );
 }
 
+function deploymentOrder(
+  code: string,
+): number {
+  switch (code) {
+    case "ONS-REM":
+      return 1;
+
+    case "OFF-ABR":
+      return 2;
+
+    case "UAE-NAT":
+      return 3;
+
+    default:
+      return 99;
+  }
+}
+
+function money(
+  value: number,
+): string {
+  return value.toLocaleString(
+    "en-AE",
+    {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  );
+}
+
+function salaryLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  if (
+    record.minSalary === null ||
+    record.maxSalary === null
+  ) {
+    return "Salary range not configured";
+  }
+
+  return `AED ${money(
+    record.minSalary,
+  )} – ${money(
+    record.maxSalary,
+  )}`;
+}
+
+function categoryLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  return record.categoryDetails
+    ? `${record.categoryCode} — ${record.categoryDetails}`
+    : record.categoryCode;
+}
+
+function designationLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  return `${record.designationCode} — ${record.designationName}`;
+}
+
+function gradeLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  return record.gradeDetails
+    ? `${record.gradeCode} — ${record.gradeDetails}`
+    : record.gradeCode;
+}
+
+function tierLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  return record.tierDescription
+    ? `${record.tierCode} — ${record.tierDescription}`
+    : record.tierCode;
+}
+
 export function FindGradeDialog({
-  records,
   onClose,
   onView,
 }: FindGradeDialogProps) {
-  const [
-    step,
-    setStep,
-  ] = useState(0);
+  const [step, setStep] =
+    useState(0);
 
   const [
     answers,
     setAnswers,
-  ] = useState<Answers>({
-    ...EMPTY,
-  });
+  ] =
+    useState<Answers>({
+      ...EMPTY,
+    });
+
+  const [
+    records,
+    setRecords,
+  ] = useState<
+    SalaryGradeConfigurationDto[]
+  >([]);
+
+  const [
+    deployments,
+    setDeployments,
+  ] = useState<
+    DeploymentModelDto[]
+  >([]);
+
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
+
+  const [
+    error,
+    setError,
+  ] =
+    useState<string | null>(
+      null,
+    );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const [
+          configurationResponse,
+          deploymentResponse,
+        ] = await Promise.all([
+          salaryGradeApi.configurations.getAll(
+            {
+              page: 1,
+              pageSize: 100,
+            },
+          ),
+
+          salaryGradeApi.deploymentModels.getAll(),
+        ]);
+
+        if (cancelled) {
+          return;
+        }
+
+        setRecords(
+          configurationResponse.data,
+        );
+
+        setDeployments(
+          deploymentResponse
+            .filter(
+              (item) =>
+                item.isActive &&
+                !item.isDeleted,
+            )
+            .sort(
+              (a, b) =>
+                deploymentOrder(
+                  a.deploymentCode,
+                ) -
+                deploymentOrder(
+                  b.deploymentCode,
+                ),
+            ),
+        );
+      } catch (cause) {
+        if (cancelled) {
+          return;
+        }
+
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Salary & Grade records could not be loaded.",
+        );
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const showingResults =
     step === STEPS.length;
@@ -147,125 +297,160 @@ export function FindGradeDialog({
       )
     ];
 
-  const options: Record<
-    Field,
-    Option[]
-  > = {
-    deployment:
-      DEPLOYMENTS,
+  const options =
+    useMemo<
+      Record<Field, Option[]>
+    >(
+      () => ({
+        deploymentId:
+          deployments.map(
+            (deployment) => ({
+              id:
+                deployment.deploymentId,
 
-    categoryId:
-      uniqueOptions(
-        records.map(
-          (record) => ({
-            id:
-              record.categoryId,
+              label:
+                deployment.deploymentName,
+            }),
+          ),
 
+        categoryId:
+          uniqueOptions(
+            records.map(
+              (record) => ({
+                id:
+                  record.categoryId,
+
+                label:
+                  categoryLabel(
+                    record,
+                  ),
+              }),
+            ),
+          ),
+
+        designationId:
+          uniqueOptions(
+            records.map(
+              (record) => ({
+                id:
+                  record.designationId,
+
+                label:
+                  designationLabel(
+                    record,
+                  ),
+              }),
+            ),
+          ),
+
+        gradeId:
+          uniqueOptions(
+            records.map(
+              (record) => ({
+                id:
+                  record.gradeId,
+
+                label:
+                  gradeLabel(
+                    record,
+                  ),
+              }),
+            ),
+          ),
+
+        tierId:
+          uniqueOptions(
+            records.map(
+              (record) => ({
+                id:
+                  record.tierId,
+
+                label:
+                  tierLabel(
+                    record,
+                  ),
+              }),
+            ),
+          ),
+
+        benefitId:
+          uniqueOptions(
+            records.map(
+              (record) => ({
+                id:
+                  record.benefitId,
+
+                label:
+                  record.benefitName,
+              }),
+            ),
+          ),
+
+        officeSetup: [
+          {
+            id: "yes",
+            label: "Included",
+          },
+          {
+            id: "no",
             label:
-              record.category,
-          }),
-        ),
-      ),
-
-    designationId:
-      uniqueOptions(
-        records.map(
-          (record) => ({
-            id:
-              record.designationId,
-
-            label:
-              record.designation,
-          }),
-        ),
-      ),
-
-    gradeId:
-      uniqueOptions(
-        records.map(
-          (record) => ({
-            id:
-              record.gradeId,
-
-            label: `${record.gradeCode} — ${record.gradeDetails}`,
-          }),
-        ),
-      ),
-
-    tierId:
-      uniqueOptions(
-        records.map(
-          (record) => ({
-            id:
-              record.tierId,
-
-            label:
-              record.tier,
-          }),
-        ),
-      ),
-
-    packageId:
-      uniqueOptions(
-        records.map(
-          (record) => ({
-            id:
-              record.packageId,
-
-            label:
-              record.package,
-          }),
-        ),
-      ),
-
-    office: [
-      {
-        id: "yes",
-        label:
-          "Included",
-      },
-
-      {
-        id: "no",
-        label:
-          "Not included",
-      },
-    ],
-  };
-
-  const matches =
-    records.filter(
-      (record) =>
-        record.deployment ===
-          answers.deployment &&
-        record.categoryId ===
-          answers.categoryId &&
-        record.designationId ===
-          answers.designationId &&
-        record.gradeId ===
-          answers.gradeId &&
-        record.tierId ===
-          answers.tierId &&
-        record.packageId ===
-          answers.packageId &&
-        record.officeSetup ===
-          (answers.office ===
-            "yes"),
+              "Not included",
+          },
+        ],
+      }),
+      [
+        deployments,
+        records,
+      ],
     );
 
-  const savedSalaryRanges =
-    Array.from(
-      new Set(
-        records
-          .filter(
-            (record) =>
-              record.gradeId ===
-              answers.gradeId,
-          )
-          .map(
-            salaryLabel,
+  const matches =
+    useMemo(
+      () =>
+        records.filter(
+          (record) =>
+            record.deploymentId ===
+              answers.deploymentId &&
+            record.categoryId ===
+              answers.categoryId &&
+            record.designationId ===
+              answers.designationId &&
+            record.gradeId ===
+              answers.gradeId &&
+            record.tierId ===
+              answers.tierId &&
+            record.benefitId ===
+              answers.benefitId &&
+            record.officeSetup ===
+              (answers.officeSetup ===
+                "yes"),
+        ),
+      [
+        records,
+        answers,
+      ],
+    );
+
+  const salaryRanges =
+    useMemo(
+      () =>
+        Array.from(
+          new Set(
+            records
+              .filter(
+                (record) =>
+                  record.gradeId ===
+                  answers.gradeId,
+              )
+              .map(
+                salaryLabel,
+              ),
           ),
-      ),
+        ),
+      [
+        records,
+        answers.gradeId,
+      ],
     );
 
   function choose(
@@ -274,7 +459,6 @@ export function FindGradeDialog({
     setAnswers(
       (previous) => ({
         ...previous,
-
         [current.key]:
           value,
       }),
@@ -290,6 +474,7 @@ export function FindGradeDialog({
   }
 
   const canContinue =
+    !loading &&
     records.length > 0 &&
     options[
       current.key
@@ -319,290 +504,333 @@ export function FindGradeDialog({
           </DialogTitle>
 
           <DialogDescription>
-            Choose one detail
-            at a time to find
-            an existing Salary
-            &amp; Grade
-            combination.
+            Choose one detail at
+            a time to find an
+            existing Salary &amp;
+            Grade configuration.
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 space-y-5 overflow-y-auto px-1 py-2">
-          {records.length ===
-          0 ? (
-            <p className="rounded-md border p-4 text-sm text-muted-foreground">
-              No Salary &amp;
-              Grade combinations
-              exist yet.
+          {loading && (
+            <p
+              role="status"
+              className="rounded-md border p-4 text-sm text-muted-foreground"
+            >
+              Loading Salary
+              &amp; Grade
+              records...
             </p>
-          ) : showingResults ? (
-            <>
-              <h2
-                role="status"
-                className="text-base font-semibold"
-              >
-                {matches.length
-                  ? "Matching Grade"
-                  : "No Matching Grade"}
-              </h2>
+          )}
 
-              <dl className="space-y-2 rounded-md border p-4 text-sm">
-                {STEPS.map(
-                  (item) => (
-                    <div
-                      key={
-                        item.key
-                      }
-                      className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:gap-3"
-                    >
-                      <dt className="text-muted-foreground">
-                        {
-                          item.label
-                        }
-                      </dt>
+          {error && (
+            <p
+              role="alert"
+              className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
+              {error}
+            </p>
+          )}
 
-                      <dd className="break-words">
-                        {options[
+          {!loading &&
+            !error &&
+            records.length ===
+              0 && (
+              <p className="rounded-md border p-4 text-sm text-muted-foreground">
+                No Salary &amp;
+                Grade
+                configurations
+                have been saved
+                yet.
+              </p>
+            )}
+
+          {!loading &&
+            !error &&
+            records.length >
+              0 &&
+            showingResults && (
+              <>
+                <h2
+                  role="status"
+                  className="text-base font-semibold"
+                >
+                  {matches.length
+                    ? "Matching Grade"
+                    : "No Matching Grade"}
+                </h2>
+
+                <dl className="space-y-2 rounded-md border p-4 text-sm">
+                  {STEPS.map(
+                    (item) => (
+                      <div
+                        key={
                           item.key
-                        ].find(
-                          (
-                            option,
-                          ) =>
-                            option.id ===
-                            answers[
-                              item.key
-                            ],
-                        )
-                          ?.label ??
-                          "Unavailable"}
-                      </dd>
-                    </div>
-                  ),
-                )}
-              </dl>
-
-              <div className="max-h-64 space-y-3 overflow-y-auto">
-                {matches.map(
-                  (
-                    record,
-                  ) => (
-                    <article
-                      key={
-                        record.id
-                      }
-                      className="space-y-3 rounded-md border p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-lg">
+                        }
+                        className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-3"
+                      >
+                        <dt className="text-muted-foreground">
                           {
-                            record.gradeCode
-                          }{" "}
-                          —{" "}
+                            item.label
+                          }
+                        </dt>
+
+                        <dd className="break-words">
+                          {options[
+                            item.key
+                          ].find(
+                            (
+                              option,
+                            ) =>
+                              option.id ===
+                              answers[
+                                item.key
+                              ],
+                          )
+                            ?.label ??
+                            "Unavailable"}
+                        </dd>
+                      </div>
+                    ),
+                  )}
+                </dl>
+
+                <div className="max-h-72 space-y-3 overflow-y-auto">
+                  {matches.map(
+                    (record) => (
+                      <article
+                        key={
+                          record.salaryGradeId
+                        }
+                        className="space-y-3 rounded-md border p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-lg">
+                            {
+                              record.gradeCode
+                            }
+                          </strong>
+
+                          <span
+                            className={
+                              record.isActive
+                                ? "text-sm text-emerald-700"
+                                : "text-sm text-muted-foreground"
+                            }
+                          >
+                            {record.isActive
+                              ? "Active"
+                              : "Inactive"}
+                          </span>
+                        </div>
+
+                        <p className="text-sm">
                           {
                             record.gradeDetails
                           }
-                        </strong>
+                        </p>
 
-                        <span className="text-sm">
-                          {record.active
-                            ? "Active"
-                            : "Inactive"}
-                        </span>
-                      </div>
+                        <p className="text-sm">
+                          {
+                            record.designationName
+                          }{" "}
+                          ·{" "}
+                          {
+                            record.categoryCode
+                          }
+                        </p>
 
-                      <p className="text-sm">
-                        {
-                          record.designation
-                        }
-                      </p>
-
-                      <p className="text-sm tabular-nums">
-                        {salaryLabel(
-                          record,
-                        )}
-                      </p>
-
-                      <p className="text-sm">
-                        {
-                          record.package
-                        }
-                      </p>
-
-                      <Button
-                        type="button"
-                        onClick={() =>
-                          onView(
+                        <p className="text-sm tabular-nums">
+                          {salaryLabel(
                             record,
-                          )
-                        }
-                      >
-                        View Full
-                        Details
-                      </Button>
-                    </article>
-                  ),
-                )}
+                          )}
+                        </p>
 
-                {matches.length ===
-                  0 && (
-                  <p className="rounded-md border p-4 text-sm text-muted-foreground">
-                    No saved
-                    combination
-                    has these
-                    selections.
-                    Use Back to
-                    change your
-                    choices, or
-                    Start Again.
-                  </p>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Step{" "}
-                {step + 1}{" "}
-                of{" "}
-                {
-                  STEPS.length
-                }
-              </p>
+                        <p className="text-sm">
+                          {
+                            record.benefitName
+                          }
+                        </p>
 
-              <h2 className="text-lg font-semibold">
-                Choose{" "}
-                {
-                  current.label
-                }
-              </h2>
-
-              {current.key ===
-                "deployment" ||
-              current.key ===
-                "office" ? (
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {options[
-                    current.key
-                  ].map(
-                    (
-                      option,
-                    ) => (
-                      <Button
-                        key={
-                          option.id
-                        }
-                        type="button"
-                        variant="outline"
-                        aria-pressed={
-                          answers[
-                            current.key
-                          ] ===
-                          option.id
-                        }
-                        className={[
-                          "h-auto min-h-14 whitespace-normal",
-
-                          answers[
-                            current.key
-                          ] ===
-                          option.id
-                            ? "border-primary bg-primary/5 ring-1 ring-primary"
-                            : "",
-                        ].join(
-                          " ",
-                        )}
-                        onClick={() =>
-                          choose(
-                            option.id,
-                          )
-                        }
-                      >
-                        {
-                          option.label
-                        }
-                      </Button>
+                        <Button
+                          type="button"
+                          onClick={() =>
+                            onView(
+                              record,
+                            )
+                          }
+                        >
+                          View Full
+                          Details
+                        </Button>
+                      </article>
                     ),
                   )}
+
+                  {matches.length ===
+                    0 && (
+                    <p className="rounded-md border p-4 text-sm text-muted-foreground">
+                      No saved
+                      configuration
+                      has this exact
+                      combination.
+                      Use Back to
+                      change your
+                      choices, or
+                      Start Again.
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <MasterSearch
-                  label={
+              </>
+            )}
+
+          {!loading &&
+            !error &&
+            records.length >
+              0 &&
+            !showingResults && (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Step{" "}
+                  {step + 1} of{" "}
+                  {
+                    STEPS.length
+                  }
+                </p>
+
+                <h2 className="text-lg font-semibold">
+                  Choose{" "}
+                  {
                     current.label
                   }
-                  value={
-                    answers[
+                </h2>
+
+                {current.key ===
+                  "deploymentId" ||
+                current.key ===
+                  "officeSetup" ? (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {options[
                       current.key
-                    ]
-                  }
-                  options={
-                    options[
+                    ].map(
+                      (
+                        option,
+                      ) => (
+                        <Button
+                          key={
+                            option.id
+                          }
+                          type="button"
+                          variant="outline"
+                          aria-pressed={
+                            answers[
+                              current.key
+                            ] ===
+                            option.id
+                          }
+                          className={[
+                            "h-auto min-h-14 whitespace-normal",
+
+                            answers[
+                              current.key
+                            ] ===
+                            option.id
+                              ? "border-primary bg-primary/5 ring-1 ring-primary"
+                              : "",
+                          ].join(
+                            " ",
+                          )}
+                          onClick={() =>
+                            choose(
+                              option.id,
+                            )
+                          }
+                        >
+                          {
+                            option.label
+                          }
+                        </Button>
+                      ),
+                    )}
+                  </div>
+                ) : (
+                  <MasterSearch
+                    key={
                       current.key
-                    ]
-                  }
-                  onChange={
-                    choose
-                  }
-                />
-              )}
-
-              {options[
-                current.key
-              ].length ===
-                0 && (
-                <p className="text-sm text-muted-foreground">
-                  No saved
-                  choices are
-                  available for
-                  this question.
-                </p>
-              )}
-
-              {current.key ===
-                "gradeId" &&
-                answers.gradeId && (
-                  <section
-                    className="space-y-2 rounded-md border bg-muted/30 p-4"
-                    aria-live="polite"
-                  >
-                    <h3 className="text-sm font-medium">
-                      Salary
-                      Range
-                    </h3>
-
-                    <div className="max-h-28 space-y-1 overflow-y-auto text-sm tabular-nums">
-                      {savedSalaryRanges.map(
-                        (
-                          range,
-                        ) => (
-                          <p
-                            key={
-                              range
-                            }
-                          >
-                            {
-                              range
-                            }
-                          </p>
-                        ),
-                      )}
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">
-                      The
-                      salary
-                      range
-                      comes
-                      from
-                      the
-                      selected
-                      Grade
-                      Master
-                      record.
-                    </p>
-                  </section>
+                    }
+                    label={
+                      current.label
+                    }
+                    value={
+                      answers[
+                        current.key
+                      ]
+                    }
+                    options={
+                      options[
+                        current.key
+                      ]
+                    }
+                    onChange={
+                      choose
+                    }
+                  />
                 )}
-            </>
-          )}
+
+                {options[
+                  current.key
+                ].length ===
+                  0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No saved
+                    choices are
+                    available for
+                    this question.
+                  </p>
+                )}
+
+                {current.key ===
+                  "gradeId" &&
+                  answers.gradeId && (
+                    <section
+                      className="space-y-2 rounded-md border bg-muted/30 p-4"
+                      aria-live="polite"
+                    >
+                      <h3 className="text-sm font-medium">
+                        Saved Salary
+                        Range
+                      </h3>
+
+                      <div className="max-h-28 space-y-1 overflow-y-auto text-sm tabular-nums">
+                        {salaryRanges.map(
+                          (
+                            range,
+                          ) => (
+                            <p
+                              key={
+                                range
+                              }
+                            >
+                              {
+                                range
+                              }
+                            </p>
+                          ),
+                        )}
+                      </div>
+
+                      <p className="text-xs text-muted-foreground">
+                        Automatically
+                        displayed from
+                        the saved
+                        Salary &amp;
+                        Grade
+                        configuration.
+                      </p>
+                    </section>
+                  )}
+              </>
+            )}
         </div>
 
         <DialogFooter className="shrink-0 gap-2 border-t pt-4">
@@ -616,56 +844,64 @@ export function FindGradeDialog({
             Close
           </Button>
 
-          {step > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setStep(
-                  (
-                    previous,
-                  ) =>
-                    previous -
-                    1,
-                )
-              }
-            >
-              Back
-            </Button>
-          )}
+          {!loading &&
+            !error &&
+            records.length >
+              0 &&
+            step > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  setStep(
+                    (
+                      previous,
+                    ) =>
+                      previous -
+                      1,
+                  )
+                }
+              >
+                Back
+              </Button>
+            )}
 
-          {showingResults ? (
-            <Button
-              type="button"
-              onClick={
-                restart
-              }
-            >
-              Start Again
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              disabled={
-                !canContinue
-              }
-              onClick={() =>
-                setStep(
-                  (
-                    previous,
-                  ) =>
-                    previous +
-                    1,
-                )
-              }
-            >
-              {step ===
-              STEPS.length -
-                1
-                ? "Find Matching Grade"
-                : "Next"}
-            </Button>
-          )}
+          {!loading &&
+            !error &&
+            records.length >
+              0 &&
+            (showingResults ? (
+              <Button
+                type="button"
+                onClick={
+                  restart
+                }
+              >
+                Start Again
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={
+                  !canContinue
+                }
+                onClick={() =>
+                  setStep(
+                    (
+                      previous,
+                    ) =>
+                      previous +
+                      1,
+                  )
+                }
+              >
+                {step ===
+                STEPS.length -
+                  1
+                  ? "Find Matching Grade"
+                  : "Next"}
+              </Button>
+            ))}
         </DialogFooter>
       </DialogContent>
     </Dialog>

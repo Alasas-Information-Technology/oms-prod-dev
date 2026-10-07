@@ -12,77 +12,44 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 
-import {
-  usePageBarDispatch,
-} from "@/components/ui/layouts/page-bar-context";
-
-import {
-  CategoryMasterWorkspace,
-} from "@/components/oms/category-master/CategoryMasterWorkspace";
-
-import {
-  GradeMasterWorkspace,
-} from "@/components/oms/grade-master/GradeMasterWorkspace";
-
-import {
-  AdditionalMasterWorkspace,
-} from "./AdditionalMasterWorkspace";
+import { usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
 
 import {
   SGMasterDataWorkspace,
+  type SGMasterKind,
 } from "./SGMasterDataWorkspace";
 
 import styles from "./SGMasters.module.css";
 
-const MASTER_TABS = [
+const MASTER_TABS: {
+  value: SGMasterKind;
+  label: string;
+}[] = [
   {
-    value:
-      "deployment",
-
-    label:
-      "Deployment Model",
+    value: "deployment",
+    label: "Deployment Model",
   },
-
   {
-    value:
-      "category",
-
-    label:
-      "Category Master",
+    value: "category",
+    label: "Category Master",
   },
-
   {
-    value:
-      "designation",
-
-    label:
-      "Designation Master",
+    value: "designation",
+    label: "Designation Master",
   },
-
   {
-    value:
-      "grade",
-
-    label:
-      "Grade Master",
+    value: "grade",
+    label: "Grade Master",
   },
-
   {
-    value:
-      "tier",
-
-    label:
-      "Dependency Tier Master",
+    value: "tier",
+    label: "Dependency Tier Master",
   },
-
   {
-    value:
-      "benefit",
-
-    label:
-      "Benefit Master",
+    value: "benefit",
+    label: "Benefit Master",
   },
-] as const;
+];
 
 export function SGMastersWorkspace() {
   const {
@@ -93,7 +60,7 @@ export function SGMastersWorkspace() {
     activeTab,
     setActiveTab,
   ] =
-    useState<string>(
+    useState<SGMasterKind>(
       "deployment",
     );
 
@@ -111,18 +78,14 @@ export function SGMastersWorkspace() {
         label:
           "Salary & Grade",
       },
-
       {
         label:
           "S&G Masters",
       },
-
       {
         label:
           activeLabel,
-
-        isCurrent:
-          true,
+        isCurrent: true,
       },
     ]);
   }, [
@@ -148,8 +111,12 @@ export function SGMastersWorkspace() {
         value={
           activeTab
         }
-        onValueChange={
-          setActiveTab
+        onValueChange={(
+          value,
+        ) =>
+          setActiveTab(
+            value as SGMasterKind,
+          )
         }
         className={
           styles.tabs
@@ -165,9 +132,7 @@ export function SGMastersWorkspace() {
               styles.heading
             }
           >
-            {
-              activeLabel
-            }
+            {activeLabel}
           </h1>
 
           <TabsList
@@ -209,7 +174,10 @@ export function SGMastersWorkspace() {
             styles.tabContent
           }
         >
-          <AdditionalMasterWorkspace kind="deployment" />
+          <SGMasterDataWorkspace
+            kind="deployment"
+            embedded
+          />
         </TabsContent>
 
         <TabsContent
@@ -223,7 +191,8 @@ export function SGMastersWorkspace() {
             styles.tabContent
           }
         >
-          <CategoryMasterWorkspace
+          <SGMasterDataWorkspace
+            kind="category"
             embedded
           />
         </TabsContent>
@@ -239,7 +208,10 @@ export function SGMastersWorkspace() {
             styles.tabContent
           }
         >
-          <AdditionalMasterWorkspace kind="designation" />
+          <SGMasterDataWorkspace
+            kind="designation"
+            embedded
+          />
         </TabsContent>
 
         <TabsContent
@@ -253,7 +225,8 @@ export function SGMastersWorkspace() {
             styles.tabContent
           }
         >
-          <GradeMasterWorkspace
+          <SGMasterDataWorkspace
+            kind="grade"
             embedded
           />
         </TabsContent>

@@ -1,15 +1,13 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
 } from "react";
-
-import {
-  useRouter,
-} from "next/navigation";
-
+import { useRouter } from "next/navigation";
+import axios from "axios";
 import {
   ArrowRight,
   CircleCheck,
@@ -20,14 +18,8 @@ import {
   Search,
 } from "lucide-react";
 
-import {
-  usePageBarDispatch,
-} from "@/components/ui/layouts/page-bar-context";
-
-import {
-  Button,
-} from "@/components/ui/button";
-
+import { usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -35,35 +27,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
 import {
   DataTable,
   type ColumnDef,
 } from "@/components/shared/DataTable";
+import { TabsButton } from "@/components/shared/TabsButton";
+
+import { FindGradeDialog } from "./FindGradeDialog";
 
 import {
-  TabsButton,
-} from "@/components/shared/TabsButton";
-
-import {
-  FindGradeDialog,
-} from "./FindGradeDialog";
-
-import {
-  DEPLOYMENTS,
-  readConfigurations,
-  salaryLabel,
-  subscribeConfigurations,
-} from "./grade-configuration";
-
-import type {
-  Configuration,
-  Deployment,
-} from "./grade-configuration";
-
-import {
-  clearLegacySalaryGradeBrowserData,
-} from "./sg-memory-store";
+  salaryGradeApi,
+  type DeploymentModelDto,
+  type SalaryGradeConfigurationDto,
+  type SalaryGradeCounts,
+} from "./salary-grade.api";
 
 import styles from "./SalaryGrade.module.css";
 
@@ -75,49 +52,213 @@ type StatusFilter =
   | "active"
   | "inactive";
 
-type DeploymentFilter =
-  | "all"
-  | Deployment;
+type DeploymentFilter = "all" | string;
 
-const deploymentColours: Record<
-  Deployment,
-  string
-> = {
-  onsite: styles.green,
-
-  offsite:
-    styles.blue,
-
-  national:
-    styles.purple,
+const EMPTY_COUNTS: SalaryGradeCounts = {
+  total: 0,
+  active: 0,
+  inactive: 0,
 };
 
-function deploymentLabel(
-  value: string,
-) {
-  return (
-    DEPLOYMENTS.find(
-      (deployment) =>
-        deployment.id ===
-        value,
-    )?.label ?? value
+function getErrorMessage(
+  error: unknown,
+): string {
+  if (axios.isAxiosError(error)) {
+    const responseData =
+      error.response?.data as
+        | {
+            message?: string;
+            error?: {
+              message?: string;
+            };
+          }
+        | undefined;
+
+    return (
+      responseData?.error
+        ?.message ??
+      responseData?.message ??
+      error.message ??
+      "Something went wrong."
+    );
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Something went wrong.";
+}
+
+function deploymentOrder(
+  deploymentCode: string,
+): number {
+  switch (deploymentCode) {
+    case "ONS-REM":
+      return 1;
+
+    case "OFF-ABR":
+      return 2;
+
+    case "UAE-NAT":
+      return 3;
+
+    default:
+      return 99;
+  }
+}
+
+function deploymentColour(
+  deploymentCode: string,
+): string {
+  switch (deploymentCode) {
+    case "ONS-REM":
+      return styles.green;
+
+    case "OFF-ABR":
+      return styles.blue;
+
+    case "UAE-NAT":
+      return styles.purple;
+
+    default:
+      return "";
+  }
+}
+
+function money(
+  value: number,
+): string {
+  return value.toLocaleString(
+    "en-AE",
+    {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
   );
 }
 
+function salaryLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  if (
+    record.minSalary === null ||
+    record.maxSalary === null
+  ) {
+    return "Salary range not configured";
+  }
+
+  return `AED ${money(
+    record.minSalary,
+  )} – ${money(
+    record.maxSalary,
+  )}`;
+}
+
+function categoryLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  if (
+    !record.categoryDetails
+  ) {
+    return record.categoryCode;
+  }
+
+  return `${record.categoryCode} — ${record.categoryDetails}`;
+}
+
+function designationLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  return `${record.designationCode} — ${record.designationName}`;
+}
+
+function gradeLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  if (!record.gradeDetails) {
+    return record.gradeCode;
+  }
+
+  return `${record.gradeCode} — ${record.gradeDetails}`;
+}
+
+function tierLabel(
+  record: SalaryGradeConfigurationDto,
+): string {
+  if (
+    !record.tierDescription
+  ) {
+    return record.tierCode;
+  }
+
+  return `${record.tierCode} — ${record.tierDescription}`;
+}
+
+function coverageFor(
+  record: SalaryGradeConfigurationDto,
+): string[] {
+  const lines: string[] =
+    [];
+
+  lines.push(
+    `Dependency tier: ${
+      record.tierDescription ??
+      record.tierCode
+    }.`,
+  );
+
+  lines.push(
+    `Benefit: ${record.benefitName}.`,
+  );
+
+  if (
+    record.benefitDescription
+  ) {
+    lines.push(
+      record.benefitDescription,
+    );
+  }
+
+  lines.push(
+    `Office setup: ${
+      record.officeSetup
+        ? "included"
+        : "not included"
+    }.`,
+  );
+
+  return lines;
+}
+
 export function SalaryGradeWorkspace() {
-  const router =
-    useRouter();
+  const router = useRouter();
 
   const {
     setCustomCrumbs,
   } = usePageBarDispatch();
 
   const [
+    deploymentModels,
+    setDeploymentModels,
+  ] = useState<
+    DeploymentModelDto[]
+  >([]);
+
+  const [
     records,
     setRecords,
   ] = useState<
-    Configuration[]
+    SalaryGradeConfigurationDto[]
   >([]);
+
+  const [
+    counts,
+    setCounts,
+  ] =
+    useState<SalaryGradeCounts>(
+      EMPTY_COUNTS,
+    );
 
   const [
     ready,
@@ -125,18 +266,25 @@ export function SalaryGradeWorkspace() {
   ] = useState(false);
 
   const [
+    loading,
+    setLoading,
+  ] = useState(false);
+
+  const [
     error,
     setError,
-  ] = useState<string | null>(
-    null,
-  );
+  ] =
+    useState<string | null>(
+      null,
+    );
 
   const [
     status,
     setStatus,
-  ] = useState<StatusFilter>(
-    "all",
-  );
+  ] =
+    useState<StatusFilter>(
+      "all",
+    );
 
   const [
     deployment,
@@ -154,9 +302,10 @@ export function SalaryGradeWorkspace() {
   const [
     selectedRecord,
     setSelectedRecord,
-  ] = useState<
-    Configuration | null
-  >(null);
+  ] =
+    useState<
+      SalaryGradeConfigurationDto | null
+    >(null);
 
   useEffect(() => {
     setCustomCrumbs([
@@ -164,11 +313,9 @@ export function SalaryGradeWorkspace() {
         label:
           "Administration",
       },
-
       {
         label:
           "Salary & Grade",
-
         isCurrent: true,
       },
     ]);
@@ -181,120 +328,201 @@ export function SalaryGradeWorkspace() {
   }, [setCustomCrumbs]);
 
   useEffect(() => {
-    clearLegacySalaryGradeBrowserData();
+    let cancelled =
+      false;
 
-    function loadRecords() {
+    async function loadDeployments() {
       try {
-        setRecords(
-          readConfigurations(),
-        );
+        const response =
+          await salaryGradeApi.deploymentModels.getAll();
 
-        setError(null);
-      } catch (cause) {
-        setError(
-          cause instanceof
-            Error
-            ? cause.message
-            : "Salary & Grade data could not be loaded.",
+        if (cancelled) {
+          return;
+        }
+
+        const activeDeployments =
+          response
+            .filter(
+              (item) =>
+                item.isActive &&
+                !item.isDeleted,
+            )
+            .sort(
+              (a, b) =>
+                deploymentOrder(
+                  a.deploymentCode,
+                ) -
+                deploymentOrder(
+                  b.deploymentCode,
+                ),
+            );
+
+        setDeploymentModels(
+          activeDeployments,
         );
-      } finally {
-        setReady(true);
+      } catch (cause) {
+        if (cancelled) {
+          return;
+        }
+
+        setError(
+          getErrorMessage(
+            cause,
+          ),
+        );
       }
     }
 
-    loadRecords();
+    void loadDeployments();
 
-    return subscribeConfigurations(
-      loadRecords,
-    );
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const activeCount =
-    records.filter(
-      (record) =>
-        record.active,
-    ).length;
+  const loadRecords =
+    useCallback(
+      async () => {
+        setLoading(true);
 
-  const inactiveCount =
-    records.length -
-    activeCount;
+        try {
+          const response =
+            await salaryGradeApi.configurations.getAll(
+              {
+                deploymentId:
+                  deployment ===
+                  "all"
+                    ? undefined
+                    : deployment,
 
-  const filteredRecords =
-    useMemo(
-      () =>
-        records.filter(
-          (record) => {
-            const matchesDeployment =
-              deployment ===
-                "all" ||
-              record.deployment ===
-                deployment;
+                isActive:
+                  status ===
+                  "all"
+                    ? undefined
+                    : status ===
+                      "active",
 
-            const matchesStatus =
-              status ===
-                "all" ||
-              record.active ===
-                (status ===
-                  "active");
-
-            return (
-              matchesDeployment &&
-              matchesStatus
+                page: 1,
+                pageSize: 100,
+              },
             );
-          },
-        ),
 
+          setRecords(
+            response.data,
+          );
+
+          setCounts(
+            response.counts,
+          );
+
+          setError(null);
+        } catch (cause) {
+          setRecords([]);
+          setCounts(
+            EMPTY_COUNTS,
+          );
+
+          setError(
+            getErrorMessage(
+              cause,
+            ),
+          );
+        } finally {
+          setReady(true);
+          setLoading(false);
+        }
+      },
       [
-        records,
         deployment,
         status,
       ],
     );
 
+  useEffect(() => {
+    void loadRecords();
+  }, [loadRecords]);
+
+  useEffect(() => {
+    function handleFocus() {
+      void loadRecords();
+    }
+
+    window.addEventListener(
+      "focus",
+      handleFocus,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "focus",
+        handleFocus,
+      );
+    };
+  }, [loadRecords]);
+
   const columns =
     useMemo<
-      ColumnDef<Configuration>[]
+      ColumnDef<SalaryGradeConfigurationDto>[]
     >(
       () => [
         {
-          key:
-            "gradeCode",
-
+          key: "gradeCode",
           header:
             "Grade Code / Grade",
-
-          width:
-            "19%",
-
-          sortable:
-            true,
+          width: "17%",
+          sortable: true,
 
           render: (
             _,
             record,
           ) => (
             <div className="space-y-1 text-sm">
-              <p className="font-semibold">
+              <p className="font-medium">
                 {
                   record.gradeCode
                 }
               </p>
 
               <p>
-                {
-                  record.gradeDetails
-                }
+                {record.gradeDetails ??
+                  "—"}
               </p>
 
               <p
-                className={
-                  deploymentColours[
-                    record.deployment as Deployment
-                  ]
-                }
+                className={deploymentColour(
+                  record.deploymentCode,
+                )}
               >
-                {deploymentLabel(
-                  record.deployment,
+                {
+                  record.deploymentName
+                }
+              </p>
+            </div>
+          ),
+        },
+
+        {
+          key:
+            "designationName",
+          header:
+            "Designation / Category",
+          width: "24%",
+          sortable: true,
+
+          render: (
+            _,
+            record,
+          ) => (
+            <div className="space-y-1 text-sm">
+              <p>
+                {
+                  record.designationName
+                }
+              </p>
+
+              <p className="text-muted-foreground">
+                {categoryLabel(
+                  record,
                 )}
               </p>
             </div>
@@ -302,47 +530,10 @@ export function SalaryGradeWorkspace() {
         },
 
         {
-          key:
-            "designation",
-
-          header:
-            "Designation / Category",
-
-          width:
-            "24%",
-
-          sortable:
-            true,
-
-          render: (
-            _,
-            record,
-          ) => (
-            <div className="space-y-1 text-sm">
-              <p>
-                {
-                  record.designation
-                }
-              </p>
-
-              <p className="text-muted-foreground">
-                {
-                  record.category
-                }
-              </p>
-            </div>
-          ),
-        },
-
-        {
-          key:
-            "minimum",
-
+          key: "minSalary",
           header:
             "Salary Range",
-
-          width:
-            "19%",
+          width: "19%",
 
           render: (
             _,
@@ -357,28 +548,11 @@ export function SalaryGradeWorkspace() {
         },
 
         {
-          key:
-            "tier",
-
+          key: "tierCode",
           header:
             "Dependency Tier",
-
-          width:
-            "17%",
-
-          sortable:
-            true,
-        },
-
-        {
-          key:
-            "package",
-
-          header:
-            "Benefits",
-
-          width:
-            "21%",
+          width: "17%",
+          sortable: true,
 
           render: (
             _,
@@ -387,13 +561,40 @@ export function SalaryGradeWorkspace() {
             <div className="space-y-1 text-sm">
               <p>
                 {
-                  record.package
+                  record.tierCode
+                }
+              </p>
+
+              {record.tierDescription && (
+                <p className="text-muted-foreground">
+                  {
+                    record.tierDescription
+                  }
+                </p>
+              )}
+            </div>
+          ),
+        },
+
+        {
+          key:
+            "benefitName",
+          header: "Benefits",
+          width: "23%",
+
+          render: (
+            _,
+            record,
+          ) => (
+            <div className="space-y-1 text-sm">
+              <p>
+                {
+                  record.benefitName
                 }
               </p>
 
               <p className="text-muted-foreground">
-                Office
-                setup:{" "}
+                Office setup:{" "}
                 {record.officeSetup
                   ? "Yes"
                   : "No"}
@@ -401,12 +602,12 @@ export function SalaryGradeWorkspace() {
 
               <p
                 className={
-                  record.active
+                  record.isActive
                     ? "text-emerald-700"
                     : "text-muted-foreground"
                 }
               >
-                {record.active
+                {record.isActive
                   ? "Active"
                   : "Inactive"}
               </p>
@@ -414,40 +615,28 @@ export function SalaryGradeWorkspace() {
           ),
         },
       ],
-
       [],
     );
 
   const cards = [
     {
-      id:
-        "all" as const,
-
+      id: "all" as const,
       title:
         "Total Grades",
-
       count:
-        records.length,
-
-      Icon:
-        Layers,
-
+        counts.total,
+      Icon: Layers,
       className: "",
     },
 
     {
       id:
         "active" as const,
-
       title:
         "Active Grades",
-
       count:
-        activeCount,
-
-      Icon:
-        CircleCheck,
-
+        counts.active,
+      Icon: CircleCheck,
       className:
         styles.activeCard,
     },
@@ -455,20 +644,36 @@ export function SalaryGradeWorkspace() {
     {
       id:
         "inactive" as const,
-
       title:
         "Inactive Grades",
-
       count:
-        inactiveCount,
-
-      Icon:
-        CircleMinus,
-
+        counts.inactive,
+      Icon: CircleMinus,
       className:
         styles.inactiveCard,
     },
   ];
+
+  const deploymentTabs =
+    useMemo(
+      () => [
+        {
+          value: "all",
+          label: "All",
+        },
+
+        ...deploymentModels.map(
+          (model) => ({
+            value:
+              model.deploymentId,
+
+            label:
+              model.deploymentName,
+          }),
+        ),
+      ],
+      [deploymentModels],
+    );
 
   return (
     <div
@@ -476,8 +681,7 @@ export function SalaryGradeWorkspace() {
     >
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">
         <h1 className="text-xl font-bold text-foreground">
-          Salary &amp;
-          Grade
+          Salary &amp; Grade
         </h1>
 
         {error && (
@@ -513,9 +717,7 @@ export function SalaryGradeWorkspace() {
                 }
                 className={[
                   styles.raised,
-
                   card.className,
-
                   "h-auto w-full justify-start whitespace-normal",
 
                   status ===
@@ -574,8 +776,7 @@ export function SalaryGradeWorkspace() {
             </span>
 
             <span className="mt-3 block text-sm font-semibold">
-              Add New
-              Grade
+              Add New Grade
             </span>
           </Button>
         </div>
@@ -586,8 +787,7 @@ export function SalaryGradeWorkspace() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold">
-              Grade
-              Directory
+              Grade Directory
             </h2>
 
             <Button
@@ -609,8 +809,7 @@ export function SalaryGradeWorkspace() {
                 className="size-4"
               />
 
-              Find a
-              Grade
+              Find a Grade
             </Button>
           </div>
 
@@ -623,46 +822,24 @@ export function SalaryGradeWorkspace() {
               value={
                 deployment
               }
-              onValueChange={
-                setDeployment
+              onValueChange={(
+                value,
+              ) => {
+                setDeployment(
+                  value,
+                );
+
+                setStatus(
+                  "all",
+                );
+              }}
+              tabs={
+                deploymentTabs
               }
-              tabs={[
-                {
-                  value:
-                    "all",
-
-                  label:
-                    "All",
-                },
-
-                {
-                  value:
-                    "onsite",
-
-                  label:
-                    "Onsite–Remote",
-                },
-
-                {
-                  value:
-                    "offsite",
-
-                  label:
-                    "Offsite–Abroad",
-                },
-
-                {
-                  value:
-                    "national",
-
-                  label:
-                    "UAE Nationals",
-                },
-              ]}
             />
           </div>
 
-          <DataTable<Configuration>
+          <DataTable<SalaryGradeConfigurationDto>
             key={`${deployment}-${status}`}
             className={
               styles.directory
@@ -670,16 +847,13 @@ export function SalaryGradeWorkspace() {
             columns={
               columns
             }
-            data={
-              filteredRecords
-            }
-            keyField="id"
+            data={records}
+            keyField="salaryGradeId"
             loading={
+              loading ||
               !ready
             }
-            pageSize={
-              10
-            }
+            pageSize={10}
             pageSizeOptions={[
               10,
               20,
@@ -702,15 +876,12 @@ export function SalaryGradeWorkspace() {
                   ),
               },
             ]}
-            emptyMessage="No Salary & Grade records found. Use Add New Grade after creating the required S&G Masters."
+            emptyMessage="No Salary & Grade configurations found."
           />
         </section>
 
         {findOpen && (
           <FindGradeDialog
-            records={
-              records
-            }
             onClose={() =>
               setFindOpen(
                 false,
@@ -749,107 +920,110 @@ export function SalaryGradeWorkspace() {
             <DialogHeader>
               <DialogTitle>
                 {selectedRecord
-                  ? `${selectedRecord.gradeCode} — ${selectedRecord.gradeDetails}`
+                  ? `${selectedRecord.gradeCode} — Grade Details`
                   : "Grade Details"}
               </DialogTitle>
 
               <DialogDescription>
-                Salary
-                &amp;
-                Grade
-                combination
-                details.
+                Saved Salary
+                &amp; Grade
+                configuration.
               </DialogDescription>
             </DialogHeader>
 
             {selectedRecord && (
               <div className="space-y-4 text-sm">
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3">
-                  {[
-                    [
-                      "Deployment",
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+                  <dt className="text-muted-foreground">
+                    Deployment
+                  </dt>
 
-                      deploymentLabel(
-                        selectedRecord.deployment,
-                      ),
-                    ],
+                  <dd>
+                    {
+                      selectedRecord.deploymentName
+                    }
+                  </dd>
 
-                    [
-                      "Category",
+                  <dt className="text-muted-foreground">
+                    Category
+                  </dt>
 
-                      selectedRecord.category,
-                    ],
+                  <dd>
+                    {categoryLabel(
+                      selectedRecord,
+                    )}
+                  </dd>
 
-                    [
-                      "Designation",
+                  <dt className="text-muted-foreground">
+                    Designation
+                  </dt>
 
-                      selectedRecord.designation,
-                    ],
+                  <dd>
+                    {designationLabel(
+                      selectedRecord,
+                    )}
+                  </dd>
 
-                    [
-                      "Grade Code",
+                  <dt className="text-muted-foreground">
+                    Grade
+                  </dt>
 
-                      selectedRecord.gradeCode,
-                    ],
+                  <dd>
+                    {gradeLabel(
+                      selectedRecord,
+                    )}
+                  </dd>
 
-                    [
-                      "Grade Details",
+                  <dt className="text-muted-foreground">
+                    Salary
+                  </dt>
 
-                      selectedRecord.gradeDetails,
-                    ],
+                  <dd className="tabular-nums">
+                    {salaryLabel(
+                      selectedRecord,
+                    )}
+                  </dd>
 
-                    [
-                      "Salary",
+                  <dt className="text-muted-foreground">
+                    Dependency
+                    Tier
+                  </dt>
 
-                      salaryLabel(
-                        selectedRecord,
-                      ),
-                    ],
+                  <dd>
+                    {tierLabel(
+                      selectedRecord,
+                    )}
+                  </dd>
 
-                    [
-                      "Dependency tier",
+                  <dt className="text-muted-foreground">
+                    Benefit
+                  </dt>
 
-                      selectedRecord.tier,
-                    ],
+                  <dd>
+                    {
+                      selectedRecord.benefitName
+                    }
+                  </dd>
 
-                    [
-                      "Benefit",
+                  <dt className="text-muted-foreground">
+                    Office Setup
+                  </dt>
 
-                      selectedRecord.package,
-                    ],
+                  <dd>
+                    {selectedRecord.officeSetup
+                      ? "Included"
+                      : "Not included"}
+                  </dd>
 
-                    [
-                      "Office setup",
+                  <dt className="text-muted-foreground">
+                    Status
+                  </dt>
 
-                      selectedRecord.officeSetup
-                        ? "Included"
-                        : "Not included",
-                    ],
-                  ].map(
-                    ([
-                      label,
-                      text,
-                    ]) => (
-                      <div
-                        key={
-                          label
-                        }
-                        className="contents"
-                      >
-                        <dt className="text-muted-foreground">
-                          {
-                            label
-                          }
-                        </dt>
-
-                        <dd className="break-words">
-                          {
-                            text
-                          }
-                        </dd>
-                      </div>
-                    ),
-                  )}
+                  <dd>
+                    {selectedRecord.isActive
+                      ? "Active"
+                      : "Inactive"}
+                  </dd>
                 </dl>
 
                 <section className="rounded-md border p-4">
@@ -859,10 +1033,10 @@ export function SalaryGradeWorkspace() {
                   </h3>
 
                   <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5">
-                    {selectedRecord.coverage.map(
-                      (
-                        line,
-                      ) => (
+                    {coverageFor(
+                      selectedRecord,
+                    ).map(
+                      (line) => (
                         <li
                           key={
                             line
