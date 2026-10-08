@@ -1,29 +1,24 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import {
-  Building2,
-  Mail,
-  Phone,
-  MapPin,
-  Globe,
-  ShieldCheck,
-  Lock,
-  UserCheck,
-  Users,
-  CheckCircle2,
-  ExternalLink,
-  Info,
-  Calendar,
-  ArrowUpRight,
-  FileText,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getVendorProfile } from "@/src/lib/demo-data";
 import { cn } from "@/lib/utils";
+import { getVendorProfile } from "@/src/lib/demo-data";
+import {
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  FileText,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  UserCheck,
+  Users
+} from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
 
 interface VendorProfileWorkspaceProps {
   vendorId?: string;
