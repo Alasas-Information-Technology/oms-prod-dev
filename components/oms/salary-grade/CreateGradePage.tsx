@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CheckCircle2 } from "lucide-react";
+import axios from "axios";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+} from "lucide-react";
 
 import { usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
 import { Button } from "@/components/ui/button";
@@ -11,38 +16,44 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
 import { MasterSearch } from "./MasterSearch";
-
 import {
-  coverageFor,
-  DEPLOYMENTS,
-  duplicateKey,
-  money,
-  readConfigurations,
-  readMasters,
-  saveConfiguration,
-  subscribeConfigurations,
-} from "./grade-configuration";
-
-import type {
-  Configuration,
-  Masters,
-  Selection,
-} from "./grade-configuration";
-
-import {
-  clearLegacySalaryGradeBrowserData,
-  subscribeMasterStore,
-} from "./sg-memory-store";
+  salaryGradeApi,
+  type BenefitDto,
+  type CategoryDto,
+  type DependencyTierDto,
+  type DeploymentModelDto,
+  type DesignationDto,
+  type GradeDto,
+} from "./salary-grade.api";
 
 import styles from "./SalaryGrade.module.css";
 
+interface Selection {
+  deploymentId: string;
+  categoryId: string;
+  designationId: string;
+  gradeId: string;
+  tierId: string;
+  benefitId: string;
+  officeSetup: boolean;
+}
+
+interface Masters {
+  deployments: DeploymentModelDto[];
+  categories: CategoryDto[];
+  designations: DesignationDto[];
+  grades: GradeDto[];
+  tiers: DependencyTierDto[];
+  benefits: BenefitDto[];
+}
+
 const EMPTY: Selection = {
-  deployment: "",
+  deploymentId: "",
   categoryId: "",
   designationId: "",
   gradeId: "",
   tierId: "",
-  packageId: "",
+  benefitId: "",
   officeSetup: false,
 };
 
@@ -52,12 +63,100 @@ const STEPS = [
   "Review & Save",
 ];
 
-function deploymentName(value: string) {
-  return (
-    DEPLOYMENTS.find(
-      (option) => option.id === value,
-    )?.label ?? "—"
-  );
+const SALARY_GRADE_PATH =
+  "/app/administration/master-data/salary-grade";
+
+function money(value: number): string {
+  return value.toLocaleString("en-AE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const responseData = error.response?.data as
+      | {
+          message?: string;
+          error?: {
+            message?: string;
+          };
+        }
+      | undefined;
+
+    return (
+      responseData?.message ??
+      responseData?.error?.message ??
+      error.message ??
+      "Something went wrong."
+    );
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Something went wrong.";
+}
+
+function categoryLabel(category: CategoryDto): string {
+  return category.categoryDetails
+    ? `${category.categoryCode} — ${category.categoryDetails}`
+    : category.categoryCode;
+}
+
+function designationLabel(
+  designation: DesignationDto,
+): string {
+  return `${designation.designationCode} — ${designation.designationName}`;
+}
+
+function gradeLabel(grade: GradeDto): string {
+  return grade.gradeDetails
+    ? `${grade.gradeCode} — ${grade.gradeDetails}`
+    : grade.gradeCode;
+}
+
+function tierLabel(tier: DependencyTierDto): string {
+  return tier.description
+    ? `${tier.tierCode} — ${tier.description}`
+    : tier.tierCode;
+}
+
+function deploymentStyle(
+  deploymentCode: string,
+): string {
+  switch (deploymentCode) {
+    case "ONS-REM":
+      return styles.green;
+
+    case "OFF-ABR":
+      return styles.blue;
+
+    case "UAE-NAT":
+      return styles.purple;
+
+    default:
+      return "";
+  }
+}
+
+function deploymentOrder(
+  deploymentCode: string,
+): number {
+  switch (deploymentCode) {
+    case "ONS-REM":
+      return 1;
+
+    case "OFF-ABR":
+      return 2;
+
+    case "UAE-NAT":
+      return 3;
+
+    default:
+      return 99;
+  }
 }
 
 export function CreateGradePage() {
@@ -66,17 +165,16 @@ export function CreateGradePage() {
   const { setCustomCrumbs } =
     usePageBarDispatch();
 
-  const [step, setStep] =
-    useState(0);
+  const [step, setStep] = useState(0);
 
   const [masters, setMasters] =
     useState<Masters | null>(null);
 
-  const [records, setRecords] =
-    useState<Configuration[]>([]);
-
   const [value, setValue] =
     useState<Selection>(EMPTY);
+
+  const [loading, setLoading] =
+    useState(true);
 
   const [loadError, setLoadError] =
     useState<string | null>(null);
@@ -94,7 +192,7 @@ export function CreateGradePage() {
       },
       {
         label: "Salary & Grade",
-        href: "/app/administration/master-data/salary-grade",
+        href: SALARY_GRADE_PATH,
       },
       {
         label: "Create New Grade",
@@ -108,95 +206,310 @@ export function CreateGradePage() {
   }, [setCustomCrumbs]);
 
   useEffect(() => {
-    clearLegacySalaryGradeBrowserData();
+    let cancelled = false;
 
-    const load = () => {
+    async function loadMasters() {
+      setLoading(true);
+      setLoadError(null);
+
       try {
-        setMasters(
-          readMasters(),
-        );
+        const [
+          deployments,
+          categoriesResponse,
+          designationsResponse,
+          gradesResponse,
+          tiersResponse,
+          benefitsResponse,
+        ] = await Promise.all([
+          salaryGradeApi.deploymentModels.getAll(),
 
-        setRecords(
-          readConfigurations(),
-        );
+          salaryGradeApi.categories.getAll({
+            isActive: true,
+            page: 1,
+            pageSize: 100,
+          }),
 
-        setLoadError(null);
-      } catch (cause) {
+          salaryGradeApi.designations.getAll({
+            isActive: true,
+            page: 1,
+            pageSize: 100,
+          }),
+
+          salaryGradeApi.grades.getAll({
+            isActive: true,
+            page: 1,
+            pageSize: 100,
+          }),
+
+          salaryGradeApi.dependencyTiers.getAll({
+            isActive: true,
+            page: 1,
+            pageSize: 100,
+          }),
+
+          salaryGradeApi.benefits.getAll({
+            isActive: true,
+            page: 1,
+            pageSize: 100,
+          }),
+        ]);
+
+        if (cancelled) {
+          return;
+        }
+
+        setMasters({
+          deployments: deployments
+            .filter(
+              (deployment) =>
+                deployment.isActive &&
+                !deployment.isDeleted,
+            )
+            .sort(
+              (a, b) =>
+                deploymentOrder(
+                  a.deploymentCode,
+                ) -
+                deploymentOrder(
+                  b.deploymentCode,
+                ),
+            ),
+
+          categories:
+            categoriesResponse.data.filter(
+              (category) =>
+                category.isActive &&
+                !category.isDeleted,
+            ),
+
+          designations:
+            designationsResponse.data.filter(
+              (designation) =>
+                designation.isActive &&
+                !designation.isDeleted,
+            ),
+
+          grades:
+            gradesResponse.data.filter(
+              (grade) =>
+                grade.isActive &&
+                !grade.isDelete,
+            ),
+
+          tiers:
+            tiersResponse.data.filter(
+              (tier) =>
+                tier.isActive &&
+                !tier.isDeleted,
+            ),
+
+          benefits:
+            benefitsResponse.data.filter(
+              (benefit) =>
+                benefit.isActive &&
+                !benefit.isDeleted,
+            ),
+        });
+      } catch (loadMasterError) {
+        if (cancelled) {
+          return;
+        }
+
         setLoadError(
-          cause instanceof Error
-            ? cause.message
-            : "Grade masters could not be loaded.",
+          getErrorMessage(loadMasterError),
         );
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
-    };
+    }
 
-    load();
-
-    const unsubscribeMasters =
-      subscribeMasterStore(load);
-
-    const unsubscribeConfigurations =
-      subscribeConfigurations(load);
+    void loadMasters();
 
     return () => {
-      unsubscribeMasters();
-      unsubscribeConfigurations();
+      cancelled = true;
     };
   }, []);
 
-  const grade =
-    masters?.grades.find(
-      (item) =>
-        item.id === value.gradeId,
+  const selectedDeployment =
+    masters?.deployments.find(
+      (deployment) =>
+        deployment.deploymentId ===
+        value.deploymentId,
     );
 
   const selectedCategory =
     masters?.categories.find(
-      (item) =>
-        item.id === value.categoryId,
-    )?.label;
+      (category) =>
+        category.categoryId ===
+        value.categoryId,
+    );
 
   const selectedDesignation =
     masters?.designations.find(
-      (item) =>
-        item.id ===
+      (designation) =>
+        designation.designationId ===
         value.designationId,
-    )?.label;
+    );
 
-  const selectedPackage =
-    masters?.packages.find(
-      (item) =>
-        item.id ===
-        value.packageId,
-    )?.label ?? "";
+  const selectedGrade =
+    masters?.grades.find(
+      (grade) =>
+        grade.gradeId === value.gradeId,
+    );
 
-  const tierLabel =
+  const selectedTier =
     masters?.tiers.find(
-      (item) =>
-        item.id === value.tierId,
-    )?.label ?? "";
+      (tier) =>
+        tier.tierId === value.tierId,
+    );
 
-  const coverage =
+  const selectedBenefit =
+    masters?.benefits.find(
+      (benefit) =>
+        benefit.benefitId ===
+        value.benefitId,
+    );
+
+  const deploymentOptions =
     useMemo(
       () =>
-        coverageFor(
-          selectedPackage,
-          tierLabel,
-          value.officeSetup,
-        ),
-      [
-        selectedPackage,
-        tierLabel,
-        value.officeSetup,
-      ],
+        masters?.deployments.map(
+          (deployment) => ({
+            id: deployment.deploymentId,
+            label: deployment.deploymentName,
+          }),
+        ) ?? [],
+      [masters],
     );
 
-  const duplicate =
-    records.find(
-      (record) =>
-        duplicateKey(record) ===
-        duplicateKey(value),
+  const categoryOptions =
+    useMemo(
+      () =>
+        masters?.categories.map(
+          (category) => ({
+            id: category.categoryId,
+            label: categoryLabel(category),
+          }),
+        ) ?? [],
+      [masters],
     );
+
+  const designationOptions =
+    useMemo(
+      () =>
+        masters?.designations.map(
+          (designation) => ({
+            id: designation.designationId,
+            label:
+              designationLabel(
+                designation,
+              ),
+          }),
+        ) ?? [],
+      [masters],
+    );
+
+  const gradeOptions =
+    useMemo(
+      () =>
+        masters?.grades.map((grade) => ({
+          id: grade.gradeId,
+          label: gradeLabel(grade),
+        })) ?? [],
+      [masters],
+    );
+
+  const tierOptions =
+    useMemo(
+      () =>
+        masters?.tiers.map((tier) => ({
+          id: tier.tierId,
+          label: tierLabel(tier),
+        })) ?? [],
+      [masters],
+    );
+
+  const benefitOptions =
+    useMemo(
+      () =>
+        masters?.benefits.map(
+          (benefit) => ({
+            id: benefit.benefitId,
+            label: benefit.benefitName,
+          }),
+        ) ?? [],
+      [masters],
+    );
+
+  const salaryText = useMemo(() => {
+    if (!selectedGrade) {
+      return "Automatically shown from the selected grade";
+    }
+
+    if (
+      selectedGrade.minSalary === null ||
+      selectedGrade.maxSalary === null
+    ) {
+      return "Salary range not configured";
+    }
+
+    return `AED ${money(
+      selectedGrade.minSalary,
+    )} – ${money(
+      selectedGrade.maxSalary,
+    )}`;
+  }, [selectedGrade]);
+
+  const coverage = useMemo(() => {
+    const lines: string[] = [];
+
+    if (selectedTier) {
+      lines.push(
+        `Dependency tier: ${
+          selectedTier.description ??
+          selectedTier.tierCode
+        }.`,
+      );
+    } else {
+      lines.push(
+        "Select a dependency tier.",
+      );
+    }
+
+    if (selectedBenefit) {
+      lines.push(
+        `Benefit: ${selectedBenefit.benefitName}.`,
+      );
+
+      if (
+        selectedBenefit.benefitDescription
+      ) {
+        lines.push(
+          selectedBenefit.benefitDescription,
+        );
+      }
+    } else {
+      lines.push(
+        "Select a benefit from Benefit Master.",
+      );
+    }
+
+    lines.push(
+      `Office setup: ${
+        value.officeSetup
+          ? "included"
+          : "not included"
+      }.`,
+    );
+
+    return lines;
+  }, [
+    selectedTier,
+    selectedBenefit,
+    value.officeSetup,
+  ]);
 
   function change<
     K extends keyof Selection,
@@ -204,18 +517,16 @@ export function CreateGradePage() {
     key: K,
     next: Selection[K],
   ) {
-    setValue(
-      (current) => ({
-        ...current,
-        [key]: next,
-      }),
-    );
+    setValue((current) => ({
+      ...current,
+      [key]: next,
+    }));
 
     setError(null);
   }
 
   function continueToBenefits() {
-    if (!value.deployment) {
+    if (!selectedDeployment) {
       setError(
         "Choose a deployment type to continue.",
       );
@@ -223,13 +534,7 @@ export function CreateGradePage() {
       return;
     }
 
-    if (
-      !masters?.categories.some(
-        (item) =>
-          item.id ===
-          value.categoryId,
-      )
-    ) {
+    if (!selectedCategory) {
       setError(
         "Choose a category from Category Master.",
       );
@@ -237,13 +542,7 @@ export function CreateGradePage() {
       return;
     }
 
-    if (
-      !masters.designations.some(
-        (item) =>
-          item.id ===
-          value.designationId,
-      )
-    ) {
+    if (!selectedDesignation) {
       setError(
         "Choose a designation from Designation Master.",
       );
@@ -251,7 +550,7 @@ export function CreateGradePage() {
       return;
     }
 
-    if (!grade) {
+    if (!selectedGrade) {
       setError(
         "Choose a grade from Grade Master.",
       );
@@ -260,21 +559,19 @@ export function CreateGradePage() {
     }
 
     if (
-      grade.minimum === null ||
-      (!grade.unlimited &&
-        grade.maximum === null)
+      selectedGrade.minSalary === null ||
+      selectedGrade.maxSalary === null
     ) {
       setError(
-        "This grade has no complete salary range. Set it in Grade Master first.",
+        "This grade has no complete salary range. Set its minimum and maximum salary in Grade Master first.",
       );
 
       return;
     }
 
     if (
-      !grade.unlimited &&
-      Number(grade.minimum) >
-        Number(grade.maximum)
+      selectedGrade.minSalary >
+      selectedGrade.maxSalary
     ) {
       setError(
         "This grade has an invalid salary range. Correct it in Grade Master first.",
@@ -288,36 +585,17 @@ export function CreateGradePage() {
   }
 
   function continueToReview() {
-    if (
-      !masters?.tiers.some(
-        (item) =>
-          item.id === value.tierId,
-      )
-    ) {
+    if (!selectedTier) {
       setError(
-        "Choose a dependency tier from Dependency Tier Master.",
+        "Choose a dependency tier to continue.",
       );
 
       return;
     }
 
-    if (
-      !masters.packages.some(
-        (item) =>
-          item.id ===
-          value.packageId,
-      )
-    ) {
+    if (!selectedBenefit) {
       setError(
         "Choose a benefit from Benefit Master.",
-      );
-
-      return;
-    }
-
-    if (duplicate) {
-      setError(
-        "This grade combination already exists. Change the deployment, category, designation, grade, or dependency tier.",
       );
 
       return;
@@ -327,8 +605,19 @@ export function CreateGradePage() {
     setStep(2);
   }
 
-  function save() {
-    if (!masters) {
+  async function save() {
+    if (
+      !selectedDeployment ||
+      !selectedCategory ||
+      !selectedDesignation ||
+      !selectedGrade ||
+      !selectedTier ||
+      !selectedBenefit
+    ) {
+      setError(
+        "Complete all required fields before saving.",
+      );
+
       return;
     }
 
@@ -336,16 +625,38 @@ export function CreateGradePage() {
     setError(null);
 
     try {
-      saveConfiguration(value);
+      await salaryGradeApi.configurations.create(
+        {
+          deploymentId:
+            selectedDeployment.deploymentId,
 
-      router.push(
-        "/app/administration/master-data/salary-grade",
+          categoryId:
+            selectedCategory.categoryId,
+
+          designationId:
+            selectedDesignation.designationId,
+
+          gradeId:
+            selectedGrade.gradeId,
+
+          tierId:
+            selectedTier.tierId,
+
+          benefitId:
+            selectedBenefit.benefitId,
+
+          officeSetup:
+            value.officeSetup,
+
+          isActive: true,
+        },
       );
-    } catch (cause) {
+
+      router.push(SALARY_GRADE_PATH);
+      router.refresh();
+    } catch (saveError) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not save this grade configuration.",
+        getErrorMessage(saveError),
       );
 
       setSaving(false);
@@ -356,9 +667,8 @@ export function CreateGradePage() {
     <main
       className={`${styles.workspace} min-h-full bg-background p-4 md:p-6`}
     >
-      <div className={styles.createPage}>
-        {/* PAGE HEADER */}
-        <header className={styles.createHeader}>
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-7">
+        <header className="flex items-center gap-3 border-b pb-5">
           <Button
             type="button"
             variant="outline"
@@ -366,7 +676,7 @@ export function CreateGradePage() {
             aria-label="Back to Salary and Grade"
             onClick={() =>
               router.push(
-                "/app/administration/master-data/salary-grade",
+                SALARY_GRADE_PATH,
               )
             }
           >
@@ -387,7 +697,6 @@ export function CreateGradePage() {
           </div>
         </header>
 
-        {/* STEPS */}
         <ol
           className={styles.wizardSteps}
           aria-label="Grade configuration steps"
@@ -433,16 +742,13 @@ export function CreateGradePage() {
                     )}
                   </span>
 
-                  <span>
-                    {label}
-                  </span>
+                  <span>{label}</span>
                 </li>
               );
             },
           )}
         </ol>
 
-        {/* LOAD ERROR */}
         {loadError && (
           <p
             role="alert"
@@ -452,18 +758,23 @@ export function CreateGradePage() {
           </p>
         )}
 
-        {/* MAIN FORM CARD */}
+        {loading && (
+          <p
+            role="status"
+            className="text-sm text-muted-foreground"
+          >
+            Loading Salary &amp; Grade
+            masters...
+          </p>
+        )}
+
         <section
           className={
             styles.wizardPanel
           }
           aria-labelledby="step-heading"
         >
-          <div
-            className={
-              styles.stepHeader
-            }
-          >
+          <div className="mb-7 border-b pb-5">
             <h2
               id="step-heading"
               className="text-lg font-semibold"
@@ -473,78 +784,61 @@ export function CreateGradePage() {
 
             <p className="mt-1 text-sm text-muted-foreground">
               {step === 0 &&
-                "Choose the deployment and existing master records. Grade Code, Grade Details and Salary come directly from Grade Master."}
+                "Choose the deployment and existing master records. Salary fills from the selected grade."}
 
               {step === 1 &&
-                "Choose the dependency tier and benefit. Office Setup is separate from the selected benefit."}
+                "Choose one dependency tier and one existing benefit. Office setup is separate."}
 
               {step === 2 &&
-                "Review the selected Salary & Grade information before saving."}
+                "Check the selected details, then save the new grade configuration."}
             </p>
           </div>
 
-          {/* STEP 1 */}
           {masters &&
             step === 0 && (
               <div
                 className={
-                  styles.formFieldsWide
+                  styles.formFields
                 }
               >
-                {/* DEPLOYMENT */}
-                <fieldset
-                  className={
-                    styles.fullWidthField
-                  }
-                >
-                  <legend className="mb-3 text-sm font-medium">
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-medium">
                     Deployment Type{" "}
                     <span className="text-destructive">
                       *
                     </span>
                   </legend>
 
-                  <div
-                    className={
-                      styles.deploymentGrid
-                    }
-                  >
-                    {DEPLOYMENTS.map(
-                      (
-                        option,
-                        index,
-                      ) => (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {masters.deployments.map(
+                      (deployment) => (
                         <Button
                           key={
-                            option.id
+                            deployment.deploymentId
                           }
                           type="button"
                           variant="outline"
                           aria-pressed={
-                            value.deployment ===
-                            option.id
+                            value.deploymentId ===
+                            deployment.deploymentId
                           }
-                          className={`${styles.deploymentButton} ${
-                            [
-                              styles.green,
-                              styles.blue,
-                              styles.purple,
-                            ][index]
-                          } ${
-                            value.deployment ===
-                            option.id
-                              ? styles.deploymentSelected
+                          className={`h-12 ${deploymentStyle(
+                            deployment.deploymentCode,
+                          )} ${
+                            value.deploymentId ===
+                            deployment.deploymentId
+                              ? "border-current ring-1 ring-current"
                               : ""
                           }`}
                           onClick={() =>
                             change(
-                              "deployment",
-                              option.id as Selection["deployment"],
+                              "deploymentId",
+                              deployment.deploymentId,
                             )
                           }
                         >
                           {
-                            option.label
+                            deployment.deploymentName
                           }
                         </Button>
                       ),
@@ -552,79 +846,51 @@ export function CreateGradePage() {
                   </div>
                 </fieldset>
 
-                {/* CATEGORY */}
-                <div
-                  className={
-                    styles.halfWidthField
+                <MasterSearch
+                  label="Category"
+                  value={
+                    value.categoryId
                   }
-                >
-                  <MasterSearch
-                    label="Category"
-                    value={
-                      value.categoryId
-                    }
-                    options={
-                      masters.categories
-                    }
-                    onChange={(id) =>
-                      change(
-                        "categoryId",
-                        id,
-                      )
-                    }
-                  />
-                </div>
-
-                {/* DESIGNATION */}
-                <div
-                  className={
-                    styles.halfWidthField
+                  options={
+                    categoryOptions
                   }
-                >
-                  <MasterSearch
-                    label="Designation"
-                    value={
-                      value.designationId
-                    }
-                    options={
-                      masters.designations
-                    }
-                    onChange={(id) =>
-                      change(
-                        "designationId",
-                        id,
-                      )
-                    }
-                  />
-                </div>
-
-                {/* GRADE */}
-                <div
-                  className={
-                    styles.halfWidthField
+                  onChange={(id) =>
+                    change(
+                      "categoryId",
+                      id,
+                    )
                   }
-                >
-                  <MasterSearch
-                    label="Existing Grade"
-                    value={
-                      value.gradeId
-                    }
-                    options={
-                      masters.grades
-                    }
-                    onChange={(id) =>
-                      change(
-                        "gradeId",
-                        id,
-                      )
-                    }
-                  />
-                </div>
+                />
 
-                {/* SALARY */}
-                <div
-                  className={`${styles.halfWidthField} space-y-2`}
-                >
+                <MasterSearch
+                  label="Designation"
+                  value={
+                    value.designationId
+                  }
+                  options={
+                    designationOptions
+                  }
+                  onChange={(id) =>
+                    change(
+                      "designationId",
+                      id,
+                    )
+                  }
+                />
+
+                <MasterSearch
+                  label="Existing Grade"
+                  value={value.gradeId}
+                  options={gradeOptions}
+                  onChange={(id) =>
+                    change(
+                      "gradeId",
+                      id,
+                    )
+                  }
+                />
+
+                <div className="space-y-2">
                   <Label htmlFor="grade-salary-range">
                     Salary Range (AED)
                   </Label>
@@ -637,102 +903,63 @@ export function CreateGradePage() {
                     className={
                       styles.autoSalary
                     }
-                    value={
-                      grade
-                        ? grade.minimum ===
-                            null ||
-                          (!grade.unlimited &&
-                            grade.maximum ===
-                              null)
-                          ? "Salary range not configured"
-                          : `AED ${money(
-                              grade.minimum,
-                            )} – ${
-                              grade.unlimited
-                                ? "No upper limit"
-                                : money(
-                                    grade.maximum!,
-                                  )
-                            }`
-                        : "Automatically shown from the selected grade"
-                    }
+                    value={salaryText}
                   />
 
                   <p className="text-xs text-muted-foreground">
                     Read only ·
-                    Automatically
-                    filled from Grade
-                    Master
+                    Automatically filled
+                    from Grade Master
                   </p>
                 </div>
               </div>
             )}
 
-          {/* STEP 2 */}
           {masters &&
             step === 1 && (
               <div
                 className={
-                  styles.formFieldsWide
+                  styles.formFields
                 }
               >
-                {/* TIER */}
-                <div
-                  className={
-                    styles.halfWidthField
+                <MasterSearch
+                  label="Dependency Tier"
+                  value={value.tierId}
+                  options={tierOptions}
+                  onChange={(id) =>
+                    change("tierId", id)
                   }
-                >
-                  <MasterSearch
-                    label="Dependency Tier"
-                    value={
-                      value.tierId
-                    }
-                    options={
-                      masters.tiers
-                    }
-                    onChange={(id) =>
-                      change(
-                        "tierId",
-                        id,
-                      )
-                    }
-                  />
-                </div>
+                />
 
-                {/* BENEFIT */}
-                <div
-                  className={
-                    styles.halfWidthField
+                <MasterSearch
+                  label="Benefit"
+                  value={
+                    value.benefitId
                   }
-                >
-                  <MasterSearch
-                    label="Benefit"
-                    value={
-                      value.packageId
-                    }
-                    options={
-                      masters.packages
-                    }
-                    onChange={(id) =>
-                      change(
-                        "packageId",
-                        id,
-                      )
-                    }
-                  />
-                </div>
+                  options={
+                    benefitOptions
+                  }
+                  onChange={(id) =>
+                    change(
+                      "benefitId",
+                      id,
+                    )
+                  }
+                />
 
-                {/* OFFICE SETUP */}
-                <div
-                  className={
-                    styles.halfWidthField
-                  }
-                >
-                  <div
-                    className={
-                      styles.officeSetupCard
-                    }
+                {!benefitOptions.length && (
+                  <p
+                    role="status"
+                    className="text-sm text-amber-700"
                   >
+                    No active benefits
+                    are available in
+                    Benefit Master.
+                  </p>
+                )}
+
+                <div className="space-y-2">
+                  <div className="flex items-start gap-3 rounded-md border p-4">
                     <Checkbox
                       id="configuration-office"
                       checked={
@@ -743,8 +970,7 @@ export function CreateGradePage() {
                       ) =>
                         change(
                           "officeSetup",
-                          checked ===
-                            true,
+                          checked === true,
                         )
                       }
                     />
@@ -756,7 +982,7 @@ export function CreateGradePage() {
                       </Label>
 
                       <p className="text-sm text-muted-foreground">
-                        Office Setup is
+                        This is
                         independent of
                         the selected
                         benefit.
@@ -765,12 +991,11 @@ export function CreateGradePage() {
                   </div>
                 </div>
 
-                {/* COVERAGE */}
                 <section
                   aria-label="Coverage preview"
-                  className={`${styles.halfWidthField} ${styles.coverageCard}`}
+                  className="rounded-lg border bg-muted/30 p-4"
                 >
-                  <h3 className="mb-3 text-sm font-semibold">
+                  <h3 className="mb-2 text-sm font-semibold">
                     Coverage Preview
                   </h3>
 
@@ -779,11 +1004,9 @@ export function CreateGradePage() {
                     aria-live="polite"
                   >
                     {coverage.map(
-                      (line) => (
+                      (line, index) => (
                         <li
-                          key={
-                            line
-                          }
+                          key={`${index}-${line}`}
                         >
                           {line}
                         </li>
@@ -791,28 +1014,9 @@ export function CreateGradePage() {
                     )}
                   </ul>
                 </section>
-
-                {duplicate && (
-                  <p
-                    role="alert"
-                    className={`${styles.fullWidthField} rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800`}
-                  >
-                    This grade
-                    combination
-                    already exists.
-                    Change deployment,
-                    category,
-                    designation, grade,
-                    or dependency tier
-                    to create a
-                    different
-                    combination.
-                  </p>
-                )}
               </div>
             )}
 
-          {/* STEP 3 */}
           {masters &&
             step === 2 && (
               <div
@@ -828,57 +1032,58 @@ export function CreateGradePage() {
                   {[
                     [
                       "Deployment Type",
-                      deploymentName(
-                        value.deployment,
-                      ),
+                      selectedDeployment?.deploymentName ??
+                        "—",
                     ],
                     [
                       "Category",
-                      selectedCategory ??
-                        "—",
+                      selectedCategory
+                        ? categoryLabel(
+                            selectedCategory,
+                          )
+                        : "—",
                     ],
                     [
                       "Designation",
-                      selectedDesignation ??
-                        "—",
+                      selectedDesignation
+                        ? designationLabel(
+                            selectedDesignation,
+                          )
+                        : "—",
                     ],
                     [
-                      "Grade Code",
-                      grade?.code ??
-                        "—",
-                    ],
-                    [
-                      "Grade Details",
-                      grade?.details ??
-                        "—",
+                      "Grade",
+                      selectedGrade
+                        ? gradeLabel(
+                            selectedGrade,
+                          )
+                        : "—",
                     ],
                     [
                       "Salary Range",
-                      grade &&
-                      grade.minimum !==
+                      selectedGrade &&
+                      selectedGrade.minSalary !==
+                        null &&
+                      selectedGrade.maxSalary !==
                         null
                         ? `AED ${money(
-                            grade.minimum,
-                          )} – ${
-                            grade.unlimited
-                              ? "No upper limit"
-                              : grade.maximum ===
-                                  null
-                                ? "Not configured"
-                                : money(
-                                    grade.maximum,
-                                  )
-                          }`
+                            selectedGrade.minSalary,
+                          )} – ${money(
+                            selectedGrade.maxSalary,
+                          )}`
                         : "Not configured",
                     ],
                     [
                       "Dependency Tier",
-                      tierLabel ||
-                        "—",
+                      selectedTier
+                        ? tierLabel(
+                            selectedTier,
+                          )
+                        : "—",
                     ],
                     [
                       "Benefit",
-                      selectedPackage ||
+                      selectedBenefit?.benefitName ??
                         "—",
                     ],
                     [
@@ -888,25 +1093,16 @@ export function CreateGradePage() {
                         : "Not included",
                     ],
                   ].map(
-                    ([
-                      label,
-                      text,
-                    ]) => (
+                    ([label, text]) => (
                       <div
-                        key={
-                          label
-                        }
+                        key={label}
                         className={
                           styles.reviewRow
                         }
                       >
-                        <dt>
-                          {label}
-                        </dt>
+                        <dt>{label}</dt>
 
-                        <dd>
-                          {text}
-                        </dd>
+                        <dd>{text}</dd>
                       </div>
                     ),
                   )}
@@ -914,23 +1110,18 @@ export function CreateGradePage() {
 
                 <section
                   aria-label="Coverage preview"
-                  className={
-                    styles.reviewCoverage
-                  }
+                  className="rounded-lg border bg-muted/30 p-4"
                 >
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                  <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
                     <CheckCircle2 className="size-4" />
-
                     Coverage Preview
                   </h3>
 
                   <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
                     {coverage.map(
-                      (line) => (
+                      (line, index) => (
                         <li
-                          key={
-                            line
-                          }
+                          key={`${index}-${line}`}
                         >
                           {line}
                         </li>
@@ -941,38 +1132,33 @@ export function CreateGradePage() {
               </div>
             )}
 
-          {/* ERROR */}
           {error && (
             <p
               role="alert"
-              className="mt-6 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              className="mt-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
             >
               {error}
             </p>
           )}
 
-          {/* FOOTER */}
-          <footer
-            className={
-              styles.wizardFooter
-            }
-          >
+          <footer className="mt-8 flex flex-col-reverse justify-between gap-3 border-t pt-5 sm:flex-row">
             <Button
               type="button"
               variant="outline"
+              disabled={saving}
               onClick={() => {
                 if (step === 0) {
                   router.push(
-                    "/app/administration/master-data/salary-grade",
+                    SALARY_GRADE_PATH,
                   );
 
                   return;
                 }
 
                 setError(null);
-
                 setStep(
-                  step - 1,
+                  (current) =>
+                    current - 1,
                 );
               }}
             >
@@ -985,10 +1171,9 @@ export function CreateGradePage() {
               <Button
                 type="button"
                 disabled={
+                  loading ||
                   !masters ||
-                  Boolean(
-                    loadError,
-                  )
+                  Boolean(loadError)
                 }
                 onClick={
                   continueToBenefits
@@ -1002,13 +1187,9 @@ export function CreateGradePage() {
               <Button
                 type="button"
                 disabled={
+                  loading ||
                   !masters ||
-                  Boolean(
-                    loadError,
-                  ) ||
-                  Boolean(
-                    duplicate,
-                  )
+                  Boolean(loadError)
                 }
                 onClick={
                   continueToReview
@@ -1023,11 +1204,11 @@ export function CreateGradePage() {
                 type="button"
                 disabled={
                   saving ||
-                  Boolean(
-                    loadError,
-                  )
+                  Boolean(loadError)
                 }
-                onClick={save}
+                onClick={() =>
+                  void save()
+                }
               >
                 {saving
                   ? "Saving..."

@@ -28,16 +28,15 @@ import {
   CommandList,
 } from "@/components/ui/command";
 
-import type {
-  Option,
-} from "./grade-configuration";
+export interface MasterSearchOption {
+  id: string;
+  label: string;
+}
 
 interface MasterSearchProps {
   label: string;
   value: string;
-
-  options: Option[];
-
+  options: MasterSearchOption[];
   onChange: (
     value: string,
   ) => void;
@@ -51,17 +50,16 @@ export function MasterSearch({
 }: MasterSearchProps) {
   const id = useId();
 
-  const [open, setOpen] =
-    useState(false);
+  const [
+    open,
+    setOpen,
+  ] = useState(false);
 
   const selected =
     options.find(
       (option) =>
         option.id === value,
     );
-
-  const empty =
-    options.length === 0;
 
   return (
     <div className="min-w-0 space-y-2">
@@ -71,30 +69,29 @@ export function MasterSearch({
 
       <Popover
         open={open}
-        onOpenChange={(
-          nextOpen,
-        ) => {
-          if (!empty) {
-            setOpen(nextOpen);
-          }
-        }}
+        onOpenChange={
+          setOpen
+        }
       >
-        <PopoverTrigger asChild>
+        <PopoverTrigger
+          asChild
+        >
           <Button
             id={id}
             type="button"
             variant="outline"
             role="combobox"
-            aria-expanded={open}
-            aria-label={label}
-            disabled={empty}
+            aria-expanded={
+              open
+            }
+            aria-label={
+              label
+            }
             className="h-11 w-full min-w-0 justify-between bg-background text-left font-normal"
           >
             <span className="truncate">
               {selected?.label ??
-                (empty
-                  ? `No ${label.toLowerCase()} available`
-                  : `Select ${label.toLowerCase()}`)}
+                `Select ${label.toLowerCase()}`}
             </span>
 
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
@@ -117,12 +114,15 @@ export function MasterSearch({
 
             <CommandList className="max-h-56 overscroll-contain">
               <CommandEmpty>
-                No matching records.
+                No matching
+                records.
               </CommandEmpty>
 
               <CommandGroup>
                 {options.map(
-                  (option) => (
+                  (
+                    option,
+                  ) => (
                     <CommandItem
                       key={
                         option.id
