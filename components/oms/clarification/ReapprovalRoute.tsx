@@ -5,12 +5,18 @@ import { GitFork, Check } from "lucide-react";
 import { ClarificationRouteStep } from "@/types/clarification";
 import { ReapprovalRouteStep } from "@/src/types/budget-amendment";
 import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export type AnyRouteStep = ClarificationRouteStep | ReapprovalRouteStep | any;
 
 export interface ReapprovalRouteProps {
   route?: AnyRouteStep[];
-  variant?: "after-submit" | "return-path";
+  variant?: "after-submit" | "return-path" | "dots";
   isLoading?: boolean;
   className?: string;
   title?: string;
@@ -29,6 +35,73 @@ export function ReapprovalRoute({
 }: ReapprovalRouteProps) {
   if (!route || route.length === 0) {
     return null;
+  }
+
+  // ==========================================================================
+  // Dots Variant (§2.1, §3.1) — Compact horizontal dots with hover popovers
+  // ==========================================================================
+  if (variant === "dots") {
+    return (
+      <TooltipProvider delayDuration={150}>
+        <div
+          className={cn("inline-flex items-center gap-1.5 select-none", className)}
+          role="group"
+          aria-label="Approval route progression"
+        >
+          {route.map((step: any, idx) => {
+            const isDone = step.state === "DONE" || step.state === "COMPLETE" || step.status === "COMPLETED";
+            const isCurrent = step.state === "CURRENT" || step.status === "CURRENT";
+            const isNotReq = step.state === "NOT_REQUIRED";
+            const stepLabel = step.label || step.role || (step.stage ? step.stage.replace(/_/g, " ") : `Step ${idx + 1}`);
+            const approverName = step.user?.name || (isNotReq ? "Not required" : "Pending resolution");
+
+            return (
+              <React.Fragment key={`${step.stage || idx}-${idx}`}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      className={cn(
+                        "size-3 rounded-full transition-all flex items-center justify-center cursor-default",
+                        // Focus indicator
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                        isDone
+                          ? "bg-primary border border-primary"
+                          : isCurrent
+                          ? "bg-primary ring-2 ring-primary/30 border border-primary scale-110 shadow-2xs"
+                          : isNotReq
+                          ? "bg-border/60 border border-border/80 opacity-40"
+                          : "bg-surface-2 border border-border"
+                      )}
+                      aria-label={`${stepLabel}: ${isDone ? "Done" : isCurrent ? "Current" : isNotReq ? "Not Required" : "Upcoming"} (${approverName})`}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs bg-surface text-text-primary border-border shadow-xs">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-semibold text-text-primary">{stepLabel}</span>
+                      <span className="text-text-secondary text-[11px]">{approverName}</span>
+                      <span className="text-[10px] uppercase font-bold text-text-muted mt-0.5">
+                        {isDone ? "Approved / Done" : isCurrent ? "Pending Decision" : isNotReq ? "Not Required" : "Upcoming"}
+                      </span>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+
+                {idx < route.length - 1 && (
+                  <span
+                    className={cn(
+                      "w-2 h-0.5 rounded-full shrink-0",
+                      isDone ? "bg-primary" : "bg-border/80"
+                    )}
+                    aria-hidden="true"
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </TooltipProvider>
+    );
   }
 
   const isReturnPath = variant === "return-path";
@@ -60,8 +133,9 @@ export function ReapprovalRoute({
           <div className="flex flex-col gap-3.5">
             {route.map((step: any, idx) => {
               const isLast = idx === route.length - 1;
-              const isComplete = step.state === "COMPLETE" || step.status === "COMPLETED";
+              const isComplete = step.state === "COMPLETE" || step.state === "DONE" || step.status === "COMPLETED";
               const isCurrent = step.state === "CURRENT" || step.status === "CURRENT";
+              const isNotReq = step.state === "NOT_REQUIRED";
               const stepLabel = step.label || step.role || (step.stage ? step.stage.replace(/_/g, " ") : `Stage ${idx + 1}`);
               const userRole = step.user?.role || step.role;
 
@@ -76,11 +150,15 @@ export function ReapprovalRoute({
                           ? "bg-primary text-primary-foreground border-primary shadow-xs"
                           : isComplete
                           ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                          : isNotReq
+                          ? "bg-muted/40 text-muted-foreground/60 border-border/40"
                           : "bg-muted text-muted-foreground border-border/60"
                       )}
                     >
                       {isComplete ? (
                         <Check className="size-3.5" />
+                      ) : isNotReq ? (
+                        "—"
                       ) : (
                         idx + 1
                       )}
@@ -99,7 +177,7 @@ export function ReapprovalRoute({
                       </p>
                       {step.stage && (
                         <span className="text-[10.5px] uppercase px-2 py-0.5 rounded-md bg-muted/60 text-muted-foreground font-semibold">
-                          {step.stage.replace(/_/g, " ")}
+                          {isNotReq ? "Not Required" : step.stage.replace(/_/g, " ")}
                         </span>
                       )}
                     </div>
@@ -114,6 +192,12 @@ export function ReapprovalRoute({
                             · {userRole}
                           </span>
                         )}
+                      </p>
+                    )}
+
+                    {step.rejectionConsequence && (
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {step.rejectionConsequence}
                       </p>
                     )}
                   </div>

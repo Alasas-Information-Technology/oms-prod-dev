@@ -251,6 +251,32 @@ export function buildRoute(options: BuildRouteOptions): ReapprovalRouteStep[] {
 }
 
 // ============================================================================
+// 2b. Pure Function: computeBudgetMeterSegments
+// ============================================================================
+
+export interface BudgetMeterSegments {
+  committedPct: number;
+  thisLinePct: number;
+  remainingPct: number;
+}
+
+/**
+ * Computes visual CSS percentage widths for the 3-part BudgetMeter.
+ * Keeps money arithmetic strictly inside mock-service.ts.
+ */
+export function computeBudgetMeterSegments(
+  committed: number,
+  thisLine: number,
+  available: number
+): BudgetMeterSegments {
+  const totalEnvelope = Math.max(1, committed + Math.max(thisLine, available));
+  const committedPct = Math.min(100, (committed / totalEnvelope) * 100);
+  const thisLinePct = Math.min(100 - committedPct, (thisLine / totalEnvelope) * 100);
+  const remainingPct = Math.max(0, 100 - committedPct - thisLinePct);
+  return { committedPct, thisLinePct, remainingPct };
+}
+
+// ============================================================================
 // 3. Pure Function: previewLine
 // ============================================================================
 
