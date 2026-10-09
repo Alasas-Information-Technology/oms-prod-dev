@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-import { Search, FileSpreadsheet, Layers, Calendar, DollarSign, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,6 +12,8 @@ import {
 } from "@/components/ui/table";
 import { formatAmount } from "@/lib/money";
 import { IBudgetBalanceItemDto } from "@/lib/types/budget-control-center.types";
+import { Calendar, ChevronLeft, ChevronRight, FileSpreadsheet, Search } from "lucide-react";
+import * as React from "react";
 
 // Seed dataset matching [budget].[tbl_Budget_Balance]
 // Note: monetary values are stored in Fils (or AED * 100 for exact integer math)

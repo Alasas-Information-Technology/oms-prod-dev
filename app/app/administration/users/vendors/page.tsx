@@ -1,20 +1,7 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import {
-  Store,
-  ArrowLeft,
-  UserPlus,
-  UserX,
-  Search,
-  RefreshCw,
-  AlertTriangle,
-  Users
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -23,16 +10,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertTriangle,
+  RefreshCw,
+  Search,
+  Store,
+  UserPlus,
+  Users,
+  UserX
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,19 +33,27 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
-import { Label } from "@/components/ui/label";
 import {
-  useVendorUsers,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { UserStatusBadge } from "@/components/users/UserStatusBadge";
+import {
   useCreateVendorUser,
-  useDeactivateVendorUser,
   useDeactivateVendorAll,
+  useDeactivateVendorUser,
+  useVendorUsers,
 } from "@/hooks/useAuthorization";
 import { usePermission } from "@/hooks/usePermission";
-import { UserStatusBadge } from "@/components/users/UserStatusBadge";
 import { VendorUserDto } from "@/lib/types/authorization.types";
-import { toast } from "sonner";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 export default function VendorUsersPage() {
   const router = useRouter();
@@ -195,7 +193,7 @@ export default function VendorUsersPage() {
             <Users className="size-4" />
             <span>People</span>
           </button>
-          
+
           <button
             type="button"
             className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-background text-foreground shadow-xs"

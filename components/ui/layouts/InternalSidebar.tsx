@@ -36,6 +36,26 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { AppLogo } from "./AppLogo";
 import Image from "next/image";
+import { pendingCountForUser } from "@/components/oms/requests/foundation/requisition.mock";
+
+function ApprovalsBadge({ personaId, roles }: { personaId: string, roles: string[] }) {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let mounted = true;
+    const role = roles.find(r => ["LINE_MANAGER", "DEPARTMENT_HEAD", "HR", "FINANCE"].includes(r)) || "REQUESTOR";
+    pendingCountForUser(personaId, role).then(c => {
+      if (mounted) setCount(c);
+    });
+    return () => { mounted = false; };
+  }, [personaId, roles]);
+
+  if (!count) return null;
+  return (
+    <span className="ml-auto inline-flex items-center justify-center min-w-5 h-5 rounded-full bg-red-500 text-[11px] font-bold text-white px-1.5">
+      {count}
+    </span>
+  );
+}
 
 /**
  * Internal Portal Sidebar Component (Part 1, Part 2 & APP-SHELL-SPEC Part 6)
@@ -304,8 +324,11 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                               : "text-white/70 hover:text-white hover:bg-white/10"
                                           )}
                                         >
-                                          <Link href={sub.url} className="truncate">
-                                            {sub.title}
+                                          <Link href={sub.url} className="flex items-center w-full min-w-0">
+                                            <span className="truncate flex-1">{sub.title}</span>
+                                            {sub.id === "sub-approvals" && (
+                                              <ApprovalsBadge personaId={userContext.userId || ""} roles={userContext.roles} />
+                                            )}
                                           </Link>
                                         </SidebarMenuSubButton>
                                       </SidebarMenuSubItem>

@@ -1,46 +1,31 @@
-"use client";
+import React from "react";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 
-import { use, Suspense } from "react";
-import { notFound, useRouter } from "next/navigation";
-import { useApprovalDetail } from "@/hooks/useApprovalDetail";
-import { ApprovalDetailSkeleton } from "@/components/oms/approvals/ApprovalDetailSkeleton";
-import { RequestDetailDecisionView } from "@/components/oms/requests/RequestDetailDecisionView";
-
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
-
-export default function RequestDetailPage({ params }: PageProps) {
-  const { id } = use(params);
-  const router = useRouter();
-
-  // Load everything from ONE call to GET /approvals/{taskId} alongside request data (Constraint 8)
-  const { data: detail, isLoading, error, refetch } = useApprovalDetail(id);
-
-  // Fallback to 404 natively if out of scope or doesn't exist
-  if (error) {
-    notFound();
-  }
-
-  if (isLoading || !detail) {
-    return (
-      <div className="p-6 max-w-[1680px] mx-auto">
-        <ApprovalDetailSkeleton />
-      </div>
-    );
-  }
-
-  const handleDecisionSuccess = () => {
-    refetch();
-    router.push("/app/requests?tab=needs-my-action");
-  };
-
+export default function RequestDetailPlaceholder({ params }: { params: { id: string } }) {
   return (
-    <Suspense fallback={<ApprovalDetailSkeleton />}>
-      <RequestDetailDecisionView
-        detail={detail}
-        onRefresh={handleDecisionSuccess}
-      />
-    </Suspense>
+    <div className="bg-background min-h-screen text-foreground p-8">
+      <div className="max-w-[1200px] mx-auto">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium mb-8">
+          <Link href="/app/workforce" className="hover:text-foreground transition-colors">Workforce</Link>
+          <ChevronRight className="w-4 h-4" />
+          <Link href="/app/requests" className="hover:text-foreground transition-colors">Resource Requests</Link>
+          <ChevronRight className="w-4 h-4" />
+          <span className="text-foreground font-semibold">{params.id}</span>
+        </div>
+
+        <div className="bg-card p-20 rounded-xl border text-center shadow-sm">
+          <h1 className="text-3xl font-bold tracking-tight mb-4">Request Detail Placeholder</h1>
+          <p className="text-lg text-muted-foreground">
+            This page will be built in P7. You navigated to request ID: <strong className="text-foreground font-semibold">{params.id}</strong>
+          </p>
+          <div className="mt-8">
+            <Link href="/app/requests" className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-medium px-8 h-10 hover:bg-primary/90 transition-colors">
+              Go back
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

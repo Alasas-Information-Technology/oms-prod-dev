@@ -14,6 +14,7 @@
 import React from "react";
 import {
   LayoutDashboard,
+  CalendarDays,
   FileText,
   Wallet,
   Users,
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 
 export interface NavSubItem {
+  id?: string;
   title: string;
   url: string;
   requiredPermission?: string;
@@ -148,6 +150,12 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         icon: LayoutDashboard,
         // Dashboard is always visible to any authenticated internal user
         isPermitted: (ctx) => !ctx.isSystemAdmin || true,
+      },
+      {
+        id: "nav-leave",
+        title: "Leave",
+        url: "/app/leave",
+        icon: CalendarDays,
       },
       {
         id: "nav-my-requests",
@@ -310,6 +318,11 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           ]);
           return hasPerm && hasEligibleRole;
         },
+        items: [
+          { id: "sub-approvals", title: "Approvals", url: "/app/requests?tab=waiting" },
+          { id: "sub-resource-pool", title: "Resource Pool", url: "/app/workforce/resource-pool" },
+          { id: "sub-allocations", title: "Allocations", url: "/app/workforce/allocations" },
+        ],
       },
       {
         id: "nav-vendors",
@@ -376,6 +389,14 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             url: "/app/administration/master-data/organization",
           },
           {
+            title: "Salary & Grade",
+            url: "/app/administration/master-data/salary-grade",
+          },
+          {
+            title: "S&G Masters",
+            url: "/app/administration/master-data/sg-masters",
+          },
+          {
             title: "Users",
             url: "/app/administration/users",
           },
@@ -387,6 +408,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             title: "Security Settings",
             url: "/app/administration/security/settings",
           },
+          
         ],
       },
     ],

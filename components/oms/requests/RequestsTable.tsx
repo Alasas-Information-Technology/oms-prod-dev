@@ -414,7 +414,7 @@ export function RequestsTable({
                           <Badge
                             variant="outline"
                             className={cn(
-                              "gap-1 font-medium text-[15px] w-max py-0.5 px-1.5 whitespace-nowrap",
+                              "gap-1 font-medium text-[10px] w-max py-0.5 px-1.5 whitespace-nowrap",
                               slaColor
                             )}
                           >

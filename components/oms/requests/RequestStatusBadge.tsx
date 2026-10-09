@@ -45,7 +45,7 @@ export function RequestStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md px-2.5 py-0.5 text-[15px] font-semibold shrink-0",
+        "inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0",
         STATUS_STYLES[status],
         className
       )}
