@@ -14,10 +14,6 @@ import {
 } from "@/src/lib/demo-data/queries";
 import { CAST } from "@/src/lib/demo-data/cast";
 import {
-  DEPLOYMENTS,
-  readMasters,
-} from "@/components/oms/salary-grade/grade-configuration";
-import {
   TEMPORARY_JOB_TITLES,
   TEMPORARY_CATEGORIES,
   TEMPORARY_ROLE_TYPES,
@@ -238,28 +234,7 @@ export interface JobGradeOption {
  * Retrieves corporate job grades with standard monthly salary bands
  */
 export function getJobGradesWithSalaryBands(): JobGradeOption[] {
-  // 1. Try reading from salary grade master memory store
-  try {
-    const masters = readMasters();
-    if (masters && masters.grades && masters.grades.length > 0) {
-      return masters.grades.map((g) => {
-        const minNum = g.minimum ? parseFloat(g.minimum) : 18000;
-        const maxNum = g.maximum ? parseFloat(g.maximum) : 32000;
-        return {
-          id: g.code || g.id,
-          code: g.code || g.id,
-          name: `${g.code} — ${g.details || g.label}`,
-          minMonthlySalary: Math.round(minNum),
-          maxMonthlySalary: Math.round(maxNum),
-          details: g.details || g.label,
-        };
-      });
-    }
-  } catch (err) {
-    // Fall back to enterprise benchmarks
-  }
-
-  // 2. Enterprise DIEZ standard grade bands
+  // Enterprise DIEZ standard grade bands
   return [
     {
       id: "G5",

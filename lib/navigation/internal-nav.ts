@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 
 export interface NavSubItem {
+  id?: string;
   title: string;
   url: string;
   requiredPermission?: string;
@@ -317,6 +318,11 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           ]);
           return hasPerm && hasEligibleRole;
         },
+        items: [
+          { id: "sub-approvals", title: "Approvals", url: "/app/requests?tab=waiting" },
+          { id: "sub-resource-pool", title: "Resource Pool", url: "/app/workforce/resource-pool" },
+          { id: "sub-allocations", title: "Allocations", url: "/app/workforce/allocations" },
+        ],
       },
       {
         id: "nav-vendors",

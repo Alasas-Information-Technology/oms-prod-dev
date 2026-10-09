@@ -798,6 +798,52 @@ export async function pendingCountForUser(
   return count;
 }
 
+export async function listPendingLinesForUser(
+  userId: string,
+  roleInput: string
+): Promise<{ reqId: string; reqNo: string; jobTitle: string; line: any; daysWaiting: number }[]> {
+  await delay();
+  const store = loadStore();
+  const role = normalizeRole(roleInput);
+  const results = [];
+
+  for (const req of store) {
+    for (const line of req.lines) {
+      let isWaiting = false;
+      if (line.status === "PENDING_DEPT_APPROVAL") {
+        const lmGate = line.route?.find((g) => g.gate === "LINE_MANAGER");
+        const dhGate = line.route?.find((g) => g.gate === "DEPARTMENT_HEAD");
+
+        if (role === "LINE_MANAGER" && lmGate?.decision === "WAITING") {
+          isWaiting = true;
+        }
+        if (role === "DEPARTMENT_HEAD" && lmGate?.decision === "APPROVED" && dhGate?.decision === "WAITING") {
+          isWaiting = true;
+        }
+      }
+      if (line.status === "PENDING_HR_APPROVAL" && role === "HR") {
+        isWaiting = true;
+      }
+      if ((line.status === "RETURNED_BY_DEPT" || line.status === "RETURNED_BY_HR") && role === "REQUESTOR" && req.requestorId === userId) {
+        isWaiting = true;
+      }
+
+      if (isWaiting) {
+        // Calculate days waiting mock (just random or 1 for preview)
+        results.push({
+          reqId: req.id,
+          reqNo: req.requestNo,
+          jobTitle: req.roleDetails.jobTitle,
+          line: line,
+          daysWaiting: Math.floor(Math.random() * 5) + 1,
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
 /**
  * 13. Retrieves consolidated audit timeline history across request and its lines
  */

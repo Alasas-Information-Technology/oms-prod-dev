@@ -37,7 +37,7 @@ export type NormalizedActorRole =
  */
 export function normalizeRole(roleInput?: string | null): NormalizedActorRole {
   if (!roleInput) return "REQUESTOR";
-  const upper = roleInput.toUpperCase().trim();
+  const upper = roleInput.toUpperCase().trim().replace(/\s+/g, "_");
 
   if (
     upper === "ADMIN" ||
@@ -106,6 +106,8 @@ export function canTransition(
 ): boolean {
   const role = normalizeRole(roleInput);
 
+  const isSuperAdmin = role === "SUPER_ADMIN";
+
   // Terminal line states cannot transition to anything
   if (
     from === "HR_APPROVED" ||
@@ -118,12 +120,12 @@ export function canTransition(
 
   // WITHDRAWN is allowed for Requestor any time before HR approval
   if (to === "WITHDRAWN") {
-    return role === "REQUESTOR" || role === "SUPER_ADMIN";
+    return role === "REQUESTOR" || isSuperAdmin;
   }
 
   switch (from) {
     case "DRAFT":
-      if (role === "REQUESTOR" || role === "SUPER_ADMIN") {
+      if (role === "REQUESTOR" || isSuperAdmin) {
         return to === "PENDING_DEPT_APPROVAL" || to === "DRAFT";
       }
       return false;
@@ -134,9 +136,9 @@ export function canTransition(
       const dhGate = line?.route?.find((g) => g.gate === "DEPARTMENT_HEAD");
 
       // Line Manager stage
-      if (role === "LINE_MANAGER" || role === "SUPER_ADMIN") {
+      if (role === "LINE_MANAGER" || isSuperAdmin) {
         // Can only act if Line Manager gate is WAITING and not yet approved
-        if (lmGate && lmGate.decision !== "WAITING" && role !== "SUPER_ADMIN") {
+        if (lmGate && lmGate.decision !== "WAITING" && !isSuperAdmin) {
           return false; // Decision cannot be changed once made
         }
         return (
@@ -147,12 +149,12 @@ export function canTransition(
       }
 
       // Department Head stage
-      if (role === "DEPARTMENT_HEAD" || role === "SUPER_ADMIN") {
+      if (role === "DEPARTMENT_HEAD" || isSuperAdmin) {
         // Line Manager must approve before Department Head can act!
-        if (lmGate && lmGate.decision !== "APPROVED" && role !== "SUPER_ADMIN") {
+        if (lmGate && lmGate.decision !== "APPROVED" && !isSuperAdmin) {
           return false; // BLOCKED: Line Manager has not yet approved
         }
-        if (dhGate && dhGate.decision !== "WAITING" && role !== "SUPER_ADMIN") {
+        if (dhGate && dhGate.decision !== "WAITING" && !isSuperAdmin) {
           return false; // Decision cannot be changed once made
         }
         return (

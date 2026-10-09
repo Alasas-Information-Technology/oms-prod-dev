@@ -89,7 +89,7 @@ describe("1. Cost Calculation Helpers", () => {
 
   it("budgetCheck returns WITHIN when amount <= availableAmount", () => {
     const result = budgetCheck(
-      { id: "b1", availableAmount: 600000, allocatedAmount: 1000000 },
+      { availableAmount: 600000 } as any,
       528000
     );
     expect(result.status).toBe("WITHIN");
@@ -100,7 +100,7 @@ describe("1. Cost Calculation Helpers", () => {
 
   it("budgetCheck returns EXCEEDS and correct shortfall when amount > availableAmount", () => {
     const result = budgetCheck(
-      { id: "b1", availableAmount: 400000, allocatedAmount: 1000000 },
+      { availableAmount: 400000 } as any,
       528000
     );
     expect(result.status).toBe("EXCEEDS");
@@ -145,7 +145,7 @@ describe("2. Approval Route Pipeline & Multi-Department Routing", () => {
 
     const route = buildRoute(mockLine, {
       requestorId: "usr-ahmed-k",
-      requestorDepartmentId: "dept-digital-security",
+      requestorName: "Ahmed K.",
     });
 
     expect(route).toHaveLength(4);
@@ -639,9 +639,9 @@ describe("6. Plain-Language Validators", () => {
     const result = validateLine(invalidLine);
     expect(result.isValid).toBe(false);
     expect(result.errorList).toContain("Please choose a primary work location.");
-    expect(result.errorList).toContain("Please enter a valid duration of at least 1 month.");
-    expect(result.errorList).toContain("Please specify at least 1 person required.");
-    expect(result.errorList).toContain("Justification must be 500 characters or fewer.");
+    expect(result.errorList).toContain("Please enter an engagement duration between 1 and 36 months.");
+    expect(result.errorList).toContain("Please enter the number of people between 1 and 50.");
+    expect(result.errorList).toContain("Please shorten your justification to under 500 characters.");
   });
 
   it("validates Position funding equality against total commitment", () => {
@@ -709,8 +709,8 @@ describe("7. Mock Service & Development Personas", () => {
   it("records status history when deciding a line", async () => {
     // Line Manager approves Line 1 on REQ-2026-0001
     const updated = await decideLine({
-      requestId: "req-screenshot-001",
-      lineNo: "L1",
+      requestId: "req-seed-002",
+      lineNo: "L2",
       decision: "APPROVED",
       actorId: "usr-sarah",
       actorName: "Sarah Ahmed",
@@ -718,14 +718,14 @@ describe("7. Mock Service & Development Personas", () => {
       comment: "Approved as requested for HR transformation.",
     });
 
-    const l1 = updated.lines[0];
-    const lmGate = l1.route.find((g) => g.gate === "LINE_MANAGER");
+    const l2 = updated.lines[1];
+    const lmGate = l2.route.find((g) => g.gate === "LINE_MANAGER");
     expect(lmGate?.decision).toBe("APPROVED");
     expect(lmGate?.comment).toContain("Approved as requested");
 
     // History event must be appended
-    expect(l1.history.length).toBeGreaterThan(0);
-    const lastEvent = l1.history[l1.history.length - 1];
+    expect(l2.history.length).toBeGreaterThan(0);
+    const lastEvent = l2.history[l2.history.length - 1];
     expect(lastEvent.byName).toBe("Sarah Ahmed");
     expect(lastEvent.comment).toContain("Approved as requested");
   });
