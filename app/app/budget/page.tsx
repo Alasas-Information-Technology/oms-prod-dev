@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { PageBarActions, usePageBar } from "@/components/ui/layouts/page-bar-context";
+import { usePageBar } from "@/components/ui/layouts/page-bar-context";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Upload, CalendarCog } from "lucide-react";
 import {
-  BudgetHeaderActions,
   BudgetKpiStrip,
   UploadBudgetDialog,
   ManagePeriodDialog,
@@ -75,18 +76,6 @@ function BudgetControlCenterContent() {
     [pathname, router, searchParams]
   );
 
-  const handlePeriodChange = React.useCallback(
-    (newPeriod: string) => {
-      setSelectedPeriod(newPeriod);
-      const params = new URLSearchParams(searchParams.toString());
-      if (newPeriod && newPeriod !== "period-fy26") params.set("period", newPeriod);
-      else params.delete("period");
-      const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams]
-  );
-
   // Modal Dialog States
   const [uploadDialogOpen, setUploadDialogOpen] = React.useState(false);
   const [managePeriodDialogOpen, setManagePeriodDialogOpen] = React.useState(false);
@@ -119,17 +108,6 @@ function BudgetControlCenterContent() {
     <div className="flex flex-col flex-1 h-full w-full p-6 space-y-5 animate-in fade-in-50 duration-200">
       <GlassBackground />
 
-      {/* ── Page Bar Portal Actions ── */}
-      <PageBarActions>
-        <BudgetHeaderActions
-          selectedPeriod={selectedPeriod}
-          onPeriodChange={handlePeriodChange}
-          periodData={periodData}
-          onOpenUploadDialog={() => setUploadDialogOpen(true)}
-          onOpenManagePeriodDialog={() => setManagePeriodDialogOpen(true)}
-        />
-      </PageBarActions>
-
       {/* ── Closed Period Notice ── */}
       {isClosed && (
         <PeriodClosedNotice
@@ -145,28 +123,45 @@ function BudgetControlCenterContent() {
       />
 
       {/* ── 2. Three Tabs (Budget Line, Budget Revision, Budget Balance) ── */}
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5 mt-2">
-        {/* Header row: title on the left, underline-style tabs on the right (matching Budget Master structure) */}
-        <div className="flex flex-col gap-3 border-b border-border sm:flex-row sm:items-end sm:justify-between">
-          <div className="pb-2.5">
-            <h1 className="text-lg font-semibold text-foreground">Budget Control Center</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Overview of budget lines, revision audit logs, and period fund balances
-            </p>
-          </div>
-
-          <TabsList className="h-auto justify-start gap-8 rounded-none border-0 bg-transparent p-0 shadow-none">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5 mt-1">
+        {/* Header row: Tabs on the left, Upload budget & Manage period buttons inline on the right */}
+        <div className="flex flex-col gap-3 border-b border-border/80 sm:flex-row sm:items-center sm:justify-between">
+          <TabsList className="h-auto justify-start gap-6 sm:gap-8 rounded-none border-0 bg-transparent p-0 shadow-none">
             {CONTROL_CENTER_TABS.map((tab) => (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
                 id={`budget-control-tab-${tab.id}`}
-                className="relative flex-none rounded-none border-0 bg-transparent px-1 pb-2.5 pt-1 text-sm font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100"
+                className="relative flex-none rounded-none border-0 bg-transparent px-1 pb-2.5 pt-1 text-sm font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none after:absolute after:inset-x-0 after:-bottom-px after:h-[2.5px] after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100 cursor-pointer"
               >
                 {tab.label}
               </TabsTrigger>
             ))}
           </TabsList>
+
+          {/* Inline Action Buttons: Upload budget (outline) & Manage period (primary) */}
+          <div className="flex items-center gap-2.5 sm:ml-auto pb-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isClosed}
+              onClick={() => setUploadDialogOpen(true)}
+              className="h-9 px-3.5 gap-1.5 text-xs font-semibold rounded-md border-border/70 shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Upload className="size-3.5 text-muted-foreground" />
+              <span>Upload budget</span>
+            </Button>
+
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => setManagePeriodDialogOpen(true)}
+              className="h-9 px-3.5 gap-1.5 text-xs font-semibold rounded-md shadow-xs transition-all cursor-pointer"
+            >
+              <CalendarCog className="size-3.5" />
+              <span>Manage period</span>
+            </Button>
+          </div>
         </div>
 
         {/* Tab 1: Budget Line */}
