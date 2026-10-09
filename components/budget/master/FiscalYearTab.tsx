@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Search, Calendar, FileSpreadsheet } from "lucide-react";
+import { Plus, Search, Calendar, FileSpreadsheet, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -113,10 +113,31 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function FiscalYearTab() {
+export interface FiscalYearTabProps {
+  search?: string;
+  isAddOpen?: boolean;
+  onAddOpenChange?: (open: boolean) => void;
+}
+
+export function FiscalYearTab({
+  search: externalSearch,
+  isAddOpen: externalIsAddOpen,
+  onAddOpenChange: externalOnAddOpenChange,
+}: FiscalYearTabProps = {}) {
   const [fiscalYears, setFiscalYears] = React.useState<IFiscalYearDto[]>(INITIAL_FISCAL_YEARS);
-  const [search, setSearch] = React.useState("");
-  const [isAddDialogOpen, setIsAddDialogOpen] = React.useState(false);
+  const [internalSearch, setInternalSearch] = React.useState("");
+  const [internalIsAddDialogOpen, setInternalIsAddDialogOpen] = React.useState(false);
+
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(10);
+
+  const search = externalSearch !== undefined ? externalSearch : internalSearch;
+  const isAddDialogOpen = externalIsAddOpen !== undefined ? externalIsAddOpen : internalIsAddDialogOpen;
+  const setIsAddDialogOpen = externalOnAddOpenChange ?? setInternalIsAddDialogOpen;
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   // Filtered list
   const filteredList = React.useMemo(() => {
@@ -130,6 +151,12 @@ export function FiscalYearTab() {
       );
     });
   }, [fiscalYears, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredList.length / pageSize));
+  const paginatedList = React.useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredList.slice(start, start + pageSize);
+  }, [filteredList, page, pageSize]);
 
   const handleCreateFiscalYear = (data: ICreateFiscalYearDto) => {
     // Generate UUID for fiscal_year_id
@@ -158,34 +185,37 @@ export function FiscalYearTab() {
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in-50 duration-200">
-      {/* Action Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs">
-        <div className="relative w-full sm:max-w-md">
-          <Input
-            placeholder="Search fiscal years, code, Oracle name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
-            className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
-          />
-        </div>
+    <div className="flex flex-col flex-1 h-full min-h-0 space-y-4 animate-in fade-in-50 duration-200">
+      {/* Action Toolbar (rendered only if not controlled externally via header) */}
+      {externalSearch === undefined && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs shrink-0">
+          <div className="relative w-full sm:max-w-md">
+            <Input
+              placeholder="Search fiscal years, code, Oracle name..."
+              value={search}
+              onChange={(e) => setInternalSearch(e.target.value)}
+              startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
+              className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
+            />
+          </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-          <Button
-            onClick={() => setIsAddDialogOpen(true)}
-            variant="primary"
-            className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
-          >
-            <Plus className="h-4 w-4" />
-            Add Fiscal Year
-          </Button>
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            <Button
+              onClick={() => setIsAddDialogOpen(true)}
+              variant="primary"
+              className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
+            >
+              <Plus className="h-4 w-4" />
+              Add Fiscal Year
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Main Table */}
-      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
-        <Table>
+      {/* Main Table Container */}
+      <div className="flex flex-col flex-1 h-full rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs justify-between">
+        <div className="flex-1 overflow-auto">
+          <Table>
           <TableHeader>
             <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
               <TableHead className="w-[300px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
@@ -209,7 +239,7 @@ export function FiscalYearTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredList.length === 0 ? (
+            {paginatedList.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-14 text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2.5">
@@ -226,7 +256,7 @@ export function FiscalYearTab() {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredList.map((item) => (
+              paginatedList.map((item) => (
                 <TableRow
                   key={String(item.fiscal_year_id)}
                   className="hover:bg-muted/30 transition-colors border-b border-border/60"
@@ -281,13 +311,64 @@ export function FiscalYearTab() {
             )}
           </TableBody>
         </Table>
+        </div>
 
-        {/* Footer row with record count */}
-        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            Showing <strong className="text-foreground font-semibold">{filteredList.length}</strong> of{" "}
-            <strong className="text-foreground font-semibold">{fiscalYears.length}</strong> fiscal years
-          </span>
+        {/* Footer row with record count & pagination */}
+        <div className="px-6 py-3 border-t border-border/60 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0 mt-auto">
+          <div className="flex items-center gap-4">
+            <span>
+              <strong className="text-foreground">
+                {filteredList.length === 0 ? 0 : (page - 1) * pageSize + 1}
+              </strong>
+              –
+              <strong className="text-foreground">
+                {Math.min(page * pageSize, filteredList.length)}
+              </strong>{" "}
+              of <strong className="text-foreground">{filteredList.length}</strong>
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <span>Rows:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="h-7 rounded border border-border/60 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground font-medium mr-1">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="h-7 px-2 text-xs font-medium cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5 mr-1" />
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="h-7 px-2 text-xs font-medium cursor-pointer"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            </Button>
+          </div>
         </div>
       </div>
 
