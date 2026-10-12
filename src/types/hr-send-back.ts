@@ -164,6 +164,7 @@ export interface HrSendBackSubmitPayload {
   editableFieldKeys: string[];
   attachmentIds: string[];
   idempotencyKey: string;
+  selectedLineIds?: string[];
 }
 
 export interface HrSendBackSubmitResponse {

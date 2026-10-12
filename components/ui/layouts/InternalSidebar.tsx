@@ -259,7 +259,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                   className={cn(
                                     "size-10! p-0! justify-center! mx-auto rounded-md text-sm font-medium transition-colors",
                                     isItemActive
-                                      ? "bg-secondary! text-[#101432]! font-bold shadow-xs [&>svg]:text-[#101432]!"
+                                      ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! font-bold shadow-xs [&>svg]:text-[#101432]! dark:[&>svg]:text-white!"
                                       : "text-white/75 hover:text-white hover:bg-white/10"
                                   )}
                                   onClick={() => toggleItem(item.title)}
@@ -290,7 +290,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                 className={cn(
                                   "h-10 px-3 rounded-md text-[15px] font-medium transition-colors w-full justify-between cursor-pointer",
                                   isItemActive
-                                    ? "bg-secondary! text-[#101432]! shadow-xs font-bold hover:bg-secondary/90! [&>div>svg]:text-[#101432]! [&>svg]:text-[#101432]!"
+                                    ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! shadow-xs font-bold [&>div>svg]:text-[#101432]! dark:[&>div>svg]:text-white! [&>svg]:text-[#101432]! dark:[&>svg]:text-white!"
                                     : "text-white/80 hover:text-white hover:bg-white/10"
                                 )}
                                 onClick={() => toggleItem(item.title)}
@@ -320,7 +320,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                           className={cn(
                                             "h-9 px-3 rounded-md text-[13.5px] font-medium transition-colors",
                                             isSubActive
-                                              ? "bg-secondary/20! text-[#6EE7E7]! font-semibold shadow-2xs"
+                                              ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! font-semibold shadow-2xs"
                                               : "text-white/70 hover:text-white hover:bg-white/10"
                                           )}
                                         >
@@ -353,7 +353,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                             ? "size-10! p-0! justify-center! mx-auto"
                             : "px-3 w-full",
                           isDirectActive
-                            ? "bg-secondary! text-primary-foreground! shadow-xs font-bold hover:bg-secondary/90! [&>div>svg]:text-white! [&>svg]:text-white!"
+                            ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! shadow-xs font-bold [&>div>svg]:text-[#101432]! dark:[&>div>svg]:text-white! [&>svg]:text-[#101432]! dark:[&>svg]:text-white!"
                             : "text-white/80 hover:text-white hover:bg-white/10"
                         )}
                       >

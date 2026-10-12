@@ -64,7 +64,7 @@ describe("lib/requisition/mock-service.ts", () => {
     it("builds the standard 6-gate route with Section Head when hasSectionHead is true", () => {
       const route = buildRoute({
         fundingRoute: "BUDGETED",
-        hasSectionHead: true,
+        requestorOrgUnitIsSection: true,
         currentGate: "LINE_MANAGER",
       });
 
@@ -87,7 +87,7 @@ describe("lib/requisition/mock-service.ts", () => {
     it("marks Section Head as NOT_REQUIRED when department has no section level", () => {
       const route = buildRoute({
         fundingRoute: "BUDGETED",
-        hasSectionHead: false,
+        requestorOrgUnitIsSection: false,
         currentGate: "HOD",
       });
 
@@ -99,7 +99,7 @@ describe("lib/requisition/mock-service.ts", () => {
     it("inserts HR -> Finance gate when funding route is UNBUDGETED", () => {
       const route = buildRoute({
         fundingRoute: "UNBUDGETED",
-        hasSectionHead: true,
+        requestorOrgUnitIsSection: true,
         currentGate: "REQUESTOR",
       });
 

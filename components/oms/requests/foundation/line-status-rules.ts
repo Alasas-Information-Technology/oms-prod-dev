@@ -132,8 +132,8 @@ export function canTransition(
 
     case "PENDING_DEPT_APPROVAL": {
       // Check gate progression within department stage
-      const lmGate = line?.route?.find((g) => g.gate === "LINE_MANAGER");
-      const dhGate = line?.route?.find((g) => g.gate === "DEPARTMENT_HEAD");
+      const lmGate = line?.route?.find((g: any) => g.stage === "LINE_MANAGER" || g.gate === "LINE_MANAGER");
+      const dhGate = line?.route?.find((g: any) => g.stage === "DEPARTMENT_HEAD" || g.gate === "DEPARTMENT_HEAD" || g.stage === "HOD" || g.gate === "HOD");
 
       // Line Manager stage
       if (role === "LINE_MANAGER" || isSuperAdmin) {
@@ -154,7 +154,7 @@ export function canTransition(
         if (lmGate && lmGate.decision !== "APPROVED" && !isSuperAdmin) {
           return false; // BLOCKED: Line Manager has not yet approved
         }
-        if (dhGate && dhGate.decision !== "WAITING" && !isSuperAdmin) {
+        if (dhGate && (dhGate as any).decision && (dhGate as any).decision !== "WAITING" && (dhGate as any).decision !== "NOT_YET" && !isSuperAdmin) {
           return false; // Decision cannot be changed once made
         }
         return (
@@ -188,7 +188,7 @@ export function canTransition(
 
     case "PENDING_HR_APPROVAL":
       if (role === "HR" || role === "SUPER_ADMIN") {
-        const hrGate = line?.route?.find((g) => g.gate === "HR");
+        const hrGate = line?.route?.find((g) => g.stage === "HR");
         if (hrGate && hrGate.decision !== "WAITING" && role !== "SUPER_ADMIN") {
           return false; // Decision cannot be changed
         }
@@ -258,8 +258,8 @@ export function nextActions(
       break;
 
     case "PENDING_DEPT_APPROVAL": {
-      const lmGate = line.route?.find((g) => g.gate === "LINE_MANAGER");
-      const dhGate = line.route?.find((g) => g.gate === "DEPARTMENT_HEAD");
+      const lmGate = line.route?.find((g) => g.stage === "LINE_MANAGER");
+      const dhGate = line.route?.find((g) => g.stage === "DEPARTMENT_HEAD");
 
       // Check if Line Manager needs to act
       if (
@@ -361,7 +361,7 @@ export function nextActions(
     }
 
     case "PENDING_HR_APPROVAL": {
-      const hrGate = line.route?.find((g) => g.gate === "HR");
+      const hrGate = line.route?.find((g) => g.stage === "HR");
       if (
         (role === "HR" || role === "SUPER_ADMIN") &&
         hrGate?.decision === "WAITING"

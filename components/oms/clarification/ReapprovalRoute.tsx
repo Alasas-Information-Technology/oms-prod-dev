@@ -136,17 +136,20 @@ export function ReapprovalRoute({
               const isComplete = step.state === "COMPLETE" || step.state === "DONE" || step.status === "COMPLETED";
               const isCurrent = step.state === "CURRENT" || step.status === "CURRENT";
               const isNotReq = step.state === "NOT_REQUIRED";
+              const isInformational = Boolean(step.informational || step.stage === "PROCUREMENT");
               const stepLabel = step.label || step.role || (step.stage ? step.stage.replace(/_/g, " ") : `Stage ${idx + 1}`);
               const userRole = step.user?.role || step.role;
 
               return (
-                <div key={`${step.stage || idx}-${idx}`} className="flex items-start gap-3.5 relative">
+                <div key={`${step.stage || idx}-${idx}`} className={cn("flex items-start gap-3.5 relative", isInformational && "opacity-75")}>
                   {/* Step Icon / Indicator */}
                   <div className="flex flex-col items-center">
                     <div
                       className={cn(
                         "size-7 rounded-md flex items-center justify-center text-xs font-bold shrink-0 border",
-                        isCurrent
+                        isInformational
+                          ? "bg-muted/50 text-muted-foreground/60 border-border/40"
+                          : isCurrent
                           ? "bg-primary text-primary-foreground border-primary shadow-xs"
                           : isComplete
                           ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
@@ -172,12 +175,12 @@ export function ReapprovalRoute({
                   {/* Step Content */}
                   <div className="min-w-0 flex-1 pt-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-foreground truncate">
+                      <p className={cn("text-sm font-semibold truncate", isInformational ? "text-muted-foreground font-medium" : "text-foreground")}>
                         {stepLabel}
                       </p>
                       {step.stage && (
                         <span className="text-[10.5px] uppercase px-2 py-0.5 rounded-md bg-muted/60 text-muted-foreground font-semibold">
-                          {isNotReq ? "Not Required" : step.stage.replace(/_/g, " ")}
+                          {isNotReq ? "Not Required" : isInformational ? "Informational" : step.stage.replace(/_/g, " ")}
                         </span>
                       )}
                     </div>

@@ -1,179 +1,111 @@
-"use client";
-
-import * as React from "react";
-import { Sparkles, Check, HelpCircle } from "lucide-react";
+import React from "react";
+import { AlertCircle } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { Amount } from "@/components/budget/Amount";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
-export interface GradeRungItem {
+export interface GradeScale {
   id: string;
-  code: string; // e.g. "G4", "G5", "G6"
-  title?: string;
-  minSalary: number; // in fils
-  maxSalary: number; // in fils
-  isSuggested?: boolean;
+  name: string;
+  minSalary: number; // minor units
+  maxSalary: number; // minor units
   disabled?: boolean;
   disabledReason?: string;
 }
 
+export type GradeRungItem = any;
+
 export interface GradeLadderProps {
-  rungs: GradeRungItem[];
+  grades?: GradeScale[];
+  rungs?: { id: string, code: string, title: string }[];
+  value?: string;
   selectedGradeId?: string;
-  onSelectGrade: (gradeId: string) => void;
-  scaleMin?: number; // Lowest boundary across all grades
-  scaleMax?: number; // Highest boundary across all grades
+  suggestedId?: string;
+  onChange?: (id: string) => void;
+  onSelectGrade?: (id: string) => void;
   className?: string;
 }
 
-/**
- * GradeLadder — Horizontal ladder displaying salary grade rungs on ONE shared scale.
- * Hard rule (§3.3):
- * - Each rung draws its min_salary–max_salary bar on one shared scale so ranges can be compared at a glance.
- * - The suggested rung carries a "Suggested" marker.
- * - Rungs not valid for chosen designation & deployment are greyed with the reason on hover.
- */
-export function GradeLadder({
-  rungs,
-  selectedGradeId,
-  onSelectGrade,
-  scaleMin,
-  scaleMax,
-  className,
-}: GradeLadderProps) {
-  // Determine scale boundaries if not explicitly provided
-  const globalMin = React.useMemo(() => {
-    if (typeof scaleMin === "number") return scaleMin;
-    return Math.min(...rungs.map((r) => r.minSalary));
-  }, [rungs, scaleMin]);
+export function GradeLadder({ grades, rungs, value, selectedGradeId, suggestedId, onChange, onSelectGrade, className }: GradeLadderProps) {
+  const mappedGrades: GradeScale[] = grades || rungs?.map(r => ({
+    id: r.id,
+    name: r.title || r.code,
+    minSalary: 1000000,
+    maxSalary: 2000000,
+    disabled: false
+  })) || [];
 
-  const globalMax = React.useMemo(() => {
-    if (typeof scaleMax === "number") return scaleMax;
-    return Math.max(...rungs.map((r) => r.maxSalary));
-  }, [rungs, scaleMax]);
+  const actualValue = value || selectedGradeId;
+  const actualOnChange = onChange || onSelectGrade || (() => {});
 
-  const rangeSpan = Math.max(1, globalMax - globalMin);
+  const globalMin = Math.min(...mappedGrades.map(g => g.minSalary));
+  const globalMax = Math.max(...mappedGrades.map(g => g.maxSalary));
+  const range = globalMax - globalMin;
 
   return (
-    <TooltipProvider delayDuration={150}>
-      <div className={cn("flex flex-col gap-2.5 w-full", className)}>
-        <div className="flex items-center justify-between text-xs text-text-secondary">
-          <span className="font-semibold text-text-primary">Grade Salary Ranges</span>
-          <span>Shared Scale: <Amount value={globalMin} variant="inline" size="sm" /> – <Amount value={globalMax} variant="inline" size="sm" /> / mo</span>
-        </div>
+    <div className={cn("flex flex-row flex-nowrap overflow-x-auto gap-2 pb-4", className)}>
+      {mappedGrades.map((grade) => {
+        const isSelected = grade.id === actualValue;
+        const isSuggested = grade.id === suggestedId;
+        const isDisabled = grade.disabled;
 
-        <div className="flex flex-col gap-2 w-full">
-          {rungs.map((rung) => {
-            const isSelected = selectedGradeId === rung.id;
-            const leftPercent = Math.max(0, Math.min(100, ((rung.minSalary - globalMin) / rangeSpan) * 100));
-            const widthPercent = Math.max(8, Math.min(100 - leftPercent, ((rung.maxSalary - rung.minSalary) / rangeSpan) * 100));
+        const leftPercent = range > 0 ? ((grade.minSalary - globalMin) / range) * 100 : 0;
+        const widthPercent = range > 0 ? ((grade.maxSalary - grade.minSalary) / range) * 100 : 100;
 
-            const rungButton = (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                aria-disabled={rung.disabled}
-                disabled={rung.disabled}
-                onClick={rung.disabled ? undefined : () => onSelectGrade(rung.id)}
-                className={cn(
-                  "group relative w-full flex items-center justify-between px-3 py-2.5 rounded-md border text-left transition-all",
-                  "min-h-[48px] select-none cursor-pointer",
-                  // Focus state without outline ring: border color & background change (§3.12)
-                  "focus-visible:outline-none focus-visible:border-primary focus-visible:bg-primary-tint/20",
-                  isSelected
-                    ? "border-primary bg-primary-tint/25 shadow-xs"
-                    : "border-border bg-surface hover:border-primary/50 hover:bg-surface-2",
-                  rung.disabled && "opacity-50 cursor-not-allowed border-border/50 bg-surface-2/40 hover:border-border/50 hover:bg-surface-2/40"
-                )}
-              >
-                {/* Left: Code, Title, Suggested Badge */}
-                <div className="flex items-center gap-2.5 w-36 shrink-0">
-                  <span
-                    className={cn(
-                      "size-7 rounded-sm flex items-center justify-center font-bold text-xs border",
-                      isSelected
-                        ? "bg-primary text-surface border-primary"
-                        : "bg-surface-2 text-text-primary border-border"
-                    )}
-                  >
-                    {rung.code}
-                  </span>
+        const rungContent = (
+          <button
+            type="button"
+            disabled={isDisabled}
+            onClick={() => !isDisabled && actualOnChange(grade.id)}
+            className={cn(
+              "relative flex flex-col w-[120px] shrink-0 border rounded-lg p-3 text-left transition-colors min-h-[64px]",
+              isSelected 
+                ? "border-primary bg-primary-tint" 
+                : "border-border bg-surface hover:bg-surface-2",
+              isDisabled && "opacity-60 cursor-not-allowed bg-surface-2 hover:bg-surface-2",
+              "focus-visible:ring-1 focus-visible:ring-primary focus-visible:bg-surface-2"
+            )}
+          >
+            <div className="flex justify-between items-center w-full mb-3">
+              <span className={cn("font-medium text-label", isSelected ? "text-primary" : "text-text-primary")}>
+                {grade.name}
+              </span>
+              {isSuggested && (
+                <span className="text-[10px] uppercase font-bold tracking-wider text-accent-dark bg-accent-tint px-1.5 py-0.5 rounded-sm">
+                  Suggested
+                </span>
+              )}
+            </div>
 
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold truncate text-text-primary">
-                        {rung.title || `Grade ${rung.code}`}
-                      </span>
-                      {rung.isSuggested && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-xs text-[10px] font-bold bg-accent-tint text-accent border border-accent/30">
-                          <Sparkles className="size-2.5" aria-hidden="true" />
-                          Suggested
-                        </span>
-                      )}
-                    </div>
+            {/* Shared scale visualization */}
+            <div className="w-full h-1.5 bg-border rounded-full relative mt-auto">
+              <div 
+                className={cn("absolute h-full rounded-full", isSelected ? "bg-primary" : (isDisabled ? "bg-text-muted" : "bg-secondary"))}
+                style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
+              />
+            </div>
+          </button>
+        );
+
+        if (isDisabled && grade.disabledReason) {
+          return (
+            <TooltipProvider key={grade.id}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="cursor-not-allowed">
+                    {rungContent}
                   </div>
-                </div>
+                </TooltipTrigger>
+                <TooltipContent className="flex items-center gap-2" sideOffset={4}>
+                  <AlertCircle className="w-4 h-4 text-warning" />
+                  <span className="text-label">{grade.disabledReason}</span>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          );
+        }
 
-                {/* Center: Shared Scale Visual Bar */}
-                <div className="hidden sm:block flex-1 mx-4 relative h-3.5 bg-surface-2 rounded-xs border border-border/60 overflow-hidden">
-                  <div
-                    className={cn(
-                      "absolute top-0 bottom-0 rounded-xs transition-all",
-                      isSelected
-                        ? "bg-primary shadow-xs"
-                        : rung.disabled
-                        ? "bg-text-muted/40"
-                        : "bg-primary-light/70 group-hover:bg-primary"
-                    )}
-                    style={{
-                      left: `${leftPercent}%`,
-                      width: `${widthPercent}%`,
-                    }}
-                  />
-                </div>
-
-                {/* Right: Exact Figures */}
-                <div className="flex items-center gap-3 shrink-0 text-right">
-                  <div className="text-xs font-medium text-text-secondary">
-                    <Amount value={rung.minSalary} variant="inline" size="sm" showCurrency={false} />
-                    <span className="mx-1 text-text-muted">–</span>
-                    <Amount value={rung.maxSalary} variant="inline" size="sm" showCurrency={true} />
-                  </div>
-
-                  <div className="size-4 shrink-0 flex items-center justify-center">
-                    {isSelected ? (
-                      <Check className="size-4 text-primary stroke-[3]" aria-label="Selected" />
-                    ) : rung.disabled && rung.disabledReason ? (
-                      <HelpCircle className="size-3.5 text-text-muted" aria-hidden="true" />
-                    ) : null}
-                  </div>
-                </div>
-              </button>
-            );
-
-            if (rung.disabled && rung.disabledReason) {
-              return (
-                <Tooltip key={rung.id}>
-                  <TooltipTrigger asChild>
-                    <div>{rungButton}</div>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="text-xs max-w-xs bg-surface text-text-primary border-border">
-                    {rung.disabledReason}
-                  </TooltipContent>
-                </Tooltip>
-              );
-            }
-
-            return <div key={rung.id}>{rungButton}</div>;
-          })}
-        </div>
-      </div>
-    </TooltipProvider>
+        return <React.Fragment key={grade.id}>{rungContent}</React.Fragment>;
+      })}
+    </div>
   );
 }

@@ -1,12 +1,5 @@
-import { Suspense } from "react";
-import {
-  RequestWorkspace,
-} from "@/components/oms/requests";
+import { RequestsPageWrapper } from "@/components/oms/requests/ui/RequestsPageWrapper";
 
 export default function MyRequestsPage() {
-  return (
-    <Suspense fallback={<div className="p-6 text-xs text-muted-foreground">Loading requests...</div>}>
-      <RequestWorkspace mode="mine" />
-    </Suspense>
-  );
+  return <RequestsPageWrapper initialFilter="mine" />;
 }

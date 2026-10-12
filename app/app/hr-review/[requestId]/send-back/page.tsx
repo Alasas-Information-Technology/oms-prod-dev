@@ -35,5 +35,18 @@ export default function HrSendBackPage({ params }: HrSendBackPageProps) {
     notFound();
   }
 
-  return <HrSendBackWorkspace options={options} />;
+  return (
+    <React.Suspense
+      fallback={
+        <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 p-8">
+          <Loader2 className="size-8 animate-spin text-primary" />
+          <p className="text-sm font-medium text-muted-foreground">
+            Loading workspace...
+          </p>
+        </div>
+      }
+    >
+      <HrSendBackWorkspace options={options} />
+    </React.Suspense>
+  );
 }

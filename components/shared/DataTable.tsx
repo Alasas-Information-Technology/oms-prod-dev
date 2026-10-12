@@ -230,7 +230,7 @@ export function DataTable<T = any>({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 {rowActions.map((action, i) => (
-                  <div key={i}>
+                  <div key={action.label || i}>
                     {action.separator && i > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                       onClick={() => action.onClick(row.original)}

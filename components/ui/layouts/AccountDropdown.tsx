@@ -534,6 +534,16 @@ export function AccountDropdown({
                             iconTheme="purple"
                             onClick={() => handleNavigate("/vendor/support")}
                         />
+
+                        <DropdownMenuSeparator className="my-1 bg-border/50" />
+
+                        <AccountMenuItem
+                            icon={Palette}
+                            title="Design System"
+                            subtitle="Tokens & component gallery"
+                            iconTheme="purple"
+                            onClick={() => handleNavigate("/design-system")}
+                        />
                     </DropdownMenuGroup>
                 ) : (
                     /* ── Main Navigation Group for Internal Portal ── */
@@ -569,6 +579,27 @@ export function AccountDropdown({
                                     onClick={() => handleNavigate("/app/administration")}
                                 />
                             )}
+
+                            <AccountMenuItem
+                                icon={Palette}
+                                title="Design System"
+                                subtitle="Tokens, typography & UI library"
+                                iconTheme="purple"
+                                onClick={() => handleNavigate("/design-system")}
+                            />
+
+                            <AccountMenuItem
+                                icon={Sparkles}
+                                title="Requisition UI Kit"
+                                subtitle="Living component test harness"
+                                iconTheme="primary"
+                                onClick={() => handleNavigate("/design-system/requisition-kit")}
+                                badge={
+                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                                        Kit
+                                    </span>
+                                }
+                            />
                         </DropdownMenuGroup>
 
                         <DropdownMenuSeparator className="my-1.5 bg-border/50" />
@@ -644,6 +675,19 @@ export function AccountDropdown({
                                         iconTheme="purple"
                                         onClick={() => handleNavigate("/design-system")}
                                     />
+
+                                    <AccountMenuItem
+                                        icon={Sparkles}
+                                        title="Requisition UI Kit"
+                                        subtitle="Living rebuild component showcase"
+                                        iconTheme="primary"
+                                        onClick={() => handleNavigate("/design-system/requisition-kit")}
+                                        badge={
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/15 text-primary border border-primary/30">
+                                                New
+                                            </span>
+                                        }
+                                    />
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
                         </DropdownMenuGroup>
@@ -662,4 +706,5 @@ export function AccountDropdown({
     );
 }
 
+export { AccountDropdown as AccountPopover };
 export default AccountDropdown;

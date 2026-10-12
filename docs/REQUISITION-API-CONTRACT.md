@@ -1,412 +1,185 @@
-# DIEZ OMS — Requisition API Contract (v4)
+# Requisition API Contract
 
-> **Document:** `docs/REQUISITION-API-CONTRACT.md`  
-> **Source Spec:** `docs/REQUISITION-REBUILD-UI.md` Part 5 & §5.9  
-> **Status:** Authoritative API Contract & Server Requirements  
-> **Currency & Monetary Unit:** UAE Dirham (AED), stored and transported strictly as **integers in minor units (fils)**. 1 AED = 100 fils. No floating-point numbers.
+> **Source Spec:** `docs/REQUISITION-REBUILD-UI.md` Part 5 & §5.9
+> **Currency & Monetary Unit:** UAE Dirham (AED), stored and transported strictly as **integers in minor units (fils)**.
 
----
+## 🚨 Core Architectural Invariants
 
-## ⚠️ Core Architectural Invariants
+### Requirement 1: Fixed Sign Convention
+* **Increases to cost are POSITIVE.**
+* **Decreases to remaining budget are NEGATIVE.**
+* **"Over by" (overrun) is ALWAYS a POSITIVE shortfall figure.**
+* Applied identically everywhere (preview and detail), never inferred on the client.
 
-> ### 🚨 Requirement 1: Fixed Sign Convention
-> * **Increases to cost are POSITIVE.**
-> * **Decreases to remaining budget are NEGATIVE.**
-> * **"Over by" (overrun) is ALWAYS a POSITIVE shortfall figure.**
-> * This convention is applied identically across preview, detail, and submission endpoints. It is never inferred or inverted on the client.
+### Requirement 3: Over budget FLAGS and never blocks
+* When a requisition line's cost exceeds the available budget, it FLAGS the line (`over: true` and positive `overBy`).
+* It NEVER BLOCKS submission or approval.
 
-> ### 🚨 Requirement 3: Over-Budget Flags and Never Blocks
-> * When a requisition line's cost exceeds the available budget, the system **FLAGS** the line (`over: true`, with an exact positive `overBy` shortfall).
-> * The system **NEVER BLOCKS** submission or approval due to budget overrun. Line creation, draft updates, and submissions succeed with the overrun flag intact for approver visibility.
+## Endpoints
 
----
-
-## 1. Endpoints Overview
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/requests?scope=all\|mine&tab=…&q=…&page=…` | List requisitions with summary counters and line badges |
-| `GET` | `/api/v1/requests/{requestId}` | Full requisition detail (role, totals, lines, approval routes) |
-| `POST` | `/api/v1/requests` | Create new requisition draft (initial role details) |
-| `PUT` | `/api/v1/requests/{requestId}/draft` | Update requisition draft header or lines |
-| `POST` | `/api/v1/requests/{requestId}/lines/{lineId}/preview` | Real-time preview: budget calculation, suggestions, route |
-| `POST` | `/api/v1/requests/{requestId}/submit` | Submit completed requisition lines for approval |
-| `POST` | `/api/v1/requests/{requestId}/withdraw` | Withdraw entire requisition or specific lines |
-| `POST` | `/api/v1/lines/{lineId}/decision` | Approver action (`APPROVE`, `SEND_BACK`, `DECLINE`) for LM / Section Head / HOD |
-| `GET` | `/api/v1/lines/{lineId}/positions` | List individual position cards for an approved line |
-| `PUT` | `/api/v1/positions/{positionId}` | Update individual position details, manager, and funding |
-| `POST` | `/api/v1/lines/{lineId}/send-to-hr` | Dispatch department-approved line with completed positions to HR |
-| `POST` | `/api/v1/hr-review/{lineId}/decision` | HR decision (`APPROVE` and hand-over to Procurement, `SEND_BACK`, `DECLINE`) |
-
----
-
-## 2. Request Detail Schema (`GET /api/v1/requests/{requestId}`)
-
-All monetary fields are integers in fils (`100 fils = 1.00 AED`). All dates are ISO-8601 strings.
-
-```jsonc
-{
-  "requestId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
-  "requestNo": "OMS-2026-0148",
-  "role": {
-    "designationId": "des-sec-01",
-    "designationName": "Senior Cybersecurity Analyst",
-    "jobProfileCode": "SCA-01",
-    "workLocation": {
-      "code": "DIEZ_HQ",
-      "label": "DIEZ premises"
-    },
-    "justification": "Additional specialized capacity is required to deliver the approved operating plan and maintain service coverage.",
-    "orgUnit": {
-      "id": "org-dig-sec",
-      "name": "Digital Security"
-    },
-    "fiscalYear": "FY2026"
-  },
-  "status": {
-    "code": "IN_PROGRESS",
-    "label": "In progress"
-  },
-  "canAct": true,
-  "readOnlyReason": null,
-
-  "totals": {
-    "positions": 2,
-    "positionsFilled": 0,
-    "estimatedBudget": 62000000, // AED 620,000.00 in fils
-    "overBudgetLines": 1
-  },
-
-  "lines": [
-    {
-      "lineId": "line-0148-01",
-      "lineNo": 1,
-      "deployment": {
-        "id": "dep-hybrid",
-        "name": "Hybrid",
-        "workSettings": "3 days on-site / 2 days remote"
-      },
-      "grade": {
-        "id": "grd-g6",
-        "code": "G6",
-        "minSalary": 2500000, // AED 25,000.00 in fils
-        "maxSalary": 3200000  // AED 32,000.00 in fils
-      },
-      "tier": {
-        "id": "tier-a",
-        "code": "A"
-      },
-      "benefits": [
-        { "id": "ben-housing", "name": "Housing" },
-        { "id": "ben-transport", "name": "Transport" },
-        { "id": "ben-medical", "name": "Medical" }
-      ],
-      "numberOfPositions": 1,
-      "engagement": {
-        "start": "2026-09-01",
-        "end": "2027-09-01",
-        "months": 12
-      },
-      "fundingRoute": {
-        "code": "BUDGETED",
-        "label": "Budgeted"
-      },
-      "candidateRoute": {
-        "code": "OPEN_SOURCING",
-        "label": "Open sourcing"
-      },
-      "budget": {
-        "lineId": "bgt-line-cs-01",
-        "lineName": "Cybersecurity Services FY2026",
-        "estimate": 31000000,   // AED 310,000.00 in fils
-        "committed": 14000000,  // AED 140,000.00 in fils
-        "available": 45000000,  // AED 450,000.00 in fils
-        "over": false,
-        "overBy": 0
-      },
-      "status": {
-        "code": "PENDING_HR",
-        "label": "With HR"
-      },
-      "waitingOn": {
-        "name": "Aisha Al Nuaimi",
-        "role": "HR"
-      },
-      "deadline": {
-        "closesAt": "2026-09-05T00:00:00Z",
-        "daysRemaining": 3,
-        "severity": "AMBER" // NEUTRAL (>7d) | AMBER (3-7d) | RED (<3d)
-      },
-      "allowedActions": ["VIEW"]
-    }
-  ],
-
-  "route": [
-    {
-      "stage": "LINE_MANAGER",
-      "state": "DONE",
-      "user": { "name": "Fatima Al Hashimi" },
-      "decidedAt": "2026-08-28T09:15:00Z",
-      "rejectionConsequence": "Closes this line and releases reserved funds."
-    },
-    {
-      "stage": "SECTION_HEAD",
-      "state": "NOT_REQUIRED",
-      "user": null,
-      "decidedAt": null,
-      "rejectionConsequence": null
-    },
-    {
-      "stage": "HOD",
-      "state": "DONE",
-      "user": { "name": "Khalid Al Suwaidi" },
-      "decidedAt": "2026-08-30T14:30:00Z",
-      "rejectionConsequence": "Closes this line and releases reserved funds."
-    },
-    {
-      "stage": "HR",
-      "state": "CURRENT",
-      "user": { "name": "Aisha Al Nuaimi" },
-      "decidedAt": null,
-      "rejectionConsequence": "Returns this line to you for changes."
-    },
-    {
-      "stage": "PROCUREMENT",
-      "state": "UPCOMING",
-      "informational": true,
-      "user": null,
-      "decidedAt": null,
-      "rejectionConsequence": null
-    }
-  ]
-}
 ```
-
----
-
-## 3. Line Status Mapping
-
-| Line Status Code | Label Rendered | Semantic Meaning & State Transition |
-| :--- | :--- | :--- |
-| `DRAFT` | Draft | Initial creation, being edited by requestor |
-| `PENDING_LM` | With Line Manager | Submitted; waiting on first-line manager approval |
-| `PENDING_SECTION_HEAD` | With Section Head | Line manager approved; waiting on section head (where applicable) |
-| `PENDING_HOD` | With Department Head | Section approved (or skipped); waiting on Head of Department |
-| `DEPT_APPROVED` | Approved by department | HOD approved; positions generated; awaiting position completion |
-| `POSITIONS_PENDING` | Positions needed | Intermediate flag: positions created but details/attachments missing |
-| `PENDING_HR` | With HR | Positions completed and dispatched; awaiting HR review |
-| `PENDING_FINANCE` | With Finance | HR endorsed unbudgeted line; awaiting Finance funding line creation |
-| `HR_APPROVED` | Handed over | HR approved; handed over to Procurement (Phase 1 complete) |
-| `SENT_BACK` | Sent back | Returned by an approver or HR to the requestor for revision |
-| `DECLINED` | Declined | Rejected by approver; line permanently closed and funds released |
-| `WITHDRAWN` | Withdrawn | Cancelled by requestor prior to completion; funds released |
-
-### Derived Request-Level Status Rule
-The overall `ResourceRequest` status is strictly derived from its constituent lines:
-* **`DRAFT`**: All lines are `DRAFT`.
-* **`IN_PROGRESS`**: At least one line is submitted and pending decisions (`PENDING_LM`, `PENDING_HOD`, `DEPT_APPROVED`, `PENDING_HR`, etc.).
-* **`COMPLETED`**: All non-withdrawn lines have reached `HR_APPROVED`.
-* **`CLOSED`**: All lines have ended in `DECLINED` or `WITHDRAWN`.
-
----
-
-## 4. Real-Time Line Preview (`POST /api/v1/requests/{requestId}/lines/{lineId}/preview`)
-
-Used by the Line Drawer to preview financial commitments, valid grades, and approval routes in real-time as inputs change (debounced 500ms on the client).
-
-### Request Payload
-```jsonc
-{
-  "deploymentId": "dep-hybrid",
-  "designationId": "des-sec-01",
-  "gradeId": "grd-g6",
-  "tierId": "tier-a",
-  "positions": 2,
-  "start": "2026-09-01",
-  "end": "2027-09-01",
-  "fundingRoute": "BUDGETED", // BUDGETED | UNALLOCATED | UNBUDGETED
-  "budgetLineId": "bgt-line-cs-01", // Ignored / omitted if fundingRoute === "UNBUDGETED"
-  "estimate": 31000000 // In fils
-}
-```
-
-### Response Schema
-```jsonc
-{
-  "suggestions": {
-    "gradeId": "grd-g6",
-    "estimate": 30600000, // Suggested formula placeholder: ((min + max) / 2) * positions * months
-    "budgetLineId": "bgt-line-cs-01" // Department open line with highest available balance
-  },
-  "validGrades": ["grd-g5", "grd-g6", "grd-g7"],
-  "budget": {
-    "committed": 14000000,
-    "thisLine": 31000000,
-    "available": 45000000,
-    "over": false,
-    "overBy": 0
-  },
-  "route": [
-    // Previews the exact chain including HR -> Finance if UNBUDGETED
-  ],
-  "complete": true,
-  "missing": []
-}
-```
-
----
-
-## 5. Decision & Lifecycle Payloads
-
-### Submit Requisition Lines
-```http
+GET  /api/v1/requests?scope=all|mine&tab=…&q=…&page=…
+GET  /api/v1/requests/config                           settings, see §3.11
+GET  /api/v1/masters/work-locations                    master options (name TBC, Part 7 Q5)
+GET  /api/v1/masters/document-types                    master options (name TBC, Part 7 Q5)
+GET  /api/v1/requests/{requestId}
+POST /api/v1/requests                                  create draft
+PUT  /api/v1/requests/{requestId}/draft
+POST /api/v1/requests/{requestId}/lines/{lineId}/preview
 POST /api/v1/requests/{requestId}/submit
-Content-Type: application/json
-
-{
-  "lineIds": ["line-0148-01", "line-0148-02"],
-  "idempotencyKey": "9f8b2c1a-5b4d-4e3f-8a1c-7b6a5d4e3f2a"
-}
-```
-
-### Withdraw Line or Request
-```http
 POST /api/v1/requests/{requestId}/withdraw
-Content-Type: application/json
-
-{
-  "lineIds": ["line-0148-01"],
-  "reason": "Business requirements revised; project scope deferred to Q4.",
-  "idempotencyKey": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
-}
-```
-
-### Approver Decision (Line Manager / Section Head / HOD)
-```http
-POST /api/v1/lines/{lineId}/decision
-Content-Type: application/json
-
-{
-  "action": "APPROVE", // "APPROVE" | "SEND_BACK" | "DECLINE"
-  "comment": "Approved within operating envelope.", // Required (min 20 chars) for SEND_BACK and DECLINE
-  "idempotencyKey": "2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e"
-}
-```
-
-### Update Position Details (Post-HOD Approval)
-```http
-PUT /api/v1/positions/{positionId}
-Content-Type: application/json
-
-{
-  "reportingManagerId": "usr-fatima",
-  "expectedStart": "2026-09-01",
-  "workLocation": { "code": "DIEZ_HQ", "label": "DIEZ premises" },
-  "fundingBudgetLineId": "bgt-line-cs-01",
-  "fundingAmount": 31000000, // fils
-  "attachmentIds": ["att-cv-01", "att-cert-01"]
-}
-```
-
-### Send Completed Positions to HR
-```http
+POST /api/v1/lines/{lineId}/decision                   LM | SECTION_HEAD | HOD
+GET  /api/v1/lines/{lineId}/positions
+PUT  /api/v1/positions/{positionId}
 POST /api/v1/lines/{lineId}/send-to-hr
-Content-Type: application/json
-
-{
-  "idempotencyKey": "3c4d5e6f-7a8b-9c0d-1e2f-3a4b5c6d7e8f"
-}
-```
-
-### HR Review Decision
-```http
 POST /api/v1/hr-review/{lineId}/decision
-Content-Type: application/json
+```
 
+## 5.1a List response
+
+```jsonc
 {
-  "action": "APPROVE", // "APPROVE" | "SEND_BACK" | "DECLINE"
-  "comment": "Candidate specifications verified. Handing over to Procurement.",
-  "idempotencyKey": "4d5e6f7a-8b9c-0d1e-2f3a-4b5c6d7e8f9a"
+  "items": [ /* collapsed-row shape: requestNo, role, linesCount, positions,
+                status, routeDots, amount, overBudget, waitingOn, daysLeft,
+                allowedActions, lines: [{ lineNo, deployment, grade, positions,
+                amount, status }] */ ],
+  "page": 1, "pageSize": 10, "total": 12,
+  "tabs": { "all": 12, "drafts": 2, "needsMyAction": 2, "inProgress": 6, "closed": 2 },
+  "summary": {                       // reflects the current filters and tab
+    "requests": 12, "ofTotal": 12,
+    "positions": { "requested": 19, "filled": 4 },
+    "estimatedBudget": 486000000,   // minor units, exact
+    "overBudget": { "lines": 3, "overByTotal": 5200000 },
+    "attention": { "forMe": 2, "closingSoon": 1 },
+    "byStatus": [{ "group": "DRAFT", "label": "Draft", "count": 2 },
+                 { "group": "WITH_APPROVERS", "label": "With approvers", "count": 5 },
+                 { "group": "WITH_HR", "label": "With HR", "count": 2 },
+                 { "group": "SENT_BACK", "label": "Sent back", "count": 1 },
+                 { "group": "HANDED_OVER", "label": "Handed over", "count": 2 }]
+  }
 }
 ```
 
----
+The summary is computed on the same filtered set as `items` and `tabs`, so the tiles never disagree with the rows. Status groups map from line statuses.
 
-## 6. Ten Mandatory Server Requirements & Rationale
+## 5.1 Request detail
 
-1. **Sign Convention Fixed and Tested**:
-   * *Rule*: Cost changes are positive; remaining-budget changes are negative; "over by" is always a positive shortfall.
-   * *Rationale*: Prevents UI inversion bugs where shortfall appears negative or double-subtracted. Must be identical in preview and detail responses.
-2. **All Figures Pre-Computed Server-Side**:
-   * *Rule*: The client performs zero floating-point arithmetic on currency. All totals, overruns, and commitments are returned as integers in minor units.
-   * *Rationale*: Guarantees mathematical integrity across different browsers and client runtimes in high-stakes financial approvals.
-3. **Over Budget Flags and Never Blocks**:
-   * *Rule*: Submission and approval endpoints never return HTTP 400/422 solely due to budget overrun. Instead, `over: true` is set on the line.
-   * *Rationale*: Business rules explicitly permit out-of-budget requisitions to be reviewed, justified, and approved under executive discretion.
-4. **Re-Validate Availability at Submit and Each Decision**:
-   * *Rule*: Live ledger balances are re-verified on `POST /submit` and `POST /decision`.
-   * *Rationale*: Preview calculations are non-blocking snapshots; concurrent commitments from other users must be checked at the exact moment of state transition.
-5. **Budget Lines Pre-Filtered to Caller's Scope**:
-   * *Rule*: Budget line lookups only return active lines assigned to the requestor's department for the current fiscal year.
-   * *Rationale*: Prevents accidental unauthorized encumbrance of external department funds.
-6. **Mandatory Idempotency Keys**:
-   * *Rule*: `submit`, `withdraw`, `decision`, and `send-to-hr` must require a UUID `idempotencyKey`.
-   * *Rationale*: Prevents accidental double-submissions, duplicate position creation, or conflicting double-approvals caused by network retries or double-clicks.
-7. **Unbudgeted Route Rejects `budgetLineId`**:
-   * *Rule*: If `fundingRoute === "UNBUDGETED"`, any provided `budgetLineId` is rejected with an error.
-   * *Rationale*: Unbudgeted requisitions have no initial line assignment; Finance creates or assigns the line later after HR approval.
-8. **Server-Generated Positions on HOD Approval**:
-   * *Rule*: When HOD approval executes, the server immediately initializes $N$ rows in `tbl_Requisition_Positions` (where $N = \text{numberOfPositions}$).
-   * *Rationale*: Positions are strictly spawned by the governance gate, preventing requestors from manually adding rogue positions prematurely.
-9. **Approval is Evaluated Per Line**:
-   * *Rule*: Approver decisions update individual `RequestLine` rows. Request-level status is computed as a pure derived function.
-   * *Rationale*: Multi-line requisitions must allow Line 1 to progress to HR while Line 2 is returned for revisions without deadlock.
-10. **Section Head Returned as `NOT_REQUIRED`**:
-    * *Rule*: For departments with no section hierarchy, the Section Head step is included in the route array with `state: "NOT_REQUIRED"`, never omitted.
-    * *Rationale*: Ensures UI steppers and progress rails render consistent, predictable routes without shifting layout shapes.
+```jsonc
+{
+  "requestId": "…", "requestNo": "OMS-2026-0148",
+  "role": { "designationId": "…", "designationName": "Senior Cybersecurity Analyst",
+            "jobProfileCode": "SCA-01", "workLocation": { "code": "…", "label": "DIEZ premises" },
+            "justification": "…", "orgUnit": { "id": "…", "name": "Digital Security" },
+            "fiscalYear": "FY2026" },
+  "status": { "code": "IN_PROGRESS", "label": "In progress" },
+  "canAct": true, "readOnlyReason": null,
 
----
+  "totals": { "positions": 2, "positionsFilled": 0,
+              "estimatedBudget": 62000000, "overBudgetLines": 1 },
 
-## 7. Database Schema Changes Required (Section 5.9)
+  "lines": [{
+    "lineId": "…", "lineNo": 1,
+    "deployment": { "id": "…", "name": "Hybrid", "workSettings": "…" },
+    "grade": { "id": "…", "code": "G6", "minSalary": 2500000, "maxSalary": 3200000 },
+    "tier": { "id": "…", "code": "A" }, "benefits": [{ "id": "…", "name": "Housing" }],
+    "numberOfPositions": 1,
+    "engagement": { "start": "2026-09-01", "end": "2027-09-01", "months": 12 },
+    "fundingRoute": { "code": "BUDGETED", "label": "Budgeted" },
+    "candidateRoute": { "code": "…", "label": "…" },
+    "budget": { "lineId": "…", "lineName": "Cybersecurity Services FY2026",
+                "estimate": 31000000, "committed": 14000000, "available": 45000000,
+                "over": false, "overBy": 0 },
+    "status": { "code": "PENDING_HR", "label": "With HR" },
+    "waitingOn": { "name": "Aisha Al Nuaimi", "role": "HR" },
+    "deadline": { "closesAt": "…", "daysRemaining": 3, "severity": "AMBER" },
+    "allowedActions": ["VIEW"]
+  }],
 
-To support this contract in `oms-backend` and SQL Server:
+  "route": [{ "stage": "LINE_MANAGER", "state": "DONE", "user": { "name": "Fatima Al Hashimi" },
+              "decidedAt": "…", "rejectionConsequence": "Closes this line and releases reserved funds." },
+            { "stage": "SECTION_HEAD", "state": "NOT_REQUIRED" },
+            { "stage": "PROCUREMENT", "state": "UPCOMING", "informational": true }]
+}
+```
 
-1. **New Table `requisition.tbl_Requisition_Lines`**:
-   * `line_id` (`uniqueidentifier`, PK)
-   * `requisition_id` (`uniqueidentifier`, FK to `tbl_Requisitions`)
-   * `line_no` (`smallint`)
-   * `deployment_model_id` (`uniqueidentifier`, FK to `masters.tbl_Deployment_Model`)
-   * `salary_grade_id` (`uniqueidentifier`, FK to `grade.tbl_Grade_Benifit`)
-   * `number_of_positions` (`smallint`)
-   * `salary_min` (`decimal(18,2)`)
-   * `salary_max` (`decimal(18,2)`)
-   * `engagement_start` (`date`)
-   * `engagement_end` (`date`)
-   * `estimated_budget` (`decimal(18,2)`)
-   * `funding_route` (`varchar(20)`) — `BUDGETED` \| `UNALLOCATED` \| `UNBUDGETED`
-   * `candidate_route` (`varchar(20)`) — `OPEN_SOURCING` \| `NAMED_CANDIDATE`
-   * `budget_line_id` (`uniqueidentifier`, NULL, FK to `budget.tbl_Budget_Lines`)
-   * `line_justification` (`nvarchar(1000)`)
-   * `status` (`varchar(30)`) — Status codes per Section 3
-   * `over_budget` (`bit`)
-2. **Add `line_id` Foreign Keys**:
-   * Add `line_id` column to:
-     * `requisition.tbl_Requisition_Approvals`
-     * `requisition.tbl_Requisition_Budget_Allocations`
-     * `requisition.tbl_Requisition_Positions`
-     * `requisition.tbl_Requisition_Documents` (optional)
-     * `requisition.tbl_Requisition_Amendments`
-3. **Decouple `tbl_Requisitions`**:
-   * Remove single-line columns (`salary_min`, `salary_max`, `deployment_model_id`, `number_of_positions`, `estimated_budget`, `funding_route`) from `tbl_Requisitions`.
-   * `tbl_Requisitions` retains: `requisition_id`, `requisition_no`, `fiscal_year_id`, `org_unit_id`, `requestor_user_id`, `job_title`, `job_profile_code`, `work_location`, `status`, `submitted_at`.
-4. **Extend `tbl_Requisition_Positions`**:
-   * Add `reporting_manager_id` (`uniqueidentifier`, FK to `auth.tbl_Users`)
-   * Add `expected_start` (`date`)
-   * Add `work_location` (`varchar(50)`)
-   * Add `funding_budget_line_id` (`uniqueidentifier`, FK to `budget.tbl_Budget_Lines`)
-   * Add `funding_amount` (`decimal(18,2)`)
-5. **Approval Chain Configuration**:
-   * Add `step_order` (`tinyint`) and `approval_type` (`LINE_MANAGER`, `SECTION_HEAD`, `HOD`, `HR`, `FINANCE`) to `tbl_Requisition_Approvals`, supporting `NOT_REQUIRED` outcomes and dynamic `HR → FINANCE` branches for Unbudgeted lines.
-6. **Authoritative Masters Alignment**:
-   * All foreign keys strictly target the unified Salary & Grade registry:
-     `masters.tbl_Grades`, `masters.tbl_Designation`, `masters.tbl_Deployment_Model`, `masters.tbl_Dependency_Tier`, `masters.tbl_Benefit`, and `grade.tbl_Grade_Benifit`.
+## 5.2 Line status mapping (mock, to be replaced with tbl_Workflow_States codes)
+
+| Code | Label shown |
+| :--- | :--- |
+| `DRAFT` | Draft |
+| `PENDING_LM` | With Line Manager |
+| `PENDING_SECTION_HEAD` | With Section Head |
+| `PENDING_HOD` | With Department Head |
+| `DEPT_APPROVED` | Approved by department |
+| `POSITIONS_PENDING` | Positions needed |
+| `PENDING_HR` | With HR |
+| `PENDING_FINANCE` | With Finance (Unbudgeted only) |
+| `HR_APPROVED` | Handed over |
+| `SENT_BACK` | Sent back |
+| `DECLINED` | Declined |
+| `WITHDRAWN` | Withdrawn |
+
+Request status is derived: `DRAFT`, `IN_PROGRESS`, `COMPLETED`, `CLOSED`.
+
+## 5.3 Preview
+
+```
+POST …/lines/{lineId}/preview
+{ "deploymentId":"…", "designationId":"…", "gradeId":"…", "tierId":"…",
+  "positions":2, "start":"2026-09-01", "end":"2027-09-01",
+  "fundingRoute":"BUDGETED", "budgetLineId":"…", "estimate":31000000 }
+```
+
+```jsonc
+{
+  "suggestions": { "gradeId":"…", "estimate": 30600000, "budgetLineId":"…" },
+  "validGrades": ["…"],
+  "budget": { "committed": 14000000, "thisLine": 31000000, "available": 45000000,
+              "over": false, "overBy": 0 },
+  "route": [ /* same shape as §5.1, includes HR → Finance for UNBUDGETED */ ],
+  "complete": true, "missing": []
+}
+```
+
+## 5.4 Submit, decide, positions
+
+```
+POST …/submit      { lineIds?, idempotencyKey }
+POST …/withdraw    { lineIds?, reason?, idempotencyKey }
+POST /lines/{id}/decision   { action: "APPROVE"|"SEND_BACK"|"DECLINE", comment?, idempotencyKey }
+PUT  /positions/{id}        { reportingManagerId, expectedStart, workLocation,
+                              fundingBudgetLineId, fundingAmount, attachmentIds }
+POST /lines/{id}/send-to-hr { idempotencyKey }
+POST /hr-review/{id}/decision { action: "APPROVE"|"SEND_BACK"|"DECLINE", comment?, idempotencyKey }
+```
+
+## Server requirements
+
+1. **Sign convention fixed and tested**: cost changes positive, remaining-budget changes negative, "over by" a positive shortfall. Identical in preview and detail responses, never inferred client-side.
+2. **All figures pre-computed server-side.** No client arithmetic on money.
+3. **Over budget flags, never rejects.** Submit succeeds and sets `over: true` on the line.
+4. **Re-validate availability at submit and at each decision.** Preview figures are a preview.
+5. **Budget lines are pre-filtered to the caller's scope** (department's open lines for the fiscal year). Never return a line the department cannot draw from.
+6. **Idempotency key mandatory** on submit, withdraw and every decision.
+7. **Unbudgeted accepts no `budgetLineId`.** Reject if present.
+8. **Positions are created by the server** on HOD approval, one per person. `send-to-hr` is rejected while any position is incomplete (`REQUISITION_POSITIONS_INCOMPLETE`).
+9. **Approval is per line.** Request status is derived server-side.
+10. **Section Head is returned as `NOT_REQUIRED`** where the department has no section level, not omitted.
+11. **Mixed funding routes are valid.** Each line carries its own route and its own chain; Finance is on the chain only for `UNBUDGETED` lines.
+12. **Clock and material-field rules come from settings** (`/requests/config`), never from constants in the client or the service.
+13. **Resend rule enforced server-side.** A resend to HR is accepted only if `isMaterialChange` is false; otherwise the line restarts at the Line Manager.
+14. **Locked after hand-over.** Any edit to a `HR_APPROVED` line or its positions is rejected (`REQUISITION_LINE_LOCKED`).
+15. **Work location and document type are validated against their masters** and inactive entries are rejected.
+16. **The list summary is computed server-side** over exactly the filtered set the page shows, in minor units, with the same sign rules. The client never sums rows.
+
+## 5.9 Schema changes this contract needs
+
+1. New `requisition.tbl_Requisition_Lines`: `line_id`, `requisition_id`, `line_no`, `deployment_model_id`, `salary_grade_id` (the `tbl_Grade_Benifit` combination), `number_of_positions`, `salary_min`, `salary_max`, `engagement_start`, `engagement_end`, `estimated_budget`, `funding_route`, `candidate_route`, `budget_line_id`, `line_justification`, `status`, `over_budget`.
+2. `line_id` on `tbl_Requisition_Approvals`, `_Budget_Allocations`, `_Positions`, `_Documents` (optional) and `_Amendments`.
+3. Per-line columns move out of `tbl_Requisitions`.
+4. `tbl_Requisition_Positions` gains: reporting manager, expected start, work location, funding line and amount.
+5. `approval_type` values and `step_order` for the chain, with a "not required" outcome for Section Head and an HR → Finance branch for Unbudgeted.
+6. **Decided: `tbl_Requisitions` and the lines reference the S&G registry** (`tbl_Grades`, `tbl_Designation`, `tbl_Deployment_Model`, `tbl_Dependency_Tier`, `tbl_Benefit`, `grade.tbl_Grade_Benifit`), not `vendor.tbl_Job_Grades` / `tbl_Grade_Benefits` / `tbl_Deployment_Models`. The vendor-schema equivalents stay for rate cards and are not used by requisition.
+7. A settings store for the values in §3.11, because `auth.tbl_Security_Settings` is for security parameters. Either a new `requisition.tbl_Requisition_Settings` (code, value, type) or a general application settings table.
+8. Work-location and document-type masters. **Neither appears in the table structure supplied** (`d5a41012-readme.md`); `work_location` and `document_type` are plain `varchar` columns today. They need a master table each (or the existing ones need pointing out, Part 7 Q5), and the columns need to become foreign keys.
+9. A column or record to remember the last HR sent-back state so `isMaterialChange` can compare against the version HR saw.

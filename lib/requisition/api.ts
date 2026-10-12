@@ -6,6 +6,8 @@ import {
   PreviewLineParams,
   LinePreviewResult,
   RequisitionDetail,
+  RequisitionLine,
+  RequisitionPosition,
   LineStatus,
   ApprovalGateType,
 } from "@/components/oms/requests/foundation/requisition.types";
@@ -15,13 +17,18 @@ import {
   deriveRequestStatus,
   createPositionsOnHodApproval,
   positionsComplete,
+  resendLine,
+  decideLineApproval,
+  sendLineToHr,
+  copyToAllPositions,
+  isPositionComplete,
   DEFAULT_MOCK_BUDGET_LINES,
+  findRequisition,
+  getRequisitionHref,
+  canViewRequisition,
 } from "./mock-service";
-import {
-  REQUISITION_FIXTURES,
-  getRequisitionFixture,
-  listRequisitionFixtures,
-} from "./fixtures";
+import { useRequisitionDemoStore } from "./demo/store";
+import { REQUISITION_CONFIG } from "./config";
 
 /**
  * Feature flag for local fixture mode
@@ -29,19 +36,7 @@ import {
 export const USE_FIXTURES = true;
 
 // In-memory store for interactive draft updates during UI runtime
-let inMemoryRequisitions: RequisitionDetail[] = [...REQUISITION_FIXTURES];
 
-export function getStoredRequisitions(): RequisitionDetail[] {
-  return inMemoryRequisitions;
-}
-
-export function setStoredRequisitions(data: RequisitionDetail[]): void {
-  inMemoryRequisitions = data;
-}
-
-export function resetStoredRequisitions(): void {
-  inMemoryRequisitions = [...REQUISITION_FIXTURES];
-}
 
 // ============================================================================
 // 1. useLinePreview (Debounced 500ms)
@@ -130,15 +125,17 @@ export function useDraftAutosave(
 
     // Update in-memory draft if requestId present
     if (debouncedDraft.requestId) {
-      const existingIdx = inMemoryRequisitions.findIndex(
+      const reqs = useRequisitionDemoStore.getState().requisitions;
+      const existingIdx = reqs.findIndex(
         (r) => r.requestId === debouncedDraft.requestId
       );
       if (existingIdx >= 0) {
-        inMemoryRequisitions[existingIdx] = {
-          ...inMemoryRequisitions[existingIdx],
+        const updatedReq = {
+          ...reqs[existingIdx],
           ...debouncedDraft,
           updatedAt: now.toISOString(),
         } as RequisitionDetail;
+        useRequisitionDemoStore.getState().updateRequisition(updatedReq.id, updatedReq);
       }
     }
 
@@ -158,41 +155,42 @@ export function useDraftAutosave(
 // 3. useRequisitionDetail
 // ============================================================================
 
-export function useRequisitionDetail(requestId: string) {
-  const [data, setData] = React.useState<RequisitionDetail | null>(null);
-  const [isLoading, setIsLoading] = React.useState<boolean>(true);
-  const [error, setError] = React.useState<Error | null>(null);
-
-  const fetchDetail = React.useCallback(() => {
-    setIsLoading(true);
-    try {
-      const match = inMemoryRequisitions.find(
-        (r) => r.requestId === requestId || r.id === requestId
-      ) || getRequisitionFixture(requestId);
-
-      if (!match) {
-        throw new Error(`Requisition ${requestId} not found`);
-      }
-      setData(match);
-      setError(null);
-    } catch (err: any) {
-      setError(err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [requestId]);
+export function useRequisitionDetail(idOrNo: string | undefined | null) {
+  const reqs = useRequisitionDemoStore((state) => state.requisitions);
+  const [hasMounted, setHasMounted] = React.useState<boolean>(false);
 
   React.useEffect(() => {
-    fetchDetail();
-  }, [fetchDetail]);
+    setHasMounted(true);
+    if (typeof window !== "undefined" && !useRequisitionDemoStore.persist.hasHydrated()) {
+      useRequisitionDemoStore.persist.rehydrate();
+    }
+  }, []);
+
+  // Compute matched requisition synchronously with canonical lookup function
+  const data = React.useMemo(() => {
+    if (!idOrNo) return null;
+    return findRequisition(idOrNo, reqs) || null;
+  }, [idOrNo, reqs]);
+
+  // Loading is strictly true while unmounted or before idOrNo has been resolved.
+  // Never show not found while loading.
+  const isLoading = !hasMounted || idOrNo === undefined;
+
+  const error = React.useMemo(() => {
+    if (!isLoading && !data && idOrNo) {
+      return new Error(`Requisition ${idOrNo} not found`);
+    }
+    return null;
+  }, [isLoading, data, idOrNo]);
 
   return {
     data,
     isLoading,
     error,
-    refetch: fetchDetail,
+    refetch: () => {},
   };
 }
+
 
 // ============================================================================
 // 4. useRequisitionsList
@@ -209,12 +207,33 @@ export interface UseRequisitionsListParams {
 export function useRequisitionsList(params: UseRequisitionsListParams = {}) {
   const { scope = "all", tab = "all", query = "", requestorId, personaRole } = params;
 
+  const reqs = useRequisitionDemoStore((state) => state.requisitions);
   const [items, setItems] = React.useState<RequisitionDetail[]>([]);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
 
+  React.useEffect(() => {
+    const hydrate = async () => {
+      if (!useRequisitionDemoStore.persist.hasHydrated()) {
+        await useRequisitionDemoStore.persist.rehydrate();
+      }
+      
+      const currentReqs = useRequisitionDemoStore.getState().requisitions;
+      if (currentReqs.length === 0) {
+        useRequisitionDemoStore.getState().resetDemoData();
+      }
+    };
+    hydrate();
+  }, []);
+
   const filterAndCount = React.useCallback(() => {
+    if (!useRequisitionDemoStore.persist.hasHydrated()) return { filtered: [], counts: {} };
     setIsLoading(true);
-    let all = [...inMemoryRequisitions];
+    
+    if (reqs.length === 0) {
+      return { filtered: [], counts: {} };
+    }
+    
+    let all = [...reqs];
 
     // 1. Scope filter
     if (scope === "mine" && requestorId) {
@@ -227,41 +246,42 @@ export function useRequisitionsList(params: UseRequisitionsListParams = {}) {
       all = all.filter(
         (r) =>
           r.requestNo.toLowerCase().includes(q) ||
-          r.role.designationName.toLowerCase().includes(q) ||
-          r.role.orgUnit.name.toLowerCase().includes(q)
+          (r.title && r.title.toLowerCase().includes(q)) ||
+          (r.lines && r.lines.some(l => l.designation?.name.toLowerCase().includes(q))) ||
+          r.role?.orgUnit?.name.toLowerCase().includes(q)
       );
     }
 
     // 3. Tab filter & counts calculation
     const counts = {
       all: all.length,
-      drafts: all.filter((r) => r.status.code === "DRAFT").length,
+      drafts: all.filter((r) => r.status === "DRAFT").length,
       "needs-action": all.filter((r) => {
         if (!personaRole) return r.canAct;
         return r.lines.some((l) => canAct(personaRole, l, "APPROVE") || canAct(personaRole, l, "EDIT"));
       }).length,
-      "in-progress": all.filter((r) => r.status.code === "IN_PROGRESS").length,
-      closed: all.filter((r) => r.status.code === "CLOSED" || r.status.code === "COMPLETED").length,
+      "in-progress": all.filter((r) => r.status === "IN_PROGRESS").length,
+      closed: all.filter((r) => r.status === "CLOSED" || r.status === "COMPLETED").length,
     };
 
     let filtered = all;
     if (tab === "drafts") {
-      filtered = all.filter((r) => r.status.code === "DRAFT");
+      filtered = all.filter((r) => r.status === "DRAFT");
     } else if (tab === "needs-action") {
       filtered = all.filter((r) => {
         if (!personaRole) return r.canAct;
         return r.lines.some((l) => canAct(personaRole, l, "APPROVE") || canAct(personaRole, l, "EDIT"));
       });
     } else if (tab === "in-progress") {
-      filtered = all.filter((r) => r.status.code === "IN_PROGRESS");
+      filtered = all.filter((r) => r.status === "IN_PROGRESS");
     } else if (tab === "closed") {
-      filtered = all.filter((r) => r.status.code === "CLOSED" || r.status.code === "COMPLETED");
+      filtered = all.filter((r) => r.status === "CLOSED" || r.status === "COMPLETED");
     }
 
     setItems(filtered);
     setIsLoading(false);
     return { filtered, counts };
-  }, [scope, tab, query, requestorId, personaRole]);
+  }, [reqs, scope, tab, query, requestorId, personaRole]);
 
   React.useEffect(() => {
     filterAndCount();
@@ -289,11 +309,13 @@ export function useSubmitRequisition() {
     setIsSubmitting(true);
     await new Promise((resolve) => setTimeout(resolve, 300));
 
-    const req = inMemoryRequisitions.find((r) => r.requestId === params.requestId);
-    if (!req) throw new Error("Requisition not found");
+    const reqs = useRequisitionDemoStore.getState().requisitions;
+    const originalReq = reqs.find((r) => r.requestId === params.requestId);
+    if (!originalReq) throw new Error("Requisition not found");
+    const req = JSON.parse(JSON.stringify(originalReq)); // clone
 
     // Advance lines to PENDING_LM
-    req.lines.forEach((l) => {
+    req.lines.forEach((l: any) => {
       if (!params.lineIds || params.lineIds.includes(l.lineId)) {
         if (l.status === "DRAFT" || l.status === "SENT_BACK") {
           l.status = "PENDING_LM";
@@ -302,11 +324,9 @@ export function useSubmitRequisition() {
       }
     });
 
-    req.status = {
-      code: deriveRequestStatus(req.lines),
-      label: "In progress",
-    };
+    req.status = deriveRequestStatus(req.lines);
 
+    useRequisitionDemoStore.getState().updateRequisition(req.id, req);
     setIsSubmitting(false);
     return req;
   };
@@ -322,43 +342,28 @@ export function useApproverDecision() {
     action: "APPROVE" | "SEND_BACK" | "DECLINE";
     comment?: string;
     idempotencyKey: string;
-    currentGate: ApprovalGateType;
+    currentGate?: ApprovalGateType;
+    personaRole?: string;
   }) => {
     setIsDeciding(true);
     await new Promise((resolve) => setTimeout(resolve, 300));
 
-    for (const req of inMemoryRequisitions) {
-      const line = req.lines.find((l) => l.lineId === params.lineId);
-      if (line) {
-        if (params.action === "APPROVE") {
-          if (params.currentGate === "LINE_MANAGER") {
-            line.status = "PENDING_HOD";
-            line.waitingOn = { name: "Khalid Al Suwaidi", role: "Department Head" };
-          } else if (params.currentGate === "HOD") {
-            line.status = "DEPT_APPROVED";
-            line.waitingOn = { name: req.requestorName || "Requestor", role: "Requestor" };
-            // Spawn positions on HOD approval
-            if (!line.positions || line.positions.length === 0) {
-              line.positions = createPositionsOnHodApproval(line.lineId, line.numberOfPositions);
-            }
-          } else if (params.currentGate === "HR") {
-            line.status = "HR_APPROVED";
-            line.waitingOn = null;
-          }
-        } else if (params.action === "SEND_BACK") {
-          line.status = "SENT_BACK";
-          line.waitingOn = { name: req.requestorName || "Requestor", role: "Requestor" };
-        } else if (params.action === "DECLINE") {
-          line.status = "DECLINED";
-          line.waitingOn = null;
-        }
+    const reqs = useRequisitionDemoStore.getState().requisitions;
+    for (const originalReq of reqs) {
+      const lineIdx = originalReq.lines.findIndex((l) => l.lineId === params.lineId);
+      if (lineIdx >= 0) {
+        const { updatedReq, updatedLine } = decideLineApproval({
+          req: originalReq,
+          lineId: params.lineId,
+          action: params.action,
+          comment: params.comment,
+          idempotencyKey: params.idempotencyKey,
+          personaRole: params.personaRole,
+        });
 
-        req.status = {
-          code: deriveRequestStatus(req.lines),
-          label: line.status === "HR_APPROVED" ? "Completed" : "In progress",
-        };
+        useRequisitionDemoStore.getState().updateRequisition(updatedReq.id, updatedReq);
         setIsDeciding(false);
-        return { req, line };
+        return { req: updatedReq, line: updatedLine };
       }
     }
 
@@ -368,3 +373,224 @@ export function useApproverDecision() {
 
   return { decide, isDeciding };
 }
+
+export function useResendLine() {
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const config = useRequisitionConfig();
+
+  const resend = async (params: {
+    requestId: string;
+    lineId: string;
+    updatedLine: any;
+    originalSnapshot: any;
+  }) => {
+    setIsSubmitting(true);
+    await new Promise((r) => setTimeout(r, 200));
+
+    const reqs = useRequisitionDemoStore.getState().requisitions;
+    const req = reqs.find((r) => r.requestId === params.requestId || r.id === params.requestId);
+    if (!req) {
+      setIsSubmitting(false);
+      throw new Error("Requisition not found");
+    }
+
+    const lineIdx = req.lines.findIndex((l) => l.lineId === params.lineId);
+    if (lineIdx < 0) {
+      setIsSubmitting(false);
+      throw new Error("Line not found");
+    }
+
+    const cloned = JSON.parse(JSON.stringify(req)) as RequisitionDetail;
+    const { resendType, changedFields, updatedLine } = resendLine(
+      params.updatedLine,
+      params.originalSnapshot,
+      config.materialFields
+    );
+
+    cloned.lines[lineIdx] = updatedLine;
+    cloned.status = deriveRequestStatus(cloned.lines);
+
+    useRequisitionDemoStore.getState().updateRequisition(cloned.id, cloned);
+    setIsSubmitting(false);
+    return { resendType, changedFields, updatedReq: cloned, updatedLine };
+  };
+
+  return { resend, isSubmitting };
+}
+
+export function useWithdrawLine() {
+  const [isWithdrawing, setIsWithdrawing] = React.useState(false);
+
+  const withdraw = async (params: {
+    requestId: string;
+    lineId?: string;
+  }) => {
+    setIsWithdrawing(true);
+    await new Promise((r) => setTimeout(r, 200));
+
+    const reqs = useRequisitionDemoStore.getState().requisitions;
+    const req = reqs.find((r) => r.requestId === params.requestId || r.id === params.requestId);
+    if (!req) {
+      setIsWithdrawing(false);
+      throw new Error("Requisition not found");
+    }
+
+    const cloned = JSON.parse(JSON.stringify(req)) as RequisitionDetail;
+    if (params.lineId) {
+      const line = cloned.lines.find((l) => l.lineId === params.lineId);
+      if (line && line.status !== "HR_APPROVED") {
+        line.status = "WITHDRAWN";
+        line.waitingOn = null;
+      }
+    } else {
+      cloned.lines.forEach((l) => {
+        if (l.status !== "HR_APPROVED") {
+          l.status = "WITHDRAWN";
+          l.waitingOn = null;
+        }
+      });
+    }
+
+    cloned.status = deriveRequestStatus(cloned.lines);
+    useRequisitionDemoStore.getState().updateRequisition(cloned.id, cloned);
+    setIsWithdrawing(false);
+    return cloned;
+  };
+
+  return { withdraw, isWithdrawing };
+}
+
+export function useUpdatePosition() {
+  const [isUpdating, setIsUpdating] = React.useState(false);
+
+  const update = async (params: {
+    requestId: string;
+    lineId: string;
+    position: RequisitionPosition;
+    copyToAll?: boolean;
+  }) => {
+    setIsUpdating(true);
+    await new Promise((r) => setTimeout(r, 150));
+
+    try {
+      const reqs = useRequisitionDemoStore.getState().requisitions;
+      const req = reqs.find((r) => r.requestId === params.requestId || r.id === params.requestId);
+      if (!req) throw new Error("Requisition not found");
+
+      const cloned = JSON.parse(JSON.stringify(req)) as RequisitionDetail;
+      const line = cloned.lines.find((l) => l.lineId === params.lineId);
+      if (!line) throw new Error("Line not found");
+
+      if (line.status === "HR_APPROVED") {
+        throw new Error("REQUISITION_LINE_LOCKED: Line is approved by HR and locked.");
+      }
+
+      const currentPositions = line.positions || [];
+      const updatedPos: RequisitionPosition = {
+        ...params.position,
+        isComplete: isPositionComplete(params.position).complete,
+      };
+
+      if (params.copyToAll) {
+        line.positions = copyToAllPositions(currentPositions, updatedPos);
+      } else {
+        const idx = currentPositions.findIndex(
+          (p) => p.positionId === updatedPos.positionId || p.positionNo === updatedPos.positionNo
+        );
+        if (idx >= 0) {
+          currentPositions[idx] = updatedPos;
+        } else {
+          currentPositions.push(updatedPos);
+        }
+        line.positions = currentPositions;
+      }
+
+      useRequisitionDemoStore.getState().updateRequisition(cloned.id, cloned);
+      setIsUpdating(false);
+      return { updatedReq: cloned, updatedLine: line };
+    } catch (err) {
+      setIsUpdating(false);
+      throw err;
+    }
+  };
+
+  return { update, isUpdating };
+}
+
+export function useSendToHr() {
+  const [isSending, setIsSending] = React.useState(false);
+  const inFlightRef = React.useRef(new Set<string>());
+
+  const send = async (params: {
+    requestId: string;
+    lineId: string;
+    idempotencyKey?: string;
+    personaRole?: string;
+  }) => {
+    const key = params.idempotencyKey || `${params.requestId}-${params.lineId}`;
+    if (inFlightRef.current.has(key) || isSending) {
+      // Double-click guard: fires only one request
+      return { skipped: true };
+    }
+    inFlightRef.current.add(key);
+    setIsSending(true);
+
+    try {
+      await new Promise((r) => setTimeout(r, 200));
+
+      const reqs = useRequisitionDemoStore.getState().requisitions;
+      const req = reqs.find((r) => r.requestId === params.requestId || r.id === params.requestId);
+      if (!req) throw new Error("Requisition not found");
+
+      const cloned = JSON.parse(JSON.stringify(req)) as RequisitionDetail;
+      const { updatedReq, updatedLine } = sendLineToHr({
+        req: cloned,
+        lineId: params.lineId,
+        idempotencyKey: key,
+        personaRole: params.personaRole,
+      });
+
+      useRequisitionDemoStore.getState().updateRequisition(updatedReq.id, updatedReq);
+      setIsSending(false);
+      return { updatedReq, updatedLine, skipped: false };
+    } catch (err) {
+      setIsSending(false);
+      throw err;
+    } finally {
+      setTimeout(() => inFlightRef.current.delete(key), 1000);
+    }
+  };
+
+  return { send, isSending };
+}
+
+// ============================================================================
+// 6. Config and Master Options
+// ============================================================================
+
+export function useRequisitionConfig() {
+  return REQUISITION_CONFIG;
+}
+
+export function useMasterOptions(kind: "work-location" | "document-type") {
+  // TODO master missing from table structure
+  if (kind === "work-location") {
+    return [
+      { id: "loc-1", code: "DIEZ_HQ", label: "DIEZ premises" },
+      { id: "loc-2", code: "REMOTE", label: "Remote" },
+    ];
+  }
+  
+  if (kind === "document-type") {
+    return [
+      { id: "doc-1", code: "JD", label: "Job Description" },
+      { id: "doc-2", code: "ORG_CHART", label: "Organization Chart" },
+      { id: "doc-3", code: "BUDGET_APPROVAL", label: "Budget Approval" },
+    ];
+  }
+  
+  return [];
+}
+
+export { findRequisition, getRequisitionHref, canViewRequisition };
+

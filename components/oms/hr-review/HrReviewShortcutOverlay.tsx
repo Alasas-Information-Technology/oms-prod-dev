@@ -8,9 +8,9 @@ interface HrReviewShortcutOverlayProps {
 const shortcuts = [
   { key: "J / ↓", label: "Next request in queue" },
   { key: "K / ↑", label: "Previous request in queue" },
-  { key: "A", label: "Approve as OMS" },
-  { key: "S", label: "Send back" },
-  { key: "R", label: "Reject" },
+  { key: "A", label: "Approve and hand over" },
+  { key: "S", label: "Send back for changes" },
+  { key: "D", label: "Decline" },
   { key: "Esc", label: "Close active dialog" },
   { key: "?", label: "Toggle this overlay" },
 ];

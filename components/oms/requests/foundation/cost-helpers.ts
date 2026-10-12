@@ -59,6 +59,19 @@ export function calculateLineTotal(
 }
 
 /**
+ * Calculates estimated monthly rate from total estimate
+ */
+export function calculateMonthlyRate(
+  lineTotal: number,
+  durationMonths: number,
+  numberOfPeople: number
+): number {
+  const people = numberOfPeople || 1;
+  const months = durationMonths || 12;
+  return Math.round(lineTotal / people / months);
+}
+
+/**
  * Calculates aggregated grand total across all lines of a resource request
  */
 export function calculateRequestTotal(lines: RequestLine[]): number {

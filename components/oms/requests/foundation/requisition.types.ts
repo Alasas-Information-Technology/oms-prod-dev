@@ -107,8 +107,10 @@ export type ApprovalGateDecision =
   | "NOT_NEEDED";
 
 export interface ReapprovalRouteStep {
-  stage: ApprovalGateType;
-  state: ApprovalStepState;
+  stage?: ApprovalGateType;
+  label?: string;
+  role?: string;
+  state?: ApprovalStepState;
   user?: {
     name: string;
     id?: string;
@@ -117,6 +119,14 @@ export interface ReapprovalRouteStep {
   decidedAt?: string | null;
   rejectionConsequence?: string | null;
   informational?: boolean;
+
+  // Legacy mappings for tests & mocks
+  gate?: ApprovalGateType;
+  decision?: string;
+  comment?: string;
+  approverId?: string;
+  approverName?: string;
+  mode?: string;
 }
 
 /** Legacy ApprovalGate alias */
@@ -155,11 +165,16 @@ export type AttachmentVerificationStatus =
 
 export interface Attachment {
   id?: string;
+  name?: string;
+  type?: string;
   documentType: string;
-  fileName: string;
-  sizeKb: number;
-  uploadedAt: string;
-  verificationStatus: AttachmentVerificationStatus;
+  fileName?: string;
+  filename?: string;
+  sizeKb?: number;
+  size?: number;
+  uploadedAt?: string;
+  verificationStatus?: AttachmentVerificationStatus;
+  scanStatus?: string;
 }
 
 // ============================================================================
@@ -201,17 +216,19 @@ export interface RequisitionPosition {
   reportingManagerName?: string;
   expectedStart?: string; // YYYY-MM-DD
   workLocation?: {
+    id?: string;
     code: string;
     label: string;
   };
   fundingBudgetLineId?: string;
+  fundingBudgetLineName?: string;
   fundingAmount?: number; // in fils
   attachmentIds?: string[];
   attachments: Attachment[];
-  details: PositionDetails;
-  roleFunding: PositionRoleFunding;
+  details?: PositionDetails;
+  roleFunding?: PositionRoleFunding;
   isComplete: boolean;
-  sourcingStatus: "OPEN" | "OFFERED" | "PLACED" | "CLOSED";
+  sourcingStatus?: "OPEN" | "OFFERED" | "PLACED" | "CLOSED";
 }
 
 /** Position alias for compatibility */
@@ -249,9 +266,6 @@ export interface RoleDetails {
 }
 
 export interface RequisitionRoleHeader {
-  designationId?: string;
-  designationName: string;
-  jobProfileCode?: string;
   workLocation: {
     code: string;
     label: string;
@@ -309,11 +323,18 @@ export interface RequisitionLine {
   commercials: RequestLineCommercials;
   justification: string;
   status: LineStatus;
-  route: ApprovalGate[];
+  route: ReapprovalRouteStep[];
   positions: Position[];
   history: StatusEvent[];
 
   // Spec Part 5 fields
+  designationId?: string;
+  designation?: {
+    id: string;
+    code: string;
+    name: string;
+    summary?: string;
+  };
   deployment?: {
     id: string;
     name: string;
@@ -353,6 +374,8 @@ export interface RequisitionLine {
     severity: DeadlineSeverity;
   } | null;
   allowedActions?: string[];
+  resendNote?: string;
+  sentBackReason?: string;
 }
 
 /** RequestLine alias for compatibility */
@@ -373,10 +396,11 @@ export interface RequisitionDetail {
   id: string;
   requestId?: string;
   requestNo: string;
+  title?: string;
   requestorId: string;
   requestorName: string;
   fiscalYearId?: string;
-  roleDetails: RoleDetails;
+  roleDetails?: RoleDetails;
   role?: RequisitionRoleHeader;
   lines: RequestLine[];
   createdAt: string;
