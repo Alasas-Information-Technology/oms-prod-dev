@@ -21,40 +21,52 @@ import {
 
 import styles from "./SGMasters.module.css";
 
-const MASTER_TABS: {
-  value: SGMasterKind;
-  label: string;
-}[] = [
-  {
-    value: "deployment",
-    label: "Deployment Model",
-  },
-  {
-    value: "category",
-    label: "Category Master",
-  },
-  {
-    value: "designation",
-    label: "Designation Master",
-  },
-  {
-    value: "grade",
-    label: "Grade Master",
-  },
-  {
-    value: "tier",
-    label: "Dependency Tier Master",
-  },
-  {
-    value: "benefit",
-    label: "Benefit Master",
-  },
-];
+const MASTER_TABS:
+  Array<{
+    value:
+      SGMasterKind;
+
+    label:
+      string;
+  }> = [
+    {
+      value:
+        "deployment",
+
+      label:
+        "Deployment Model",
+    },
+
+    {
+      value:
+        "category",
+
+      label:
+        "Category Master",
+    },
+
+    {
+      value:
+        "designation",
+
+      label:
+        "Designation Master",
+    },
+
+    {
+      value:
+        "grade",
+
+      label:
+        "Grade Master",
+    },
+  ];
 
 export function SGMastersWorkspace() {
   const {
     setCustomCrumbs,
-  } = usePageBarDispatch();
+  } =
+    usePageBarDispatch();
 
   const [
     activeTab,
@@ -66,7 +78,9 @@ export function SGMastersWorkspace() {
 
   const activeLabel =
     MASTER_TABS.find(
-      (tab) =>
+      (
+        tab,
+      ) =>
         tab.value ===
         activeTab,
     )?.label ??
@@ -78,28 +92,29 @@ export function SGMastersWorkspace() {
         label:
           "Salary & Grade",
       },
+
       {
         label:
           "S&G Masters",
       },
+
       {
         label:
           activeLabel,
-        isCurrent: true,
+
+        isCurrent:
+          true,
       },
     ]);
+
+    return () =>
+      setCustomCrumbs(
+        null,
+      );
   }, [
     activeLabel,
     setCustomCrumbs,
   ]);
-
-  useEffect(() => {
-    return () => {
-      setCustomCrumbs(
-        null,
-      );
-    };
-  }, [setCustomCrumbs]);
 
   return (
     <div
@@ -115,7 +130,8 @@ export function SGMastersWorkspace() {
           value,
         ) =>
           setActiveTab(
-            value as SGMasterKind,
+            value as
+              SGMasterKind,
           )
         }
         className={
@@ -132,7 +148,9 @@ export function SGMastersWorkspace() {
               styles.heading
             }
           >
-            {activeLabel}
+            {
+              activeLabel
+            }
           </h1>
 
           <TabsList
@@ -142,7 +160,9 @@ export function SGMastersWorkspace() {
             }
           >
             {MASTER_TABS.map(
-              (tab) => (
+              (
+                tab,
+              ) => (
                 <TabsTrigger
                   key={
                     tab.value
@@ -163,107 +183,35 @@ export function SGMastersWorkspace() {
           </TabsList>
         </div>
 
-        <TabsContent
-          value="deployment"
-          forceMount
-          hidden={
-            activeTab !==
-            "deployment"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="deployment"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="category"
-          forceMount
-          hidden={
-            activeTab !==
-            "category"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="category"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="designation"
-          forceMount
-          hidden={
-            activeTab !==
-            "designation"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="designation"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="grade"
-          forceMount
-          hidden={
-            activeTab !==
-            "grade"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="grade"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="tier"
-          forceMount
-          hidden={
-            activeTab !==
-            "tier"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="tier"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="benefit"
-          forceMount
-          hidden={
-            activeTab !==
-            "benefit"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="benefit"
-            embedded
-          />
-        </TabsContent>
+        {MASTER_TABS.map(
+          (
+            tab,
+          ) => (
+            <TabsContent
+              key={
+                tab.value
+              }
+              value={
+                tab.value
+              }
+              forceMount
+              hidden={
+                activeTab !==
+                tab.value
+              }
+              className={
+                styles.tabContent
+              }
+            >
+              <SGMasterDataWorkspace
+                kind={
+                  tab.value
+                }
+                embedded
+              />
+            </TabsContent>
+          ),
+        )}
       </Tabs>
     </div>
   );

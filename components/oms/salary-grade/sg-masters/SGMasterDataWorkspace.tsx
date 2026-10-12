@@ -6,8 +6,13 @@ import {
   useMemo,
   useState,
 } from "react";
-import type { FormEvent } from "react";
+
+import type {
+  FormEvent,
+} from "react";
+
 import axios from "axios";
+
 import {
   Pencil,
   Plus,
@@ -21,43 +26,42 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 import { usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
 
 import {
   salaryGradeApi,
-  type BenefitDto,
   type CategoryDto,
-  type DependencyTierDto,
   type DeploymentModelDto,
   type DesignationDto,
   type GradeDto,
-} from "@/components/oms/salary-grade/salary-grade.api";
-
-import styles from "@/components/oms/salary-grade/category-master/CategoryMaster.module.css";
+} from "../salary-grade.api";
 
 export type SGMasterKind =
   | "deployment"
   | "category"
   | "designation"
-  | "grade"
-  | "tier"
-  | "benefit";
+  | "grade";
 
 interface SGMasterDataWorkspaceProps {
-  kind: SGMasterKind;
-  embedded?: boolean;
+  kind:
+    SGMasterKind;
+
+  embedded?:
+    boolean;
 }
 
 interface MasterRow {
@@ -65,9 +69,15 @@ interface MasterRow {
   code: string;
   name: string;
   details: string;
-  minSalary: number | null;
-  maxSalary: number | null;
-  isActive: boolean;
+
+  minSalary:
+    number | null;
+
+  maxSalary:
+    number | null;
+
+  isActive:
+    boolean;
 }
 
 interface MasterConfig {
@@ -78,67 +88,93 @@ interface MasterConfig {
   detailsLabel: string;
 }
 
-const CONFIG: Record<
-  SGMasterKind,
-  MasterConfig
-> = {
-  deployment: {
-    title: "Deployment Model",
-    singular: "Deployment Model",
-    codeLabel: "Deployment Code",
-    nameLabel: "Deployment Name",
-    detailsLabel: "Work Settings",
-  },
+const CONFIG:
+  Record<
+    SGMasterKind,
+    MasterConfig
+  > = {
+    deployment: {
+      title:
+        "Deployment Model",
 
-  category: {
-    title: "Category Master",
-    singular: "Category",
-    codeLabel: "Category Code",
-    nameLabel: "",
-    detailsLabel: "Category Details",
-  },
+      singular:
+        "Deployment Model",
 
-  designation: {
-    title: "Designation Master",
-    singular: "Designation",
-    codeLabel: "Designation Code",
-    nameLabel: "Designation Name",
-    detailsLabel: "Designation Summary",
-  },
+      codeLabel:
+        "Deployment Code",
 
-  grade: {
-    title: "Grade Master",
-    singular: "Grade",
-    codeLabel: "Grade Code",
-    nameLabel: "",
-    detailsLabel: "Grade Details",
-  },
+      nameLabel:
+        "Deployment Name",
 
-  tier: {
-    title: "Dependency Tier Master",
-    singular: "Dependency Tier",
-    codeLabel: "Tier Code",
-    nameLabel: "",
-    detailsLabel: "Description",
-  },
+      detailsLabel:
+        "Work Settings",
+    },
 
-  benefit: {
-    title: "Benefit Master",
-    singular: "Benefit",
-    codeLabel: "",
-    nameLabel: "Benefit Name",
-    detailsLabel: "Benefit Description",
-  },
-};
+    category: {
+      title:
+        "Category Master",
+
+      singular:
+        "Category",
+
+      codeLabel:
+        "Category Code",
+
+      nameLabel:
+        "",
+
+      detailsLabel:
+        "Category Summary",
+    },
+
+    designation: {
+      title:
+        "Designation Master",
+
+      singular:
+        "Designation",
+
+      codeLabel:
+        "Designation Code",
+
+      nameLabel:
+        "Designation Name",
+
+      detailsLabel:
+        "Designation Summary",
+    },
+
+    grade: {
+      title:
+        "Grade Master",
+
+      singular:
+        "Grade",
+
+      codeLabel:
+        "Grade Code",
+
+      nameLabel:
+        "",
+
+      detailsLabel:
+        "Grade Summary",
+    },
+  };
 
 function getErrorMessage(
   error: unknown,
 ): string {
-  if (axios.isAxiosError(error)) {
+  if (
+    axios.isAxiosError(
+      error,
+    )
+  ) {
     const responseData =
       error.response?.data as
         | {
             message?: string;
+
             error?: {
               message?: string;
             };
@@ -146,131 +182,155 @@ function getErrorMessage(
         | undefined;
 
     return (
-      responseData?.error?.message ??
+      responseData?.error
+        ?.message ??
       responseData?.message ??
       error.message ??
       "Something went wrong."
     );
   }
 
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return "Something went wrong.";
+  return error instanceof
+    Error
+    ? error.message
+    : "Something went wrong.";
 }
 
 function money(
-  value: number | null,
+  value:
+    number | null,
 ): string {
-  if (value === null) {
+  if (
+    value === null
+  ) {
     return "—";
   }
 
-  return value.toLocaleString(
+  return `AED ${value.toLocaleString(
     "en-AE",
     {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits:
+        2,
+
+      maximumFractionDigits:
+        2,
     },
-  );
+  )}`;
+}
+
+function deploymentToRow(
+  record:
+    DeploymentModelDto,
+): MasterRow {
+  return {
+    id:
+      record.deploymentId,
+
+    code:
+      record.deploymentCode,
+
+    name:
+      record.deploymentName,
+
+    details:
+      record.workSettings ??
+      "",
+
+    minSalary:
+      null,
+
+    maxSalary:
+      null,
+
+    isActive:
+      record.isActive,
+  };
 }
 
 function categoryToRow(
-  record: CategoryDto,
+  record:
+    CategoryDto,
 ): MasterRow {
   return {
-    id: record.categoryId,
-    code: record.categoryCode,
-    name: "",
+    id:
+      record.categoryId,
+
+    code:
+      record.categoryCode,
+
+    name:
+      "",
+
     details:
-      record.categoryDetails ?? "",
-    minSalary: null,
-    maxSalary: null,
-    isActive: record.isActive,
+      record.categoryDetails ??
+      "",
+
+    minSalary:
+      null,
+
+    maxSalary:
+      null,
+
+    isActive:
+      record.isActive,
   };
 }
 
 function designationToRow(
-  record: DesignationDto,
+  record:
+    DesignationDto,
 ): MasterRow {
   return {
-    id: record.designationId,
+    id:
+      record.designationId,
+
     code:
       record.designationCode,
+
     name:
       record.designationName,
+
     details:
       record.designationSummary ??
       "",
-    minSalary: null,
-    maxSalary: null,
-    isActive: record.isActive,
+
+    minSalary:
+      null,
+
+    maxSalary:
+      null,
+
+    isActive:
+      record.isActive,
   };
 }
 
 function gradeToRow(
-  record: GradeDto,
+  record:
+    GradeDto,
 ): MasterRow {
   return {
-    id: record.gradeId,
-    code: record.gradeCode,
-    name: "",
+    id:
+      record.gradeId,
+
+    code:
+      record.gradeCode,
+
+    name:
+      "",
+
     details:
-      record.gradeDetails ?? "",
+      record.gradeDetails ??
+      "",
+
     minSalary:
       record.minSalary,
+
     maxSalary:
       record.maxSalary,
-    isActive: record.isActive,
-  };
-}
 
-function tierToRow(
-  record: DependencyTierDto,
-): MasterRow {
-  return {
-    id: record.tierId,
-    code: record.tierCode,
-    name: "",
-    details:
-      record.description ?? "",
-    minSalary: null,
-    maxSalary: null,
-    isActive: record.isActive,
-  };
-}
-
-function benefitToRow(
-  record: BenefitDto,
-): MasterRow {
-  return {
-    id: record.benefitId,
-    code: "",
-    name: record.benefitName,
-    details:
-      record.benefitDescription ??
-      "",
-    minSalary: null,
-    maxSalary: null,
-    isActive: record.isActive,
-  };
-}
-
-function deploymentToRow(
-  record: DeploymentModelDto,
-): MasterRow {
-  return {
-    id: record.deploymentId,
-    code:
-      record.deploymentCode,
-    name:
-      record.deploymentName,
-    details:
-      record.workSettings ?? "",
-    minSalary: null,
-    maxSalary: null,
-    isActive: record.isActive,
+    isActive:
+      record.isActive,
   };
 }
 
@@ -279,26 +339,30 @@ export function SGMasterDataWorkspace({
   embedded = false,
 }: SGMasterDataWorkspaceProps) {
   const config =
-    CONFIG[kind];
+    CONFIG[
+      kind
+    ];
 
   const {
     setCustomCrumbs,
-  } = usePageBarDispatch();
+  } =
+    usePageBarDispatch();
 
   const [
     records,
     setRecords,
-  ] = useState<MasterRow[]>([]);
-
-  const [
-    ready,
-    setReady,
-  ] = useState(false);
+  ] =
+    useState<
+      MasterRow[]
+    >([]);
 
   const [
     loading,
     setLoading,
-  ] = useState(false);
+  ] =
+    useState(
+      true,
+    );
 
   const [
     loadError,
@@ -319,7 +383,10 @@ export function SGMasterDataWorkspace({
   const [
     dialogOpen,
     setDialogOpen,
-  ] = useState(false);
+  ] =
+    useState(
+      false,
+    );
 
   const [
     editingId,
@@ -332,32 +399,50 @@ export function SGMasterDataWorkspace({
   const [
     code,
     setCode,
-  ] = useState("");
+  ] =
+    useState(
+      "",
+    );
 
   const [
     name,
     setName,
-  ] = useState("");
+  ] =
+    useState(
+      "",
+    );
 
   const [
     details,
     setDetails,
-  ] = useState("");
+  ] =
+    useState(
+      "",
+    );
 
   const [
     minSalary,
     setMinSalary,
-  ] = useState("");
+  ] =
+    useState(
+      "",
+    );
 
   const [
     maxSalary,
     setMaxSalary,
-  ] = useState("");
+  ] =
+    useState(
+      "",
+    );
 
   const [
     isActive,
     setIsActive,
-  ] = useState(true);
+  ] =
+    useState(
+      true,
+    );
 
   const [
     formError,
@@ -370,188 +455,166 @@ export function SGMasterDataWorkspace({
   const [
     saving,
     setSaving,
-  ] = useState(false);
-
-  const [
-    dirty,
-    setDirty,
-  ] = useState(false);
-
-  const [
-    confirmDiscard,
-    setConfirmDiscard,
-  ] = useState(false);
+  ] =
+    useState(
+      false,
+    );
 
   useEffect(() => {
-    if (embedded) {
+    if (
+      embedded
+    ) {
       return;
     }
 
     setCustomCrumbs([
       {
-        label: "Administration",
+        label:
+          "Administration",
       },
+
       {
-        label: "Salary & Grade",
+        label:
+          "Salary & Grade",
       },
+
       {
         label:
           config.title,
-        isCurrent: true,
+
+        isCurrent:
+          true,
       },
     ]);
 
-    return () => {
-      setCustomCrumbs(null);
-    };
+    return () =>
+      setCustomCrumbs(
+        null,
+      );
   }, [
-    embedded,
     config.title,
+    embedded,
     setCustomCrumbs,
   ]);
 
   const loadRecords =
     useCallback(
       async () => {
-        setLoading(true);
+        setLoading(
+          true,
+        );
+
+        setLoadError(
+          null,
+        );
 
         try {
-          let next: MasterRow[] =
-            [];
+          if (
+            kind ===
+            "deployment"
+          ) {
+            const response =
+              await salaryGradeApi
+                .deploymentModels
+                .getAll();
 
-          switch (kind) {
-            case "deployment": {
-              const response =
-                await salaryGradeApi.deploymentModels.getAll();
+            setRecords(
+              response
+                .filter(
+                  (
+                    item,
+                  ) =>
+                    !item.isDeleted,
+                )
+                .map(
+                  deploymentToRow,
+                ),
+            );
+          } else if (
+            kind ===
+            "category"
+          ) {
+            const response =
+              await salaryGradeApi
+                .categories
+                .getAll({
+                  page:
+                    1,
 
-              next =
-                response
-                  .filter(
-                    (item) =>
-                      !item.isDeleted,
-                  )
-                  .map(
-                    deploymentToRow,
-                  );
+                  pageSize:
+                    100,
+                });
 
-              break;
-            }
+            setRecords(
+              response.data
+                .filter(
+                  (
+                    item,
+                  ) =>
+                    !item.isDeleted,
+                )
+                .map(
+                  categoryToRow,
+                ),
+            );
+          } else if (
+            kind ===
+            "designation"
+          ) {
+            const response =
+              await salaryGradeApi
+                .designations
+                .getAll({
+                  page:
+                    1,
 
-            case "category": {
-              const response =
-                await salaryGradeApi.categories.getAll(
-                  {
-                    page: 1,
-                    pageSize: 100,
-                  },
-                );
+                  pageSize:
+                    100,
+                });
 
-              next =
-                response.data
-                  .filter(
-                    (item) =>
-                      !item.isDeleted,
-                  )
-                  .map(
-                    categoryToRow,
-                  );
+            setRecords(
+              response.data
+                .filter(
+                  (
+                    item,
+                  ) =>
+                    !item.isDeleted,
+                )
+                .map(
+                  designationToRow,
+                ),
+            );
+          } else {
+            const response =
+              await salaryGradeApi
+                .grades
+                .getAll({
+                  page:
+                    1,
 
-              break;
-            }
+                  pageSize:
+                    100,
+                });
 
-            case "designation": {
-              const response =
-                await salaryGradeApi.designations.getAll(
-                  {
-                    page: 1,
-                    pageSize: 100,
-                  },
-                );
-
-              next =
-                response.data
-                  .filter(
-                    (item) =>
-                      !item.isDeleted,
-                  )
-                  .map(
-                    designationToRow,
-                  );
-
-              break;
-            }
-
-            case "grade": {
-              const response =
-                await salaryGradeApi.grades.getAll(
-                  {
-                    page: 1,
-                    pageSize: 100,
-                  },
-                );
-
-              next =
-                response.data
-                  .filter(
-                    (item) =>
-                      !item.isDelete,
-                  )
-                  .map(
-                    gradeToRow,
-                  );
-
-              break;
-            }
-
-            case "tier": {
-              const response =
-                await salaryGradeApi.dependencyTiers.getAll(
-                  {
-                    page: 1,
-                    pageSize: 100,
-                  },
-                );
-
-              next =
-                response.data
-                  .filter(
-                    (item) =>
-                      !item.isDeleted,
-                  )
-                  .map(
-                    tierToRow,
-                  );
-
-              break;
-            }
-
-            case "benefit": {
-              const response =
-                await salaryGradeApi.benefits.getAll(
-                  {
-                    page: 1,
-                    pageSize: 100,
-                  },
-                );
-
-              next =
-                response.data
-                  .filter(
-                    (item) =>
-                      !item.isDeleted,
-                  )
-                  .map(
-                    benefitToRow,
-                  );
-
-              break;
-            }
+            setRecords(
+              response.data
+                .filter(
+                  (
+                    item,
+                  ) =>
+                    !item.isDelete,
+                )
+                .map(
+                  gradeToRow,
+                ),
+            );
           }
-
-          setRecords(next);
-          setLoadError(null);
-        } catch (cause) {
-          setRecords([]);
+        } catch (
+          cause
+        ) {
+          setRecords(
+            [],
+          );
 
           setLoadError(
             getErrorMessage(
@@ -559,56 +622,40 @@ export function SGMasterDataWorkspace({
             ),
           );
         } finally {
-          setReady(true);
-          setLoading(false);
+          setLoading(
+            false,
+          );
         }
       },
-      [kind],
+      [
+        kind,
+      ],
     );
 
   useEffect(() => {
     void loadRecords();
-  }, [loadRecords]);
+  }, [
+    loadRecords,
+  ]);
 
   const columns =
     useMemo<
       ColumnDef<MasterRow>[]
-    >(() => {
-      const statusColumn: ColumnDef<MasterRow> =
-        {
-          key: "isActive",
-          header: "Status",
-          width: "12%",
-          sortable: true,
+    >(
+      () => {
+        const statusColumn:
+          ColumnDef<MasterRow> = {
+            key:
+              "isActive",
 
-          render: (
-            _,
-            row,
-          ) => (
-            <span
-              className={
-                row.isActive
-                  ? "font-medium text-emerald-700"
-                  : "font-medium text-muted-foreground"
-              }
-            >
-              {row.isActive
-                ? "Active"
-                : "Inactive"}
-            </span>
-          ),
-        };
-
-      if (
-        kind === "grade"
-      ) {
-        return [
-          {
-            key: "code",
             header:
-              "Grade Code",
-            width: "18%",
-            sortable: true,
+              "Status",
+
+            width:
+              "14%",
+
+            sortable:
+              true,
 
             render: (
               _,
@@ -616,353 +663,341 @@ export function SGMasterDataWorkspace({
             ) => (
               <span
                 className={
-                  styles.code
+                  row.isActive
+                    ? "font-medium text-emerald-700"
+                    : "font-medium text-red-600"
                 }
               >
-                {row.code}
+                {row.isActive
+                  ? "Active"
+                  : "Inactive"}
               </span>
             ),
-          },
+          };
 
-          {
-            key: "details",
-            header:
-              "Grade Details",
-            width: "30%",
-            sortable: true,
+        if (
+          kind ===
+          "grade"
+        ) {
+          return [
+            {
+              key:
+                "code",
 
-            render: (
-              _,
-              row,
-            ) => (
-              <p
-                className={
-                  styles.details
-                }
-              >
-                {row.details ||
-                  "—"}
-              </p>
-            ),
-          },
+              header:
+                "Grade Code",
 
-          {
-            key:
-              "minSalary",
-            header:
-              "Minimum Salary",
-            width: "20%",
+              width:
+                "18%",
 
-            render: (
-              _,
-              row,
-            ) => (
-              <span className="tabular-nums">
-                AED{" "}
-                {money(
-                  row.minSalary,
-                )}
-              </span>
-            ),
-          },
+              sortable:
+                true,
 
-          {
-            key:
-              "maxSalary",
-            header:
-              "Maximum Salary",
-            width: "20%",
+              render: (
+                _,
+                row,
+              ) => (
+                <span className="font-semibold">
+                  {
+                    row.code
+                  }
+                </span>
+              ),
+            },
 
-            render: (
-              _,
-              row,
-            ) => (
-              <span className="tabular-nums">
-                AED{" "}
-                {money(
-                  row.maxSalary,
-                )}
-              </span>
-            ),
-          },
+            {
+              key:
+                "details",
 
-          statusColumn,
-        ];
-      }
+              header:
+                "Grade Summary",
 
-      if (
-        kind === "benefit"
-      ) {
+              width:
+                "28%",
+
+              sortable:
+                true,
+
+              render: (
+                _,
+                row,
+              ) =>
+                row.details ||
+                "—",
+            },
+
+            {
+              key:
+                "minSalary",
+
+              header:
+                "Minimum Salary",
+
+              width:
+                "20%",
+
+              render: (
+                _,
+                row,
+              ) => (
+                <span className="tabular-nums">
+                  {money(
+                    row.minSalary,
+                  )}
+                </span>
+              ),
+            },
+
+            {
+              key:
+                "maxSalary",
+
+              header:
+                "Maximum Salary",
+
+              width:
+                "20%",
+
+              render: (
+                _,
+                row,
+              ) => (
+                <span className="tabular-nums">
+                  {money(
+                    row.maxSalary,
+                  )}
+                </span>
+              ),
+            },
+
+            statusColumn,
+          ];
+        }
+
+        if (
+          kind ===
+            "deployment" ||
+          kind ===
+            "designation"
+        ) {
+          return [
+            {
+              key:
+                "code",
+
+              header:
+                config.codeLabel,
+
+              width:
+                "20%",
+
+              sortable:
+                true,
+
+              render: (
+                _,
+                row,
+              ) => (
+                <span className="font-semibold">
+                  {
+                    row.code
+                  }
+                </span>
+              ),
+            },
+
+            {
+              key:
+                "name",
+
+              header:
+                config.nameLabel,
+
+              width:
+                "28%",
+
+              sortable:
+                true,
+            },
+
+            {
+              key:
+                "details",
+
+              header:
+                config.detailsLabel,
+
+              width:
+                "38%",
+
+              render: (
+                _,
+                row,
+              ) =>
+                row.details ||
+                "—",
+            },
+
+            statusColumn,
+          ];
+        }
+
         return [
           {
-            key: "name",
-            header:
-              "Benefit Name",
-            width: "35%",
-            sortable: true,
+            key:
+              "code",
 
-            render: (
-              _,
-              row,
-            ) => (
-              <p
-                className={
-                  styles.details
-                }
-              >
-                {row.name}
-              </p>
-            ),
-          },
-
-          {
-            key: "details",
-            header:
-              "Benefit Description",
-            width: "53%",
-
-            render: (
-              _,
-              row,
-            ) => (
-              <p
-                className={
-                  styles.details
-                }
-              >
-                {row.details ||
-                  "—"}
-              </p>
-            ),
-          },
-
-          statusColumn,
-        ];
-      }
-
-      if (
-        kind ===
-          "designation" ||
-        kind ===
-          "deployment"
-      ) {
-        return [
-          {
-            key: "code",
             header:
               config.codeLabel,
-            width: "20%",
-            sortable: true,
+
+            width:
+              "28%",
+
+            sortable:
+              true,
 
             render: (
               _,
               row,
             ) => (
-              <span
-                className={
-                  styles.code
+              <span className="font-semibold">
+                {
+                  row.code
                 }
-              >
-                {row.code}
               </span>
             ),
           },
 
           {
-            key: "name",
-            header:
-              config.nameLabel,
-            width: "28%",
-            sortable: true,
+            key:
+              "details",
 
-            render: (
-              _,
-              row,
-            ) => (
-              <p
-                className={
-                  styles.details
-                }
-              >
-                {row.name}
-              </p>
-            ),
-          },
-
-          {
-            key: "details",
             header:
               config.detailsLabel,
-            width: "40%",
+
+            width:
+              "58%",
 
             render: (
               _,
               row,
-            ) => (
-              <p
-                className={
-                  styles.details
-                }
-              >
-                {row.details ||
-                  "—"}
-              </p>
-            ),
+            ) =>
+              row.details ||
+              "—",
           },
 
           statusColumn,
         ];
-      }
-
-      return [
-        {
-          key: "code",
-          header:
-            config.codeLabel,
-          width: "25%",
-          sortable: true,
-
-          render: (
-            _,
-            row,
-          ) => (
-            <span
-              className={
-                styles.code
-              }
-            >
-              {row.code}
-            </span>
-          ),
-        },
-
-        {
-          key: "details",
-          header:
-            config.detailsLabel,
-          width: "63%",
-
-          render: (
-            _,
-            row,
-          ) => (
-            <p
-              className={
-                styles.details
-              }
-            >
-              {row.details ||
-                "—"}
-            </p>
-          ),
-        },
-
-        statusColumn,
-      ];
-    }, [
-      kind,
-      config,
-    ]);
+      },
+      [
+        config,
+        kind,
+      ],
+    );
 
   function resetForm() {
-    setCode("");
-    setName("");
-    setDetails("");
-    setMinSalary("");
-    setMaxSalary("");
-    setIsActive(true);
-    setFormError(null);
-    setDirty(false);
-    setConfirmDiscard(
-      false,
+    setCode(
+      "",
+    );
+
+    setName(
+      "",
+    );
+
+    setDetails(
+      "",
+    );
+
+    setMinSalary(
+      "",
+    );
+
+    setMaxSalary(
+      "",
+    );
+
+    setIsActive(
+      true,
+    );
+
+    setFormError(
+      null,
     );
   }
 
   function openAdd() {
     resetForm();
 
-    setEditingId(null);
-    setMessage(null);
-    setDialogOpen(true);
+    setEditingId(
+      null,
+    );
+
+    setMessage(
+      null,
+    );
+
+    setDialogOpen(
+      true,
+    );
   }
 
   function openEdit(
-    record: MasterRow,
+    row: MasterRow,
   ) {
     setEditingId(
-      record.id,
+      row.id,
     );
 
     setCode(
-      record.code,
+      row.code,
     );
 
     setName(
-      record.name,
+      row.name,
     );
 
     setDetails(
-      record.details,
+      row.details,
     );
 
     setMinSalary(
-      record.minSalary ===
+      row.minSalary ===
         null
         ? ""
         : String(
-            record.minSalary,
+            row.minSalary,
           ),
     );
 
     setMaxSalary(
-      record.maxSalary ===
+      row.maxSalary ===
         null
         ? ""
         : String(
-            record.maxSalary,
+            row.maxSalary,
           ),
     );
 
     setIsActive(
-      record.isActive,
+      row.isActive,
     );
 
-    setFormError(null);
-    setMessage(null);
-    setDirty(false);
-    setConfirmDiscard(
-      false,
+    setFormError(
+      null,
     );
 
-    setDialogOpen(true);
-  }
-
-  function markChanged() {
-    setDirty(true);
-    setFormError(null);
-    setConfirmDiscard(
-      false,
+    setMessage(
+      null,
     );
-  }
 
-  function requestClose() {
-    if (saving) {
-      return;
-    }
-
-    if (dirty) {
-      setConfirmDiscard(
-        true,
-      );
-
-      return;
-    }
-
-    setDialogOpen(false);
+    setDialogOpen(
+      true,
+    );
   }
 
   async function handleSave(
-    event: FormEvent<HTMLFormElement>,
+    event:
+      FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
@@ -974,12 +1009,6 @@ export function SGMasterDataWorkspace({
       return;
     }
 
-    setFormError(null);
-
-    setConfirmDiscard(
-      false,
-    );
-
     const cleanCode =
       code.trim();
 
@@ -990,8 +1019,6 @@ export function SGMasterDataWorkspace({
       details.trim();
 
     if (
-      kind !==
-        "benefit" &&
       !cleanCode
     ) {
       setFormError(
@@ -1002,41 +1029,29 @@ export function SGMasterDataWorkspace({
     }
 
     if (
-      (kind ===
-        "designation" ||
-        kind ===
-          "benefit") &&
+      kind ===
+        "designation" &&
       !cleanName
     ) {
       setFormError(
-        `Please enter ${config.nameLabel.toLowerCase()}.`,
+        "Please enter designation name.",
       );
 
       return;
     }
 
     let parsedMin:
-      | number
-      | null = null;
+      number | null =
+      null;
 
     let parsedMax:
-      | number
-      | null = null;
+      number | null =
+      null;
 
     if (
-      kind === "grade"
+      kind ===
+      "grade"
     ) {
-      if (
-        !minSalary.trim() ||
-        !maxSalary.trim()
-      ) {
-        setFormError(
-          "Please enter both minimum and maximum salary.",
-        );
-
-        return;
-      }
-
       parsedMin =
         Number(
           minSalary,
@@ -1048,17 +1063,21 @@ export function SGMasterDataWorkspace({
         );
 
       if (
+        !minSalary.trim() ||
+        !maxSalary.trim() ||
         !Number.isFinite(
           parsedMin,
         ) ||
         !Number.isFinite(
           parsedMax,
         ) ||
-        parsedMin < 0 ||
-        parsedMax < 0
+        parsedMin <
+          0 ||
+        parsedMax <
+          0
       ) {
         setFormError(
-          "Salary values must be valid positive numbers.",
+          "Enter valid minimum and maximum salary values.",
         );
 
         return;
@@ -1076,144 +1095,119 @@ export function SGMasterDataWorkspace({
       }
     }
 
-    setSaving(true);
+    setSaving(
+      true,
+    );
+
+    setFormError(
+      null,
+    );
 
     try {
-      switch (kind) {
-        case "category": {
-          const payload = {
-            categoryCode:
-              cleanCode,
+      if (
+        kind ===
+        "category"
+      ) {
+        const payload = {
+          categoryCode:
+            cleanCode,
 
-            categoryDetails:
-              cleanDetails,
+          categoryDetails:
+            cleanDetails,
 
-            isActive,
-          };
+          isActive,
+        };
 
-          if (editingId) {
-            await salaryGradeApi.categories.update(
+        if (
+          editingId
+        ) {
+          await salaryGradeApi
+            .categories
+            .update(
               editingId,
               payload,
             );
-          } else {
-            await salaryGradeApi.categories.create(
+        } else {
+          await salaryGradeApi
+            .categories
+            .create(
               payload,
             );
-          }
-
-          break;
         }
+      } else if (
+        kind ===
+        "designation"
+      ) {
+        const payload = {
+          designationCode:
+            cleanCode,
 
-        case "designation": {
-          const payload = {
-            designationCode:
-              cleanCode,
+          designationName:
+            cleanName,
 
-            designationName:
-              cleanName,
+          designationSummary:
+            cleanDetails,
 
-            designationSummary:
-              cleanDetails,
+          isActive,
+        };
 
-            isActive,
-          };
-
-          if (editingId) {
-            await salaryGradeApi.designations.update(
+        if (
+          editingId
+        ) {
+          await salaryGradeApi
+            .designations
+            .update(
               editingId,
               payload,
             );
-          } else {
-            await salaryGradeApi.designations.create(
+        } else {
+          await salaryGradeApi
+            .designations
+            .create(
               payload,
             );
-          }
-
-          break;
         }
+      } else if (
+        kind ===
+        "grade"
+      ) {
+        const payload = {
+          gradeCode:
+            cleanCode,
 
-        case "grade": {
-          const payload = {
-            gradeCode:
-              cleanCode,
+          gradeDetails:
+            cleanDetails,
 
-            gradeDetails:
-              cleanDetails,
+          minSalary:
+            parsedMin,
 
-            minSalary:
-              parsedMin,
+          maxSalary:
+            parsedMax,
 
-            maxSalary:
-              parsedMax,
+          isActive,
+        };
 
-            isActive,
-          };
-
-          if (editingId) {
-            await salaryGradeApi.grades.update(
+        if (
+          editingId
+        ) {
+          await salaryGradeApi
+            .grades
+            .update(
               editingId,
               payload,
             );
-          } else {
-            await salaryGradeApi.grades.create(
+        } else {
+          await salaryGradeApi
+            .grades
+            .create(
               payload,
             );
-          }
-
-          break;
-        }
-
-        case "tier": {
-          const payload = {
-            tierCode:
-              cleanCode,
-
-            description:
-              cleanDetails,
-
-            isActive,
-          };
-
-          if (editingId) {
-            await salaryGradeApi.dependencyTiers.update(
-              editingId,
-              payload,
-            );
-          } else {
-            await salaryGradeApi.dependencyTiers.create(
-              payload,
-            );
-          }
-
-          break;
-        }
-
-        case "benefit": {
-          const payload = {
-            benefitName:
-              cleanName,
-
-            benefitDescription:
-              cleanDetails,
-
-            isActive,
-          };
-
-          if (editingId) {
-            await salaryGradeApi.benefits.update(
-              editingId,
-              payload,
-            );
-          } else {
-            await salaryGradeApi.benefits.create(
-              payload,
-            );
-          }
-
-          break;
         }
       }
+
+      setDialogOpen(
+        false,
+      );
 
       setMessage(
         `${config.singular} ${
@@ -1223,92 +1217,81 @@ export function SGMasterDataWorkspace({
         } successfully.`,
       );
 
-      setDirty(false);
-      setDialogOpen(false);
-
       await loadRecords();
-    } catch (cause) {
+    } catch (
+      cause
+    ) {
       setFormError(
         getErrorMessage(
           cause,
         ),
       );
     } finally {
-      setSaving(false);
+      setSaving(
+        false,
+      );
     }
   }
 
-  const available =
-    ready &&
-    loadError === null;
+  const rowActions =
+    useMemo<
+      RowAction<MasterRow>[]
+    >(
+      () => {
+        if (
+          kind ===
+          "deployment"
+        ) {
+          return [];
+        }
 
-  const editable =
-    available &&
-    kind !==
-      "deployment";
-
-  const rowActions: RowAction<MasterRow>[] =
-    editable
-      ? [
+        return [
           {
-            label: `Edit ${config.singular}`,
+            label:
+              `Edit ${config.singular}`,
 
             icon: (
-              <Pencil className="h-4 w-4" />
+              <Pencil className="size-4" />
             ),
 
             onClick:
               openEdit,
           },
-        ]
-      : [];
+        ];
+      },
+      [
+        config.singular,
+        kind,
+      ],
+    );
 
   return (
-    <div
-      className={
-        styles.page
-      }
-    >
-      <div
-        className={
-          styles.header
-        }
-      >
-        <div
-          className={
-            styles.heading
-          }
-        >
-          <h1
-            className={
-              styles.title
+    <div className="w-full min-w-0 p-4 md:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-foreground">
+            {
+              config.title
             }
-          >
-            {config.title}
-          </h1>
+          </h2>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            {kind ===
+            "deployment"
+              ? "Deployment Models are maintained as fixed read-only values."
+              : `Create and maintain ${config.singular.toLowerCase()} records.`}
+          </p>
         </div>
 
         {kind !==
           "deployment" && (
           <Button
             type="button"
-            className={
-              styles.primaryButton
-            }
             onClick={
               openAdd
             }
-            disabled={
-              !editable
-            }
           >
-            <span
-              className={
-                styles.plusCircle
-              }
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </span>
+            <Plus className="mr-2 size-4" />
 
             Add{" "}
             {
@@ -1319,31 +1302,25 @@ export function SGMasterDataWorkspace({
       </div>
 
       {loadError && (
-        <div
-          className={
-            styles.errorNotice
-          }
+        <p
           role="alert"
+          className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
-          {loadError}
-        </div>
+          {
+            loadError
+          }
+        </p>
       )}
 
       {message && (
-        <div
-          className={
-            styles.successNotice
+        <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+          {
+            message
           }
-          role="status"
-        >
-          {message}
-        </div>
+        </p>
       )}
 
       <DataTable<MasterRow>
-        className={
-          styles.table
-        }
         columns={
           columns
         }
@@ -1352,14 +1329,13 @@ export function SGMasterDataWorkspace({
         }
         keyField="id"
         loading={
-          loading ||
-          !ready
+          loading
         }
         rowActions={
           rowActions
         }
         enableSearch
-        searchPlaceholder="Search..."
+        searchPlaceholder={`Search ${config.title.toLowerCase()}...`}
         globalFilterFields={[
           "code",
           "name",
@@ -1368,7 +1344,9 @@ export function SGMasterDataWorkspace({
         enableExport={
           false
         }
-        pageSize={10}
+        pageSize={
+          10
+        }
         pageSizeOptions={[
           10,
           20,
@@ -1383,138 +1361,84 @@ export function SGMasterDataWorkspace({
           open={
             dialogOpen
           }
-          onOpenChange={(
-            nextOpen,
-          ) => {
-            if (
-              !nextOpen
-            ) {
-              requestClose();
-            }
-          }}
+          onOpenChange={
+            setDialogOpen
+          }
         >
-          <DialogContent
-            className={
-              styles.popup
-            }
-          >
-            <DialogHeader
-              className={
-                styles.popupHeader
-              }
-            >
-              <DialogTitle
-                className={
-                  styles.popupTitle
-                }
-              >
+          <DialogContent className="sm:max-w-[620px]">
+            <DialogHeader>
+              <DialogTitle>
                 {editingId
-                  ? "EDIT"
-                  : "ADD"}{" "}
-                {config.singular.toUpperCase()}
+                  ? `Edit ${config.singular}`
+                  : `Add ${config.singular}`}
               </DialogTitle>
 
-              <DialogDescription className="sr-only">
+              <DialogDescription>
                 Complete the
-                fields and save
-                your changes.
+                fields below
+                and save the
+                record.
               </DialogDescription>
             </DialogHeader>
 
             <form
-              className={
-                styles.form
-              }
               onSubmit={
                 handleSave
               }
+              className="space-y-5"
             >
-              {kind !==
-                "benefit" && (
-                <div
-                  className={
-                    styles.field
-                  }
+              <div className="space-y-2">
+                <Label
+                  htmlFor={`${kind}-code`}
                 >
-                  <Label
-                    htmlFor={`${kind}-code`}
-                    className={
-                      styles.label
-                    }
-                  >
-                    {
-                      config.codeLabel
-                    }
+                  {
+                    config.codeLabel
+                  }
+                </Label>
+
+                <Input
+                  id={`${kind}-code`}
+                  value={
+                    code
+                  }
+                  onChange={(
+                    event,
+                  ) =>
+                    setCode(
+                      event
+                        .target
+                        .value,
+                    )
+                  }
+                  disabled={
+                    saving
+                  }
+                  required
+                />
+              </div>
+
+              {kind ===
+                "designation" && (
+                <div className="space-y-2">
+                  <Label htmlFor="designation-name">
+                    Designation
+                    Name
                   </Label>
 
                   <Input
-                    id={`${kind}-code`}
-                    className={
-                      styles.input
-                    }
-                    value={
-                      code
-                    }
-                    onChange={(
-                      event,
-                    ) => {
-                      setCode(
-                        event
-                          .target
-                          .value,
-                      );
-
-                      markChanged();
-                    }}
-                    autoComplete="off"
-                    disabled={
-                      saving
-                    }
-                    required
-                  />
-                </div>
-              )}
-
-              {(kind ===
-                "designation" ||
-                kind ===
-                  "benefit") && (
-                <div
-                  className={
-                    styles.field
-                  }
-                >
-                  <Label
-                    htmlFor={`${kind}-name`}
-                    className={
-                      styles.label
-                    }
-                  >
-                    {
-                      config.nameLabel
-                    }
-                  </Label>
-
-                  <Input
-                    id={`${kind}-name`}
-                    className={
-                      styles.input
-                    }
+                    id="designation-name"
                     value={
                       name
                     }
                     onChange={(
                       event,
-                    ) => {
+                    ) =>
                       setName(
                         event
                           .target
                           .value,
-                      );
-
-                      markChanged();
-                    }}
-                    autoComplete="off"
+                      )
+                    }
                     disabled={
                       saving
                     }
@@ -1523,16 +1447,9 @@ export function SGMasterDataWorkspace({
                 </div>
               )}
 
-              <div
-                className={
-                  styles.field
-                }
-              >
+              <div className="space-y-2">
                 <Label
                   htmlFor={`${kind}-details`}
-                  className={
-                    styles.label
-                  }
                 >
                   {
                     config.detailsLabel
@@ -1541,70 +1458,53 @@ export function SGMasterDataWorkspace({
 
                 <Textarea
                   id={`${kind}-details`}
-                  className={
-                    styles.textarea
-                  }
                   value={
                     details
                   }
                   onChange={(
                     event,
-                  ) => {
+                  ) =>
                     setDetails(
                       event
                         .target
                         .value,
-                    );
-
-                    markChanged();
-                  }}
-                  rows={3}
+                    )
+                  }
                   disabled={
                     saving
+                  }
+                  rows={
+                    4
                   }
                 />
               </div>
 
               {kind ===
                 "grade" && (
-                <>
-                  <div
-                    className={
-                      styles.field
-                    }
-                  >
-                    <Label
-                      htmlFor="grade-min-salary"
-                      className={
-                        styles.label
-                      }
-                    >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="min-salary">
                       Minimum
                       Salary
                     </Label>
 
                     <Input
-                      id="grade-min-salary"
+                      id="min-salary"
                       type="number"
                       min="0"
                       step="0.01"
-                      className={
-                        styles.input
-                      }
                       value={
                         minSalary
                       }
                       onChange={(
                         event,
-                      ) => {
+                      ) =>
                         setMinSalary(
                           event
                             .target
                             .value,
-                        );
-
-                        markChanged();
-                      }}
+                        )
+                      }
                       disabled={
                         saving
                       }
@@ -1612,55 +1512,39 @@ export function SGMasterDataWorkspace({
                     />
                   </div>
 
-                  <div
-                    className={
-                      styles.field
-                    }
-                  >
-                    <Label
-                      htmlFor="grade-max-salary"
-                      className={
-                        styles.label
-                      }
-                    >
+                  <div className="space-y-2">
+                    <Label htmlFor="max-salary">
                       Maximum
                       Salary
                     </Label>
 
                     <Input
-                      id="grade-max-salary"
+                      id="max-salary"
                       type="number"
                       min="0"
                       step="0.01"
-                      className={
-                        styles.input
-                      }
                       value={
                         maxSalary
                       }
                       onChange={(
                         event,
-                      ) => {
+                      ) =>
                         setMaxSalary(
                           event
                             .target
                             .value,
-                        );
-
-                        markChanged();
-                      }}
+                        )
+                      }
                       disabled={
                         saving
                       }
                       required
                     />
                   </div>
-                </>
+                </div>
               )}
 
-              <div
-                className={`${styles.field} flex items-center gap-3`}
-              >
+              <div className="flex items-center gap-3 rounded-lg border p-3">
                 <Checkbox
                   id={`${kind}-active`}
                   checked={
@@ -1668,14 +1552,12 @@ export function SGMasterDataWorkspace({
                   }
                   onCheckedChange={(
                     checked,
-                  ) => {
+                  ) =>
                     setIsActive(
                       checked ===
                         true,
-                    );
-
-                    markChanged();
-                  }}
+                    )
+                  }
                   disabled={
                     saving
                   }
@@ -1690,82 +1572,36 @@ export function SGMasterDataWorkspace({
               </div>
 
               {formError && (
-                <div
-                  className={
-                    styles.formError
-                  }
+                <p
                   role="alert"
+                  className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
                 >
-                  {formError}
-                </div>
+                  {
+                    formError
+                  }
+                </p>
               )}
 
-              {confirmDiscard && (
-                <div
-                  className={
-                    styles.discardNotice
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={
+                    saving
                   }
-                  role="alert"
+                  onClick={() =>
+                    setDialogOpen(
+                      false,
+                    )
+                  }
                 >
-                  You have unsaved
-                  changes. Discard
-                  them?
+                  Cancel
+                </Button>
 
-                  <div
-                    className={
-                      styles.discardActions
-                    }
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className={
-                        styles.secondaryButton
-                      }
-                      onClick={() =>
-                        setConfirmDiscard(
-                          false,
-                        )
-                      }
-                    >
-                      Keep Editing
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      onClick={() => {
-                        setDirty(
-                          false,
-                        );
-
-                        setConfirmDiscard(
-                          false,
-                        );
-
-                        setDialogOpen(
-                          false,
-                        );
-                      }}
-                    >
-                      Discard
-                      Changes
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              <div
-                className={
-                  styles.formFooter
-                }
-              >
                 <Button
                   type="submit"
-                  className={`${styles.primaryButton} ${styles.saveButton}`}
                   disabled={
-                    saving ||
-                    !available
+                    saving
                   }
                 >
                   {saving
@@ -1774,7 +1610,7 @@ export function SGMasterDataWorkspace({
                       ? "Save Changes"
                       : `Add ${config.singular}`}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>

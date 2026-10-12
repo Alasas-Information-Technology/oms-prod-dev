@@ -1,9 +1,5 @@
 import api from "@/lib/api/axios";
 
-/* ============================================================================
- * Shared Types
- * ========================================================================== */
-
 export interface PaginatedResponse<T> {
   data: T[];
   total: number;
@@ -18,10 +14,6 @@ export interface SalaryGradeListQuery {
   pageSize?: number;
 }
 
-/* ============================================================================
- * Deployment Model
- * ========================================================================== */
-
 export interface DeploymentModelDto {
   deploymentId: string;
   deploymentCode: string;
@@ -34,10 +26,6 @@ export interface DeploymentModelDto {
   modifiedBy: string | null;
   modifiedDate: string | null;
 }
-
-/* ============================================================================
- * Category Master
- * ========================================================================== */
 
 export interface CategoryDto {
   categoryId: string;
@@ -62,10 +50,6 @@ export interface UpdateCategoryDto {
   categoryDetails?: string;
   isActive?: boolean;
 }
-
-/* ============================================================================
- * Designation Master
- * ========================================================================== */
 
 export interface DesignationDto {
   designationId: string;
@@ -93,10 +77,6 @@ export interface UpdateDesignationDto {
   designationSummary?: string;
   isActive?: boolean;
 }
-
-/* ============================================================================
- * Grade Master
- * ========================================================================== */
 
 export interface GradeDto {
   gradeId: string;
@@ -128,66 +108,6 @@ export interface UpdateGradeDto {
   isActive?: boolean;
 }
 
-/* ============================================================================
- * Dependency Tier Master
- * ========================================================================== */
-
-export interface DependencyTierDto {
-  tierId: string;
-  tierCode: string;
-  description: string | null;
-  isActive: boolean;
-  isDeleted: boolean;
-  createdBy: string;
-  createdDate: string;
-  modifiedBy: string | null;
-  modifiedDate: string | null;
-}
-
-export interface CreateDependencyTierDto {
-  tierCode: string;
-  description?: string;
-  isActive?: boolean;
-}
-
-export interface UpdateDependencyTierDto {
-  tierCode?: string;
-  description?: string;
-  isActive?: boolean;
-}
-
-/* ============================================================================
- * Benefit Master
- * ========================================================================== */
-
-export interface BenefitDto {
-  benefitId: string;
-  benefitName: string;
-  benefitDescription: string | null;
-  isActive: boolean;
-  isDeleted: boolean;
-  createdBy: string;
-  createdDate: string;
-  modifiedBy: string | null;
-  modifiedDate: string | null;
-}
-
-export interface CreateBenefitDto {
-  benefitName: string;
-  benefitDescription?: string;
-  isActive?: boolean;
-}
-
-export interface UpdateBenefitDto {
-  benefitName?: string;
-  benefitDescription?: string;
-  isActive?: boolean;
-}
-
-/* ============================================================================
- * Salary & Grade Configuration
- * ========================================================================== */
-
 export interface SalaryGradeConfigurationDto {
   salaryGradeId: string;
 
@@ -210,15 +130,6 @@ export interface SalaryGradeConfigurationDto {
   minSalary: number | null;
   maxSalary: number | null;
 
-  tierId: string;
-  tierCode: string;
-  tierDescription: string | null;
-
-  benefitId: string;
-  benefitName: string;
-  benefitDescription: string | null;
-
-  officeSetup: boolean;
   isActive: boolean;
   isDeleted: boolean;
 
@@ -255,9 +166,6 @@ export interface CreateSalaryGradeConfigurationDto {
   categoryId: string;
   designationId: string;
   gradeId: string;
-  tierId: string;
-  benefitId: string;
-  officeSetup: boolean;
   isActive?: boolean;
 }
 
@@ -266,15 +174,8 @@ export interface UpdateSalaryGradeConfigurationDto {
   categoryId?: string;
   designationId?: string;
   gradeId?: string;
-  tierId?: string;
-  benefitId?: string;
-  officeSetup?: boolean;
   isActive?: boolean;
 }
-
-/* ============================================================================
- * Deployment Model API
- * ========================================================================== */
 
 export const deploymentModelsApi = {
   getAll: async (): Promise<DeploymentModelDto[]> => {
@@ -296,19 +197,16 @@ export const deploymentModelsApi = {
   },
 };
 
-/* ============================================================================
- * Category API
- * ========================================================================== */
-
 export const categoriesApi = {
   getAll: async (
     query?: SalaryGradeListQuery,
   ): Promise<PaginatedResponse<CategoryDto>> => {
-    const response = await api.get<
-      PaginatedResponse<CategoryDto>
-    >("/salary-grade/categories", {
-      params: query,
-    });
+    const response = await api.get<PaginatedResponse<CategoryDto>>(
+      "/salary-grade/categories",
+      {
+        params: query,
+      },
+    );
 
     return response.data;
   },
@@ -346,16 +244,14 @@ export const categoriesApi = {
     return response.data;
   },
 
-  remove: async (categoryId: string): Promise<void> => {
+  remove: async (
+    categoryId: string,
+  ): Promise<void> => {
     await api.delete(
       `/salary-grade/categories/${categoryId}`,
     );
   },
 };
-
-/* ============================================================================
- * Designation API
- * ========================================================================== */
 
 export const designationsApi = {
   getAll: async (
@@ -363,9 +259,12 @@ export const designationsApi = {
   ): Promise<PaginatedResponse<DesignationDto>> => {
     const response = await api.get<
       PaginatedResponse<DesignationDto>
-    >("/salary-grade/designations", {
-      params: query,
-    });
+    >(
+      "/salary-grade/designations",
+      {
+        params: query,
+      },
+    );
 
     return response.data;
   },
@@ -412,19 +311,16 @@ export const designationsApi = {
   },
 };
 
-/* ============================================================================
- * Grade API
- * ========================================================================== */
-
 export const gradesApi = {
   getAll: async (
     query?: SalaryGradeListQuery,
   ): Promise<PaginatedResponse<GradeDto>> => {
-    const response = await api.get<
-      PaginatedResponse<GradeDto>
-    >("/salary-grade/grades", {
-      params: query,
-    });
+    const response = await api.get<PaginatedResponse<GradeDto>>(
+      "/salary-grade/grades",
+      {
+        params: query,
+      },
+    );
 
     return response.data;
   },
@@ -462,130 +358,14 @@ export const gradesApi = {
     return response.data;
   },
 
-  remove: async (gradeId: string): Promise<void> => {
+  remove: async (
+    gradeId: string,
+  ): Promise<void> => {
     await api.delete(
       `/salary-grade/grades/${gradeId}`,
     );
   },
 };
-
-/* ============================================================================
- * Dependency Tier API
- * ========================================================================== */
-
-export const dependencyTiersApi = {
-  getAll: async (
-    query?: SalaryGradeListQuery,
-  ): Promise<PaginatedResponse<DependencyTierDto>> => {
-    const response = await api.get<
-      PaginatedResponse<DependencyTierDto>
-    >("/salary-grade/dependency-tiers", {
-      params: query,
-    });
-
-    return response.data;
-  },
-
-  getById: async (
-    tierId: string,
-  ): Promise<DependencyTierDto> => {
-    const response = await api.get<DependencyTierDto>(
-      `/salary-grade/dependency-tiers/${tierId}`,
-    );
-
-    return response.data;
-  },
-
-  create: async (
-    dto: CreateDependencyTierDto,
-  ): Promise<DependencyTierDto> => {
-    const response = await api.post<DependencyTierDto>(
-      "/salary-grade/dependency-tiers",
-      dto,
-    );
-
-    return response.data;
-  },
-
-  update: async (
-    tierId: string,
-    dto: UpdateDependencyTierDto,
-  ): Promise<DependencyTierDto> => {
-    const response = await api.patch<DependencyTierDto>(
-      `/salary-grade/dependency-tiers/${tierId}`,
-      dto,
-    );
-
-    return response.data;
-  },
-
-  remove: async (tierId: string): Promise<void> => {
-    await api.delete(
-      `/salary-grade/dependency-tiers/${tierId}`,
-    );
-  },
-};
-
-/* ============================================================================
- * Benefit API
- * ========================================================================== */
-
-export const benefitsApi = {
-  getAll: async (
-    query?: SalaryGradeListQuery,
-  ): Promise<PaginatedResponse<BenefitDto>> => {
-    const response = await api.get<
-      PaginatedResponse<BenefitDto>
-    >("/salary-grade/benefits", {
-      params: query,
-    });
-
-    return response.data;
-  },
-
-  getById: async (
-    benefitId: string,
-  ): Promise<BenefitDto> => {
-    const response = await api.get<BenefitDto>(
-      `/salary-grade/benefits/${benefitId}`,
-    );
-
-    return response.data;
-  },
-
-  create: async (
-    dto: CreateBenefitDto,
-  ): Promise<BenefitDto> => {
-    const response = await api.post<BenefitDto>(
-      "/salary-grade/benefits",
-      dto,
-    );
-
-    return response.data;
-  },
-
-  update: async (
-    benefitId: string,
-    dto: UpdateBenefitDto,
-  ): Promise<BenefitDto> => {
-    const response = await api.patch<BenefitDto>(
-      `/salary-grade/benefits/${benefitId}`,
-      dto,
-    );
-
-    return response.data;
-  },
-
-  remove: async (benefitId: string): Promise<void> => {
-    await api.delete(
-      `/salary-grade/benefits/${benefitId}`,
-    );
-  },
-};
-
-/* ============================================================================
- * Salary & Grade Configuration API
- * ========================================================================== */
 
 export const salaryGradeConfigurationsApi = {
   getAll: async (
@@ -647,16 +427,10 @@ export const salaryGradeConfigurationsApi = {
   },
 };
 
-/* ============================================================================
- * Combined Export
- * ========================================================================== */
-
 export const salaryGradeApi = {
   deploymentModels: deploymentModelsApi,
   categories: categoriesApi,
   designations: designationsApi,
   grades: gradesApi,
-  dependencyTiers: dependencyTiersApi,
-  benefits: benefitsApi,
   configurations: salaryGradeConfigurationsApi,
 };

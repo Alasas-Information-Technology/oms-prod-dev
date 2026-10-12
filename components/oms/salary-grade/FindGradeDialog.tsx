@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+
 import {
   Dialog,
   DialogContent,
@@ -16,13 +17,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { MasterSearch } from "./MasterSearch";
+import {
+  MasterSearch,
+} from "./MasterSearch";
 
 import {
   salaryGradeApi,
   type DeploymentModelDto,
   type SalaryGradeConfigurationDto,
 } from "./salary-grade.api";
+
+interface FindGradeDialogProps {
+  onClose:
+    () => void;
+
+  onView: (
+    record:
+      SalaryGradeConfigurationDto,
+  ) => void;
+}
 
 interface Option {
   id: string;
@@ -31,67 +44,76 @@ interface Option {
 
 const STEPS = [
   {
-    key: "deploymentId",
-    label: "Deployment Type",
+    key:
+      "deploymentId",
+
+    label:
+      "Deployment",
   },
+
   {
-    key: "categoryId",
-    label: "Category",
+    key:
+      "categoryId",
+
+    label:
+      "Category",
   },
+
   {
-    key: "designationId",
-    label: "Designation",
+    key:
+      "designationId",
+
+    label:
+      "Designation",
   },
+
   {
-    key: "gradeId",
-    label: "Grade",
-  },
-  {
-    key: "tierId",
-    label: "Dependency Tier",
-  },
-  {
-    key: "benefitId",
-    label: "Benefit",
-  },
-  {
-    key: "officeSetup",
-    label: "Office Setup",
+    key:
+      "gradeId",
+
+    label:
+      "Grade",
   },
 ] as const;
 
 type Field =
   (typeof STEPS)[number]["key"];
 
-type Answers = Record<Field, string>;
+type Answers =
+  Record<
+    Field,
+    string
+  >;
 
-const EMPTY: Answers = {
-  deploymentId: "",
-  categoryId: "",
-  designationId: "",
-  gradeId: "",
-  tierId: "",
-  benefitId: "",
-  officeSetup: "",
-};
+const EMPTY:
+  Answers = {
+    deploymentId:
+      "",
 
-interface FindGradeDialogProps {
-  onClose: () => void;
+    categoryId:
+      "",
 
-  onView: (
-    record: SalaryGradeConfigurationDto,
-  ) => void;
-}
+    designationId:
+      "",
+
+    gradeId:
+      "",
+  };
 
 function uniqueOptions(
-  options: Option[],
+  options:
+    Option[],
 ): Option[] {
   return Array.from(
     new Map(
-      options.map((option) => [
-        option.id,
-        option,
-      ]),
+      options.map(
+        (
+          item,
+        ) => [
+          item.id,
+          item,
+        ],
+      ),
     ).values(),
   );
 }
@@ -120,31 +142,38 @@ function money(
   return value.toLocaleString(
     "en-AE",
     {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits:
+        2,
+
+      maximumFractionDigits:
+        2,
     },
   );
 }
 
 function salaryLabel(
-  record: SalaryGradeConfigurationDto,
+  record:
+    SalaryGradeConfigurationDto,
 ): string {
   if (
-    record.minSalary === null ||
-    record.maxSalary === null
+    record.minSalary ===
+      null ||
+    record.maxSalary ===
+      null
   ) {
     return "Salary range not configured";
   }
 
   return `AED ${money(
     record.minSalary,
-  )} – ${money(
+  )} – AED ${money(
     record.maxSalary,
   )}`;
 }
 
 function categoryLabel(
-  record: SalaryGradeConfigurationDto,
+  record:
+    SalaryGradeConfigurationDto,
 ): string {
   return record.categoryDetails
     ? `${record.categoryCode} — ${record.categoryDetails}`
@@ -152,60 +181,60 @@ function categoryLabel(
 }
 
 function designationLabel(
-  record: SalaryGradeConfigurationDto,
+  record:
+    SalaryGradeConfigurationDto,
 ): string {
   return `${record.designationCode} — ${record.designationName}`;
 }
 
 function gradeLabel(
-  record: SalaryGradeConfigurationDto,
+  record:
+    SalaryGradeConfigurationDto,
 ): string {
   return record.gradeDetails
     ? `${record.gradeCode} — ${record.gradeDetails}`
     : record.gradeCode;
 }
 
-function tierLabel(
-  record: SalaryGradeConfigurationDto,
-): string {
-  return record.tierDescription
-    ? `${record.tierCode} — ${record.tierDescription}`
-    : record.tierCode;
-}
-
 export function FindGradeDialog({
   onClose,
   onView,
 }: FindGradeDialogProps) {
-  const [step, setStep] =
+  const [
+    step,
+    setStep,
+  ] =
     useState(0);
 
   const [
     answers,
     setAnswers,
   ] =
-    useState<Answers>({
-      ...EMPTY,
-    });
+    useState<Answers>(
+      EMPTY,
+    );
 
   const [
     records,
     setRecords,
-  ] = useState<
-    SalaryGradeConfigurationDto[]
-  >([]);
+  ] =
+    useState<
+      SalaryGradeConfigurationDto[]
+    >([]);
 
   const [
     deployments,
     setDeployments,
-  ] = useState<
-    DeploymentModelDto[]
-  >([]);
+  ] =
+    useState<
+      DeploymentModelDto[]
+    >([]);
 
   const [
     loading,
     setLoading,
-  ] = useState(true);
+  ] =
+    useState(true);
 
   const [
     error,
@@ -216,28 +245,42 @@ export function FindGradeDialog({
     );
 
   useEffect(() => {
-    let cancelled = false;
+    let cancelled =
+      false;
 
     async function load() {
-      setLoading(true);
-      setError(null);
+      setLoading(
+        true,
+      );
+
+      setError(
+        null,
+      );
 
       try {
         const [
           configurationResponse,
           deploymentResponse,
-        ] = await Promise.all([
-          salaryGradeApi.configurations.getAll(
-            {
-              page: 1,
-              pageSize: 100,
-            },
-          ),
+        ] =
+          await Promise.all([
+            salaryGradeApi
+              .configurations
+              .getAll({
+                page:
+                  1,
 
-          salaryGradeApi.deploymentModels.getAll(),
-        ]);
+                pageSize:
+                  100,
+              }),
 
-        if (cancelled) {
+            salaryGradeApi
+              .deploymentModels
+              .getAll(),
+          ]);
+
+        if (
+          cancelled
+        ) {
           return;
         }
 
@@ -248,12 +291,17 @@ export function FindGradeDialog({
         setDeployments(
           deploymentResponse
             .filter(
-              (item) =>
+              (
+                item,
+              ) =>
                 item.isActive &&
                 !item.isDeleted,
             )
             .sort(
-              (a, b) =>
+              (
+                a,
+                b,
+              ) =>
                 deploymentOrder(
                   a.deploymentCode,
                 ) -
@@ -262,19 +310,26 @@ export function FindGradeDialog({
                 ),
             ),
         );
-      } catch (cause) {
-        if (cancelled) {
-          return;
+      } catch (
+        cause
+      ) {
+        if (
+          !cancelled
+        ) {
+          setError(
+            cause instanceof
+              Error
+              ? cause.message
+              : "Salary & Grade records could not be loaded.",
+          );
         }
-
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Salary & Grade records could not be loaded.",
-        );
       } finally {
-        if (!cancelled) {
-          setLoading(false);
+        if (
+          !cancelled
+        ) {
+          setLoading(
+            false,
+          );
         }
       }
     }
@@ -282,41 +337,100 @@ export function FindGradeDialog({
     void load();
 
     return () => {
-      cancelled = true;
+      cancelled =
+        true;
     };
   }, []);
 
   const showingResults =
-    step === STEPS.length;
+    step ===
+    STEPS.length;
 
-  const current =
+  const currentStep =
     STEPS[
       Math.min(
         step,
-        STEPS.length - 1,
+        STEPS.length -
+          1,
       )
     ];
 
+  const recordsForCurrentStep =
+    useMemo(
+      () =>
+        records.filter(
+          (
+            record,
+          ) => {
+            if (
+              step >
+                0 &&
+              answers.deploymentId &&
+              record.deploymentId !==
+                answers.deploymentId
+            ) {
+              return false;
+            }
+
+            if (
+              step >
+                1 &&
+              answers.categoryId &&
+              record.categoryId !==
+                answers.categoryId
+            ) {
+              return false;
+            }
+
+            if (
+              step >
+                2 &&
+              answers.designationId &&
+              record.designationId !==
+                answers.designationId
+            ) {
+              return false;
+            }
+
+            return true;
+          },
+        ),
+      [
+        answers.categoryId,
+        answers.deploymentId,
+        answers.designationId,
+        records,
+        step,
+      ],
+    );
+
   const options =
     useMemo<
-      Record<Field, Option[]>
+      Record<
+        Field,
+        Option[]
+      >
     >(
       () => ({
         deploymentId:
           deployments.map(
-            (deployment) => ({
+            (
+              item,
+            ) => ({
               id:
-                deployment.deploymentId,
+                item.deploymentId,
 
               label:
-                deployment.deploymentName,
+                item.deploymentName,
             }),
           ),
 
         categoryId:
           uniqueOptions(
-            records.map(
-              (record) => ({
+            recordsForCurrentStep.map(
+              (
+                record,
+              ) => ({
                 id:
                   record.categoryId,
 
@@ -330,8 +444,10 @@ export function FindGradeDialog({
 
         designationId:
           uniqueOptions(
-            records.map(
-              (record) => ({
+            recordsForCurrentStep.map(
+              (
+                record,
+              ) => ({
                 id:
                   record.designationId,
 
@@ -345,8 +461,10 @@ export function FindGradeDialog({
 
         gradeId:
           uniqueOptions(
-            records.map(
-              (record) => ({
+            recordsForCurrentStep.map(
+              (
+                record,
+              ) => ({
                 id:
                   record.gradeId,
 
@@ -357,50 +475,10 @@ export function FindGradeDialog({
               }),
             ),
           ),
-
-        tierId:
-          uniqueOptions(
-            records.map(
-              (record) => ({
-                id:
-                  record.tierId,
-
-                label:
-                  tierLabel(
-                    record,
-                  ),
-              }),
-            ),
-          ),
-
-        benefitId:
-          uniqueOptions(
-            records.map(
-              (record) => ({
-                id:
-                  record.benefitId,
-
-                label:
-                  record.benefitName,
-              }),
-            ),
-          ),
-
-        officeSetup: [
-          {
-            id: "yes",
-            label: "Included",
-          },
-          {
-            id: "no",
-            label:
-              "Not included",
-          },
-        ],
       }),
       [
         deployments,
-        records,
+        recordsForCurrentStep,
       ],
     );
 
@@ -408,7 +486,9 @@ export function FindGradeDialog({
     useMemo(
       () =>
         records.filter(
-          (record) =>
+          (
+            record,
+          ) =>
             record.deploymentId ===
               answers.deploymentId &&
             record.categoryId ===
@@ -416,75 +496,96 @@ export function FindGradeDialog({
             record.designationId ===
               answers.designationId &&
             record.gradeId ===
-              answers.gradeId &&
-            record.tierId ===
-              answers.tierId &&
-            record.benefitId ===
-              answers.benefitId &&
-            record.officeSetup ===
-              (answers.officeSetup ===
-                "yes"),
+              answers.gradeId,
         ),
       [
-        records,
         answers,
+        records,
       ],
     );
 
-  const salaryRanges =
-    useMemo(
-      () =>
-        Array.from(
-          new Set(
-            records
-              .filter(
-                (record) =>
-                  record.gradeId ===
-                  answers.gradeId,
-              )
-              .map(
-                salaryLabel,
-              ),
-          ),
-        ),
-      [
-        records,
-        answers.gradeId,
-      ],
+  const canContinue =
+    !loading &&
+    options[
+      currentStep.key
+    ].some(
+      (
+        option,
+      ) =>
+        option.id ===
+        answers[
+          currentStep.key
+        ],
     );
 
   function choose(
     value: string,
   ) {
+    const key =
+      currentStep.key;
+
     setAnswers(
-      (previous) => ({
-        ...previous,
-        [current.key]:
-          value,
-      }),
+      (
+        previous,
+      ) => {
+        const next = {
+          ...previous,
+          [key]:
+            value,
+        } as Answers;
+
+        const currentIndex =
+          STEPS.findIndex(
+            (
+              item,
+            ) =>
+              item.key ===
+              key,
+          );
+
+        for (
+          let index =
+            currentIndex +
+            1;
+          index <
+          STEPS.length;
+          index += 1
+        ) {
+          next[
+            STEPS[
+              index
+            ].key
+          ] = "";
+        }
+
+        return next;
+      },
     );
+  }
+
+  function goBack() {
+    if (
+      step > 0
+    ) {
+      setStep(
+        (
+          current,
+        ) =>
+          current -
+          1,
+      );
+    }
   }
 
   function restart() {
-    setAnswers({
-      ...EMPTY,
-    });
-
-    setStep(0);
-  }
-
-  const canContinue =
-    !loading &&
-    records.length > 0 &&
-    options[
-      current.key
-    ].some(
-      (option) =>
-        option.id ===
-        answers[
-          current.key
-        ],
+    setAnswers(
+      EMPTY,
     );
+
+    setStep(
+      0,
+    );
+  }
 
   return (
     <Dialog
@@ -492,31 +593,34 @@ export function FindGradeDialog({
       onOpenChange={(
         open,
       ) => {
-        if (!open) {
+        if (
+          !open
+        ) {
           onClose();
         }
       }}
     >
-      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-[680px]">
+      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle>
             Find a Grade
           </DialogTitle>
 
           <DialogDescription>
-            Choose one detail at
-            a time to find an
-            existing Salary &amp;
-            Grade configuration.
+            Choose
+            Deployment,
+            Category,
+            Designation and
+            Grade to find an
+            existing Salary
+            &amp; Grade
+            configuration.
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 space-y-5 overflow-y-auto px-1 py-2">
           {loading && (
-            <p
-              role="status"
-              className="rounded-md border p-4 text-sm text-muted-foreground"
-            >
+            <p className="rounded-md border p-4 text-sm text-muted-foreground">
               Loading Salary
               &amp; Grade
               records...
@@ -537,11 +641,11 @@ export function FindGradeDialog({
             records.length ===
               0 && (
               <p className="rounded-md border p-4 text-sm text-muted-foreground">
-                No Salary &amp;
-                Grade
+                No Salary
+                &amp; Grade
                 configurations
-                have been saved
-                yet.
+                have been
+                saved yet.
               </p>
             )}
 
@@ -550,107 +654,48 @@ export function FindGradeDialog({
             records.length >
               0 &&
             showingResults && (
-              <>
-                <h2
-                  role="status"
-                  className="text-base font-semibold"
-                >
-                  {matches.length
+              <div className="space-y-3">
+                <h2 className="text-base font-semibold">
+                  {matches.length >
+                  0
                     ? "Matching Grade"
                     : "No Matching Grade"}
                 </h2>
 
-                <dl className="space-y-2 rounded-md border p-4 text-sm">
-                  {STEPS.map(
-                    (item) => (
-                      <div
-                        key={
-                          item.key
-                        }
-                        className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-3"
-                      >
-                        <dt className="text-muted-foreground">
-                          {
-                            item.label
-                          }
-                        </dt>
-
-                        <dd className="break-words">
-                          {options[
-                            item.key
-                          ].find(
-                            (
-                              option,
-                            ) =>
-                              option.id ===
-                              answers[
-                                item.key
-                              ],
-                          )
-                            ?.label ??
-                            "Unavailable"}
-                        </dd>
-                      </div>
-                    ),
-                  )}
-                </dl>
-
-                <div className="max-h-72 space-y-3 overflow-y-auto">
-                  {matches.map(
-                    (record) => (
-                      <article
-                        key={
-                          record.salaryGradeId
-                        }
-                        className="space-y-3 rounded-md border p-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <strong className="text-lg">
+                {matches.map(
+                  (
+                    record,
+                  ) => (
+                    <article
+                      key={
+                        record.salaryGradeId
+                      }
+                      className="rounded-lg border bg-card p-4"
+                    >
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="space-y-1">
+                          <p className="font-semibold">
                             {
                               record.gradeCode
                             }
-                          </strong>
+                          </p>
 
-                          <span
-                            className={
-                              record.isActive
-                                ? "text-sm text-emerald-700"
-                                : "text-sm text-muted-foreground"
+                          <p className="text-sm text-muted-foreground">
+                            {
+                              record.deploymentName
+                            }{" "}
+                            ·{" "}
+                            {
+                              record.designationName
                             }
-                          >
-                            {record.isActive
-                              ? "Active"
-                              : "Inactive"}
-                          </span>
+                          </p>
+
+                          <p className="text-sm font-medium tabular-nums">
+                            {salaryLabel(
+                              record,
+                            )}
+                          </p>
                         </div>
-
-                        <p className="text-sm">
-                          {
-                            record.gradeDetails
-                          }
-                        </p>
-
-                        <p className="text-sm">
-                          {
-                            record.designationName
-                          }{" "}
-                          ·{" "}
-                          {
-                            record.categoryCode
-                          }
-                        </p>
-
-                        <p className="text-sm tabular-nums">
-                          {salaryLabel(
-                            record,
-                          )}
-                        </p>
-
-                        <p className="text-sm">
-                          {
-                            record.benefitName
-                          }
-                        </p>
 
                         <Button
                           type="button"
@@ -663,25 +708,22 @@ export function FindGradeDialog({
                           View Full
                           Details
                         </Button>
-                      </article>
-                    ),
-                  )}
+                      </div>
+                    </article>
+                  ),
+                )}
 
-                  {matches.length ===
-                    0 && (
-                    <p className="rounded-md border p-4 text-sm text-muted-foreground">
-                      No saved
-                      configuration
-                      has this exact
-                      combination.
-                      Use Back to
-                      change your
-                      choices, or
-                      Start Again.
-                    </p>
-                  )}
-                </div>
-              </>
+                {matches.length ===
+                  0 && (
+                  <p className="rounded-md border p-4 text-sm text-muted-foreground">
+                    No saved
+                    configuration
+                    matches this
+                    exact
+                    combination.
+                  </p>
+                )}
+              </div>
             )}
 
           {!loading &&
@@ -689,30 +731,30 @@ export function FindGradeDialog({
             records.length >
               0 &&
             !showingResults && (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  Step{" "}
-                  {step + 1} of{" "}
-                  {
-                    STEPS.length
-                  }
-                </p>
+              <div className="space-y-5">
+                <div>
+                  <p className="text-sm text-muted-foreground">
+                    Step{" "}
+                    {step +
+                      1}{" "}
+                    of{" "}
+                    {
+                      STEPS.length
+                    }
+                  </p>
 
-                <h2 className="text-lg font-semibold">
-                  Choose{" "}
-                  {
-                    current.label
-                  }
-                </h2>
+                  <h2 className="mt-1 text-lg font-semibold">
+                    Choose{" "}
+                    {
+                      currentStep.label
+                    }
+                  </h2>
+                </div>
 
-                {current.key ===
-                  "deploymentId" ||
-                current.key ===
-                  "officeSetup" ? (
+                {currentStep.key ===
+                "deploymentId" ? (
                   <div className="grid gap-3 sm:grid-cols-3">
-                    {options[
-                      current.key
-                    ].map(
+                    {options.deploymentId.map(
                       (
                         option,
                       ) => (
@@ -723,23 +765,15 @@ export function FindGradeDialog({
                           type="button"
                           variant="outline"
                           aria-pressed={
-                            answers[
-                              current.key
-                            ] ===
+                            answers.deploymentId ===
                             option.id
                           }
-                          className={[
-                            "h-auto min-h-14 whitespace-normal",
-
-                            answers[
-                              current.key
-                            ] ===
+                          className={`h-auto min-h-14 whitespace-normal ${
+                            answers.deploymentId ===
                             option.id
                               ? "border-primary bg-primary/5 ring-1 ring-primary"
-                              : "",
-                          ].join(
-                            " ",
-                          )}
+                              : ""
+                          }`}
                           onClick={() =>
                             choose(
                               option.id,
@@ -755,20 +789,17 @@ export function FindGradeDialog({
                   </div>
                 ) : (
                   <MasterSearch
-                    key={
-                      current.key
-                    }
                     label={
-                      current.label
+                      currentStep.label
                     }
                     value={
                       answers[
-                        current.key
+                        currentStep.key
                       ]
                     }
                     options={
                       options[
-                        current.key
+                        currentStep.key
                       ]
                     }
                     onChange={
@@ -778,58 +809,17 @@ export function FindGradeDialog({
                 )}
 
                 {options[
-                  current.key
+                  currentStep.key
                 ].length ===
                   0 && (
                   <p className="text-sm text-muted-foreground">
                     No saved
                     choices are
                     available for
-                    this question.
+                    this step.
                   </p>
                 )}
-
-                {current.key ===
-                  "gradeId" &&
-                  answers.gradeId && (
-                    <section
-                      className="space-y-2 rounded-md border bg-muted/30 p-4"
-                      aria-live="polite"
-                    >
-                      <h3 className="text-sm font-medium">
-                        Saved Salary
-                        Range
-                      </h3>
-
-                      <div className="max-h-28 space-y-1 overflow-y-auto text-sm tabular-nums">
-                        {salaryRanges.map(
-                          (
-                            range,
-                          ) => (
-                            <p
-                              key={
-                                range
-                              }
-                            >
-                              {
-                                range
-                              }
-                            </p>
-                          ),
-                        )}
-                      </div>
-
-                      <p className="text-xs text-muted-foreground">
-                        Automatically
-                        displayed from
-                        the saved
-                        Salary &amp;
-                        Grade
-                        configuration.
-                      </p>
-                    </section>
-                  )}
-              </>
+              </div>
             )}
         </div>
 
@@ -852,14 +842,8 @@ export function FindGradeDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() =>
-                  setStep(
-                    (
-                      previous,
-                    ) =>
-                      previous -
-                      1,
-                  )
+                onClick={
+                  goBack
                 }
               >
                 Back
@@ -888,9 +872,9 @@ export function FindGradeDialog({
                 onClick={() =>
                   setStep(
                     (
-                      previous,
+                      current,
                     ) =>
-                      previous +
+                      current +
                       1,
                   )
                 }
