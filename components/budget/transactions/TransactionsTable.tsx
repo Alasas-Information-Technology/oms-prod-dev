@@ -191,17 +191,17 @@ export function TransactionsTable({
                     )}
                   >
                     {/* Txn ID */}
-                    <TableCell className="pl-6 py-3.5 font-mono text-xs font-semibold text-foreground">
+                    <TableCell className="pl-6 py-3.5 text-xs font-semibold text-foreground tabular-nums">
                       #{item.txn_id}
                     </TableCell>
 
                     {/* Txn Date */}
-                    <TableCell className="py-3.5 font-mono text-xs text-muted-foreground whitespace-nowrap">
+                    <TableCell className="py-3.5 text-xs text-muted-foreground whitespace-nowrap tabular-nums">
                       {item.txn_date}
                     </TableCell>
 
                     {/* Budget Line */}
-                    <TableCell className="py-3.5 font-mono text-xs text-foreground">
+                    <TableCell className="py-3.5 text-xs text-foreground tabular-nums">
                       #{item.budget_line_id}
                     </TableCell>
 
@@ -216,7 +216,7 @@ export function TransactionsTable({
                     </TableCell>
 
                     {/* Amount */}
-                    <TableCell className="py-3.5 font-mono text-xs font-bold tabular-nums text-foreground text-right whitespace-nowrap">
+                    <TableCell className="py-3.5 text-xs font-semibold tabular-nums text-foreground text-right whitespace-nowrap">
                       {formatAED(item.amount)}
                     </TableCell>
 
@@ -230,7 +230,7 @@ export function TransactionsTable({
                     {/* Oracle Reference */}
                     <TableCell className="pr-6 py-3.5">
                       {item.oracle_reference ? (
-                        <span className="font-mono text-[11px] text-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded">
+                        <span className="text-[11px] font-medium text-foreground bg-muted/40 border border-border/50 px-2 py-0.5 rounded tabular-nums">
                           {item.oracle_reference}
                         </span>
                       ) : (

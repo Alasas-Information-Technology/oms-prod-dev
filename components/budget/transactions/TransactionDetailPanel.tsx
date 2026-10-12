@@ -89,14 +89,14 @@ export function TransactionDetailPanel({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm font-bold text-foreground">
+          <span className="text-sm font-bold text-foreground tabular-nums">
             Txn #{transaction.txn_id}
           </span>
           <BucketBadge bucket={transaction.bucket} />
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-muted-foreground flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground flex items-center gap-1.5 tabular-nums">
             <Calendar className="h-3.5 w-3.5" />
             {transaction.txn_date}
           </span>
@@ -120,7 +120,7 @@ export function TransactionDetailPanel({
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Amount
           </span>
-          <div className="text-lg font-bold tracking-tight text-foreground font-mono tabular-nums mt-0.5">
+          <div className="text-lg font-semibold tracking-tight text-foreground tabular-nums mt-0.5">
             {formatAED(transaction.amount)}
           </div>
         </div>
@@ -141,7 +141,7 @@ export function TransactionDetailPanel({
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Budget Line ID
           </span>
-          <span className="font-mono text-xs font-semibold text-foreground mt-0.5 block">
+          <span className="text-xs font-semibold text-foreground mt-0.5 block tabular-nums">
             #{transaction.budget_line_id}
           </span>
         </div>
@@ -150,7 +150,7 @@ export function TransactionDetailPanel({
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Period ID
           </span>
-          <span className="font-mono text-xs font-semibold text-foreground mt-0.5 block">
+          <span className="text-xs font-semibold text-foreground mt-0.5 block tabular-nums">
             #{transaction.period_id}
           </span>
         </div>
@@ -159,7 +159,7 @@ export function TransactionDetailPanel({
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Requisition ID
           </span>
-          <span className="font-mono text-xs font-semibold text-foreground mt-0.5 block">
+          <span className="text-xs font-semibold text-foreground mt-0.5 block tabular-nums">
             {transaction.requisition_id ? `#${transaction.requisition_id}` : "—"}
           </span>
         </div>
@@ -168,7 +168,7 @@ export function TransactionDetailPanel({
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Contract ID
           </span>
-          <span className="font-mono text-xs font-semibold text-foreground mt-0.5 block">
+          <span className="text-xs font-semibold text-foreground mt-0.5 block tabular-nums">
             {transaction.contract_id ? `#${transaction.contract_id}` : "—"}
           </span>
         </div>
@@ -177,7 +177,7 @@ export function TransactionDetailPanel({
           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
             Revision ID
           </span>
-          <span className="font-mono text-xs font-semibold text-foreground mt-0.5 block">
+          <span className="text-xs font-semibold text-foreground mt-0.5 block tabular-nums">
             {transaction.revision_id ? `#${transaction.revision_id}` : "None"}
           </span>
         </div>
@@ -188,7 +188,7 @@ export function TransactionDetailPanel({
           </span>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span
-              className="font-mono text-xs text-foreground truncate max-w-[110px]"
+              className="text-xs text-foreground truncate max-w-[110px] font-medium tabular-nums"
               title={transaction.oracle_reference || ""}
             >
               {transaction.oracle_reference || "—"}
@@ -220,7 +220,7 @@ export function TransactionDetailPanel({
         </div>
         <div className="flex items-center justify-between text-xs">
           <span className="text-muted-foreground font-medium">Approved At:</span>
-          <span className="font-mono text-foreground">
+          <span className="text-foreground tabular-nums">
             {transaction.approved_at}
           </span>
         </div>
