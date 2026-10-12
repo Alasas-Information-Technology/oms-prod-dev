@@ -21,7 +21,7 @@ import {
 import { DatePickerField } from "@/components/shared/DatePickerField";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { ICreateFiscalYearDto, FiscalYearStatus } from "@/lib/types/budget-master.types";
+import { ICreateFiscalYearDto, FiscalYearStatus } from "@/lib/api/fiscal-years";
 import { CalendarRange, Loader2 } from "lucide-react";
 
 interface AddFiscalYearDialogProps {
@@ -57,9 +57,14 @@ export function AddFiscalYearDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const trimmedCode = code.trim();
+    const trimmedCode = code.trim().toUpperCase();
     if (!trimmedCode) {
       toast.error("Fiscal year code is required.");
+      return;
+    }
+
+    if (trimmedCode.length > 10) {
+      toast.error("Fiscal year code must not exceed 10 characters.");
       return;
     }
 
@@ -82,10 +87,10 @@ export function AddFiscalYearDialog({
       setIsSubmitting(true);
       await onSubmit({
         code: trimmedCode,
-        start_date: format(startDate, "yyyy-MM-dd"),
-        end_date: format(endDate, "yyyy-MM-dd"),
+        startDate: format(startDate, "yyyy-MM-dd"),
+        endDate: format(endDate, "yyyy-MM-dd"),
         status,
-        oracle_budget_name: oracleBudgetName.trim(),
+        oracleBudgetName: oracleBudgetName.trim() || undefined,
       });
       toast.success(`Fiscal year ${trimmedCode} created successfully.`);
       onOpenChange(false);
@@ -118,14 +123,15 @@ export function AddFiscalYearDialog({
             </Label>
             <Input
               id="fy-code"
-              placeholder="Enter code"
+              placeholder="e.g. FY2026"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
               disabled={isSubmitting}
+              maxLength={10}
               autoFocus
             />
             <p className="text-xs text-muted-foreground">
-              Unique fiscal identifier
+              Unique fiscal identifier (max 10 characters)
             </p>
           </div>
 

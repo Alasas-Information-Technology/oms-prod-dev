@@ -263,10 +263,7 @@ export function BudgetPeriodTab({
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[260px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
-                  Period ID (UUID)
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
                   Period Code
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
@@ -292,7 +289,7 @@ export function BudgetPeriodTab({
             <TableBody>
               {paginatedList.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-14 text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center py-14 text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2.5">
                       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
                         <FileSpreadsheet className="h-6 w-6" />
@@ -312,15 +309,8 @@ export function BudgetPeriodTab({
                     key={String(item.period_id)}
                     className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
-                    {/* period_id (UUID) */}
-                    <TableCell className="pl-6 py-3.5 font-mono text-[11px] text-muted-foreground select-all">
-                      <span className="inline-block px-2 py-0.5 rounded bg-muted/50 border border-border/60 tracking-tight">
-                        {String(item.period_id)}
-                      </span>
-                    </TableCell>
-
                     {/* period_code */}
-                    <TableCell className="py-3.5">
+                    <TableCell className="py-3.5 pl-6">
                       <span className="font-semibold text-foreground text-sm tracking-tight">
                         {item.period_code}
                       </span>

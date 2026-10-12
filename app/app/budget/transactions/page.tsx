@@ -3,12 +3,46 @@
 import * as React from "react";
 import { usePageBar } from "@/components/ui/layouts/page-bar-context";
 import {
-  TransactionKpisLeft,
-  TransactionKpiRight,
+  TransactionKpiStrip,
   TransactionsTable,
   TransactionDetailPanel,
 } from "@/components/budget/transactions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Building2, Briefcase, Layers, RotateCcw } from "lucide-react";
 import { IBudgetTransactionDto } from "@/lib/types/budget-master.types";
+import { cn } from "@/lib/utils";
+
+// Dummy datasets for Organization, Department, Section hierarchy
+const ORGANIZATIONS = [
+  { value: "ALL", label: "ALL" },
+  { value: "DAFZA", label: "DAFZA" },
+  { value: "DSOA", label: "DSOA" },
+  { value: "DCC", label: "DCC" },
+];
+
+const DEPARTMENTS = [
+  { value: "ALL", label: "ALL" },
+  { value: "FINANCE", label: "Finance & Accounts" },
+  { value: "IT", label: "Information Technology" },
+  { value: "OPERATIONS", label: "Operations" },
+  { value: "HR", label: "Human Resources" },
+  { value: "PROCUREMENT", label: "Procurement" },
+];
+
+const SECTIONS = [
+  { value: "ALL", label: "ALL" },
+  { value: "BUDGET_PLANNING", label: "Budget & Planning" },
+  { value: "INFRA_CLOUD", label: "Cloud & Infrastructure" },
+  { value: "SOFTWARE_ENG", label: "Software Engineering" },
+  { value: "VENDOR_MGMT", label: "Vendor Management" },
+  { value: "PAYROLL", label: "Payroll & Accounts Payable" },
+];
 
 // Seed dataset matching [budget].[tbl_Budget_Transactions]
 const INITIAL_TRANSACTIONS: IBudgetTransactionDto[] = [
@@ -128,6 +162,12 @@ export default function BudgetTransactionsPage() {
   const [selectedTxn, setSelectedTxn] = React.useState<IBudgetTransactionDto | null>(
     INITIAL_TRANSACTIONS[0]
   );
+  const [isSummaryOpen, setIsSummaryOpen] = React.useState<boolean>(true);
+
+  // Hierarchy filter state: Organization, Department, Section
+  const [selectedOrg, setSelectedOrg] = React.useState("ALL");
+  const [selectedDept, setSelectedDept] = React.useState("ALL");
+  const [selectedSection, setSelectedSection] = React.useState("ALL");
 
   // Set breadcrumbs on mount
   React.useEffect(() => {
@@ -157,40 +197,154 @@ export default function BudgetTransactionsPage() {
   }, [transactions]);
 
   return (
-    <div className="flex flex-col flex-1 w-full p-5 sm:p-6 space-y-5 animate-in fade-in-50 duration-200">
-      {/* Header */}
-      <div className="flex flex-col gap-1 border-b border-border/80 pb-3">
-        <h1 className="text-lg font-bold tracking-tight text-foreground">Budget Transactions</h1>
-        <p className="text-xs text-muted-foreground">
-          Audit ledger of fund allocations, reservations, PO commitments, and consumed actuals
-        </p>
+    <div
+      className="flex flex-col flex-1 w-full p-5 sm:p-6 space-y-5 animate-in fade-in-50 duration-200 font-[family-name:var(--font-ui)] [&_*]:!font-[family-name:var(--font-ui)]"
+      style={{ fontFamily: "var(--font-ui), 'Google Sans Flex', sans-serif" }}
+    >
+      {/* Header with Title and Hierarchy Dropdown Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 border-b border-border/80 pb-3">
+        <div className="flex flex-col gap-0.5 min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-foreground !font-[family-name:var(--font-ui)]">
+            Budget Transactions
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Audit ledger of fund allocations, reservations, PO commitments, and consumed actuals
+          </p>
+        </div>
+
+        {/* Marked Area: Organization, Department, Section Dropdowns */}
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {/* Organization */}
+          <div className="flex items-center">
+            <Select value={selectedOrg} onValueChange={setSelectedOrg}>
+              <SelectTrigger
+                className="h-10 min-h-0 min-w-[155px] sm:min-w-[175px] text-xs sm:text-sm bg-card border-border/90 shadow-2xs rounded-lg font-medium hover:border-primary/50 hover:bg-muted/30 transition-all px-3 cursor-pointer"
+                title="Select Organization"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <span className="p-1 rounded-md bg-teal-500/10 text-teal-600 dark:text-teal-400 shrink-0">
+                    <Building2 className="size-4" />
+                  </span>
+                  <span className="text-muted-foreground text-xs font-semibold">Org:</span>
+                  <SelectValue placeholder="Organization" />
+                </div>
+              </SelectTrigger>
+              <SelectContent align="end" className="min-w-[175px]">
+                {ORGANIZATIONS.map((org) => (
+                  <SelectItem key={org.value} value={org.value} className="cursor-pointer text-xs sm:text-sm py-2">
+                    {org.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Department */}
+          <div className="flex items-center">
+            <Select value={selectedDept} onValueChange={setSelectedDept}>
+              <SelectTrigger
+                className="h-10 min-h-0 min-w-[190px] sm:min-w-[225px] text-xs sm:text-sm bg-card border-border/90 shadow-2xs rounded-lg font-medium hover:border-primary/50 hover:bg-muted/30 transition-all px-3 cursor-pointer"
+                title="Select Department"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <span className="p-1 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <Briefcase className="size-4" />
+                  </span>
+                  <span className="text-muted-foreground text-xs font-semibold">Dept:</span>
+                  <SelectValue placeholder="Department" />
+                </div>
+              </SelectTrigger>
+              <SelectContent align="end" className="min-w-[225px]">
+                {DEPARTMENTS.map((dept) => (
+                  <SelectItem key={dept.value} value={dept.value} className="cursor-pointer text-xs sm:text-sm py-2">
+                    {dept.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Section */}
+          <div className="flex items-center">
+            <Select value={selectedSection} onValueChange={setSelectedSection}>
+              <SelectTrigger
+                className="h-10 min-h-0 min-w-[190px] sm:min-w-[225px] text-xs sm:text-sm bg-card border-border/90 shadow-2xs rounded-lg font-medium hover:border-primary/50 hover:bg-muted/30 transition-all px-3 cursor-pointer"
+                title="Select Section"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <span className="p-1 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
+                    <Layers className="size-4" />
+                  </span>
+                  <span className="text-muted-foreground text-xs font-semibold">Section:</span>
+                  <SelectValue placeholder="Section" />
+                </div>
+              </SelectTrigger>
+              <SelectContent align="end" className="min-w-[225px]">
+                {SECTIONS.map((sec) => (
+                  <SelectItem key={sec.value} value={sec.value} className="cursor-pointer text-xs sm:text-sm py-2">
+                    {sec.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Quick Reset Button if any filter is active */}
+          {(selectedOrg !== "ALL" || selectedDept !== "ALL" || selectedSection !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOrg("ALL");
+                setSelectedDept("ALL");
+                setSelectedSection("ALL");
+              }}
+              className="h-10 px-3 rounded-lg border border-border/80 bg-card hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              title="Reset filters"
+            >
+              <RotateCcw className="size-3.5" />
+              <span className="text-xs font-semibold hidden sm:inline">Reset</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Main Split Layout: Left Column (3 KPIs + Table) and Right Column (1 KPI + Summary) */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6 items-start">
-        {/* Left Column: 3 KPI Cards + Transactions Table */}
-        <div className="min-w-0 space-y-4">
-          <TransactionKpisLeft
-            totalCount={transactions.length}
-            totalVolume={totalVolume}
-            lockedAmount={lockedAmount}
-          />
+      {/* KPI Cards Strip */}
+      <TransactionKpiStrip
+        totalCount={transactions.length}
+        totalVolume={totalVolume}
+        lockedAmount={lockedAmount}
+        consumedAmount={consumedAmount}
+      />
+
+      {/* Main Content Area: Smoothly expanding/collapsing Table and Summary Panel */}
+      <div className="flex flex-col xl:flex-row w-full items-start">
+        {/* Left: Transactions Table (expands smoothly to 100% when summary is closed) */}
+        <div className="flex-1 min-w-0 w-full transition-all duration-300 ease-in-out">
           <TransactionsTable
             transactions={transactions}
-            selectedTxnId={selectedTxn?.txn_id ?? null}
-            onSelectTransaction={(txn) => setSelectedTxn(txn)}
+            selectedTxnId={isSummaryOpen ? selectedTxn?.txn_id ?? null : null}
+            onSelectTransaction={(txn) => {
+              setSelectedTxn(txn);
+              setIsSummaryOpen(true);
+            }}
           />
         </div>
 
-        {/* Right Column: 1 KPI Card + Summary Details Panel */}
-        <div className="space-y-4">
-          <TransactionKpiRight
-            consumedAmount={consumedAmount}
-          />
-          <TransactionDetailPanel
-            transaction={selectedTxn}
-            onClose={() => setSelectedTxn(null)}
-          />
+        {/* Right: Summary Details Panel (smoothly collapses/expands with drawer animation) */}
+        <div
+          className={cn(
+            "transition-all duration-300 ease-in-out overflow-hidden shrink-0",
+            isSummaryOpen
+              ? "w-full xl:w-[380px] mt-6 xl:mt-0 xl:ml-6 opacity-100 max-h-[1600px] pointer-events-auto"
+              : "w-0 xl:w-0 mt-0 xl:ml-0 opacity-0 max-h-0 pointer-events-none"
+          )}
+        >
+          <div className="w-full xl:w-[380px]">
+            <TransactionDetailPanel
+              transaction={selectedTxn}
+              onClose={() => setIsSummaryOpen(false)}
+            />
+          </div>
         </div>
       </div>
     </div>

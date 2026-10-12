@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Search, FileSpreadsheet, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Plus,
+  Search,
+  FileSpreadsheet,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Trash2,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -13,65 +23,68 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { IBudgetCategoryDto, ICreateBudgetCategoryDto } from "@/lib/types/budget-master.types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import {
+  IBudgetCategory,
+  ICreateBudgetCategoryDto,
+  IUpdateBudgetCategoryDto,
+  budgetCategoriesApi,
+} from "@/lib/api/budget-categories";
 import { AddBudgetCategoryDialog } from "./AddBudgetCategoryDialog";
+import { EditBudgetCategoryDialog } from "./EditBudgetCategoryDialog";
 
-// Initial seed data with UUIDs matching [masters].[tbl_Budget_Categories]
-const INITIAL_BUDGET_CATEGORIES: IBudgetCategoryDto[] = [
+// Fallback seed data in case backend is temporarily unreachable
+const FALLBACK_CATEGORIES: IBudgetCategory[] = [
   {
-    budget_category_id: "6f19e420-1a3b-4c5d-8e7f-9012a3b4c5d1",
+    budgetCategoryId: "6f19e420-1a3b-4c5d-8e7f-9012a3b4c5d1",
     code: "CAPEX-IT",
     name: "IT Infrastructure & Cloud Platforms",
-    expense_type: "CAPEX",
-    oracle_account_code: "1010-00-5020-0000",
-    is_active: true,
-    is_delete: false,
-    created_date: "2025-11-15T08:30:00Z",
-    created_by: "system_admin",
+    expenseType: "CAPEX",
+    oracleAccountCode: "1010-00-5020-0000",
+    isActive: true,
   },
   {
-    budget_category_id: "7a20f531-2b4c-5d6e-9f80-0123b4c5d6e2",
+    budgetCategoryId: "7a20f531-2b4c-5d6e-9f80-0123b4c5d6e2",
     code: "OPEX-SEC",
     name: "Cybersecurity Operations & Threat Defense",
-    expense_type: "OPEX",
-    oracle_account_code: "2020-01-6010-0000",
-    is_active: true,
-    is_delete: false,
-    created_date: "2025-11-15T08:30:00Z",
-    created_by: "system_admin",
+    expenseType: "OPEX",
+    oracleAccountCode: "2020-01-6010-0000",
+    isActive: true,
   },
   {
-    budget_category_id: "8b31a642-3c5d-6e7f-a091-1234c5d6e7f3",
+    budgetCategoryId: "8b31a642-3c5d-6e7f-a091-1234c5d6e7f3",
     code: "OPEX-HR",
     name: "Talent Acquisition & Workforce Scaling",
-    expense_type: "OPEX",
-    oracle_account_code: "3030-00-6020-0000",
-    is_active: true,
-    is_delete: false,
-    created_date: "2025-11-15T08:30:00Z",
-    created_by: "system_admin",
+    expenseType: "OPEX",
+    oracleAccountCode: "3030-00-6020-0000",
+    isActive: true,
   },
   {
-    budget_category_id: "9c42b753-4d6e-7f80-b1a2-2345d6e7f8a4",
+    budgetCategoryId: "9c42b753-4d6e-7f80-b1a2-2345d6e7f8a4",
     code: "CAPEX-FAC",
     name: "Office Automation & Facilities Expansion",
-    expense_type: "CAPEX",
-    oracle_account_code: "1020-02-5010-0000",
-    is_active: false,
-    is_delete: false,
-    created_date: "2024-11-10T09:00:00Z",
-    created_by: "system_admin",
+    expenseType: "CAPEX",
+    oracleAccountCode: "1020-02-5010-0000",
+    isActive: false,
   },
   {
-    budget_category_id: "ad53c864-5e7f-8091-c2b3-3456e7f8a9b5",
+    budgetCategoryId: "ad53c864-5e7f-8091-c2b3-3456e7f8a9b5",
     code: "DIR-CONS",
     name: "Professional Consultancy & Advisory",
-    expense_type: "DIRECT",
-    oracle_account_code: "4040-00-6030-0000",
-    is_active: true,
-    is_delete: false,
-    created_date: "2025-11-15T08:30:00Z",
-    created_by: "system_admin",
+    expenseType: "DIRECT",
+    oracleAccountCode: "4040-00-6030-0000",
+    isActive: true,
   },
 ];
 
@@ -79,7 +92,10 @@ function ExpenseTypeBadge({ type }: { type: string }) {
   const normalized = (type || "").toUpperCase();
   if (normalized === "CAPEX") {
     return (
-      <Badge tone="accent" className="h-5 font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 text-[11px] leading-none">
+      <Badge
+        tone="accent"
+        className="h-5 font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 text-[11px] leading-none"
+      >
         CAPEX
       </Badge>
     );
@@ -93,7 +109,10 @@ function ExpenseTypeBadge({ type }: { type: string }) {
   }
   if (normalized === "DIRECT") {
     return (
-      <Badge tone="warning" className="h-5 font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 text-[11px] leading-none">
+      <Badge
+        tone="warning"
+        className="h-5 font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 text-[11px] leading-none"
+      >
         DIRECT
       </Badge>
     );
@@ -133,16 +152,56 @@ export function BudgetCategoriesTab({
   isAddOpen: externalIsAddOpen,
   onAddOpenChange: externalOnAddOpenChange,
 }: BudgetCategoriesTabProps = {}) {
-  const [categories, setCategories] = React.useState<IBudgetCategoryDto[]>(INITIAL_BUDGET_CATEGORIES);
+  const [categories, setCategories] = React.useState<IBudgetCategory[]>([]);
+  const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = React.useState<boolean>(false);
   const [internalSearch, setInternalSearch] = React.useState("");
   const [internalIsAddDialogOpen, setInternalIsAddDialogOpen] = React.useState(false);
 
+  // Edit State
+  const [editingCategory, setEditingCategory] = React.useState<IBudgetCategory | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+
+  // Delete State
+  const [deletingCategory, setDeletingCategory] = React.useState<IBudgetCategory | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+
+  // Pagination State
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(10);
 
   const search = externalSearch !== undefined ? externalSearch : internalSearch;
   const isAddDialogOpen = externalIsAddOpen !== undefined ? externalIsAddOpen : internalIsAddDialogOpen;
   const setIsAddDialogOpen = externalOnAddOpenChange ?? setInternalIsAddDialogOpen;
+
+  // Load all categories from API
+  const loadCategories = React.useCallback(async (showRefreshing = false) => {
+    try {
+      if (showRefreshing) setIsRefreshing(true);
+      else setIsLoading(true);
+
+      const data = await budgetCategoriesApi.getAll();
+      if (Array.isArray(data) && data.length > 0) {
+        setCategories(data);
+      } else if (Array.isArray(data)) {
+        setCategories(data);
+      } else {
+        setCategories(FALLBACK_CATEGORIES);
+      }
+    } catch (err: any) {
+      console.error("Failed to load budget categories from API:", err);
+      toast.error(err?.message || "Failed to load categories from API. Using local cache.");
+      setCategories((prev) => (prev.length > 0 ? prev : FALLBACK_CATEGORIES));
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   React.useEffect(() => {
     setPage(1);
@@ -154,11 +213,11 @@ export function BudgetCategoriesTab({
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return (
-        item.code.toLowerCase().includes(q) ||
-        item.name.toLowerCase().includes(q) ||
-        String(item.budget_category_id).toLowerCase().includes(q) ||
-        (item.expense_type && item.expense_type.toLowerCase().includes(q)) ||
-        (item.oracle_account_code && item.oracle_account_code.toLowerCase().includes(q))
+        item.code?.toLowerCase().includes(q) ||
+        item.name?.toLowerCase().includes(q) ||
+        item.budgetCategoryId?.toLowerCase().includes(q) ||
+        (item.expenseType && item.expenseType.toLowerCase().includes(q)) ||
+        (item.oracleAccountCode && item.oracleAccountCode.toLowerCase().includes(q))
       );
     });
   }, [categories, search]);
@@ -169,30 +228,34 @@ export function BudgetCategoriesTab({
     return filteredList.slice(start, start + pageSize);
   }, [filteredList, page, pageSize]);
 
-  const handleCreateCategory = (data: ICreateBudgetCategoryDto) => {
-    // Generate UUID for budget_category_id
-    const newId =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-          const r = (Math.random() * 16) | 0;
-          const v = c === "x" ? r : (r & 0x3) | 0x8;
-          return v.toString(16);
-        });
+  // CREATE API handler
+  const handleCreateCategory = async (data: ICreateBudgetCategoryDto) => {
+    await budgetCategoriesApi.create(data);
+    await loadCategories(true);
+  };
 
-    const newRecord: IBudgetCategoryDto = {
-      budget_category_id: newId,
-      code: data.code,
-      name: data.name,
-      expense_type: data.expense_type,
-      oracle_account_code: data.oracle_account_code,
-      is_active: data.is_active,
-      is_delete: false,
-      created_date: new Date().toISOString(),
-      created_by: "super_admin",
-    };
+  // UPDATE API handler
+  const handleUpdateCategory = async (data: IUpdateBudgetCategoryDto) => {
+    await budgetCategoriesApi.update(data);
+    await loadCategories(true);
+  };
 
-    setCategories((prev) => [newRecord, ...prev]);
+  // DELETE API handler
+  const handleDeleteCategory = async () => {
+    if (!deletingCategory) return;
+    try {
+      setIsDeleting(true);
+      await budgetCategoriesApi.delete(deletingCategory.budgetCategoryId);
+      toast.success(`Category ${deletingCategory.code} deleted successfully.`);
+      setIsDeleteDialogOpen(false);
+      setDeletingCategory(null);
+      await loadCategories(true);
+    } catch (err: any) {
+      console.error("Delete failed:", err);
+      toast.error(err?.message || "Failed to delete category.");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -212,6 +275,18 @@ export function BudgetCategoriesTab({
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             <Button
+              variant="outline"
+              size="sm"
+              onClick={() => loadCategories(true)}
+              disabled={isLoading || isRefreshing}
+              className="h-10 px-3 gap-1.5 cursor-pointer text-xs rounded-md shadow-2xs"
+              title="Refresh from server"
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
+              <span className="hidden sm:inline">Refresh</span>
+            </Button>
+
+            <Button
               onClick={() => setIsAddDialogOpen(true)}
               variant="primary"
               className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
@@ -229,10 +304,7 @@ export function BudgetCategoriesTab({
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[280px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pl-6">
-                  Budget Category ID (UUID)
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pl-6">
                   Code
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
@@ -244,13 +316,25 @@ export function BudgetCategoriesTab({
                 <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Oracle Account Code
                 </TableHead>
-                <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pr-6">
+                <TableHead className="w-[110px] text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Status
+                </TableHead>
+                <TableHead className="w-[100px] text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pr-6">
+                  Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedList.length === 0 ? (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <p className="text-xs font-medium text-foreground">Loading budget categories...</p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : paginatedList.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2">
@@ -269,18 +353,11 @@ export function BudgetCategoriesTab({
               ) : (
                 paginatedList.map((item) => (
                   <TableRow
-                    key={String(item.budget_category_id)}
+                    key={item.budgetCategoryId}
                     className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
-                    {/* budget_category_id (UUID) */}
-                    <TableCell className="pl-6 py-2.5 font-mono text-[11px] text-muted-foreground select-all">
-                      <span className="inline-block px-2 py-0.5 rounded bg-muted/50 border border-border/60 tracking-tight">
-                        {String(item.budget_category_id)}
-                      </span>
-                    </TableCell>
-
                     {/* code */}
-                    <TableCell className="py-2.5">
+                    <TableCell className="py-2.5 pl-6">
                       <span className="font-semibold text-foreground text-sm tracking-tight">
                         {item.code}
                       </span>
@@ -293,23 +370,55 @@ export function BudgetCategoriesTab({
 
                     {/* expense_type */}
                     <TableCell className="py-2.5">
-                      <ExpenseTypeBadge type={item.expense_type} />
+                      <ExpenseTypeBadge type={item.expenseType} />
                     </TableCell>
 
                     {/* oracle_account_code */}
                     <TableCell className="py-2.5">
-                      {item.oracle_account_code ? (
-                        <span className="inline-block font-mono text-[11px] text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60">
-                          {item.oracle_account_code}
+                      {item.oracleAccountCode ? (
+                        <span className="inline-block text-[11px] font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60 tabular-nums">
+                          {item.oracleAccountCode}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground text-xs italic">-</span>
+                        <span className="text-muted-foreground text-xs italic">—</span>
                       )}
                     </TableCell>
 
                     {/* is_active */}
-                    <TableCell className="pr-6 py-2.5">
-                      <ActiveStatusBadge isActive={item.is_active} />
+                    <TableCell className="py-2.5">
+                      <ActiveStatusBadge isActive={item.isActive} />
+                    </TableCell>
+
+                    {/* actions (Edit & Delete) */}
+                    <TableCell className="pr-6 py-2.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditingCategory(item);
+                            setIsEditDialogOpen(true);
+                          }}
+                          className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 cursor-pointer"
+                          title="Edit Category"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span className="sr-only">Edit</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setDeletingCategory(item);
+                            setIsDeleteDialogOpen(true);
+                          }}
+                          className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                          title="Delete Category"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span className="sr-only">Delete</span>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -340,7 +449,7 @@ export function BudgetCategoriesTab({
                   setPageSize(Number(e.target.value));
                   setPage(1);
                 }}
-                className="h-7 rounded border border-border/60 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-7 rounded border border-border/60 bg-background/80 px-1.5 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -383,6 +492,59 @@ export function BudgetCategoriesTab({
         onOpenChange={setIsAddDialogOpen}
         onSubmit={handleCreateCategory}
       />
+
+      {/* Edit Budget Category Modal Dialog */}
+      <EditBudgetCategoryDialog
+        open={isEditDialogOpen}
+        onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) setEditingCategory(null);
+        }}
+        category={editingCategory}
+        onSubmit={handleUpdateCategory}
+      />
+
+      {/* Delete Confirmation Alert Dialog */}
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setIsDeleteDialogOpen(open);
+          if (!open) setDeletingCategory(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Budget Category</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete category{" "}
+              <strong className="text-foreground">{deletingCategory?.code}</strong> (
+              {deletingCategory?.name})?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting} className="cursor-pointer">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteCategory();
+              }}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete Category"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
