@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
 import { ArrowUpRight, Layers, Lock, CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 
 export function formatAED(amount: number): string {
   return new Intl.NumberFormat("en-AE", {
@@ -17,28 +16,27 @@ export function formatAED(amount: number): string {
 export function TransactionKpiCard({
   title,
   value,
-  icon: Icon,
+  icon,
   iconColor,
+  description,
+  className,
 }: {
   title: string;
-  value: string;
-  icon: React.ComponentType<{ className?: string }>;
-  iconColor: string;
+  value: string | number | bigint;
+  icon?: any;
+  iconColor?: string;
+  description?: string;
+  className?: string;
 }) {
   return (
-    <Card className="p-4 rounded-lg border border-border/80 bg-card shadow-2xs flex flex-col justify-between gap-2.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground font-medium">
-          {title}
-        </span>
-        <div className="size-7 rounded-md bg-muted/50 border border-border/60 flex items-center justify-center shrink-0">
-          <Icon className={cn("size-3.5", iconColor)} />
-        </div>
-      </div>
-      <div className="text-lg font-bold tracking-tight text-foreground font-mono tabular-nums">
-        {value}
-      </div>
-    </Card>
+    <SimpleKpiCard
+      title={title}
+      value={value}
+      icon={icon}
+      color={iconColor}
+      description={description}
+      className={className}
+    />
   );
 }
 
@@ -55,23 +53,23 @@ export function TransactionKpisLeft({
 }: TransactionKpisLeftProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <TransactionKpiCard
+      <SimpleKpiCard
         title="Total Transactions"
-        value={totalCount.toLocaleString()}
+        value={totalCount}
         icon={Layers}
-        iconColor="text-primary"
+        description="Audit ledger entries"
       />
-      <TransactionKpiCard
+      <SimpleKpiCard
         title="Transaction Volume"
         value={formatAED(totalVolume)}
         icon={ArrowUpRight}
-        iconColor="text-indigo-600 dark:text-indigo-400"
+        description="Gross allocation sum"
       />
-      <TransactionKpiCard
+      <SimpleKpiCard
         title="Locked & Committed"
         value={formatAED(lockedAmount)}
         icon={Lock}
-        iconColor="text-amber-600 dark:text-amber-400"
+        description="Active reservations & POs"
       />
     </div>
   );
@@ -83,11 +81,54 @@ interface TransactionKpiRightProps {
 
 export function TransactionKpiRight({ consumedAmount }: TransactionKpiRightProps) {
   return (
-    <TransactionKpiCard
+    <SimpleKpiCard
       title="Consumed Expenditure"
       value={formatAED(consumedAmount)}
       icon={CheckCircle2}
-      iconColor="text-emerald-600 dark:text-emerald-400"
+      description="Invoiced and paid actuals"
     />
+  );
+}
+
+export interface TransactionKpiStripProps {
+  totalCount: number;
+  totalVolume: number;
+  lockedAmount: number;
+  consumedAmount: number;
+}
+
+export function TransactionKpiStrip({
+  totalCount,
+  totalVolume,
+  lockedAmount,
+  consumedAmount,
+}: TransactionKpiStripProps) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <SimpleKpiCard
+        title="Total Transactions"
+        value={totalCount}
+        icon={Layers}
+        description="Audit ledger entries"
+      />
+      <SimpleKpiCard
+        title="Transaction Volume"
+        value={formatAED(totalVolume)}
+        icon={ArrowUpRight}
+        description="Gross allocation sum"
+      />
+      <SimpleKpiCard
+        title="Locked & Committed"
+        value={formatAED(lockedAmount)}
+        icon={Lock}
+        description="Active reservations & POs"
+      />
+      <SimpleKpiCard
+        title="Consumed Expenditure"
+        value={formatAED(consumedAmount)}
+        icon={CheckCircle2}
+        description="Invoiced and paid actuals"
+      />
+    </div>
   );
 }
