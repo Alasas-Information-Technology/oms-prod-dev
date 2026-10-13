@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ICreateBudgetCategoryDto } from "@/lib/types/budget-master.types";
+import { ICreateBudgetCategoryDto } from "@/lib/api/budget-categories";
 import { Tags, Loader2 } from "lucide-react";
 
 interface AddBudgetCategoryDialogProps {
@@ -72,9 +72,9 @@ export function AddBudgetCategoryDialog({
       await onSubmit({
         code: trimmedCode,
         name: trimmedName,
-        expense_type: expenseType,
-        oracle_account_code: oracleAccountCode.trim(),
-        is_active: isActive === "true",
+        expenseType,
+        oracleAccountCode: oracleAccountCode.trim() || undefined,
+        isActive: isActive === "true",
       });
       toast.success(`Category ${trimmedCode} created successfully.`);
       onOpenChange(false);
