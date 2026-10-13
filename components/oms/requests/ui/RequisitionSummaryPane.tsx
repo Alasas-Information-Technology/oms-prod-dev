@@ -1,38 +1,60 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  X,
-  Flag,
-  Check,
-  ArrowRight,
-  Building2,
-  Users,
-  Coins,
-  ShieldCheck,
-  Layers,
-  Copy,
-  ExternalLink,
-  ChevronDown,
-  ChevronUp,
-  Briefcase,
-  Clock,
-  MapPin,
-  CheckCircle2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Amount } from "@/components/budget/Amount";
+import { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
+import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
-import { requestSummary, getRequisitionHref } from "@/lib/requisition/mock-service";
+import { getRequisitionHref, requestSummary } from "@/lib/requisition/mock-service";
 import { cn } from "@/lib/utils";
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Coins,
+  Copy,
+  ExternalLink,
+  FileText,
+  Flag,
+  Info,
+  Layers,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  X
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+function getUpmarketGovernanceDescription(consequence?: string | null): string {
+  if (!consequence) {
+    return "Upon formal conclusion of this stage, all associated financial and headcount allocations are ratified under standard organizational policy.";
+  }
+  const lower = consequence.toLowerCase();
+  if (lower.includes("closes this") || lower.includes("releases reserved funds")) {
+    return "Upon decline, this requisition is formally concluded and provisionally reserved compensation funds are immediately released back to the departmental budget pool.";
+  }
+  if (lower.includes("returns to line manager")) {
+    return "Upon decline, the requisition is remanded to the Line Manager for mandate adjustment, role realignment, and resubmission.";
+  }
+  if (lower.includes("back to section")) {
+    return "Upon return, this request routes to the originating Section Head for operational reassessment and scope refinement.";
+  }
+  if (lower.includes("budget re-allocation") || lower.includes("declines budget")) {
+    return "Budget re-allocation is denied; existing departmental fiscal envelopes and baseline operational expenditure remain strictly preserved.";
+  }
+  return consequence;
+}
 
 export interface RequisitionSummaryPaneProps {
   request: RequisitionDetail | null;
@@ -167,12 +189,12 @@ export function RequisitionSummaryPane({
         )}
       >
         {/* ── 1. HEADER: Action summary, Title, Request No, Status, Level ── */}
-        <div className="p-5 pb-4.5 bg-gradient-to-b from-card via-card/95 to-muted/20 border-b border-border/75 shrink-0">
+        <div className="shadow-lg p-5 pb-4.5 bg-gradient-to-b from-card via-card/95 to-muted/20 border-b border-border/75 shrink-0">
           {/* Top Bar: Classy Eyebrow + Utility Action Cluster */}
           <div className="flex items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2">
               <span className="size-2 rounded-full bg-primary ring-4 ring-primary/15 shrink-0" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground/90">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground/90">
                 Action Summary
               </span>
             </div>
@@ -185,22 +207,22 @@ export function RequisitionSummaryPane({
                     type="button"
                     onClick={handleCopyRequestNo}
                     className={cn(
-                      "group inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-xs font-medium transition-all duration-150 shadow-2xs cursor-pointer",
+                      "group inline-flex items-center gap-1.5 h-7.5 px-3 rounded-md border text-xs font-semibold transition-all duration-150 shadow-2xs cursor-pointer",
                       copied
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold"
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                         : "border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground"
                     )}
                     aria-label="Copy request number"
                   >
                     {copied ? (
                       <>
-                        <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
+                        <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="size-3 opacity-60 group-hover:opacity-100 transition-opacity" />
-                        <span className="tabular-nums font-semibold">{summary.requestNo}</span>
+                        <Copy className="size-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+                        <span className="tabular-nums">{summary.requestNo}</span>
                       </>
                     )}
                   </button>
@@ -215,10 +237,10 @@ export function RequisitionSummaryPane({
                   <button
                     type="button"
                     onClick={handleOpenFull}
-                    className="inline-flex items-center justify-center size-7 rounded-md border border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs cursor-pointer"
+                    className="inline-flex items-center justify-center size-7.5 rounded-md border border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs cursor-pointer"
                     aria-label="Open full request detail"
                   >
-                    <ExternalLink className="size-3.5" />
+                    <ExternalLink className="size-4" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="text-xs">
@@ -227,26 +249,33 @@ export function RequisitionSummaryPane({
               </Tooltip>
 
               {onClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-muted transition-colors cursor-pointer ml-0.5"
-                  aria-label="Close summary pane"
-                >
-                  <X className="size-4" />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="inline-flex items-center justify-center size-7.5 rounded-md border border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs cursor-pointer ml-0.5"
+                      aria-label="Close summary pane"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs">
+                    Close summary
+                  </TooltipContent>
+                </Tooltip>
               )}
             </div>
           </div>
 
           {/* Requisition Title & Metadata Strip */}
           <div className="mt-3.5 space-y-1.5">
-            <h2 className="text-[17px] font-bold text-foreground tracking-tight leading-snug">
+            <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight leading-snug">
               {summary.title}
             </h2>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+            <div className="flex items-center gap-2 text-xs sm:text-[13px] text-muted-foreground flex-wrap">
               <span className="inline-flex items-center gap-1.5 font-medium">
-                <Building2 className="size-3.5 text-muted-foreground/70 shrink-0" />
+                <Building2 className="size-4 text-muted-foreground/70 shrink-0" />
                 <span className="truncate max-w-[200px]">{deptName}</span>
               </span>
 
@@ -274,23 +303,23 @@ export function RequisitionSummaryPane({
           <div className="mt-4 flex items-center justify-between gap-3 pt-3.5 border-t border-border/60">
             <div
               className={cn(
-                "inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-2xs tracking-tight transition-all",
+                "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold border shadow-2xs tracking-tight transition-all",
                 statusStyles.badge
               )}
             >
               <span className="relative flex size-2 shrink-0 items-center justify-center">
-                <span className={cn("size-1.5 rounded-full", statusStyles.dot)} />
+                <span className={cn("size-2 rounded-full", statusStyles.dot)} />
               </span>
               <span>{summary.status.label}</span>
             </div>
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-card border border-border/75 text-xs shadow-2xs cursor-default">
-                  <span className="text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-border/75 text-xs sm:text-[13px] shadow-2xs cursor-default">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     Stage
                   </span>
-                  <div className="flex items-center gap-1" aria-hidden="true">
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
                     {Array.from({ length: summary.level.of }).map((_, i) => {
                       const stepNum = i + 1;
                       const isCompleted = stepNum < summary.level.current;
@@ -301,16 +330,16 @@ export function RequisitionSummaryPane({
                           className={cn(
                             "transition-all duration-200",
                             isCurrent
-                              ? "h-1.5 w-3.5 rounded-full bg-primary"
+                              ? "h-2 w-4 rounded-full bg-primary"
                               : isCompleted
-                                ? "h-1.5 w-1.5 rounded-full bg-primary/45"
-                                : "h-1.5 w-1.5 rounded-full bg-muted-foreground/20"
+                                ? "h-2 w-2 rounded-full bg-primary/45"
+                                : "h-2 w-2 rounded-full bg-muted-foreground/20"
                           )}
                         />
                       );
                     })}
                   </div>
-                  <span className="font-semibold text-foreground tabular-nums text-xs">
+                  <span className="font-bold text-foreground tabular-nums text-xs sm:text-[13px]">
                     {summary.level.current} of {summary.level.of}
                   </span>
                 </div>
@@ -327,8 +356,8 @@ export function RequisitionSummaryPane({
           {/* ── 2. BUDGET SECTION (Interactive 4 Figures + Three-part Bar) ── */}
           <section aria-labelledby="section-budget" className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <Coins className="size-3.5 text-muted-foreground/80" />
+              <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Coins className="size-4 text-muted-foreground/80" />
                 <span id="section-budget">Budget Overview</span>
               </div>
 
@@ -336,14 +365,14 @@ export function RequisitionSummaryPane({
                 <button
                   type="button"
                   onClick={() => setIsOverBudgetExpanded((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-warning bg-warning/10 hover:bg-warning/20 border border-warning/25 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-warning bg-warning/10 hover:bg-warning/20 border border-warning/25 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
                 >
-                  <Flag className="size-3 text-warning shrink-0" />
+                  <Flag className="size-3.5 text-warning shrink-0" />
                   <span>Over budget</span>
                   {isOverBudgetExpanded ? (
-                    <ChevronUp className="size-3" />
+                    <ChevronUp className="size-3.5" />
                   ) : (
-                    <ChevronDown className="size-3" />
+                    <ChevronDown className="size-3.5" />
                   )}
                 </button>
               )}
@@ -351,19 +380,19 @@ export function RequisitionSummaryPane({
 
             {/* Interactive Over Budget Warning Details */}
             {summary.budget.over && isOverBudgetExpanded && (
-              <div className="rounded-lg bg-warning/10 border border-warning/30 p-3 text-xs text-warning-foreground space-y-1.5 animate-in fade-in duration-200">
-                <div className="font-semibold text-warning flex items-center gap-1.5">
-                  <Flag className="size-3.5" />
+              <div className="rounded-lg bg-warning/10 border border-warning/30 p-3.5 text-xs sm:text-[13px] text-warning-foreground space-y-1.5 animate-in fade-in duration-200">
+                <div className="font-semibold text-warning flex items-center gap-1.5 text-sm">
+                  <Flag className="size-4" />
                   <span>Budget Variance Alert</span>
                 </div>
-                <p className="text-muted-foreground text-[11px] leading-relaxed">
+                <p className="text-muted-foreground text-xs sm:text-[13px] leading-relaxed">
                   This requisition exceeds the department&apos;s allocated budget line. It will require an Unbudgeted HR and Finance approval route before positions can be provisioned.
                 </p>
               </div>
             )}
 
             {summary.budget.isUnbudgeted ? (
-              <div className="p-3 rounded-lg border border-border/60 bg-muted/20 text-xs text-muted-foreground italic">
+              <div className="p-3.5 rounded-lg border border-border/60 bg-muted/20 text-xs sm:text-[13px] text-muted-foreground italic">
                 No budget line assigned (Unbudgeted request)
               </div>
             ) : (
@@ -377,18 +406,18 @@ export function RequisitionSummaryPane({
                       setSelectedBudgetMetric(selectedBudgetMetric === "budget" ? null : "budget")
                     }
                     className={cn(
-                      "rounded-lg border p-2.5 space-y-1 text-left transition-all cursor-pointer",
+                      "rounded-lg border p-3 space-y-1.5 text-left transition-all cursor-pointer",
                       selectedBudgetMetric === "budget"
                         ? "border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs"
                         : "border-border/60 bg-muted/25 hover:bg-muted/40 hover:border-border"
                     )}
                   >
-                    <span className="block text-[11px] font-medium text-muted-foreground">
+                    <span className="block text-xs font-semibold text-muted-foreground">
                       Total Budget
                     </span>
                     <Amount
                       value={summary.budget.budget}
-                      className="text-sm sm:text-base font-bold text-foreground tabular-nums block"
+                      className="text-base sm:text-lg font-bold text-foreground tabular-nums block"
                     />
                   </button>
 
@@ -399,19 +428,19 @@ export function RequisitionSummaryPane({
                       setSelectedBudgetMetric(selectedBudgetMetric === "consumed" ? null : "consumed")
                     }
                     className={cn(
-                      "rounded-lg border p-2.5 space-y-1 text-left transition-all cursor-pointer",
+                      "rounded-lg border p-3 space-y-1.5 text-left transition-all cursor-pointer",
                       selectedBudgetMetric === "consumed"
                         ? "border-primary bg-primary/10 ring-2 ring-primary/20 shadow-xs"
                         : "border-border/60 bg-muted/25 hover:bg-muted/40 hover:border-border"
                     )}
                   >
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                      <span className="size-1.5 rounded-full bg-primary" />
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                      <span className="size-2 rounded-full bg-primary" />
                       Consumed
                     </span>
                     <Amount
                       value={summary.budget.consumed}
-                      className="text-sm sm:text-base font-bold text-foreground tabular-nums block"
+                      className="text-base sm:text-lg font-bold text-foreground tabular-nums block"
                     />
                   </button>
 
@@ -422,19 +451,19 @@ export function RequisitionSummaryPane({
                       setSelectedBudgetMetric(selectedBudgetMetric === "available" ? null : "available")
                     }
                     className={cn(
-                      "rounded-lg border p-2.5 space-y-1 text-left transition-all cursor-pointer",
+                      "rounded-lg border p-3 space-y-1.5 text-left transition-all cursor-pointer",
                       selectedBudgetMetric === "available"
                         ? "border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/20 shadow-xs"
                         : "border-border/60 bg-muted/25 hover:bg-muted/40 hover:border-border"
                     )}
                   >
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                      <span className="size-2 rounded-full bg-emerald-500" />
                       Available
                     </span>
                     <Amount
                       value={summary.budget.available}
-                      className="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums block"
+                      className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums block"
                     />
                   </button>
 
@@ -445,26 +474,26 @@ export function RequisitionSummaryPane({
                       setSelectedBudgetMetric(selectedBudgetMetric === "inApproval" ? null : "inApproval")
                     }
                     className={cn(
-                      "rounded-lg border p-2.5 space-y-1 text-left transition-all cursor-pointer",
+                      "rounded-lg border p-3 space-y-1.5 text-left transition-all cursor-pointer",
                       selectedBudgetMetric === "inApproval"
                         ? "border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/20 shadow-xs"
                         : "border-border/60 bg-muted/25 hover:bg-muted/40 hover:border-border"
                     )}
                   >
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                      <span className="size-1.5 rounded-full bg-amber-500" />
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                      <span className="size-2 rounded-full bg-amber-500" />
                       In Approval
                     </span>
                     <Amount
                       value={summary.budget.inApproval}
-                      className="text-sm sm:text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums block"
+                      className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums block"
                     />
                   </button>
                 </div>
 
                 {/* Contextual Metric Explanation on Click */}
                 {selectedBudgetMetric && (
-                  <div className="rounded-md bg-muted/50 border border-border/70 p-2.5 text-xs text-muted-foreground flex items-center justify-between gap-2 animate-in fade-in duration-150">
+                  <div className="rounded-md bg-muted/50 border border-border/70 p-3 text-xs sm:text-[13px] text-muted-foreground flex items-center justify-between gap-2 animate-in fade-in duration-150">
                     <div>
                       {selectedBudgetMetric === "budget" && (
                         <span>
@@ -490,7 +519,7 @@ export function RequisitionSummaryPane({
                     <button
                       type="button"
                       onClick={() => setSelectedBudgetMetric(null)}
-                      className="text-[11px] text-primary hover:underline shrink-0"
+                      className="text-xs text-primary hover:underline font-semibold shrink-0"
                     >
                       Clear
                     </button>
@@ -498,9 +527,9 @@ export function RequisitionSummaryPane({
                 )}
 
                 {/* Interactive Three-Part Progress Bar */}
-                <div className="space-y-1.5 pt-1">
+                <div className="space-y-2 pt-1">
                   <div
-                    className="h-3 w-full rounded-full bg-muted/60 overflow-hidden flex gap-0.5 p-0.5 border border-border/50 shadow-2xs select-none"
+                    className="h-3.5 w-full rounded-full bg-muted/60 overflow-hidden flex gap-0.5 p-0.5 border border-border/50 shadow-2xs select-none"
                     role="progressbar"
                     aria-valuenow={consumedPct}
                     aria-valuemin={0}
@@ -555,11 +584,11 @@ export function RequisitionSummaryPane({
                     </Tooltip>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground px-0.5">
                     <button
                       type="button"
                       onClick={() => setSelectedBudgetMetric("consumed")}
-                      className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
                     >
                       <span className="size-2 rounded-full bg-primary" />
                       Consumed ({consumedPct}%)
@@ -567,7 +596,7 @@ export function RequisitionSummaryPane({
                     <button
                       type="button"
                       onClick={() => setSelectedBudgetMetric("inApproval")}
-                      className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
                     >
                       <span className="size-2 rounded-full bg-amber-500" />
                       In approval ({inApprovalPct}%)
@@ -575,7 +604,7 @@ export function RequisitionSummaryPane({
                     <button
                       type="button"
                       onClick={() => setSelectedBudgetMetric("available")}
-                      className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
                     >
                       <span className="size-2 rounded-full bg-emerald-500/80" />
                       Available ({availablePct}%)
@@ -591,14 +620,14 @@ export function RequisitionSummaryPane({
           {/* ── 3. RESOURCES & DESIGNATIONS (Expandable Cards) ── */}
           <section aria-labelledby="section-resources" className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <Users className="size-3.5 text-muted-foreground/80" />
+              <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Users className="size-4 text-muted-foreground/80" />
                 <span id="section-resources">Resources</span>
               </div>
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-muted/60 border border-border/60 text-xs font-bold text-foreground tabular-nums cursor-default">
+                  <span className="inline-flex items-center px-3 py-1 rounded-md bg-muted/60 border border-border/60 text-xs sm:text-[13px] font-bold text-foreground tabular-nums cursor-default">
                     {summary.resources} positions ({summary.resourcesFilled || 0} filled)
                   </span>
                 </TooltipTrigger>
@@ -610,97 +639,184 @@ export function RequisitionSummaryPane({
 
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Designations
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Click to inspect details
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {summary.designations.map((d, idx) => {
                   const isExpanded = expandedDesignationIdx === idx;
                   const matchingLine = request.lines?.[idx] || request.lines?.[0];
                   const deploymentName =
                     matchingLine?.deployment?.name ||
                     (matchingLine?.assignment?.isRemoteOrHybrid ? "Hybrid" : "On-site");
+                  const workSettings =
+                    matchingLine?.deployment?.workSettings ||
+                    (matchingLine?.assignment?.isRemoteOrHybrid
+                      ? "3 days on-site / 2 days remote"
+                      : "Full-time on-premises");
                   const gradeCode = matchingLine?.grade?.code || "G6";
+                  const tierCode = matchingLine?.tier?.code || "A";
                   const duration = matchingLine?.assignment?.durationMonths || 12;
+                  const isExtendable = matchingLine?.assignment?.isExtendable ?? true;
+                  const location =
+                    matchingLine?.assignment?.location || "DIEZ Headquarters, Dubai";
+                  const startDate =
+                    matchingLine?.assignment?.expectedStartDate ||
+                    matchingLine?.engagement?.start ||
+                    "Q1 2026";
+                  const fundingRouteLabel =
+                    matchingLine?.fundingRoute?.label ||
+                    (matchingLine?.fundingRoute?.code === "UNBUDGETED"
+                      ? "Unbudgeted Reserve"
+                      : "Budgeted Pool");
+                  const candidateRouteLabel =
+                    matchingLine?.candidateRoute?.label || "Open sourcing";
+                  const budgetLineName =
+                    matchingLine?.budget?.lineName || "Department Operational Budget";
+                  const projectInitiative =
+                    matchingLine?.assignment?.projectOrInitiative;
+                  const justification =
+                    matchingLine?.lineJustification ||
+                    matchingLine?.justification ||
+                    request.role?.justification;
+                  const skills = request.roleDetails?.keySkills || [];
+                  const benefits = matchingLine?.benefits || [];
+                  const lineEstimate =
+                    matchingLine?.budget?.estimate ||
+                    ((d.salaryMax || 3000000) * duration * d.positions);
 
                   return (
                     <div
                       key={`${d.code}-${idx}`}
-                      className="rounded-lg border border-border/60 bg-muted/20 hover:bg-muted/35 transition-colors overflow-hidden"
+                      className={cn(
+                        "rounded-xl border transition-all duration-200 overflow-hidden",
+                        isExpanded
+                          ? "border-primary/40 bg-card shadow-sm ring-1 ring-primary/20"
+                          : "border-border/80 bg-card/90 hover:bg-card hover:border-primary/30 hover:shadow-xs"
+                      )}
                     >
+                      {/* ── COMPACTED VIEW: Clean, streamlined 2-line header ── */}
                       <button
                         type="button"
                         onClick={() =>
                           setExpandedDesignationIdx(isExpanded ? null : idx)
                         }
-                        className="w-full p-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+                        className="w-full p-3.5 sm:p-4 text-left cursor-pointer group hover:bg-muted/20 transition-colors"
                         aria-expanded={isExpanded}
                       >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-bold text-muted-foreground border border-border/60">
-                              {d.code}
-                            </span>
-                            <span className="font-semibold text-foreground truncate text-xs">
-                              {d.name}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-muted-foreground flex items-center gap-1 tabular-nums">
-                            <span>
-                              AED {(d.salaryMin / 100).toLocaleString()} – {(d.salaryMax / 100).toLocaleString()}
-                            </span>
-                            <span className="text-muted-foreground/60">/ mo</span>
-                          </div>
-                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          {/* Role Name, Grade, Salary and concise details */}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-foreground text-sm sm:text-[15px] leading-tight">
+                                {d.name}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-muted text-[11px] font-semibold text-muted-foreground border border-border/50 shrink-0">
+                                Grade {gradeCode}
+                              </span>
+                            </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-card border border-border/80 font-bold text-foreground text-xs shadow-2xs">
-                            ×{d.positions}
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="size-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronDown className="size-4 text-muted-foreground" />
-                          )}
+                            <div className="text-xs sm:text-[13px] text-muted-foreground flex items-center gap-2 tabular-nums flex-wrap">
+                              <span className="font-semibold text-foreground">
+                                <Amount value={d.salaryMin} decimals={0} /> – <Amount value={d.salaryMax} decimals={0} />
+                              </span>
+                              <span className="text-muted-foreground/60">/ mo</span>
+                              <span className="text-muted-foreground/30">·</span>
+                              <span>{deploymentName}</span>
+                              <span className="text-muted-foreground/30">·</span>
+                              <span>{duration} mos</span>
+                            </div>
+                          </div>
+
+                          {/* Right: Positions Count Badge + Chevron */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="px-2.5 py-1 rounded-md bg-primary/10 border border-primary/20 font-bold text-primary text-xs whitespace-nowrap">
+                              ×{d.positions} {d.positions === 1 ? "position" : "positions"}
+                            </span>
+                            <div className="size-6 flex items-center justify-center text-muted-foreground group-hover:text-foreground transition-colors">
+                              {isExpanded ? (
+                                <ChevronUp className="size-4" />
+                              ) : (
+                                <ChevronDown className="size-4" />
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </button>
 
-                      {/* Expanded Line Metadata */}
+                      {/* ── EXPANDED VIEW: Clean, well-structured specifications ── */}
                       {isExpanded && (
-                        <div className="px-3 pb-3 pt-1 border-t border-border/40 bg-card/40 space-y-2 text-xs animate-in fade-in duration-150">
-                          <div className="grid grid-cols-3 gap-2 text-[11px]">
-                            <div className="p-1.5 rounded bg-muted/40 border border-border/40">
-                              <span className="block text-muted-foreground text-[10px] uppercase font-medium">
-                                Deployment
+                        <div className="px-4 pb-4 pt-3 border-t border-border/60 bg-muted/15 space-y-3 text-xs sm:text-[13px] animate-in fade-in duration-200">
+                          {/* 3 clean specification cards */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div className="p-2.5 rounded-lg bg-card border border-border/70 space-y-0.5 shadow-2xs">
+                              <span className="text-muted-foreground text-[11px] uppercase font-bold tracking-wider block">
+                                Workplace Model
                               </span>
-                              <span className="font-semibold text-foreground">
+                              <p className="font-bold text-foreground text-sm">
                                 {deploymentName}
-                              </span>
+                              </p>
+                              <p className="text-[11px] text-muted-foreground truncate">
+                                {workSettings}
+                              </p>
                             </div>
 
-                            <div className="p-1.5 rounded bg-muted/40 border border-border/40">
-                              <span className="block text-muted-foreground text-[10px] uppercase font-medium">
-                                Target Grade
+                            <div className="p-2.5 rounded-lg bg-card border border-border/70 space-y-0.5 shadow-2xs">
+                              <span className="text-muted-foreground text-[11px] uppercase font-bold tracking-wider block">
+                                Tenure & Location
                               </span>
-                              <span className="font-semibold text-foreground">
-                                {gradeCode}
-                              </span>
+                              <p className="font-bold text-foreground text-sm">
+                                {duration} Months
+                              </p>
+                              <p className="text-[11px] text-muted-foreground truncate">
+                                {location}
+                              </p>
                             </div>
 
-                            <div className="p-1.5 rounded bg-muted/40 border border-border/40">
-                              <span className="block text-muted-foreground text-[10px] uppercase font-medium">
-                                Period
+                            <div className="p-2.5 rounded-lg bg-card border border-border/70 space-y-0.5 shadow-2xs">
+                              <span className="text-muted-foreground text-[11px] uppercase font-bold tracking-wider block">
+                                Funding & Strategy
                               </span>
-                              <span className="font-semibold text-foreground">
-                                {duration} months
-                              </span>
+                              <p className="font-bold text-foreground text-sm truncate">
+                                {fundingRouteLabel}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground truncate">
+                                {candidateRouteLabel}
+                              </p>
                             </div>
                           </div>
+
+                          {/* Operational Justification (if available) */}
+                          {justification && (
+                            <div className="p-2.5 rounded-lg bg-card border border-border/60 space-y-0.5 shadow-2xs">
+                              <span className="text-[11px] uppercase font-bold text-muted-foreground tracking-wider block">
+                                Justification
+                              </span>
+                              <p className="text-xs text-foreground/90 leading-relaxed italic">
+                                &ldquo;{justification}&rdquo;
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Competency Skills Tags (if available) */}
+                          {skills.length > 0 && (
+                            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                              <span className="text-[11px] font-bold text-muted-foreground mr-1">Skills:</span>
+                              {skills.map((skill, sIdx) => (
+                                <span
+                                  key={sIdx}
+                                  className="px-2 py-0.5 rounded bg-card border border-border/60 text-[11px] font-medium text-foreground"
+                                >
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -716,25 +832,26 @@ export function RequisitionSummaryPane({
           <section aria-labelledby="section-total-budget" className="space-y-2">
             <span
               id="section-total-budget"
-              className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               Total Budget
             </span>
 
-            <div className="rounded-xl bg-primary/10 border border-primary/25 p-3.5 space-y-2.5 shadow-2xs hover:bg-primary/12 transition-colors">
-              <div className="flex items-center justify-between text-xs text-primary font-semibold">
-                <span className="uppercase tracking-wide">Monthly Salary Band</span>
-                <span>per month</span>
+            <div className="rounded-xl bg-primary/10 border border-primary/25 p-4 space-y-2.5 shadow-2xs hover:bg-primary/12 transition-colors">
+              <div className="flex items-center justify-between text-xs sm:text-[13px] text-primary font-semibold">
+                <span className="uppercase tracking-wide font-bold">Monthly Compensation Band</span>
+                <span className="font-medium">per month</span>
               </div>
 
-              <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">
-                AED {(summary.totalBudget.min / 100).toLocaleString()} –{" "}
-                {(summary.totalBudget.max / 100).toLocaleString()}
+              <div className="text-lg sm:text-xl font-bold text-foreground tabular-nums flex items-center gap-2 flex-wrap">
+                <Amount value={summary.totalBudget.min} className="font-bold text-foreground text-lg sm:text-xl" />
+                <span className="text-muted-foreground font-normal">–</span>
+                <Amount value={summary.totalBudget.max} className="font-bold text-foreground text-lg sm:text-xl" />
               </div>
 
-              <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-primary/20">
+              <div className="flex items-center justify-between text-xs sm:text-[13px] text-muted-foreground pt-2.5 border-t border-primary/20">
                 <span className="font-medium">Engagement estimate:</span>
-                <Amount value={summary.estimate} className="font-bold text-foreground tabular-nums" />
+                <Amount value={summary.estimate} className="text-sm sm:text-base font-bold text-foreground tabular-nums" />
               </div>
             </div>
           </section>
@@ -744,16 +861,16 @@ export function RequisitionSummaryPane({
           {/* ── 5. APPROVAL ROUTE: Interactive Workflow Journey ── */}
           <section aria-labelledby="section-route" className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <ShieldCheck className="size-3.5 text-muted-foreground/80" />
+              <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+                <ShieldCheck className="size-4 text-muted-foreground/80" />
                 <span id="section-route">Approval Route</span>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Click step to inspect
               </span>
             </div>
 
-            <div className="relative pl-3 space-y-3.5 before:absolute before:top-3 before:bottom-3 before:left-[23px] before:w-0.5 before:bg-border/70">
+            <div className="relative pl-3 space-y-3.5 before:absolute before:top-3 before:bottom-3 before:left-[24px] before:w-0.5 before:bg-border/70">
               {summary.route.map((step, idx) => {
                 const isDone = step.state === "DONE";
                 const isCurrent = step.state === "CURRENT";
@@ -767,19 +884,19 @@ export function RequisitionSummaryPane({
                   <div
                     key={`${step.stage || idx}-${idx}`}
                     className={cn(
-                      "relative text-xs py-0.5 transition-all rounded-lg",
+                      "relative text-sm py-0.5 transition-all rounded-lg",
                       isNotReq && "opacity-40"
                     )}
                   >
                     <button
                       type="button"
                       onClick={() => setInspectedStepIdx(isInspected ? null : idx)}
-                      className="w-full flex items-center gap-3 text-left p-1 rounded-md hover:bg-muted/30 transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-3 text-left p-1.5 rounded-md hover:bg-muted/30 transition-colors cursor-pointer"
                     >
                       {/* Timeline Node Badge with ring to clear connector spine */}
                       <div
                         className={cn(
-                          "size-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 border z-10 ring-4 ring-card transition-transform",
+                          "size-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 border z-10 ring-4 ring-card transition-transform",
                           isInspected && "scale-110",
                           isDone
                             ? "bg-emerald-500 text-white border-emerald-500 shadow-2xs"
@@ -790,7 +907,7 @@ export function RequisitionSummaryPane({
                                 : "bg-card text-muted-foreground border-border/80"
                         )}
                       >
-                        {isDone ? <Check className="size-3.5 stroke-[3]" /> : isNotReq ? "—" : idx + 1}
+                        {isDone ? <Check className="size-4 stroke-[3]" /> : isNotReq ? "—" : idx + 1}
                       </div>
 
                       {/* Step Information */}
@@ -798,7 +915,7 @@ export function RequisitionSummaryPane({
                         <div className="flex items-center justify-between gap-2">
                           <p
                             className={cn(
-                              "font-semibold truncate",
+                              "font-semibold truncate text-sm sm:text-[14.5px]",
                               isCurrent ? "text-primary font-bold" : "text-foreground"
                             )}
                           >
@@ -806,23 +923,23 @@ export function RequisitionSummaryPane({
                           </p>
 
                           {isCurrent && (
-                            <span className="text-[10px] uppercase font-bold text-primary tracking-wide px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20">
+                            <span className="text-[11px] uppercase font-bold text-primary tracking-wide px-2 py-0.5 rounded bg-primary/10 border border-primary/20">
                               Current
                             </span>
                           )}
                           {isDone && (
-                            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                               Approved
                             </span>
                           )}
                           {isNotReq && (
-                            <span className="text-[10px] uppercase font-medium text-muted-foreground">
+                            <span className="text-xs uppercase font-medium text-muted-foreground">
                               Skipped
                             </span>
                           )}
                         </div>
 
-                        <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        <p className="text-xs sm:text-[13px] text-muted-foreground truncate mt-0.5">
                           {stepName}
                         </p>
                       </div>
@@ -830,28 +947,56 @@ export function RequisitionSummaryPane({
 
                     {/* Interactive Step Inspection Details */}
                     {isInspected && (
-                      <div className="ml-9 mt-2 p-2.5 rounded-lg bg-muted/40 border border-border/60 text-xs space-y-1.5 animate-in fade-in duration-150">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-foreground text-[11px]">
-                            {stepRole} Details
-                          </span>
+                      <div className="ml-10 mt-2.5 p-4 rounded-xl bg-card border border-border/90 shadow-sm text-xs sm:text-[13px] space-y-3 animate-in fade-in duration-150">
+                        <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                          <div className="flex items-center gap-2">
+                            <ShieldCheck className="size-4 text-primary" />
+                            <span className="font-bold text-foreground text-sm">
+                              {stepRole} Governance Protocol
+                            </span>
+                          </div>
                           <span
                             className={cn(
-                              "text-[10px] font-bold uppercase",
-                              isDone ? "text-emerald-600" : isCurrent ? "text-primary" : "text-muted-foreground"
+                              "text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border",
+                              isDone
+                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                : isCurrent
+                                  ? "bg-primary/10 text-primary border-primary/25"
+                                  : isNotReq
+                                    ? "bg-muted text-muted-foreground border-border/40"
+                                    : "bg-muted/60 text-muted-foreground border-border/60"
                             )}
                           >
-                            {isDone ? "Approved" : isCurrent ? "Awaiting Decision" : isNotReq ? "Not Required" : "Upcoming"}
+                            {isDone
+                              ? "Ratified & Approved"
+                              : isCurrent
+                                ? "Action Required · Active Mandate"
+                                : isNotReq
+                                  ? "Condition Bypassed"
+                                  : "Scheduled Next"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          Assignee: <strong className="text-foreground">{stepName}</strong>
-                        </p>
-                        {step.rejectionConsequence && (
-                          <p className="text-[10.5px] text-amber-700 dark:text-amber-300">
-                            Rejection rule: {step.rejectionConsequence}
-                          </p>
-                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-0.5">
+                            <span className="text-[11px] uppercase font-bold text-muted-foreground">
+                              Designated Signatory
+                            </span>
+                            <p className="font-bold text-foreground text-sm truncate">
+                              {stepName}
+                            </p>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-0.5">
+                            <span className="text-[11px] uppercase font-bold text-muted-foreground">
+                              Workflow Authority
+                            </span>
+                            <p className="font-bold text-foreground text-sm truncate">
+                              {step.role || stepRole}
+                            </p>
+                          </div>
+                        </div>
+
+
                       </div>
                     )}
                   </div>
@@ -867,7 +1012,7 @@ export function RequisitionSummaryPane({
             <Button
               type="button"
               onClick={handleReviewApprove}
-              className="w-full h-10 text-sm font-semibold flex items-center justify-center gap-2 shadow-xs cursor-pointer hover:shadow-sm transition-all"
+              className="w-full h-11 text-sm sm:text-base font-semibold flex items-center justify-center gap-2 shadow-xs cursor-pointer hover:shadow-sm transition-all"
             >
               Review and approve
               <ArrowRight className="size-4" />
@@ -878,7 +1023,7 @@ export function RequisitionSummaryPane({
             type="button"
             variant="outline"
             onClick={handleOpenFull}
-            className="w-full h-10 text-sm font-medium border-border/80 hover:bg-muted/60 text-foreground cursor-pointer transition-colors"
+            className="w-full h-11 text-sm sm:text-base font-medium border-border/80 hover:bg-muted/60 text-foreground cursor-pointer transition-colors"
           >
             Open full request
           </Button>

@@ -7,3 +7,4 @@ export * from "./BudgetMeter";
 export * from "./EssentialsStrip";
 export * from "./LineCard";
 export * from "./FlagBadge";
+export * from "./RequestsKpiCards";
