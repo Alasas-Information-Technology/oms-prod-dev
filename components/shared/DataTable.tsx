@@ -230,7 +230,7 @@ export function DataTable<T = any>({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 {rowActions.map((action, i) => (
-                  <div key={i}>
+                  <div key={action.label || i}>
                     {action.separator && i > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                       onClick={() => action.onClick(row.original)}
@@ -351,7 +351,7 @@ export function DataTable<T = any>({
       )}
 
       {/* Table Container - matching Budget Master standard */}
-      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
+      <div className="rounded-lg bg-card overflow-hidden shadow-2xs">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

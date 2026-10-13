@@ -8,6 +8,7 @@
 
 import { HrSendBackOptionsResponse } from "@/src/types/hr-send-back";
 import { getRequisition } from "@/src/lib/demo-data";
+import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
 import { mapToHrSendBackOptions } from "./mappers";
 
 /**
@@ -15,8 +16,137 @@ import { mapToHrSendBackOptions } from "./mappers";
  */
 export function getHrSendBackOptionsFixture(requestId: string): HrSendBackOptionsResponse | null {
   const req = getRequisition(requestId);
-  if (!req) return null;
-  return mapToHrSendBackOptions(req);
+  if (req) return mapToHrSendBackOptions(req);
+
+  // Check unified demo store
+  const storeReqs = useRequisitionDemoStore.getState().requisitions;
+  const match = storeReqs.find(
+    (r) => r.id === requestId || r.requestId === requestId || r.requestNo === requestId
+  );
+
+  if (match) {
+    const firstLine = match.lines?.[0];
+    return {
+      requestId: match.requestId || match.id,
+      requestTitle: match.title || firstLine?.designation?.name || "Outsource Request",
+      requester: {
+        userId: match.requestorId || "usr-omar",
+        name: match.requestorName || "Omar Tariq",
+        role: "Requestor",
+        email: "omar.tariq@diez.ae",
+        avatarUrl: "/avatars/omar.jpg",
+      },
+      modes: [
+        {
+          code: "MORE_INFO",
+          label: "Ask a question",
+          consequence: "The requester answers. Nothing needs re-approval and the request stays with you.",
+          requiresFieldSelection: false,
+          showsRoute: false,
+          showsBudget: false,
+        },
+        {
+          code: "INFO_WITH_APPROVAL",
+          label: "Ask for changes that need re-approval",
+          consequence:
+            "The requester updates the details, then it goes back through Line Manager and HOD before returning to you.",
+          requiresFieldSelection: true,
+          showsRoute: true,
+          showsBudget: true,
+        },
+        {
+          code: "AMEND",
+          label: "Ask to amend the request",
+          consequence: "The requester revises it. Full approval and budget checks repeat.",
+          requiresFieldSelection: true,
+          showsRoute: true,
+          showsBudget: true,
+        },
+      ],
+      selectableFields: [
+        {
+          key: "engagementEndDate",
+          label: "Engagement end date",
+          type: "DATE",
+          currentValue: firstLine?.engagement?.end || "2027-01-01",
+          financialImpact: false,
+          warning: null,
+          selectable: true,
+        },
+        {
+          key: "durationMonths",
+          label: "Duration (months)",
+          type: "NUMBER",
+          currentValue: firstLine?.engagement?.months || 12,
+          financialImpact: false,
+          warning: null,
+          selectable: true,
+        },
+        {
+          key: "justification",
+          label: "Business justification",
+          type: "TEXT",
+          currentValue: firstLine?.justification || "",
+          financialImpact: false,
+          warning: null,
+          selectable: true,
+        },
+        {
+          key: "budgetAmount",
+          label: "Budget amount",
+          type: "MONEY",
+          currentValue: firstLine?.budget?.estimate || 0,
+          financialImpact: true,
+          warning: "Changes to budget will trigger financial re-approval.",
+          selectable: true,
+        },
+      ],
+      suggestedAsks: [
+        { text: "Clarify project deliverables and scope milestones", fieldKey: "justification" },
+        { text: "Update engagement end date to match project schedule", fieldKey: "engagementEndDate" },
+        { text: "Attach the approved project plan or signed SOW", fieldKey: null },
+      ],
+      reapprovalRoute: [
+        {
+          stage: "LINE_MANAGER",
+          label: "Line Manager",
+          user: { name: "Fatima Al Hashimi", role: "Line Manager" },
+        },
+        {
+          stage: "HOD",
+          label: "Department Head",
+          user: { name: "Khalid Al Suwaidi", role: "Department Head" },
+        },
+      ],
+      budget: {
+        reserved: firstLine?.budget?.committed || firstLine?.budget?.estimate || 0,
+        note: "Budget line confirmed. Unaltered if change is non-financial.",
+      },
+      deadline: {
+        daysAllowed: 30,
+        closesAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        restartsOnSend: true,
+      },
+      thread: [
+        {
+          id: "thread-init",
+          actor: {
+            userId: match.requestorId || "usr-omar",
+            name: match.requestorName || "Omar Tariq",
+            role: "Requestor",
+          },
+          action: "SUBMITTED",
+          message: "Initial requisition submitted for approval.",
+          attachments: [],
+          at: match.createdAt || new Date().toISOString(),
+        },
+      ],
+      cycleNumber: 1,
+      draft: null,
+    };
+  }
+
+  return null;
 }
 
 /**

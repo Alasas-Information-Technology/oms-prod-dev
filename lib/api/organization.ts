@@ -26,6 +26,15 @@ import {
 // =============================================================================
 
 
+function extractItems(resData: any): any[] {
+  if (!resData) return [];
+  if (Array.isArray(resData)) return resData;
+  if (Array.isArray(resData.data)) return resData.data;
+  if (resData.data && Array.isArray(resData.data.data)) return resData.data.data;
+  if (Array.isArray(resData.items)) return resData.items;
+  return [];
+}
+
 function mapUnit(u: any) {
   if (!u) return u;
   return {
@@ -51,9 +60,16 @@ export const orgUnitsApi = {
    */
   getUnits: async (query?: OrgUnitListQueryDto): Promise<PaginatedResponse<OrgUnitSummaryDto>> => {
     const response = await api.get('/organization/units', { params: query });
+    const raw = response.data;
+    const items = extractItems(raw);
+    const meta = typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     return {
-      ...response.data,
-      data: (response.data.data || []).map(mapUnit)
+      ...meta,
+      data: items.map(mapUnit),
+      total: meta.total ?? items.length,
+      page: meta.page ?? 1,
+      pageSize: meta.pageSize ?? items.length,
+      totalPages: meta.totalPages ?? 1,
     };
   },
 
@@ -62,7 +78,7 @@ export const orgUnitsApi = {
    */
   getTree: async (): Promise<OrgUnitTreeNodeDto[]> => {
     const response = await api.get('/organization/units/tree');
-    return (response.data || []).map(mapUnit);
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -70,7 +86,9 @@ export const orgUnitsApi = {
    */
   getUnitById: async (id: string): Promise<OrgUnitDetailDto> => {
     const response = await api.get(`/organization/units/${id}`);
-    return mapUnit(response.data);
+    const raw = response.data;
+    const item = raw && typeof raw === 'object' && 'data' in raw && !Array.isArray(raw.data) ? raw.data : raw;
+    return mapUnit(item);
   },
 
   /**
@@ -78,7 +96,7 @@ export const orgUnitsApi = {
    */
   getChildren: async (id: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/units/${id}/children`);
-    return (response.data || []).map(mapUnit);
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -86,7 +104,7 @@ export const orgUnitsApi = {
    */
   getMembers: async (id: string): Promise<OrgUnitMemberDto[]> => {
     const response = await api.get(`/organization/units/${id}/members`);
-    return response.data;
+    return extractItems(response.data);
   },
 
   /**
@@ -94,7 +112,7 @@ export const orgUnitsApi = {
    */
   getAncestors: async (id: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/units/${id}/ancestors`);
-    return (response.data || []).map(mapUnit);
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -102,7 +120,7 @@ export const orgUnitsApi = {
    */
   getDescendants: async (id: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/units/${id}/descendants`);
-    return (response.data || []).map(mapUnit);
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -226,7 +244,7 @@ export const orgUnitTypesApi = {
    */
   getTypes: async (): Promise<OrgUnitTypeDto[]> => {
     const response = await api.get('/organization/unit-types');
-    return (response.data || []).map((t: any) => ({
+    return extractItems(response.data).map((t: any) => ({
       orgUnitTypeId: t.unitTypeId || t.orgUnitTypeId,
       code: t.orgUnitCode || t.code,
       name: t.orgUnitName || t.name,
@@ -246,7 +264,7 @@ export const orgUnitTypesApi = {
    */
   getAllowedParents: async (typeId: number): Promise<AllowedParentTypeDto[]> => {
     const response = await api.get(`/organization/unit-types/${typeId}/allowed-parents`);
-    return (response.data || []).map((t: any) => ({
+    return extractItems(response.data).map((t: any) => ({
       orgUnitTypeId: t.unitTypeId || t.orgUnitTypeId,
       code: t.orgUnitCode || t.code,
       name: t.orgUnitName || t.name,

@@ -7,8 +7,7 @@ import {
   getActivePersonaId,
   switchPersona,
 } from "@/src/lib/demo-data/persona-auth";
-import { CAST } from "@/src/lib/demo-data/cast";
-import { RequisitionRole } from "./requisitions.types";
+import { RequisitionRole } from "./foundation/requisition.types";
 import {
   ShieldAlert,
   User,

@@ -66,10 +66,10 @@ No micro-copy, no 11–13px "fine print." If a disclaimer is legally required, i
 ### 3.3 Neutrals (natural, not pure black/white — reduces glare for older eyes)
 
 ```css
---background:       #FAFAF8;  /* warm off-white page background */
+--background:       #F8F9FA;  /* clean neutral page background */
 --surface:           #FFFFFF;
---surface-2:         #F3F2EF;
---border:            #DDD9D2;
+--surface-2:         #F1F3F5;
+--border:            #E5E7EB;
 --text-primary:      #1A1F3D;  /* near-navy-black, not pure black */
 --text-secondary:    #5B5F72;
 --text-muted:        #8A8D99;

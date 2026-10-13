@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   Bookmark,
@@ -28,6 +28,9 @@ import {
 import { useHrReviewQueue, hrReviewKeys } from "@/hooks/useHrReview";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
+import { formatAmount } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
   ClarificationLayout,
   ClarificationThread,
@@ -47,14 +50,55 @@ interface HrSendBackWorkspaceProps {
   onSendBackSuccess?: () => void;
 }
 
-export function HrSendBackWorkspace({
+export function HrSendBackWorkspace(props: HrSendBackWorkspaceProps) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-8">
+          <div className="size-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <p className="text-sm font-medium text-muted-foreground">
+            Loading send-back workspace...
+          </p>
+        </div>
+      }
+    >
+      <HrSendBackWorkspaceContent {...props} />
+    </React.Suspense>
+  );
+}
+
+function HrSendBackWorkspaceContent({
   options,
   onSendBackSuccess,
 }: HrSendBackWorkspaceProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlLineId = searchParams?.get("line");
   const queryClient = useQueryClient();
   const { data: queueData } = useHrReviewQueue();
   const { requestId, requestTitle, requester, draft } = options;
+
+  // Retrieve requisition lines from demo store for multi-line send-back selection
+  const storeReq = useRequisitionDemoStore((s) =>
+    s.requisitions.find(
+      (r) => r.id === requestId || r.requestId === requestId || r.requestNo === requestId
+    )
+  );
+  const availableLines = storeReq?.lines || [];
+
+  const [selectedLineIds, setSelectedLineIds] = React.useState<string[]>(() => {
+    if (urlLineId) return [urlLineId];
+    if (availableLines.length > 0) {
+      const hrLines = availableLines
+        .filter((l) => l.status === "PENDING_HR")
+        .map((l) => l.lineId)
+        .filter((id): id is string => Boolean(id));
+      if (hrLines.length > 0) return hrLines;
+      const firstId = availableLines[0]?.lineId;
+      return firstId ? [firstId] : [];
+    }
+    return [];
+  });
 
   // Form State: mode defaults to "MORE_INFO" (least disruptive per spec)
   const [mode, setMode] = React.useState<ClarificationType>(
@@ -160,6 +204,7 @@ export function HrSendBackWorkspace({
         editableFieldKeys: isMoreInfo ? [] : editableFieldKeys,
         attachmentIds: attachments.map((a) => a.id),
         idempotencyKey,
+        selectedLineIds,
       });
 
       // Clear local draft per Task 5
@@ -297,6 +342,8 @@ export function HrSendBackWorkspace({
   );
 
   const isMessageValid = message.trim().length > 0;
+  const isLineSelectionValid = availableLines.length === 0 || selectedLineIds.length > 0;
+  const canSubmit = isMessageValid && isLineSelectionValid;
 
   // Header actions: Quiet saved indicator, Save draft (ghost), Send back (primary)
   const headerActionsNode = (
@@ -326,7 +373,7 @@ export function HrSendBackWorkspace({
       <Button
         size="sm"
         onClick={handleOpenSubmit}
-        disabled={submitMutation.isPending || !isMessageValid}
+        disabled={submitMutation.isPending || !canSubmit}
         className="px-4 text-xs font-medium shadow-xs cursor-pointer"
       >
         <Send className="size-3.5 mr-1.5" />
@@ -338,6 +385,62 @@ export function HrSendBackWorkspace({
   // Left column assembly
   const leftColumnNode = (
     <div className="space-y-6">
+      {/* 0. Line Selection (Task 4: choose which lines go back) */}
+      {availableLines.length > 0 && (
+        <div className="rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden p-4 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-border/60">
+            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+              Choose lines to return ({selectedLineIds.length} of {availableLines.length} selected)
+            </span>
+            <span className="text-xs text-muted-foreground font-medium">
+              {selectedLineIds.length === 0 ? "Select at least 1 line" : "Required"}
+            </span>
+          </div>
+          <div className="space-y-2">
+            {availableLines.map((l: any) => {
+              const isChecked = selectedLineIds.includes(l.lineId);
+              return (
+                <label
+                  key={l.lineId}
+                  className={cn(
+                    "flex items-center justify-between p-3 rounded-md border cursor-pointer transition-colors text-sm",
+                    isChecked
+                      ? "bg-primary/5 border-primary/40 font-medium"
+                      : "bg-surface border-border hover:bg-surface-2"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedLineIds((prev) => [...prev, l.lineId]);
+                        } else {
+                          setSelectedLineIds((prev) => prev.filter((id) => id !== l.lineId));
+                        }
+                      }}
+                      className="size-4 rounded border-border text-primary focus:ring-primary"
+                    />
+                    <div>
+                      <span className="font-semibold text-text-primary">
+                        Line {l.lineNo}: {l.designation?.name || "Position"}
+                      </span>
+                      <span className="text-xs text-text-secondary ml-2">
+                        ({l.status === "PENDING_HR" ? "With HR" : l.status})
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-text-secondary">
+                    AED {formatAmount(l.budget?.estimate || 0)}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* 1. Mode Chooser (Task 2) */}
       <HrSendBackModeChooser
         mode={mode}

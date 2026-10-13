@@ -1,3 +1,4 @@
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   formatAmount,
@@ -8,9 +9,8 @@ import {
   toBigIntFils,
 } from "../money";
 
-console.log("Running lib/money.ts unit test suite...");
-
-// 1. toBigIntFils
+describe("Money Utilities", () => {
+  it("passes money assertions", () => {
 assert.equal(toBigIntFils(0), BigInt(0));
 assert.equal(toBigIntFils(100), BigInt(100));
 assert.equal(toBigIntFils(-500), BigInt(-500));
@@ -113,5 +113,5 @@ const mismatched = reconcileFundStates(
 );
 assert.equal(mismatched.isReconciled, false);
 assert.equal(mismatched.discrepancyFils, BigInt("20000000"));
-
-console.log("All unit tests passed successfully!");
+  });
+});

@@ -172,10 +172,9 @@ export function validatePosition(
     errors.dates = `Please set valid start and end dates for position #${posNo}.`;
   }
 
-  if (
-    position.details?.salaryMin <= 0 ||
-    position.details?.salaryMax < position.details?.salaryMin
-  ) {
+  const salaryMin = position.details?.salaryMin ?? 0;
+  const salaryMax = position.details?.salaryMax ?? 0;
+  if (salaryMin <= 0 || salaryMax < salaryMin) {
     errors.salary = `Please ensure the salary band minimum is greater than 0 and the maximum is at least equal to minimum.`;
   }
 
