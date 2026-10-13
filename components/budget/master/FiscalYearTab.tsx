@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   Plus,
   Search,
-  Calendar,
   FileSpreadsheet,
   ChevronLeft,
   ChevronRight,
@@ -16,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -113,7 +113,7 @@ function StatusBadge({ status }: { status?: string | null }) {
   const normalized = (status || "").toUpperCase();
   if (normalized === "OPEN" || normalized === "ACTIVE") {
     return (
-      <Badge tone="success" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+      <Badge tone="success" className="h-5 gap-1.5 font-normal px-2 text-xs leading-none">
         <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
         OPEN
       </Badge>
@@ -121,7 +121,7 @@ function StatusBadge({ status }: { status?: string | null }) {
   }
   if (normalized === "DRAFT" || normalized === "PLANNING") {
     return (
-      <Badge tone="warning" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+      <Badge tone="warning" className="h-5 gap-1.5 font-normal px-2 text-xs leading-none">
         <span className="size-1.5 rounded-full bg-amber-500" />
         DRAFT
       </Badge>
@@ -131,7 +131,7 @@ function StatusBadge({ status }: { status?: string | null }) {
     return (
       <Badge
         tone="accent"
-        className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20"
+        className="h-5 gap-1.5 font-normal px-2 text-xs leading-none text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20"
       >
         <span className="size-1.5 rounded-full bg-sky-500" />
         FROZEN
@@ -139,7 +139,7 @@ function StatusBadge({ status }: { status?: string | null }) {
     );
   }
   return (
-    <Badge tone="neutral" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+    <Badge tone="neutral" className="h-5 gap-1.5 font-normal px-2 text-xs leading-none">
       <span className="size-1.5 rounded-full bg-muted-foreground/60" />
       {normalized || "CLOSED"}
     </Badge>
@@ -311,7 +311,10 @@ export function FiscalYearTab({
       )}
 
       {/* Main Table Container */}
-      <div className="flex flex-col flex-1 h-full rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs justify-between">
+      <div
+        className="flex flex-col flex-1 h-full rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs justify-between"
+        style={{ fontFamily: "var(--font-ui), 'Google Sans Flex', system-ui, sans-serif" }}
+      >
         <div className="flex-1 overflow-auto">
           <Table>
             <TableHeader>
@@ -338,14 +341,45 @@ export function FiscalYearTab({
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                      <p className="text-xs font-medium text-foreground">Loading fiscal years...</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <TableRow
+                    key={`fy-skeleton-${idx}`}
+                    className="border-b border-border/60"
+                  >
+                    {/* code */}
+                    <TableCell className="py-3 pl-6">
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+
+                    {/* start_date */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+
+                    {/* end_date */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+
+                    {/* status */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
+
+                    {/* oracle_budget_name */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-4 w-36" />
+                    </TableCell>
+
+                    {/* actions */}
+                    <TableCell className="pr-6 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Skeleton className="h-7 w-7 rounded-md" />
+                        <Skeleton className="h-7 w-7 rounded-md" />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
               ) : paginatedList.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
@@ -369,40 +403,28 @@ export function FiscalYearTab({
                     className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
                     {/* code */}
-                    <TableCell className="py-2.5 pl-6">
-                      <span className="font-semibold text-foreground text-sm tracking-tight">
-                        {item.code}
-                      </span>
+                    <TableCell className="py-2.5 pl-6 text-xs text-foreground font-normal">
+                      {item.code}
                     </TableCell>
 
                     {/* start_date */}
-                    <TableCell className="py-2.5 text-xs text-foreground/90">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span>{formatDate(item.startDate)}</span>
-                      </div>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {formatDate(item.startDate)}
                     </TableCell>
 
                     {/* end_date */}
-                    <TableCell className="py-2.5 text-xs text-foreground/90">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                        <span>{formatDate(item.endDate)}</span>
-                      </div>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {formatDate(item.endDate)}
                     </TableCell>
 
                     {/* status */}
-                    <TableCell className="py-2.5">
+                    <TableCell className="py-2.5 text-xs font-normal">
                       <StatusBadge status={item.status} />
                     </TableCell>
 
                     {/* oracle_budget_name */}
-                    <TableCell className="py-2.5">
-                      {item.oracleBudgetName ? (
-                        <span className="inline-block font-mono text-[11px] text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60">
-                          {item.oracleBudgetName}
-                        </span>
-                      ) : (
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {item.oracleBudgetName || (
                         <span className="text-muted-foreground text-xs italic">-</span>
                       )}
                     </TableCell>
