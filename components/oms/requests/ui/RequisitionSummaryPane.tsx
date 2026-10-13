@@ -162,7 +162,7 @@ export function RequisitionSummaryPane({
       <aside
         aria-label={`Action summary for ${summary.requestNo}`}
         className={cn(
-          "rounded-xl border border-border/80 bg-card shadow-xs flex flex-col overflow-hidden text-foreground text-sm",
+          "bg-card shadow-xs flex flex-col overflow-hidden text-foreground text-sm",
           className
         )}
       >
@@ -303,8 +303,8 @@ export function RequisitionSummaryPane({
                             isCurrent
                               ? "h-1.5 w-3.5 rounded-full bg-primary"
                               : isCompleted
-                              ? "h-1.5 w-1.5 rounded-full bg-primary/45"
-                              : "h-1.5 w-1.5 rounded-full bg-muted-foreground/20"
+                                ? "h-1.5 w-1.5 rounded-full bg-primary/45"
+                                : "h-1.5 w-1.5 rounded-full bg-muted-foreground/20"
                           )}
                         />
                       );
@@ -784,10 +784,10 @@ export function RequisitionSummaryPane({
                           isDone
                             ? "bg-emerald-500 text-white border-emerald-500 shadow-2xs"
                             : isCurrent
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs ring-4 ring-primary/20"
-                            : isNotReq
-                            ? "bg-muted text-muted-foreground border-border/60"
-                            : "bg-card text-muted-foreground border-border/80"
+                              ? "bg-primary text-primary-foreground border-primary shadow-xs ring-4 ring-primary/20"
+                              : isNotReq
+                                ? "bg-muted text-muted-foreground border-border/60"
+                                : "bg-card text-muted-foreground border-border/80"
                         )}
                       >
                         {isDone ? <Check className="size-3.5 stroke-[3]" /> : isNotReq ? "—" : idx + 1}

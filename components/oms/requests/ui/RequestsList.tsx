@@ -6,6 +6,13 @@ import styles from "@/components/oms/salary-grade/SalaryGrade.module.css";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import {
+  HaloTabs,
+  HaloTabsIndicator,
+  HaloTabsList,
+  HaloTabsTrigger
+} from "@/components/ui/halo-tabs";
+import { Input } from "@/components/ui/input";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -24,7 +31,6 @@ import {
 } from "@/lib/requisition/mock-service";
 import { cn } from "@/lib/utils";
 import {
-  ArrowRight,
   Banknote,
   ChevronRight,
   CircleCheck,
@@ -49,6 +55,25 @@ export interface RequestsListProps {
 
 type TabType = "approved" | "inProcess" | "rejected" | "requireAction";
 type LensType = "requisitions" | "budget" | "resources" | "salary";
+
+const TABS = [
+  {
+    label: "Approved",
+    value: "approved"
+  },
+  {
+    label: "In Process",
+    value: "inProcess"
+  },
+  {
+    label: "Rejected",
+    value: "rejected"
+  },
+  {
+    label: "Require further action",
+    value: "requireAction"
+  }
+]
 
 export function RequestsList({
   requests,
@@ -626,114 +651,52 @@ export function RequestsList({
         </section>
 
         {/* TASK 1 & 2: Tabs on left, Search on right of ONE row */}
-        <section aria-label="Requisition filters" className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section aria-label="Requisition filters" className="border rounded-lg bg-card">
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b overflow-hidden">
             {/* Tabs on left: Approved, In process, Rejected, Require further action */}
-            <div
-              role="tablist"
-              aria-label="Requisition status tabs"
-              className="inline-flex items-center rounded-lg bg-muted/60 p-1 border border-border/60 text-xs font-semibold overflow-x-auto max-w-full"
-            >
-              {/* 1. Approved */}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "approved"}
-                onClick={() => setTab("approved")}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-md px-3 py-2 transition-all whitespace-nowrap text-xs",
-                  tab === "approved"
-                    ? "bg-card text-foreground shadow-xs border border-border/80 font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
-                <span>Approved</span>
-                <span className="text-muted-foreground font-normal ml-0.5">
-                  ({tabCounts.approved})
-                </span>
-              </button>
 
-              {/* 2. In process */}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "inProcess"}
-                onClick={() => setTab("inProcess")}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-md px-3 py-2 transition-all whitespace-nowrap text-xs",
-                  tab === "inProcess"
-                    ? "bg-card text-foreground shadow-xs border border-border/80 font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="size-2 rounded-full bg-blue-600 shrink-0" />
-                <span>In process</span>
-                <span className="text-muted-foreground font-normal ml-0.5">
-                  ({tabCounts.inProcess})
-                </span>
-              </button>
+            <HaloTabs className="w-full! mt-1" defaultValue="inProcess" value={tab} onChange={(value) => { console.log(value); setTab(value as any); setSearch("") }}>
+              <HaloTabsList variant="underline" className="border-none!">
+                {
+                  TABS?.map((item, index) => {
+                    return (
+                      <HaloTabsTrigger className="cursor-pointer text-md" value={item?.value} key={index} onClick={() => setTab(item?.value as any)}>
+                        {item?.label}
+                        <span className="text-muted-foreground font-normal ml-0.5">
+                          ({tabCounts[item?.value as keyof typeof tabCounts]})
+                        </span>
+                      </HaloTabsTrigger>
+                    )
+                  })
+                }
+                <HaloTabsIndicator variant="underline" className="bottom-[-3]" />
+              </HaloTabsList>
+            </HaloTabs>
 
-              {/* 3. Rejected */}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "rejected"}
-                onClick={() => setTab("rejected")}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-md px-3 py-2 transition-all whitespace-nowrap text-xs",
-                  tab === "rejected"
-                    ? "bg-card text-foreground shadow-xs border border-border/80 font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="size-2 rounded-full bg-red-500 shrink-0" />
-                <span>Rejected</span>
-                <span className="text-muted-foreground font-normal ml-0.5">
-                  ({tabCounts.rejected})
-                </span>
-              </button>
 
-              {/* 4. Require further action */}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "requireAction"}
-                onClick={() => setTab("requireAction")}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-md px-3 py-2 transition-all whitespace-nowrap text-xs",
-                  tab === "requireAction"
-                    ? "bg-card text-foreground shadow-xs border border-border/80 font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="size-2 rounded-full bg-amber-500 shrink-0" />
-                <span>Require further action</span>
-                <span className="text-muted-foreground font-normal ml-0.5">
-                  ({tabCounts.requireAction})
-                </span>
-              </button>
-            </div>
 
             {/* Search on right of the same row (sitting over the 440px summary pane column) */}
-            <div className="relative w-full sm:w-[300px] lg:w-[440px]">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                <Search className="size-4 text-muted-foreground" />
-              </div>
-              <input
+            <div className="">
+              <Input
                 type="search"
                 placeholder="Search requests..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="block w-full rounded-md border border-border bg-card py-2 pl-9 pr-3 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-2xs"
+                startIcon={<Search className="size-4" />}
+                className="block relative w-full sm:w-[300px] lg:w-[440px] rounded-md border-none! bg-card py-2 pl-9 pr-3 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-2xs"
               />
             </div>
+
+
           </div>
 
+
+
           {/* TASK 1 & 5: Below Tabs: Transactions Table and Summary Pane (440px) side-by-side at >= 1280px */}
-          <div className="flex gap-5 items-stretch xl:h-[780px]">
+          <div className="flex gap-0 items-stretch xl:h-[780px]">
             {/* Left: Transactions Table (flexible) */}
-            <div className="flex-1 min-w-0 h-full flex flex-col">
+            <div className="flex-1 min-w-0 h-full flex flex-col border-r">
               {sortedRequests.length === 0 ? (
                 /* Empty state (§3.1) */
                 <div className="h-full rounded-xl border border-border/80 bg-card p-12 text-center flex flex-col items-center justify-center gap-3">
@@ -785,7 +748,7 @@ export function RequestsList({
                     },
                   ]}
                   emptyMessage="No requisitions match"
-                  className="h-full space-y-0 [&>div]:h-full [&>div]:flex [&>div]:flex-col [&>div]:justify-between [&_[data-slot=table-container]]:flex-1 [&_[data-slot=table-container]]:overflow-y-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-card"
+                  className="h-full border-none! space-y-0 [&>div]:h-full [&>div]:flex [&>div]:flex-col [&>div]:justify-between [&_[data-slot=table-container]]:flex-1 [&_[data-slot=table-container]]:overflow-y-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-card"
                 />
               )}
             </div>
@@ -803,32 +766,34 @@ export function RequestsList({
         </section>
 
         {/* TASK 5: Sheet/Drawer for Summary Pane at < 1280px (1024-1279px right sheet, < 1024px full sheet) */}
-        {isMobileSheetOpen && selectedRequest && (
-          <div
-            className="fixed inset-0 z-50 xl:hidden flex justify-end"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Requisition summary details"
-          >
-            {/* Backdrop */}
+        {
+          isMobileSheetOpen && selectedRequest && (
             <div
-              className="fixed inset-0 bg-background/80 backdrop-blur-xs transition-opacity"
-              onClick={() => setIsMobileSheetOpen(false)}
-            />
-
-            {/* Sheet Content: 440px on lg (1024-1279), full width on < 1024 */}
-            <div className="relative w-full lg:w-[440px] h-full bg-card shadow-2xl z-10 flex flex-col overflow-hidden border-l border-border animate-in slide-in-from-right duration-200">
-              <RequisitionSummaryPane
-                request={selectedRequest}
-                personaRole={personaRole}
-                personaId={personaId}
-                onClose={() => setIsMobileSheetOpen(false)}
-                className="h-full rounded-none border-0"
+              className="fixed inset-0 z-50 xl:hidden flex justify-end"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Requisition summary details"
+            >
+              {/* Backdrop */}
+              <div
+                className="fixed inset-0 bg-background/80 backdrop-blur-xs transition-opacity"
+                onClick={() => setIsMobileSheetOpen(false)}
               />
+
+              {/* Sheet Content: 440px on lg (1024-1279), full width on < 1024 */}
+              <div className="relative w-full lg:w-[440px] h-full bg-card shadow-2xl z-10 flex flex-col overflow-hidden border-l border-border animate-in slide-in-from-right duration-200">
+                <RequisitionSummaryPane
+                  request={selectedRequest}
+                  personaRole={personaRole}
+                  personaId={personaId}
+                  onClose={() => setIsMobileSheetOpen(false)}
+                  className="h-full rounded-none border-0"
+                />
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )
+        }
+      </div >
+    </div >
   );
 }
