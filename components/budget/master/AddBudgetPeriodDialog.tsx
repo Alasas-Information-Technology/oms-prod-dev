@@ -21,11 +21,12 @@ import {
 import { DatePickerField } from "@/components/shared/DatePickerField";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { ICreateBudgetPeriodDto, BudgetMasterStatus } from "@/lib/types/budget-master.types";
+import { ICreateBudgetPeriodDto, BudgetPeriodStatus } from "@/lib/api/budget-periods";
 import { CalendarClock, Loader2 } from "lucide-react";
 
-interface FiscalYearOption {
-  fiscal_year_id: string | number;
+export interface FiscalYearOption {
+  fiscalYearId?: string | number;
+  fiscal_year_id?: string | number;
   code: string;
 }
 
@@ -36,28 +37,19 @@ interface AddBudgetPeriodDialogProps {
   onSubmit: (data: ICreateBudgetPeriodDto) => Promise<void> | void;
 }
 
-const DEFAULT_FISCAL_YEARS: FiscalYearOption[] = [
-  { fiscal_year_id: "c8e1a720-3b95-4d64-9a82-1205fbc31a01", code: "FY 2026" },
-  { fiscal_year_id: "b4f2c910-1e84-4c53-8b71-0194eab20b02", code: "FY 2025" },
-  { fiscal_year_id: "a3d1b800-0d73-4b42-7a60-9083d9a10c03", code: "FY 2024" },
-  { fiscal_year_id: "e5a3d030-2f96-4e65-ab93-2316acd42d04", code: "FY 2027" },
-];
-
 export function AddBudgetPeriodDialog({
   open,
   onOpenChange,
-  fiscalYears = DEFAULT_FISCAL_YEARS,
+  fiscalYears = [],
   onSubmit,
 }: AddBudgetPeriodDialogProps) {
   const [periodCode, setPeriodCode] = React.useState("");
-  const [fiscalYearId, setFiscalYearId] = React.useState(
-    fiscalYears[0]?.fiscal_year_id ? String(fiscalYears[0].fiscal_year_id) : ""
-  );
+  const [fiscalYearId, setFiscalYearId] = React.useState("");
   const [periodName, setPeriodName] = React.useState("");
   const [periodNum, setPeriodNum] = React.useState<number | "">(1);
   const [startDate, setStartDate] = React.useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = React.useState<Date | undefined>(undefined);
-  const [status, setStatus] = React.useState<BudgetMasterStatus>("OPEN");
+  const [status, setStatus] = React.useState<BudgetPeriodStatus>("OPEN");
   const [oraclePeriodName, setOraclePeriodName] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -65,7 +57,10 @@ export function AddBudgetPeriodDialog({
   React.useEffect(() => {
     if (open) {
       setPeriodCode("");
-      setFiscalYearId(fiscalYears[0]?.fiscal_year_id ? String(fiscalYears[0].fiscal_year_id) : "");
+      const initialFy = fiscalYears[0]
+        ? String(fiscalYears[0].fiscalYearId ?? fiscalYears[0].fiscal_year_id ?? "")
+        : "";
+      setFiscalYearId(initialFy);
       setPeriodName("");
       setPeriodNum(1);
       setStartDate(undefined);
@@ -96,6 +91,11 @@ export function AddBudgetPeriodDialog({
       return;
     }
 
+    if (trimmedName.length > 15) {
+      toast.error("Period name must not exceed 15 characters (e.g. Jan-2026).");
+      return;
+    }
+
     if (periodNum === "" || Number(periodNum) < 1) {
       toast.error("Period number must be a positive integer.");
       return;
@@ -116,19 +116,22 @@ export function AddBudgetPeriodDialog({
       return;
     }
 
+    // Convert code to number if numeric, otherwise preserve as string
+    const parsedCode = !isNaN(Number(trimmedCode)) && trimmedCode !== "" ? Number(trimmedCode) : trimmedCode;
+
     try {
       setIsSubmitting(true);
       await onSubmit({
-        period_code: trimmedCode,
-        fiscal_year_id: fiscalYearId,
-        period_name: trimmedName,
-        period_num: Number(periodNum),
-        start_date: format(startDate, "yyyy-MM-dd"),
-        end_date: format(endDate, "yyyy-MM-dd"),
+        periodCode: parsedCode,
+        fiscalYearId,
+        periodName: trimmedName,
+        periodNum: Number(periodNum),
+        startDate: format(startDate, "yyyy-MM-dd"),
+        endDate: format(endDate, "yyyy-MM-dd"),
         status,
-        oracle_period_name: oraclePeriodName.trim(),
+        oraclePeriodName: oraclePeriodName.trim() || undefined,
       });
-      toast.success(`Budget period ${trimmedCode} created successfully.`);
+      toast.success(`Budget period "${trimmedName}" created successfully.`);
       onOpenChange(false);
     } catch (err: any) {
       toast.error(err?.message || "Failed to create budget period.");
@@ -160,15 +163,17 @@ export function AddBudgetPeriodDialog({
               </Label>
               <Input
                 id="bp-code"
-                placeholder="Enter period code"
+                placeholder="e.g. 101 or P01"
                 value={periodCode}
                 onChange={(e) => setPeriodCode(e.target.value)}
                 disabled={isSubmitting}
+                className="h-9 font-medium"
                 autoFocus
+                required
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bp-fy">
+              <Label htmlFor="bp-fy" className="text-xs font-semibold text-foreground">
                 Fiscal Year <span className="text-destructive">*</span>
               </Label>
               <Select
@@ -176,19 +181,22 @@ export function AddBudgetPeriodDialog({
                 onValueChange={setFiscalYearId}
                 disabled={isSubmitting}
               >
-                <SelectTrigger id="bp-fy" className="cursor-pointer">
+                <SelectTrigger id="bp-fy" className="h-9 cursor-pointer">
                   <SelectValue placeholder="Select fiscal year" />
                 </SelectTrigger>
                 <SelectContent>
-                  {fiscalYears.map((fy) => (
-                    <SelectItem
-                      key={String(fy.fiscal_year_id)}
-                      value={String(fy.fiscal_year_id)}
-                      className="cursor-pointer"
-                    >
-                      {fy.code}
-                    </SelectItem>
-                  ))}
+                  {fiscalYears.map((fy) => {
+                    const fyId = String(fy.fiscalYearId ?? fy.fiscal_year_id ?? "");
+                    return (
+                      <SelectItem
+                        key={fyId}
+                        value={fyId}
+                        className="cursor-pointer"
+                      >
+                        {fy.code}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -197,29 +205,34 @@ export function AddBudgetPeriodDialog({
           {/* Row 2: Period Name & Period Number */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <Label htmlFor="bp-name">
+              <Label htmlFor="bp-name" className="text-xs font-semibold text-foreground">
                 Period Name <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="bp-name"
-                placeholder="Enter period name"
+                placeholder="e.g. Jan-2026"
                 value={periodName}
+                maxLength={15}
                 onChange={(e) => setPeriodName(e.target.value)}
                 disabled={isSubmitting}
+                className="h-9"
+                required
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bp-num">
+              <Label htmlFor="bp-num" className="text-xs font-semibold text-foreground">
                 Period Number <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="bp-num"
                 type="number"
                 min={1}
-                placeholder="Enter period number"
+                placeholder="1"
                 value={periodNum}
                 onChange={(e) => setPeriodNum(e.target.value === "" ? "" : Number(e.target.value))}
                 disabled={isSubmitting}
+                className="h-9"
+                required
               />
             </div>
           </div>
@@ -257,10 +270,10 @@ export function AddBudgetPeriodDialog({
             </Label>
             <Select
               value={status}
-              onValueChange={(val) => setStatus(val)}
+              onValueChange={(val) => setStatus(val as BudgetPeriodStatus)}
               disabled={isSubmitting}
             >
-              <SelectTrigger id="bp-status" className="cursor-pointer">
+              <SelectTrigger id="bp-status" className="h-9 cursor-pointer">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
@@ -282,26 +295,26 @@ export function AddBudgetPeriodDialog({
 
           {/* Row 5: Oracle Period Name */}
           <div className="space-y-1.5">
-            <Label htmlFor="bp-oracle">
-              Oracle Period Name
+            <Label htmlFor="bp-oracle" className="text-xs font-semibold text-foreground">
+              Oracle Period Name (Optional)
             </Label>
             <Input
               id="bp-oracle"
-              placeholder="Enter Oracle period name"
+              placeholder="e.g. JAN-26"
               value={oraclePeriodName}
               onChange={(e) => setOraclePeriodName(e.target.value)}
               disabled={isSubmitting}
-              className="font-mono uppercase"
+              className="h-9 font-mono uppercase"
             />
           </div>
 
-          <DialogFooter className="pt-3 gap-2 sm:gap-0">
+          <DialogFooter className="pt-3 gap-2 sm:gap-0 border-t border-border/60">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="cursor-pointer"
+              className="h-9 px-4 text-xs font-medium cursor-pointer"
             >
               Cancel
             </Button>
@@ -309,12 +322,12 @@ export function AddBudgetPeriodDialog({
               type="submit"
               variant="primary"
               disabled={isSubmitting}
-              className="text-sm font-semibold cursor-pointer"
+              className="h-9 px-4 text-xs font-medium cursor-pointer"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-                  Saving...
+                  <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                  Creating...
                 </>
               ) : (
                 "Save Budget Period"
