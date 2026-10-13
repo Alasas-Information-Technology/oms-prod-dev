@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
 
 import {
   Tabs,
@@ -21,52 +18,32 @@ import {
 
 import styles from "./SGMasters.module.css";
 
-const MASTER_TABS:
-  Array<{
-    value:
-      SGMasterKind;
-
-    label:
-      string;
-  }> = [
-    {
-      value:
-        "deployment",
-
-      label:
-        "Deployment Model",
-    },
-
-    {
-      value:
-        "category",
-
-      label:
-        "Category Master",
-    },
-
-    {
-      value:
-        "designation",
-
-      label:
-        "Designation Master",
-    },
-
-    {
-      value:
-        "grade",
-
-      label:
-        "Grade Master",
-    },
-  ];
+const MASTER_TABS: Array<{
+  value: SGMasterKind;
+  label: string;
+}> = [
+  {
+    value: "deployment",
+    label: "Mode of Outsource",
+  },
+  {
+    value: "category",
+    label: "Category Master",
+  },
+  {
+    value: "designation",
+    label: "Designation Master",
+  },
+  {
+    value: "grade",
+    label: "Grade Master",
+  },
+];
 
 export function SGMastersWorkspace() {
   const {
     setCustomCrumbs,
-  } =
-    usePageBarDispatch();
+  } = usePageBarDispatch();
 
   const [
     activeTab,
@@ -78,13 +55,11 @@ export function SGMastersWorkspace() {
 
   const activeLabel =
     MASTER_TABS.find(
-      (
-        tab,
-      ) =>
+      (tab) =>
         tab.value ===
         activeTab,
     )?.label ??
-    "Deployment Model";
+    "Mode of Outsource";
 
   useEffect(() => {
     setCustomCrumbs([
@@ -92,25 +67,22 @@ export function SGMastersWorkspace() {
         label:
           "Salary & Grade",
       },
-
       {
         label:
           "S&G Masters",
       },
-
       {
         label:
           activeLabel,
-
-        isCurrent:
-          true,
+        isCurrent: true,
       },
     ]);
 
-    return () =>
+    return () => {
       setCustomCrumbs(
         null,
       );
+    };
   }, [
     activeLabel,
     setCustomCrumbs,
@@ -128,12 +100,11 @@ export function SGMastersWorkspace() {
         }
         onValueChange={(
           value,
-        ) =>
+        ) => {
           setActiveTab(
-            value as
-              SGMasterKind,
-          )
-        }
+            value as SGMasterKind,
+          );
+        }}
         className={
           styles.tabs
         }
@@ -148,9 +119,7 @@ export function SGMastersWorkspace() {
               styles.heading
             }
           >
-            {
-              activeLabel
-            }
+            {activeLabel}
           </h1>
 
           <TabsList

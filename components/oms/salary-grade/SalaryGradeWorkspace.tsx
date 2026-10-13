@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -14,7 +15,6 @@ import {
 import axios from "axios";
 
 import {
-  ArrowRight,
   CircleCheck,
   CircleMinus,
   Layers,
@@ -22,8 +22,13 @@ import {
   Search,
 } from "lucide-react";
 
-import { usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
-import { Button } from "@/components/ui/button";
+import {
+  usePageBarDispatch,
+} from "@/components/ui/layouts/page-bar-context";
+
+import {
+  Button,
+} from "@/components/ui/button";
 
 import {
   AlertDialog,
@@ -37,14 +42,6 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-
-import {
   TabsButton,
 } from "@/components/shared/TabsButton";
 
@@ -54,8 +51,15 @@ import {
 
 import {
   SalaryGradeDirectoryTable,
-  SalaryGradeStatusBadge,
 } from "./SalaryGradeDirectoryTable";
+
+import {
+  SalaryGradeDetailPanel,
+} from "./SalaryGradeDetailPanel";
+
+import {
+  SalaryGradeKpiCard,
+} from "./SalaryGradeKpiCard";
 
 import {
   salaryGradeApi,
@@ -69,6 +73,12 @@ import styles from "./SalaryGrade.module.css";
 const CREATE_GRADE_PATH =
   "/app/administration/master-data/salary-grade/create";
 
+const PANEL_WIDTH =
+  390;
+
+const PANEL_ANIMATION_MS =
+  300;
+
 type StatusFilter =
   | "all"
   | "active"
@@ -80,6 +90,10 @@ const EMPTY_COUNTS:
     active: 0,
     inactive: 0,
   };
+
+/* =========================================================
+   ERROR MESSAGE
+   ========================================================= */
 
 function getErrorMessage(
   error: unknown,
@@ -101,19 +115,21 @@ function getErrorMessage(
         | undefined;
 
     return (
-      responseData?.error
-        ?.message ??
+      responseData?.error?.message ??
       responseData?.message ??
       error.message ??
       "Something went wrong."
     );
   }
 
-  return error instanceof
-    Error
+  return error instanceof Error
     ? error.message
     : "Something went wrong.";
 }
+
+/* =========================================================
+   DEPLOYMENT ORDER
+   ========================================================= */
 
 function deploymentOrder(
   code: string,
@@ -133,58 +149,9 @@ function deploymentOrder(
   }
 }
 
-function deploymentColour(
-  code: string,
-): string {
-  switch (code) {
-    case "ONS-REM":
-      return styles.green;
-
-    case "OFF-ABR":
-      return styles.blue;
-
-    case "UAE-NAT":
-      return styles.purple;
-
-    default:
-      return "";
-  }
-}
-
-function money(
-  value: number,
-): string {
-  return value.toLocaleString(
-    "en-AE",
-    {
-      minimumFractionDigits:
-        2,
-
-      maximumFractionDigits:
-        2,
-    },
-  );
-}
-
-function salaryLabel(
-  record:
-    SalaryGradeConfigurationDto,
-): string {
-  if (
-    record.minSalary ===
-      null ||
-    record.maxSalary ===
-      null
-  ) {
-    return "Salary range not configured";
-  }
-
-  return `AED ${money(
-    record.minSalary,
-  )} – AED ${money(
-    record.maxSalary,
-  )}`;
-}
+/* =========================================================
+   WORKSPACE
+   ========================================================= */
 
 export function SalaryGradeWorkspace() {
   const router =
@@ -194,6 +161,15 @@ export function SalaryGradeWorkspace() {
     setCustomCrumbs,
   } =
     usePageBarDispatch();
+
+  const closeTimerRef =
+    useRef<
+      ReturnType<
+        typeof setTimeout
+      > | null
+    >(
+      null,
+    );
 
   const [
     deploymentModels,
@@ -272,6 +248,12 @@ export function SalaryGradeWorkspace() {
     );
 
   const [
+    panelOpen,
+    setPanelOpen,
+  ] =
+    useState(false);
+
+  const [
     statusTarget,
     setStatusTarget,
   ] =
@@ -286,6 +268,22 @@ export function SalaryGradeWorkspace() {
     setStatusSaving,
   ] =
     useState(false);
+
+  /* =========================================================
+     TIMER CLEANUP
+     ========================================================= */
+
+  useEffect(() => {
+    return () => {
+      if (
+        closeTimerRef.current
+      ) {
+        clearTimeout(
+          closeTimerRef.current,
+        );
+      }
+    };
+  }, []);
 
   /* =========================================================
      BREADCRUMBS
@@ -385,7 +383,62 @@ export function SalaryGradeWorkspace() {
   }, []);
 
   /* =========================================================
-     LOAD SALARY & GRADE CONFIGURATIONS
+     OPEN DETAIL PANEL
+     ========================================================= */
+
+  function openDetailPanel(
+    record:
+      SalaryGradeConfigurationDto,
+  ) {
+    if (
+      closeTimerRef.current
+    ) {
+      clearTimeout(
+        closeTimerRef.current,
+      );
+
+      closeTimerRef.current =
+        null;
+    }
+
+    setSelectedRecord(
+      record,
+    );
+
+    requestAnimationFrame(
+      () => {
+        setPanelOpen(
+          true,
+        );
+      },
+    );
+  }
+
+  /* =========================================================
+     CLOSE DETAIL PANEL
+     ========================================================= */
+
+  function closeDetailPanel() {
+    setPanelOpen(
+      false,
+    );
+
+    closeTimerRef.current =
+      setTimeout(
+        () => {
+          setSelectedRecord(
+            null,
+          );
+
+          closeTimerRef.current =
+            null;
+        },
+        PANEL_ANIMATION_MS,
+      );
+  }
+
+  /* =========================================================
+     LOAD CONFIGURATIONS
      ========================================================= */
 
   const loadRecords =
@@ -431,6 +484,32 @@ export function SalaryGradeWorkspace() {
           setError(
             null,
           );
+
+          setSelectedRecord(
+            (
+              current,
+            ) => {
+              if (
+                !current
+              ) {
+                return null;
+              }
+
+              const refreshed =
+                response.data.find(
+                  (
+                    item,
+                  ) =>
+                    item.salaryGradeId ===
+                    current.salaryGradeId,
+                );
+
+              return (
+                refreshed ??
+                current
+              );
+            },
+          );
         } catch (
           cause
         ) {
@@ -469,6 +548,10 @@ export function SalaryGradeWorkspace() {
     loadRecords,
   ]);
 
+  /* =========================================================
+     REFRESH ON WINDOW FOCUS
+     ========================================================= */
+
   useEffect(() => {
     const handleFocus =
       () => {
@@ -491,7 +574,7 @@ export function SalaryGradeWorkspace() {
   ]);
 
   /* =========================================================
-     CHANGE ACTIVE / INACTIVE STATUS
+     STATUS CHANGE
      ========================================================= */
 
   async function confirmStatusChange() {
@@ -563,64 +646,7 @@ export function SalaryGradeWorkspace() {
   }
 
   /* =========================================================
-     KPI CARDS
-     ========================================================= */
-
-  const cards = [
-    {
-      id:
-        "all" as const,
-
-      title:
-        "Total Grades",
-
-      count:
-        counts.total,
-
-      Icon:
-        Layers,
-
-      cardClass:
-        styles.totalCard,
-    },
-
-    {
-      id:
-        "active" as const,
-
-      title:
-        "Active Grades",
-
-      count:
-        counts.active,
-
-      Icon:
-        CircleCheck,
-
-      cardClass:
-        styles.activeCard,
-    },
-
-    {
-      id:
-        "inactive" as const,
-
-      title:
-        "Inactive Grades",
-
-      count:
-        counts.inactive,
-
-      Icon:
-        CircleMinus,
-
-      cardClass:
-        styles.inactiveCard,
-    },
-  ];
-
-  /* =========================================================
-     DEPLOYMENT FILTER TABS
+     DEPLOYMENT TABS
      ========================================================= */
 
   const deploymentTabs =
@@ -656,10 +682,13 @@ export function SalaryGradeWorkspace() {
      ========================================================= */
 
   return (
-    <div
-      className={`${styles.workspace} min-h-full bg-background p-4 md:p-6`}
-    >
+    <div className="min-h-full w-full min-w-0 bg-background p-4 md:p-6">
+
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">
+
+        {/* =====================================================
+            PAGE TITLE
+            ===================================================== */}
 
         <h1 className="text-xl font-bold text-foreground">
           Salary &amp;
@@ -676,95 +705,88 @@ export function SalaryGradeWorkspace() {
         )}
 
         {/* =====================================================
-            FULL COLOURED 3D KPI CARDS
+            KPI CARDS
             ===================================================== */}
 
-        <div
-          className={
-            styles.cards
-          }
-        >
-          {cards.map(
-            (
-              card,
-            ) => {
-              const selected =
-                status ===
-                card.id;
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
-              return (
-                <button
-                  key={
-                    card.id
-                  }
-                  type="button"
-                  aria-pressed={
-                    selected
-                  }
-                  onClick={() => {
-                    setStatus(
-                      card.id,
-                    );
-                  }}
-                  className={[
-                    styles.kpiCard,
-
-                    card.cardClass,
-
-                    selected
-                      ? styles.selectedKpi
-                      : "",
-                  ].join(
-                    " ",
-                  )}
-                >
-                  <span
-                    className={
-                      styles.kpiContent
-                    }
-                  >
-                    <card.Icon
-                      aria-hidden="true"
-                      className={
-                        styles.kpiIcon
-                      }
-                    />
-
-                    <span
-                      className={
-                        styles.kpiText
-                      }
-                    >
-                      <span
-                        className={
-                          styles.kpiTitle
-                        }
-                      >
-                        {
-                          card.title
-                        }
-                      </span>
-
-                      <span
-                        className={
-                          styles.kpiNumber
-                        }
-                      >
-                        {ready
-                          ? card.count
-                          : "—"}
-                      </span>
-                    </span>
-                  </span>
-                </button>
+          <SalaryGradeKpiCard
+            title="Total Grades"
+            value={
+              ready
+                ? counts.total
+                : "—"
+            }
+            description="All salary-grade configurations"
+            icon={
+              Layers
+            }
+            tone="total"
+            selected={
+              status ===
+              "all"
+            }
+            onClick={() => {
+              setStatus(
+                "all",
               );
-            },
-          )}
+            }}
+          />
 
-          {/* ADD NEW GRADE 3D CARD */}
+          <SalaryGradeKpiCard
+            title="Active Grades"
+            value={
+              ready
+                ? counts.active
+                : "—"
+            }
+            description="Currently active configurations"
+            icon={
+              CircleCheck
+            }
+            tone="active"
+            selected={
+              status ===
+              "active"
+            }
+            onClick={() => {
+              setStatus(
+                "active",
+              );
+            }}
+          />
 
-          <button
-            type="button"
+          <SalaryGradeKpiCard
+            title="Inactive Grades"
+            value={
+              ready
+                ? counts.inactive
+                : "—"
+            }
+            description="Currently inactive configurations"
+            icon={
+              CircleMinus
+            }
+            tone="inactive"
+            selected={
+              status ===
+              "inactive"
+            }
+            onClick={() => {
+              setStatus(
+                "inactive",
+              );
+            }}
+          />
+
+          <SalaryGradeKpiCard
+            title="Add New Grade"
+            value="Create"
+            description="Create a salary-grade configuration"
+            icon={
+              Plus
+            }
+            tone="add"
             disabled={
               !ready ||
               Boolean(
@@ -776,139 +798,233 @@ export function SalaryGradeWorkspace() {
                 CREATE_GRADE_PATH,
               );
             }}
-            className={`${styles.kpiCard} ${styles.addCard}`}
-          >
-            <span
-              className={
-                styles.addCardContent
-              }
-            >
-              <span
-                className={
-                  styles.addCardTop
-                }
-              >
-                <Plus
-                  aria-hidden="true"
-                  className={
-                    styles.kpiIcon
-                  }
-                />
+          />
 
-                <ArrowRight
-                  aria-hidden="true"
-                  className="size-6 text-white"
-                />
-              </span>
-
-              <span
-                className={
-                  styles.addCardLabel
-                }
-              >
-                Add New Grade
-              </span>
-            </span>
-          </button>
         </div>
 
         {/* =====================================================
             GRADE DIRECTORY
             ===================================================== */}
 
-        <section
-          aria-label="Grade directory"
-          className="min-w-0 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="min-w-0">
 
-            <h2 className="text-base font-semibold">
-              Grade Directory
-            </h2>
+          {/* ===================================================
+              TITLE
+              =================================================== */}
 
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 w-full justify-start gap-2 sm:w-80"
-              disabled={
-                !ready ||
-                Boolean(
-                  error,
-                )
-              }
-              onClick={() => {
-                setFindOpen(
-                  true,
-                );
-              }}
-            >
-              <Search
-                aria-hidden="true"
-                className="size-4"
-              />
+          <h2 className="mb-3 text-base font-semibold">
+            Grade Directory
+          </h2>
 
-              Find a Grade
-            </Button>
-          </div>
-
-          {/* DEPLOYMENT FILTER */}
+          {/* ===================================================
+              TABLE + SIDE PANEL
+              =================================================== */}
 
           <div
-            className={
-              styles.groupTabs
-            }
-          >
-            <TabsButton
-              value={
-                deploymentId
-              }
-              onValueChange={(
-                value,
-              ) => {
-                setDeploymentId(
-                  value,
-                );
+            className="
+              grid
+              min-w-0
+              items-start
+              gap-0
+              transition-[grid-template-columns,column-gap]
+              duration-300
+              ease-in-out
+            "
+            style={{
+              gridTemplateColumns:
+                panelOpen
+                  ? `minmax(0,1fr) ${PANEL_WIDTH}px`
+                  : "minmax(0,1fr) 0px",
 
-                setStatus(
-                  "all",
-                );
-              }}
-              tabs={
-                deploymentTabs
-              }
-            />
+              columnGap:
+                panelOpen
+                  ? "20px"
+                  : "0px",
+            }}
+          >
+
+            {/* =================================================
+                LEFT SIDE
+                ================================================= */}
+
+            <div className="min-w-0">
+
+              {/* ===============================================
+                  TABS + FIND A GRADE
+                  SAME LINE
+                  =============================================== */}
+
+              <div
+                className="
+                  mb-3
+                  flex
+                  min-w-0
+                  flex-col
+                  gap-3
+                  sm:flex-row
+                  sm:items-center
+                  sm:justify-between
+                "
+              >
+
+                {/* DEPLOYMENT TABS */}
+
+                <div
+                  className="min-w-0 shrink-0"
+                >
+                  <div
+                    className={
+                      styles.groupTabs
+                    }
+                    style={{
+                      width:
+                        "auto",
+                    }}
+                  >
+                    <TabsButton
+                      value={
+                        deploymentId
+                      }
+                      onValueChange={(
+                        value,
+                      ) => {
+                        setDeploymentId(
+                          value,
+                        );
+
+                        setStatus(
+                          "all",
+                        );
+
+                        if (
+                          panelOpen
+                        ) {
+                          closeDetailPanel();
+                        }
+                      }}
+                      tabs={
+                        deploymentTabs
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* FIND GRADE */}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="
+                    h-10
+                    w-full
+                    shrink-0
+                    justify-start
+                    gap-2
+                    sm:w-[260px]
+                  "
+                  disabled={
+                    !ready ||
+                    Boolean(
+                      error,
+                    )
+                  }
+                  onClick={() => {
+                    setFindOpen(
+                      true,
+                    );
+                  }}
+                >
+                  <Search className="size-4" />
+
+                  Find a Grade
+                </Button>
+
+              </div>
+
+              {/* ===============================================
+                  TABLE
+                  =============================================== */}
+
+              <SalaryGradeDirectoryTable
+                records={
+                  records
+                }
+                loading={
+                  loading ||
+                  !ready
+                }
+                selectedRecordId={
+                  panelOpen
+                    ? selectedRecord
+                        ?.salaryGradeId ??
+                      null
+                    : null
+                }
+                onView={(
+                  record,
+                ) => {
+                  openDetailPanel(
+                    record,
+                  );
+                }}
+                onRequestStatusChange={(
+                  record,
+                ) => {
+                  setStatusTarget(
+                    record,
+                  );
+                }}
+              />
+
+            </div>
+
+            {/* =================================================
+                RIGHT SUMMARY PANEL
+                ================================================= */}
+
+            <aside
+              className={`
+                min-w-0
+                overflow-hidden
+                transition-all
+                duration-300
+                ease-in-out
+
+                ${
+                  panelOpen
+                    ? "translate-x-0 opacity-100"
+                    : "pointer-events-none translate-x-5 opacity-0"
+                }
+              `}
+            >
+              {selectedRecord && (
+                <div
+                  style={{
+                    width:
+                      `${PANEL_WIDTH}px`,
+                  }}
+                >
+                  <SalaryGradeDetailPanel
+                    record={
+                      selectedRecord
+                    }
+                    onClose={
+                      closeDetailPanel
+                    }
+                    onRequestStatusChange={(
+                      record,
+                    ) => {
+                      setStatusTarget(
+                        record,
+                      );
+                    }}
+                  />
+                </div>
+              )}
+            </aside>
+
           </div>
 
-          {/* DIRECTORY TABLE */}
-
-          <SalaryGradeDirectoryTable
-            records={
-              records
-            }
-            loading={
-              loading ||
-              !ready
-            }
-            selectedRecordId={
-              selectedRecord
-                ?.salaryGradeId ??
-              null
-            }
-            onView={(
-              record,
-            ) => {
-              setSelectedRecord(
-                record,
-              );
-            }}
-            onRequestStatusChange={(
-              record,
-            ) => {
-              setStatusTarget(
-                record,
-              );
-            }}
-          />
         </section>
 
         {/* =====================================================
@@ -929,7 +1045,7 @@ export function SalaryGradeWorkspace() {
                 false,
               );
 
-              setSelectedRecord(
+              openDetailPanel(
                 record,
               );
             }}
@@ -937,214 +1053,7 @@ export function SalaryGradeWorkspace() {
         )}
 
         {/* =====================================================
-            RIGHT DETAILS DRAWER
-            ===================================================== */}
-
-        <Sheet
-          open={
-            selectedRecord !==
-            null
-          }
-          onOpenChange={(
-            open,
-          ) => {
-            if (
-              !open
-            ) {
-              setSelectedRecord(
-                null,
-              );
-            }
-          }}
-        >
-          <SheetContent
-            side="right"
-            className="w-[92vw] overflow-y-auto p-0 sm:max-w-[460px]"
-          >
-            {selectedRecord && (
-              <>
-                <SheetHeader className="border-b border-border/70 px-6 py-5 pr-16">
-
-                  <SheetTitle className="sr-only">
-                    Grade Details
-                  </SheetTitle>
-
-                  <SheetDescription className="sr-only">
-                    Full details
-                    for grade{" "}
-                    {
-                      selectedRecord
-                        .gradeCode
-                    }
-                    .
-                  </SheetDescription>
-
-                  <div className="flex min-h-8 items-center">
-                    <SalaryGradeStatusBadge
-                      active={
-                        selectedRecord
-                          .isActive
-                      }
-                      large
-                    />
-                  </div>
-                </SheetHeader>
-
-                <div className="space-y-6 px-6 py-6">
-
-                  {/* DEPLOYMENT */}
-
-                  <section
-                    className={
-                      styles.drawerSection
-                    }
-                  >
-                    <p
-                      className={
-                        styles.drawerLabel
-                      }
-                    >
-                      Deployment
-                    </p>
-
-                    <p
-                      className={`${styles.drawerValue} ${deploymentColour(
-                        selectedRecord
-                          .deploymentCode,
-                      )}`}
-                    >
-                      {
-                        selectedRecord
-                          .deploymentName
-                      }
-                    </p>
-                  </section>
-
-                  {/* CATEGORY */}
-
-                  <section
-                    className={
-                      styles.drawerSection
-                    }
-                  >
-                    <p
-                      className={
-                        styles.drawerLabel
-                      }
-                    >
-                      Category
-                    </p>
-
-                    <p
-                      className={
-                        styles.drawerValue
-                      }
-                    >
-                      {
-                        selectedRecord
-                          .categoryCode
-                      }
-                    </p>
-
-                    <p
-                      className={
-                        styles.drawerLabel
-                      }
-                      style={{
-                        marginTop:
-                          "22px",
-                      }}
-                    >
-                      Category
-                      Summary
-                    </p>
-
-                    <p
-                      className={
-                        styles.drawerSummary
-                      }
-                    >
-                      {selectedRecord
-                        .categoryDetails ??
-                        "No category summary has been provided."}
-                    </p>
-                  </section>
-
-                  {/* GRADE */}
-
-                  <section
-                    className={
-                      styles.drawerSection
-                    }
-                  >
-                    <p
-                      className={
-                        styles.drawerLabel
-                      }
-                    >
-                      Grade Code
-                    </p>
-
-                    <p className="text-xl font-bold text-foreground">
-                      {
-                        selectedRecord
-                          .gradeCode
-                      }
-                    </p>
-
-                    <p
-                      className={
-                        styles.drawerLabel
-                      }
-                      style={{
-                        marginTop:
-                          "22px",
-                      }}
-                    >
-                      Grade
-                      Summary
-                    </p>
-
-                    <p
-                      className={
-                        styles.drawerSummary
-                      }
-                    >
-                      {selectedRecord
-                        .gradeDetails ??
-                        "No grade summary has been provided."}
-                    </p>
-                  </section>
-
-                  {/* PRICE RANGE */}
-
-                  <section
-                    className={
-                      styles.priceCard
-                    }
-                  >
-                    <p
-                      className={
-                        styles.drawerLabel
-                      }
-                    >
-                      Price Range
-                    </p>
-
-                    <p className="mt-2 text-lg font-bold tabular-nums text-foreground">
-                      {salaryLabel(
-                        selectedRecord,
-                      )}
-                    </p>
-                  </section>
-                </div>
-              </>
-            )}
-          </SheetContent>
-        </Sheet>
-
-        {/* =====================================================
-            ACTIVE / INACTIVE CONFIRMATION
+            STATUS CONFIRMATION
             ===================================================== */}
 
         <AlertDialog
@@ -1234,6 +1143,7 @@ export function SalaryGradeWorkspace() {
         </AlertDialog>
 
       </div>
+
     </div>
   );
 }

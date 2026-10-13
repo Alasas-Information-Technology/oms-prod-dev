@@ -24,8 +24,13 @@ import {
   type RowAction,
 } from "@/components/shared/DataTable";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Button,
+} from "@/components/ui/button";
+
+import {
+  Checkbox,
+} from "@/components/ui/checkbox";
 
 import {
   Dialog,
@@ -36,11 +41,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  Input,
+} from "@/components/ui/input";
 
-import { usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
+import {
+  Label,
+} from "@/components/ui/label";
+
+import {
+  Textarea,
+} from "@/components/ui/textarea";
+
+import {
+  usePageBarDispatch,
+} from "@/components/ui/layouts/page-bar-context";
 
 import {
   salaryGradeApi,
@@ -65,10 +80,17 @@ interface SGMasterDataWorkspaceProps {
 }
 
 interface MasterRow {
-  id: string;
-  code: string;
-  name: string;
-  details: string;
+  id:
+    string;
+
+  code:
+    string;
+
+  name:
+    string;
+
+  details:
+    string;
 
   minSalary:
     number | null;
@@ -81,11 +103,20 @@ interface MasterRow {
 }
 
 interface MasterConfig {
-  title: string;
-  singular: string;
-  codeLabel: string;
-  nameLabel: string;
-  detailsLabel: string;
+  title:
+    string;
+
+  singular:
+    string;
+
+  codeLabel:
+    string;
+
+  nameLabel:
+    string;
+
+  detailsLabel:
+    string;
 }
 
 const CONFIG:
@@ -95,16 +126,16 @@ const CONFIG:
   > = {
     deployment: {
       title:
-        "Deployment Model",
+        "Mode of Outsource",
 
       singular:
-        "Deployment Model",
+        "Mode of Outsource",
 
       codeLabel:
-        "Deployment Code",
+        "Mode Code",
 
       nameLabel:
-        "Deployment Name",
+        "Mode of Outsource",
 
       detailsLabel:
         "Work Settings",
@@ -162,8 +193,13 @@ const CONFIG:
     },
   };
 
+/* =========================================================
+   ERROR
+   ========================================================= */
+
 function getErrorMessage(
-  error: unknown,
+  error:
+    unknown,
 ): string {
   if (
     axios.isAxiosError(
@@ -173,18 +209,22 @@ function getErrorMessage(
     const responseData =
       error.response?.data as
         | {
-            message?: string;
+            message?:
+              string;
 
             error?: {
-              message?: string;
+              message?:
+                string;
             };
           }
         | undefined;
 
     return (
-      responseData?.error
+      responseData
+        ?.error
         ?.message ??
-      responseData?.message ??
+      responseData
+        ?.message ??
       error.message ??
       "Something went wrong."
     );
@@ -195,6 +235,10 @@ function getErrorMessage(
     ? error.message
     : "Something went wrong.";
 }
+
+/* =========================================================
+   MONEY
+   ========================================================= */
 
 function money(
   value:
@@ -217,6 +261,10 @@ function money(
     },
   )}`;
 }
+
+/* =========================================================
+   ROW CONVERTERS
+   ========================================================= */
 
 function deploymentToRow(
   record:
@@ -334,14 +382,16 @@ function gradeToRow(
   };
 }
 
+/* =========================================================
+   COMPONENT
+   ========================================================= */
+
 export function SGMasterDataWorkspace({
   kind,
   embedded = false,
 }: SGMasterDataWorkspaceProps) {
   const config =
-    CONFIG[
-      kind
-    ];
+    CONFIG[kind];
 
   const {
     setCustomCrumbs,
@@ -368,7 +418,9 @@ export function SGMasterDataWorkspace({
     loadError,
     setLoadError,
   ] =
-    useState<string | null>(
+    useState<
+      string | null
+    >(
       null,
     );
 
@@ -376,7 +428,9 @@ export function SGMasterDataWorkspace({
     message,
     setMessage,
   ] =
-    useState<string | null>(
+    useState<
+      string | null
+    >(
       null,
     );
 
@@ -392,7 +446,9 @@ export function SGMasterDataWorkspace({
     editingId,
     setEditingId,
   ] =
-    useState<string | null>(
+    useState<
+      string | null
+    >(
       null,
     );
 
@@ -400,41 +456,31 @@ export function SGMasterDataWorkspace({
     code,
     setCode,
   ] =
-    useState(
-      "",
-    );
+    useState("");
 
   const [
     name,
     setName,
   ] =
-    useState(
-      "",
-    );
+    useState("");
 
   const [
     details,
     setDetails,
   ] =
-    useState(
-      "",
-    );
+    useState("");
 
   const [
     minSalary,
     setMinSalary,
   ] =
-    useState(
-      "",
-    );
+    useState("");
 
   const [
     maxSalary,
     setMaxSalary,
   ] =
-    useState(
-      "",
-    );
+    useState("");
 
   const [
     isActive,
@@ -448,7 +494,9 @@ export function SGMasterDataWorkspace({
     formError,
     setFormError,
   ] =
-    useState<string | null>(
+    useState<
+      string | null
+    >(
       null,
     );
 
@@ -459,6 +507,10 @@ export function SGMasterDataWorkspace({
     useState(
       false,
     );
+
+  /* =========================================================
+     BREADCRUMBS
+     ========================================================= */
 
   useEffect(() => {
     if (
@@ -487,15 +539,20 @@ export function SGMasterDataWorkspace({
       },
     ]);
 
-    return () =>
+    return () => {
       setCustomCrumbs(
         null,
       );
+    };
   }, [
     config.title,
     embedded,
     setCustomCrumbs,
   ]);
+
+  /* =========================================================
+     LOAD
+     ========================================================= */
 
   const loadRecords =
     useCallback(
@@ -638,13 +695,18 @@ export function SGMasterDataWorkspace({
     loadRecords,
   ]);
 
+  /* =========================================================
+     COLUMNS
+     ========================================================= */
+
   const columns =
     useMemo<
       ColumnDef<MasterRow>[]
     >(
       () => {
         const statusColumn:
-          ColumnDef<MasterRow> = {
+          ColumnDef<MasterRow> =
+          {
             key:
               "isActive",
 
@@ -661,16 +723,20 @@ export function SGMasterDataWorkspace({
               _,
               row,
             ) => (
-              <span
-                className={
-                  row.isActive
-                    ? "font-medium text-emerald-700"
-                    : "font-medium text-red-600"
-                }
-              >
+              <span className="inline-flex items-center gap-2 font-medium text-foreground">
+
+                <span
+                  className={`size-1.5 rounded-full ${
+                    row.isActive
+                      ? "bg-emerald-500"
+                      : "bg-red-500"
+                  }`}
+                />
+
                 {row.isActive
                   ? "Active"
                   : "Inactive"}
+
               </span>
             ),
           };
@@ -895,26 +961,16 @@ export function SGMasterDataWorkspace({
       ],
     );
 
+  /* =========================================================
+     FORM
+     ========================================================= */
+
   function resetForm() {
-    setCode(
-      "",
-    );
-
-    setName(
-      "",
-    );
-
-    setDetails(
-      "",
-    );
-
-    setMinSalary(
-      "",
-    );
-
-    setMaxSalary(
-      "",
-    );
+    setCode("");
+    setName("");
+    setDetails("");
+    setMinSalary("");
+    setMaxSalary("");
 
     setIsActive(
       true,
@@ -942,7 +998,8 @@ export function SGMasterDataWorkspace({
   }
 
   function openEdit(
-    row: MasterRow,
+    row:
+      MasterRow,
   ) {
     setEditingId(
       row.id,
@@ -995,6 +1052,10 @@ export function SGMasterDataWorkspace({
     );
   }
 
+  /* =========================================================
+     SAVE
+     ========================================================= */
+
   async function handleSave(
     event:
       FormEvent<HTMLFormElement>,
@@ -1002,9 +1063,7 @@ export function SGMasterDataWorkspace({
     event.preventDefault();
 
     if (
-      saving ||
-      kind ===
-        "deployment"
+      saving
     ) {
       return;
     }
@@ -1029,12 +1088,19 @@ export function SGMasterDataWorkspace({
     }
 
     if (
-      kind ===
-        "designation" &&
+      (
+        kind ===
+          "deployment" ||
+        kind ===
+          "designation"
+      ) &&
       !cleanName
     ) {
       setFormError(
-        "Please enter designation name.",
+        kind ===
+          "deployment"
+          ? "Please enter Mode of Outsource."
+          : "Please enter designation name.",
       );
 
       return;
@@ -1104,19 +1170,64 @@ export function SGMasterDataWorkspace({
     );
 
     try {
+      /* =====================================================
+         MODE OF OUTSOURCE
+         ===================================================== */
+
       if (
+        kind ===
+        "deployment"
+      ) {
+        const payload =
+          {
+            deploymentCode:
+              cleanCode,
+
+            deploymentName:
+              cleanName,
+
+            workSettings:
+              cleanDetails,
+
+            isActive,
+          };
+
+        if (
+          editingId
+        ) {
+          await salaryGradeApi
+            .deploymentModels
+            .update(
+              editingId,
+              payload,
+            );
+        } else {
+          await salaryGradeApi
+            .deploymentModels
+            .create(
+              payload,
+            );
+        }
+      }
+
+      /* =====================================================
+         CATEGORY
+         ===================================================== */
+
+      else if (
         kind ===
         "category"
       ) {
-        const payload = {
-          categoryCode:
-            cleanCode,
+        const payload =
+          {
+            categoryCode:
+              cleanCode,
 
-          categoryDetails:
-            cleanDetails,
+            categoryDetails:
+              cleanDetails,
 
-          isActive,
-        };
+            isActive,
+          };
 
         if (
           editingId
@@ -1134,22 +1245,29 @@ export function SGMasterDataWorkspace({
               payload,
             );
         }
-      } else if (
+      }
+
+      /* =====================================================
+         DESIGNATION
+         ===================================================== */
+
+      else if (
         kind ===
         "designation"
       ) {
-        const payload = {
-          designationCode:
-            cleanCode,
+        const payload =
+          {
+            designationCode:
+              cleanCode,
 
-          designationName:
-            cleanName,
+            designationName:
+              cleanName,
 
-          designationSummary:
-            cleanDetails,
+            designationSummary:
+              cleanDetails,
 
-          isActive,
-        };
+            isActive,
+          };
 
         if (
           editingId
@@ -1167,25 +1285,29 @@ export function SGMasterDataWorkspace({
               payload,
             );
         }
-      } else if (
-        kind ===
-        "grade"
-      ) {
-        const payload = {
-          gradeCode:
-            cleanCode,
+      }
 
-          gradeDetails:
-            cleanDetails,
+      /* =====================================================
+         GRADE
+         ===================================================== */
 
-          minSalary:
-            parsedMin,
+      else {
+        const payload =
+          {
+            gradeCode:
+              cleanCode,
 
-          maxSalary:
-            parsedMax,
+            gradeDetails:
+              cleanDetails,
 
-          isActive,
-        };
+            minSalary:
+              parsedMin,
+
+            maxSalary:
+              parsedMax,
+
+            isActive,
+          };
 
         if (
           editingId
@@ -1233,41 +1355,46 @@ export function SGMasterDataWorkspace({
     }
   }
 
+  /* =========================================================
+     THREE-DOT ACTIONS
+
+     Deployment is INCLUDED now.
+     This is what makes the three dots appear.
+     ========================================================= */
+
   const rowActions =
     useMemo<
       RowAction<MasterRow>[]
     >(
-      () => {
-        if (
-          kind ===
-          "deployment"
-        ) {
-          return [];
-        }
+      () => [
+        {
+          label:
+            `Edit ${config.singular}`,
 
-        return [
-          {
-            label:
-              `Edit ${config.singular}`,
+          icon: (
+            <Pencil className="size-4" />
+          ),
 
-            icon: (
-              <Pencil className="size-4" />
-            ),
-
-            onClick:
-              openEdit,
-          },
-        ];
-      },
+          onClick:
+            openEdit,
+        },
+      ],
       [
         config.singular,
-        kind,
       ],
     );
 
+  /* =========================================================
+     RENDER
+     ========================================================= */
+
   return (
     <div className="w-full min-w-0 p-4 md:p-6">
+
+      {/* HEADER */}
+
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+
         <div>
           <h2 className="text-lg font-bold text-foreground">
             {
@@ -1276,30 +1403,32 @@ export function SGMasterDataWorkspace({
           </h2>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            {kind ===
-            "deployment"
-              ? "Deployment Models are maintained as fixed read-only values."
-              : `Create and maintain ${config.singular.toLowerCase()} records.`}
+            Create and
+            maintain{" "}
+            {
+              config.singular.toLowerCase()
+            }{" "}
+            records.
           </p>
         </div>
 
-        {kind !==
-          "deployment" && (
-          <Button
-            type="button"
-            onClick={
-              openAdd
-            }
-          >
-            <Plus className="mr-2 size-4" />
+        <Button
+          type="button"
+          onClick={
+            openAdd
+          }
+        >
+          <Plus className="mr-2 size-4" />
 
-            Add{" "}
-            {
-              config.singular
-            }
-          </Button>
-        )}
+          Add{" "}
+          {
+            config.singular
+          }
+        </Button>
+
       </div>
+
+      {/* LOAD ERROR */}
 
       {loadError && (
         <p
@@ -1312,6 +1441,8 @@ export function SGMasterDataWorkspace({
         </p>
       )}
 
+      {/* SUCCESS */}
+
       {message && (
         <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
           {
@@ -1319,6 +1450,8 @@ export function SGMasterDataWorkspace({
           }
         </p>
       )}
+
+      {/* TABLE */}
 
       <DataTable<MasterRow>
         columns={
@@ -1355,266 +1488,309 @@ export function SGMasterDataWorkspace({
         emptyMessage={`No ${config.title} records found.`}
       />
 
-      {kind !==
-        "deployment" && (
-        <Dialog
-          open={
-            dialogOpen
-          }
-          onOpenChange={
-            setDialogOpen
-          }
-        >
-          <DialogContent className="sm:max-w-[620px]">
-            <DialogHeader>
-              <DialogTitle>
-                {editingId
-                  ? `Edit ${config.singular}`
-                  : `Add ${config.singular}`}
-              </DialogTitle>
+      {/* CREATE / EDIT DIALOG */}
 
-              <DialogDescription>
-                Complete the
-                fields below
-                and save the
-                record.
-              </DialogDescription>
-            </DialogHeader>
+      <Dialog
+        open={
+          dialogOpen
+        }
+        onOpenChange={
+          setDialogOpen
+        }
+      >
+        <DialogContent className="sm:max-w-[620px]">
 
-            <form
-              onSubmit={
-                handleSave
-              }
-              className="space-y-5"
-            >
+          <DialogHeader>
+
+            <DialogTitle>
+              {editingId
+                ? `Edit ${config.singular}`
+                : `Add ${config.singular}`}
+            </DialogTitle>
+
+            <DialogDescription>
+              Complete the
+              fields below and
+              save the record.
+            </DialogDescription>
+
+          </DialogHeader>
+
+          <form
+            onSubmit={
+              handleSave
+            }
+            className="space-y-5"
+          >
+
+            {/* CODE */}
+
+            <div className="space-y-2">
+
+              <Label
+                htmlFor={`${kind}-code`}
+              >
+                {
+                  config.codeLabel
+                }
+              </Label>
+
+              <Input
+                id={`${kind}-code`}
+                value={
+                  code
+                }
+                onChange={(
+                  event,
+                ) => {
+                  setCode(
+                    event.target.value,
+                  );
+                }}
+                disabled={
+                  saving
+                }
+                required
+              />
+
+            </div>
+
+            {/* NAME */}
+
+            {(
+              kind ===
+                "deployment" ||
+              kind ===
+                "designation"
+            ) && (
               <div className="space-y-2">
+
                 <Label
-                  htmlFor={`${kind}-code`}
+                  htmlFor={`${kind}-name`}
                 >
                   {
-                    config.codeLabel
+                    config.nameLabel
                   }
                 </Label>
 
                 <Input
-                  id={`${kind}-code`}
+                  id={`${kind}-name`}
                   value={
-                    code
+                    name
                   }
                   onChange={(
                     event,
-                  ) =>
-                    setCode(
-                      event
-                        .target
-                        .value,
-                    )
-                  }
+                  ) => {
+                    setName(
+                      event.target.value,
+                    );
+                  }}
                   disabled={
                     saving
                   }
                   required
                 />
-              </div>
 
-              {kind ===
-                "designation" && (
+              </div>
+            )}
+
+            {/* DETAILS */}
+
+            <div className="space-y-2">
+
+              <Label
+                htmlFor={`${kind}-details`}
+              >
+                {
+                  config.detailsLabel
+                }
+              </Label>
+
+              <Textarea
+                id={`${kind}-details`}
+                value={
+                  details
+                }
+                onChange={(
+                  event,
+                ) => {
+                  setDetails(
+                    event.target.value,
+                  );
+                }}
+                disabled={
+                  saving
+                }
+                rows={
+                  4
+                }
+              />
+
+            </div>
+
+            {/* SALARY */}
+
+            {kind ===
+              "grade" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+
                 <div className="space-y-2">
-                  <Label htmlFor="designation-name">
-                    Designation
-                    Name
+
+                  <Label htmlFor="min-salary">
+                    Minimum
+                    Salary
                   </Label>
 
                   <Input
-                    id="designation-name"
+                    id="min-salary"
+                    type="number"
+                    min="0"
+                    step="0.01"
                     value={
-                      name
+                      minSalary
                     }
                     onChange={(
                       event,
-                    ) =>
-                      setName(
-                        event
-                          .target
-                          .value,
-                      )
-                    }
+                    ) => {
+                      setMinSalary(
+                        event.target.value,
+                      );
+                    }}
                     disabled={
                       saving
                     }
                     required
                   />
+
                 </div>
-              )}
 
-              <div className="space-y-2">
-                <Label
-                  htmlFor={`${kind}-details`}
-                >
-                  {
-                    config.detailsLabel
-                  }
-                </Label>
+                <div className="space-y-2">
 
-                <Textarea
-                  id={`${kind}-details`}
-                  value={
-                    details
-                  }
-                  onChange={(
-                    event,
-                  ) =>
-                    setDetails(
-                      event
-                        .target
-                        .value,
-                    )
-                  }
-                  disabled={
-                    saving
-                  }
-                  rows={
-                    4
-                  }
-                />
-              </div>
+                  <Label htmlFor="max-salary">
+                    Maximum
+                    Salary
+                  </Label>
 
-              {kind ===
-                "grade" && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="min-salary">
-                      Minimum
-                      Salary
-                    </Label>
+                  <Input
+                    id="max-salary"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={
+                      maxSalary
+                    }
+                    onChange={(
+                      event,
+                    ) => {
+                      setMaxSalary(
+                        event.target.value,
+                      );
+                    }}
+                    disabled={
+                      saving
+                    }
+                    required
+                  />
 
-                    <Input
-                      id="min-salary"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={
-                        minSalary
-                      }
-                      onChange={(
-                        event,
-                      ) =>
-                        setMinSalary(
-                          event
-                            .target
-                            .value,
-                        )
-                      }
-                      disabled={
-                        saving
-                      }
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="max-salary">
-                      Maximum
-                      Salary
-                    </Label>
-
-                    <Input
-                      id="max-salary"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={
-                        maxSalary
-                      }
-                      onChange={(
-                        event,
-                      ) =>
-                        setMaxSalary(
-                          event
-                            .target
-                            .value,
-                        )
-                      }
-                      disabled={
-                        saving
-                      }
-                      required
-                    />
-                  </div>
                 </div>
-              )}
 
-              <div className="flex items-center gap-3 rounded-lg border p-3">
-                <Checkbox
-                  id={`${kind}-active`}
-                  checked={
-                    isActive
-                  }
-                  onCheckedChange={(
-                    checked,
-                  ) =>
-                    setIsActive(
-                      checked ===
-                        true,
-                    )
-                  }
-                  disabled={
-                    saving
-                  }
-                />
-
-                <Label
-                  htmlFor={`${kind}-active`}
-                  className="mb-0"
-                >
-                  Active
-                </Label>
               </div>
+            )}
 
-              {formError && (
-                <p
-                  role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                >
-                  {
-                    formError
-                  }
+            {/* ACTIVE / INACTIVE */}
+
+            <div className="flex items-center gap-3 rounded-lg border p-3">
+
+              <Checkbox
+                id={`${kind}-active`}
+                checked={
+                  isActive
+                }
+                onCheckedChange={(
+                  checked,
+                ) => {
+                  setIsActive(
+                    checked ===
+                      true,
+                  );
+                }}
+                disabled={
+                  saving
+                }
+              />
+
+              <Label
+                htmlFor={`${kind}-active`}
+                className="mb-0"
+              >
+                Active
+              </Label>
+
+            </div>
+
+            {kind ===
+              "deployment" &&
+              editingId && (
+                <p className="text-xs text-muted-foreground">
+                  Uncheck
+                  Active and
+                  save to make
+                  this Mode of
+                  Outsource
+                  inactive.
                 </p>
               )}
 
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={
-                    saving
-                  }
-                  onClick={() =>
-                    setDialogOpen(
-                      false,
-                    )
-                  }
-                >
-                  Cancel
-                </Button>
+            {/* ERROR */}
 
-                <Button
-                  type="submit"
-                  disabled={
-                    saving
-                  }
-                >
-                  {saving
-                    ? "Saving..."
-                    : editingId
-                      ? "Save Changes"
-                      : `Add ${config.singular}`}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
+            {formError && (
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                {
+                  formError
+                }
+              </p>
+            )}
+
+            <DialogFooter>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  saving
+                }
+                onClick={() => {
+                  setDialogOpen(
+                    false,
+                  );
+                }}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="submit"
+                disabled={
+                  saving
+                }
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Save Changes"
+                    : `Add ${config.singular}`}
+              </Button>
+
+            </DialogFooter>
+
+          </form>
+
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }

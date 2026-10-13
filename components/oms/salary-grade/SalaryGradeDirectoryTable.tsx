@@ -15,7 +15,9 @@ import {
   PowerOff,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import {
+  Button,
+} from "@/components/ui/button";
 
 import {
   DropdownMenu,
@@ -73,6 +75,10 @@ interface SalaryGradeStatusBadgeProps {
 const PAGE_SIZE =
   10;
 
+/* =========================================================
+   DEPLOYMENT COLOUR
+   ========================================================= */
+
 function deploymentColour(
   deploymentCode: string,
 ): string {
@@ -93,13 +99,19 @@ function deploymentColour(
   }
 }
 
+/* =========================================================
+   STATUS
+   ONLY DOT IS COLOURED
+   TEXT USES NORMAL PAGE COLOUR
+   ========================================================= */
+
 export function SalaryGradeStatusBadge({
   active,
   large = false,
 }: SalaryGradeStatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-2 whitespace-nowrap font-medium tracking-[0.08em] text-foreground ${
+      className={`inline-flex items-center gap-2 whitespace-nowrap font-semibold tracking-[0.06em] text-foreground ${
         large
           ? "text-sm"
           : "text-xs"
@@ -112,20 +124,14 @@ export function SalaryGradeStatusBadge({
     >
       <span
         aria-hidden="true"
-      >
-        (
-      </span>
-
-      <span
-        aria-hidden="true"
         className={`rounded-full ${
           large
             ? "size-2"
             : "size-1.5"
         } ${
           active
-            ? "bg-emerald-500 shadow-[0_0_8px_2px_rgba(16,185,129,0.78)]"
-            : "bg-red-500 shadow-[0_0_8px_2px_rgba(239,68,68,0.78)]"
+            ? "bg-emerald-500 shadow-[0_0_7px_2px_rgba(16,185,129,0.50)]"
+            : "bg-red-500 shadow-[0_0_7px_2px_rgba(239,68,68,0.45)]"
         }`}
       />
 
@@ -134,15 +140,13 @@ export function SalaryGradeStatusBadge({
           ? "ACTIVE"
           : "INACTIVE"}
       </span>
-
-      <span
-        aria-hidden="true"
-      >
-        )
-      </span>
     </span>
   );
 }
+
+/* =========================================================
+   DIRECTORY TABLE
+   ========================================================= */
 
 export function SalaryGradeDirectoryTable({
   records,
@@ -166,6 +170,10 @@ export function SalaryGradeDirectoryTable({
       ),
     );
 
+  /* =========================================================
+     RESET PAGE WHEN RECORDS CHANGE
+     ========================================================= */
+
   useEffect(() => {
     setPage(
       1,
@@ -187,6 +195,10 @@ export function SalaryGradeDirectoryTable({
     page,
     pageCount,
   ]);
+
+  /* =========================================================
+     PAGINATED RECORDS
+     ========================================================= */
 
   const visibleRecords =
     useMemo(
@@ -233,8 +245,14 @@ export function SalaryGradeDirectoryTable({
         className="w-full overflow-x-auto"
       >
         <Table>
+
+          {/* ===================================================
+              HEADER
+              =================================================== */}
+
           <TableHeader>
             <TableRow className="border-b border-border/80 bg-muted/35 hover:bg-muted/35">
+
               <TableHead className="w-[18%] px-6">
                 Grade
               </TableHead>
@@ -256,10 +274,18 @@ export function SalaryGradeDirectoryTable({
                   Actions
                 </span>
               </TableHead>
+
             </TableRow>
           </TableHeader>
 
+          {/* ===================================================
+              BODY
+              =================================================== */}
+
           <TableBody>
+
+            {/* LOADING */}
+
             {loading ? (
               <TableRow>
                 <TableCell
@@ -269,17 +295,22 @@ export function SalaryGradeDirectoryTable({
                   className="py-14 text-center"
                 >
                   <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+
                     <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
 
                     <span>
                       Loading
                       records...
                     </span>
+
                   </div>
                 </TableCell>
               </TableRow>
             ) : visibleRecords.length ===
               0 ? (
+
+              /* EMPTY */
+
               <TableRow>
                 <TableCell
                   colSpan={
@@ -288,6 +319,7 @@ export function SalaryGradeDirectoryTable({
                   className="py-14 text-center"
                 >
                   <div className="space-y-1">
+
                     <p className="text-sm font-semibold text-foreground">
                       No Salary
                       &amp; Grade
@@ -301,10 +333,14 @@ export function SalaryGradeDirectoryTable({
                       selected
                       filters.
                     </p>
+
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
+
+              /* ROWS */
+
               visibleRecords.map(
                 (
                   record,
@@ -332,11 +368,11 @@ export function SalaryGradeDirectoryTable({
                           ? "bg-primary/10 hover:bg-primary/15"
                           : ""
                       }`}
-                      onClick={() =>
+                      onClick={() => {
                         onView(
                           record,
-                        )
-                      }
+                        );
+                      }}
                       onKeyDown={(
                         event,
                       ) => {
@@ -354,15 +390,23 @@ export function SalaryGradeDirectoryTable({
                         }
                       }}
                     >
+
+                      {/* GRADE */}
+
                       <TableCell className="px-6 py-4">
+
                         <span className="text-sm font-semibold text-foreground">
                           {
                             record.gradeCode
                           }
                         </span>
+
                       </TableCell>
 
+                      {/* DEPLOYMENT */}
+
                       <TableCell className="px-4 py-4">
+
                         <span
                           className={`text-sm ${deploymentColour(
                             record.deploymentCode,
@@ -372,23 +416,34 @@ export function SalaryGradeDirectoryTable({
                             record.deploymentName
                           }
                         </span>
+
                       </TableCell>
 
+                      {/* DESIGNATION */}
+
                       <TableCell className="px-4 py-4">
+
                         <span className="text-sm text-foreground">
                           {
                             record.designationName
                           }
                         </span>
+
                       </TableCell>
 
+                      {/* STATUS */}
+
                       <TableCell className="px-4 py-4">
+
                         <SalaryGradeStatusBadge
                           active={
                             record.isActive
                           }
                         />
+
                       </TableCell>
+
+                      {/* ACTIONS */}
 
                       <TableCell
                         className="px-4 py-4 text-right"
@@ -404,6 +459,7 @@ export function SalaryGradeDirectoryTable({
                         }}
                       >
                         <DropdownMenu>
+
                           <DropdownMenuTrigger
                             asChild
                           >
@@ -422,13 +478,16 @@ export function SalaryGradeDirectoryTable({
                             align="end"
                             className="w-52"
                           >
+
+                            {/* VIEW FULL DETAILS */}
+
                             <DropdownMenuItem
                               className="cursor-pointer gap-2"
-                              onSelect={() =>
+                              onSelect={() => {
                                 onView(
                                   record,
-                                )
-                              }
+                                );
+                              }}
                             >
                               <Eye className="size-4" />
 
@@ -438,17 +497,19 @@ export function SalaryGradeDirectoryTable({
 
                             <DropdownMenuSeparator />
 
+                            {/* ACTIVE / INACTIVE */}
+
                             <DropdownMenuItem
                               className={`cursor-pointer gap-2 ${
                                 record.isActive
                                   ? "text-red-600 focus:text-red-600"
                                   : "text-emerald-700 focus:text-emerald-700"
                               }`}
-                              onSelect={() =>
+                              onSelect={() => {
                                 onRequestStatusChange(
                                   record,
-                                )
-                              }
+                                );
+                              }}
                             >
                               {record.isActive ? (
                                 <PowerOff className="size-4" />
@@ -460,24 +521,33 @@ export function SalaryGradeDirectoryTable({
                                 ? "Change to Inactive"
                                 : "Change to Active"}
                             </DropdownMenuItem>
+
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
+
                     </TableRow>
                   );
                 },
               )
             )}
+
           </TableBody>
         </Table>
       </div>
+
+      {/* =====================================================
+          PAGINATION
+          ===================================================== */}
 
       {!loading &&
         records.length >
           0 && (
           <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 bg-muted/20 px-6 py-3 text-xs text-muted-foreground sm:flex-row">
+
             <span>
               Showing{" "}
+
               <strong className="font-semibold text-foreground">
                 {
                   startRecord
@@ -486,17 +556,21 @@ export function SalaryGradeDirectoryTable({
                 {
                   endRecord
                 }
-              </strong>{" "}
-              of{" "}
+              </strong>
+
+              {" "}of{" "}
+
               <strong className="font-semibold text-foreground">
                 {
                   records.length
                 }
-              </strong>{" "}
-              records
+              </strong>
+
+              {" "}records
             </span>
 
             <div className="flex items-center gap-2">
+
               <Button
                 type="button"
                 variant="outline"
@@ -506,7 +580,7 @@ export function SalaryGradeDirectoryTable({
                   page <=
                   1
                 }
-                onClick={() =>
+                onClick={() => {
                   setPage(
                     (
                       current,
@@ -516,8 +590,8 @@ export function SalaryGradeDirectoryTable({
                         current -
                           1,
                       ),
-                  )
-                }
+                  );
+                }}
               >
                 <ChevronLeft className="mr-1 size-3.5" />
 
@@ -541,7 +615,7 @@ export function SalaryGradeDirectoryTable({
                   page >=
                   pageCount
                 }
-                onClick={() =>
+                onClick={() => {
                   setPage(
                     (
                       current,
@@ -551,16 +625,19 @@ export function SalaryGradeDirectoryTable({
                         current +
                           1,
                       ),
-                  )
-                }
+                  );
+                }}
               >
                 Next
 
                 <ChevronRight className="ml-1 size-3.5" />
               </Button>
+
             </div>
+
           </div>
         )}
+
     </div>
   );
 }
