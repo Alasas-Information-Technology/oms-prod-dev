@@ -37,6 +37,22 @@ export const useRequisitionDemoStore = create<RequisitionDemoState>()(
     {
       name: "requisition-store-v2",
       skipHydration: true, // Allow client to trigger hydration to prevent hydration mismatch on dates
+      merge: (persistedState: any, currentState) => {
+        if (
+          !persistedState ||
+          !Array.isArray(persistedState.requisitions) ||
+          persistedState.requisitions.length === 0
+        ) {
+          return {
+            ...currentState,
+            requisitions: generateDemoData(),
+          };
+        }
+        return {
+          ...currentState,
+          ...persistedState,
+        };
+      },
     }
   )
 );

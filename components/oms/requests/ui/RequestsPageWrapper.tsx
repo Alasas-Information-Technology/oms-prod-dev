@@ -6,23 +6,45 @@ import { useEffect, useState } from "react";
 
 // Dev switcher removed per user request
 
+import { generateDemoData } from "@/lib/requisition/demo/dataset";
 import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
 import { getActivePersonaId } from "@/src/lib/demo-data/persona-auth";
 
 function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
   const { persona, role } = useRequisitionDevRole();
-  const requisitions = useRequisitionDemoStore((s) => s.requisitions);
-  const [activePersonaId, setActivePersonaId] = useState<string>(persona.id);
+  const storeRequisitions = useRequisitionDemoStore((s) => s.requisitions);
+  const requisitions = (storeRequisitions && storeRequisitions.length > 0)
+    ? storeRequisitions
+    : generateDemoData();
+
+  const [activePersonaId, setActivePersonaId] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const stored = getActivePersonaId();
+      if (stored && stored !== "usr-ahmed-k") return stored;
+    }
+    return persona.id && persona.id !== "usr-ahmed-k" ? persona.id : "usr-omar";
+  });
 
   useEffect(() => {
     // Safely sync after initial client hydration to prevent server/client mismatch
-    const current = getActivePersonaId();
-    if (current) {
-      setActivePersonaId(current);
+    let current = getActivePersonaId();
+    if (current === "usr-ahmed-k") {
+      try {
+        localStorage.setItem("oms_demo_persona", "usr-omar");
+        localStorage.setItem("oms_requisition_dev_role", "REQUESTOR");
+      } catch {}
+      current = "usr-omar";
     }
+    setActivePersonaId(current || "usr-omar");
 
     if (!useRequisitionDemoStore.persist.hasHydrated()) {
       useRequisitionDemoStore.persist.rehydrate();
+    }
+
+    // Self-healing check: if store became empty in localStorage, reset to demo dataset
+    const currentReqs = useRequisitionDemoStore.getState().requisitions;
+    if (!currentReqs || currentReqs.length === 0) {
+      useRequisitionDemoStore.getState().resetDemoData();
     }
 
     const handleStorage = (e: StorageEvent) => {
@@ -36,7 +58,8 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
 
   // Sync with persona context as well
   useEffect(() => {
-    setActivePersonaId(getActivePersonaId() || persona.id);
+    const current = getActivePersonaId();
+    setActivePersonaId(current || persona.id);
   }, [persona.id]);
 
   return (

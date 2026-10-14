@@ -276,6 +276,7 @@
 }
 
 @layer base {
+
   *,
   ::before,
   ::after {
@@ -303,6 +304,7 @@
 
   /* Prefers-reduced-motion: collapse all transitions and animations to instant per Spec Section 5 */
   @media (prefers-reduced-motion: reduce) {
+
     *,
     ::before,
     ::after {
@@ -332,14 +334,18 @@
   }
 
   /* Headings h1-h3: Urbanist 600-700 only per spec section 2 */
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-display);
     font-weight: 600;
     color: var(--text-primary);
   }
 
   /* Headings below h3: Never use Urbanist per spec */
-  h4, h5, h6 {
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-ui);
     font-weight: 600;
     color: var(--text-primary);
@@ -351,12 +357,29 @@
   .dark ::-webkit-scrollbar-thumb {
     background-color: var(--border);
   }
-  .dark ::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted); }
-  .dark ::-webkit-scrollbar-thumb:active { background-color: var(--text-secondary); }
 
-  h1 { font-size: var(--text-h1); line-height: 1.25; }
-  h2 { font-size: var(--text-h2); line-height: 1.3; }
-  h3 { font-size: var(--text-h3); line-height: 1.35; }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-muted);
+  }
+
+  .dark ::-webkit-scrollbar-thumb:active {
+    background-color: var(--text-secondary);
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+    line-height: 1.25;
+  }
+
+  h2 {
+    font-size: var(--text-h2);
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: var(--text-h3);
+    line-height: 1.35;
+  }
 
   p {
     font-size: var(--text-body);
@@ -382,7 +405,7 @@
     outline: none !important;
     outline-offset: 0 !important;
   }
-  
+
   /* Better contrast for disabled states */
   :disabled,
   [disabled] {
@@ -390,19 +413,37 @@
   }
 
   /* Scrollbar */
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
   ::-webkit-scrollbar-thumb {
     background-color: var(--border);
     border-radius: var(--radius-sm);
     transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
   }
-  ::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted); }
-  ::-webkit-scrollbar-thumb:active { background-color: var(--text-secondary); }
-  * { scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-muted);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--text-secondary);
+  }
+
+  * {
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 @layer utilities {
+
   /* Clamp rounded-xl, 2xl, 3xl so nothing can exceed 6px by accident */
   .rounded-xl,
   .rounded-2xl,
@@ -415,36 +456,128 @@
 @utility glass {
   @apply bg-surface/80 backdrop-blur-xl border border-border/30;
 }
+
 @utility glass-card {
   @apply glass shadow-md;
 }
+
 @utility glass-popover {
   @apply glass shadow-xl;
 }
+
 @utility premium-transition {
   @apply transition-all duration-200 ease-out;
 }
+
 @utility hover-scale {
   @apply premium-transition hover:scale-[1.02] active:scale-[0.98];
 }
+
 @utility section-container {
   @apply max-w-[1280px] mx-auto px-6 sm:px-8 lg:px-12;
 }
+
 @utility enterprise-heading {
   @apply font-display font-semibold tracking-tight text-text-primary leading-[1.25];
   font-size: var(--text-h1);
 }
+
 @utility enterprise-body {
   @apply text-text-secondary leading-relaxed;
   font-size: var(--text-body);
 }
 
-section[data-band-height="kpi"] > div { min-height: 148px; }
-section[data-band-height="hero"] > div { min-height: 280px; }
-section[data-band-height="standard"] > div { min-height: 215px; }
-section[data-band-height="strip"] > div { min-height: 120px; }
-section[data-band-height="list"] > div { min-height: 320px; }
+section[data-band-height="kpi"]>div {
+  min-height: 148px;
+}
 
-@keyframes shimmer-once { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
-@keyframes review-ready-lift { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(116, 116, 193, 0.3); } 100% { transform: translateY(0); } }
-@keyframes slot-chip-enter { 0% { opacity: 0; transform: scale(0.96) translateY(4px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+section[data-band-height="hero"]>div {
+  min-height: 280px;
+}
+
+section[data-band-height="standard"]>div {
+  min-height: 215px;
+}
+
+section[data-band-height="strip"]>div {
+  min-height: 120px;
+}
+
+section[data-band-height="list"]>div {
+  min-height: 320px;
+}
+
+@keyframes shimmer-once {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes review-ready-lift {
+  0% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(116, 116, 193, 0.3);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slot-chip-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+
+/*
+ * Custom animations for Tailwind CSS v4
+ */
+
+@theme {
+  --animate-shine: shine 3s ease-out infinite;
+  --animate-gradient-flow: gradientFlow 10s ease 0s infinite normal none running;
+
+  @keyframes shine {
+    0% {
+      background-position: 200% 0;
+    }
+
+    25% {
+      background-position: -200% 0;
+    }
+
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes gradientFlow {
+    0% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
+    }
+
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+}
