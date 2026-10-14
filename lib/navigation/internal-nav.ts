@@ -401,6 +401,10 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             url: "/app/administration/users",
           },
           {
+            title: "Users 2",
+            url: "/app/administration/users2",
+          },
+          {
             title: "Security Dashboard",
             url: "/app/administration/security-dashboard",
           },
