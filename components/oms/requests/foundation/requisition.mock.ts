@@ -437,8 +437,8 @@ export async function decideLine(
 
   // Department stage: Gate 0 is Line Manager, Gate 1 is Department Head
   if (currentStatus === "PENDING_DEPT_APPROVAL") {
-    const lmGate = line.route.find((g) => g.gate === "LINE_MANAGER");
-    const dhGate = line.route.find((g) => g.gate === "DEPARTMENT_HEAD");
+    const lmGate = line.route.find((g: any) => g.stage === "LINE_MANAGER" || g.gate === "LINE_MANAGER");
+    const dhGate = line.route.find((g: any) => g.stage === "DEPARTMENT_HEAD" || g.gate === "DEPARTMENT_HEAD");
 
     // Line Manager decision
     if (normalizedRole === "LINE_MANAGER" || (normalizedRole === "SUPER_ADMIN" && lmGate?.decision === "WAITING")) {
@@ -512,7 +512,7 @@ export async function decideLine(
         line.status = "DEPT_APPROVED";
 
         // Auto-create positions for approved line per specification
-        line.positions = createPositionsForApprovedLine(line, req.roleDetails.jobTitle);
+        line.positions = createPositionsForApprovedLine(line, req.roleDetails?.jobTitle || req.title || "");
 
         line.history.push({
           id: `evt-${Date.now()}`,
@@ -563,8 +563,8 @@ export async function decideLine(
   }
   // HR Review Stage
   else if (currentStatus === "PENDING_HR_APPROVAL") {
-    const hrGate = line.route.find((g) => g.gate === "HR");
-    const finGate = line.route.find((g) => g.gate === "FINANCE_INFO");
+    const hrGate = line.route.find((g) => g.stage === "HR");
+    const finGate = line.route.find((g) => g.stage === "FINANCE_INFO");
 
     if (normalizedRole === "HR" || normalizedRole === "SUPER_ADMIN") {
       if (decision === "APPROVE") {
@@ -690,7 +690,7 @@ export async function submitLineToHr(
   const now = new Date().toISOString();
   line.status = "PENDING_HR_APPROVAL";
 
-  const hrGate = line.route.find((g) => g.gate === "HR");
+  const hrGate = line.route.find((g) => g.stage === "HR");
   if (hrGate) {
     hrGate.decision = "WAITING";
   }
@@ -768,8 +768,8 @@ export async function pendingCountForUser(
   for (const req of store) {
     for (const line of req.lines) {
       if (line.status === "PENDING_DEPT_APPROVAL") {
-        const lmGate = line.route?.find((g) => g.gate === "LINE_MANAGER");
-        const dhGate = line.route?.find((g) => g.gate === "DEPARTMENT_HEAD");
+        const lmGate = line.route?.find((g: any) => g.stage === "LINE_MANAGER" || g.gate === "LINE_MANAGER");
+        const dhGate = line.route?.find((g: any) => g.stage === "DEPARTMENT_HEAD" || g.gate === "DEPARTMENT_HEAD");
 
         if (role === "LINE_MANAGER" && lmGate?.decision === "WAITING") {
           count++;
@@ -811,8 +811,8 @@ export async function listPendingLinesForUser(
     for (const line of req.lines) {
       let isWaiting = false;
       if (line.status === "PENDING_DEPT_APPROVAL") {
-        const lmGate = line.route?.find((g) => g.gate === "LINE_MANAGER");
-        const dhGate = line.route?.find((g) => g.gate === "DEPARTMENT_HEAD");
+        const lmGate = line.route?.find((g: any) => g.stage === "LINE_MANAGER" || g.gate === "LINE_MANAGER");
+        const dhGate = line.route?.find((g: any) => g.stage === "DEPARTMENT_HEAD" || g.gate === "DEPARTMENT_HEAD");
 
         if (role === "LINE_MANAGER" && lmGate?.decision === "WAITING") {
           isWaiting = true;
@@ -833,7 +833,7 @@ export async function listPendingLinesForUser(
         results.push({
           reqId: req.id,
           reqNo: req.requestNo,
-          jobTitle: req.roleDetails.jobTitle,
+          jobTitle: req.roleDetails?.jobTitle || req.title || "Requisition",
           line: line,
           daysWaiting: Math.floor(Math.random() * 5) + 1,
         });

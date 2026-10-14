@@ -350,7 +350,7 @@ export function RequestWorkspace({ mode }: RequestWorkspaceProps) {
       <NewRequisitionDialog
         open={newRequestOpen}
         onOpenChange={setNewRequestOpen}
-        onCreate={createDraft}
+        onCreate={createDraft as any}
       />
 
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">

@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <div
                   id="main-content"
                   tabIndex={-1}
-                  className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden focus:outline-none print:overflow-visible bg-page-bg"
+                  className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden focus:outline-none print:overflow-visible bg-background"
                 >
                   {children}
                 </div>

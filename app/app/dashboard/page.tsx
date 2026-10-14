@@ -263,27 +263,6 @@ function DashboardPageContent() {
               <path d="M3 5L6 8L9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <div className="flex items-center gap-1 bg-muted/40 hover:bg-muted/60 transition-colors px-2 py-0.5 rounded-md border border-border/40 text-[15px] shadow-2xs">
-            <Layers className="size-3 text-muted-foreground" />
-            <span className="text-muted-foreground font-medium text-[15px] hidden sm:inline whitespace-nowrap">
-              View as:
-            </span>
-            <Select
-              value={persona}
-              onValueChange={(val) => setSelectedPersona(val as DashboardPersona)}
-            >
-              <SelectTrigger size="xs" className="h-5 border-none bg-transparent shadow-none text-[15px] font-semibold focus:ring-0 px-1 py-0 text-foreground gap-1">
-                <SelectValue placeholder="Persona" />
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="requestor">Requestor</SelectItem>
-                <SelectItem value="hod">HOD</SelectItem>
-                <SelectItem value="hr">HR</SelectItem>
-                <SelectItem value="finance">Finance</SelectItem>
-                <SelectItem value="systemAdmin">System Admin</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
         </div>
       </div>
 

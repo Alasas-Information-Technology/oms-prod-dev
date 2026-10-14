@@ -219,6 +219,26 @@ export const PERSONA_AUTH_MAP: Record<string, { roles: string[]; permissions: st
     permissions: ["*"],
     scopes: [{ scopeCode: "GLOBAL" }],
   },
+  "usr-hussain": {
+    roles: ["FINANCE", "APPROVER"],
+    permissions: ["APPROVAL.VIEW", "APPROVAL.DECIDE", "APPROVAL.APPROVE", "APPROVAL.REJECT", "REQUEST.VIEW", "REQUISITION.VIEW"],
+    scopes: [{ scopeCode: "DEPARTMENT", departmentId: "dept-finance" }],
+  },
+  "usr-ahmed-k": {
+    roles: ["DEPARTMENT_REQUESTOR", "REQUESTOR"],
+    permissions: ["REQUEST.CREATE", "REQUEST.VIEW", "REQUEST.EDIT", "REQUEST.SUBMIT", "REQUEST.LIST_MINE", "REQUISITION.CREATE", "REQUISITION.VIEW"],
+    scopes: [{ scopeCode: "DEPARTMENT", departmentId: "dept-hr" }],
+  },
+  "usr-deepak": {
+    roles: ["GLOBAL_HR_MANAGER", "HR_ADMIN", "ADMIN"],
+    permissions: ["*"],
+    scopes: [{ scopeCode: "GLOBAL" }],
+  },
+  "usr-sarah": {
+    roles: ["SECTION_HEAD", "APPROVER"],
+    permissions: ["APPROVAL.VIEW", "APPROVAL.DECIDE", "APPROVAL.APPROVE", "APPROVAL.REJECT", "APPROVAL.SEND_BACK", "REQUEST.VIEW", "REQUISITION.VIEW"],
+    scopes: [{ scopeCode: "DEPARTMENT", departmentId: "dept-digital-security" }],
+  },
 };
 
 /**

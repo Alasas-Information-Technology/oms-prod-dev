@@ -142,7 +142,7 @@ export function RequestDetailDecisionView({
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20">
+                <span className="tabular-nums font-semibold text-xs px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20">
                   {task.subjectRef}
                 </span>
                 <span className="text-muted-foreground font-bold text-sm mx-0.5 select-none">&middot;</span>

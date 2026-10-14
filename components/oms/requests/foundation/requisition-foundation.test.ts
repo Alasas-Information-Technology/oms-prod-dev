@@ -566,17 +566,17 @@ describe("5. Position Auto-Creation on DEPT_APPROVED", () => {
     expect(pos2.positionNo).toBe(2);
 
     // Pre-filled details
-    expect(pos1.details.workLocation).toBe("Dubai");
-    expect(pos1.details.isRemoteOrHybrid).toBe(true);
-    expect(pos1.details.start).toBe("2026-03-01");
+    expect(pos1.details?.workLocation).toBe("Dubai");
+    expect(pos1.details?.isRemoteOrHybrid).toBe(true);
+    expect(pos1.details?.start).toBe("2026-03-01");
     expect(pos1.sourcingStatus).toBe("OPEN");
-    expect(pos1.roleFunding.roleTitle).toBe("Oracle HCM Functional Consultant");
+    expect(pos1.roleFunding?.roleTitle).toBe("Oracle HCM Functional Consultant");
 
     // 100% funding allocation on the line's budget line
     // monthlyRate (22,000) * duration (12) = 264,000
-    expect(pos1.roleFunding.allocations).toHaveLength(1);
-    expect(pos1.roleFunding.allocations[0].budgetLineId).toBe("HR-TRF-001");
-    expect(pos1.roleFunding.allocations[0].amount).toBe(264000);
+    expect(pos1.roleFunding?.allocations).toHaveLength(1);
+    expect(pos1.roleFunding?.allocations[0].budgetLineId).toBe("HR-TRF-001");
+    expect(pos1.roleFunding?.allocations[0].amount).toBe(264000);
   });
 });
 
@@ -690,7 +690,7 @@ describe("7. Mock Service & Development Personas", () => {
 
     const clientCase = requests.find((r) => r.requestNo === "REQ-2026-0001");
     expect(clientCase).toBeDefined();
-    expect(clientCase?.roleDetails.jobTitle).toBe("Oracle HCM Functional Consultant");
+    expect(clientCase?.roleDetails?.jobTitle).toBe("Oracle HCM Functional Consultant");
     expect(clientCase?.lines[0].commercials.estimatedMonthlyRate).toBe(22000);
     expect(clientCase?.lines[0].commercials.numberOfPeople).toBe(2);
     expect(clientCase?.lines[0].commercials.budgetLineId).toBe("HR-TRF-001");

@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -88,53 +89,19 @@ const FALLBACK_CATEGORIES: IBudgetCategory[] = [
   },
 ];
 
-function ExpenseTypeBadge({ type }: { type: string }) {
-  const normalized = (type || "").toUpperCase();
-  if (normalized === "CAPEX") {
-    return (
-      <Badge
-        tone="accent"
-        className="h-5 font-semibold text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20 px-2 text-[11px] leading-none"
-      >
-        CAPEX
-      </Badge>
-    );
-  }
-  if (normalized === "OPEX") {
-    return (
-      <Badge tone="success" className="h-5 font-semibold px-2 text-[11px] leading-none">
-        OPEX
-      </Badge>
-    );
-  }
-  if (normalized === "DIRECT") {
-    return (
-      <Badge
-        tone="warning"
-        className="h-5 font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/20 px-2 text-[11px] leading-none"
-      >
-        DIRECT
-      </Badge>
-    );
-  }
-  return (
-    <Badge tone="neutral" className="h-5 font-semibold px-2 text-[11px] leading-none">
-      {normalized || "INDIRECT"}
-    </Badge>
-  );
-}
+
 
 function ActiveStatusBadge({ isActive }: { isActive: boolean }) {
   if (isActive) {
     return (
-      <Badge tone="success" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+      <Badge tone="success" className="h-5 gap-1.5 font-normal px-2 text-xs leading-none">
         <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
         Active
       </Badge>
     );
   }
   return (
-    <Badge tone="neutral" className="h-5 gap-1.5 font-semibold px-2 text-[11px] leading-none">
+    <Badge tone="neutral" className="h-5 gap-1.5 font-normal px-2 text-xs leading-none">
       <span className="size-1.5 rounded-full bg-muted-foreground/60" />
       Inactive
     </Badge>
@@ -299,7 +266,10 @@ export function BudgetCategoriesTab({
       )}
 
       {/* Main Table Container */}
-      <div className="flex flex-col flex-1 h-full rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs justify-between">
+      <div
+        className="flex flex-col flex-1 h-full rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs justify-between"
+        style={{ fontFamily: "var(--font-ui), 'Google Sans Flex', system-ui, sans-serif" }}
+      >
         <div className="flex-1 overflow-auto">
           <Table>
             <TableHeader>
@@ -326,14 +296,45 @@ export function BudgetCategoriesTab({
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-16 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                      <p className="text-xs font-medium text-foreground">Loading budget categories...</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <TableRow
+                    key={`bc-skeleton-${idx}`}
+                    className="border-b border-border/60"
+                  >
+                    {/* code */}
+                    <TableCell className="py-3 pl-6">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+
+                    {/* name */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-4 w-44" />
+                    </TableCell>
+
+                    {/* expenseType */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+
+                    {/* oracleAccountCode */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+
+                    {/* status */}
+                    <TableCell className="py-3">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
+
+                    {/* actions */}
+                    <TableCell className="pr-6 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Skeleton className="h-7 w-7 rounded-md" />
+                        <Skeleton className="h-7 w-7 rounded-md" />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
               ) : paginatedList.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
@@ -357,35 +358,29 @@ export function BudgetCategoriesTab({
                     className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
                     {/* code */}
-                    <TableCell className="py-2.5 pl-6">
-                      <span className="font-semibold text-foreground text-sm tracking-tight">
-                        {item.code}
-                      </span>
+                    <TableCell className="py-2.5 pl-6 text-xs text-foreground font-normal">
+                      {item.code}
                     </TableCell>
 
                     {/* name */}
-                    <TableCell className="py-2.5 text-xs sm:text-sm text-foreground font-medium">
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
                       {item.name}
                     </TableCell>
 
                     {/* expense_type */}
-                    <TableCell className="py-2.5">
-                      <ExpenseTypeBadge type={item.expenseType} />
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {item.expenseType || "-"}
                     </TableCell>
 
                     {/* oracle_account_code */}
-                    <TableCell className="py-2.5">
-                      {item.oracleAccountCode ? (
-                        <span className="inline-block text-[11px] font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/60 tabular-nums">
-                          {item.oracleAccountCode}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground text-xs italic">—</span>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {item.oracleAccountCode || (
+                        <span className="text-muted-foreground text-xs italic">-</span>
                       )}
                     </TableCell>
 
                     {/* is_active */}
-                    <TableCell className="py-2.5">
+                    <TableCell className="py-2.5 text-xs font-normal">
                       <ActiveStatusBadge isActive={item.isActive} />
                     </TableCell>
 
