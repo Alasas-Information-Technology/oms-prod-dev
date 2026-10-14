@@ -1,14 +1,17 @@
 "use client";
 
 import * as React from "react";
+
 import {
   usePathname,
   useRouter,
   useSearchParams,
 } from "next/navigation";
+
 import {
   formatDistanceToNow,
 } from "date-fns";
+
 import {
   CheckCircle2,
   FileSpreadsheet,
@@ -30,39 +33,20 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+
+import {
+  toast,
+} from "sonner";
 
 import {
   ColumnDef,
   DataTable,
 } from "@/components/shared/DataTable";
-import { OrgUnitPicker } from "@/components/organization/OrgUnitPicker";
-import { Button } from "@/components/ui/button";
+
 import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  OrgUnitPicker,
+} from "@/components/organization/OrgUnitPicker";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,14 +57,55 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+import {
+  Button,
+} from "@/components/ui/button";
+
+import {
+  Card,
+  CardContent,
+} from "@/components/ui/card";
+
+import {
+  Checkbox,
+} from "@/components/ui/checkbox";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+import {
+  Input,
+} from "@/components/ui/input";
+
 import {
   PageBarBreadcrumbs,
 } from "@/components/ui/layouts/page-bar-context";
 
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import {
   RoleChip,
   UserAvatar,
   UserDetailPanel,
+  UserKpiCard,
   UserStatusBadge,
   resolveUserStatus,
 } from "@/components/users2";
@@ -94,8 +119,14 @@ import {
   useUnlockUser,
   useUsers,
 } from "@/hooks/useAuthorization";
-import { useDebounce } from "@/hooks/useDebounce";
-import { usePermission } from "@/hooks/usePermission";
+
+import {
+  useDebounce,
+} from "@/hooks/useDebounce";
+
+import {
+  usePermission,
+} from "@/hooks/usePermission";
 
 import {
   ROLE_DEFINITIONS,
@@ -111,102 +142,31 @@ import {
   OrgUnitSummaryDto,
 } from "@/lib/types/organization.types";
 
-type MetricTone =
-  | "blue"
-  | "green"
-  | "amber"
-  | "rose";
-
 type PreviewStatus =
   | "ACTIVE"
   | "INACTIVE"
   | "LOCKED"
   | "INVITED";
 
-interface MetricStyle {
-  border: string;
-  iconBackground: string;
-  iconBorder: string;
-  iconColor: string;
-  accent: string;
-  glow: string;
-}
-
-const METRIC_TONES: Record<
-  MetricTone,
-  MetricStyle
-> = {
-  blue: {
-    border: "#B9C9F0",
-    iconBackground: "#E8EFFF",
-    iconBorder: "#9DB3EA",
-    iconColor: "#6685D5",
-    accent: "#6685D5",
-    glow:
-      "rgba(102,133,213,0.20)",
-  },
-
-  green: {
-    border: "#B9E4D3",
-    iconBackground: "#E2F8EF",
-    iconBorder: "#92D5BA",
-    iconColor: "#1BA977",
-    accent: "#1BA977",
-    glow:
-      "rgba(27,169,119,0.18)",
-  },
-
-  amber: {
-    border: "#EAD6A0",
-    iconBackground: "#FFF3D4",
-    iconBorder: "#E4C46C",
-    iconColor: "#C58A14",
-    accent: "#C58A14",
-    glow:
-      "rgba(197,138,20,0.18)",
-  },
-
-  rose: {
-    border: "#EAC4C4",
-    iconBackground: "#FCE7E7",
-    iconBorder: "#E2AAAA",
-    iconColor: "#D77C7C",
-    accent: "#D77C7C",
-    glow:
-      "rgba(215,124,124,0.18)",
-  },
-};
-
-/*
-  TEMPORARY USERS 2 STATUS PREVIEW
-
-  This affects ONLY what is displayed in the Status column.
-
-  It does NOT:
-  - update the database
-  - update the API
-  - change the user's actual isActive value
-  - change three-dot action behaviour
-
-  Remove this helper later when you want to display only real statuses.
-*/
-const STATUS_PREVIEW_PATTERN: PreviewStatus[] = [
-  "ACTIVE",
-  "ACTIVE",
-  "INACTIVE",
-  "ACTIVE",
-  "LOCKED",
-  "INVITED",
-  "ACTIVE",
-  "INACTIVE",
-  "ACTIVE",
-  "LOCKED",
-  "INVITED",
-  "ACTIVE",
-];
+const STATUS_PREVIEW_PATTERN:
+  PreviewStatus[] = [
+    "ACTIVE",
+    "ACTIVE",
+    "INACTIVE",
+    "ACTIVE",
+    "LOCKED",
+    "INVITED",
+    "ACTIVE",
+    "INACTIVE",
+    "ACTIVE",
+    "LOCKED",
+    "INVITED",
+    "ACTIVE",
+  ];
 
 function getPreviewStatus(
-  index: number,
+  index:
+    number,
 ): PreviewStatus {
   return STATUS_PREVIEW_PATTERN[
     index %
@@ -215,7 +175,8 @@ function getPreviewStatus(
 }
 
 function getItems(
-  data: unknown,
+  data:
+    unknown,
 ): UserSummaryDto[] {
   const value =
     data as any;
@@ -238,7 +199,8 @@ function getItems(
 
   if (
     Array.isArray(
-      value?.data?.items,
+      value?.data
+        ?.items,
     )
   ) {
     return value.data.items;
@@ -256,137 +218,25 @@ function getItems(
 }
 
 function getTotal(
-  data: unknown,
-  fallback = 0,
+  data:
+    unknown,
+
+  fallback =
+    0,
 ): number {
   const value =
     data as any;
 
   return Number(
-    value?.meta?.total ??
-      value?.data?.meta
+    value?.meta
+      ?.total ??
+      value?.data
+        ?.meta
         ?.total ??
-      value?.data?.total ??
+      value?.data
+        ?.total ??
       value?.total ??
       fallback,
-  );
-}
-
-interface MetricCardProps {
-  label: string;
-  value: number;
-  helper: string;
-  icon: React.ReactNode;
-  tone: MetricTone;
-  active?: boolean;
-  loading?: boolean;
-  onClick: () => void;
-}
-
-function MetricCard({
-  label,
-  value,
-  helper,
-  icon,
-  tone,
-  active = false,
-  loading = false,
-  onClick,
-}: MetricCardProps) {
-  const styles =
-    METRIC_TONES[
-      tone
-    ];
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group relative min-h-[118px] overflow-hidden rounded-xl bg-white text-left transition-all duration-200 hover:-translate-y-0.5"
-      style={{
-        border: `1px solid ${
-          active
-            ? styles.accent
-            : styles.border
-        }`,
-
-        boxShadow: active
-          ? `0 0 0 1px ${styles.accent}, 0 8px 22px ${styles.glow}`
-          : "0 2px 8px rgba(24,54,111,0.07)",
-      }}
-    >
-      <div className="flex h-full items-start justify-between gap-4 p-4">
-        <div className="min-w-0">
-          <p
-            className="text-[11px] font-bold uppercase tracking-[0.12em]"
-            style={{
-              color:
-                "#75819A",
-            }}
-          >
-            {label}
-          </p>
-
-          <div className="mt-2 flex min-h-8 items-center">
-            {loading ? (
-              <div
-                className="h-7 w-14 animate-pulse rounded-md"
-                style={{
-                  backgroundColor:
-                    "#E9EDF5",
-                }}
-              />
-            ) : (
-              <span
-                className="text-2xl font-bold tracking-tight"
-                style={{
-                  color:
-                    "#102A5C",
-                }}
-              >
-                {value.toLocaleString()}
-              </span>
-            )}
-          </div>
-
-          <p
-            className="mt-1 text-xs"
-            style={{
-              color:
-                "#75819A",
-            }}
-          >
-            {helper}
-          </p>
-        </div>
-
-        <div
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105"
-          style={{
-            backgroundColor:
-              styles.iconBackground,
-
-            borderColor:
-              styles.iconBorder,
-
-            color:
-              styles.iconColor,
-
-            boxShadow: `0 5px 14px ${styles.glow}`,
-          }}
-        >
-          {icon}
-        </div>
-      </div>
-
-      <div
-        className="absolute inset-x-0 bottom-0 h-[3px]"
-        style={{
-          backgroundColor:
-            styles.accent,
-        }}
-      />
-    </button>
   );
 }
 
@@ -400,7 +250,9 @@ function PeopleListPageContent() {
   const searchParams =
     useSearchParams();
 
-  const { can } =
+  const {
+    can,
+  } =
     usePermission();
 
   const selectedUserId =
@@ -412,7 +264,9 @@ function PeopleListPageContent() {
     searchInput,
     setSearchInput,
   ] =
-    React.useState("");
+    React.useState(
+      "",
+    );
 
   const debouncedSearch =
     useDebounce(
@@ -473,54 +327,66 @@ function PeopleListPageContent() {
     setUserToDelete,
   ] =
     React.useState<{
-      userId: string;
-      username: string;
+      userId:
+        string;
+
+      username:
+        string;
     } | null>(
       null,
     );
 
   const {
-    data: usersData,
+    data:
+      usersData,
+
     isLoading,
+
     isFetching,
+
     refetch,
-  } = useUsers({
-    page,
-    pageSize,
+  } =
+    useUsers({
+      page,
 
-    search:
-      debouncedSearch ||
-      undefined,
+      pageSize,
 
-    departmentId:
-      selectedDepartment
-        ?.orgUnitId ||
-      undefined,
+      search:
+        debouncedSearch ||
+        undefined,
 
-    userType:
-      UserType.INTERNAL,
+      departmentId:
+        selectedDepartment
+          ?.orgUnitId ||
+        undefined,
 
-    status:
-      selectedStatus !==
-      "ALL"
-        ? selectedStatus
-        : undefined,
+      userType:
+        UserType.INTERNAL,
 
-    role:
-      selectedRole !==
-      "ALL"
-        ? selectedRole
-        : undefined,
+      status:
+        selectedStatus !==
+        "ALL"
+          ? selectedStatus
+          : undefined,
 
-    hasNoRole:
-      hasNoRoleOnly ||
-      undefined,
-  });
+      role:
+        selectedRole !==
+        "ALL"
+          ? selectedRole
+          : undefined,
+
+      hasNoRole:
+        hasNoRoleOnly ||
+        undefined,
+    });
 
   const totalQuery =
     useUsers({
-      page: 1,
-      pageSize: 1,
+      page:
+        1,
+
+      pageSize:
+        1,
 
       userType:
         UserType.INTERNAL,
@@ -528,8 +394,11 @@ function PeopleListPageContent() {
 
   const activeQuery =
     useUsers({
-      page: 1,
-      pageSize: 1,
+      page:
+        1,
+
+      pageSize:
+        1,
 
       userType:
         UserType.INTERNAL,
@@ -540,8 +409,11 @@ function PeopleListPageContent() {
 
   const noRoleQuery =
     useUsers({
-      page: 1,
-      pageSize: 1,
+      page:
+        1,
+
+      pageSize:
+        1,
 
       userType:
         UserType.INTERNAL,
@@ -552,8 +424,11 @@ function PeopleListPageContent() {
 
   const lockedQuery =
     useUsers({
-      page: 1,
-      pageSize: 1,
+      page:
+        1,
+
+      pageSize:
+        1,
 
       userType:
         UserType.INTERNAL,
@@ -586,7 +461,9 @@ function PeopleListPageContent() {
         getItems(
           usersData,
         ),
-      [usersData],
+      [
+        usersData,
+      ],
     );
 
   const totalCount =
@@ -596,17 +473,22 @@ function PeopleListPageContent() {
     );
 
   const totalPages =
-    (usersData as any)
+    (
+      usersData as any
+    )?.meta
+      ?.totalPages ??
+    (
+      usersData as any
+    )?.data
       ?.meta
       ?.totalPages ??
-    (usersData as any)
-      ?.data?.meta
+    (
+      usersData as any
+    )?.data
       ?.totalPages ??
-    (usersData as any)
-      ?.data
-      ?.totalPages ??
-    (usersData as any)
-      ?.totalPages ??
+    (
+      usersData as any
+    )?.totalPages ??
     Math.max(
       1,
       Math.ceil(
@@ -637,67 +519,77 @@ function PeopleListPageContent() {
         false,
       );
 
-      setPage(1);
+      setPage(
+        1,
+      );
     };
 
-  const applyMetric = (
-    status: string,
-    noRole = false,
-  ) => {
-    setSelectedStatus(
-      status,
-    );
+  const applyMetric =
+    (
+      status:
+        string,
 
-    setHasNoRoleOnly(
-      noRole,
-    );
+      noRole =
+        false,
+    ) => {
+      setSelectedStatus(
+        status,
+      );
 
-    setSelectedRole(
-      "ALL",
-    );
+      setHasNoRoleOnly(
+        noRole,
+      );
 
-    setSelectedDepartment(
-      null,
-    );
+      setSelectedRole(
+        "ALL",
+      );
 
-    setSearchInput(
-      "",
-    );
+      setSelectedDepartment(
+        null,
+      );
 
-    setPage(1);
-  };
+      setSearchInput(
+        "",
+      );
 
-  const openUser = (
-    user:
-      UserSummaryDto,
-  ) => {
-    if (
-      typeof window !==
-        "undefined" &&
-      window.innerWidth <
-        1024
-    ) {
+      setPage(
+        1,
+      );
+    };
+
+  /*
+   * SALARY & GRADE STYLE:
+   *
+   * Clicking a row no longer opens
+   * a floating drawer.
+   *
+   * We only set ?selected=USER_ID.
+   * The page grid then displays the
+   * detail card beside the table.
+   */
+  const openUser =
+    (
+      user:
+        UserSummaryDto,
+    ) => {
+      const next =
+        new URLSearchParams(
+          searchParams.toString(),
+        );
+
+      next.set(
+        "selected",
+        user.userId,
+      );
+
       router.push(
-        `/app/administration/users2/${user.userId}?tab=overview`,
+        `${pathname}?${next.toString()}`,
+        {
+          scroll:
+            false,
+        },
       );
-
-      return;
-    }
-
-    const next =
-      new URLSearchParams(
-        searchParams.toString(),
-      );
-
-    next.set(
-      "selected",
-      user.userId,
-    );
-
-    router.push(
-      `${pathname}?${next.toString()}`,
-    );
-  };
+    };
 
   const closeUser =
     () => {
@@ -714,14 +606,23 @@ function PeopleListPageContent() {
         next.toString()
           ? `${pathname}?${next.toString()}`
           : pathname,
+        {
+          scroll:
+            false,
+        },
       );
     };
 
   const runAction =
     async (
-      action: () => Promise<unknown>,
-      successMessage: string,
-      fallbackError: string,
+      action:
+        () => Promise<unknown>,
+
+      successMessage:
+        string,
+
+      fallbackError:
+        string,
     ) => {
       try {
         await action();
@@ -729,7 +630,9 @@ function PeopleListPageContent() {
         toast.success(
           successMessage,
         );
-      } catch (err: any) {
+      } catch (
+        err: any
+      ) {
         toast.error(
           err?.response
             ?.data
@@ -741,20 +644,28 @@ function PeopleListPageContent() {
     };
 
   const filterCount =
-    (selectedStatus !==
-    "ALL"
-      ? 1
-      : 0) +
-    (selectedRole !==
-    "ALL"
-      ? 1
-      : 0) +
-    (selectedDepartment
-      ? 1
-      : 0) +
-    (hasNoRoleOnly
-      ? 1
-      : 0);
+    (
+      selectedStatus !==
+      "ALL"
+        ? 1
+        : 0
+    ) +
+    (
+      selectedRole !==
+      "ALL"
+        ? 1
+        : 0
+    ) +
+    (
+      selectedDepartment
+        ? 1
+        : 0
+    ) +
+    (
+      hasNoRoleOnly
+        ? 1
+        : 0
+    );
 
   const hasFilters =
     Boolean(
@@ -763,10 +674,13 @@ function PeopleListPageContent() {
           0,
     );
 
-  const columns: ColumnDef<UserSummaryDto>[] =
+  const columns:
+    ColumnDef<UserSummaryDto>[] =
     [
       {
-        key: "user",
+        key:
+          "user",
+
         header:
           "User",
 
@@ -789,7 +703,7 @@ function PeopleListPageContent() {
             row.username;
 
           return (
-            <div className="flex min-w-[220px] items-center gap-3">
+            <div className="flex min-w-[210px] items-center gap-3">
               <UserAvatar
                 name={
                   name
@@ -831,7 +745,7 @@ function PeopleListPageContent() {
           "Employee ID",
 
         width:
-          "130px",
+          "125px",
 
         render: (
           _,
@@ -842,7 +756,17 @@ function PeopleListPageContent() {
             row.profile
               ?.employeeId;
 
-          return employeeId ? (
+          if (
+            !employeeId
+          ) {
+            return (
+              <span className="text-xs text-muted-foreground">
+                —
+              </span>
+            );
+          }
+
+          return (
             <span
               className="inline-flex rounded-md border px-2 py-1 font-mono text-[11px] font-medium"
               style={{
@@ -859,10 +783,6 @@ function PeopleListPageContent() {
               {
                 employeeId
               }
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              —
             </span>
           );
         },
@@ -889,7 +809,7 @@ function PeopleListPageContent() {
           ) {
             return (
               <span
-                className="inline-flex min-h-[30px] items-center gap-2 rounded-full border px-3 text-xs font-semibold"
+                className="inline-flex min-h-[28px] items-center gap-2 rounded-full border px-2.5 text-[11px] font-semibold"
                 style={{
                   backgroundColor:
                     "#F7FAFF",
@@ -902,14 +822,14 @@ function PeopleListPageContent() {
                 }}
               >
                 <span
-                  className="size-2 rounded-full"
+                  className="size-1.5 rounded-full"
                   style={{
                     backgroundColor:
                       "#6685D5",
                   }}
                 />
 
-                No role assigned
+                No role
               </span>
             );
           }
@@ -925,7 +845,7 @@ function PeopleListPageContent() {
               {roles.length >
                 1 && (
                 <span
-                  className="inline-flex min-h-[28px] items-center rounded-full border px-2 text-[11px] font-semibold"
+                  className="inline-flex min-h-[26px] items-center rounded-full border px-2 text-[10px] font-semibold"
                   style={{
                     backgroundColor:
                       "#EEF4FF",
@@ -955,7 +875,7 @@ function PeopleListPageContent() {
           "Last activity",
 
         width:
-          "150px",
+          "135px",
 
         render: (
           _,
@@ -965,7 +885,9 @@ function PeopleListPageContent() {
             row.updatedAt ||
             row.createdAt;
 
-          if (!date) {
+          if (
+            !date
+          ) {
             return (
               <span className="text-xs text-muted-foreground">
                 Never
@@ -1005,23 +927,18 @@ function PeopleListPageContent() {
           "Status",
 
         width:
-          "150px",
+          "135px",
 
         render: (
           _,
           row,
         ) => {
-          /*
-            IMPORTANT:
-            Preview status is based on the row's
-            position in the current result set.
-
-            This is DISPLAY ONLY.
-          */
           const rowIndex =
             users.findIndex(
-              (user) =>
-                user.userId ===
+              (
+                item,
+              ) =>
+                item.userId ===
                 row.userId,
             );
 
@@ -1051,10 +968,11 @@ function PeopleListPageContent() {
         key:
           "actions",
 
-        header: "",
+        header:
+          "",
 
         width:
-          "64px",
+          "54px",
 
         align:
           "right",
@@ -1063,10 +981,6 @@ function PeopleListPageContent() {
           _,
           row,
         ) => {
-          /*
-            IMPORTANT:
-            Actions still use the REAL backend status.
-          */
           const realStatus =
             resolveUserStatus(
               undefined,
@@ -1089,6 +1003,7 @@ function PeopleListPageContent() {
                     variant="ghost"
                     size="icon"
                     className="size-8"
+                    aria-label={`Actions for ${row.username}`}
                   >
                     <MoreHorizontal className="size-4" />
                   </Button>
@@ -1213,7 +1128,7 @@ function PeopleListPageContent() {
                             "Failed to turn off access",
                           )
                         }
-                        className="gap-2 text-rose-600 focus:text-rose-600"
+                        className="gap-2 text-red-600 focus:text-red-600"
                       >
                         <UserX className="size-4" />
 
@@ -1288,6 +1203,7 @@ function PeopleListPageContent() {
             href:
               "/app/administration/settings",
           },
+
           {
             label:
               "Users",
@@ -1298,6 +1214,7 @@ function PeopleListPageContent() {
         ]}
       />
 
+      {/* HEADER */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex items-center gap-3">
           <div
@@ -1362,25 +1279,29 @@ function PeopleListPageContent() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Total people"
-          value={getTotal(
-            totalQuery.data,
-            totalCount,
-          )}
-          helper="Internal user accounts"
-          icon={
-            <Users className="size-5" />
+      {/* KPI CARDS */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <UserKpiCard
+          title="Total People"
+          count={
+            totalQuery.isLoading
+              ? "—"
+              : getTotal(
+                  totalQuery.data,
+                  totalCount,
+                )
           }
-          tone="blue"
-          active={
+          caption="Internal user accounts"
+          Icon={
+            Users
+          }
+          color="#2b7fff"
+          iconColor="text-blue-500 dark:text-blue-400"
+          iconBg="bg-blue-500/20"
+          isActive={
             selectedStatus ===
               "ALL" &&
             !hasNoRoleOnly
-          }
-          loading={
-            totalQuery.isLoading
           }
           onClick={() =>
             applyMetric(
@@ -1389,23 +1310,26 @@ function PeopleListPageContent() {
           }
         />
 
-        <MetricCard
-          label="Active"
-          value={getTotal(
-            activeQuery.data,
-          )}
-          helper="Can currently access OMS"
-          icon={
-            <CheckCircle2 className="size-5" />
+        <UserKpiCard
+          title="Active"
+          count={
+            activeQuery.isLoading
+              ? "—"
+              : getTotal(
+                  activeQuery.data,
+                )
           }
-          tone="green"
-          active={
+          caption="Can currently access OMS"
+          Icon={
+            CheckCircle2
+          }
+          color="#00d492"
+          iconColor="text-emerald-600 dark:text-emerald-400"
+          iconBg="bg-emerald-500/20"
+          isActive={
             selectedStatus ===
               "ACTIVE" &&
             !hasNoRoleOnly
-          }
-          loading={
-            activeQuery.isLoading
           }
           onClick={() =>
             applyMetric(
@@ -1414,21 +1338,24 @@ function PeopleListPageContent() {
           }
         />
 
-        <MetricCard
-          label="No role assigned"
-          value={getTotal(
-            noRoleQuery.data,
-          )}
-          helper="Needs role-based access"
-          icon={
-            <ShieldAlert className="size-5" />
-          }
-          tone="amber"
-          active={
-            hasNoRoleOnly
-          }
-          loading={
+        <UserKpiCard
+          title="No Role Assigned"
+          count={
             noRoleQuery.isLoading
+              ? "—"
+              : getTotal(
+                  noRoleQuery.data,
+                )
+          }
+          caption="Needs role-based access"
+          Icon={
+            ShieldAlert
+          }
+          color="#ffb900"
+          iconColor="text-amber-600 dark:text-amber-400"
+          iconBg="bg-amber-500/20"
+          isActive={
+            hasNoRoleOnly
           }
           onClick={() =>
             applyMetric(
@@ -1438,23 +1365,26 @@ function PeopleListPageContent() {
           }
         />
 
-        <MetricCard
-          label="Locked accounts"
-          value={getTotal(
-            lockedQuery.data,
-          )}
-          helper="Requires administrator review"
-          icon={
-            <LockKeyhole className="size-5" />
+        <UserKpiCard
+          title="Locked Accounts"
+          count={
+            lockedQuery.isLoading
+              ? "—"
+              : getTotal(
+                  lockedQuery.data,
+                )
           }
-          tone="rose"
-          active={
+          caption="Requires administrator review"
+          Icon={
+            LockKeyhole
+          }
+          color="#fb64b6"
+          iconColor="text-pink-600 dark:text-pink-400"
+          iconBg="bg-pink-500/20"
+          isActive={
             selectedStatus ===
               "LOCKED" &&
             !hasNoRoleOnly
-          }
-          loading={
-            lockedQuery.isLoading
           }
           onClick={() =>
             applyMetric(
@@ -1464,573 +1394,603 @@ function PeopleListPageContent() {
         />
       </div>
 
-      <Card className="overflow-hidden border-border/80 shadow-2xs">
-        <CardContent className="p-0">
-          <div className="border-b border-border/70 px-4 py-4 sm:px-5">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex items-center rounded-lg border p-1"
-                  style={{
-                    backgroundColor:
-                      "#F7FAFF",
-
-                    borderColor:
-                      "#D8E1F2",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="flex h-8 items-center gap-2 rounded-md bg-white px-3 text-xs font-semibold shadow-sm"
+      {/*
+       * ======================================================
+       * DIRECTORY + INLINE USER SUMMARY
+       *
+       * No overlay.
+       * No fixed drawer.
+       * No backdrop.
+       *
+       * When a row is selected:
+       *
+       * TABLE | USER SUMMARY
+       *
+       * exactly like the Salary & Grade page pattern.
+       * ======================================================
+       */}
+      <div
+        className={
+          selectedUserId
+            ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_390px]"
+            : "grid grid-cols-1"
+        }
+      >
+        <Card className="min-w-0 overflow-hidden border-border/80 shadow-2xs">
+          <CardContent className="p-0">
+            {/* DIRECTORY TOOLBAR */}
+            <div className="border-b border-border/70 px-4 py-4 sm:px-5">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className="flex shrink-0 items-center rounded-lg border p-1"
                     style={{
-                      color:
-                        "#18366F",
+                      backgroundColor:
+                        "#F7FAFF",
+
+                      borderColor:
+                        "#D8E1F2",
                     }}
                   >
-                    <Users className="size-3.5" />
+                    <button
+                      type="button"
+                      className="flex h-8 items-center gap-2 rounded-md bg-white px-3 text-xs font-semibold shadow-sm"
+                      style={{
+                        color:
+                          "#18366F",
+                      }}
+                    >
+                      <Users className="size-3.5" />
 
-                    People
-                  </button>
+                      People
+                    </button>
 
-                  {can(
-                    "VENDORUSER.MANAGE",
-                  ) && (
+                    {can(
+                      "VENDORUSER.MANAGE",
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/app/administration/users2/vendors",
+                          )
+                        }
+                        className="flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
+                        style={{
+                          color:
+                            "#6F7D99",
+                        }}
+                      >
+                        <Store className="size-3.5" />
+
+                        Vendor users
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="hidden min-w-0 sm:block">
+                    <p className="text-sm font-semibold">
+                      People Directory
+                    </p>
+
+                    <p className="truncate text-xs text-muted-foreground">
+                      {totalCount.toLocaleString()}{" "}
+                      matching account
+                      {totalCount ===
+                      1
+                        ? ""
+                        : "s"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 flex-col gap-2 sm:flex-row xl:max-w-[620px] xl:justify-end">
+                  <Input
+                    placeholder="Search name, email or username..."
+                    value={
+                      searchInput
+                    }
+                    onChange={(
+                      event,
+                    ) => {
+                      setSearchInput(
+                        event.target
+                          .value,
+                      );
+
+                      setPage(
+                        1,
+                      );
+                    }}
+                    startIcon={
+                      <Search className="size-4" />
+                    }
+                    className="h-9 min-w-0 xl:max-w-[300px]"
+                  />
+
+                  <Popover>
+                    <PopoverTrigger
+                      asChild
+                    >
+                      <Button
+                        variant="outline"
+                        className="relative h-9 shrink-0 gap-2"
+                      >
+                        <Filter className="size-4" />
+
+                        Filters
+
+                        {filterCount >
+                          0 && (
+                          <span
+                            className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                            style={{
+                              backgroundColor:
+                                "#18366F",
+                            }}
+                          >
+                            {
+                              filterCount
+                            }
+                          </span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+
+                    <PopoverContent
+                      align="end"
+                      className="w-[340px] p-4"
+                    >
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            Filter users
+                          </p>
+
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Narrow the directory by status, role or department.
+                          </p>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-muted-foreground">
+                            Status
+                          </label>
+
+                          <Select
+                            value={
+                              selectedStatus
+                            }
+                            onValueChange={(
+                              value,
+                            ) => {
+                              setSelectedStatus(
+                                value,
+                              );
+
+                              setPage(
+                                1,
+                              );
+                            }}
+                          >
+                            <SelectTrigger className="h-9">
+                              <SelectValue />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                              <SelectItem value="ALL">
+                                All statuses
+                              </SelectItem>
+
+                              <SelectItem value="ACTIVE">
+                                Active
+                              </SelectItem>
+
+                              <SelectItem value="INVITED">
+                                Invited
+                              </SelectItem>
+
+                              <SelectItem value="LOCKED">
+                                Locked
+                              </SelectItem>
+
+                              <SelectItem value="INACTIVE">
+                                Inactive
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-muted-foreground">
+                            Role
+                          </label>
+
+                          <Select
+                            value={
+                              selectedRole
+                            }
+                            onValueChange={(
+                              value,
+                            ) => {
+                              setSelectedRole(
+                                value,
+                              );
+
+                              setPage(
+                                1,
+                              );
+                            }}
+                          >
+                            <SelectTrigger className="h-9">
+                              <SelectValue />
+                            </SelectTrigger>
+
+                            <SelectContent>
+                              <SelectItem value="ALL">
+                                All roles
+                              </SelectItem>
+
+                              {Object.values(
+                                ROLE_DEFINITIONS,
+                              )
+                                .filter(
+                                  (
+                                    role,
+                                  ) =>
+                                    role.category !==
+                                    "VENDOR",
+                                )
+                                .map(
+                                  (
+                                    role,
+                                  ) => (
+                                    <SelectItem
+                                      key={
+                                        role.code
+                                      }
+                                      value={
+                                        role.code
+                                      }
+                                    >
+                                      {
+                                        role.name
+                                      }
+                                    </SelectItem>
+                                  ),
+                                )}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-muted-foreground">
+                            Department
+                          </label>
+
+                          <OrgUnitPicker
+                            value={
+                              selectedDepartment
+                                ?.orgUnitId ||
+                              null
+                            }
+                            onChange={(
+                              unit,
+                            ) => {
+                              setSelectedDepartment(
+                                unit,
+                              );
+
+                              setPage(
+                                1,
+                              );
+                            }}
+                            filterByType={
+                              3
+                            }
+                            placeholder="Choose department..."
+                            className="h-9 w-full"
+                          />
+                        </div>
+
+                        <label className="flex cursor-pointer items-start gap-2.5 border-t border-border/60 pt-3">
+                          <Checkbox
+                            checked={
+                              hasNoRoleOnly
+                            }
+                            onCheckedChange={(
+                              checked,
+                            ) => {
+                              setHasNoRoleOnly(
+                                Boolean(
+                                  checked,
+                                ),
+                              );
+
+                              setPage(
+                                1,
+                              );
+                            }}
+                            className="mt-0.5"
+                          />
+
+                          <div>
+                            <p className="text-xs font-medium">
+                              Only people without a role
+                            </p>
+
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                              Find accounts that still need role-based access.
+                            </p>
+                          </div>
+                        </label>
+
+                        {filterCount >
+                          0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={
+                              clearFilters
+                            }
+                            className="w-full gap-2"
+                          >
+                            <RotateCcw className="size-3.5" />
+
+                            Clear filters
+                          </Button>
+                        )}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() =>
+                      refetch()
+                    }
+                    disabled={
+                      isFetching
+                    }
+                    className="size-9 shrink-0"
+                  >
+                    <RefreshCw
+                      className={`size-4 ${
+                        isFetching
+                          ? "animate-spin"
+                          : ""
+                      }`}
+                    />
+                  </Button>
+                </div>
+              </div>
+
+              {/* ACTIVE FILTERS */}
+              {hasFilters && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                    Active filters
+                  </span>
+
+                  {searchInput && (
                     <button
                       type="button"
                       onClick={() =>
-                        router.push(
-                          "/app/administration/users2/vendors",
+                        setSearchInput(
+                          "",
                         )
                       }
-                      className="flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
                       style={{
+                        borderColor:
+                          "#D8E1F2",
+
                         color:
-                          "#6F7D99",
+                          "#18366F",
                       }}
                     >
-                      <Store className="size-3.5" />
+                      Search:{" "}
+                      {
+                        searchInput
+                      }
 
-                      Vendor users
+                      <X className="size-3" />
                     </button>
                   )}
-                </div>
 
-                <div className="hidden sm:block">
-                  <p className="text-sm font-semibold">
-                    People Directory
-                  </p>
+                  {selectedStatus !==
+                    "ALL" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedStatus(
+                          "ALL",
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
+                      style={{
+                        borderColor:
+                          "#D8E1F2",
 
-                  <p className="text-xs text-muted-foreground">
-                    {totalCount.toLocaleString()}{" "}
-                    matching account
-                    {totalCount ===
-                    1
-                      ? ""
-                      : "s"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-1 flex-col gap-2 sm:flex-row xl:max-w-[760px] xl:justify-end">
-                <Input
-                  placeholder="Search name, email or username..."
-                  value={
-                    searchInput
-                  }
-                  onChange={(
-                    event,
-                  ) => {
-                    setSearchInput(
-                      event.target
-                        .value,
-                    );
-
-                    setPage(
-                      1,
-                    );
-                  }}
-                  startIcon={
-                    <Search className="size-4" />
-                  }
-                  className="h-9 xl:max-w-[360px]"
-                />
-
-                <Popover>
-                  <PopoverTrigger
-                    asChild
-                  >
-                    <Button
-                      variant="outline"
-                      className="relative h-9 gap-2"
+                        color:
+                          "#18366F",
+                      }}
                     >
-                      <Filter className="size-4" />
+                      Status:{" "}
+                      {
+                        selectedStatus
+                      }
 
-                      Filters
+                      <X className="size-3" />
+                    </button>
+                  )}
 
-                      {filterCount >
-                        0 && (
-                        <span
-                          className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
-                          style={{
-                            backgroundColor:
-                              "#18366F",
-                          }}
-                        >
-                          {
-                            filterCount
-                          }
-                        </span>
+                  {selectedRole !==
+                    "ALL" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedRole(
+                          "ALL",
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
+                      style={{
+                        borderColor:
+                          "#D8E1F2",
+
+                        color:
+                          "#18366F",
+                      }}
+                    >
+                      Role:{" "}
+                      {getRoleDisplayName(
+                        selectedRole,
                       )}
-                    </Button>
-                  </PopoverTrigger>
 
-                  <PopoverContent
-                    align="end"
-                    className="w-[340px] p-4"
+                      <X className="size-3" />
+                    </button>
+                  )}
+
+                  {selectedDepartment && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedDepartment(
+                          null,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
+                      style={{
+                        borderColor:
+                          "#D8E1F2",
+
+                        color:
+                          "#18366F",
+                      }}
+                    >
+                      Department:{" "}
+                      {
+                        selectedDepartment.name
+                      }
+
+                      <X className="size-3" />
+                    </button>
+                  )}
+
+                  {hasNoRoleOnly && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHasNoRoleOnly(
+                          false,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
+                      style={{
+                        borderColor:
+                          "#C5D5F5",
+
+                        color:
+                          "#18366F",
+                      }}
+                    >
+                      No role assigned
+
+                      <X className="size-3" />
+                    </button>
+                  )}
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={
+                      clearFilters
+                    }
+                    className="h-7 px-2 text-xs"
                   >
-                    <div className="space-y-4">
-                      <div>
-                        <p className="text-sm font-semibold">
-                          Filter users
-                        </p>
-
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          Narrow the directory by status, role or department.
-                        </p>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-muted-foreground">
-                          Status
-                        </label>
-
-                        <Select
-                          value={
-                            selectedStatus
-                          }
-                          onValueChange={(
-                            value,
-                          ) => {
-                            setSelectedStatus(
-                              value,
-                            );
-
-                            setPage(
-                              1,
-                            );
-                          }}
-                        >
-                          <SelectTrigger className="h-9">
-                            <SelectValue />
-                          </SelectTrigger>
-
-                          <SelectContent>
-                            <SelectItem value="ALL">
-                              All statuses
-                            </SelectItem>
-
-                            <SelectItem value="ACTIVE">
-                              Active
-                            </SelectItem>
-
-                            <SelectItem value="INVITED">
-                              Invited
-                            </SelectItem>
-
-                            <SelectItem value="LOCKED">
-                              Locked
-                            </SelectItem>
-
-                            <SelectItem value="INACTIVE">
-                              Inactive
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-muted-foreground">
-                          Role
-                        </label>
-
-                        <Select
-                          value={
-                            selectedRole
-                          }
-                          onValueChange={(
-                            value,
-                          ) => {
-                            setSelectedRole(
-                              value,
-                            );
-
-                            setPage(
-                              1,
-                            );
-                          }}
-                        >
-                          <SelectTrigger className="h-9">
-                            <SelectValue />
-                          </SelectTrigger>
-
-                          <SelectContent>
-                            <SelectItem value="ALL">
-                              All roles
-                            </SelectItem>
-
-                            {Object.values(
-                              ROLE_DEFINITIONS,
-                            )
-                              .filter(
-                                (
-                                  role,
-                                ) =>
-                                  role.category !==
-                                  "VENDOR",
-                              )
-                              .map(
-                                (
-                                  role,
-                                ) => (
-                                  <SelectItem
-                                    key={
-                                      role.code
-                                    }
-                                    value={
-                                      role.code
-                                    }
-                                  >
-                                    {
-                                      role.name
-                                    }
-                                  </SelectItem>
-                                ),
-                              )}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-muted-foreground">
-                          Department
-                        </label>
-
-                        <OrgUnitPicker
-                          value={
-                            selectedDepartment?.orgUnitId ||
-                            null
-                          }
-                          onChange={(
-                            unit,
-                          ) => {
-                            setSelectedDepartment(
-                              unit,
-                            );
-
-                            setPage(
-                              1,
-                            );
-                          }}
-                          filterByType={
-                            3
-                          }
-                          placeholder="Choose department..."
-                          className="h-9 w-full"
-                        />
-                      </div>
-
-                      <label className="flex cursor-pointer items-start gap-2.5 border-t border-border/60 pt-3">
-                        <Checkbox
-                          checked={
-                            hasNoRoleOnly
-                          }
-                          onCheckedChange={(
-                            checked,
-                          ) => {
-                            setHasNoRoleOnly(
-                              Boolean(
-                                checked,
-                              ),
-                            );
-
-                            setPage(
-                              1,
-                            );
-                          }}
-                          className="mt-0.5"
-                        />
-
-                        <div>
-                          <p className="text-xs font-medium">
-                            Only people without a role
-                          </p>
-
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            Find accounts that still need role-based access.
-                          </p>
-                        </div>
-                      </label>
-
-                      {filterCount >
-                        0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={
-                            clearFilters
-                          }
-                          className="w-full gap-2"
-                        >
-                          <RotateCcw className="size-3.5" />
-
-                          Clear filters
-                        </Button>
-                      )}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() =>
-                    refetch()
-                  }
-                  disabled={
-                    isFetching
-                  }
-                  className="size-9"
-                >
-                  <RefreshCw
-                    className={`size-4 ${
-                      isFetching
-                        ? "animate-spin"
-                        : ""
-                    }`}
-                  />
-                </Button>
-              </div>
+                    Clear all
+                  </Button>
+                </div>
+              )}
             </div>
 
-            {hasFilters && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
-                <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  Active filters
-                </span>
-
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSearchInput(
-                        "",
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
-                    style={{
-                      borderColor:
-                        "#D8E1F2",
-
-                      color:
-                        "#18366F",
-                    }}
-                  >
-                    Search:{" "}
-                    {
-                      searchInput
-                    }
-
-                    <X className="size-3" />
-                  </button>
-                )}
-
-                {selectedStatus !==
-                  "ALL" && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedStatus(
-                        "ALL",
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
-                    style={{
-                      borderColor:
-                        "#D8E1F2",
-
-                      color:
-                        "#18366F",
-                    }}
-                  >
-                    Status:{" "}
-                    {
-                      selectedStatus
-                    }
-
-                    <X className="size-3" />
-                  </button>
-                )}
-
-                {selectedRole !==
-                  "ALL" && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedRole(
-                        "ALL",
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
-                    style={{
-                      borderColor:
-                        "#D8E1F2",
-
-                      color:
-                        "#18366F",
-                    }}
-                  >
-                    Role:{" "}
-                    {getRoleDisplayName(
-                      selectedRole,
-                    )}
-
-                    <X className="size-3" />
-                  </button>
-                )}
-
-                {selectedDepartment && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedDepartment(
-                        null,
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
-                    style={{
-                      borderColor:
-                        "#D8E1F2",
-
-                      color:
-                        "#18366F",
-                    }}
-                  >
-                    Department:{" "}
-                    {
-                      selectedDepartment.name
-                    }
-
-                    <X className="size-3" />
-                  </button>
-                )}
-
-                {hasNoRoleOnly && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setHasNoRoleOnly(
-                        false,
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-1 text-xs"
-                    style={{
-                      borderColor:
-                        "#C5D5F5",
-
-                      color:
-                        "#18366F",
-                    }}
-                  >
-                    No role assigned
-
-                    <X className="size-3" />
-                  </button>
-                )}
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={
-                    clearFilters
-                  }
-                  className="h-7 px-2 text-xs"
-                >
-                  Clear all
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <DataTable
-            columns={
-              columns
-            }
-            data={
-              users
-            }
-            keyField="userId"
-            loading={
-              isLoading
-            }
-            selectedRowKey={
-              selectedUserId
-            }
-            compact
-            onRowClick={
-              openUser
-            }
-            emptyMessage="No people match the current filters."
-            manualPagination
-            pageIndex={
-              page - 1
-            }
-            pageCount={
-              totalPages
-            }
-            totalCount={
-              totalCount
-            }
-            pageSize={
-              pageSize
-            }
-            pageSizeOptions={[
-              10,
-              20,
-              50,
-              100,
-            ]}
-            onPageChange={
-              setPage
-            }
-            onPageSizeChange={(
-              newSize,
-            ) => {
-              setPageSize(
+            {/* TABLE */}
+            <DataTable
+              columns={
+                columns
+              }
+              data={
+                users
+              }
+              keyField="userId"
+              loading={
+                isLoading
+              }
+              selectedRowKey={
+                selectedUserId
+              }
+              compact
+              onRowClick={
+                openUser
+              }
+              emptyMessage="No people match the current filters."
+              manualPagination
+              pageIndex={
+                page -
+                1
+              }
+              pageCount={
+                totalPages
+              }
+              totalCount={
+                totalCount
+              }
+              pageSize={
+                pageSize
+              }
+              pageSizeOptions={[
+                10,
+                20,
+                50,
+                100,
+              ]}
+              onPageChange={
+                setPage
+              }
+              onPageSizeChange={(
                 newSize,
-              );
+              ) => {
+                setPageSize(
+                  newSize,
+                );
 
-              setPage(
-                1,
-              );
-            }}
-          />
-        </CardContent>
-      </Card>
+                setPage(
+                  1,
+                );
+              }}
+            />
+          </CardContent>
+        </Card>
 
-      <UserDetailPanel
-        isOpen={
-          Boolean(
-            selectedUserId,
-          )
-        }
-        userId={
-          selectedUserId
-        }
-        onClose={
-          closeUser
-        }
-      />
+        {/* INLINE DETAILS - NOT A DRAWER */}
+        {selectedUserId && (
+          <div className="min-w-0">
+            <UserDetailPanel
+              isOpen
+              userId={
+                selectedUserId
+              }
+              onClose={
+                closeUser
+              }
+            />
+          </div>
+        )}
+      </div>
 
+      {/* DELETE CONFIRMATION */}
       <AlertDialog
         open={
           Boolean(
@@ -2039,12 +1999,15 @@ function PeopleListPageContent() {
         }
         onOpenChange={(
           open,
-        ) =>
-          !open &&
-          setUserToDelete(
-            null,
-          )
-        }
+        ) => {
+          if (
+            !open
+          ) {
+            setUserToDelete(
+              null,
+            );
+          }
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -2056,7 +2019,8 @@ function PeopleListPageContent() {
               Are you sure you want to remove{" "}
               <strong>
                 {
-                  userToDelete?.username
+                  userToDelete
+                    ?.username
                 }
               </strong>
               ? This action cannot be undone.
@@ -2086,6 +2050,13 @@ function PeopleListPageContent() {
 
                   "Failed to remove user",
                 );
+
+                if (
+                  selectedUserId ===
+                  userToDelete.userId
+                ) {
+                  closeUser();
+                }
 
                 setUserToDelete(
                   null,

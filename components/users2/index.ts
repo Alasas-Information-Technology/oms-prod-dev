@@ -8,6 +8,7 @@ export * from "./ForceChangePasswordDialog";
 export * from "./RoleChip";
 export * from "./RoleOption";
 export * from "./SummaryCard";
+export * from "./UserKpiCard";
 
 export * from "./UserAccessSection";
 export * from "./UserActivityTimeline";
