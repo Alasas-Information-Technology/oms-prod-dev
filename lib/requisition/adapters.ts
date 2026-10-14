@@ -1,0 +1,526 @@
+/**
+ * Adapters over Real S&G Master APIs and Mock Service Boundaries
+ * Specification: docs/NEW-REQUISITION-UI.md (NR1 Task 2)
+ *
+ * Connects the New Requisition create flow to the live Salary & Grade
+ * configuration query used by /app/administration/master-data/salary-grade.
+ * All decimal monetary amounts are converted to exact minor-unit integers (fils)
+ * at this boundary.
+ */
+
+import {
+  salaryGradeApi,
+  type DeploymentModelDto,
+  type SalaryGradeConfigurationDto,
+} from "@/components/oms/salary-grade/salary-grade.api";
+import { ALL_MOCK_BUDGET_LINES } from "./mock-service";
+import type {
+  DeploymentModelOption,
+  CategoryOption,
+  DesignationOption,
+  GradeOption,
+  BudgetLineOption,
+} from "./types";
+
+/**
+ * Standard deployment order matching the Salary & Grade workspace
+ */
+function deploymentOrder(code: string): number {
+  switch (code) {
+    case "ONS-REM":
+      return 1;
+    case "OFF-ABR":
+      return 2;
+    case "UAE-NAT":
+      return 3;
+    default:
+      return 99;
+  }
+}
+
+/**
+ * Converts AED decimal or whole amount to minor-unit integer (fils).
+ * 1 AED = 100 fils.
+ */
+export function aedToFils(amountInAed: number | null | undefined): number {
+  if (amountInAed === null || amountInAed === undefined || isNaN(amountInAed)) {
+    return 0;
+  }
+  return Math.round(amountInAed * 100);
+}
+
+/**
+ * In-memory cache for configuration records to ensure instant cascade responses
+ */
+let cachedConfigurations: SalaryGradeConfigurationDto[] | null = null;
+let cachedDeployments: DeploymentModelDto[] | null = null;
+let lastCacheTime = 0;
+const CACHE_TTL_MS = 60_000;
+
+export async function fetchConfigurations(forceRefresh = false): Promise<SalaryGradeConfigurationDto[]> {
+  const now = Date.now();
+  if (!forceRefresh && cachedConfigurations && now - lastCacheTime < CACHE_TTL_MS) {
+    return cachedConfigurations;
+  }
+
+  try {
+    const res = await salaryGradeApi.configurations.getAll({
+      page: 1,
+      pageSize: 200,
+      isActive: true,
+    });
+    cachedConfigurations = res.data.filter((r) => r.isActive && !r.isDeleted);
+    lastCacheTime = now;
+    return cachedConfigurations;
+  } catch (err) {
+    if (cachedConfigurations) {
+      return cachedConfigurations;
+    }
+    // Return empty array on network failure; UI handles error state with retry
+    return [];
+  }
+}
+
+export async function fetchDeployments(forceRefresh = false): Promise<DeploymentModelDto[]> {
+  const now = Date.now();
+  if (!forceRefresh && cachedDeployments && now - lastCacheTime < CACHE_TTL_MS) {
+    return cachedDeployments;
+  }
+
+  try {
+    const res = await salaryGradeApi.deploymentModels.getAll();
+    cachedDeployments = res
+      .filter((d) => d.isActive && !d.isDeleted)
+      .sort((a, b) => deploymentOrder(a.deploymentCode) - deploymentOrder(b.deploymentCode));
+    return cachedDeployments;
+  } catch (err) {
+    if (cachedDeployments) {
+      return cachedDeployments;
+    }
+    return [];
+  }
+}
+
+/**
+ * 1. deploymentModels()
+ * Returns active deployment models that have at least one active S&G combination.
+ */
+export async function getDeploymentModels(
+  options: { forceRefresh?: boolean } = {}
+): Promise<DeploymentModelOption[]> {
+  const [deployments, configurations] = await Promise.all([
+    fetchDeployments(options.forceRefresh),
+    fetchConfigurations(options.forceRefresh),
+  ]);
+
+  const activeDeploymentIdsWithCombos = new Set(configurations.map((c) => c.deploymentId));
+
+  return deployments
+    .filter((d) => activeDeploymentIdsWithCombos.has(d.deploymentId))
+    .map((d) => ({
+      id: d.deploymentId,
+      code: d.deploymentCode,
+      name: d.deploymentName,
+      workSettings: d.workSettings || undefined,
+      activeCombinationCount: configurations.filter((c) => c.deploymentId === d.deploymentId).length,
+    }));
+}
+
+/**
+ * 2. categories(deploymentId)
+ * Returns categories that have an active combination with the chosen working model.
+ */
+export async function getCategories(
+  deploymentId: string,
+  options: { forceRefresh?: boolean } = {}
+): Promise<CategoryOption[]> {
+  if (!deploymentId) return [];
+
+  const configurations = await fetchConfigurations(options.forceRefresh);
+  const matching = configurations.filter((c) => c.deploymentId === deploymentId);
+
+  const seen = new Set<string>();
+  const categories: CategoryOption[] = [];
+
+  for (const row of matching) {
+    if (!seen.has(row.categoryId)) {
+      seen.add(row.categoryId);
+      categories.push({
+        id: row.categoryId,
+        code: row.categoryCode,
+        name: row.categoryCode,
+        details: row.categoryDetails || undefined,
+      });
+    }
+  }
+
+  return categories;
+}
+
+/**
+ * 3. designations(deploymentId, categoryId)
+ * Returns designations with an active combination for the chosen working model and category.
+ */
+export async function getDesignations(
+  deploymentId: string,
+  categoryId: string,
+  options: { forceRefresh?: boolean; recentDesignationIds?: string[] } = {}
+): Promise<DesignationOption[]> {
+  if (!deploymentId || !categoryId) return [];
+
+  const configurations = await fetchConfigurations(options.forceRefresh);
+  const matching = configurations.filter(
+    (c) => c.deploymentId === deploymentId && c.categoryId === categoryId
+  );
+
+  const seen = new Set<string>();
+  const designations: DesignationOption[] = [];
+  const recentSet = new Set(options.recentDesignationIds || []);
+
+  for (const row of matching) {
+    if (!seen.has(row.designationId)) {
+      seen.add(row.designationId);
+      designations.push({
+        id: row.designationId,
+        code: row.designationCode,
+        name: row.designationName,
+        summary: row.designationSummary || undefined,
+        isRecentlyUsed: recentSet.has(row.designationId),
+      });
+    }
+  }
+
+  return designations;
+}
+
+/**
+ * 4. grades(deploymentId, categoryId, designationId)
+ * Queries combinations matching deployment + category + designation exactly as on the
+ * Salary & Grade page (/app/administration/master-data/salary-grade).
+ * Converts decimals to minor-unit integers (fils) at this boundary.
+ */
+export async function getGrades(
+  deploymentId: string,
+  categoryId: string,
+  designationId: string,
+  options: { forceRefresh?: boolean } = {}
+): Promise<GradeOption[]> {
+  if (!deploymentId || !categoryId || !designationId) return [];
+
+  const configurations = await fetchConfigurations(options.forceRefresh);
+  const matching = configurations.filter(
+    (c) =>
+      c.deploymentId === deploymentId &&
+      c.categoryId === categoryId &&
+      c.designationId === designationId
+  );
+
+  const gradeMap = new Map<string, GradeOption>();
+
+  for (const row of matching) {
+    const minFils = aedToFils(row.minSalary);
+    const maxFils = aedToFils(row.maxSalary);
+    const midpointFils = Math.round((minFils + maxFils) / 2);
+
+    const existing = gradeMap.get(row.gradeId);
+    if (!existing) {
+      gradeMap.set(row.gradeId, {
+        id: row.gradeId,
+        code: row.gradeCode,
+        details: row.gradeDetails || undefined,
+        band: {
+          min: minFils,
+          max: maxFils,
+          midpoint: midpointFils,
+        },
+        tier: {
+          id: row.tierId,
+          code: row.tierCode,
+          description: row.tierDescription || undefined,
+        },
+        benefits: [
+          {
+            id: row.benefitId,
+            name: row.benefitName,
+            description: row.benefitDescription || undefined,
+          },
+        ],
+        officeSetup: Boolean(row.officeSetup),
+        packages: [],
+      });
+    } else {
+      // If multiple combinations exist for the same grade (e.g. different packages)
+      if (!existing.benefits.some((b) => b.id === row.benefitId)) {
+        existing.benefits.push({
+          id: row.benefitId,
+          name: row.benefitName,
+          description: row.benefitDescription || undefined,
+        });
+      }
+      if (!existing.packages) {
+        existing.packages = [];
+      }
+      existing.packages.push({
+        id: row.salaryGradeId,
+        name: `${row.tierCode} — ${row.benefitName}`,
+        description: row.benefitDescription || undefined,
+      });
+    }
+  }
+
+  return Array.from(gradeMap.values());
+}
+
+/**
+ * 5. budgetLines(orgUnitId, fiscalYear)
+ * Queries budget lines for an organisation unit and fiscal year.
+ * BACKEND GAP: Currently implemented against the mock service catalog (ALL_MOCK_BUDGET_LINES).
+ * See docs/requisition-backend-handoff.md for real backend endpoint specification.
+ */
+export async function getBudgetLines(
+  orgUnitId?: string,
+  fiscalYear?: number | string
+): Promise<BudgetLineOption[]> {
+  // Normalize fiscal year
+  const targetFy = fiscalYear
+    ? typeof fiscalYear === "number"
+      ? fiscalYear
+      : parseInt(fiscalYear.replace(/\D/g, ""), 10) || 2026
+    : 2026;
+
+  // Filter mock budget lines by department if provided
+  let filtered = ALL_MOCK_BUDGET_LINES.filter((b) => b.isOpen);
+
+  if (orgUnitId) {
+    const deptMatches = filtered.filter((b) => b.departmentId === orgUnitId);
+    if (deptMatches.length > 0) {
+      filtered = deptMatches;
+    }
+  }
+
+  return filtered.map((line) => ({
+    id: line.id,
+    code: line.id.toUpperCase(),
+    name: line.name,
+    departmentId: line.departmentId,
+    fiscalYear: targetFy,
+    budget: line.budget,
+    reserved: line.reserved,
+    locked: line.locked,
+    consumed: line.consumed,
+    available: line.available,
+    isOpen: line.isOpen,
+  }));
+}
+
+// In-memory cache for idempotency key deduplication
+const submittedIdempotencyKeys = new Map<string, { id: string; number: string }>();
+const inFlightSubmissions = new Map<string, Promise<{ id: string; number: string }>>();
+
+/**
+ * 6. submitRequisition(request, idempotencyKey)
+ * Stubbed submission adapter per docs/NEW-REQUISITION-UI.md section 7 & NR6:
+ * - Resolves with a request id and draft/request number.
+ * - Double-click sends once (idempotencyKey deduplication).
+ * - Writes the request into the demo store so list and detail show it immediately.
+ * - Removes the draft from localDraftRepository upon send.
+ */
+export async function submitRequisition(
+  request: import("./types").Request,
+  idempotencyKey?: string
+): Promise<{ id: string; number: string }> {
+  if (idempotencyKey) {
+    if (submittedIdempotencyKeys.has(idempotencyKey)) {
+      return submittedIdempotencyKeys.get(idempotencyKey)!;
+    }
+    if (inFlightSubmissions.has(idempotencyKey)) {
+      return inFlightSubmissions.get(idempotencyKey)!;
+    }
+  }
+
+  const executionPromise = (async () => {
+    // Dynamic import or direct call to store and utilities
+    const { useRequisitionDemoStore } = await import("./demo/store");
+    const { buildRoute } = await import("./mock-service");
+    const { budgetPreview, months, estimate } = await import("./services");
+    const { localDraftRepository } = await import("./repository");
+
+    const reqId = request.id || `req-${Date.now().toString(36)}`;
+    const reqNumber = request.number || `OMS-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+    const nowIso = new Date().toISOString();
+    const durationM = months(request.engagementStart, request.engagementEnd).totalMonths || 12;
+
+    let totalBudget = 0;
+    let overBudgetLines = 0;
+
+    const mappedBudgetLines: import("./types").BudgetLineOption[] = ALL_MOCK_BUDGET_LINES.map((b) => ({
+      id: b.id,
+      code: b.id.toUpperCase(),
+      name: b.name,
+      departmentId: b.departmentId,
+      fiscalYear: 2026,
+      budget: b.budget,
+      reserved: b.reserved,
+      locked: b.locked,
+      consumed: b.consumed,
+      available: b.available,
+      isOpen: b.isOpen,
+    }));
+
+    const requestLines = request.lines.map((line, index) => {
+      let lineEstimate = Number(line.amountOverride) || 0;
+      if (!lineEstimate && line.band) {
+        lineEstimate = estimate(line.band, durationM).total;
+      }
+      totalBudget += lineEstimate;
+      const preview = budgetPreview(line, mappedBudgetLines);
+      if (preview.over) {
+        overBudgetLines += 1;
+      }
+
+    const lineRoute = buildRoute({
+      fundingRoute: line.fundingRoute === "UNBUDGETED" ? "UNBUDGETED" : "BUDGETED",
+      requestorOrgUnitIsSection: false,
+    });
+
+    return {
+      lineId: line.id || `line-${index + 1}`,
+      lineNo: `L${line.lineNo || index + 1}`,
+      assignment: {
+        location: "Dubai HQ",
+        isRemoteOrHybrid: true,
+        departmentOrgUnitId: request.orgUnitId || "dept-digital-security",
+        projectOrInitiative: request.title,
+        expectedStartDate: request.engagementStart,
+        durationMonths: durationM,
+        isExtendable: false,
+      },
+      commercials: {
+        engagementModelId: line.deploymentId || "dep-ons-rem",
+        numberOfPeople: 1,
+        estimatedMonthlyRate: lineEstimate > 0 ? Math.round(lineEstimate / durationM) : 1600000,
+        budgetLineId: line.allocations?.[0]?.budgetLineId || "",
+      },
+      justification: request.justification,
+      status: "PENDING_APPROVAL" as const,
+      route: lineRoute,
+      positions: [
+        {
+          positionNo: 1,
+          expectedStart: request.engagementStart,
+          isComplete: true,
+          attachments: [],
+        },
+      ],
+      history: [
+        {
+          id: `evt-${Date.now()}-${index}`,
+          from: "DRAFT" as any,
+          to: "PENDING_APPROVAL" as any,
+          byName: request.requestorName || "Mariam Al Mansoori",
+          byRole: "Requestor",
+          at: nowIso,
+        },
+      ],
+      designation: {
+        id: line.designationId,
+        name: line.designationName || "Role",
+      },
+      category: {
+        id: line.categoryId,
+        name: line.categoryName || "Category",
+      },
+      grade: {
+        id: line.gradeId,
+        code: line.gradeCode || "G7",
+      },
+      candidateRoute: {
+        code: (line.candidateRoute as any) || "UNKNOWN",
+        label: line.candidateRoute === "KNOWN" ? "Known candidate" : "Unknown candidates",
+      },
+      fundingRoute: {
+        code: (line.fundingRoute as any) || "BUDGETED",
+        label:
+          line.fundingRoute === "UNBUDGETED"
+            ? "Unbudgeted"
+            : line.fundingRoute === "UNALLOCATED"
+            ? "Unallocated"
+            : "Budgeted",
+      },
+      budget: {
+        estimate: lineEstimate,
+        committed: preview.committed,
+        available: preview.available,
+        over: preview.over,
+        overBy: preview.overBy,
+      },
+    };
+  });
+
+  const hasUnbudgeted = request.lines.some((l) => l.fundingRoute === "UNBUDGETED");
+  const topRoute = buildRoute({
+    fundingRoute: hasUnbudgeted ? "UNBUDGETED" : "BUDGETED",
+    requestorOrgUnitIsSection: false,
+  });
+
+  const detail: any = {
+    id: reqId,
+    requestId: reqId,
+    requestNo: reqNumber,
+    title: request.title,
+    requestorId: request.requestorId || "usr-mariam",
+    requestorName: request.requestorName || "Mariam Al Mansoori",
+    fiscalYearId: request.fiscalYear || "fy-2026",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    status: "IN_PROGRESS",
+    role: {
+      workLocation: { code: "DXB", label: "Dubai HQ" },
+      orgUnit: {
+        id: request.orgUnitId || "dept-digital-security",
+        name: request.departmentName || "Digital Security",
+      },
+      fiscalYear: request.fiscalYear || "FY2026",
+      justification: request.justification,
+    },
+    lines: requestLines,
+    totals: {
+      positions: request.lines.length,
+      positionsFilled: 0,
+      estimatedBudget: totalBudget,
+      overBudgetLines,
+    },
+    route: topRoute,
+    canAct: false,
+    readOnlyReason: "Waiting for line manager approval",
+  };
+
+    // 1. Add to demo store so list and detail show it immediately
+    useRequisitionDemoStore.getState().addRequisition(detail);
+
+    // 2. Remove draft from localDraftRepository
+    if (request.id) {
+      try {
+        await localDraftRepository.discard(request.id, request.requestorId || "anonymous");
+      } catch {
+        // Best effort discard
+      }
+    }
+
+    const result = { id: reqId, number: reqNumber };
+    if (idempotencyKey) {
+      submittedIdempotencyKeys.set(idempotencyKey, result);
+    }
+
+    return result;
+  })();
+
+  if (idempotencyKey) {
+    inFlightSubmissions.set(idempotencyKey, executionPromise);
+    executionPromise.finally(() => {
+      inFlightSubmissions.delete(idempotencyKey);
+    });
+  }
+
+  return executionPromise;
+}

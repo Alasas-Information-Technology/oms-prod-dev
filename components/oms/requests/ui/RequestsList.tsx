@@ -37,9 +37,12 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
+import { localDraftRepository } from "@/lib/requisition/repository";
+import type { Request as CanonicalDraftRequest } from "@/lib/requisition/types";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
 
@@ -83,8 +86,14 @@ export function RequestsList({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Read initial values from URL query parameters
-  const initialTab = (searchParams.get("tab") as TabType) || "inProcess";
+  // Read initial values from URL query parameters with robust validation
+  const rawTab = searchParams.get("tab");
+  let resolvedInitialTab: TabType = "inProcess";
+  if (rawTab === "approved") resolvedInitialTab = "approved";
+  else if (rawTab === "rejected") resolvedInitialTab = "rejected";
+  else if (rawTab === "requireAction" || rawTab === "needs-my-action") resolvedInitialTab = "requireAction";
+  else resolvedInitialTab = "inProcess";
+
   const initialSearch = searchParams.get("q") || "";
   const initialOrg = searchParams.get("org") || "all";
   const initialDept = searchParams.get("dept") || "all";
@@ -92,7 +101,7 @@ export function RequestsList({
   const initialLens = (searchParams.get("lens") as LensType | null) || null;
   const initialSelectedId = searchParams.get("selected") || null;
 
-  const [tab, setTab] = useState<TabType>(initialTab);
+  const [tab, setTab] = useState<TabType>(resolvedInitialTab);
   const [search, setSearch] = useState(initialSearch);
   const [orgId, setOrgId] = useState<string>(initialOrg);
   const [deptId, setDeptId] = useState<string>(initialDept);
@@ -144,23 +153,98 @@ export function RequestsList({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // 1. Persona scoping (§3.13 table: Ahmed K. sees nothing on purpose, Omar sees his own)
+  // Local drafts query for active persona (§7 Task 4)
+  const [drafts, setDrafts] = useState<CanonicalDraftRequest[]>([]);
+
+  const loadDrafts = useCallback(async () => {
+    try {
+      const list = await localDraftRepository.list(personaId || "anonymous");
+      setDrafts(list);
+    } catch {
+      setDrafts([]);
+    }
+  }, [personaId]);
+
+  useEffect(() => {
+    loadDrafts();
+  }, [loadDrafts]);
+
+  // Convert drafts to RequisitionDetail shape for In Process listing
+  const draftRequisitions = useMemo((): RequisitionDetail[] => {
+    return drafts.map((d) => {
+      let totalAmt = 0;
+      d.lines.forEach((l) => {
+        if (l.amountOverride) totalAmt += l.amountOverride;
+        else if (l.allocations && l.allocations.length > 0) {
+          totalAmt += l.allocations.reduce((sum, a) => sum + (a.amount || 0), 0);
+        }
+      });
+
+      return {
+        id: d.id,
+        requestNo: d.number || "DRAFT",
+        title: d.title || "Untitled Requisition",
+        status: "DRAFT" as any,
+        createdAt: d.updatedAt,
+        updatedAt: d.updatedAt,
+        requestorId: d.requestorId || personaId,
+        requestorName: d.requestorName || "Draft Creator",
+        role: {
+          orgUnit: {
+            id: "org-diez",
+            name: d.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)",
+            code: "DIEZ",
+          },
+        },
+        lines: d.lines.map((l) => ({
+          id: l.id,
+          lineNo: l.lineNo,
+          status: "DRAFT" as any,
+          designation: {
+            id: l.designationId,
+            name: l.designationId || `Position ${l.lineNo}`,
+            code: l.designationId,
+          },
+          salaryBand: l.band
+            ? {
+                min: l.band.min,
+                max: l.band.max,
+                midpoint: l.band.midpoint,
+              }
+            : undefined,
+          budgetAllocations: l.allocations.map((a) => ({
+            budgetLineId: a.budgetLineId,
+            amount: a.amount,
+          })),
+          fundingRoute: l.fundingRoute || "BUDGETED",
+        })),
+        approvalRoute: [],
+        isLocalDraft: true,
+      } as unknown as RequisitionDetail & { isLocalDraft?: boolean };
+    });
+  }, [drafts, personaId]);
+
+  // 1. Persona scoping: /app/requests shows all requisitions; /app/requests/mine filters to mine
   const isMineOnly = initialFilter === "mine";
-  const isRequester =
-    personaRole === "REQUESTOR" ||
-    personaRole === "Requester" ||
-    personaId === "usr-ahmed-k" ||
-    personaId === "usr-omar";
 
   const baseRequests = useMemo(() => {
-    if (personaId === "usr-ahmed-k") {
-      return []; // Deliberate empty state demo
+    // On /app/requests/mine, filter only to the current user's requests
+    if (isMineOnly) {
+      // Deliberate empty state demo persona (§3.13 table: Ahmed K. sees nothing on purpose)
+      if (personaId === "usr-ahmed-k") {
+        return [];
+      }
+      const userRequests = requests.filter(
+        (r) =>
+          r.requestorId === personaId ||
+          (personaId === "usr-omar" && (r.requestorName === "Omar Tariq" || r.requestorId === "usr-omar")) ||
+          (personaId === "usr-mariam" && (r.requestorName === "Mariam Al Mansoori" || r.requestorId === "usr-mariam"))
+      );
+      return [...draftRequisitions, ...userRequests];
     }
-    if (isMineOnly || isRequester) {
-      return requests.filter((r) => r.requestorId === personaId);
-    }
-    return requests;
-  }, [requests, isMineOnly, personaId, isRequester]);
+    // On /app/requests (all), display full requisition directory plus drafts
+    return [...draftRequisitions, ...requests];
+  }, [requests, draftRequisitions, isMineOnly, personaId]);
 
   // 2. Organization / Department / Section Scope Filters
   const scopedRequests = useMemo(() => {
@@ -221,9 +305,11 @@ export function RequestsList({
   }, [searchedRequests]);
 
 
-  // 6. Filter by Tab
+  // 6. Filter by Tab (fallback to inProcess if tab is ever invalid or corrupted)
   const tabbedRequests = useMemo(() => {
-    return searchedRequests.filter((r) => deriveListStatus(r) === tab);
+    const validTabs: TabType[] = ["approved", "inProcess", "rejected", "requireAction"];
+    const targetTab = validTabs.includes(tab) ? tab : "inProcess";
+    return searchedRequests.filter((r) => deriveListStatus(r) === targetTab);
   }, [searchedRequests, tab]);
 
 
@@ -270,10 +356,17 @@ export function RequestsList({
 
   // Handle row selection
   const handleRowSelect = useCallback((row: RequisitionDetail) => {
+    if ((row as any).isLocalDraft) {
+      const path = isMineOnly
+        ? `/app/requests/mine/new?draft=${row.id}`
+        : `/app/requests/new?draft=${row.id}`;
+      router.push(path);
+      return;
+    }
     setSelectedId(row.id);
     setIsSummaryOpen(true);
     setIsMobileSheetOpen(true);
-  }, []);
+  }, [isMineOnly, router]);
 
   const handleClearFilters = useCallback(() => {
     setSearch("");
@@ -369,6 +462,16 @@ export function RequestsList({
       header: "Status",
       width: "22%",
       render: (_, record) => {
+        if ((record as any).status === "DRAFT" || (record as any).isLocalDraft) {
+          return (
+            <div className="text-left py-0.5">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-[13px] font-semibold border shadow-2xs tracking-tight bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30">
+                <span className="size-2 rounded-full shrink-0 bg-slate-400" />
+                <span>Draft</span>
+              </span>
+            </div>
+          );
+        }
         const t = deriveListStatus(record);
 
         let chipLabel = "In Process";
@@ -565,7 +668,16 @@ export function RequestsList({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b overflow-hidden">
             {/* Tabs on left: Approved, In process, Rejected, Require further action */}
 
-            <HaloTabs className="w-full! mt-1" defaultValue="inProcess" value={tab} onChange={(value) => { console.log(value); setTab(value as any); setSearch("") }}>
+            <HaloTabs
+              className="w-full! mt-1"
+              value={tab}
+              onValueChange={(value) => {
+                if (typeof value === "string" && ["approved", "inProcess", "rejected", "requireAction"].includes(value)) {
+                  setTab(value as TabType);
+                  setSearch("");
+                }
+              }}
+            >
               <HaloTabsList variant="underline" className="border-none!">
                 {
                   TABS?.map((item, index) => {
@@ -643,15 +755,33 @@ export function RequestsList({
                   onRowClick={handleRowSelect}
                   rowActions={[
                     {
-                      label: "Open full request",
+                      label: (record: RequisitionDetail) =>
+                        (record as any).isLocalDraft ? "Edit draft" : "Open full request",
                       icon: <ChevronRight className="size-4" />,
-                      onClick: (record) => router.push(getRequisitionHref(record)),
+                      onClick: (record) => {
+                        if ((record as any).isLocalDraft) {
+                          const path = isMineOnly
+                            ? `/app/requests/mine/new?draft=${record.id}`
+                            : `/app/requests/new?draft=${record.id}`;
+                          router.push(path);
+                        } else {
+                          router.push(getRequisitionHref(record));
+                        }
+                      },
                     },
                     {
-                      label: "Copy request ID",
-                      onClick: (record) => {
-                        if (navigator.clipboard) {
-                          navigator.clipboard.writeText(record.requestNo);
+                      label: (record: RequisitionDetail) =>
+                        (record as any).isLocalDraft ? "Discard draft" : "Copy request ID",
+                      onClick: async (record) => {
+                        if ((record as any).isLocalDraft) {
+                          await localDraftRepository.discard(record.id, personaId);
+                          toast.success("Draft discarded");
+                          loadDrafts();
+                        } else {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(record.requestNo);
+                            toast.success("Copied request ID");
+                          }
                         }
                       },
                     },

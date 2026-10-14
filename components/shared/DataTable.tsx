@@ -57,7 +57,7 @@ export interface ColumnDef<T = any> {
 }
 
 export interface RowAction<T = any> {
-  label: string;
+  label: string | ((row: T) => string);
   icon?: ReactNode;
   onClick: (row: T) => void;
   variant?: "default" | "destructive";
@@ -230,7 +230,7 @@ export function DataTable<T = any>({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 {rowActions.map((action, i) => (
-                  <div key={action.label || i}>
+                  <div key={typeof action.label === "string" ? action.label : i}>
                     {action.separator && i > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                       onClick={() => action.onClick(row.original)}
@@ -240,7 +240,7 @@ export function DataTable<T = any>({
                       )}
                     >
                       {action.icon}
-                      {action.label}
+                      {typeof action.label === "function" ? action.label(row.original) : action.label}
                     </DropdownMenuItem>
                   </div>
                 ))}
