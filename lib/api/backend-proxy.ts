@@ -51,7 +51,10 @@ export async function proxyToBackend(
     options?: { unwrapEnvelope?: boolean }
 ): Promise<NextResponse> {
     const unwrapEnvelope = options?.unwrapEnvelope ?? true;
-    const queryString = request.nextUrl.search;
+    const searchParams = new URLSearchParams(request.nextUrl.searchParams);
+    searchParams.delete("devBypass");
+    const qs = searchParams.toString();
+    const queryString = qs ? `?${qs}` : "";
     const targetUrl = `${BACKEND_BASE_URL}${backendPath}${queryString}`;
     const headers = buildBackendHeaders(request);
 
