@@ -42,42 +42,42 @@ export function BudgetSummary({
     <div
       data-testid="budget-summary-card"
       className={cn(
-        "rounded-lg border border-border/80 bg-card p-5 flex flex-col gap-4 text-xs shadow-xs",
+        "rounded-2xl border border-border/70 bg-card p-6 sm:p-7 flex flex-col gap-5 text-sm shadow-xs",
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/60 pb-3">
-        <span className="font-heading font-semibold text-[11px] tracking-wider uppercase text-muted-foreground">
+      <div className="flex items-center justify-between border-b border-border/60 pb-3.5">
+        <span className="font-heading font-bold text-xs tracking-wider uppercase text-muted-foreground">
           Budget summary
         </span>
       </div>
 
       {/* Estimated Cost */}
-      <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-medium text-muted-foreground">Estimated cost</span>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs sm:text-sm font-medium text-muted-foreground">Estimated Total Cost</span>
         <div className="flex items-baseline gap-2">
           <Amount
             value={summary.total}
-            className="text-2xl font-bold font-heading text-foreground tracking-tight"
+            className="text-3xl font-extrabold font-heading text-foreground tracking-tight"
           />
         </div>
-        <span className="text-[11px] text-muted-foreground">
-          for {summary.linesCosted} {summary.linesCosted === 1 ? "line" : "lines"}
+        <span className="text-xs sm:text-[13px] text-muted-foreground">
+          Calculated for {summary.linesCosted} {summary.linesCosted === 1 ? "role line" : "role lines"}
         </span>
       </div>
 
       <div className="border-t border-border/60" />
 
       {/* Key Metrics: Resources & Highest Line */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Resources</span>
-          <span className="font-semibold text-foreground text-sm">{summary.resources}</span>
+          <span className="text-muted-foreground">Total Resources</span>
+          <span className="font-bold text-foreground text-base tabular-nums">{summary.resources}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Highest line</span>
-          <Amount value={summary.highestLine} className="font-semibold text-foreground" />
+          <span className="text-muted-foreground">Highest Line Cost</span>
+          <Amount value={summary.highestLine} className="font-bold text-foreground text-sm sm:text-base tabular-nums" />
         </div>
       </div>
 
@@ -86,14 +86,14 @@ export function BudgetSummary({
         <>
           <div className="border-t border-border/60" />
 
-          <div className="flex flex-col gap-2.5">
-            <span className="font-medium text-foreground text-xs">Cost by line</span>
+          <div className="flex flex-col gap-3">
+            <span className="font-bold text-foreground text-xs sm:text-sm">Cost distribution by line</span>
 
             {/* Stacked bar */}
             <div
               role="progressbar"
               aria-label="Cost distribution by line"
-              className="h-3 w-full rounded-full overflow-hidden flex bg-muted/40 shadow-inner"
+              className="h-3.5 w-full rounded-full overflow-hidden flex bg-muted/40 shadow-inner"
             >
               {summary.sharePerLine.map((item, idx) => {
                 if (item.sharePercentage <= 0) return null;
@@ -110,23 +110,24 @@ export function BudgetSummary({
             </div>
 
             {/* Legend (up to 5 lines + Others) */}
-            <div className="flex flex-col gap-1.5 pt-1">
+            <div className="flex flex-col gap-2 pt-1">
               {summary.sharePerLine.map((item, idx) => {
                 const dotColor = SHARE_DOT_COLORS[Math.min(idx, SHARE_DOT_COLORS.length - 1)];
                 return (
                   <div
                     key={`legend-${item.lineId}-${idx}`}
-                    className="flex items-center justify-between gap-2 text-[11px]"
+                    className="flex items-center justify-between gap-2 text-xs sm:text-[13px]"
                   >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className={cn("size-2 rounded-xs shrink-0", dotColor)} />
-                      <span className="truncate text-foreground font-medium">
-                        {item.designationName || `Line ${item.lineNo}`}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={cn("size-2.5 rounded-full shrink-0", dotColor)} />
+                      <span className="text-foreground truncate font-medium">
+                        {item.designationName || "Line"}
                       </span>
                     </div>
-                    <span className="font-mono text-muted-foreground shrink-0">
-                      {item.sharePercentage}%
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0 tabular-nums font-semibold">
+                      <span className="text-muted-foreground">{item.sharePercentage}%</span>
+                      <Amount value={item.cost} className="text-foreground" />
+                    </div>
                   </div>
                 );
               })}
@@ -135,36 +136,42 @@ export function BudgetSummary({
         </>
       )}
 
-      {/* Needs Details Caption & Exclusion Note */}
-      <div className="border-t border-border/60 pt-1">
-        {summary.linesExcluded > 0 ? (
-          <div className="flex flex-col gap-1.5">
+      {/* Needs Details Caption */}
+      {summary.linesExcluded > 0 && (
+        <div
+          data-testid="needs-details-caption"
+          className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex flex-col gap-1.5"
+        >
+          <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-semibold text-xs sm:text-[13px]">
+            <AlertCircle className="size-4 shrink-0 text-amber-500" />
+            <span>
+              {summary.linesExcluded}{" "}
+              {summary.linesExcluded === 1 ? "line needs" : "lines need"} details
+            </span>
+          </div>
+          {onScrollToFirstNeedsDetails && (
             <button
               type="button"
               onClick={onScrollToFirstNeedsDetails}
-              className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 font-semibold hover:underline text-left cursor-pointer"
+              className="text-left text-xs font-medium text-primary hover:underline cursor-pointer ml-6"
             >
-              <AlertCircle className="size-3.5 shrink-0 text-amber-500" />
-              <span>
-                {summary.linesExcluded} {summary.linesExcluded === 1 ? "line needs" : "lines need"}{" "}
-                details
-              </span>
+              Review incomplete lines &rarr;
             </button>
-            <span className="text-[11px] text-muted-foreground italic">
-              Total excludes {summary.linesExcluded}{" "}
-              {summary.linesExcluded === 1 ? "line that needs" : "lines that need"} details
-            </span>
-          </div>
-        ) : hasCostedLines ? (
-          <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-            <CheckCircle2 className="size-3.5 shrink-0" />
-            <span>All lines complete</span>
-          </div>
-        ) : (
-          <span className="text-[11px] text-muted-foreground italic">
-            Add positions to calculate budget estimate.
-          </span>
-        )}
+          )}
+        </div>
+      )}
+
+      {/* Complete State Indicator */}
+      {(summary.linesCosted + summary.linesExcluded) > 0 && summary.linesExcluded === 0 && (
+        <div className="flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 className="size-4 shrink-0 stroke-[2.5]" />
+          <span>All lines complete and costed</span>
+        </div>
+      )}
+
+      {/* Exclusion Note */}
+      <div className="border-t border-border/60 pt-3 text-xs text-muted-foreground leading-relaxed">
+        Estimated figures are based on maximum salary bands for selected grades across configured tenure.
       </div>
     </div>
   );

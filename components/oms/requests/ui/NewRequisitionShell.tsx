@@ -5,18 +5,11 @@ import {
   AlertTriangle,
   Check,
   Clock,
-  MoreVertical,
   RotateCcw,
   Trash2,
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -37,12 +30,13 @@ export type AutosaveStatus = "idle" | "saving" | "saved" | "error";
 export interface StepperStep {
   num: number;
   label: string;
+  description: string;
 }
 
 export const SHELL_STEPS: StepperStep[] = [
-  { num: 1, label: "Details" },
-  { num: 2, label: "Lines" },
-  { num: 3, label: "Review" },
+  { num: 1, label: "Role Details", description: "Define what you need" },
+  { num: 2, label: "Lines & Budget", description: "Working model & commercials" },
+  { num: 3, label: "Approval", description: "Review & submit" },
 ];
 
 export interface NewRequisitionShellProps {
@@ -108,26 +102,181 @@ export function NewRequisitionShell({
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
-      {/* 1. Header (Sticky) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/80 bg-background/95 backdrop-blur px-6 py-3.5">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground font-medium">
-            Requests / New requisition
-          </span>
-          <div className="flex items-center gap-3">
-            <h1 className="font-heading text-lg md:text-xl font-bold tracking-tight text-foreground">
-              New requisition
-            </h1>
-            {displayCode && (
-              <span className="hidden sm:inline-flex items-center text-xs text-muted-foreground font-mono bg-surface-2 px-2 py-0.5 rounded border border-border/70">
-                {displayCode}
+
+      {/* Version Conflict Banner */}
+      {hasConflict && (
+        <div
+          data-testid="version-conflict-banner"
+          className="bg-amber-500/10 border-b border-amber-500/30 px-6 py-2.5 flex items-center justify-between text-xs text-foreground"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="size-4 text-amber-500 shrink-0" />
+            <span className="font-medium">
+              This draft was changed elsewhere. Reload to avoid losing recent modifications.
+            </span>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onReloadConflict}
+            className="h-7 text-xs border-amber-500/40 hover:bg-amber-500/20"
+          >
+            <RotateCcw className="size-3 mr-1" />
+            Reload
+          </Button>
+        </div>
+      )}
+
+      {/* 2. Arrow Stepper Ribbon (Full Width, Tight Gap, Green Complete) */}
+      <div className="w-full border-b border-border/70 bg-card/60 backdrop-blur-xs px-4 sm:px-6 py-2.5">
+        <nav aria-label="Requisition progress" className="w-full">
+          <ol className="flex items-stretch w-full gap-0.5 p-0.5 bg-muted/20 border border-border/60 rounded-lg overflow-x-auto">
+            {SHELL_STEPS.map((s, idx) => {
+              const isActive = s.num === currentStep;
+              const isVisited = visitedSteps.has(s.num);
+              const isPast = s.num < currentStep;
+              const hasErr = stepHasErrors?.(s.num) ?? false;
+              const isComplete = isPast && !hasErr;
+              const isFirst = idx === 0;
+              const isLast = idx === SHELL_STEPS.length - 1;
+              const arrowWidth = 14;
+
+              const arrowClipPath = isFirst
+                ? `polygon(0% 0%, calc(100% - ${arrowWidth}px) 0%, 100% 50%, calc(100% - ${arrowWidth}px) 100%, 0% 100%)`
+                : isLast
+                ? `polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, ${arrowWidth}px 50%)`
+                : `polygon(0% 0%, calc(100% - ${arrowWidth}px) 0%, 100% 50%, calc(100% - ${arrowWidth}px) 100%, 0% 100%, ${arrowWidth}px 50%)`;
+
+              return (
+                <li key={s.num} aria-current={isActive ? "step" : undefined} className="flex-1 min-w-[200px]">
+                  <button
+                    type="button"
+                    disabled={!isVisited && !isActive}
+                    onClick={() => isVisited && onStepChange(s.num)}
+                    style={{ clipPath: arrowClipPath }}
+                    className={cn(
+                      "w-full h-full min-h-[50px] flex items-center gap-3 text-left transition-all select-none relative",
+                      isFirst ? "pl-4 pr-7" : isLast ? "pl-7 pr-4" : "pl-7 pr-7",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : isComplete
+                        ? "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-xs cursor-pointer group"
+                        : isVisited || isPast
+                        ? "bg-card hover:bg-muted/70 text-foreground cursor-pointer group"
+                        : "bg-muted/40 text-muted-foreground opacity-60 cursor-not-allowed"
+                    )}
+                  >
+                    {/* Circle Badge */}
+                    <div
+                      className={cn(
+                        "size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors",
+                        isActive
+                          ? "bg-white text-primary dark:bg-background dark:text-primary shadow-xs"
+                          : hasErr
+                          ? "bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/40"
+                          : isComplete
+                          ? "bg-white/20 text-white border border-white/40 shadow-2xs"
+                          : isVisited
+                          ? "bg-muted text-foreground border border-border"
+                          : "bg-muted/60 text-muted-foreground border border-border/50"
+                      )}
+                    >
+                      {hasErr ? (
+                        <AlertTriangle className="size-4 text-amber-500" />
+                      ) : isComplete ? (
+                        <Check className="size-4 stroke-[3] text-white" />
+                      ) : (
+                        <span>{s.num}</span>
+                      )}
+                    </div>
+
+                    {/* Step Titles */}
+                    <div className="flex flex-col min-w-0 flex-1 py-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={cn(
+                            "text-[15px] font-bold tracking-tight truncate",
+                            isActive
+                              ? "text-primary-foreground"
+                              : isComplete
+                              ? "text-white"
+                              : "text-foreground group-hover:text-primary"
+                          )}
+                        >
+                          {s.label}
+                        </span>
+                        {hasErr && (
+                          <span
+                            className={cn(
+                              "text-[11px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wide",
+                              isActive
+                                ? "bg-amber-400 text-amber-950"
+                                : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                            )}
+                          >
+                            Needs Fix
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={cn(
+                          "text-xs sm:text-[13px] truncate",
+                          isActive
+                            ? "text-primary-foreground/90 font-normal"
+                            : isComplete
+                            ? "text-emerald-100 font-normal"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {s.description}
+                      </span>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      </div>
+
+      {/* Validation Issues Banner ("n things to fix") */}
+      {validationIssues.length > 0 && (
+        <div
+          data-testid="validation-issues-banner"
+          className="w-full px-6 sm:px-10 lg:px-12 pt-6"
+        >
+          <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>
+                {validationIssues.length} thing{validationIssues.length > 1 ? "s" : ""} to fix
               </span>
-            )}
+            </div>
+            <ul className="list-disc pl-5 text-xs text-foreground/90 space-y-1">
+              {validationIssues.map((issue, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => onFixIssue?.(issue)}
+                    className="text-left text-primary hover:underline font-medium cursor-pointer"
+                  >
+                    {issue.message}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
+      )}
 
-        {/* Autosave Indicator & Actions Menu */}
-        <div className="flex items-center gap-4">
+      {/* 3. Main Step Content Area (Full Page Breathing Room) */}
+      <main className="flex-1 w-full px-6 sm:px-10 lg:px-12 py-10 pb-36">
+        {children}
+      </main>
+
+      {/* 4. Sticky Footer */}
+      <footer className="sticky bottom-0 z-20 flex items-center justify-between border-t border-border/80 bg-background/95 backdrop-blur px-6 py-3.5">
+        <div className="flex items-center gap-3">
           <Tooltip>
             <TooltipTrigger asChild>
               <div
@@ -163,160 +312,28 @@ export function NewRequisitionShell({
                 )}
               </div>
             </TooltipTrigger>
-            <TooltipContent side="bottom" align="end" className="text-xs">
+            <TooltipContent side="top" align="start" className="text-xs">
               Drafts are kept for 60 days, then deleted.
             </TooltipContent>
           </Tooltip>
 
-          {/* ⋯ Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-9 rounded-md text-muted-foreground hover:text-foreground"
-                aria-label="Draft options"
-              >
-                <MoreVertical className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem
-                onClick={() => setDiscardModalOpen(true)}
-                className="text-destructive focus:text-destructive flex items-center gap-2 cursor-pointer"
-              >
-                <Trash2 className="size-4" />
-                <span>Discard draft</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <span className="text-xs text-muted-foreground font-medium hidden sm:inline">
+            &bull; Drafts kept 60 days
+          </span>
+
+          {onDiscardDraft && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setDiscardModalOpen(true)}
+              className="text-xs text-muted-foreground hover:text-destructive h-7 px-2"
+            >
+              <Trash2 className="size-3 mr-1" />
+              Discard draft
+            </Button>
+          )}
         </div>
-      </header>
-
-      {/* Version Conflict Banner */}
-      {hasConflict && (
-        <div
-          data-testid="version-conflict-banner"
-          className="bg-amber-500/10 border-b border-amber-500/30 px-6 py-2.5 flex items-center justify-between text-xs text-foreground"
-        >
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="size-4 text-amber-500 shrink-0" />
-            <span className="font-medium">
-              This draft was changed elsewhere. Reload to avoid losing recent modifications.
-            </span>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onReloadConflict}
-            className="h-7 text-xs border-amber-500/40 hover:bg-amber-500/20"
-          >
-            <RotateCcw className="size-3 mr-1" />
-            Reload
-          </Button>
-        </div>
-      )}
-
-      {/* 2. Stepper Bar */}
-      <div className="border-b border-border/60 bg-surface px-6 py-4">
-        <nav aria-label="Requisition progress" className="max-w-3xl mx-auto">
-          <ol className="flex items-center justify-between relative">
-            {/* Connecting Track */}
-            <div className="absolute top-4 left-6 right-6 h-0.5 bg-border/80 -z-0" />
-
-            {SHELL_STEPS.map((s) => {
-              const isActive = s.num === currentStep;
-              const isVisited = visitedSteps.has(s.num);
-              const isPast = s.num < currentStep;
-              const hasErr = stepHasErrors?.(s.num) ?? false;
-
-              return (
-                <li
-                  key={s.num}
-                  className="relative z-10 flex flex-col items-center gap-1.5"
-                  aria-current={isActive ? "step" : undefined}
-                >
-                  <button
-                    type="button"
-                    disabled={!isVisited && !isActive}
-                    onClick={() => isVisited && onStepChange(s.num)}
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-full text-xs font-semibold transition-all border",
-                      isActive
-                        ? "bg-primary text-primary-foreground border-primary shadow-sm ring-4 ring-primary/10"
-                        : isVisited || isPast
-                        ? "bg-surface-2 text-foreground border-border hover:border-primary/60 cursor-pointer"
-                        : "bg-surface-2 text-muted-foreground border-border/50 opacity-60 cursor-not-allowed"
-                    )}
-                  >
-                    {hasErr ? (
-                      <AlertTriangle className="size-3.5 text-amber-500" />
-                    ) : isPast ? (
-                      <Check className="size-4 text-primary" />
-                    ) : (
-                      <span>{s.num}</span>
-                    )}
-                  </button>
-
-                  <span
-                    className={cn(
-                      "text-xs font-medium select-none",
-                      isActive
-                        ? "text-foreground font-semibold"
-                        : isVisited
-                        ? "text-foreground/80"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    {s.label}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-      </div>
-
-      {/* Validation Issues Banner ("n things to fix") */}
-      {validationIssues.length > 0 && (
-        <div
-          data-testid="validation-issues-banner"
-          className="max-w-4xl mx-auto w-full px-6 pt-6"
-        >
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
-              <AlertCircle className="size-4 shrink-0" />
-              <span>
-                {validationIssues.length} thing{validationIssues.length > 1 ? "s" : ""} to fix
-              </span>
-            </div>
-            <ul className="list-disc pl-5 text-xs text-foreground/90 space-y-1">
-              {validationIssues.map((issue, i) => (
-                <li key={i}>
-                  <button
-                    type="button"
-                    onClick={() => onFixIssue?.(issue)}
-                    className="text-left text-primary hover:underline font-medium cursor-pointer"
-                  >
-                    {issue.message}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Main Step Content Area */}
-      <main className="flex-1 max-w-5xl mx-auto w-full px-6 py-8 pb-32">
-        {children}
-      </main>
-
-      {/* 4. Sticky Footer */}
-      <footer className="sticky bottom-0 z-20 flex items-center justify-between border-t border-border/80 bg-background/95 backdrop-blur px-6 py-3.5">
-        <span className="text-xs text-muted-foreground font-medium hidden sm:inline">
-          Drafts are kept for 60 days
-        </span>
 
         <div className="flex items-center gap-3 ml-auto">
           <Button

@@ -154,6 +154,10 @@ export function RequisitionSummaryPane({
   };
 
   const handleOpenFull = () => {
+    if ((request as any).isLocalDraft) {
+      router.push(`/app/requests/new?draft=${request.id}`);
+      return;
+    }
     router.push(getRequisitionHref(request));
   };
 
@@ -1025,7 +1029,7 @@ export function RequisitionSummaryPane({
             onClick={handleOpenFull}
             className="w-full h-11 text-sm sm:text-base font-medium border-border/80 hover:bg-muted/60 text-foreground cursor-pointer transition-colors"
           >
-            Open full request
+            {(request as any).isLocalDraft ? "Edit draft" : "Open full request"}
           </Button>
         </div>
       </aside>

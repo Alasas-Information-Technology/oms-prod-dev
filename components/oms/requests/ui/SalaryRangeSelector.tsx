@@ -297,7 +297,7 @@ export function SalaryRangeSelector({
                   <div
                     key={`tick-${tickVal}`}
                     style={{ top: `${topPct}%` }}
-                    className="absolute right-2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground flex items-center gap-1"
+                    className="absolute right-2 -translate-y-1/2 text-xs font-semibold tabular-nums text-muted-foreground flex items-center gap-1"
                   >
                     <span>{Math.round(tickVal / 100_000)}k</span>
                     <span className="text-border">┤</span>
@@ -325,7 +325,7 @@ export function SalaryRangeSelector({
                   style={{ top: `${highestTopPercent}%` }}
                   className="absolute inset-x-0 border-t-2 border-dashed border-primary z-20 flex items-center justify-end pr-2"
                 >
-                  <span className="bg-card/95 border border-primary/40 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold text-primary shadow-xs -translate-y-1/2">
+                  <span className="bg-card/95 border border-primary/40 px-2 py-0.5 rounded-md text-xs font-bold tabular-nums text-primary shadow-xs -translate-y-1/2">
                     AED {formatAmount(highestMax)}
                   </span>
                 </div>
@@ -367,12 +367,12 @@ export function SalaryRangeSelector({
                         onClick={() => handleToggle(grade)}
                         onKeyDown={(e) => handleKeyDown(e, idx, grade)}
                         className={cn(
-                          "relative h-full flex flex-col justify-between rounded-lg border p-2.5 transition-all text-center",
+                          "relative h-full flex flex-col justify-between rounded-xl border p-3 transition-all text-center",
                           "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
                           !hasBand
                             ? "bg-muted/20 border-border/50 opacity-60 cursor-not-allowed"
                             : isSelected
-                            ? "border-primary bg-primary/5 shadow-xs cursor-pointer"
+                            ? "border-primary bg-primary/5 shadow-xs cursor-pointer ring-1 ring-primary/30"
                             : "border-border/80 bg-background hover:border-primary/50 cursor-pointer"
                         )}
                       >
@@ -380,7 +380,7 @@ export function SalaryRangeSelector({
                         <div className="flex items-center justify-between gap-1 w-full shrink-0">
                           <div
                             className={cn(
-                              "size-4 rounded-xs border flex items-center justify-center transition-colors",
+                              "size-4.5 rounded-sm border flex items-center justify-center transition-colors",
                               !hasBand
                                 ? "border-muted bg-muted/40"
                                 : isSelected
@@ -388,10 +388,10 @@ export function SalaryRangeSelector({
                                 : "border-input bg-background"
                             )}
                           >
-                            {isSelected && <Check className="size-3 stroke-[3]" />}
+                            {isSelected && <Check className="size-3.5 stroke-[3]" />}
                           </div>
 
-                          <span className="font-bold text-xs font-mono text-foreground">
+                          <span className="font-bold text-sm text-foreground">
                             {grade.code}
                           </span>
                         </div>
@@ -399,8 +399,8 @@ export function SalaryRangeSelector({
                         {/* Middle: Floating Bar or Hatched Area */}
                         <div className="relative flex-1 w-full my-2">
                           {!hasBand ? (
-                            <div className="absolute inset-0 rounded flex items-center justify-center border border-dashed border-border/60 bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,rgba(150,150,150,0.1)_6px,rgba(150,150,150,0.1)_12px)]">
-                              <span className="text-[10px] text-muted-foreground font-medium rotate-[-45deg] whitespace-nowrap">
+                            <div className="absolute inset-0 rounded-lg flex items-center justify-center border border-dashed border-border/60 bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,rgba(150,150,150,0.1)_6px,rgba(150,150,150,0.1)_12px)]">
+                              <span className="text-xs text-muted-foreground font-medium rotate-[-45deg] whitespace-nowrap">
                                 Band not set
                               </span>
                             </div>
@@ -411,16 +411,16 @@ export function SalaryRangeSelector({
                                 height: `${barHeightPct}%`,
                               }}
                               className={cn(
-                                "absolute inset-x-2 rounded transition-all flex flex-col justify-between items-center py-1",
+                                "absolute inset-x-1.5 rounded-lg transition-all flex flex-col justify-between items-center py-1",
                                 isSelected
                                   ? "bg-primary text-primary-foreground shadow-xs"
                                   : "bg-muted-foreground/20 text-muted-foreground hover:bg-muted-foreground/30"
                               )}
                             >
-                              <span className="text-[9px] font-mono leading-none">
+                              <span className="text-xs font-semibold tabular-nums leading-none">
                                 {Math.round(maxVal / 100_000)}k
                               </span>
-                              <span className="text-[9px] font-mono leading-none">
+                              <span className="text-xs font-semibold tabular-nums leading-none">
                                 {Math.round(minVal / 100_000)}k
                               </span>
                             </div>
@@ -428,13 +428,13 @@ export function SalaryRangeSelector({
                         </div>
 
                         {/* Bottom: Band figures & "Used for cost" tag */}
-                        <div className="shrink-0 flex flex-col items-center gap-1 w-full pt-1 border-t border-border/40">
+                        <div className="shrink-0 flex flex-col items-center gap-1 w-full pt-1.5 border-t border-border/40">
                           {isHighest && (
-                            <span className="bg-primary/10 text-primary border border-primary/20 text-[9px] font-semibold px-1 py-0.5 rounded leading-none">
+                            <span className="bg-primary/10 text-primary border border-primary/25 text-xs font-semibold px-1.5 py-0.5 rounded leading-none">
                               Used for cost
                             </span>
                           )}
-                          <span className="text-[10px] text-muted-foreground font-mono truncate w-full">
+                          <span className="text-xs text-muted-foreground font-semibold tabular-nums truncate w-full">
                             {hasBand
                               ? `${Math.round(minVal / 100_000)}k–${Math.round(maxVal / 100_000)}k`
                               : "—"}
@@ -442,7 +442,7 @@ export function SalaryRangeSelector({
                         </div>
                       </div>
                     </TooltipTrigger>
-                    <TooltipContent side="top" className="text-xs font-mono">
+                    <TooltipContent side="top" className="text-xs font-medium">
                       <div className="flex flex-col gap-0.5">
                         <span className="font-semibold text-foreground">
                           Grade {grade.code} {grade.details ? `· ${grade.details}` : ""}
@@ -504,20 +504,20 @@ export function SalaryRangeSelector({
                           : "border-input bg-background"
                       )}
                     >
-                      {isSelected && <Check className="size-3 stroke-[3]" />}
+                      {isSelected && <Check className="size-3.5 stroke-[3]" />}
                     </div>
-                    <span className="font-bold text-xs font-mono text-foreground">
+                    <span className="font-bold text-sm text-foreground">
                       Grade {grade.code}
                     </span>
                     {grade.details && (
-                      <span className="text-[11px] text-muted-foreground truncate">
+                      <span className="text-xs text-muted-foreground truncate">
                         {grade.details}
                       </span>
                     )}
                   </div>
 
                   {isHighest && (
-                    <span className="bg-primary/10 text-primary border border-primary/20 text-[9px] font-semibold px-1.5 py-0.5 rounded">
+                    <span className="bg-primary/10 text-primary border border-primary/20 text-xs font-semibold px-2 py-0.5 rounded-md">
                       Used for cost
                     </span>
                   )}
@@ -525,26 +525,26 @@ export function SalaryRangeSelector({
 
                 {/* Horizontal Range Bar on Shared Scale */}
                 {hasBand ? (
-                  <div className="flex flex-col gap-1 pt-1">
-                    <div className="relative h-4 w-full bg-muted/40 rounded overflow-hidden">
+                  <div className="flex flex-col gap-1.5 pt-1">
+                    <div className="relative h-4 w-full bg-muted/40 rounded-full overflow-hidden">
                       <div
                         style={{
                           left: `${leftPct}%`,
                           width: `${barWidthPct}%`,
                         }}
                         className={cn(
-                          "absolute top-0 bottom-0 rounded",
+                          "absolute top-0 bottom-0 rounded-full",
                           isSelected ? "bg-primary" : "bg-muted-foreground/30"
                         )}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+                    <div className="flex items-center justify-between text-xs font-semibold tabular-nums text-muted-foreground">
                       <span>AED {formatAmount(minVal)}</span>
                       <span>AED {formatAmount(maxVal)}</span>
                     </div>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-muted-foreground italic">
+                  <span className="text-xs text-muted-foreground italic">
                     Band not set
                   </span>
                 )}

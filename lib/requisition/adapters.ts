@@ -142,12 +142,15 @@ export async function getCategories(
   if (!deploymentId) return [];
 
   const configurations = await fetchConfigurations(options.forceRefresh);
-  const matching = configurations.filter((c) => c.deploymentId === deploymentId);
+  const matching = configurations.filter(
+    (c) => c.deploymentId === deploymentId || c.deploymentCode === deploymentId
+  );
 
   const seen = new Set<string>();
   const categories: CategoryOption[] = [];
 
   for (const row of matching) {
+    if (!row.categoryId) continue;
     if (!seen.has(row.categoryId)) {
       seen.add(row.categoryId);
       categories.push({
@@ -159,7 +162,7 @@ export async function getCategories(
     }
   }
 
-  return categories;
+  return categories.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
@@ -175,7 +178,9 @@ export async function getDesignations(
 
   const configurations = await fetchConfigurations(options.forceRefresh);
   const matching = configurations.filter(
-    (c) => c.deploymentId === deploymentId && c.categoryId === categoryId
+    (c) =>
+      (c.deploymentId === deploymentId || c.deploymentCode === deploymentId) &&
+      (c.categoryId === categoryId || c.categoryCode === categoryId)
   );
 
   const seen = new Set<string>();
@@ -183,6 +188,7 @@ export async function getDesignations(
   const recentSet = new Set(options.recentDesignationIds || []);
 
   for (const row of matching) {
+    if (!row.designationId) continue;
     if (!seen.has(row.designationId)) {
       seen.add(row.designationId);
       designations.push({
@@ -195,7 +201,7 @@ export async function getDesignations(
     }
   }
 
-  return designations;
+  return designations.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
@@ -215,14 +221,16 @@ export async function getGrades(
   const configurations = await fetchConfigurations(options.forceRefresh);
   const matching = configurations.filter(
     (c) =>
-      c.deploymentId === deploymentId &&
-      c.categoryId === categoryId &&
-      c.designationId === designationId
+      (c.deploymentId === deploymentId || c.deploymentCode === deploymentId) &&
+      (c.categoryId === categoryId || c.categoryCode === categoryId) &&
+      (c.designationId === designationId || c.designationCode === designationId)
   );
 
   const gradeMap = new Map<string, GradeOption>();
 
   for (const row of matching) {
+    if (!row.gradeId) continue;
+
     const minFils = aedToFils(row.minSalary);
     const maxFils = aedToFils(row.maxSalary);
     const midpointFils = Math.round((minFils + maxFils) / 2);
@@ -240,42 +248,24 @@ export async function getGrades(
           max: maxFils,
           midpoint: midpointFils,
         },
-        tier: {
-          id: row.tierId,
-          code: row.tierCode,
-          description: row.tierDescription || undefined,
-        },
-        benefits: [
-          {
-            id: row.benefitId,
-            name: row.benefitName,
-            description: row.benefitDescription || undefined,
-          },
-        ],
-        officeSetup: Boolean(row.officeSetup),
-        packages: [],
       });
     } else {
-      // If multiple combinations exist for the same grade (e.g. different packages)
-      if (!existing.benefits?.some((b) => b.id === row.benefitId)) {
-        existing.benefits?.push({
-          id: row.benefitId,
-          name: row.benefitName,
-          description: row.benefitDescription || undefined,
-        });
+      // If multiple combinations exist for the same grade, preserve widest salary band
+      if (maxFils > (existing.maxSalary || 0)) {
+        existing.minSalary = minFils;
+        existing.maxSalary = maxFils;
+        existing.band = {
+          min: minFils,
+          max: maxFils,
+          midpoint: midpointFils,
+        };
       }
-      if (!existing.packages) {
-        existing.packages = [];
-      }
-      existing.packages.push({
-        id: row.salaryGradeId,
-        name: `${row.tierCode} — ${row.benefitName}`,
-        description: row.benefitDescription || undefined,
-      });
     }
   }
 
-  return Array.from(gradeMap.values());
+  return Array.from(gradeMap.values()).sort((a, b) =>
+    a.code.localeCompare(b.code, undefined, { numeric: true })
+  );
 }
 
 /**

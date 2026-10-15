@@ -4,13 +4,21 @@ import React, { useState, useRef } from "react";
 import { format } from "date-fns";
 import {
   AlertCircle,
+  Briefcase,
+  Building2,
+  Calendar,
   Check,
   CheckCircle2,
   Circle,
+  Clock,
   Copy,
   FileText,
+  Info,
   Lock,
   Plus,
+  ShieldCheck,
+  UserCheck,
+  X,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -108,7 +116,6 @@ export function Step1Details({
   };
 
   const handleStarterClick = (starterText: string) => {
-    // Spec: "Starter chips append an editable sentence (cursor at the end, text selected so the user can overtype); a used chip shows as used."
     let nextVal = justification.trim();
     if (!nextVal) {
       nextVal = starterText;
@@ -125,9 +132,18 @@ export function Step1Details({
     }
   };
 
+  const handleClearJustification = () => {
+    onUpdate({ justification: "" });
+    if (justificationTextareaRef.current) {
+      justificationTextareaRef.current.focus();
+    }
+  };
+
   // Live checklist states
-  const isJustificationComplete = justification.trim().length >= 30 && justification.trim().length <= 500;
+  const justificationLen = justification.trim().length;
+  const isJustificationComplete = justificationLen >= 30 && justificationLen <= 500;
   const isLinesReady = linesCount > 0;
+  const progressPercent = Math.min(100, Math.round((justification.length / 500) * 100));
 
   const starterSentences = REQUISITION_SETTINGS.starterSentences || [];
 
@@ -137,31 +153,34 @@ export function Step1Details({
       {!isResuming && otherDrafts.length > 0 && (
         <div
           data-testid="drafts-banner"
-          className="mb-6 flex items-center justify-between rounded-lg border border-border/70 bg-surface-2 px-4 py-3 text-sm"
+          className="mb-6 flex items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 text-sm sm:text-base shadow-xs"
         >
-          <div className="flex items-center gap-2 text-foreground">
-            <FileText className="size-4 text-primary shrink-0" />
+          <div className="flex items-center gap-3 text-foreground">
+            <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <FileText className="size-5" />
+            </div>
             <span>
-              You have {otherDrafts.length} draft{otherDrafts.length > 1 ? "s" : ""}.
+              You have <strong className="font-bold text-primary">{otherDrafts.length}</strong> previously saved draft{otherDrafts.length > 1 ? "s" : ""}.
             </span>
           </div>
           <Popover open={draftsPopoverOpen} onOpenChange={setDraftsPopoverOpen}>
             <PopoverTrigger asChild>
               <Button
-                variant="link"
+                variant="outline"
                 size="sm"
-                className="h-auto p-0 text-primary font-medium hover:underline"
+                className="h-9 px-3.5 text-xs sm:text-sm font-semibold text-primary border-primary/30 hover:bg-primary/10 cursor-pointer shadow-2xs rounded-lg"
               >
-                Resume one
+                Resume draft
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 shadow-lg" align="end">
-              <div className="border-b border-border/60 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Saved Drafts
+            <PopoverContent className="w-92 p-0 shadow-xl border-border/80 rounded-xl overflow-hidden" align="end">
+              <div className="border-b border-border/60 px-4 py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between bg-muted/20">
+                <span>Saved Drafts</span>
+                <span className="text-xs font-semibold text-foreground">{otherDrafts.length} total</span>
               </div>
-              <div className="max-h-60 overflow-y-auto divide-y divide-border/40">
+              <div className="max-h-72 overflow-y-auto divide-y divide-border/40">
                 {otherDrafts.map((d) => {
-                  const firstRole = d.lines?.[0]?.designationName || d.lines?.[0]?.designationId || "No roles added";
+                  const firstRole = d.lines?.[0]?.designationName || d.lines?.[0]?.designationId || "No roles configured yet";
                   return (
                     <button
                       key={d.id}
@@ -170,13 +189,15 @@ export function Step1Details({
                         setDraftsPopoverOpen(false);
                         onResumeDraft?.(d);
                       }}
-                      className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex flex-col gap-1 focus:outline-none focus-visible:bg-surface-2"
+                      className="w-full text-left px-4 py-3.5 hover:bg-muted/40 transition-colors flex flex-col gap-1.5 focus:outline-none focus-visible:bg-muted/40 group cursor-pointer"
                     >
-                      <div className="text-sm font-medium text-foreground truncate">
+                      <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                         {firstRole}
                       </div>
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="font-mono">{d.code || d.number}</span>
+                        <span className="text-xs font-semibold bg-muted px-2 py-0.5 rounded border border-border/60 text-foreground">
+                          {d.code || d.number}
+                        </span>
                         <span>
                           {d.updatedAt ? new Date(d.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
                         </span>
@@ -190,194 +211,359 @@ export function Step1Details({
         </div>
       )}
 
-      {/* Main 2-column Layout */}
-      <div className="flex flex-col xl:flex-row gap-8 items-start justify-between">
-        {/* Form Column (max-w-[720px]) */}
-        <div className="w-full max-w-[720px] flex-1 flex flex-col gap-6">
-          {/* Read-only Context Chips under Title */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground font-medium mr-1">Context:</span>
-            <Badge variant="outline" className="bg-surface-2/70 text-foreground font-normal border-border/80">
-              Department: {request.departmentName || "Digital Security"}
-            </Badge>
-            <Badge variant="outline" className="bg-surface-2/70 text-foreground font-normal border-border/80">
-              Organization: {request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}
-            </Badge>
-          </div>
+      {/* Main 2-column Layout (Full Page Breathing Room) */}
+      <div className="flex flex-col xl:flex-row gap-10 items-start justify-between w-full">
+        {/* Form Column (Full Width) */}
+        <div className="w-full flex-1 flex flex-col gap-8">
 
-          {/* Row: Requisition code & Date created */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
-            {/* Requisition Code */}
-            <div id="field-code" className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-foreground">
-                Requisition code
-              </label>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="relative flex items-center">
-                      <div className="absolute left-3 text-muted-foreground pointer-events-none">
-                        <Lock className="size-4" />
-                      </div>
-                      <Input
-                        readOnly
-                        value={code}
-                        className="pl-9 pr-10 min-h-[44px] font-mono font-medium text-sm bg-muted/40 cursor-default select-all"
-                        aria-label="Requisition code (read-only)"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={handleCopyCode}
-                        className="absolute right-1 size-8 text-muted-foreground hover:text-foreground"
-                        aria-label="Copy requisition code"
-                      >
-                        {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-                      </Button>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent side="top">
-                    {copied ? "Copied!" : "Assigned automatically. It can't be changed."}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <span className="text-xs text-muted-foreground">
-                Assigned automatically
-              </span>
-            </div>
+          {/* CARD 1: Identification & Organization Placement */}
+          <section className="rounded-2xl border border-border/70 bg-card p-8 sm:p-10 shadow-xs flex flex-col gap-8 transition-all hover:border-border">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-border/60">
+              <div className="flex items-center gap-4">
+                <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0 shadow-2xs">
+                  <Building2 className="size-6" />
+                </div>
+                <div>
+                  <h2 className="font-heading font-bold text-xl text-foreground tracking-tight">
+                    Requisition Placement & Tracking
+                  </h2>
+                  <p className="text-sm sm:text-base text-muted-foreground mt-0.5">
+                    Official reference identifier and organizational reporting unit
+                  </p>
+                </div>
+              </div>
 
-            {/* Date Created */}
-            <div id="field-dateCreated" ref={dateInputRef} className="flex flex-col gap-1.5" onBlur={handleDateBlur}>
-              <DatePickerField
-                label="Date created"
-                value={dateObj}
-                onChange={handleDateChange}
-                dateFormat="dd MMM yyyy"
-                maxDate={new Date()}
-                error={errors.dateCreated}
-                className="w-full"
-              />
-              {!errors.dateCreated && (
-                <span className="text-xs text-muted-foreground">
-                  Defaults to today
-                </span>
+              {code && (
+                <div className="hidden sm:flex items-center gap-2 bg-primary/10 border border-primary/25 px-4 py-1.5 rounded-xl">
+                  <span className="text-sm font-bold text-primary tracking-wide">
+                    {code}
+                  </span>
+                </div>
               )}
             </div>
-          </div>
 
-          {/* Business Justification */}
-          <div id="field-justification" className="flex flex-col gap-2 pt-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="requisition-justification-input"
-                className="text-sm font-semibold text-foreground flex items-center gap-1"
-              >
-                <span>Business justification</span>
-                <span className="text-destructive">*</span>
-              </label>
-              <span
-                className={cn(
-                  "text-xs font-mono tabular-nums",
-                  justification.length > 480
-                    ? "text-amber-500 font-semibold"
-                    : "text-muted-foreground"
-                )}
-              >
-                {justification.length} / 500
-              </span>
+            {/* Context Placement Chips */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 p-5 rounded-xl bg-muted/20 border border-border/60">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="size-10 rounded-xl bg-card border border-border/70 flex items-center justify-center shrink-0 text-primary shadow-2xs">
+                  <Building2 className="size-5" />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs uppercase font-bold text-muted-foreground tracking-wider">
+                    Organization Unit
+                  </span>
+                  <span className="text-base font-semibold text-foreground truncate" title={request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}>
+                    {request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="size-10 rounded-xl bg-card border border-border/70 flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400 shadow-2xs">
+                  <Briefcase className="size-5" />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs uppercase font-bold text-muted-foreground tracking-wider">
+                    Assigned Department
+                  </span>
+                  <span className="text-base font-semibold text-foreground truncate" title={request.departmentName || "Digital Security"}>
+                    {request.departmentName || "Digital Security"}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="relative">
-              <Textarea
-                id="requisition-justification-input"
-                ref={justificationTextareaRef}
-                value={justification}
-                onChange={handleJustificationChange}
-                onBlur={handleJustificationBlur}
-                placeholder="Why is this needed?"
-                className={cn(
-                  "min-h-[140px] text-sm resize-y leading-relaxed",
-                  errors.justification && "border-destructive focus-visible:ring-destructive"
+            {/* Row: Requisition code & Date created */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start pt-1">
+              {/* Requisition Code Field */}
+              <div id="field-code" className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm sm:text-base font-bold text-foreground">
+                    Requisition Code
+                  </label>
+                  <span className="text-xs sm:text-sm text-muted-foreground font-medium">Read-only</span>
+                </div>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="relative flex items-center group">
+                        <div className="absolute left-4 text-muted-foreground pointer-events-none group-focus-within:text-primary transition-colors">
+                          <Lock className="size-5" />
+                        </div>
+                        <Input
+                          readOnly
+                          value={code}
+                          className="pl-12 pr-12 min-h-[50px] text-base font-semibold tracking-wide bg-muted/30 border-border/80 cursor-default select-all rounded-xl"
+                          aria-label="Requisition code (read-only)"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleCopyCode}
+                          className="absolute right-2 size-9 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg cursor-pointer"
+                          aria-label="Copy requisition code"
+                        >
+                          {copied ? (
+                            <Check className="size-4.5 text-emerald-600 stroke-[3]" />
+                          ) : (
+                            <Copy className="size-4.5" />
+                          )}
+                        </Button>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="text-xs font-medium">
+                      {copied ? "Copied code to clipboard!" : "Assigned automatically. It cannot be changed."}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <span className="text-xs sm:text-sm text-muted-foreground">
+                  Unique reference identifier for auditing & approvals
+                </span>
+              </div>
+
+              {/* Date Created Field */}
+              <div id="field-dateCreated" ref={dateInputRef} className="flex flex-col gap-2.5" onBlur={handleDateBlur}>
+                <DatePickerField
+                  label="Date Created"
+                  value={dateObj}
+                  onChange={handleDateChange}
+                  dateFormat="dd MMM yyyy"
+                  maxDate={new Date()}
+                  error={errors.dateCreated}
+                  className="w-full text-base min-h-[50px]"
+                />
+                {!errors.dateCreated && (
+                  <span className="text-xs sm:text-sm text-muted-foreground">
+                    Defaults to today (cannot be in the future)
+                  </span>
                 )}
-                aria-describedby={errors.justification ? "justification-error" : undefined}
-                aria-invalid={!!errors.justification}
-              />
+              </div>
             </div>
+          </section>
 
-            {errors.justification && (
-              <p id="justification-error" className="text-xs text-destructive flex items-center gap-1 mt-1 font-medium">
-                <AlertCircle className="size-3.5 shrink-0" />
-                <span>{errors.justification}</span>
-              </p>
-            )}
+          {/* CARD 2: Business Justification */}
+          <section className="rounded-2xl border border-border/70 bg-card p-8 sm:p-10 shadow-xs flex flex-col gap-8 transition-all hover:border-border">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-border/60">
+              <div className="flex items-center gap-4">
+                <div className="size-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0 shadow-2xs">
+                  <FileText className="size-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-heading font-bold text-xl text-foreground tracking-tight">
+                      Business Justification
+                    </h2>
+                    <span className="text-destructive font-bold text-lg">*</span>
+                  </div>
+                  <p className="text-sm sm:text-base text-muted-foreground mt-0.5">
+                    Explain the business necessity, project scope, or critical skill requirement
+                  </p>
+                </div>
+              </div>
 
-            {/* Starter Chips */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="text-muted-foreground font-medium">Starters:</span>
-              {starterSentences.map((starter) => {
-                const isUsed = justification.toLowerCase().includes(starter.toLowerCase());
-                return (
-                  <button
-                    key={starter}
+              {/* Live Character Meter Badge */}
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={cn(
+                    "text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full border transition-all",
+                    justificationLen >= 30 && justificationLen <= 480
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                      : justificationLen > 480
+                      ? "bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300"
+                      : "bg-muted border-border text-muted-foreground"
+                  )}
+                >
+                  {justificationLen} / 500
+                </span>
+                {justification.length > 0 && (
+                  <Button
                     type="button"
-                    onClick={() => handleStarterClick(starter)}
-                    className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors border",
-                      isUsed
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 cursor-default"
-                        : "border-border/80 bg-surface-2 hover:bg-surface hover:border-primary/50 text-foreground cursor-pointer focus:outline-none focus:border-primary"
-                    )}
-                    title={isUsed ? "Sentence already included in justification" : `Append "${starter}"`}
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClearJustification}
+                    className="h-8 px-2.5 text-xs sm:text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
+                    title="Clear justification text"
                   >
-                    {isUsed ? (
-                      <Check className="size-3 text-emerald-600" />
-                    ) : (
-                      <Plus className="size-3 text-muted-foreground" />
-                    )}
-                    <span>{starter}</span>
-                  </button>
-                );
-              })}
+                    <X className="size-4 mr-1" />
+                    Clear
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+
+            {/* Justification Textarea */}
+            <div id="field-justification" className="flex flex-col gap-3">
+              <div className="relative">
+                <Textarea
+                  id="requisition-justification-input"
+                  ref={justificationTextareaRef}
+                  value={justification}
+                  onChange={handleJustificationChange}
+                  onBlur={handleJustificationBlur}
+                  placeholder="Why is this headcount needed? Describe the project context, critical deliverable, or skill shortage..."
+                  className={cn(
+                    "min-h-[180px] text-base resize-y leading-relaxed p-5 rounded-2xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary shadow-2xs",
+                    errors.justification && "border-destructive focus-visible:ring-destructive"
+                  )}
+                  aria-describedby={errors.justification ? "justification-error" : undefined}
+                  aria-invalid={!!errors.justification}
+                />
+              </div>
+
+              {/* Visual Progress Bar Meter */}
+              <div className="flex items-center gap-4 pt-1">
+                <div className="flex-1 h-2.5 rounded-full bg-muted/60 overflow-hidden">
+                  <div
+                    style={{ width: `${progressPercent}%` }}
+                    className={cn(
+                      "h-full transition-all duration-300 rounded-full",
+                      justificationLen >= 30 && justificationLen <= 480
+                        ? "bg-emerald-500"
+                        : justificationLen > 480
+                        ? "bg-amber-500"
+                        : "bg-primary/50"
+                    )}
+                  />
+                </div>
+                <span className="text-xs sm:text-sm font-semibold text-muted-foreground whitespace-nowrap">
+                  {justificationLen < 30 ? (
+                    <span className="text-muted-foreground font-medium">Need at least 30 chars ({justificationLen}/30)</span>
+                  ) : (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
+                      <Check className="size-3.5 stroke-[3]" /> Requirement met
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              {errors.justification && (
+                <p id="justification-error" className="text-sm text-destructive flex items-center gap-1.5 mt-1 font-semibold">
+                  <AlertCircle className="size-4 shrink-0" />
+                  <span>{errors.justification}</span>
+                </p>
+              )}
+
+              {/* Starter Chips Bar */}
+              <div className="flex flex-col gap-3 pt-5 border-t border-border/50 mt-2">
+                <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
+                  <span className="font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wide">
+                    Suggested Starters
+                  </span>
+                  <span>Click to append to your statement</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {starterSentences.map((starter) => {
+                    const isUsed = justification.toLowerCase().includes(starter.toLowerCase());
+                    return (
+                      <button
+                        key={starter}
+                        type="button"
+                        onClick={() => handleStarterClick(starter)}
+                        className={cn(
+                          "inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm transition-all border select-none font-medium",
+                          isUsed
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 cursor-default font-semibold shadow-2xs"
+                            : "border-border/80 bg-background hover:bg-muted hover:border-primary/50 text-foreground cursor-pointer shadow-2xs focus:outline-none focus:border-primary active:scale-98"
+                        )}
+                        title={isUsed ? "Already added to justification" : `Append "${starter}"`}
+                      >
+                        {isUsed ? (
+                          <Check className="size-4 text-emerald-600 stroke-[3]" />
+                        ) : (
+                          <Plus className="size-4 text-muted-foreground" />
+                        )}
+                        <span>{starter}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
 
-        {/* Aside: "Before you continue" (1280px and up) */}
+        {/* Aside: Overview & Readiness Checklist */}
         <aside
-          aria-label="Before you continue"
-          className="hidden xl:block w-72 shrink-0 rounded-lg border border-border/70 bg-surface p-5 shadow-2xs self-start"
+          aria-label="Requisition guidance and overview"
+          className="hidden xl:flex flex-col gap-6 w-96 shrink-0 self-start sticky top-8"
         >
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-            Before you continue
-          </h2>
-
-          <ul className="space-y-3 text-xs mb-5">
-            <li className="flex items-center gap-2 text-foreground">
-              {isJustificationComplete ? (
-                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Circle className="size-4 text-muted-foreground/60 shrink-0" />
-              )}
-              <span className={cn(isJustificationComplete ? "font-medium text-foreground" : "text-muted-foreground")}>
-                Justification written
+          {/* 1. Requisition Status & Info Card */}
+          <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-7 shadow-xs flex flex-col gap-5">
+            <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                Requisition Status
               </span>
-            </li>
+              <Badge variant="outline" className="text-xs sm:text-sm font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 px-3 py-1">
+                Draft in progress
+              </Badge>
+            </div>
 
-            <li className="flex items-center gap-2 text-foreground">
-              {isLinesReady ? (
-                <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Circle className="size-4 text-muted-foreground/60 shrink-0" />
-              )}
-              <span className={cn(isLinesReady ? "font-medium text-foreground" : "text-muted-foreground")}>
-                At least one line comes next
-              </span>
-            </li>
-          </ul>
+            <div className="flex flex-col gap-3 text-xs sm:text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Workflow Stage:</span>
+                <span className="font-semibold text-foreground">1. Details & Justification</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Auto-save:</span>
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <Check className="size-3.5 text-emerald-600 stroke-[3]" /> Continuous
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Retention:</span>
+                <span className="font-semibold text-foreground">60 days</span>
+              </div>
+            </div>
+          </div>
 
-          <div className="pt-3 border-t border-border/50 text-xs text-muted-foreground leading-relaxed">
-            Next you add the roles you need. The total cost is calculated for you.
+          {/* 2. Before You Continue Checklist */}
+          <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-7 shadow-xs flex flex-col gap-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
+              <ShieldCheck className="size-5 text-primary" />
+              <h3 className="text-xs sm:text-sm font-bold text-foreground uppercase tracking-wider">
+                Step 1 Requirements
+              </h3>
+            </div>
+
+            <ul className="space-y-4 text-sm sm:text-base">
+              <li className="flex items-start gap-3.5 text-foreground">
+                {isJustificationComplete ? (
+                  <CheckCircle2 className="size-5 text-emerald-600 shrink-0 stroke-[2.5] mt-0.5" />
+                ) : (
+                  <Circle className="size-5 text-muted-foreground/60 shrink-0 mt-0.5" />
+                )}
+                <div className="flex flex-col">
+                  <span className={cn(isJustificationComplete ? "font-semibold text-foreground" : "text-muted-foreground font-normal")}>
+                    Business Justification
+                  </span>
+                  <span className="text-xs sm:text-sm text-muted-foreground">
+                    Minimum 30 characters required
+                  </span>
+                </div>
+              </li>
+
+              <li className="flex items-start gap-3.5 text-foreground">
+                {isLinesReady ? (
+                  <CheckCircle2 className="size-5 text-emerald-600 shrink-0 stroke-[2.5] mt-0.5" />
+                ) : (
+                  <Circle className="size-5 text-muted-foreground/60 shrink-0 mt-0.5" />
+                )}
+                <div className="flex flex-col">
+                  <span className={cn(isLinesReady ? "font-semibold text-foreground" : "text-muted-foreground font-normal")}>
+                    Line Configuration
+                  </span>
+                  <span className="text-xs sm:text-sm text-muted-foreground">
+                    Roles and headcount added in Step 2
+                  </span>
+                </div>
+              </li>
+            </ul>
+
+            <div className="pt-3.5 border-t border-border/60 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Clicking <strong>Continue</strong> will advance you to Step 2 to configure job categories, designations, resources, and salary brackets.
+            </div>
           </div>
         </aside>
       </div>

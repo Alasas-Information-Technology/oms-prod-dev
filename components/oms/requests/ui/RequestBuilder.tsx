@@ -147,6 +147,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         .then((draft) => {
           if (draft && isMounted) {
             setRequest(draft);
+            requestRef.current = draft;
             setIsResuming(true);
             setLastSavedTime(
               new Date(draft.updatedAt).toLocaleTimeString([], {
@@ -175,6 +176,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         .then((createdDraft) => {
           if (isMounted) {
             setRequest(createdDraft);
+            requestRef.current = createdDraft;
             setLastSavedTime(
               new Date(createdDraft.updatedAt).toLocaleTimeString([], {
                 hour: "2-digit",
@@ -200,12 +202,12 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   }, [draftIdParam, userId, persona?.department, persona?.name, initialRequest?.id, loadDraftsList]);
 
   // Save implementation (concurrency-safe, double-click locked)
-  const performSaveRef = useRef<((isManual?: boolean) => Promise<boolean>) | null>(null);
+  const performSaveRef = useRef<((isManual?: boolean, targetRequest?: Request) => Promise<boolean>) | null>(null);
 
   const performSave = useCallback(
-    async (isManual = false): Promise<boolean> => {
+    async (isManual = false, targetRequest?: Request): Promise<boolean> => {
       if (isSavingRef.current) return false;
-      const current = requestRef.current;
+      const current = targetRequest || requestRef.current;
       if (!current.id) return false;
 
       isSavingRef.current = true;
@@ -215,6 +217,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       try {
         const savedDraft = await localDraftRepository.save(current, userId);
 
+        requestRef.current = savedDraft;
         setRequest(savedDraft);
         setIsDirty(false);
         setHasConflict(false);
@@ -299,7 +302,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Update request state patch
   const handleUpdate = useCallback(
     (patch: Partial<Request>) => {
-      setRequest((prev) => ({ ...prev, ...patch }));
+      const next = { ...requestRef.current, ...patch };
+      requestRef.current = next;
+      setRequest(next);
 
       // Clear inline errors as user modifies fields
       if (patch.justification !== undefined) {
@@ -649,8 +654,18 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             onToggleSameFundingRoute={setSameFundingRoute}
             initialEditIndex={initialLineEditIndex}
             onClearInitialEditIndex={() => setInitialLineEditIndex(null)}
-            onSaveLine={() => {
-              performSave(false);
+            onSaveLine={(savedLine, updatedLines) => {
+              if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+              }
+              const linesToSave = updatedLines || requestRef.current.lines;
+              const nextRequest = {
+                ...requestRef.current,
+                lines: linesToSave,
+              };
+              requestRef.current = nextRequest;
+              setRequest(nextRequest);
+              performSave(false, nextRequest);
             }}
           />
         )}
