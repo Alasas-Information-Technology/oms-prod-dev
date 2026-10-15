@@ -40,6 +40,7 @@ interface MasterSearchProps {
   onChange: (
     value: string,
   ) => void;
+  disabled?: boolean;
 }
 
 export function MasterSearch({
@@ -47,6 +48,7 @@ export function MasterSearch({
   value,
   options,
   onChange,
+  disabled = false,
 }: MasterSearchProps) {
   const id = useId();
 
@@ -86,6 +88,9 @@ export function MasterSearch({
             }
             aria-label={
               label
+            }
+            disabled={
+              disabled
             }
             className="h-11 w-full min-w-0 justify-between bg-background text-left font-normal"
           >
