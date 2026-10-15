@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { IBudgetRevisionItemDto } from "@/lib/types/budget-control-center.types";
-import { Calendar, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileSpreadsheet, FileText, Hash, Search, User, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock, FileSpreadsheet, Search, XCircle } from "lucide-react";
 import * as React from "react";
 
 // Seed dataset matching [budget].[tbl_Budget_Revision]
@@ -168,9 +168,9 @@ export function BudgetRevisionTab() {
   }, [filteredList, page, pageSize]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-[calc(100vh-280px)] space-y-4 animate-in fade-in-50 duration-200">
+    <div className="flex flex-col flex-1 min-h-[calc(100vh-320px)] space-y-4 animate-in fade-in-50 duration-200">
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs shrink-0">
         <div className="relative flex-1 max-w-md w-full sm:w-auto">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
@@ -189,33 +189,36 @@ export function BudgetRevisionTab() {
       </div>
 
       {/* Main Table Container */}
-      <div className="flex flex-col flex-1 justify-between rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
+      <div
+        className="flex flex-col flex-1 h-full min-h-[calc(100vh-320px)] justify-between rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs"
+        style={{ fontFamily: "var(--font-ui), 'Google Sans Flex', system-ui, sans-serif" }}
+      >
         <div className="flex-1 overflow-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pl-6">
                   Revision
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Fiscal Year
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Revision Type
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Reference No
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Reason
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Approval Status
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Approved By
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pr-6">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pr-6">
                   Approved At
                 </TableHead>
               </TableRow>
@@ -241,57 +244,43 @@ export function BudgetRevisionTab() {
                     key={String(item.revision_id)}
                     className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
-                    {/* Revision (ID Badge / Code) */}
-                    <TableCell className="pl-6 py-3.5">
-                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-foreground">
-                        <Hash className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
-                        <span>REV-{item.revision_id}</span>
-                      </div>
+                    {/* Revision */}
+                    <TableCell className="pl-6 py-2.5 text-xs text-foreground font-normal">
+                      REV-{item.revision_id}
                     </TableCell>
 
                     {/* Fiscal Year */}
-                    <TableCell className="py-3.5 text-xs sm:text-sm">
-                      <div className="flex items-center gap-1.5 text-foreground">
-                        <Calendar className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
-                        <span>{item.fiscal_year_name || `FY-${item.fiscal_year_id}`}</span>
-                      </div>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal whitespace-nowrap">
+                      {item.fiscal_year_name || `FY-${item.fiscal_year_id}`}
                     </TableCell>
 
                     {/* Revision Type */}
-                    <TableCell className="py-3.5">
-                      <RevisionTypeBadge type={item.revision_type} />
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {item.revision_type}
                     </TableCell>
 
                     {/* Reference No */}
-                    <TableCell className="py-3.5">
-                      <span className="inline-block font-mono text-xs font-medium text-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/40">
-                        {item.reference_no}
-                      </span>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal">
+                      {item.reference_no}
                     </TableCell>
 
                     {/* Reason */}
-                    <TableCell className="py-3.5 text-xs sm:text-sm max-w-xs">
-                      <div className="flex items-start gap-1.5 text-foreground">
-                        <FileText className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0 mt-0.5" />
-                        <span className="line-clamp-2">{item.reason}</span>
-                      </div>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal max-w-xs truncate" title={item.reason}>
+                      {item.reason}
                     </TableCell>
 
                     {/* Approval Status */}
-                    <TableCell className="py-3.5">
+                    <TableCell className="py-2.5 whitespace-nowrap">
                       <ApprovalStatusBadge status={item.approval_status} />
                     </TableCell>
 
                     {/* Approved By */}
-                    <TableCell className="py-3.5 text-xs sm:text-sm">
-                      <div className="flex items-center gap-1.5 text-foreground">
-                        <User className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
-                        <span>{item.approved_by_name || String(item.approved_by)}</span>
-                      </div>
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal whitespace-nowrap">
+                      {item.approved_by_name || String(item.approved_by)}
                     </TableCell>
 
                     {/* Approved At */}
-                    <TableCell className="pr-6 py-3.5 text-xs text-muted-foreground">
+                    <TableCell className="pr-6 py-2.5 text-xs text-foreground font-normal whitespace-nowrap">
                       {formatDate(item.approved_at)}
                     </TableCell>
                   </TableRow>
@@ -302,7 +291,7 @@ export function BudgetRevisionTab() {
         </div>
 
         {/* Footer row with record count & pagination */}
-        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0 mt-auto">
           <div className="flex items-center gap-4">
             <span>
               Showing{" "}
