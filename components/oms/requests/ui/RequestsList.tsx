@@ -29,6 +29,7 @@ import {
   isRequestOverBudget,
   lookupOrgUnits,
 } from "@/lib/requisition/mock-service";
+import { requestSummary } from "@/lib/requisition/services";
 import { cn } from "@/lib/utils";
 import {
   ChevronRight,
@@ -172,22 +173,9 @@ export function RequestsList({
   // Convert drafts to RequisitionDetail shape for In Process listing
   const draftRequisitions = useMemo((): RequisitionDetail[] => {
     return drafts.map((d) => {
-      let totalAmt = 0;
-      let totalResources = 0;
-      d.lines.forEach((l) => {
-        const res = typeof l.resources === "number" && l.resources > 0 ? l.resources : 1;
-        totalResources += res;
-
-        if (typeof l.cost === "number" && l.cost > 0) {
-          totalAmt += l.cost;
-        } else if (l.amountOverride) {
-          totalAmt += l.amountOverride;
-        } else if (l.allocations && l.allocations.length > 0) {
-          totalAmt += l.allocations.reduce((sum, a) => sum + (a.amount || 0), 0);
-        } else if (l.maxSalary && l.months) {
-          totalAmt += Math.round(res * l.maxSalary * l.months);
-        }
-      });
+      const summary = requestSummary(d as any);
+      const totalAmt = summary.total;
+      const totalResources = summary.resources;
 
       const firstDesig = d.lines?.[0]?.designationName || (d.lines?.[0] as any)?.designation?.name;
       const draftTitle = firstDesig

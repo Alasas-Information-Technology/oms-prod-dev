@@ -31,12 +31,17 @@ import type {
  */
 function deploymentOrder(code: string): number {
   switch (code) {
-    case "ONS-REM":
+    case "FT_ONSITE":
       return 1;
     case "OFF-ABR":
+    case "OS&A":
       return 2;
-    case "UAE-NAT":
+    case "ONS-REM":
+    case "OS&R":
       return 3;
+    case "UAE-NAT":
+    case "UN":
+      return 4;
     default:
       return 99;
   }
@@ -107,7 +112,7 @@ export async function fetchDeployments(forceRefresh = false): Promise<Deployment
 
 /**
  * 1. deploymentModels()
- * Returns active deployment models that have at least one active S&G combination.
+ * Returns all active deployment models from the master data.
  */
 export async function getDeploymentModels(
   options: { forceRefresh?: boolean } = {}
@@ -117,17 +122,13 @@ export async function getDeploymentModels(
     fetchConfigurations(options.forceRefresh),
   ]);
 
-  const activeDeploymentIdsWithCombos = new Set(configurations.map((c) => c.deploymentId));
-
-  return deployments
-    .filter((d) => activeDeploymentIdsWithCombos.has(d.deploymentId))
-    .map((d) => ({
-      id: d.deploymentId,
-      code: d.deploymentCode,
-      name: d.deploymentName,
-      workSettings: d.workSettings || undefined,
-      activeCombinationCount: configurations.filter((c) => c.deploymentId === d.deploymentId).length,
-    }));
+  return deployments.map((d) => ({
+    id: d.deploymentId,
+    code: d.deploymentCode,
+    name: d.deploymentName,
+    workSettings: d.workSettings || undefined,
+    activeCombinationCount: configurations.filter((c) => c.deploymentId === d.deploymentId).length,
+  }));
 }
 
 /**

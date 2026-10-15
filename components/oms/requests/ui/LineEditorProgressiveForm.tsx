@@ -449,10 +449,16 @@ export function LineEditorProgressiveForm({
   // Model Icon Picker
   const getModelIcon = (code: string) => {
     switch (code) {
+      case "FT_ONSITE":
+        return <Building2 className="size-5 text-primary" />;
       case "ONS-REM":
+      case "OS&R":
         return <Laptop className="size-5 text-primary" />;
       case "OFF-ABR":
+      case "OS&A":
         return <Building2 className="size-5 text-primary" />;
+      case "UAE-NAT":
+      case "UN":
       default:
         return <Users className="size-5 text-primary" />;
     }

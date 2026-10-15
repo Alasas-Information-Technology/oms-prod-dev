@@ -372,14 +372,17 @@ reorder lines, bulk edit, submission to the real API, line comments.
   "+n"** (there is no request title); the pane's designations show the salary range
   as the highest maximum; "Total budget" is the sum of line costs. The budget
   consumed / available figures need a budget line, which this flow no longer picks:
-  they appear only after funding is assigned during approval. Until then the pane
-  shows "Budget not assigned yet".
+  they appear only after a budget line is assigned. Each line has a **budget status**
+  that follows its progress: Unallocated (default), Initiation (initial approval),
+  In Process (vendor selection and interview), Allocated (contract signed), Locked
+  (person joins), Consumed (salary disbursed). The pane shows it as a chip with
+  icon and text; until Initiation it also shows "No budget line yet". Each status is
+  also the budget bucket holding the money. The budget line is assigned after the
+  whole approval chain finishes, which moves the line to Initiation. A declined or
+  withdrawn line returns to Unallocated. A newly sent requisition is **Unallocated**. Details in `REQUISITION-BACKEND-API.md` section 13.
 - **Detail and approvals** show the same line fields; funding and candidate route
   columns are hidden until a later phase assigns them.
-- **Backend spec** (`REQUISITION-BACKEND-API.md`) was written for v1 and is stale
-  on: lines (resources, months, multi-grade, no routes), no allocations or
-  reservation at submit, engagement period gone, code created on open. It will be
-  revised after the UI is settled.
+- **Backend spec** (`REQUISITION-BACKEND-API.md`) is v2 and matches this flow.
 
 ---
 
