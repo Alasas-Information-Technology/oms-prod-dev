@@ -393,7 +393,7 @@ export function RequisitionSummaryPane({
 
             {summary.budget.isUnbudgeted ? (
               <div className="p-3.5 rounded-lg border border-border/60 bg-muted/20 text-xs sm:text-[13px] text-muted-foreground italic">
-                No budget line assigned (Unbudgeted request)
+                Budget not assigned yet
               </div>
             ) : (
               <>

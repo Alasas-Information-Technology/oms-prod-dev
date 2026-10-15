@@ -1,7 +1,6 @@
 "use client";
 
 import type { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
-import styles from "@/components/oms/salary-grade/SalaryGrade.module.css";
 import { Card } from "@/components/ui/card";
 import { MagicCard } from "@/components/ui/magic-card";
 import {
@@ -18,7 +17,6 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import React, { useMemo } from "react";
 
 export type LensType = "requisitions" | "budget" | "resources" | "salary";

@@ -25,6 +25,11 @@ import type {
   LinesWorkspaceSummaryResult,
   ReviewBudgetImpactLine,
   ReviewSummaryTotalsResult,
+  GradeOption,
+  MaxSalaryResult,
+  LineCostResult,
+  RequestSummaryResult,
+  LineShareItem,
 } from "./types";
 
 /**
@@ -197,6 +202,17 @@ export function isDateBeforeToday(dateStr: string, referenceDate = new Date()): 
 }
 
 /**
+ * Checks if a date (YYYY-MM-DD) is strictly in the future (after today)
+ */
+export function isDateInFuture(dateStr: string, referenceDate = new Date()): boolean {
+  const p = parseDateParts(dateStr);
+  if (!p) return false;
+  const inputMs = Date.UTC(p.year, p.month, p.day);
+  const refMs = Date.UTC(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  return inputMs > refMs;
+}
+
+/**
  * 3. allocationSummary(line, fallbackLineAmount)
  * Computes allocated amount, remaining to allocate, and balanced status.
  */
@@ -366,8 +382,229 @@ export function parseFilsFromMoneyString(str: string): number {
 }
 
 /**
+ * V2 Calculation Services (docs/NEW-REQUISITION-UI.md NR1 Task 3)
+ */
+
+/**
+ * maxSalary(gradeIds, gradesPool)
+ * Returns the highest maximum salary among selected grades in minor-unit integers (fils).
+ * If no grades are selected or all selected grades have no band configured, returns 0.
+ */
+export function maxSalary(
+  gradeIds: string[] = [],
+  gradesPool: GradeOption[] = []
+): number {
+  if (!gradeIds || gradeIds.length === 0) return 0;
+
+  let highest = 0;
+  for (const gid of gradeIds) {
+    const found = gradesPool.find((g) => g.id === gid);
+    if (found) {
+      const gMax = found.maxSalary ?? found.band?.max ?? 0;
+      if (gMax > highest) {
+        highest = gMax;
+      }
+    }
+  }
+
+  return highest;
+}
+
+/**
+ * maxSalaryGrade(gradeIds, gradesPool)
+ * Returns the highest maximum salary and the ID of the grade that sets it.
+ */
+export function maxSalaryGrade(
+  gradeIds: string[] = [],
+  gradesPool: GradeOption[] = []
+): MaxSalaryResult {
+  if (!gradeIds || gradeIds.length === 0) {
+    return { maxSalary: 0, maxSalaryGradeId: null };
+  }
+
+  let highest = 0;
+  let highestId: string | null = null;
+
+  for (const gid of gradeIds) {
+    const found = gradesPool.find((g) => g.id === gid);
+    if (found) {
+      const gMax = found.maxSalary ?? found.band?.max ?? 0;
+      if (gMax > highest) {
+        highest = gMax;
+        highestId = gid;
+      }
+    }
+  }
+
+  return {
+    maxSalary: highest,
+    maxSalaryGradeId: highestId,
+  };
+}
+
+/**
+ * lineCost(line, gradesPool)
+ * Cost = resources × maximum salary × months.
+ * Returns the exact integer fils cost and the detailed working components.
+ * Arithmetic is exact with zero floating-point error.
+ */
+export function lineCost(
+  line: Line,
+  gradesPool: GradeOption[] = []
+): LineCostResult {
+  const legacyLine = line as Line & { numberOfPositions?: number };
+  const resources =
+    typeof line.resources === "number" && line.resources > 0
+      ? Math.trunc(line.resources)
+      : typeof legacyLine.numberOfPositions === "number" && legacyLine.numberOfPositions > 0
+        ? Math.trunc(legacyLine.numberOfPositions)
+        : 0;
+
+  const monthsVal =
+    typeof line.months === "number" && line.months > 0
+      ? Math.trunc(line.months)
+      : 0;
+
+  let maxSal = 0;
+  if (line.maxSalary !== undefined && line.maxSalary > 0) {
+    maxSal = line.maxSalary;
+  } else if (Array.isArray(line.gradeIds) && line.gradeIds.length > 0) {
+    maxSal = maxSalary(line.gradeIds, gradesPool);
+  } else if (line.gradeId) {
+    maxSal = maxSalary([line.gradeId], gradesPool);
+  } else if (line.band?.max) {
+    maxSal = line.band.max;
+  }
+
+  const cost = Math.round(resources * maxSal * monthsVal);
+
+  return {
+    cost,
+    working: {
+      resources,
+      maxSalary: maxSal,
+      months: monthsVal,
+      cost,
+    },
+  };
+}
+
+/**
+ * requestSummary(request, gradesPool)
+ * Aggregates all v2 lines for the Step 2 Budget Summary and Step 3 Review.
+ * Returns total, linesCosted, linesExcluded, resources, highestLine, sharePerLine.
+ */
+export function requestSummary(
+  request: Request,
+  gradesPool: GradeOption[] = []
+): RequestSummaryResult {
+  const lines = request.lines || [];
+  let total = 0;
+  let linesCosted = 0;
+  let linesExcluded = 0;
+  let totalResources = 0;
+  let highestLine = 0;
+
+  interface TempShareItem {
+    lineId: string;
+    lineNo: number;
+    designationName?: string;
+    cost: number;
+  }
+
+  const costedItems: TempShareItem[] = [];
+
+  let firstNeedsDetailsLineIndex: number | null = null;
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const legacyLine = line as Line & { numberOfPositions?: number };
+    const resCount =
+      typeof line.resources === "number" && line.resources > 0
+        ? line.resources
+        : typeof legacyLine.numberOfPositions === "number"
+          ? legacyLine.numberOfPositions
+          : 0;
+    totalResources += resCount;
+
+    const { cost, working } = lineCost(line, gradesPool);
+
+    if (working.resources >= 1 && working.months >= 1 && working.maxSalary > 0) {
+      linesCosted += 1;
+      total += cost;
+      if (cost > highestLine) {
+        highestLine = cost;
+      }
+      costedItems.push({
+        lineId: line.id,
+        lineNo: line.lineNo,
+        designationName: line.designationName || `Line ${line.lineNo}`,
+        cost,
+      });
+    } else {
+      linesExcluded += 1;
+      if (firstNeedsDetailsLineIndex === null) {
+        firstNeedsDetailsLineIndex = idx;
+      }
+    }
+  }
+
+  // Calculate share percentages (sorted descending by cost)
+  costedItems.sort((a, b) => b.cost - a.cost);
+
+  const sharePerLine: LineShareItem[] = [];
+  const topFive = costedItems.slice(0, 5);
+  const others = costedItems.slice(5);
+
+  for (const item of topFive) {
+    const sharePercentage =
+      total > 0 ? Math.round((item.cost / total) * 1000) / 10 : 0;
+    sharePerLine.push({
+      ...item,
+      sharePercentage,
+    });
+  }
+
+  if (others.length > 0) {
+    const othersCost = others.reduce((sum, o) => sum + o.cost, 0);
+    const othersShare =
+      total > 0 ? Math.round((othersCost / total) * 1000) / 10 : 0;
+    sharePerLine.push({
+      lineId: "others",
+      lineNo: 0,
+      designationName: "Others",
+      cost: othersCost,
+      sharePercentage: othersShare,
+    });
+  }
+
+  return {
+    total,
+    linesCosted,
+    linesExcluded,
+    resources: totalResources,
+    highestLine,
+    sharePerLine,
+    firstNeedsDetailsLineIndex,
+  };
+}
+
+/**
+ * linesSummary(lines, gradesPool)
+ * Convenience adapter for requestSummary accepting lines directly.
+ */
+export function linesSummary(
+  lines: Line[] = [],
+  gradesPool: GradeOption[] = []
+): RequestSummaryResult {
+  return requestSummary({ lines } as Request, gradesPool);
+}
+
+/**
  * 5. lineStatus(line)
  * Returns completion status and names every missing item required to save as complete.
+ * Supports both v2 lines (deployment, resources, category, designation, salary range, months)
+ * and legacy v1 lines with fallback checks.
  */
 export function lineStatus(
   line: Line,
@@ -378,10 +615,30 @@ export function lineStatus(
   if (!line.deploymentId) missingItems.push("Working model");
   if (!line.categoryId) missingItems.push("Category");
   if (!line.designationId) missingItems.push("Designation");
-  if (!line.gradeId) missingItems.push("Grade");
-  if (!line.candidateRoute) missingItems.push("Candidate route");
-  if (!line.fundingRoute) missingItems.push("Funding route");
 
+  const isV2 =
+    line.resources !== undefined ||
+    line.gradeIds !== undefined ||
+    line.months !== undefined;
+
+  if (isV2) {
+    const hasResources = typeof line.resources === "number" && line.resources >= 1;
+    if (!hasResources) missingItems.push("Resources");
+
+    const hasSalaryRange =
+      (Array.isArray(line.gradeIds) && line.gradeIds.length > 0) ||
+      Boolean(line.gradeId);
+    if (!hasSalaryRange) missingItems.push("Salary range");
+
+    const hasMonths = typeof line.months === "number" && line.months >= 1;
+    if (!hasMonths) missingItems.push("Months");
+  } else {
+    if (!line.gradeId) missingItems.push("Grade");
+    if (!line.candidateRoute) missingItems.push("Candidate route");
+    if (!line.fundingRoute) missingItems.push("Funding route");
+  }
+
+  // Legacy funding route allocation check if present
   if (line.fundingRoute && line.fundingRoute !== "UNBUDGETED") {
     if (!line.allocations || line.allocations.length === 0) {
       missingItems.push("Budget allocation");
@@ -462,7 +719,10 @@ export function reviewSummaryTotals(
   let countUnallocated = 0;
   let countUnbudgeted = 0;
   let overBudgetLinesCount = 0;
-  const durationMonths = months(request.engagementStart, request.engagementEnd).totalMonths || 12;
+  const durationMonths =
+    request.engagementStart && request.engagementEnd
+      ? months(request.engagementStart, request.engagementEnd).totalMonths || 12
+      : 12;
 
   // Track allocation totals per unique budgetLineId
   const allocationsByBudgetLineId: Record<string, number> = {};
@@ -574,66 +834,61 @@ export function requestReadiness(request: Request): RequestReadinessResult {
   const readyItems: string[] = [];
 
   // --- Step 1: Details Check ---
-  const trimmedTitle = (request.title || "").trim();
-  if (trimmedTitle.length < 3) {
-    issues.push({
-      step: 1,
-      field: "title",
-      fieldId: "req-title",
-      message: "Title must be at least 3 characters.",
-    });
-  } else if (trimmedTitle.length > 120) {
-    issues.push({
-      step: 1,
-      field: "title",
-      fieldId: "req-title",
-      message: "Title cannot exceed 120 characters.",
-    });
+  // In v2, Title and Engagement dates are removed from the create flow.
+  // Validate title and engagement period only if explicitly provided (legacy requests).
+  if (request.title !== undefined && request.title !== "") {
+    const trimmedTitle = request.title.trim();
+    if (trimmedTitle.length < 3) {
+      issues.push({
+        step: 1,
+        field: "title",
+        fieldId: "req-title",
+        message: "Title must be at least 3 characters.",
+      });
+    } else if (trimmedTitle.length > 120) {
+      issues.push({
+        step: 1,
+        field: "title",
+        fieldId: "req-title",
+        message: "Title cannot exceed 120 characters.",
+      });
+    }
   }
 
-  if (!request.engagementStart) {
-    issues.push({
-      step: 1,
-      field: "engagementStart",
-      fieldId: "req-start-date",
-      message: "Start date is required.",
-    });
-  }
+  if (request.engagementStart !== undefined && request.engagementStart !== "") {
+    if (!request.engagementEnd) {
+      issues.push({
+        step: 1,
+        field: "engagementEnd",
+        fieldId: "req-end-date",
+        message: "End date is required.",
+      });
+    } else {
+      const pStart = parseDateParts(request.engagementStart);
+      const pEnd = parseDateParts(request.engagementEnd);
 
-  if (!request.engagementEnd) {
-    issues.push({
-      step: 1,
-      field: "engagementEnd",
-      fieldId: "req-end-date",
-      message: "End date is required.",
-    });
-  }
+      if (pStart && pEnd) {
+        const startMs = Date.UTC(pStart.year, pStart.month, pStart.day);
+        const endMs = Date.UTC(pEnd.year, pEnd.month, pEnd.day);
 
-  if (request.engagementStart && request.engagementEnd) {
-    const pStart = parseDateParts(request.engagementStart);
-    const pEnd = parseDateParts(request.engagementEnd);
+        if (endMs <= startMs) {
+          issues.push({
+            step: 1,
+            field: "engagementEnd",
+            fieldId: "req-end-date",
+            message: `End date must be after ${request.engagementStart}.`,
+          });
+        }
 
-    if (pStart && pEnd) {
-      const startMs = Date.UTC(pStart.year, pStart.month, pStart.day);
-      const endMs = Date.UTC(pEnd.year, pEnd.month, pEnd.day);
-
-      if (endMs <= startMs) {
-        issues.push({
-          step: 1,
-          field: "engagementEnd",
-          fieldId: "req-end-date",
-          message: `End date must be after ${request.engagementStart}.`,
-        });
-      }
-
-      const dur = months(request.engagementStart, request.engagementEnd);
-      if (dur.totalMonths > REQUISITION_SETTINGS.maxEngagementMonths) {
-        issues.push({
-          step: 1,
-          field: "engagementPeriod",
-          fieldId: "req-end-date",
-          message: `Engagement period cannot exceed ${REQUISITION_SETTINGS.maxEngagementMonths} months.`,
-        });
+        const dur = months(request.engagementStart, request.engagementEnd);
+        if (dur.totalMonths > (REQUISITION_SETTINGS.maxEngagementMonths || 36)) {
+          issues.push({
+            step: 1,
+            field: "engagementPeriod",
+            fieldId: "req-end-date",
+            message: `Engagement period cannot exceed ${REQUISITION_SETTINGS.maxEngagementMonths || 36} months.`,
+          });
+        }
       }
     }
   }
@@ -656,6 +911,7 @@ export function requestReadiness(request: Request): RequestReadinessResult {
   }
 
   if (!issues.some((i) => i.step === 1)) {
+    readyItems.push("Justification written");
     readyItems.push("Request details complete");
   }
 
@@ -668,7 +924,10 @@ export function requestReadiness(request: Request): RequestReadinessResult {
     });
   } else {
     let allLinesComplete = true;
-    const durationMonths = months(request.engagementStart, request.engagementEnd).totalMonths || 12;
+    const durationMonths =
+      request.engagementStart && request.engagementEnd
+        ? months(request.engagementStart, request.engagementEnd).totalMonths || 12
+        : 12;
     request.lines.forEach((line, index) => {
       let fallbackAmount = 0;
       if (line.amountOverride !== undefined && line.amountOverride !== null && line.amountOverride > 0) {
@@ -704,9 +963,11 @@ export function requestReadiness(request: Request): RequestReadinessResult {
 /**
  * 7. cascadeInvalidation(changedLevel)
  * Informs caller what downstream selections are invalidated and returns the undo toast message.
+ * Supports both UI display levels ("deployment", "category", "designation")
+ * and attribute field names ("deploymentId", "categoryId", "designationId").
  */
 export function cascadeInvalidation(
-  changedLevel: "deployment" | "category" | "designation"
+  changedLevel: "deployment" | "category" | "designation" | "deploymentId" | "categoryId" | "designationId" | string
 ): CascadeClearedResult {
   switch (changedLevel) {
     case "deployment":
@@ -714,15 +975,36 @@ export function cascadeInvalidation(
         clearedFields: ["category", "designation", "grade"],
         message: "Category, designation, and grade cleared because the working model changed.",
       };
+    case "deploymentId":
+      return {
+        clearedFields: ["categoryId", "designationId", "gradeIds"],
+        message: "Category, designation, and salary range cleared because the working model changed.",
+      };
     case "category":
       return {
         clearedFields: ["designation", "grade"],
         message: "Designation and grade cleared because the category changed.",
+      };
+    case "categoryId":
+      return {
+        clearedFields: ["designationId", "gradeIds"],
+        message: "Designation and salary range cleared because the category changed.",
       };
     case "designation":
       return {
         clearedFields: ["grade"],
         message: "Grade cleared because the designation changed.",
       };
+    case "designationId":
+      return {
+        clearedFields: ["gradeIds"],
+        message: "Salary range cleared because the designation changed.",
+      };
+    default:
+      return {
+        clearedFields: [],
+        message: "",
+      };
   }
 }
+

@@ -173,17 +173,31 @@ export function RequestsList({
   const draftRequisitions = useMemo((): RequisitionDetail[] => {
     return drafts.map((d) => {
       let totalAmt = 0;
+      let totalResources = 0;
       d.lines.forEach((l) => {
-        if (l.amountOverride) totalAmt += l.amountOverride;
-        else if (l.allocations && l.allocations.length > 0) {
+        const res = typeof l.resources === "number" && l.resources > 0 ? l.resources : 1;
+        totalResources += res;
+
+        if (typeof l.cost === "number" && l.cost > 0) {
+          totalAmt += l.cost;
+        } else if (l.amountOverride) {
+          totalAmt += l.amountOverride;
+        } else if (l.allocations && l.allocations.length > 0) {
           totalAmt += l.allocations.reduce((sum, a) => sum + (a.amount || 0), 0);
+        } else if (l.maxSalary && l.months) {
+          totalAmt += Math.round(res * l.maxSalary * l.months);
         }
       });
 
+      const firstDesig = d.lines?.[0]?.designationName || (d.lines?.[0] as any)?.designation?.name;
+      const draftTitle = firstDesig
+        ? `${firstDesig}${d.lines.length > 1 ? " +" + (d.lines.length - 1) : ""}`
+        : (d.title && d.title !== "Untitled Requisition" ? d.title : "Untitled draft");
+
       return {
         id: d.id,
-        requestNo: d.number || "DRAFT",
-        title: d.title || "Untitled Requisition",
+        requestNo: d.code || d.number || "DRAFT",
+        title: draftTitle,
         status: "DRAFT" as any,
         createdAt: d.updatedAt,
         updatedAt: d.updatedAt,
@@ -196,27 +210,38 @@ export function RequestsList({
             code: "DIEZ",
           },
         },
+        totals: {
+          positions: totalResources || d.lines.length,
+          positionsFilled: 0,
+          estimatedBudget: totalAmt,
+          overBudgetLines: 0,
+        },
         lines: d.lines.map((l) => ({
           id: l.id,
           lineNo: l.lineNo,
+          resources: typeof l.resources === "number" ? l.resources : 1,
+          months: l.months,
           status: "DRAFT" as any,
           designation: {
             id: l.designationId,
-            name: l.designationId || `Position ${l.lineNo}`,
+            name: l.designationName || l.designationId || `Position ${l.lineNo}`,
             code: l.designationId,
           },
           salaryBand: l.band
             ? {
-                min: l.band.min,
-                max: l.band.max,
-                midpoint: l.band.midpoint,
-              }
+              min: l.band.min,
+              max: l.maxSalary || l.band.max,
+              midpoint: l.band.midpoint,
+            }
             : undefined,
-          budgetAllocations: l.allocations.map((a) => ({
+          budgetAllocations: (l.allocations || []).map((a) => ({
             budgetLineId: a.budgetLineId,
             amount: a.amount,
           })),
           fundingRoute: l.fundingRoute || "BUDGETED",
+          budget: {
+            estimate: l.cost || l.amountOverride || 0,
+          },
         })),
         approvalRoute: [],
         isLocalDraft: true,
@@ -644,7 +669,9 @@ export function RequestsList({
 
             <Button
               type="button"
-              effect="expandIcon" icon={Plus} iconPlacement="left"
+              effect="expandIcon"
+              icon={Plus}
+              iconPlacement="left"
               onClick={() => router.push("/app/requests/new")}
 
             >

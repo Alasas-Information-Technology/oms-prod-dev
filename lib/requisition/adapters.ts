@@ -20,6 +20,10 @@ import type {
   DesignationOption,
   GradeOption,
   BudgetLineOption,
+  Request,
+  RequisitionDetail,
+  FundingRouteCode,
+  CandidateRouteCode,
 } from "./types";
 
 /**
@@ -72,7 +76,7 @@ export async function fetchConfigurations(forceRefresh = false): Promise<SalaryG
     cachedConfigurations = res.data.filter((r) => r.isActive && !r.isDeleted);
     lastCacheTime = now;
     return cachedConfigurations;
-  } catch (err) {
+  } catch {
     if (cachedConfigurations) {
       return cachedConfigurations;
     }
@@ -93,7 +97,7 @@ export async function fetchDeployments(forceRefresh = false): Promise<Deployment
       .filter((d) => d.isActive && !d.isDeleted)
       .sort((a, b) => deploymentOrder(a.deploymentCode) - deploymentOrder(b.deploymentCode));
     return cachedDeployments;
-  } catch (err) {
+  } catch {
     if (cachedDeployments) {
       return cachedDeployments;
     }
@@ -228,6 +232,8 @@ export async function getGrades(
         id: row.gradeId,
         code: row.gradeCode,
         details: row.gradeDetails || undefined,
+        minSalary: minFils,
+        maxSalary: maxFils,
         band: {
           min: minFils,
           max: maxFils,
@@ -250,8 +256,8 @@ export async function getGrades(
       });
     } else {
       // If multiple combinations exist for the same grade (e.g. different packages)
-      if (!existing.benefits.some((b) => b.id === row.benefitId)) {
-        existing.benefits.push({
+      if (!existing.benefits?.some((b) => b.id === row.benefitId)) {
+        existing.benefits?.push({
           id: row.benefitId,
           name: row.benefitName,
           description: row.benefitDescription || undefined,
@@ -270,6 +276,16 @@ export async function getGrades(
 
   return Array.from(gradeMap.values());
 }
+
+/**
+ * Task 2 Aliases matching exact docs/NEW-REQUISITION-UI.md naming:
+ * deploymentModels(), categories(deploymentId), designations(deploymentId, categoryId),
+ * grades(deploymentId, categoryId, designationId)
+ */
+export const deploymentModels = getDeploymentModels;
+export const categories = getCategories;
+export const designations = getDesignations;
+export const grades = getGrades;
 
 /**
  * 5. budgetLines(orgUnitId, fiscalYear)
@@ -326,7 +342,7 @@ const inFlightSubmissions = new Map<string, Promise<{ id: string; number: string
  * - Removes the draft from localDraftRepository upon send.
  */
 export async function submitRequisition(
-  request: import("./types").Request,
+  request: Request,
   idempotencyKey?: string
 ): Promise<{ id: string; number: string }> {
   if (idempotencyKey) {
@@ -346,14 +362,15 @@ export async function submitRequisition(
     const { localDraftRepository } = await import("./repository");
 
     const reqId = request.id || `req-${Date.now().toString(36)}`;
-    const reqNumber = request.number || `OMS-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+    const reqNumber = request.code || request.number || `OMS-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
     const nowIso = new Date().toISOString();
-    const durationM = months(request.engagementStart, request.engagementEnd).totalMonths || 12;
+    const durationM = (request.engagementStart && request.engagementEnd ? months(request.engagementStart, request.engagementEnd).totalMonths : 0) || 12;
 
     let totalBudget = 0;
+    let totalResources = 0;
     let overBudgetLines = 0;
 
-    const mappedBudgetLines: import("./types").BudgetLineOption[] = ALL_MOCK_BUDGET_LINES.map((b) => ({
+    const mappedBudgetLines: BudgetLineOption[] = ALL_MOCK_BUDGET_LINES.map((b) => ({
       id: b.id,
       code: b.id.toUpperCase(),
       name: b.name,
@@ -368,132 +385,158 @@ export async function submitRequisition(
     }));
 
     const requestLines = request.lines.map((line, index) => {
-      let lineEstimate = Number(line.amountOverride) || 0;
-      if (!lineEstimate && line.band) {
-        lineEstimate = estimate(line.band, durationM).total;
+      const legacyLine = line as typeof line & { numberOfPositions?: number };
+      const lineRes = typeof line.resources === "number" && line.resources > 0
+        ? line.resources
+        : typeof legacyLine.numberOfPositions === "number" && legacyLine.numberOfPositions > 0
+          ? legacyLine.numberOfPositions
+          : 1;
+      const lineMonths = typeof line.months === "number" && line.months > 0 ? line.months : durationM;
+
+      totalResources += lineRes;
+
+      let lineEstimate = 0;
+      if (typeof line.cost === "number" && line.cost > 0) {
+        lineEstimate = line.cost;
+      } else if (typeof line.amountOverride === "number" && line.amountOverride > 0) {
+        lineEstimate = line.amountOverride;
+      } else if (line.maxSalary && line.maxSalary > 0) {
+        lineEstimate = Math.round(lineRes * line.maxSalary * lineMonths);
+      } else if (line.band) {
+        lineEstimate = estimate(line.band, lineMonths).total * lineRes;
       }
+
       totalBudget += lineEstimate;
       const preview = budgetPreview(line, mappedBudgetLines);
       if (preview.over) {
         overBudgetLines += 1;
       }
 
-    const lineRoute = buildRoute({
-      fundingRoute: line.fundingRoute === "UNBUDGETED" ? "UNBUDGETED" : "BUDGETED",
+      const lineRoute = buildRoute({
+        fundingRoute: line.fundingRoute === "UNBUDGETED" ? "UNBUDGETED" : "BUDGETED",
+        requestorOrgUnitIsSection: false,
+      });
+
+      return {
+        lineId: line.id || `line-${index + 1}`,
+        lineNo: `L${line.lineNo || index + 1}`,
+        resources: lineRes,
+        months: lineMonths,
+        assignment: {
+          location: "Dubai HQ",
+          isRemoteOrHybrid: true,
+          departmentOrgUnitId: request.orgUnitId || "dept-digital-security",
+          projectOrInitiative: request.title || "Business Initiative",
+          expectedStartDate: request.engagementStart || nowIso.slice(0, 10),
+          durationMonths: lineMonths,
+          isExtendable: false,
+        },
+        commercials: {
+          engagementModelId: line.deploymentId || "dep-ons-rem",
+          numberOfPeople: lineRes,
+          estimatedMonthlyRate: lineEstimate > 0 ? Math.round(lineEstimate / lineMonths) : 1600000,
+          budgetLineId: line.allocations?.[0]?.budgetLineId || "",
+        },
+        justification: request.justification,
+        status: "PENDING_LM" as const,
+        route: lineRoute,
+        positions: [
+          {
+            positionNo: 1,
+            expectedStart: request.engagementStart || nowIso.slice(0, 10),
+            isComplete: true,
+            attachments: [],
+          },
+        ],
+        history: [
+          {
+            id: `evt-${Date.now()}-${index}`,
+            from: "DRAFT" as const,
+            to: "PENDING_LM" as const,
+            byName: request.requestorName || "Mariam Al Mansoori",
+            byRole: "Requestor",
+            at: nowIso,
+          },
+        ],
+        designation: {
+          id: line.designationId,
+          code: line.designationCode || line.designationId || "DESIG",
+          name: line.designationName || "Role",
+        },
+        category: {
+          id: line.categoryId,
+          name: line.categoryName || "Category",
+        },
+        grade: {
+          id: line.gradeId || line.gradeIds?.[0] || "grd-g7",
+          code: line.gradeCode || "G7",
+          minSalary: line.band?.min ?? 0,
+          maxSalary: line.maxSalary || line.band?.max || 0,
+        },
+        candidateRoute: {
+          code: (line.candidateRoute === "KNOWN" ? "NAMED_CANDIDATE" : "OPEN_SOURCING") as CandidateRouteCode,
+          label: line.candidateRoute === "KNOWN" ? "Named candidate" : "Open sourcing",
+        },
+        fundingRoute: {
+          code: (line.fundingRoute as FundingRouteCode) || "BUDGETED",
+          label:
+            line.fundingRoute === "UNBUDGETED"
+              ? "Unbudgeted"
+              : line.fundingRoute === "UNALLOCATED"
+              ? "Unallocated"
+              : "Budgeted",
+        },
+        budget: {
+          estimate: lineEstimate,
+          committed: preview.committed,
+          available: preview.available,
+          over: preview.over,
+          overBy: preview.overBy,
+        },
+      };
+    });
+
+    const hasUnbudgeted = request.lines.some((l) => l.fundingRoute === "UNBUDGETED");
+    const topRoute = buildRoute({
+      fundingRoute: hasUnbudgeted ? "UNBUDGETED" : "BUDGETED",
       requestorOrgUnitIsSection: false,
     });
 
-    return {
-      lineId: line.id || `line-${index + 1}`,
-      lineNo: `L${line.lineNo || index + 1}`,
-      assignment: {
-        location: "Dubai HQ",
-        isRemoteOrHybrid: true,
-        departmentOrgUnitId: request.orgUnitId || "dept-digital-security",
-        projectOrInitiative: request.title,
-        expectedStartDate: request.engagementStart,
-        durationMonths: durationM,
-        isExtendable: false,
-      },
-      commercials: {
-        engagementModelId: line.deploymentId || "dep-ons-rem",
-        numberOfPeople: 1,
-        estimatedMonthlyRate: lineEstimate > 0 ? Math.round(lineEstimate / durationM) : 1600000,
-        budgetLineId: line.allocations?.[0]?.budgetLineId || "",
-      },
-      justification: request.justification,
-      status: "PENDING_APPROVAL" as const,
-      route: lineRoute,
-      positions: [
-        {
-          positionNo: 1,
-          expectedStart: request.engagementStart,
-          isComplete: true,
-          attachments: [],
+    // Derive display title: first designation (+n) if title not provided
+    const firstDesig = request.lines?.[0]?.designationName || requestLines[0]?.designation?.name;
+    const computedTitle = request.title || (firstDesig ? `${firstDesig}${request.lines.length > 1 ? " +" + (request.lines.length - 1) : ""}` : "Untitled request");
+
+    const detail: RequisitionDetail = {
+      id: reqId,
+      requestId: reqId,
+      requestNo: reqNumber,
+      title: computedTitle,
+      requestorId: request.requestorId || "usr-mariam",
+      requestorName: request.requestorName || "Mariam Al Mansoori",
+      fiscalYearId: request.fiscalYear || "fy-2026",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      status: "IN_PROGRESS",
+      role: {
+        workLocation: { code: "DXB", label: "Dubai HQ" },
+        orgUnit: {
+          id: request.orgUnitId || "dept-digital-security",
+          name: request.departmentName || "Digital Security",
         },
-      ],
-      history: [
-        {
-          id: `evt-${Date.now()}-${index}`,
-          from: "DRAFT" as any,
-          to: "PENDING_APPROVAL" as any,
-          byName: request.requestorName || "Mariam Al Mansoori",
-          byRole: "Requestor",
-          at: nowIso,
-        },
-      ],
-      designation: {
-        id: line.designationId,
-        name: line.designationName || "Role",
+        fiscalYear: request.fiscalYear || "FY2026",
+        justification: request.justification,
       },
-      category: {
-        id: line.categoryId,
-        name: line.categoryName || "Category",
+      lines: requestLines,
+      totals: {
+        positions: totalResources || request.lines.length,
+        positionsFilled: 0,
+        estimatedBudget: totalBudget,
+        overBudgetLines,
       },
-      grade: {
-        id: line.gradeId,
-        code: line.gradeCode || "G7",
-      },
-      candidateRoute: {
-        code: (line.candidateRoute as any) || "UNKNOWN",
-        label: line.candidateRoute === "KNOWN" ? "Known candidate" : "Unknown candidates",
-      },
-      fundingRoute: {
-        code: (line.fundingRoute as any) || "BUDGETED",
-        label:
-          line.fundingRoute === "UNBUDGETED"
-            ? "Unbudgeted"
-            : line.fundingRoute === "UNALLOCATED"
-            ? "Unallocated"
-            : "Budgeted",
-      },
-      budget: {
-        estimate: lineEstimate,
-        committed: preview.committed,
-        available: preview.available,
-        over: preview.over,
-        overBy: preview.overBy,
-      },
+      route: topRoute,
+      canAct: false,
+      readOnlyReason: "Waiting for line manager approval",
     };
-  });
-
-  const hasUnbudgeted = request.lines.some((l) => l.fundingRoute === "UNBUDGETED");
-  const topRoute = buildRoute({
-    fundingRoute: hasUnbudgeted ? "UNBUDGETED" : "BUDGETED",
-    requestorOrgUnitIsSection: false,
-  });
-
-  const detail: any = {
-    id: reqId,
-    requestId: reqId,
-    requestNo: reqNumber,
-    title: request.title,
-    requestorId: request.requestorId || "usr-mariam",
-    requestorName: request.requestorName || "Mariam Al Mansoori",
-    fiscalYearId: request.fiscalYear || "fy-2026",
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    status: "IN_PROGRESS",
-    role: {
-      workLocation: { code: "DXB", label: "Dubai HQ" },
-      orgUnit: {
-        id: request.orgUnitId || "dept-digital-security",
-        name: request.departmentName || "Digital Security",
-      },
-      fiscalYear: request.fiscalYear || "FY2026",
-      justification: request.justification,
-    },
-    lines: requestLines,
-    totals: {
-      positions: request.lines.length,
-      positionsFilled: 0,
-      estimatedBudget: totalBudget,
-      overBudgetLines,
-    },
-    route: topRoute,
-    canAct: false,
-    readOnlyReason: "Waiting for line manager approval",
-  };
 
     // 1. Add to demo store so list and detail show it immediately
     useRequisitionDemoStore.getState().addRequisition(detail);

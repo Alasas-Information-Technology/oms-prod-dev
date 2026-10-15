@@ -148,7 +148,7 @@ export function FundingRouteEditor({
     const previousAllocations = [...(line.allocations || [])];
 
     prevRouteStateRef.current = {
-      fundingRoute: previousRoute,
+      fundingRoute: previousRoute || "BUDGETED",
       allocations: previousAllocations,
     };
 

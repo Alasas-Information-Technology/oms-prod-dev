@@ -32,30 +32,30 @@ export function LineEditorModalShell({
   // Reset discard bar when modal opens
   useEffect(() => {
     if (open) {
-      setShowDiscardBar(false);
-      // Focus modal or first focusable element
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        setShowDiscardBar(false);
         closeButtonRef.current?.focus();
       }, 50);
+      return () => clearTimeout(timer);
     }
   }, [open]);
 
   // Focus Return on Close
-  const handleDismiss = () => {
+  const handleDismiss = React.useCallback(() => {
     onClose();
     setTimeout(() => {
       triggerRef?.current?.focus();
     }, 50);
-  };
+  }, [onClose, triggerRef]);
 
   // Attempt to close (guarded by unsaved changes)
-  const attemptClose = () => {
+  const attemptClose = React.useCallback(() => {
     if (hasUnsavedChanges) {
       setShowDiscardBar(true);
     } else {
       handleDismiss();
     }
-  };
+  }, [hasUnsavedChanges, handleDismiss]);
 
   // Esc Key and Scrim Handling
   useEffect(() => {
@@ -91,7 +91,7 @@ export function LineEditorModalShell({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, hasUnsavedChanges]);
+  }, [open, attemptClose]);
 
   if (!open) return null;
 

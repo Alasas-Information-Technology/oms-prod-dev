@@ -1,16 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Check,
-  CheckCircle2,
   Clock,
   MoreVertical,
   RotateCcw,
   Trash2,
-  X,
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +51,7 @@ export interface NewRequisitionShellProps {
   onStepChange: (step: number) => void;
   stepHasErrors?: (step: number) => boolean;
 
+  code?: string;
   draftNumber?: string;
   autosaveStatus: AutosaveStatus;
   lastSavedTime?: string;
@@ -81,6 +79,7 @@ export function NewRequisitionShell({
   visitedSteps,
   onStepChange,
   stepHasErrors,
+  code,
   draftNumber,
   autosaveStatus,
   lastSavedTime,
@@ -98,13 +97,14 @@ export function NewRequisitionShell({
   isSavingDraft = false,
   children,
 }: NewRequisitionShellProps) {
-  const router = useRouter();
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
 
   const handleConfirmDiscard = () => {
     setDiscardModalOpen(false);
     onDiscardDraft?.();
   };
+
+  const displayCode = code || draftNumber;
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -118,9 +118,9 @@ export function NewRequisitionShell({
             <h1 className="font-heading text-lg md:text-xl font-bold tracking-tight text-foreground">
               New requisition
             </h1>
-            {draftNumber && (
+            {displayCode && (
               <span className="hidden sm:inline-flex items-center text-xs text-muted-foreground font-mono bg-surface-2 px-2 py-0.5 rounded border border-border/70">
-                Draft {draftNumber}
+                {displayCode}
               </span>
             )}
           </div>
@@ -155,7 +155,7 @@ export function NewRequisitionShell({
                     className="flex items-center gap-1 text-destructive hover:underline font-semibold cursor-pointer"
                   >
                     <AlertTriangle className="size-3.5 text-destructive" />
-                    <span>Couldn't save. Retry</span>
+                    <span>Couldn&apos;t save. Retry</span>
                   </button>
                 )}
                 {autosaveStatus === "idle" && lastSavedTime && (
@@ -224,7 +224,7 @@ export function NewRequisitionShell({
             {/* Connecting Track */}
             <div className="absolute top-4 left-6 right-6 h-0.5 bg-border/80 -z-0" />
 
-            {SHELL_STEPS.map((s, idx) => {
+            {SHELL_STEPS.map((s) => {
               const isActive = s.num === currentStep;
               const isVisited = visitedSteps.has(s.num);
               const isPast = s.num < currentStep;

@@ -4,27 +4,19 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  AlertTriangle,
   Check,
   CheckCircle2,
-  Clock,
-  Flag,
-  GitFork,
-  HelpCircle,
-  Lock,
   Pencil,
-  Send,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Amount } from "@/components/budget/Amount";
 import { formatAmount } from "@/lib/money";
 import {
-  months,
+  lineCost,
+  lineStatus,
   requestReadiness,
-  reviewSummaryTotals,
+  requestSummary,
 } from "@/lib/requisition/services";
 import { submitRequisition } from "@/lib/requisition/adapters";
 import { buildRoute } from "@/lib/requisition/mock-service";
@@ -37,6 +29,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { Request, BudgetLineOption } from "@/lib/requisition/types";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +53,15 @@ function formatDisplayDate(dateStr: string): string {
   return `${dayStr} ${monthStr} ${yearStr}`;
 }
 
+const SEGMENT_COLORS = [
+  { bg: "bg-primary", dot: "bg-primary", text: "text-primary" },
+  { bg: "bg-emerald-500", dot: "bg-emerald-500", text: "text-emerald-500" },
+  { bg: "bg-amber-500", dot: "bg-amber-500", text: "text-amber-500" },
+  { bg: "bg-sky-500", dot: "bg-sky-500", text: "text-sky-500" },
+  { bg: "bg-violet-500", dot: "bg-violet-500", text: "text-violet-500" },
+  { bg: "bg-muted-foreground/60", dot: "bg-muted-foreground/60", text: "text-muted-foreground" },
+];
+
 export interface Step3ReviewAndSendProps {
   request: Request;
   onJumpToStep: (step: number, lineIndex?: number) => void;
@@ -67,7 +74,6 @@ export interface Step3ReviewAndSendProps {
 export function Step3ReviewAndSend({
   request,
   onJumpToStep,
-  budgetLines = [],
   onConfirmSent,
   confirmModalOpen,
   onOpenConfirmModalChange,
@@ -94,33 +100,20 @@ export function Step3ReviewAndSend({
     return requestReadiness(request);
   }, [request]);
 
-  // Review Summary Totals from pure service (zero math in component)
-  const totals = useMemo(() => {
-    return reviewSummaryTotals(request, budgetLines);
-  }, [request, budgetLines]);
+  // Request summary from pure service (zero math in component)
+  const summary = useMemo(() => {
+    return requestSummary(request);
+  }, [request]);
 
-  // Calculated engagement duration
-  const duration = useMemo(() => {
-    return months(request.engagementStart, request.engagementEnd);
-  }, [request.engagementStart, request.engagementEnd]);
-
-  // Approval route for the whole request
+  // Approval route for the whole request from the service
   const overallRoute = useMemo(() => {
     return buildRoute({
-      fundingRoute: totals.hasUnbudgeted ? "UNBUDGETED" : "BUDGETED",
+      fundingRoute: "BUDGETED",
       requestorOrgUnitIsSection: false,
     });
-  }, [totals.hasUnbudgeted]);
+  }, []);
 
-  // Group lines by funding route
-  const linesByRoute = useMemo(() => {
-    const budgeted = request.lines.filter((l) => l.fundingRoute === "BUDGETED");
-    const unallocated = request.lines.filter((l) => l.fundingRoute === "UNALLOCATED");
-    const unbudgeted = request.lines.filter((l) => l.fundingRoute === "UNBUDGETED");
-    return { budgeted, unallocated, unbudgeted };
-  }, [request.lines]);
-
-  // Generate idempotency key when modal opens
+  // Generate idempotency key ONCE when modal opens
   useEffect(() => {
     if (isModalOpen && !idempotencyKeyRef.current) {
       idempotencyKeyRef.current =
@@ -156,39 +149,51 @@ export function Step3ReviewAndSend({
       } else {
         router.push(`/app/requests/${result.id}`);
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to submit requisition. Please retry.");
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Failed to submit requisition. Please retry.";
+      toast.error(errMsg);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
+  const reqCode = request.code || request.number || "REQ-2026-0001";
+  const reqDate = request.dateCreated || (request as { createdAt?: string }).createdAt || new Date().toISOString().slice(0, 10);
+  const formattedDate = formatDisplayDate(reqDate);
+  const orgName = request.orgUnitName || "Dubai Airport Free Zone Authority";
+
   return (
     <div className="flex flex-col gap-6 w-full" data-testid="step3-review-and-send">
-      {/* 1. Review Header & Readiness Status */}
+      {/* 1. Review Header & Readiness Status (TASK 2) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-4">
         <div>
           <h2 className="font-heading text-xl font-bold text-foreground">
             Review
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Review requisition details, commercial estimates, and approval route before sending.
+            Check the request details, line requirements, and estimated budget before sending for approval.
           </p>
         </div>
 
         {/* Readiness Badge */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {readiness.isReady ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+            <div
+              data-testid="readiness-ready-badge"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold"
+            >
               <CheckCircle2 className="size-4" />
               <span>Everything is ready ✓</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/10 border border-destructive/30 text-destructive text-xs font-semibold">
+            <div
+              data-testid="readiness-issues-badge"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/10 border border-destructive/30 text-destructive text-xs font-semibold"
+            >
               <AlertCircle className="size-4" />
               <span>
-                {readiness.issues.length} thing{readiness.issues.length > 1 ? "s" : ""} to fix
+                {readiness.issues.length} {readiness.issues.length === 1 ? "thing" : "things"} to fix
               </span>
             </div>
           )}
@@ -196,7 +201,10 @@ export function Step3ReviewAndSend({
       </div>
 
       {/* Readiness Check List */}
-      <div className="p-3.5 rounded-lg border border-border/70 bg-surface-2/40 text-xs flex flex-col gap-2">
+      <div
+        data-testid="readiness-checklist"
+        className="p-3.5 rounded-lg border border-border/70 bg-surface-2/40 text-xs flex flex-col gap-2"
+      >
         <span className="font-semibold text-foreground">Readiness checklist:</span>
         <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
           {readiness.readyItems.map((item, idx) => (
@@ -223,7 +231,7 @@ export function Step3ReviewAndSend({
         </div>
       </div>
 
-      {/* 2. CARD 1: REQUEST */}
+      {/* 2. CARD 1: REQUEST (Section 6) */}
       <section
         data-testid="review-card-request"
         className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs"
@@ -236,28 +244,26 @@ export function Step3ReviewAndSend({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(1)}
-            className="h-7 text-xs text-primary font-medium hover:bg-primary/10"
+            className="h-7 text-xs text-primary font-medium hover:bg-primary/10 cursor-pointer"
+            aria-label="Edit request details"
           >
             <Pencil className="size-3 mr-1" /> Edit
           </Button>
         </div>
 
         <div className="p-4 flex flex-col gap-3 text-xs">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="font-heading font-bold text-sm text-foreground">
-              {request.title || "Untitled request"}
+          {/* Code · Date · Organization */}
+          <div className="flex flex-wrap items-center gap-2 text-foreground font-medium">
+            <span className="font-mono font-bold text-foreground">
+              {reqCode}
             </span>
-            <span className="text-muted-foreground">·</span>
-            <span className="font-medium text-foreground">
-              {formatDisplayDate(request.engagementStart)} – {formatDisplayDate(request.engagementEnd)}
-            </span>
-            <span className="text-muted-foreground">·</span>
-            <Badge variant="outline" className="text-[11px] font-normal">
-              {duration.formatted}
-            </Badge>
+            <span className="text-muted-foreground select-none">·</span>
+            <span>Created {formattedDate || reqDate}</span>
+            <span className="text-muted-foreground select-none">·</span>
+            <span className="text-muted-foreground">{orgName}</span>
           </div>
 
-          {/* Justification with Show All / Show Less */}
+          {/* Justification with Show all / Show less */}
           <div className="pt-2 border-t border-border/40">
             <span className="text-muted-foreground font-medium block mb-1">
               Justification:
@@ -283,46 +289,27 @@ export function Step3ReviewAndSend({
         </div>
       </section>
 
-      {/* 3. CARD 2: LINES (Grouped by route with Totals) */}
+      {/* 3. CARD 2: LINES (read-only table with same columns as Step 2) */}
       <section
         data-testid="review-card-lines"
         className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs"
       >
         <div className="flex items-center justify-between p-4 bg-surface-2/30 border-b border-border/60">
-          <div className="flex items-center gap-2">
-            <h3 className="font-heading font-semibold text-sm text-foreground">
-              Lines ({request.lines.length})
-            </h3>
-          </div>
+          <h3 className="font-heading font-semibold text-sm text-foreground">
+            {`Lines (${request.lines.length})`}
+          </h3>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(2)}
-            className="h-7 text-xs text-primary font-medium hover:bg-primary/10"
+            className="h-7 text-xs text-primary font-medium hover:bg-primary/10 cursor-pointer"
+            aria-label="Edit lines"
           >
             <Pencil className="size-3 mr-1" /> Edit
           </Button>
         </div>
 
-        {/* Totals Summary Band from pure service */}
-        <div className="px-4 py-2.5 bg-surface-2/60 border-b border-border/60 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-foreground">Totals:</span>
-            <span className="font-mono font-bold text-foreground">
-              <Amount value={totals.totalEstimate} />
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 text-muted-foreground">
-            <span>Budgeted: {totals.countBudgeted}</span>
-            <span>·</span>
-            <span>Unallocated: {totals.countUnallocated}</span>
-            <span>·</span>
-            <span>Unbudgeted: {totals.countUnbudgeted}</span>
-          </div>
-        </div>
-
-        {/* Table of Lines */}
+        {/* Read-only Table of Lines */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-surface-2/20 text-muted-foreground font-medium border-b border-border/60">
@@ -330,16 +317,28 @@ export function Step3ReviewAndSend({
                 <th className="py-2.5 px-4 font-medium w-12">#</th>
                 <th className="py-2.5 px-4 font-medium">Role & Category</th>
                 <th className="py-2.5 px-4 font-medium">Model</th>
-                <th className="py-2.5 px-4 font-medium">Grade</th>
-                <th className="py-2.5 px-4 font-medium">Candidate</th>
-                <th className="py-2.5 px-4 font-medium">Funding</th>
-                <th className="py-2.5 px-4 font-medium text-right">Amount</th>
+                <th className="py-2.5 px-4 font-medium">Resources</th>
+                <th className="py-2.5 px-4 font-medium">Salary range</th>
+                <th className="py-2.5 px-4 font-medium">Months</th>
+                <th className="py-2.5 px-4 font-medium text-right">Line cost</th>
                 <th className="py-2.5 px-4 font-medium text-right w-16">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
               {request.lines.map((line, index) => {
-                const lineAmount = Number(line.amountOverride) || 0;
+                const costRes = lineCost(line);
+                const status = lineStatus(line);
+                const roleName = line.designationName || "Role not chosen";
+                const catName = line.categoryName || "Category not chosen";
+                const modelName = line.deploymentName || (line.deploymentId ? "Configured" : "—");
+                const resCount = line.resources || 1;
+                const monthsCount = line.months || "—";
+                const gradeDisplay = line.gradeCode
+                  ? line.gradeCode
+                  : Array.isArray(line.gradeIds) && line.gradeIds.length > 0
+                  ? `${line.gradeIds.length} grade${line.gradeIds.length > 1 ? "s" : ""}`
+                  : "—";
+
                 return (
                   <tr key={line.id || index} className="hover:bg-surface-2/30 transition-colors">
                     <td className="py-3 px-4 font-mono text-muted-foreground font-medium">
@@ -347,58 +346,61 @@ export function Step3ReviewAndSend({
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-foreground">
-                        {line.designationName || "Role not chosen"}
+                        {roleName}
                       </div>
                       <div className="text-[11px] text-muted-foreground">
-                        {line.categoryName || "Category not chosen"}
+                        {catName}
                       </div>
-                    </td>
-                    <td className="py-3 px-4 text-foreground">
-                      {line.deploymentName || "—"}
-                    </td>
-                    <td className="py-3 px-4">
-                      {line.gradeCode ? (
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-foreground">{line.gradeCode}</span>
-                          {line.gradeBandLabel && (
-                            <span className="text-[11px] text-muted-foreground">({line.gradeBandLabel})</span>
-                          )}
+                      {!status.isComplete && (
+                        <div className="text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">
+                          Needs details: {status.missingItems.join(", ")}
                         </div>
-                      ) : (
-                        "—"
                       )}
                     </td>
                     <td className="py-3 px-4 text-foreground">
-                      {line.candidateRoute === "KNOWN" ? "Known" : "Unknown"}
+                      {modelName}
+                    </td>
+                    <td className="py-3 px-4 tabular-nums text-foreground">
+                      {`${resCount} ${resCount === 1 ? "resource" : "resources"}`}
                     </td>
                     <td className="py-3 px-4">
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "text-[10px]",
-                          line.fundingRoute === "UNBUDGETED"
-                            ? "bg-secondary/15 text-secondary border-secondary/30"
-                            : line.fundingRoute === "UNALLOCATED"
-                            ? "bg-accent/15 text-accent border-accent/30"
-                            : "bg-surface-2 text-foreground border-border"
-                        )}
-                      >
-                        {line.fundingRoute === "UNBUDGETED"
-                          ? "Unbudgeted"
-                          : line.fundingRoute === "UNALLOCATED"
-                          ? "Unallocated"
-                          : "Budgeted"}
-                      </Badge>
+                      <div className="font-medium text-foreground">
+                        {gradeDisplay}
+                      </div>
+                      {costRes.working.maxSalary > 0 && (
+                        <div className="text-[11px] text-muted-foreground">
+                          up to {formatAmount(costRes.working.maxSalary)} / mo
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 tabular-nums text-foreground">
+                      {`${monthsCount} ${typeof monthsCount === "number" ? (monthsCount === 1 ? "month" : "months") : ""}`}
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-medium text-foreground">
-                      <Amount value={lineAmount} />
+                      {costRes.cost > 0 ? (
+                        <TooltipProvider delayDuration={150}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="cursor-help underline decoration-dotted underline-offset-2">
+                                <Amount value={costRes.cost} />
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">
+                              {costRes.working.resources} resources × {formatAmount(costRes.working.maxSalary)} × {costRes.working.months} months
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => onJumpToStep(2, index)}
-                        className="h-6 px-2 text-[11px] text-primary hover:bg-primary/10"
+                        className="h-6 px-2 text-[11px] text-primary hover:bg-primary/10 cursor-pointer"
+                        aria-label={`Edit line ${line.lineNo || index + 1}`}
                       >
                         Edit
                       </Button>
@@ -411,103 +413,117 @@ export function Step3ReviewAndSend({
         </div>
       </section>
 
-      {/* 4. CARD 3: BUDGET IMPACT */}
+      {/* 4. CARD 3: BUDGET FOR APPROVAL (Section 6) */}
       <section
-        data-testid="review-card-budget-impact"
+        data-testid="review-card-budget-for-approval"
         className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs"
       >
         <div className="flex items-center justify-between p-4 bg-surface-2/30 border-b border-border/60">
           <h3 className="font-heading font-semibold text-sm text-foreground">
-            Budget impact
+            Budget for approval
           </h3>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(2)}
-            className="h-7 text-xs text-primary font-medium hover:bg-primary/10"
+            className="h-7 text-xs text-primary font-medium hover:bg-primary/10 cursor-pointer"
+            aria-label="Edit budget"
           >
             <Pencil className="size-3 mr-1" /> Edit
           </Button>
         </div>
 
         <div className="p-4 flex flex-col gap-4 text-xs">
-          {totals.budgetImpact.length === 0 ? (
-            <div className="py-4 text-center text-muted-foreground">
-              {totals.hasUnbudgeted && totals.countBudgeted === 0 && totals.countUnallocated === 0
-                ? "No budget lines allocated. All lines are Unbudgeted and will be funded through HR → Finance review."
-                : "No budget lines allocated yet."}
-            </div>
-          ) : (
-            totals.budgetImpact.map((impact) => (
-              <div
-                key={impact.budgetLineId}
-                className="p-3.5 rounded-lg border border-border/60 bg-surface flex flex-col gap-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-foreground">
-                    {impact.name} FY{impact.fiscalYear}
-                  </span>
-                  <div className="font-mono text-muted-foreground">
-                    Reserves <span className="font-semibold text-foreground"><Amount value={impact.reservedByThisRequest} /></span> of{" "}
-                    <Amount value={impact.available} /> available
-                  </div>
-                </div>
-
-                {/* Meter Bar */}
-                <div className="w-full h-2.5 rounded-full bg-border/40 relative overflow-hidden flex">
-                  {impact.committedPercent > 0 && (
-                    <div
-                      className="h-full bg-muted-foreground/40"
-                      style={{ width: `${impact.committedPercent}%` }}
-                      title={`Committed: ${formatAmount(impact.committed)}`}
-                    />
-                  )}
-                  {impact.thisRequestPercent > 0 && (
-                    <div
-                      className="h-full bg-primary"
-                      style={{ width: `${impact.thisRequestPercent}%` }}
-                      title={`This request: ${formatAmount(impact.reservedByThisRequest)}`}
-                    />
-                  )}
-                  {impact.stillAvailablePercent > 0 && (
-                    <div
-                      className="h-full bg-emerald-500/30"
-                      style={{ width: `${impact.stillAvailablePercent}%` }}
-                      title={`Still available: ${formatAmount(impact.stillAvailable)}`}
-                    />
-                  )}
-                  {impact.over && impact.overrunPercent > 0 && (
-                    <div
-                      className="h-full border-l border-destructive"
-                      style={{
-                        width: `${impact.overrunPercent}%`,
-                        backgroundImage:
-                          "repeating-linear-gradient(45deg, var(--destructive) 0, var(--destructive) 6px, var(--muted) 6px, var(--muted) 12px)",
-                      }}
-                      title={`Over budget by ${formatAmount(impact.overBy)}`}
-                    />
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-
-          {/* Over-budget flag sentence (NON-BLOCKING) */}
-          {totals.overBudgetLinesCount > 0 && (
-            <div
-              data-testid="over-budget-review-banner"
-              className="p-3 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center gap-2"
-            >
-              <AlertTriangle className="size-4 shrink-0 text-amber-500" />
-              <span>
-                ⚠ {totals.overBudgetLinesCount} line{totals.overBudgetLinesCount > 1 ? "s are" : " is"} over budget. It will be flagged, not blocked.
+          {/* Key Figures: Estimated cost, Resources, Lines */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-lg border border-border/60 bg-surface-2/40">
+            <div>
+              <span className="block text-muted-foreground font-medium text-[11px] uppercase tracking-wider">
+                Estimated cost
+              </span>
+              <span className="text-base sm:text-lg font-bold font-mono text-foreground mt-0.5 block">
+                <Amount value={summary.total} />
               </span>
             </div>
-          )}
+
+            <div>
+              <span className="block text-muted-foreground font-medium text-[11px] uppercase tracking-wider">
+                Resources
+              </span>
+              <span className="text-base sm:text-lg font-bold tabular-nums text-foreground mt-0.5 block">
+                {summary.resources}
+              </span>
+            </div>
+
+            <div>
+              <span className="block text-muted-foreground font-medium text-[11px] uppercase tracking-wider">
+                Lines
+              </span>
+              <span className="text-base sm:text-lg font-bold tabular-nums text-foreground mt-0.5 block">
+                {summary.linesCosted} of {request.lines.length}
+              </span>
+            </div>
+          </div>
+
+          {/* Stacked Cost by Line Bar & Legend */}
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-foreground block">
+              Cost by line:
+            </span>
+
+            {summary.sharePerLine.length > 0 ? (
+              <>
+                {/* Horizontal Stacked Bar */}
+                <div
+                  className="w-full h-3 rounded-full bg-border/40 overflow-hidden flex"
+                  role="progressbar"
+                  aria-label="Cost share by line"
+                >
+                  {summary.sharePerLine.map((item, idx) => {
+                    const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
+                    return (
+                      <div
+                        key={item.lineId || idx}
+                        style={{ width: `${item.sharePercentage}%` }}
+                        className={cn("h-full transition-all", color.bg)}
+                        title={`${item.designationName}: ${item.sharePercentage}% (${formatAmount(item.cost)})`}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Text Legend (at most 5 entries plus Others) */}
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 text-[11.5px] text-muted-foreground">
+                  {summary.sharePerLine.map((item, idx) => {
+                    const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
+                    return (
+                      <div key={item.lineId || idx} className="flex items-center gap-1.5">
+                        <span className={cn("size-2 rounded-full shrink-0", color.dot)} />
+                        <span className="font-medium text-foreground">{item.designationName}</span>
+                        <span className="tabular-nums">
+                          {item.sharePercentage}% · <Amount value={item.cost} />
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <p className="text-muted-foreground italic">
+                No complete lines available to chart.
+              </p>
+            )}
+
+            {/* Incomplete lines exclusion note */}
+            {summary.linesExcluded > 0 && (
+              <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                Needs details: {summary.linesExcluded} line{summary.linesExcluded > 1 ? "s" : ""} without a complete cost {summary.linesExcluded > 1 ? "are" : "is"} excluded from the estimated cost.
+              </p>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* 5. CARD 4: WHO APPROVES */}
+      {/* 5. CARD 4: WHO APPROVES (Section 6) */}
       <section
         data-testid="review-card-who-approves"
         className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs"
@@ -520,7 +536,8 @@ export function Step3ReviewAndSend({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToStep(2)}
-            className="h-7 text-xs text-primary font-medium hover:bg-primary/10"
+            className="h-7 text-xs text-primary font-medium hover:bg-primary/10 cursor-pointer"
+            aria-label="Edit approver route"
           >
             <Pencil className="size-3 mr-1" /> Edit
           </Button>
@@ -534,51 +551,50 @@ export function Step3ReviewAndSend({
             title="Approval Progression"
           />
 
-          {/* Rejection Consequence Sentence */}
+          {/* Declining Consequence Sentence */}
           <p className="text-muted-foreground leading-relaxed pt-2 border-t border-border/40">
-            Declining at any stage closes the line and releases reserved funds. Sending back returns it to you for changes.
+            Declining at any stage closes the request. Next step: Procurement.
           </p>
         </div>
       </section>
 
-      {/* 6. SEND CONFIRMATION MODAL (Section 7 Five Points) */}
+      {/* 6. SEND CONFIRMATION MODAL (Section 6 Four Points) */}
       <Dialog open={isModalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Send requisition for approval?</DialogTitle>
             <DialogDescription>
-              Please confirm the following details before submitting:
+              Please review the following confirmation details before submitting:
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-3 py-2 text-xs">
+          <div className="flex flex-col gap-3.5 py-2 text-xs">
             {/* 1. What is sent */}
             <div className="p-3 rounded-md bg-surface-2/60 border border-border/60 flex flex-col gap-1">
               <span className="font-semibold text-foreground">
                 1. What is sent:
               </span>
               <span className="text-muted-foreground">
-                &ldquo;{request.title}&rdquo; · {request.lines.length} position{request.lines.length > 1 ? "s" : ""} · Total{" "}
+                <strong className="text-foreground">{reqCode}</strong> · {`${request.lines.length} ${request.lines.length === 1 ? "line" : "lines"}`} · Total{" "}
                 <span className="font-mono font-bold text-foreground">
-                  <Amount value={totals.totalEstimate} />
+                  <Amount value={summary.total} />
                 </span>
               </span>
             </div>
 
-            {/* 2. Budget reserved on send */}
+            {/* 2. Budget requested for approval */}
             <div className="flex items-start gap-2">
               <span className="font-bold text-primary shrink-0">2.</span>
               <span className="text-muted-foreground">
-                <strong className="text-foreground">Budget is reserved on send</strong> and released if declined or withdrawn.
+                <strong className="text-foreground">The budget is requested for approval</strong> and will be reserved across designated fiscal periods.
               </span>
             </div>
 
-            {/* 3. The route in one sentence */}
+            {/* 3. Who it goes to first */}
             <div className="flex items-start gap-2">
               <span className="font-bold text-primary shrink-0">3.</span>
               <span className="text-muted-foreground">
-                Routes to Line Manager, Head of Department, HR
-                {totals.hasUnbudgeted ? ", and Finance" : ""} for approval.
+                Routes first to <strong className="text-foreground">Line Manager</strong> for initial organizational review.
               </span>
             </div>
 
@@ -586,15 +602,7 @@ export function Step3ReviewAndSend({
             <div className="flex items-start gap-2">
               <span className="font-bold text-primary shrink-0">4.</span>
               <span className="text-muted-foreground">
-                Requests <strong className="text-foreground">cannot be edited after HR approval</strong>.
-              </span>
-            </div>
-
-            {/* 5. Rejection releases funds */}
-            <div className="flex items-start gap-2">
-              <span className="font-bold text-primary shrink-0">5.</span>
-              <span className="text-muted-foreground">
-                Declining at any stage closes the line and releases reserved funds.
+                A requisition <strong className="text-foreground">cannot be edited once HR has approved it</strong>.
               </span>
             </div>
           </div>
@@ -605,7 +613,7 @@ export function Step3ReviewAndSend({
               variant="outline"
               disabled={isSubmitting}
               onClick={() => setModalOpen(false)}
-              className="min-h-[44px]"
+              className="min-h-[44px] cursor-pointer"
             >
               Cancel
             </Button>
@@ -614,7 +622,7 @@ export function Step3ReviewAndSend({
               variant="default"
               disabled={isSubmitting}
               onClick={handleConfirmSend}
-              className="min-h-[44px] bg-primary text-primary-foreground font-semibold"
+              className="min-h-[44px] bg-primary text-primary-foreground font-semibold cursor-pointer"
             >
               {isSubmitting ? "Sending…" : "Send request"}
             </Button>
