@@ -198,7 +198,7 @@ export default function BudgetTransactionsPage() {
 
   return (
     <div
-      className="flex flex-col flex-1 w-full p-5 sm:p-6 space-y-5 animate-in fade-in-50 duration-200 font-[family-name:var(--font-ui)] [&_*]:!font-[family-name:var(--font-ui)]"
+      className="flex flex-col flex-1 min-h-[calc(100vh-4rem)] h-full w-full p-5 sm:p-6 space-y-5 animate-in fade-in-50 duration-200 font-[family-name:var(--font-ui)] [&_*]:!font-[family-name:var(--font-ui)]"
       style={{ fontFamily: "var(--font-ui), 'Google Sans Flex', sans-serif" }}
     >
       {/* Header with Title and Hierarchy Dropdown Filters */}
@@ -317,9 +317,9 @@ export default function BudgetTransactionsPage() {
       />
 
       {/* Main Content Area: Smoothly expanding/collapsing Table and Summary Panel */}
-      <div className="flex flex-col xl:flex-row w-full items-start">
+      <div className="flex flex-col xl:flex-row w-full flex-1 min-h-0 items-stretch">
         {/* Left: Transactions Table (expands smoothly to 100% when summary is closed) */}
-        <div className="flex-1 min-w-0 w-full transition-all duration-300 ease-in-out">
+        <div className="flex-1 min-w-0 w-full flex flex-col h-full min-h-0 transition-all duration-300 ease-in-out">
           <TransactionsTable
             transactions={transactions}
             selectedTxnId={isSummaryOpen ? selectedTxn?.txn_id ?? null : null}
@@ -335,11 +335,11 @@ export default function BudgetTransactionsPage() {
           className={cn(
             "transition-all duration-300 ease-in-out overflow-hidden shrink-0",
             isSummaryOpen
-              ? "w-full xl:w-[380px] mt-6 xl:mt-0 xl:ml-6 opacity-100 max-h-[1600px] pointer-events-auto"
+              ? "w-full xl:w-[380px] mt-6 xl:mt-0 xl:ml-6 opacity-100 max-h-[1600px] xl:max-h-full xl:h-full pointer-events-auto"
               : "w-0 xl:w-0 mt-0 xl:ml-0 opacity-0 max-h-0 pointer-events-none"
           )}
         >
-          <div className="w-full xl:w-[380px]">
+          <div className="w-full xl:w-[380px] h-full overflow-y-auto">
             <TransactionDetailPanel
               transaction={selectedTxn}
               onClose={() => setIsSummaryOpen(false)}

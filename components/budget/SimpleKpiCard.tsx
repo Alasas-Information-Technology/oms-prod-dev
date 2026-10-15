@@ -57,6 +57,8 @@ export type GenericKpiCardProps = {
   whiteText?: boolean;
   /** Alias for whiteText */
   lightText?: boolean;
+  /** When true, renders a slightly more compact card height with tighter vertical rhythm */
+  compact?: boolean;
 };
 
 // Preset palette mapping for 3D elevation, tactile extruded icon badges, and ambient lighting
@@ -386,6 +388,7 @@ export function SimpleKpiCard({
   zeroLabel,
   whiteText = false,
   lightText = false,
+  compact = false,
 }: GenericKpiCardProps) {
   const isWhite = Boolean(
     whiteText ||
@@ -407,7 +410,8 @@ export function SimpleKpiCard({
     <Card
       aria-busy={isLoading}
       className={cn(
-        "group relative rounded-2xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden select-text",
+        "group relative rounded-2xl flex flex-col justify-between overflow-hidden select-text",
+        compact ? "p-3 sm:p-3.5 min-h-[105px] sm:min-h-[110px]" : "p-4 sm:p-5 " + (hasSparkline ? "min-h-[152px]" : "min-h-[126px]"),
         // 3D Luminous White Convex Surface:
         "bg-gradient-to-b from-white via-[#FCFCFE] to-[#F5F7FA]",
         // 3D Physical Extrusion & Bottom Lip:
@@ -421,7 +425,6 @@ export function SimpleKpiCard({
         isWhite && "text-white",
         className?.includes("bg-[url") && "bg-cover bg-center",
         href && "cursor-pointer",
-        hasSparkline ? "min-h-[152px]" : "min-h-[126px]",
         className
       )}
     >
@@ -463,7 +466,8 @@ export function SimpleKpiCard({
           <div className="flex items-center justify-between gap-2">
             <span
               className={cn(
-                "text-xs font-bold tracking-wider uppercase truncate leading-snug",
+                compact ? "text-[11px]" : "text-xs",
+                "font-bold tracking-wider uppercase truncate leading-snug",
                 isWhite ? "text-white/90" : "text-slate-500"
               )}
             >
@@ -474,7 +478,8 @@ export function SimpleKpiCard({
             {showIcon && icon && (
               <div
                 className={cn(
-                  "relative size-10 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ease-out",
+                  "relative flex items-center justify-center shrink-0 transition-all duration-200 ease-out",
+                  compact ? "size-8 sm:size-8.5 rounded-lg" : "size-10 rounded-xl",
                   "border",
                   theme.iconBorder,
                   theme.iconBg,
@@ -485,7 +490,7 @@ export function SimpleKpiCard({
               >
                 {/* Specular gloss highlight on top of icon tile */}
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-white/95 rounded-t-xl" />
-                <div className={cn("size-4 flex items-center justify-center drop-shadow-xs", theme.textColor)}>
+                <div className={cn(compact ? "size-3.5" : "size-4", "flex items-center justify-center drop-shadow-xs", theme.textColor)}>
                   {renderKpiIcon(icon)}
                 </div>
               </div>
@@ -493,7 +498,7 @@ export function SimpleKpiCard({
           </div>
 
           {/* Middle Row: Main Numeral with Refined Weight Contrast */}
-          <div className="flex items-baseline gap-1.5 flex-1 mt-1.5 mb-0.5">
+          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-1.5 mb-0.5")}>
             {effectivePrefix && (
               <span
                 className={cn(
@@ -508,7 +513,8 @@ export function SimpleKpiCard({
             <span className="tabular-nums leading-none flex items-baseline">
               <span
                 className={cn(
-                  "text-2xl sm:text-[26px] font-semibold tracking-tight",
+                  compact ? "text-xl sm:text-[22px]" : "text-2xl sm:text-[26px]",
+                  "font-semibold tracking-tight",
                   isWhite ? "text-white" : "text-slate-800"
                 )}
               >
@@ -517,7 +523,8 @@ export function SimpleKpiCard({
               {fraction && (
                 <span
                   className={cn(
-                    "text-2xl sm:text-[26px] font-normal tracking-tight text-slate-400",
+                    compact ? "text-xl sm:text-[22px]" : "text-2xl sm:text-[26px]",
+                    "font-normal tracking-tight text-slate-400",
                     isWhite && "text-white/70"
                   )}
                 >
