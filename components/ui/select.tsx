@@ -41,12 +41,12 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between gap-1.5 rounded-md bg-surface-2 px-4 py-2.5 text-base transition-all outline-none",
+        "flex w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md bg-surface-2 px-4 py-2.5 text-base transition-all outline-none",
         "border border-border/80 shadow-2xs hover:border-border focus:shadow-xs focus:bg-surface",
         "focus:outline-none focus-visible:outline-none focus:border-primary/80",
         "aria-invalid:border-[1.5px] aria-invalid:border-destructive",
         "disabled:cursor-not-allowed disabled:opacity-40 min-h-[48px]",
-        "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+        "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:truncate *:data-[slot=select-value]:whitespace-nowrap *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
         className,
       )}
       {...props}
