@@ -1,5 +1,6 @@
 "use client";
 
+import { pendingCountForUser } from "@/components/oms/requests/foundation/requisition.mock";
 import {
   Sidebar,
   SidebarContent,
@@ -31,12 +32,11 @@ import {
   PERSONA_AUTH_MAP
 } from "@/src/lib/demo-data/persona-auth";
 import { ChevronRight } from "lucide-react";
+import { LayoutGroup, motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
-import { AppLogo } from "./AppLogo";
-import Image from "next/image";
-import { pendingCountForUser } from "@/components/oms/requests/foundation/requisition.mock";
 
 function ApprovalsBadge({ personaId, roles }: { personaId: string, roles: string[] }) {
   const [count, setCount] = React.useState<number | null>(null);
@@ -185,7 +185,10 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       className="border-r border-[#1C2042] select-none w-[240px] data-[state=collapsed]:w-[56px] print:hidden"
       {...props}
     >
-      <SidebarContent className="pb-6 px-0 overflow-y-auto bg-[#282c52]!">
+      <SidebarContent
+        className="pb-6 px-0 overflow-y-auto bg-[#282c52]! bg-cover bg-center bg-no-repeat"
+      // style={{ backgroundImage: "url('/images/sidebar-image.jpg')" }}
+      >
 
         {/* Application Header */}
         <div
@@ -195,206 +198,264 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
           )}
         >
           <Link href="/app" className="flex items-center justify-center">
-            <Image src={"/logos/DIEZ_Logo_white.svg"} alt="DIEZ_logo" width={90} height={130} style={{ height: "auto" }} priority />
+            <Image src={"/logos/logo.png"} alt="DIEZ_logo" width={40} height={130} style={{ height: "auto" }} priority />
           </Link>
+          {
+            isCollapsed ? "" : (
+              <span className="font-semibold text-base text-primary-foreground">RASIKH</span>
+
+            )
+          }
         </div>
 
-        <TooltipProvider delayDuration={400}>
-          {navGroups.map((group, gIdx) => {
-            // Check if any leaf in this group is active (for 2px accent bar on group label)
-            const isGroupActive = group.items.some(
-              (item) =>
-                (item.url && item.url === activeUrl) ||
-                (item.items && item.items.some((sub) => sub.url === activeUrl))
-            );
+        <LayoutGroup id="internal-sidebar-nav">
+          <TooltipProvider delayDuration={400}>
+            {navGroups.map((group, gIdx) => {
+              // Check if any leaf in this group is active (for 2px accent bar on group label)
+              const isGroupActive = group.items.some(
+                (item) =>
+                  (item.url && item.url === activeUrl) ||
+                  (item.items && item.items.some((sub) => sub.url === activeUrl))
+              );
 
-            return (
-              <SidebarGroup
-                key={group.id || group.groupLabel || gIdx}
-                className={cn("py-0 transition-all", isCollapsed ? "px-0 items-center" : "px-2.5")}
-              >
-                {/* Group label: high contrast text on dark navy */}
-                {!isCollapsed && (
-                  <SidebarGroupLabel
-                    className={cn(
-                      "text-xs font-semibold uppercase tracking-[0.08em] text-white/55 px-3 mb-2 flex items-center gap-2 relative",
-                      gIdx === 0 ? "mt-2" : "mt-5",
-                      isGroupActive && "text-white font-bold"
-                    )}
-                  >
-                    {/* 2px accent bar on the left edge of the group label */}
-                    {isGroupActive && (
-                      <span
-                        aria-hidden="true"
-                        className="w-[2px] h-3.5 rounded-sm bg-secondary -ml-2 shrink-0"
-                      />
-                    )}
-                    <span>{group.groupLabel}</span>
-                  </SidebarGroupLabel>
-                )}
+              return (
+                <SidebarGroup
+                  key={group.id || group.groupLabel || gIdx}
+                  className={cn("py-0 transition-all", isCollapsed ? "px-0 items-center" : "px-2.5")}
+                >
+                  {/* Group label: high contrast text on dark navy */}
+                  {!isCollapsed && (
+                    <SidebarGroupLabel
+                      className={cn(
+                        "text-xs font-semibold uppercase tracking-[0.08em] text-white/55 px-3 mb-2 flex items-center gap-2 relative",
+                        gIdx === 0 ? "mt-2" : "mt-5",
+                        isGroupActive && "text-white font-bold"
+                      )}
+                    >
+                      {/* 2px accent bar on the left edge of the group label */}
+                      {isGroupActive && (
+                        <span
+                          aria-hidden="true"
+                          className="w-[2px] h-3.5 rounded-sm bg-secondary -ml-2 shrink-0"
+                        />
+                      )}
+                      <span>{group.groupLabel}</span>
+                    </SidebarGroupLabel>
+                  )}
 
-                <SidebarMenu className={cn("gap-1.5", isCollapsed && "items-center")}>
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const hasSubItems = Boolean(item.items && item.items.length > 0);
-                    const isOpen = Boolean(openItems[item.title]);
-                    const isDirectActive = item.url === activeUrl;
-                    const hasActiveChild = Boolean(
-                      item.items && item.items.some((sub) => sub.url === activeUrl)
-                    );
-                    const isItemActive = isDirectActive || hasActiveChild;
+                  <SidebarMenu className={cn("gap-1.5", isCollapsed && "items-center")}>
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const hasSubItems = Boolean(item.items && item.items.length > 0);
+                      const isOpen = Boolean(openItems[item.title]);
+                      const isDirectActive = item.url === activeUrl;
+                      const hasActiveChild = Boolean(
+                        item.items && item.items.some((sub) => sub.url === activeUrl)
+                      );
+                      const isItemActive = isDirectActive || hasActiveChild;
 
-                    if (hasSubItems) {
+                      if (hasSubItems) {
+                        return (
+                          <SidebarMenuItem
+                            key={item.id || item.title}
+                            className={cn(isCollapsed && "flex justify-center w-full")}
+                          >
+                            {isCollapsed ? (
+                              // Collapsed state tooltip
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <SidebarMenuButton
+                                    isActive={isItemActive}
+                                    className={cn(
+                                      "relative overflow-visible! size-10! p-0! justify-center! mx-auto rounded-md text-sm font-medium transition-colors",
+                                      isItemActive
+                                        ? "text-[#101432]! font-semibold [&>svg]:text-[#101432]!"
+                                        : "text-white/75 hover:text-white hover:bg-white/10"
+                                    )}
+                                    onClick={() => toggleItem(item.title)}
+                                  >
+                                    {isItemActive && (
+                                      <motion.div
+                                        layoutId="sidebar-pill-collapsed"
+                                        className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                        transition={{
+                                          type: "spring",
+                                          stiffness: 380,
+                                          damping: 30,
+                                          mass: 0.6,
+                                        }}
+                                      />
+                                    )}
+                                    <Icon className="relative z-10 h-5! w-5! shrink-0 mx-auto transition-transform duration-200" />
+                                    <span className="sr-only">{item.title}</span>
+                                  </SidebarMenuButton>
+                                </TooltipTrigger>
+                                <TooltipContent side="right" align="center" className="text-xs bg-[#1C2042] border-white/20 text-white shadow-xl">
+                                  <p className="font-semibold text-white">{item.title}</p>
+                                  <div className="mt-1 flex flex-col gap-1 border-t border-white/20 pt-1 text-[15px] text-white/70">
+                                    {item.items!.map((sub) => (
+                                      <span
+                                        key={sub.url}
+                                        className={cn(sub.url === activeUrl ? "font-bold text-secondary" : "text-white/70")}
+                                      >
+                                        {sub.title}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              // Expanded state collapsible menu
+                              <>
+                                <SidebarMenuButton
+                                  isActive={isItemActive}
+                                  className={cn(
+                                    "relative overflow-visible! h-10 px-3 rounded-md text-[15px] font-medium transition-colors w-full justify-between cursor-pointer",
+                                    isItemActive
+                                      ? "text-[#101432]! shadow-sm font-semibold [&>div>svg]:text-[#101432]! [&>svg]:text-[#101432]!"
+                                      : "text-white/80 hover:text-white hover:bg-white/10"
+                                  )}
+                                  onClick={() => toggleItem(item.title)}
+                                >
+                                  {isItemActive && (
+                                    <motion.div
+                                      layoutId="sidebar-pill-expanded"
+                                      className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                      transition={{
+                                        type: "spring",
+                                        stiffness: 380,
+                                        damping: 30,
+                                        mass: 0.6,
+                                      }}
+                                    />
+                                  )}
+                                  <div className="relative z-10 flex items-center gap-3 min-w-0">
+                                    <Icon className="h-5! w-5! shrink-0 transition-transform duration-200" />
+                                    <span className="truncate">{item.title}</span>
+                                  </div>
+                                  <ChevronRight
+                                    className={cn(
+                                      "relative z-10 h-4 w-4 transition-transform duration-200 shrink-0",
+                                      isItemActive ? "text-[#101432]/90" : "text-white/50",
+                                      isOpen && "rotate-90"
+                                    )}
+                                  />
+                                </SidebarMenuButton>
+
+                                {isOpen && (
+                                  <SidebarMenuSub className="ml-4 pl-3.5 border-l-2 border-white/15 my-1 space-y-1">
+                                    {item.items!.map((sub) => {
+                                      const isSubActive = sub.url === activeUrl;
+                                      return (
+                                        <SidebarMenuSubItem key={sub.url} className="relative">
+                                          <SidebarMenuSubButton
+                                            asChild
+                                            isActive={isSubActive}
+                                            className={cn(
+                                              "relative overflow-visible! h-9 px-3 rounded-md text-[13.5px] font-medium transition-colors",
+                                              isSubActive
+                                                ? "text-white font-medium"
+                                                : "text-white/70 hover:text-white hover:bg-white/10"
+                                            )}
+                                          >
+                                            <Link href={sub.url} className="relative flex items-center w-full min-w-0">
+                                              {isSubActive && (
+                                                <motion.div
+                                                  layoutId="sidebar-sub-pill"
+                                                  className="absolute inset-0 rounded-md bg-secondary/20 shadow-2xs pointer-events-none"
+                                                  transition={{
+                                                    type: "spring",
+                                                    stiffness: 380,
+                                                    damping: 30,
+                                                    mass: 0.6,
+                                                  }}
+                                                />
+                                              )}
+                                              <span className="relative z-10 truncate flex-1">{sub.title}</span>
+                                              {sub.id === "sub-approvals" && (
+                                                <span className="relative z-10">
+                                                  <ApprovalsBadge personaId={userContext.userId || ""} roles={userContext.roles} />
+                                                </span>
+                                              )}
+                                            </Link>
+                                          </SidebarMenuSubButton>
+                                        </SidebarMenuSubItem>
+                                      );
+                                    })}
+                                  </SidebarMenuSub>
+                                )}
+                              </>
+                            )}
+                          </SidebarMenuItem>
+                        );
+                      }
+
+                      // Direct single link
+                      const buttonNode = (
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isDirectActive}
+                          className={cn(
+                            "relative overflow-visible! h-10 rounded-md text-[15px] font-medium transition-colors",
+                            isCollapsed
+                              ? "size-10! p-0! justify-center! mx-auto"
+                              : "px-3 w-full",
+                            isDirectActive
+                              ? "text-[#101432]! shadow-sm font-semibold [&>div>svg]:text-[#101432]! [&>svg]:text-[#101432]!"
+                              : "text-white/80 hover:text-white hover:bg-white/10"
+                          )}
+                        >
+                          <Link
+                            href={item.url || "#"}
+                            className={cn(
+                              "relative flex items-center",
+                              isCollapsed
+                                ? "justify-center w-full h-full p-0 gap-0"
+                                : "gap-3 w-full"
+                            )}
+                          >
+                            {isDirectActive && (
+                              <motion.div
+                                layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill-expanded"}
+                                className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 380,
+                                  damping: 30,
+                                  mass: 0.6,
+                                }}
+                              />
+                            )}
+                            <Icon className={cn("relative z-10 h-5! w-5! shrink-0 transition-transform duration-200", isCollapsed && "mx-auto")} />
+                            {!isCollapsed && <span className="relative z-10 truncate">{item.title}</span>}
+                          </Link>
+                        </SidebarMenuButton>
+                      );
+
                       return (
                         <SidebarMenuItem
                           key={item.id || item.title}
                           className={cn(isCollapsed && "flex justify-center w-full")}
                         >
                           {isCollapsed ? (
-                            // Collapsed state tooltip
                             <Tooltip>
-                              <TooltipTrigger asChild>
-                                <SidebarMenuButton
-                                  isActive={isItemActive}
-                                  className={cn(
-                                    "size-10! p-0! justify-center! mx-auto rounded-md text-sm font-medium transition-colors",
-                                    isItemActive
-                                      ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! font-bold shadow-xs [&>svg]:text-[#101432]! dark:[&>svg]:text-white!"
-                                      : "text-white/75 hover:text-white hover:bg-white/10"
-                                  )}
-                                  onClick={() => toggleItem(item.title)}
-                                >
-                                  <Icon className="h-5! w-5! shrink-0 mx-auto" />
-                                  <span className="sr-only">{item.title}</span>
-                                </SidebarMenuButton>
-                              </TooltipTrigger>
-                              <TooltipContent side="right" align="center" className="text-xs bg-[#1C2042] border-white/20 text-white shadow-xl">
-                                <p className="font-semibold text-white">{item.title}</p>
-                                <div className="mt-1 flex flex-col gap-1 border-t border-white/20 pt-1 text-[15px] text-white/70">
-                                  {item.items!.map((sub) => (
-                                    <span
-                                      key={sub.url}
-                                      className={cn(sub.url === activeUrl ? "font-bold text-secondary" : "text-white/70")}
-                                    >
-                                      {sub.title}
-                                    </span>
-                                  ))}
-                                </div>
+                              <TooltipTrigger asChild>{buttonNode}</TooltipTrigger>
+                              <TooltipContent side="right" align="center" className="text-xs">
+                                {item.title}
                               </TooltipContent>
                             </Tooltip>
                           ) : (
-                            // Expanded state collapsible menu
-                            <>
-                              <SidebarMenuButton
-                                isActive={isItemActive}
-                                className={cn(
-                                  "h-10 px-3 rounded-md text-[15px] font-medium transition-colors w-full justify-between cursor-pointer",
-                                  isItemActive
-                                    ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! shadow-xs font-bold [&>div>svg]:text-[#101432]! dark:[&>div>svg]:text-white! [&>svg]:text-[#101432]! dark:[&>svg]:text-white!"
-                                    : "text-white/80 hover:text-white hover:bg-white/10"
-                                )}
-                                onClick={() => toggleItem(item.title)}
-                              >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <Icon className="h-5! w-5! shrink-0" />
-                                  <span className="truncate">{item.title}</span>
-                                </div>
-                                <ChevronRight
-                                  className={cn(
-                                    "h-4 w-4 transition-transform duration-200 shrink-0",
-                                    isItemActive ? "text-[#101432]/80" : "text-white/50",
-                                    isOpen && "rotate-90"
-                                  )}
-                                />
-                              </SidebarMenuButton>
-
-                              {isOpen && (
-                                <SidebarMenuSub className="ml-4 pl-3.5 border-l-2 border-white/15 my-1 space-y-1">
-                                  {item.items!.map((sub) => {
-                                    const isSubActive = sub.url === activeUrl;
-                                    return (
-                                      <SidebarMenuSubItem key={sub.url}>
-                                        <SidebarMenuSubButton
-                                          asChild
-                                          isActive={isSubActive}
-                                          className={cn(
-                                            "h-9 px-3 rounded-md text-[13.5px] font-medium transition-colors",
-                                            isSubActive
-                                              ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! font-semibold shadow-2xs"
-                                              : "text-white/70 hover:text-white hover:bg-white/10"
-                                          )}
-                                        >
-                                          <Link href={sub.url} className="flex items-center w-full min-w-0">
-                                            <span className="truncate flex-1">{sub.title}</span>
-                                            {sub.id === "sub-approvals" && (
-                                              <ApprovalsBadge personaId={userContext.userId || ""} roles={userContext.roles} />
-                                            )}
-                                          </Link>
-                                        </SidebarMenuSubButton>
-                                      </SidebarMenuSubItem>
-                                    );
-                                  })}
-                                </SidebarMenuSub>
-                              )}
-                            </>
+                            buttonNode
                           )}
                         </SidebarMenuItem>
                       );
-                    }
-
-                    // Direct single link
-                    const buttonNode = (
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isDirectActive}
-                        className={cn(
-                          "h-10 rounded-md text-[15px] font-medium transition-colors",
-                          isCollapsed
-                            ? "size-10! p-0! justify-center! mx-auto"
-                            : "px-3 w-full",
-                          isDirectActive
-                            ? "bg-[url('/images/sidebar-light.jpg')] dark:bg-[url('/images/sidebar-dark.jpg')] bg-cover bg-center text-[#101432]! dark:text-white! shadow-xs font-bold [&>div>svg]:text-[#101432]! dark:[&>div>svg]:text-white! [&>svg]:text-[#101432]! dark:[&>svg]:text-white!"
-                            : "text-white/80 hover:text-white hover:bg-white/10"
-                        )}
-                      >
-                        <Link
-                          href={item.url || "#"}
-                          className={cn(
-                            "flex items-center",
-                            isCollapsed
-                              ? "justify-center w-full h-full p-0 gap-0"
-                              : "gap-3 w-full"
-                          )}
-                        >
-                          <Icon className={cn("h-5! w-5! shrink-0", isCollapsed && "mx-auto")} />
-                          {!isCollapsed && <span className="truncate">{item.title}</span>}
-                        </Link>
-                      </SidebarMenuButton>
-                    );
-
-                    return (
-                      <SidebarMenuItem
-                        key={item.id || item.title}
-                        className={cn(isCollapsed && "flex justify-center w-full")}
-                      >
-                        {isCollapsed ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>{buttonNode}</TooltipTrigger>
-                            <TooltipContent side="right" align="center" className="text-xs">
-                              {item.title}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          buttonNode
-                        )}
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroup>
-            );
-          })}
-        </TooltipProvider>
+                    })}
+                  </SidebarMenu>
+                </SidebarGroup>
+              );
+            })}
+          </TooltipProvider>
+        </LayoutGroup>
 
 
       </SidebarContent>

@@ -146,8 +146,8 @@ export function EditBudgetCategoryDialog({
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="CAPEX">CAPEX (Capital Expenditure)</SelectItem>
-                  <SelectItem value="OPEX">OPEX (Operating Expenditure)</SelectItem>
+                  <SelectItem value="CAPEX">CAPEX</SelectItem>
+                  <SelectItem value="OPEX">OPEX</SelectItem>
                   <SelectItem value="DIRECT">DIRECT</SelectItem>
                   <SelectItem value="INDIRECT">INDIRECT</SelectItem>
                 </SelectContent>

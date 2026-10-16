@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import {
   NewRequisitionShell,
@@ -10,16 +11,15 @@ import {
 import { Step1Details, Step1ValidationErrors } from "./Step1Details";
 import { Step2LinesWorkspace } from "./Step2LinesWorkspace";
 import { Step3ReviewAndSend } from "./Step3ReviewAndSend";
-import { localDraftRepository, generateDraftNumber } from "@/lib/requisition/repository";
+import { DraftManagementModal } from "./DraftManagementModal";
+import { localDraftRepository, isDraftEmpty } from "@/lib/requisition/repository";
 import {
-  months,
-  isDateBeforeToday,
-  estimate,
+  isDateInFuture,
+  lineStatus,
   requestReadiness,
 } from "@/lib/requisition/services";
 import { getBudgetLines } from "@/lib/requisition/adapters";
-import { REQUISITION_SETTINGS } from "@/lib/requisition/settings";
-import type { Request, Line, BudgetLineOption } from "@/lib/requisition/types";
+import type { Request, BudgetLineOption } from "@/lib/requisition/types";
 import { useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";
 import {
   Dialog,
@@ -40,11 +40,11 @@ export function canContinueBuilder(step: number, linesCount: number): boolean {
 
 export function hasMeaningfulChange(req: Partial<Request>): boolean {
   return (
+    (req.justification?.trim().length ?? 0) > 0 ||
+    (req.lines?.length ?? 0) > 0 ||
     (req.title?.trim().length ?? 0) > 0 ||
     (req.engagementStart?.trim().length ?? 0) > 0 ||
-    (req.engagementEnd?.trim().length ?? 0) > 0 ||
-    (req.justification?.trim().length ?? 0) > 0 ||
-    (req.lines?.length ?? 0) > 0
+    (req.engagementEnd?.trim().length ?? 0) > 0
   );
 }
 
@@ -57,6 +57,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const searchParams = useSearchParams();
   const draftIdParam = searchParams?.get("draft") || null;
   const { persona } = useRequisitionDevRole();
+  const userId = persona?.id || "anonymous";
 
   // Step state
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -65,20 +66,22 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Request State
   const [request, setRequest] = useState<Request>(() => ({
     id: initialRequest?.id || "",
-    number: initialRequest?.number || "",
-    title: initialRequest?.title || "",
-    engagementStart: initialRequest?.engagementStart || "",
-    engagementEnd: initialRequest?.engagementEnd || "",
+    code: initialRequest?.code || initialRequest?.number || "",
+    number: initialRequest?.code || initialRequest?.number || "",
+    dateCreated: initialRequest?.dateCreated || format(new Date(), "yyyy-MM-dd"),
     justification: initialRequest?.justification || "",
     lines: initialRequest?.lines || [],
     version: initialRequest?.version || 1,
     updatedAt: initialRequest?.updatedAt || new Date().toISOString(),
     status: initialRequest?.status || "DRAFT",
-    orgUnitName: "Dubai Integrated Economic Zones (DIEZ)",
-    departmentName: persona?.department || "Digital Security",
-    fiscalYear: `FY${new Date().getFullYear()}`,
-    requestorId: persona?.id || "usr-omar",
-    requestorName: persona?.name || "Omar Tariq",
+    orgUnitName: initialRequest?.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)",
+    departmentName: initialRequest?.departmentName || persona?.department || "Digital Security",
+    fiscalYear: initialRequest?.fiscalYear || `FY${new Date().getFullYear()}`,
+    requestorId: initialRequest?.requestorId || userId,
+    requestorName: initialRequest?.requestorName || persona?.name || "Omar Tariq",
+    title: initialRequest?.title || "",
+    engagementStart: initialRequest?.engagementStart || "",
+    engagementEnd: initialRequest?.engagementEnd || "",
   }));
 
   // Autosave & draft tracking
@@ -101,6 +104,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Modals
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [draftManagementOpen, setDraftManagementOpen] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   // References
@@ -109,23 +113,16 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const retryTimerRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef(0);
   const requestRef = useRef(request);
-  requestRef.current = request;
-
-  const previousLinesCountRef = useRef(request.lines.length);
-  const previousPeriodRef = useRef({
-    start: request.engagementStart,
-    end: request.engagementEnd,
-  });
 
   // Load existing drafts for drafts banner
   const loadDraftsList = useCallback(async () => {
     try {
-      const all = await localDraftRepository.list(persona?.id || "anonymous");
+      const all = await localDraftRepository.list(userId);
       setOtherDrafts(all.filter((d) => d.id !== requestRef.current.id));
     } catch {
       // Ignore in mock/SSR
     }
-  }, [persona?.id]);
+  }, [userId]);
 
   useEffect(() => {
     loadDraftsList();
@@ -142,69 +139,87 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     };
   }, []);
 
-  // Resume draft from URL parameter ?draft={id}
+  // Initialize draft on open or resume draft (§7: code is unique and assigned when form opens)
   useEffect(() => {
-    if (!draftIdParam) return;
-
     let isMounted = true;
-    localDraftRepository
-      .get(draftIdParam, persona?.id || "anonymous")
-      .then((draft) => {
-        if (draft && isMounted) {
-          setRequest(draft);
-          setIsResuming(true);
-          setLastSavedTime(
-            new Date(draft.updatedAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          );
-          setAutosaveStatus("saved");
-          setIsDirty(false);
-        }
-      })
-      .catch(() => {
-        // Fall back to new draft
-      });
+
+    if (draftIdParam) {
+      localDraftRepository
+        .get(draftIdParam, userId)
+        .then((draft) => {
+          if (draft && isMounted) {
+            setRequest(draft);
+            requestRef.current = draft;
+            setIsResuming(true);
+            setLastSavedTime(
+              new Date(draft.updatedAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            );
+            setAutosaveStatus("saved");
+            setIsDirty(false);
+          }
+        })
+        .catch(() => {});
+    } else if (!initialRequest?.id && !requestRef.current.id) {
+      // Create fresh draft immediately on open (§7)
+      localDraftRepository
+        .create(
+          {
+            orgUnitName: "Dubai Integrated Economic Zones (DIEZ)",
+            departmentName: persona?.department || "Digital Security",
+            fiscalYear: `FY${new Date().getFullYear()}`,
+            requestorId: userId,
+            requestorName: persona?.name || "Omar Tariq",
+          },
+          userId
+        )
+        .then((createdDraft) => {
+          if (isMounted) {
+            setRequest(createdDraft);
+            requestRef.current = createdDraft;
+            setLastSavedTime(
+              new Date(createdDraft.updatedAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            );
+            setAutosaveStatus("saved");
+            setIsDirty(false);
+            loadDraftsList();
+          }
+        })
+        .catch(() => {});
+    }
 
     return () => {
       isMounted = false;
-    };
-  }, [draftIdParam, persona?.id]);
-
-  // Save implementation
-  const performSave = useCallback(
-    async (isManual = false): Promise<boolean> => {
-      if (isSavingRef.current) return false;
+      // Discard empty draft on unmount (§7)
       const current = requestRef.current;
-
-      // Don't save empty drafts if user hasn't made meaningful changes
-      if (!hasMeaningfulChange(current)) {
-        return false;
+      if (current?.id && isDraftEmpty(current)) {
+        localDraftRepository.discardIfEmpty(current.id, userId);
       }
+    };
+  }, [draftIdParam, userId, persona?.department, persona?.name, initialRequest?.id, loadDraftsList]);
+
+  // Save implementation (concurrency-safe, double-click locked)
+  const performSaveRef = useRef<((isManual?: boolean, targetRequest?: Request) => Promise<boolean>) | null>(null);
+
+  const performSave = useCallback(
+    async (isManual = false, targetRequest?: Request): Promise<boolean> => {
+      if (isSavingRef.current) return false;
+      const current = targetRequest || requestRef.current;
+      if (!current.id) return false;
 
       isSavingRef.current = true;
       setIsSavingDraft(true);
       setAutosaveStatus("saving");
 
       try {
-        let savedDraft: Request;
-        const userId = persona?.id || "anonymous";
+        const savedDraft = await localDraftRepository.save(current, userId);
 
-        if (!current.id) {
-          // First meaningful change: create draft
-          const created = await localDraftRepository.create(
-            {
-              ...current,
-              number: generateDraftNumber(),
-            },
-            userId
-          );
-          savedDraft = created;
-        } else {
-          savedDraft = await localDraftRepository.save(current, userId);
-        }
-
+        requestRef.current = savedDraft;
         setRequest(savedDraft);
         setIsDirty(false);
         setHasConflict(false);
@@ -230,12 +245,12 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
           setAutosaveStatus("error");
         } else {
           setAutosaveStatus("error");
-          // Schedule exponential backoff retry
+          // Schedule exponential backoff retry (1s, 2s, 4s, ..., max 10s)
           const delay = Math.min(1000 * Math.pow(2, retryCountRef.current), 10000);
           retryCountRef.current += 1;
           if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
           retryTimerRef.current = setTimeout(() => {
-            performSave(false);
+            performSaveRef.current?.(false);
           }, delay);
         }
         return false;
@@ -244,8 +259,13 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         setIsSavingDraft(false);
       }
     },
-    [persona?.id, loadDraftsList]
+    [userId, loadDraftsList]
   );
+
+  useEffect(() => {
+    requestRef.current = request;
+    performSaveRef.current = performSave;
+  }, [request, performSave]);
 
   // Trigger autosave debounced (1500ms) on data changes
   const triggerDebouncedAutosave = useCallback(() => {
@@ -284,41 +304,17 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Update request state patch
   const handleUpdate = useCallback(
     (patch: Partial<Request>) => {
-      setRequest((prev) => {
-        const next = { ...prev, ...patch };
+      const next = { ...requestRef.current, ...patch };
+      requestRef.current = next;
+      setRequest(next);
 
-        // Check if engagement period changed after lines exist
-        if (
-          (patch.engagementStart !== undefined || patch.engagementEnd !== undefined) &&
-          next.lines.length > 0
-        ) {
-          const oldPeriod = previousPeriodRef.current;
-          if (
-            oldPeriod.start !== next.engagementStart ||
-            oldPeriod.end !== next.engagementEnd
-          ) {
-            const newDur = months(next.engagementStart, next.engagementEnd);
-            if (newDur.totalMonths > 0) {
-              toast.info(`Estimates updated for ${next.lines.length} lines.`);
-            }
-            previousPeriodRef.current = {
-              start: next.engagementStart,
-              end: next.engagementEnd,
-            };
-          }
-        }
-
-        return next;
-      });
-
-      // Clear related field error on edit
-      if (patch.title !== undefined) setErrors((e) => ({ ...e, title: undefined }));
-      if (patch.engagementStart !== undefined)
-        setErrors((e) => ({ ...e, engagementStart: undefined, engagementPeriod: undefined }));
-      if (patch.engagementEnd !== undefined)
-        setErrors((e) => ({ ...e, engagementEnd: undefined, engagementPeriod: undefined }));
-      if (patch.justification !== undefined)
+      // Clear inline errors as user modifies fields
+      if (patch.justification !== undefined) {
         setErrors((e) => ({ ...e, justification: undefined }));
+      }
+      if (patch.dateCreated !== undefined) {
+        setErrors((e) => ({ ...e, dateCreated: undefined }));
+      }
 
       triggerDebouncedAutosave();
     },
@@ -328,101 +324,75 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Field Blur Autosave & Inline Validation
   const handleBlurField = useCallback(
     (fieldName: string) => {
-      // Trigger immediate save on blur
+      // Trigger save on blur
       if (isDirty) {
         if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
         performSave(false);
       }
 
-      // Inline validation for blurred field
+      // Inline validation for blurred field (never on initial entry)
       const current = requestRef.current;
-      if (fieldName === "title") {
-        const trimmed = (current.title || "").trim();
-        if (trimmed.length > 0 && trimmed.length < 3) {
-          setErrors((e) => ({ ...e, title: "Title must be at least 3 characters." }));
-        } else if (trimmed.length > 120) {
-          setErrors((e) => ({ ...e, title: "Title cannot exceed 120 characters." }));
-        }
-      } else if (fieldName === "justification") {
+      if (fieldName === "justification") {
         const trimmed = (current.justification || "").trim();
         if (trimmed.length > 0 && trimmed.length < 30) {
           setErrors((e) => ({
             ...e,
-            justification: "Justification must be at least 30 characters.",
+            justification: `Write at least 30 characters. You have ${trimmed.length}.`,
           }));
         } else if (trimmed.length > 500) {
           setErrors((e) => ({
             ...e,
-            justification: "Justification cannot exceed 500 characters.",
+            justification: "Justification must be 500 characters or fewer.",
           }));
+        } else {
+          setErrors((e) => ({ ...e, justification: undefined }));
+        }
+      } else if (fieldName === "dateCreated") {
+        if (current.dateCreated && isDateInFuture(current.dateCreated)) {
+          setErrors((e) => ({
+            ...e,
+            dateCreated: "Date created cannot be in the future.",
+          }));
+        } else {
+          setErrors((e) => ({ ...e, dateCreated: undefined }));
         }
       }
     },
     [isDirty, performSave]
   );
 
-  // Validate Step 1
+  // Validate Step 1 per Section 3
   const validateStep1 = useCallback((): boolean => {
     const current = requestRef.current;
     const newErrors: Step1ValidationErrors = {};
-    const issues: Array<{ message: string; fieldId?: string }> = [];
+    const issues: Array<{ message: string; fieldId?: string; step?: number }> = [];
 
-    // Title
-    const trimmedTitle = (current.title || "").trim();
-    if (trimmedTitle.length < 3) {
-      newErrors.title = "Title must be at least 3 characters.";
-      issues.push({ message: "Title must be at least 3 characters", fieldId: "field-title" });
-    } else if (trimmedTitle.length > 120) {
-      newErrors.title = "Title cannot exceed 120 characters.";
-      issues.push({ message: "Title cannot exceed 120 characters", fieldId: "field-title" });
-    }
-
-    // Engagement Start
-    if (!current.engagementStart) {
-      newErrors.engagementStart = "Start date is required.";
-      issues.push({ message: "Start date is required", fieldId: "field-engagementStart" });
-    } else if (isDateBeforeToday(current.engagementStart)) {
-      newErrors.engagementStart = "Start date cannot be before today.";
+    // Date created
+    if (current.dateCreated && isDateInFuture(current.dateCreated)) {
+      newErrors.dateCreated = "Date created cannot be in the future.";
       issues.push({
-        message: "Start date cannot be before today",
-        fieldId: "field-engagementStart",
+        message: "Date created cannot be in the future",
+        fieldId: "field-dateCreated",
+        step: 1,
       });
     }
 
-    // Engagement End
-    if (!current.engagementEnd) {
-      newErrors.engagementEnd = "End date is required.";
-      issues.push({ message: "End date is required", fieldId: "field-engagementEnd" });
-    } else if (current.engagementStart) {
-      const dur = months(current.engagementStart, current.engagementEnd);
-      if (dur.totalMonths === 0 && dur.remainingDays === 0) {
-        newErrors.engagementEnd = `End date must be after ${current.engagementStart}.`;
-        issues.push({
-          message: `End date must be after ${current.engagementStart}`,
-          fieldId: "field-engagementEnd",
-        });
-      } else if (dur.totalMonths > REQUISITION_SETTINGS.maxEngagementMonths) {
-        newErrors.engagementPeriod = `Engagement period cannot exceed ${REQUISITION_SETTINGS.maxEngagementMonths} months.`;
-        issues.push({
-          message: `Engagement period cannot exceed ${REQUISITION_SETTINGS.maxEngagementMonths} months`,
-          fieldId: "field-period",
-        });
-      }
-    }
-
-    // Justification
-    const trimmedJustification = (current.justification || "").trim();
-    if (trimmedJustification.length < 30) {
-      newErrors.justification = "Justification must be at least 30 characters.";
+    // Business justification
+    const trimmed = (current.justification || "").trim();
+    if (trimmed.length < 30) {
+      const msg = `Write at least 30 characters. You have ${trimmed.length}.`;
+      newErrors.justification = msg;
       issues.push({
-        message: "Justification must be at least 30 characters",
+        message: msg,
         fieldId: "field-justification",
+        step: 1,
       });
-    } else if (trimmedJustification.length > 500) {
-      newErrors.justification = "Justification cannot exceed 500 characters.";
+    } else if (trimmed.length > 500) {
+      newErrors.justification = "Justification must be 500 characters or fewer.";
       issues.push({
-        message: "Justification cannot exceed 500 characters",
+        message: "Justification must be 500 characters or fewer",
         fieldId: "field-justification",
+        step: 1,
       });
     }
 
@@ -430,11 +400,11 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     setValidationIssues(issues);
 
     if (issues.length > 0) {
-      // Scroll to and focus the first issue
-      const firstFieldId = issues[0].fieldId;
-      if (firstFieldId) {
+      // Scroll to and focus first issue
+      const firstId = issues[0].fieldId;
+      if (firstId) {
         setTimeout(() => {
-          const el = document.getElementById(firstFieldId);
+          const el = document.getElementById(firstId);
           if (el) {
             el.scrollIntoView({ behavior: "smooth", block: "center" });
             const input = el.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
@@ -459,7 +429,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  // Continue Button Action (never disabled!)
+  // Continue Button Action (never disabled! Section 2 & 3)
   const handleContinue = () => {
     if (currentStep === 1) {
       const isValid = validateStep1();
@@ -470,16 +440,30 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       setVisitedSteps((v) => new Set([...v, 2]));
       setValidationIssues([]);
 
-      // Trigger immediate save on step change
+      // Immediate save on step change
       performSave(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (currentStep === 2) {
+      // Validate Step 2: requires at least one line and all lines complete
       if (request.lines.length === 0) {
         setValidationIssues([
           { message: "At least one line is required before continuing to review", step: 2 },
         ]);
         return;
       }
+
+      const incompleteLines = request.lines.filter((l) => !lineStatus(l).isComplete);
+      if (incompleteLines.length > 0) {
+        setValidationIssues(
+          incompleteLines.map((l, idx) => ({
+            message: `Line ${l.lineNo || idx + 1} needs details: ${lineStatus(l).missingItems.join(", ")}`,
+            step: 2,
+            lineIndex: idx,
+          }))
+        );
+        return;
+      }
+
       setCurrentStep(3);
       setVisitedSteps((v) => new Set([...v, 3]));
       setValidationIssues([]);
@@ -518,7 +502,6 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     if (targetStep === currentStep) return;
 
     if (targetStep > currentStep) {
-      // Validate current step before advancing
       if (currentStep === 1) {
         const isValid = validateStep1();
         if (!isValid) return;
@@ -532,7 +515,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Manual Save Draft Button
+  // Manual Save Draft Button (never validates!)
   const handleSaveDraftButton = () => {
     performSave(true);
   };
@@ -542,6 +525,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     if (isDirty) {
       setCancelModalOpen(true);
     } else {
+      if (request.id && isDraftEmpty(request)) {
+        localDraftRepository.discardIfEmpty(request.id, userId);
+      }
       toast.success("Draft saved");
       router.push("/app/requests");
     }
@@ -550,55 +536,45 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Cancel Modal: Keep as Draft
   const handleKeepAsDraft = async () => {
     setCancelModalOpen(false);
-    await performSave(true);
+    await performSave(false);
+    toast.success("Draft saved");
     router.push("/app/requests");
   };
 
-  // Cancel Modal / Discard action: Discard Draft
-  const handleDiscardDraft = async () => {
+  // Cancel Modal: Discard
+  const handleDiscardChanges = async () => {
     setCancelModalOpen(false);
     if (request.id) {
-      await localDraftRepository.discard(request.id, persona?.id || "anonymous");
+      await localDraftRepository.discard(request.id, userId);
     }
     toast.success("Draft discarded");
     router.push("/app/requests");
   };
 
-  // Reload on Conflict
-  const handleReloadConflict = async () => {
+  // Discard draft from ⋯ header menu
+  const handleHeaderDiscardDraft = useCallback(async () => {
+    if (request.id) {
+      await localDraftRepository.discard(request.id, userId);
+    }
+    toast.success("Draft discarded");
+    router.push("/app/requests");
+  }, [request.id, userId, router]);
+
+  // Reload on conflict
+  const handleReloadConflict = useCallback(async () => {
     if (!request.id) return;
-    const latest = await localDraftRepository.get(request.id, persona?.id || "anonymous");
+    const latest = await localDraftRepository.get(request.id, userId);
     if (latest) {
       setRequest(latest);
       setHasConflict(false);
       setAutosaveStatus("saved");
-      toast.info("Draft reloaded with latest changes.");
+      setIsDirty(false);
+      toast.info("Draft reloaded with latest version.");
     }
-  };
+  }, [request.id, userId]);
 
-  // Focus specific issue from "n things to fix" summary
-  const handleFixIssue = (issue: {
-    message: string;
-    fieldId?: string;
-    step?: number;
-    lineIndex?: number;
-  }) => {
-    if (issue.step && issue.step !== currentStep) {
-      handleJumpToStep(issue.step, issue.lineIndex);
-      return;
-    }
-    if (issue.fieldId) {
-      const el = document.getElementById(issue.fieldId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        const input = el.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
-        input?.focus();
-      }
-    }
-  };
-
-  // Resume draft from drafts banner
-  const handleResumeDraft = (draft: Request) => {
+  // Resume draft from banner popover
+  const handleResumeDraft = useCallback((draft: Request) => {
     setRequest(draft);
     setIsResuming(true);
     setLastSavedTime(
@@ -609,7 +585,28 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     );
     setAutosaveStatus("saved");
     setIsDirty(false);
-    toast.success(`Resumed draft ${draft.number}`);
+    loadDraftsList();
+  }, [loadDraftsList]);
+
+  // Fix issue link clicked from banner
+  const handleFixIssue = (issue: { message: string; fieldId?: string; step?: number; lineIndex?: number }) => {
+    if (issue.step && issue.step !== currentStep) {
+      handleJumpToStep(issue.step, issue.lineIndex);
+    }
+    if (issue.fieldId) {
+      setTimeout(() => {
+        const el = document.getElementById(issue.fieldId!);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          const input = el.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+          input?.focus();
+        }
+      }, 100);
+    }
+  };
+
+  const stepHasErrors = (stepNum: number) => {
+    return validationIssues.some((iss) => iss.step === stepNum);
   };
 
   return (
@@ -618,15 +615,12 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         currentStep={currentStep}
         visitedSteps={visitedSteps}
         onStepChange={handleStepChange}
-        stepHasErrors={(stepNum) => {
-          if (stepNum === 1) return Object.keys(errors).length > 0;
-          return false;
-        }}
-        draftNumber={request.number}
+        stepHasErrors={stepHasErrors}
+        code={request.code || request.number}
         autosaveStatus={autosaveStatus}
         lastSavedTime={lastSavedTime}
         onRetryAutosave={() => performSave(false)}
-        onDiscardDraft={handleDiscardDraft}
+        onDiscardDraft={handleHeaderDiscardDraft}
         hasConflict={hasConflict}
         onReloadConflict={handleReloadConflict}
         validationIssues={validationIssues}
@@ -637,6 +631,10 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         onContinue={handleContinue}
         continueLabel={currentStep === 3 ? "Send for approval" : "Continue"}
         isSavingDraft={isSavingDraft}
+        otherDrafts={otherDrafts}
+        onResumeDraft={handleResumeDraft}
+        onOpenDraftManagement={() => setDraftManagementOpen(true)}
+        linesCount={request.lines?.length || 0}
       >
         {currentStep === 1 && (
           <Step1Details
@@ -646,6 +644,8 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             errors={errors}
             otherDrafts={otherDrafts}
             onResumeDraft={handleResumeDraft}
+            onOpenDraftManagement={() => setDraftManagementOpen(true)}
+            onDraftsChange={loadDraftsList}
             isResuming={isResuming}
           />
         )}
@@ -656,14 +656,24 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             onUpdateLines={(updatedLines) => {
               handleUpdate({ lines: updatedLines });
             }}
-            durationMonths={months(request.engagementStart, request.engagementEnd).totalMonths || 12}
+            durationMonths={12}
             budgetLines={budgetLines}
             sameFundingRoute={sameFundingRoute}
             onToggleSameFundingRoute={setSameFundingRoute}
             initialEditIndex={initialLineEditIndex}
             onClearInitialEditIndex={() => setInitialLineEditIndex(null)}
-            onSaveLine={() => {
-              performSave(false);
+            onSaveLine={(savedLine, updatedLines) => {
+              if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+              }
+              const linesToSave = updatedLines || requestRef.current.lines;
+              const nextRequest = {
+                ...requestRef.current,
+                lines: linesToSave,
+              };
+              requestRef.current = nextRequest;
+              setRequest(nextRequest);
+              performSave(false, nextRequest);
             }}
           />
         )}
@@ -679,11 +689,11 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         )}
       </NewRequisitionShell>
 
-      {/* Cancel Confirmation Modal */}
+      {/* Cancel Confirmation Modal: Keep as draft / Discard / Keep editing (§7) */}
       <Dialog open={cancelModalOpen} onOpenChange={setCancelModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Unsaved changes</DialogTitle>
+            <DialogTitle>Keep as draft?</DialogTitle>
             <DialogDescription>
               You have unsaved changes in this requisition. What would you like to do?
             </DialogDescription>
@@ -700,14 +710,13 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             <Button
               type="button"
               variant="destructive"
-              onClick={handleDiscardDraft}
+              onClick={handleDiscardChanges}
               className="min-h-[44px]"
             >
               Discard
             </Button>
             <Button
               type="button"
-              variant="default"
               onClick={handleKeepAsDraft}
               className="min-h-[44px]"
             >
@@ -716,6 +725,19 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Draft Management Module Modal */}
+      <DraftManagementModal
+        open={draftManagementOpen}
+        onOpenChange={setDraftManagementOpen}
+        userId={userId}
+        currentDraftId={request.id}
+        onResumeDraft={(draft) => {
+          handleResumeDraft(draft);
+          setDraftManagementOpen(false);
+        }}
+        onDraftsChange={loadDraftsList}
+      />
     </>
   );
 }

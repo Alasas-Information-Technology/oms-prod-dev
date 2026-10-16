@@ -17,6 +17,7 @@ export interface DatePickerFieldProps {
   disabled?: boolean;
   className?: string;
   dateFormat?: string;
+  maxDate?: Date;
 }
 
 export function DatePickerField({
@@ -29,6 +30,7 @@ export function DatePickerField({
   disabled = false,
   className,
   dateFormat = "MMM d, yyyy",
+  maxDate,
 }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
 
@@ -74,6 +76,7 @@ export function DatePickerField({
           <Calendar
             mode="single"
             selected={value}
+            disabled={maxDate ? (date) => date > maxDate : undefined}
             onSelect={(date) => {
               onChange?.(date);
               setOpen(false);

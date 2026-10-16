@@ -4,14 +4,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { LocalDraftRepository, generateDraftNumber } from "../repository";
-import {
-  months,
-  computeQuickSetEndDate,
-  getFirstOfNextMonth,
-  isDateBeforeToday,
-  estimate,
-} from "../services";
+import { LocalDraftRepository, isDraftEmpty, generateDraftNumber, clearDraftStore } from "../repository";
+import { isDateInFuture, isDateBeforeToday } from "../services";
 import { REQUISITION_SETTINGS } from "../settings";
 import { hasMeaningfulChange, canContinueBuilder } from "@/components/oms/requests/ui/RequestBuilder";
 import type { Request } from "../types";
@@ -22,56 +16,63 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    clearDraftStore();
     repository = new LocalDraftRepository(60);
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    clearDraftStore();
   });
 
   // ==========================================================================
-  // 1. Meaningful change & Autosave Debounce Timing
+  // 1. Draft created once on open (§7 & Task 2)
   // ==========================================================================
-  describe("Autosave: Meaningful Change & Timing", () => {
-    it("does not consider completely empty request as meaningful change", () => {
-      const emptyReq: Partial<Request> = {
-        title: "",
-        engagementStart: "",
-        engagementEnd: "",
-        justification: "",
-        lines: [],
-      };
-      expect(hasMeaningfulChange(emptyReq)).toBe(false);
-    });
-
-    it("identifies meaningful changes when title, period, or justification are entered", () => {
-      expect(hasMeaningfulChange({ title: "Senior SecOps" })).toBe(true);
-      expect(hasMeaningfulChange({ engagementStart: "2026-11-01" })).toBe(true);
-      expect(hasMeaningfulChange({ engagementEnd: "2027-10-31" })).toBe(true);
-      expect(hasMeaningfulChange({ justification: "Specialist skills required" })).toBe(true);
-      expect(hasMeaningfulChange({ lines: [{ id: "l-1" } as any] })).toBe(true);
-    });
-
-    it("creates draft on first meaningful change with REQ-YYYY-xxxx number", async () => {
-      const created = await repository.create(
+  describe("Draft created once on open", () => {
+    it("creates a draft immediately on form open with unique REQ-YYYY-NNNN code and version 1", async () => {
+      const draft = await repository.create(
         {
-          title: "Platform Security Team",
-          engagementStart: "2026-10-01",
-          engagementEnd: "2027-09-30",
+          orgUnitName: "Dubai Integrated Economic Zones (DIEZ)",
+          departmentName: "Digital Security",
         },
         TEST_USER
       );
 
-      expect(created.id).toBeDefined();
-      expect(created.number).toMatch(/^REQ-\d{4}-\d{4}$/);
-      expect(created.version).toBe(1);
-      expect(created.title).toBe("Platform Security Team");
+      expect(draft.id).toBeDefined();
+      expect(draft.code).toMatch(/^REQ-\d{4}-\d{4}$/);
+      expect(draft.number).toBe(draft.code);
+      expect(draft.version).toBe(1);
+      expect(draft.dateCreated).toBe(new Date().toISOString().slice(0, 10));
+      expect(draft.status).toBe("DRAFT");
     });
 
-    it("debounces rapid consecutive changes by 1500ms before persisting", async () => {
+    it("does not create a second draft when resuming an existing draft via ?draft={id}", async () => {
+      // Create initial draft
+      const initial = await repository.create(
+        { justification: "Cloud infrastructure migration project" },
+        TEST_USER
+      );
+
+      const draftsBefore = await repository.list(TEST_USER);
+      expect(draftsBefore.length).toBe(1);
+
+      // Resume existing draft
+      const resumed = await repository.get(initial.id, TEST_USER);
+      expect(resumed?.id).toBe(initial.id);
+      expect(resumed?.code).toBe(initial.code);
+
+      const draftsAfter = await repository.list(TEST_USER);
+      expect(draftsAfter.length).toBe(1); // No new draft created
+    });
+  });
+
+  // ==========================================================================
+  // 2. Autosave timing (1500ms debounce, double-click locked)
+  // ==========================================================================
+  describe("Autosave Timing & Concurrency", () => {
+    it("debounces rapid consecutive changes by exactly 1500ms before persisting", async () => {
       const saveSpy = vi.fn().mockImplementation((req) => repository.save(req, TEST_USER));
 
-      // Simulate a debouncer with 1500ms delay
       let timer: NodeJS.Timeout | null = null;
       const triggerDebounced = (req: Request) => {
         if (timer) clearTimeout(timer);
@@ -80,14 +81,14 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
         }, 1500);
       };
 
-      const initialDraft = await repository.create({ title: "Draft" }, TEST_USER);
+      const draft = await repository.create({}, TEST_USER);
 
-      // Rapidly fire 3 edits within 1000ms
-      triggerDebounced({ ...initialDraft, title: "Draft Edit 1" });
-      vi.advanceTimersByTime(400);
-      triggerDebounced({ ...initialDraft, title: "Draft Edit 2" });
-      vi.advanceTimersByTime(400);
-      triggerDebounced({ ...initialDraft, title: "Draft Edit 3 Final" });
+      // Rapidly fire 3 edits within 800ms
+      triggerDebounced({ ...draft, justification: "First edit" });
+      vi.advanceTimersByTime(300);
+      triggerDebounced({ ...draft, justification: "Second edit" });
+      vi.advanceTimersByTime(300);
+      triggerDebounced({ ...draft, justification: "Final comprehensive business justification text." });
 
       // Before 1500ms from the last edit, spy should NOT have been called yet
       vi.advanceTimersByTime(1400);
@@ -97,11 +98,11 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
       vi.advanceTimersByTime(100);
       expect(saveSpy).toHaveBeenCalledTimes(1);
       expect(saveSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Draft Edit 3 Final" })
+        expect.objectContaining({ justification: "Final comprehensive business justification text." })
       );
     });
 
-    it("double-click save draft executes save only once (deduplication / locking)", async () => {
+    it("double-click save draft executes save only once (deduplication & locking)", async () => {
       let isSaving = false;
       let executionCount = 0;
 
@@ -110,7 +111,6 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
         isSaving = true;
         try {
           executionCount++;
-          // Simulate async network latency turn
           await Promise.resolve();
           return true;
         } finally {
@@ -118,30 +118,40 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
         }
       };
 
-      // Simulate two clicks in parallel
-      const [res1, res2] = await Promise.all([
+      // Simulate rapid double click in parallel
+      const [click1, click2] = await Promise.all([
         performConcurrentSafeSave(),
         performConcurrentSafeSave(),
       ]);
 
       expect(executionCount).toBe(1);
-      expect(res1).toBe(true);
-      expect(res2).toBe(false); // second invocation was locked out
+      expect(click1).toBe(true);
+      expect(click2).toBe(false); // Second click was safely locked out
     });
   });
 
   // ==========================================================================
-  // 2. Resume Draft via ?draft={id}
+  // 3. Resume Draft
   // ==========================================================================
   describe("Resume Draft", () => {
-    it("retrieves saved draft and restores all fields accurately", async () => {
+    it("retrieves saved draft and restores all fields accurately without data loss", async () => {
       const original = await repository.create(
         {
-          title: "Cloud Infrastructure Surge",
-          engagementStart: "2026-11-01",
-          engagementEnd: "2027-10-31",
-          justification: "Critical Q4 platform migration requires specialized senior cloud engineers.",
-          lines: [],
+          justification: "Specialist cybersecurity engineer needed for cloud compliance.",
+          dateCreated: "2026-10-14",
+          lines: [
+            {
+              id: "l1",
+              lineNo: 1,
+              deploymentId: "dep-hybrid",
+              resources: 2,
+              categoryId: "cat-sec",
+              designationId: "des-analyst",
+              gradeIds: ["g7"],
+              months: 12,
+              status: "COMPLETE",
+            },
+          ],
         },
         TEST_USER
       );
@@ -149,184 +159,106 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
       const retrieved = await repository.get(original.id, TEST_USER);
       expect(retrieved).not.toBeNull();
       expect(retrieved?.id).toBe(original.id);
-      expect(retrieved?.number).toBe(original.number);
-      expect(retrieved?.title).toBe("Cloud Infrastructure Surge");
-      expect(retrieved?.engagementStart).toBe("2026-11-01");
-      expect(retrieved?.engagementEnd).toBe("2027-10-31");
-      expect(retrieved?.justification).toContain("Critical Q4 platform migration");
+      expect(retrieved?.code).toBe(original.code);
+      expect(retrieved?.justification).toBe(original.justification);
+      expect(retrieved?.dateCreated).toBe("2026-10-14");
+      expect(retrieved?.lines).toHaveLength(1);
+      expect(retrieved?.lines[0].resources).toBe(2);
+      expect(retrieved?.lines[0].months).toBe(12);
     });
   });
 
   // ==========================================================================
-  // 3. Validation Rules (Title, Period, Justification)
+  // 4. Validation messages per Section 3
   // ==========================================================================
-  describe("Validation Rules", () => {
-    it("validates title length between 3 and 120 characters", () => {
-      // Less than 3 chars
-      const short = "AB";
-      expect(short.trim().length < 3).toBe(true);
+  describe("Validation Rules & Specific Messages", () => {
+    it("validates justification length: specifies exact character count on failure", () => {
+      const validateJustification = (text: string): { isValid: boolean; message?: string } => {
+        const trimmed = text.trim();
+        if (trimmed.length < 30) {
+          return {
+            isValid: false,
+            message: `Write at least 30 characters. You have ${trimmed.length}.`,
+          };
+        }
+        if (trimmed.length > 500) {
+          return {
+            isValid: false,
+            message: "Justification must be 500 characters or fewer.",
+          };
+        }
+        return { isValid: true };
+      };
 
-      // Valid length
-      const valid = "Security Architect Expansion";
-      expect(valid.trim().length >= 3 && valid.trim().length <= 120).toBe(true);
+      // 0 characters (empty)
+      const res0 = validateJustification("");
+      expect(res0.isValid).toBe(false);
+      expect(res0.message).toBe("Write at least 30 characters. You have 0.");
 
-      // Over 120 chars
-      const long = "A".repeat(121);
-      expect(long.length > 120).toBe(true);
+      // 12 characters (short)
+      const res12 = validateJustification("Too short text");
+      expect(res12.isValid).toBe(false);
+      expect(res12.message).toBe("Write at least 30 characters. You have 14.");
+
+      // 35 characters (valid)
+      const res35 = validateJustification("Specialist cloud security skills not available in-house.");
+      expect(res35.isValid).toBe(true);
+      expect(res35.message).toBeUndefined();
+
+      // 501 characters (too long)
+      const res501 = validateJustification("A".repeat(501));
+      expect(res501.isValid).toBe(false);
+      expect(res501.message).toBe("Justification must be 500 characters or fewer.");
     });
 
-    it("validates justification length between 30 and 500 characters", () => {
-      const short = "Not enough info";
-      expect(short.trim().length < 30).toBe(true);
-
-      const valid = "This requisition is required for supporting the new cloud migration security audit.".trim();
-      expect(valid.length >= 30 && valid.length <= 500).toBe(true);
-
-      const long = "A".repeat(501);
-      expect(long.length > 500).toBe(true);
-    });
-
-    it("enforces start date cannot be before today", () => {
+    it("enforces dateCreated cannot be in the future", () => {
       const today = new Date(2026, 9, 14); // 14 Oct 2026
 
-      // Yesterday: 13 Oct 2026 -> strictly before today
-      expect(isDateBeforeToday("2026-10-13", today)).toBe(true);
+      // Yesterday: 13 Oct 2026 -> valid (not in future)
+      expect(isDateInFuture("2026-10-13", today)).toBe(false);
 
-      // Today: 14 Oct 2026 -> valid
-      expect(isDateBeforeToday("2026-10-14", today)).toBe(false);
+      // Today: 14 Oct 2026 -> valid (not in future)
+      expect(isDateInFuture("2026-10-14", today)).toBe(false);
 
-      // Future: 01 Nov 2026 -> valid
-      expect(isDateBeforeToday("2026-11-01", today)).toBe(false);
-    });
-
-    it("enforces end date must be after start date", () => {
-      // Equal dates
-      const resEqual = months("2026-11-01", "2026-11-01");
-      expect(resEqual.totalMonths).toBe(0);
-      expect(resEqual.remainingDays).toBe(0);
-
-      // End before start
-      const resBefore = months("2026-11-01", "2026-10-15");
-      expect(resBefore.totalMonths).toBe(0);
-
-      // Valid end after start
-      const resAfter = months("2026-11-01", "2027-10-31");
-      expect(resAfter.totalMonths).toBe(12);
-      expect(resAfter.remainingDays).toBe(0);
-    });
-
-    it("enforces maximum engagement period of 36 months", () => {
-      const maxMonths = REQUISITION_SETTINGS.maxEngagementMonths;
-      expect(maxMonths).toBe(36);
-
-      const dur40Mo = months("2026-01-01", "2029-05-01");
-      expect(dur40Mo.totalMonths).toBe(40);
-      expect(dur40Mo.totalMonths > maxMonths).toBe(true);
+      // Tomorrow / Future: 15 Oct 2026 -> strictly in future
+      expect(isDateInFuture("2026-10-15", today)).toBe(true);
+      expect(isDateInFuture("2027-01-01", today)).toBe(true);
     });
   });
 
   // ==========================================================================
-  // 4. Quick-set Chips and Period Math
+  // 5. Starter chips do not overwrite & append correctly
   // ==========================================================================
-  describe("Quick-set Chips & Period Calculations", () => {
-    it("computes 6-month quick-set end date from month start", () => {
-      // 01 Sep 2026 + 6 months -> 28 Feb 2027
-      const end = computeQuickSetEndDate("2026-09-01", 6);
-      expect(end).toBe("2027-02-28");
-
-      const dur = months("2026-09-01", end);
-      expect(dur.totalMonths).toBe(6);
-      expect(dur.remainingDays).toBe(0);
-      expect(dur.formatted).toBe("6 months");
-    });
-
-    it("computes 12-month quick-set end date from month start", () => {
-      // 01 Sep 2026 + 12 months -> 31 Aug 2027
-      const end = computeQuickSetEndDate("2026-09-01", 12);
-      expect(end).toBe("2027-08-31");
-
-      const dur = months("2026-09-01", end);
-      expect(dur.totalMonths).toBe(12);
-      expect(dur.remainingDays).toBe(0);
-      expect(dur.formatted).toBe("12 months");
-    });
-
-    it("computes 24-month quick-set end date from month start", () => {
-      // 01 Sep 2026 + 24 months -> 31 Aug 2028
-      const end = computeQuickSetEndDate("2026-09-01", 24);
-      expect(end).toBe("2028-08-31");
-
-      const dur = months("2026-09-01", end);
-      expect(dur.totalMonths).toBe(24);
-      expect(dur.remainingDays).toBe(0);
-      expect(dur.formatted).toBe("24 months");
-    });
-
-    it("defaults start to first of next month if start date was empty", () => {
-      const fromDate = new Date(2026, 9, 14); // Oct 2026
-      const nextMonth = getFirstOfNextMonth(fromDate);
-      expect(nextMonth).toBe("2026-11-01");
-
-      const end = computeQuickSetEndDate(nextMonth, 12);
-      expect(end).toBe("2027-10-31");
-    });
-
-    it("flags spanning multiple fiscal years correctly", () => {
-      const start = "2026-09-01";
-      const end = "2027-08-31";
-      const startYear = start.slice(0, 4);
-      const endYear = end.slice(0, 4);
-
-      expect(startYear !== endYear).toBe(true); // FY2026 to FY2027
-    });
-  });
-
-  // ==========================================================================
-  // 5. Chips Behaviors: Suggestions and Starters
-  // ==========================================================================
-  describe("Chips Behavior", () => {
-    it("title suggestion chip inserts text only if title is empty, does NOT overwrite", () => {
-      let currentTitle = "";
-      const handleSuggestion = (suggestion: string) => {
-        if (!currentTitle.trim()) {
-          currentTitle = suggestion;
-        }
-      };
-
-      // 1. When empty: inserts suggestion
-      handleSuggestion("Security team expansion");
-      expect(currentTitle).toBe("Security team expansion");
-
-      // 2. When not empty: does nothing (no overwrite)
-      handleSuggestion("Data platform support");
-      expect(currentTitle).toBe("Security team expansion");
-    });
-
-    it("justification starter chip appends sentence with proper space", () => {
+  describe("Starter Chips Behavior", () => {
+    it("starter chip appends sentence with proper space and does NOT overwrite existing text", () => {
       let justification = "";
-      const handleStarter = (starter: string) => {
+      const handleStarterClick = (starterText: string) => {
         const trimmed = justification.trim();
-        justification = trimmed ? `${trimmed} ${starter}` : starter;
+        justification = trimmed ? `${trimmed} ${starterText}` : starterText;
       };
 
-      handleStarter("Specialist skills not available in-house.");
-      expect(justification).toBe("Specialist skills not available in-house.");
+      // First chip click: inserts starter
+      handleStarterClick("Specialist skills not available in-house");
+      expect(justification).toBe("Specialist skills not available in-house");
 
-      handleStarter("Short-term project demand.");
+      // Second chip click: appends with space (does NOT overwrite)
+      handleStarterClick("Short-term project demand");
       expect(justification).toBe(
-        "Specialist skills not available in-house. Short-term project demand."
+        "Specialist skills not available in-house Short-term project demand"
       );
     });
 
-    it("identifies starter chips as used if contained in justification text", () => {
-      const justification =
-        "Our team has specialist skills not available in-house for this cloud security sprint.";
+    it("identifies starter chips as used if included in justification", () => {
+      const justification = "Specialist skills not available in-house for the audit.";
 
       const starter1 = "Specialist skills not available in-house";
       const starter2 = "Cover for a vacancy";
 
-      expect(justification.toLowerCase().includes(starter1.toLowerCase())).toBe(true);
-      expect(justification.toLowerCase().includes(starter2.toLowerCase())).toBe(false);
+      const isUsed1 = justification.toLowerCase().includes(starter1.toLowerCase());
+      const isUsed2 = justification.toLowerCase().includes(starter2.toLowerCase());
+
+      expect(isUsed1).toBe(true);
+      expect(isUsed2).toBe(false);
     });
   });
 
@@ -349,8 +281,8 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
       expect(routedAway).toBe(true);
     });
 
-    it("opens modal if dirty, and Keep as draft persists the draft", async () => {
-      const draft = await repository.create({ title: "Unsaved Draft" }, TEST_USER);
+    it("opens modal if dirty, and 'Keep as draft' persists the draft and exits", async () => {
+      const draft = await repository.create({}, TEST_USER);
       let isDirty = true;
       let modalOpened = false;
 
@@ -360,15 +292,18 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
       expect(modalOpened).toBe(true);
 
       // Action: Keep as draft
-      const saved = await repository.save({ ...draft, title: "Kept as draft" }, TEST_USER);
+      const saved = await repository.save(
+        { ...draft, justification: "Saved via Keep as draft button" },
+        TEST_USER
+      );
       isDirty = false;
 
-      expect(saved.title).toBe("Kept as draft");
+      expect(saved.justification).toBe("Saved via Keep as draft button");
       expect(isDirty).toBe(false);
     });
 
-    it("opens modal if dirty, and Discard permanently removes the draft", async () => {
-      const draft = await repository.create({ title: "To Discard" }, TEST_USER);
+    it("opens modal if dirty, and 'Discard' permanently removes the draft", async () => {
+      const draft = await repository.create({ justification: "Draft to discard" }, TEST_USER);
       expect(await repository.get(draft.id, TEST_USER)).not.toBeNull();
 
       // Action: Discard
@@ -376,20 +311,78 @@ describe("NR2: Builder Shell & Step 1 Details", () => {
       expect(discarded).toBe(true);
       expect(await repository.get(draft.id, TEST_USER)).toBeNull();
     });
+
+    it("'Keep editing' leaves the draft intact and stays on page", async () => {
+      const draft = await repository.create({ justification: "Draft to keep editing" }, TEST_USER);
+      let cancelModalOpen = true;
+
+      // Action: Keep editing
+      cancelModalOpen = false;
+
+      expect(cancelModalOpen).toBe(false);
+      expect(await repository.get(draft.id, TEST_USER)).not.toBeNull();
+    });
   });
 
   // ==========================================================================
-  // 7. canContinueBuilder Invariant
+  // 7. Empty drafts discarded on leave (§7)
   // ==========================================================================
-  describe("canContinueBuilder Invariant", () => {
-    it("always permits continue on step 1 (validation handles errors)", () => {
+  describe("Empty draft discarded on leave", () => {
+    it("detects empty draft correctly when no justification and no lines are present", () => {
+      const empty1: Partial<Request> = { justification: "", lines: [] };
+      expect(isDraftEmpty(empty1 as Request)).toBe(true);
+
+      const empty2: Partial<Request> = { justification: "   ", lines: [] };
+      expect(isDraftEmpty(empty2 as Request)).toBe(true);
+
+      const nonEmpty1: Partial<Request> = { justification: "Critical project", lines: [] };
+      expect(isDraftEmpty(nonEmpty1 as Request)).toBe(false);
+
+      const nonEmpty2: Partial<Request> = { justification: "", lines: [{ id: "l1" } as any] };
+      expect(isDraftEmpty(nonEmpty2 as Request)).toBe(false);
+    });
+
+    it("automatically discards an unedited empty draft via discardIfEmpty", async () => {
+      // Create empty draft on open
+      const emptyDraft = await repository.create({}, TEST_USER);
+      expect(await repository.get(emptyDraft.id, TEST_USER)).not.toBeNull();
+
+      // User leaves without entering justification or lines
+      const wasDiscarded = await repository.discardIfEmpty(emptyDraft.id, TEST_USER);
+      expect(wasDiscarded).toBe(true);
+      expect(await repository.get(emptyDraft.id, TEST_USER)).toBeNull();
+    });
+
+    it("retains draft when user entered justification before leaving", async () => {
+      const filledDraft = await repository.create(
+        { justification: "We need 2 senior security consultants." },
+        TEST_USER
+      );
+
+      const wasDiscarded = await repository.discardIfEmpty(filledDraft.id, TEST_USER);
+      expect(wasDiscarded).toBe(false);
+      expect(await repository.get(filledDraft.id, TEST_USER)).not.toBeNull();
+    });
+  });
+
+  // ==========================================================================
+  // 8. canContinueBuilder & hasMeaningfulChange Invariants
+  // ==========================================================================
+  describe("Invariants", () => {
+    it("canContinueBuilder always permits continue on step 1 (validation handles errors)", () => {
       expect(canContinueBuilder(1, 0)).toBe(true);
       expect(canContinueBuilder(1, 3)).toBe(true);
     });
 
-    it("requires at least one line on step 2", () => {
+    it("canContinueBuilder requires at least one line on step 2", () => {
       expect(canContinueBuilder(2, 0)).toBe(false);
       expect(canContinueBuilder(2, 1)).toBe(true);
+    });
+
+    it("hasMeaningfulChange identifies entered justification or lines", () => {
+      expect(hasMeaningfulChange({ justification: "" })).toBe(false);
+      expect(hasMeaningfulChange({ justification: "Some justification" })).toBe(true);
+      expect(hasMeaningfulChange({ lines: [{ id: "l1" } as any] })).toBe(true);
     });
   });
 });

@@ -1,48 +1,53 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { format } from "date-fns";
-import {
-  AlertCircle,
-  AlertTriangle,
-  Building2,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Circle,
-  Clock,
-  FileText,
-  Info,
-  Sparkles,
-  ChevronRight,
-  Plus,
-} from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { DatePickerField } from "@/components/shared/DatePickerField";
-import { REQUISITION_SETTINGS } from "@/lib/requisition/settings";
+import { Textarea } from "@/components/ui/textarea";
 import {
-  months,
-  computeQuickSetEndDate,
-  getFirstOfNextMonth,
-  isDateBeforeToday,
-} from "@/lib/requisition/services";
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { REQUISITION_SETTINGS } from "@/lib/requisition/settings";
 import type { Request } from "@/lib/requisition/types";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import {
+  AlertCircle,
+  Briefcase,
+  Building2,
+  Calendar as CalendarIcon,
+  Check,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Copy,
+  FileStack,
+  FileText,
+  Info,
+  Lock,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import React, { useRef, useState } from "react";
+import { DraftManagementModal } from "./DraftManagementModal";
 
 export interface Step1ValidationErrors {
+  dateCreated?: string;
+  justification?: string;
   title?: string;
   engagementStart?: string;
   engagementEnd?: string;
   engagementPeriod?: string;
-  justification?: string;
 }
 
 export interface Step1DetailsProps {
@@ -52,6 +57,8 @@ export interface Step1DetailsProps {
   errors?: Step1ValidationErrors;
   otherDrafts?: Request[];
   onResumeDraft?: (draft: Request) => void;
+  onOpenDraftManagement?: () => void;
+  onDraftsChange?: () => void;
   isResuming?: boolean;
 }
 
@@ -62,87 +69,49 @@ export function Step1Details({
   errors = {},
   otherDrafts = [],
   onResumeDraft,
+  onOpenDraftManagement,
+  onDraftsChange,
   isResuming = false,
 }: Step1DetailsProps) {
   const [draftsPopoverOpen, setDraftsPopoverOpen] = useState(false);
+  const [draftManagementOpen, setDraftManagementOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   // Field element refs for scroll-to-focus
-  const titleInputRef = useRef<HTMLInputElement>(null);
+  const dateInputRef = useRef<HTMLDivElement>(null);
   const justificationTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const periodSectionRef = useRef<HTMLDivElement>(null);
 
-  const title = request.title || "";
+  const code = request.code || request.number || "";
+  const dateCreated = request.dateCreated || format(new Date(), "yyyy-MM-dd");
   const justification = request.justification || "";
-  const start = request.engagementStart || "";
-  const end = request.engagementEnd || "";
+  const linesCount = request.lines?.length || 0;
 
-  // Duration calculation
-  const duration = months(start, end);
-
-  // Fiscal years calculation
-  const startYear = start ? start.slice(0, 4) : "";
-  const endYear = end ? end.slice(0, 4) : "";
-  const spansFiscalYears = !!(startYear && endYear && startYear !== endYear);
-  const fyLabel = startYear
-    ? spansFiscalYears
-      ? `FY${startYear}–FY${endYear}`
-      : `FY${startYear}`
-    : "";
-
-  // Title handlers
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.slice(0, 120);
-    onUpdate({ title: val });
-  };
-
-  const handleTitleBlur = () => {
-    const trimmed = title.trim();
-    if (trimmed !== title) {
-      onUpdate({ title: trimmed });
-    }
-    onBlurField?.("title");
-  };
-
-  const handleSuggestionClick = (suggestionText: string) => {
-    // Spec: "Suggestion chips insert the text if the field is empty, otherwise do nothing (no overwrite)."
-    if (!title.trim()) {
-      onUpdate({ title: suggestionText });
-      titleInputRef.current?.focus();
+  // Copy code handler
+  const handleCopyCode = async () => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback
     }
   };
 
-  // Period handlers
-  const startDateObj = start ? new Date(start + "T00:00:00") : undefined;
-  const endDateObj = end ? new Date(end + "T00:00:00") : undefined;
+  // Date created handlers
+  const dateObj = dateCreated ? new Date(dateCreated + "T00:00:00") : new Date();
 
-  const handleStartDateChange = (date: Date | undefined) => {
-    if (!date) {
-      onUpdate({ engagementStart: "" });
-    } else {
-      const formatted = format(date, "yyyy-MM-dd");
-      onUpdate({ engagementStart: formatted });
-    }
+  const handleDateChange = (date: Date | undefined) => {
+    if (!date) return;
+    const formatted = format(date, "yyyy-MM-dd");
+    onUpdate({ dateCreated: formatted });
+    setDatePickerOpen(false);
+    onBlurField?.("dateCreated");
   };
 
-  const handleEndDateChange = (date: Date | undefined) => {
-    if (!date) {
-      onUpdate({ engagementEnd: "" });
-    } else {
-      const formatted = format(date, "yyyy-MM-dd");
-      onUpdate({ engagementEnd: formatted });
-    }
-  };
-
-  const handleQuickSet = (monthsCount: number) => {
-    let effectiveStart = start;
-    if (!effectiveStart) {
-      effectiveStart = getFirstOfNextMonth();
-    }
-    const computedEnd = computeQuickSetEndDate(effectiveStart, monthsCount);
-    onUpdate({
-      engagementStart: effectiveStart,
-      engagementEnd: computedEnd,
-    });
+  const handleDateBlur = () => {
+    onBlurField?.("dateCreated");
   };
 
   // Justification handlers
@@ -156,7 +125,6 @@ export function Step1Details({
   };
 
   const handleStarterClick = (starterText: string) => {
-    // Spec: "Starter chips append an editable sentence. A chip already used is shown as used."
     let nextVal = justification.trim();
     if (!nextVal) {
       nextVal = starterText;
@@ -168,393 +136,532 @@ export function Step1Details({
 
     if (justificationTextareaRef.current) {
       justificationTextareaRef.current.focus();
-      // Set cursor to end
       const len = capped.length;
       justificationTextareaRef.current.setSelectionRange(len, len);
     }
   };
 
+
   // Live checklist states
-  const isTitleComplete = title.trim().length >= 3 && title.trim().length <= 120;
-  const isPeriodComplete =
-    !!start &&
-    !!end &&
-    !isDateBeforeToday(start) &&
-    duration.totalMonths > 0 &&
-    duration.totalMonths <= REQUISITION_SETTINGS.maxEngagementMonths;
-  const isJustificationComplete =
-    justification.trim().length >= 30 && justification.trim().length <= 500;
+  const justificationLen = justification.trim().length;
+  const isJustificationComplete = justificationLen >= 30 && justificationLen <= 500;
+  const isLinesReady = linesCount > 0;
+  const progressPercent = Math.min(100, Math.round((justification.length / 500) * 100));
+
+  const starterSentences = REQUISITION_SETTINGS.starterSentences || [];
 
   return (
     <div className="w-full">
-      {/* Drafts banner (if drafts exist and not resuming) */}
+
+      {/* Drafts banner (if other drafts exist and not resuming) */}
       {!isResuming && otherDrafts.length > 0 && (
         <div
           data-testid="drafts-banner"
-          className="mb-6 flex items-center justify-between rounded-lg border border-border/70 bg-surface-2 px-4 py-3 text-sm"
+          className="mb-6 flex items-center justify-between rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 text-sm sm:text-base shadow-xs"
         >
-          <div className="flex items-center gap-2 text-foreground">
-            <FileText className="size-4 text-primary shrink-0" />
+          <div className="flex items-center gap-3 text-foreground">
+            <div className="size-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <FileText className="size-5" />
+            </div>
             <span>
-              You have {otherDrafts.length} draft{otherDrafts.length > 1 ? "s" : ""}.
+              You have <strong className="font-bold text-primary">{otherDrafts.length}</strong> previously saved draft{otherDrafts.length > 1 ? "s" : ""}.
             </span>
           </div>
-          <Popover open={draftsPopoverOpen} onOpenChange={setDraftsPopoverOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto p-0 text-primary font-medium hover:underline"
-              >
-                Resume one
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-0 shadow-lg" align="end">
-              <div className="border-b border-border/60 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Saved Drafts
-              </div>
-              <div className="max-h-60 overflow-y-auto divide-y divide-border/40">
-                {otherDrafts.map((d) => (
-                  <button
-                    key={d.id}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (onOpenDraftManagement) {
+                  onOpenDraftManagement();
+                } else {
+                  setDraftManagementOpen(true);
+                }
+              }}
+              className="h-9 px-3.5 text-xs sm:text-sm font-semibold text-primary border-primary/30 hover:bg-primary/10 cursor-pointer shadow-2xs rounded-lg flex items-center gap-1.5"
+            >
+              <FileStack className="size-4" />
+              <span>Manage drafts</span>
+            </Button>
+
+            <Popover open={draftsPopoverOpen} onOpenChange={setDraftsPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3.5 text-xs sm:text-sm font-semibold text-primary border-primary/30 hover:bg-primary/10 cursor-pointer shadow-2xs rounded-lg"
+                >
+                  Quick resume
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-92 p-0 shadow-xl border-border/80 rounded-xl overflow-hidden" align="end">
+                <div className="border-b border-border/60 px-4 py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between bg-muted/20">
+                  <span>Saved Drafts</span>
+                  <span className="text-xs font-semibold text-foreground">{otherDrafts.length} total</span>
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-border/40">
+                  {otherDrafts.map((d) => {
+                    const firstRole = d.lines?.[0]?.designationName || d.lines?.[0]?.designationId || "No roles configured yet";
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          setDraftsPopoverOpen(false);
+                          onResumeDraft?.(d);
+                        }}
+                        className="w-full text-left px-4 py-3.5 hover:bg-muted/40 transition-colors flex flex-col gap-1.5 focus:outline-none focus-visible:bg-muted/40 group cursor-pointer"
+                      >
+                        <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                          {firstRole}
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="text-xs font-semibold bg-muted px-2 py-0.5 rounded border border-border/60 text-foreground">
+                            {d.code || d.number}
+                          </span>
+                          <span>
+                            {d.updatedAt ? new Date(d.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="p-2 border-t border-border/60 bg-muted/20">
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setDraftsPopoverOpen(false);
-                      onResumeDraft?.(d);
+                      if (onOpenDraftManagement) {
+                        onOpenDraftManagement();
+                      } else {
+                        setDraftManagementOpen(true);
+                      }
                     }}
-                    className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex flex-col gap-1 focus:outline-none focus-visible:bg-surface-2"
+                    className="w-full text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <div className="text-sm font-medium text-foreground truncate">
-                      {d.title || "Untitled requisition"}
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{d.number}</span>
-                      <span>
-                        {d.updatedAt ? new Date(d.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
+                    <FileStack className="size-3.5" />
+                    <span>Open Draft Manager</span>
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
       )}
 
-      {/* Main 2-column Layout */}
-      <div className="flex flex-col xl:flex-row gap-8 items-start">
-        {/* Form Column (max-w-[720px]) */}
-        <div className="w-full max-w-[720px] flex-1 flex flex-col gap-8">
-          {/* Read-only Context Chips */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground font-medium mr-1">Context:</span>
-            <Badge variant="outline" className="bg-surface-2/70 text-foreground font-normal border-border/80">
-              Department: {request.departmentName || "Digital Security"}
-            </Badge>
-            <Badge variant="outline" className="bg-surface-2/70 text-foreground font-normal border-border/80">
-              Organization: {request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}
-            </Badge>
-            <Badge variant="outline" className="bg-surface-2/70 text-foreground font-normal border-border/80">
-              Fiscal Year: {request.fiscalYear || `FY${new Date().getFullYear()}`}
-            </Badge>
-          </div>
+      {/* Embedded Draft Management Modal */}
+      <DraftManagementModal
+        open={draftManagementOpen}
+        onOpenChange={setDraftManagementOpen}
+        userId={request.requestorId || "usr-omar"}
+        currentDraftId={request.id}
+        onResumeDraft={(d) => {
+          onResumeDraft?.(d);
+          setDraftManagementOpen(false);
+        }}
+        onDraftsChange={onDraftsChange}
+      />
 
-          {/* Field 1: Title */}
-          <div id="field-title" className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="requisition-title-input"
-                className="text-sm font-semibold text-foreground flex items-center gap-1"
-              >
-                <span>Requisition title</span>
-                <span className="text-destructive">*</span>
-              </label>
-              <span
-                className={cn(
-                  "text-xs font-mono tabular-nums",
-                  title.length > 110 ? "text-amber-500 font-semibold" : "text-muted-foreground"
-                )}
-              >
-                {title.length} / 120
-              </span>
-            </div>
+      {/* Main 2-column Layout (Full Page Breathing Room) */}
+      <div className="flex flex-col xl:flex-row gap-10 items-start justify-between w-full">
+        {/* Form Column (Full Width) */}
+        <div className="w-full flex-1 flex flex-col gap-8">
 
-            <div className="relative">
-              <Input
-                id="requisition-title-input"
-                ref={titleInputRef}
-                value={title}
-                onChange={handleTitleChange}
-                onBlur={handleTitleBlur}
-                placeholder="e.g. Senior security team expansion"
-                error={errors.title}
-                className="min-h-[44px] text-sm"
-                aria-describedby={errors.title ? "title-error" : undefined}
-                aria-invalid={!!errors.title}
-              />
-            </div>
+          {/* CARD 1: Identification & Organization Placement */}
+          <section className="relative overflow-hidden rounded-2xl border border-border/50 bg-card shadow-lg flex flex-col transition-all hover:border-secondary/40">
 
-            {/* Suggestions Chips */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="text-muted-foreground flex items-center gap-1">
-                <Sparkles className="size-3 text-muted-foreground" />
-                Suggestions:
-              </span>
-              {REQUISITION_SETTINGS.suggestionStarters.title.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => handleSuggestionClick(suggestion)}
-                  disabled={title.trim().length > 0}
-                  className={cn(
-                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors border",
-                    title.trim().length > 0
-                      ? "opacity-50 cursor-not-allowed border-border/50 bg-surface-2/40 text-muted-foreground"
-                      : "border-border/80 bg-surface-2 hover:bg-surface hover:border-primary/50 text-foreground cursor-pointer focus:outline-none focus:border-primary"
-                  )}
-                  title={title.trim().length > 0 ? "Title is already entered (no overwrite)" : `Use "${suggestion}"`}
-                >
-                  <Plus className="size-3 text-muted-foreground" />
-                  <span>{suggestion}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+            <div className="p-3 sm:p-7 sm:pt-6 flex flex-col gap-7">
 
-          {/* Field 2: Engagement Period */}
-          <div id="field-period" ref={periodSectionRef} className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold text-foreground flex items-center gap-1">
-                <span>Engagement period</span>
-                <span className="text-destructive">*</span>
-              </label>
-              {duration.totalMonths > 0 && (
-                <span className="text-xs font-medium text-foreground bg-surface-2 px-2.5 py-1 rounded-md border border-border/60 flex items-center gap-1.5">
-                  <Clock className="size-3.5 text-primary" />
-                  <span>⏱ {duration.formatted} (calculated)</span>
-                </span>
-              )}
-            </div>
 
-            {/* Start and End Date Inputs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div id="field-engagementStart">
-                <DatePickerField
-                  label="Start date *"
-                  value={startDateObj}
-                  onChange={handleStartDateChange}
-                  dateFormat="dd MMM yyyy"
-                  placeholder="01 Sep 2026"
-                  error={errors.engagementStart}
-                  className="w-full"
-                />
+              <h5 className="font-heading text-lg uppercase font-semibold text-foreground">
+                Requisition Info
+              </h5>
+
+
+              {/* Context Placement Chips */}
+              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
+                {/* Organization Unit: Accent (Indigo) palette */}
+                <div className="flex items-center justify-between p-4 rounded-xl border border-accent/20 bg-accent/[0.04] transition-colors hover:bg-accent/[0.07]">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="size-10 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center shrink-0 text-accent shadow-2xs">
+                      <Building2 className="size-5 text-accent" />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[11px] uppercase font-bold text-accent-dark dark:text-accent-light tracking-wider">
+                        Organization Unit
+                      </span>
+                      <span className="text-sm sm:text-base font-semibold text-foreground truncate" title={request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}>
+                        {request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}
+                      </span>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wider border-accent/30 text-accent-dark dark:text-accent-light bg-accent/10 shrink-0 hidden md:inline-flex">
+                    Entity
+                  </Badge>
+                </div>
+
+                {/* Assigned Department: Secondary (Cyan) palette */}
+                <div className="flex items-center justify-between p-4 rounded-xl border border-secondary/25 bg-secondary/[0.04] transition-colors hover:bg-secondary/[0.07]">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="size-10 rounded-xl bg-secondary/15 border border-secondary/25 flex items-center justify-center shrink-0 text-secondary-dark dark:text-secondary-light shadow-2xs">
+                      <Briefcase className="size-5 text-secondary-dark dark:text-secondary-light" />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[11px] uppercase font-bold text-secondary-dark dark:text-secondary-light tracking-wider">
+                        Assigned Department
+                      </span>
+                      <span className="text-sm sm:text-base font-semibold text-foreground truncate" title={request.departmentName || "Digital Security"}>
+                        {request.departmentName || "Digital Security"}
+                      </span>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wider border-secondary/30 text-secondary-dark dark:text-secondary-light bg-secondary/10 shrink-0 hidden md:inline-flex">
+                    Cost Center
+                  </Badge>
+                </div>
               </div>
 
-              <div id="field-engagementEnd">
-                <DatePickerField
-                  label="End date *"
-                  value={endDateObj}
-                  onChange={handleEndDateChange}
-                  dateFormat="dd MMM yyyy"
-                  placeholder="31 Aug 2027"
-                  error={errors.engagementEnd}
-                  className="w-full"
-                />
+              {/* Row: Requisition code & Date created */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                {/* Requisition Code Field */}
+                <div id="field-code" className="flex flex-col gap-2">
+                  <div className="h-6 flex items-center justify-between">
+                    <label className="text-xs sm:text-sm font-semibold text-foreground flex items-center gap-1.5">
+                      Requisition Code
+                    </label>
+                    <Badge variant="outline" className="text-[11px] font-medium border-secondary/30 text-secondary-dark dark:text-secondary-light bg-secondary/10 px-2 py-0.5 rounded-full">
+                      Auto-generated
+                    </Badge>
+                  </div>
+
+                  <div className="relative flex items-center h-12 w-full rounded-xl border border-secondary/30 bg-secondary/[0.03] transition-all hover:border-secondary/50 focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20">
+                    <div className="absolute left-3.5 flex items-center text-secondary-dark dark:text-secondary-light pointer-events-none">
+                      <Lock className="size-4" />
+                    </div>
+                    <Input
+                      readOnly
+                      value={code}
+                      className="h-full w-full pl-10 pr-12 bg-transparent border-0 text-sm font-semibold font-mono tracking-wide text-foreground focus-visible:ring-0 focus-visible:ring-offset-0 cursor-default select-all rounded-xl shadow-none"
+                      aria-label="Requisition code (read-only)"
+                    />
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleCopyCode}
+                            className="absolute right-1.5 size-9 text-muted-foreground hover:text-secondary-dark dark:hover:text-secondary-light hover:bg-secondary/15 rounded-lg cursor-pointer transition-colors"
+                            aria-label="Copy requisition code"
+                          >
+                            {copied ? (
+                              <Check className="size-4 text-emerald-600 stroke-[2.5]" />
+                            ) : (
+                              <Copy className="size-4" />
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="text-xs font-medium">
+                          {copied ? "Copied code!" : "Copy code"}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-h-[20px]">
+                    <Info className="size-3.5 text-secondary-dark dark:text-secondary-light shrink-0" />
+                    <span>Unique reference code for auditing and approvals</span>
+                  </div>
+                </div>
+
+                {/* Date Created Field */}
+                <div id="field-dateCreated" ref={dateInputRef} className="flex flex-col gap-2">
+                  <div className="h-6 flex items-center justify-between">
+                    <label className="text-xs sm:text-sm font-semibold text-foreground flex items-center gap-1">
+                      Date Created
+                      <span className="text-rose-500 font-bold">*</span>
+                    </label>
+                    <Badge variant="outline" className="text-[11px] font-medium border-accent/30 text-accent-dark dark:text-accent-light bg-accent/10 px-2 py-0.5 rounded-full">
+                      System Date
+                    </Badge>
+                  </div>
+
+                  <Popover open={datePickerOpen} onOpenChange={(open) => { setDatePickerOpen(open); if (!open) handleDateBlur(); }}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="date-created-trigger"
+                        type="button"
+                        variant="outline"
+                        className={cn(
+                          "relative flex items-center justify-between w-full h-12 px-3.5 rounded-xl border transition-all text-left font-normal bg-card hover:bg-accent/[0.03] shadow-none",
+                          errors.dateCreated
+                            ? "border-destructive ring-1 ring-destructive/30"
+                            : "border-border/80 hover:border-accent/40 focus:border-accent focus:ring-2 focus:ring-accent/20"
+                        )}
+                        aria-label="Select date created"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <CalendarIcon className="size-4 text-accent shrink-0" />
+                          <span className="text-sm font-medium text-foreground truncate">
+                            {dateObj ? format(dateObj, "dd MMM yyyy") : "Select date"}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-medium text-muted-foreground bg-muted/70 px-2 py-0.5 rounded-md shrink-0">
+                          Change
+                        </span>
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 rounded-2xl shadow-lg border border-border" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={dateObj}
+                        onSelect={handleDateChange}
+                        disabled={(date) => date > new Date()}
+                        autoFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+
+                  <div className="flex items-center gap-1.5 text-xs min-h-[20px]">
+                    {errors.dateCreated ? (
+                      <>
+                        <AlertCircle className="size-3.5 text-destructive shrink-0" />
+                        <span className="text-destructive font-medium">{errors.dateCreated}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="size-3.5 text-accent shrink-0" />
+                        <span className="text-muted-foreground">Defaults to current date (cannot be in the future)</span>
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
+          </section>
 
-            {errors.engagementPeriod && (
-              <p className="text-xs text-destructive flex items-center gap-1 mt-1">
-                <AlertCircle className="size-3.5" />
-                <span>{errors.engagementPeriod}</span>
-              </p>
-            )}
+          {/* CARD 2: Business Justification */}
+          <section className="relative overflow-hidden rounded-2xl border border-border/50 bg-card shadow-lg flex flex-col transition-all hover:border-secondary/40">
 
-            {/* Quick-set Chips */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted-foreground">Quick set:</span>
-              {[6, 12, 24].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => handleQuickSet(m)}
-                  className="px-3 py-1.5 rounded-full border border-border/80 bg-surface-2 hover:bg-surface hover:border-primary/60 text-foreground transition-colors font-medium focus:outline-none focus:border-primary"
-                >
-                  {m} months
-                </button>
-              ))}
-            </div>
+            <div className="p-3 sm:p-7 sm:pt-6 flex flex-col gap-7">
+              <h5 className="font-heading text-lg font-semibold text-foreground uppercase">
+                Business Justification
+              </h5>
 
-            {/* Timeline Strip */}
-            {start && end && duration.totalMonths > 0 && (
-              <div className="mt-2 p-3.5 rounded-lg border border-border/70 bg-surface-2/60 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between text-xs text-foreground font-medium">
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="size-3.5 text-primary" />
-                    <span>
-                      {startDateObj ? format(startDateObj, "MMM yyyy") : start} → {endDateObj ? format(endDateObj, "MMM yyyy") : end}
+
+
+              {/* Guidelines List */}
+              <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground -mt-2">
+                <li className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-accent shrink-0" />
+                  <span>Minimum 30 characters required for executive review</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-secondary shrink-0" />
+                  <span>Evaluated directly by Department Head & Finance</span>
+                </li>
+              </ul>
+
+              {/* Justification Textarea Field */}
+              <div id="field-justification" className="flex flex-col gap-3">
+                {/* Symmetrical Label & Status row */}
+                <div className="h-6 flex items-center justify-between">
+                  <label htmlFor="requisition-justification-input" className="text-xs sm:text-sm font-semibold text-foreground flex items-center gap-1">
+                    Statement of Need
+                    <span className="text-rose-500 font-bold">*</span>
+                  </label>
+                  <Badge variant="outline" className="text-[11px] font-medium border-accent/30 text-accent-dark dark:text-accent-light bg-accent/10 px-2 py-0.5 rounded-full">
+                    Max 500 characters
+                  </Badge>
+                </div>
+
+                <div className="relative group">
+                  <Textarea
+                    id="requisition-justification-input"
+                    ref={justificationTextareaRef}
+                    value={justification}
+                    onChange={handleJustificationChange}
+                    onBlur={handleJustificationBlur}
+                    placeholder="Why is this headcount needed? Describe the project context, critical deliverable, or skill shortage..."
+                    className={cn(
+                      "min-h-[160px] text-sm sm:text-base resize-y leading-relaxed p-4 sm:p-5 rounded-xl border border-border/80 bg-background/50 transition-all shadow-none",
+                      "hover:border-accent/40 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:ring-offset-0",
+                      errors.justification && "border-destructive ring-1 ring-destructive/30 focus-visible:ring-destructive"
+                    )}
+                    aria-describedby={errors.justification ? "justification-error" : undefined}
+                    aria-invalid={!!errors.justification}
+                  />
+                </div>
+
+                {/* Visual Progress Bar & Feedback Row */}
+                <div className="flex flex-col gap-2 pt-1">
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1 h-2 rounded-full bg-muted/70 overflow-hidden">
+                      <div
+                        style={{ width: `${progressPercent}%` }}
+                        className={cn(
+                          "h-full transition-all duration-300 rounded-full",
+                          justificationLen >= 30 && justificationLen <= 480
+                            ? "bg-secondary"
+                            : justificationLen > 480
+                              ? "bg-amber-500"
+                              : "bg-accent/60"
+                        )}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold whitespace-nowrap">
+                      {justificationLen < 30 ? (
+                        <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+                          <Info className="size-3.5 text-accent shrink-0" />
+                          Need at least 30 chars ({justificationLen}/30)
+                        </span>
+                      ) : (
+                        <span className="text-secondary-dark dark:text-secondary-light font-semibold flex items-center gap-1.5">
+                          <Check className="size-3.5 text-secondary stroke-[3]" />
+                          Requirement met
+                        </span>
+                      )}
                     </span>
                   </div>
-                  {fyLabel && (
-                    <Badge variant="secondary" className="text-[11px] font-mono">
-                      {fyLabel}
-                    </Badge>
+
+                  {errors.justification && (
+                    <p id="justification-error" className="text-xs sm:text-sm text-destructive flex items-center gap-1.5 mt-0.5 font-semibold">
+                      <AlertCircle className="size-3.5 shrink-0" />
+                      <span>{errors.justification}</span>
+                    </p>
                   )}
                 </div>
 
-                {/* Visual Progress Line */}
-                <div className="relative w-full h-2 rounded-full bg-border/60 overflow-hidden">
-                  <div className="absolute inset-y-0 left-0 w-full bg-primary/80 rounded-full" />
+                {/* Suggested Starters Bar */}
+                <div className="flex flex-col gap-3 pt-5 border-t border-border/50 mt-1">
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className="font-semibold text-foreground flex items-center gap-2">
+                      <Sparkles className="size-4 text-accent" />
+                      Suggested Starters
+                    </span>
+                    <span className="text-xs text-muted-foreground">Click to append to statement</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {starterSentences.map((starter) => {
+                      const isUsed = justification.toLowerCase().includes(starter.toLowerCase());
+                      return (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => handleStarterClick(starter)}
+                          className={cn(
+                            "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm transition-all border select-none font-medium shadow-2xs",
+                            isUsed
+                              ? "border-secondary/40 bg-secondary/15 text-secondary-dark dark:text-secondary-light cursor-default font-semibold"
+                              : "border-border/80 bg-background/80 hover:bg-secondary/[0.04] hover:border-secondary/50 hover:text-secondary-dark dark:hover:text-secondary-light text-foreground cursor-pointer focus:outline-none focus:border-secondary active:scale-[0.98]"
+                          )}
+                          title={isUsed ? "Already added to justification" : `Append "${starter}"`}
+                        >
+                          {isUsed ? (
+                            <Check className="size-3.5 text-secondary stroke-[3]" />
+                          ) : (
+                            <Plus className="size-3.5 text-muted-foreground" />
+                          )}
+                          <span>{starter}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            )}
-
-            {/* Spanning Fiscal Years Note */}
-            {spansFiscalYears && (
-              <div
-                data-testid="fy-span-note"
-                className="flex items-start gap-2 p-3 rounded-lg border border-border/80 bg-surface-2 text-xs text-muted-foreground"
-              >
-                <Info className="size-4 text-primary shrink-0 mt-0.5" />
-                <span>
-                  This period spans two fiscal years. Budget is checked against the start year.
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Field 3: Justification */}
-          <div id="field-justification" className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="requisition-justification-input"
-                className="text-sm font-semibold text-foreground flex items-center gap-1"
-              >
-                <span>Business justification</span>
-                <span className="text-destructive">*</span>
-              </label>
-              <span
-                className={cn(
-                  "text-xs font-mono tabular-nums",
-                  justification.length < 30
-                    ? "text-muted-foreground"
-                    : justification.length > 480
-                    ? "text-amber-500 font-semibold"
-                    : "text-muted-foreground"
-                )}
-              >
-                {justification.length} / 500
-              </span>
             </div>
-
-            <Textarea
-              id="requisition-justification-input"
-              ref={justificationTextareaRef}
-              value={justification}
-              onChange={handleJustificationChange}
-              onBlur={handleJustificationBlur}
-              placeholder="Why is this needed? (min. 30 characters)"
-              rows={4}
-              className={cn(
-                "min-h-[110px] text-sm",
-                errors.justification && "border-destructive focus:border-destructive"
-              )}
-              aria-describedby={errors.justification ? "justification-error" : undefined}
-              aria-invalid={!!errors.justification}
-            />
-
-            {errors.justification && (
-              <p id="justification-error" className="text-xs text-destructive flex items-center gap-1 mt-0.5">
-                <AlertCircle className="size-3.5 shrink-0" />
-                <span>{errors.justification}</span>
-              </p>
-            )}
-
-            {/* Starter Chips */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="text-muted-foreground">Starters:</span>
-              {REQUISITION_SETTINGS.suggestionStarters.justification.map((starter) => {
-                const isUsed = justification.toLowerCase().includes(starter.toLowerCase());
-                return (
-                  <button
-                    key={starter}
-                    type="button"
-                    onClick={() => handleStarterClick(starter)}
-                    className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-colors border",
-                      isUsed
-                        ? "border-primary/40 bg-primary/10 text-primary font-medium"
-                        : "border-border/80 bg-surface-2 hover:bg-surface hover:border-primary/60 text-foreground focus:outline-none focus:border-primary"
-                    )}
-                  >
-                    {isUsed ? (
-                      <Check className="size-3 text-primary" />
-                    ) : (
-                      <Plus className="size-3 text-muted-foreground" />
-                    )}
-                    <span>{starter}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          </section>
         </div>
 
-        {/* Aside Column: "Before you continue" (320px on xl:) */}
+        {/* Aside: Overview & Readiness Checklist */}
         <aside
-          className="w-full xl:w-[320px] shrink-0 rounded-lg border border-border/80 bg-surface-2/40 p-5 flex flex-col gap-4 text-sm"
-          aria-label="Before you continue checklist"
+          aria-label="Requisition guidance and overview"
+          className="hidden xl:flex flex-col gap-6 w-96 shrink-0 self-start sticky top-8"
         >
-          <div className="flex items-center justify-between border-b border-border/60 pb-3">
-            <h3 className="font-heading font-semibold text-foreground text-sm">
-              Before you continue
-            </h3>
-            <span className="text-xs text-muted-foreground">Checklist</span>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {/* Item 1: Title */}
-            <div className="flex items-center gap-2.5 text-xs">
-              {isTitleComplete ? (
-                <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-              ) : (
-                <Circle className="size-4 text-muted-foreground shrink-0" />
-              )}
-              <span className={cn(isTitleComplete ? "text-foreground font-medium" : "text-muted-foreground")}>
-                Title (3–120 characters)
+          {/* 1. Requisition Status & Info Card */}
+          <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-7 shadow-xs flex flex-col gap-5">
+            <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                Requisition Status
               </span>
+              <Badge variant="outline" className="text-xs sm:text-sm font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 px-3 py-1">
+                Draft in progress
+              </Badge>
             </div>
 
-            {/* Item 2: Period */}
-            <div className="flex items-center gap-2.5 text-xs">
-              {isPeriodComplete ? (
-                <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-              ) : (
-                <Circle className="size-4 text-muted-foreground shrink-0" />
-              )}
-              <span className={cn(isPeriodComplete ? "text-foreground font-medium" : "text-muted-foreground")}>
-                Engagement period (up to 36 months)
-              </span>
-            </div>
-
-            {/* Item 3: Justification */}
-            <div className="flex items-center gap-2.5 text-xs">
-              {isJustificationComplete ? (
-                <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-              ) : (
-                <Circle className="size-4 text-muted-foreground shrink-0" />
-              )}
-              <span className={cn(isJustificationComplete ? "text-foreground font-medium" : "text-muted-foreground")}>
-                Business justification (30–500 characters)
-              </span>
+            <div className="flex flex-col gap-3 text-xs sm:text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Workflow Stage:</span>
+                <span className="font-semibold text-foreground">1. Details & Justification</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Auto-save:</span>
+                <span className="font-semibold text-foreground flex items-center gap-1.5">
+                  <Check className="size-3.5 text-emerald-600 stroke-[3]" /> Continuous
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Retention:</span>
+                <span className="font-semibold text-foreground">60 days</span>
+              </div>
             </div>
           </div>
 
-          <div className="mt-2 pt-3 border-t border-border/60 text-xs text-muted-foreground flex items-center gap-1.5">
-            <ChevronRight className="size-3.5 text-primary shrink-0" />
-            <span>Next: add your lines.</span>
+          {/* 2. Before You Continue Checklist */}
+          <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-7 shadow-xs flex flex-col gap-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-border/60">
+              <ShieldCheck className="size-5 text-primary" />
+              <h3 className="text-xs sm:text-sm font-bold text-foreground uppercase tracking-wider">
+                Step 1 Requirements
+              </h3>
+            </div>
+
+            <ul className="space-y-4 text-sm sm:text-base">
+              <li className="flex items-start gap-3.5 text-foreground">
+                {isJustificationComplete ? (
+                  <CheckCircle2 className="size-5 text-emerald-600 shrink-0 stroke-[2.5] mt-0.5" />
+                ) : (
+                  <Circle className="size-5 text-muted-foreground/60 shrink-0 mt-0.5" />
+                )}
+                <div className="flex flex-col">
+                  <span className={cn(isJustificationComplete ? "font-semibold text-foreground" : "text-muted-foreground font-normal")}>
+                    Business Justification
+                  </span>
+                  <span className="text-xs sm:text-sm text-muted-foreground">
+                    Minimum 30 characters required
+                  </span>
+                </div>
+              </li>
+
+              <li className="flex items-start gap-3.5 text-foreground">
+                {isLinesReady ? (
+                  <CheckCircle2 className="size-5 text-emerald-600 shrink-0 stroke-[2.5] mt-0.5" />
+                ) : (
+                  <Circle className="size-5 text-muted-foreground/60 shrink-0 mt-0.5" />
+                )}
+                <div className="flex flex-col">
+                  <span className={cn(isLinesReady ? "font-semibold text-foreground" : "text-muted-foreground font-normal")}>
+                    Line Configuration
+                  </span>
+                  <span className="text-xs sm:text-sm text-muted-foreground">
+                    Roles and headcount added in Step 2
+                  </span>
+                </div>
+              </li>
+            </ul>
+
+            <div className="pt-3.5 border-t border-border/60 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              Clicking <strong>Continue</strong> will advance you to Step 2 to configure job categories, designations, resources, and salary brackets.
+            </div>
           </div>
         </aside>
+
       </div>
     </div>
   );

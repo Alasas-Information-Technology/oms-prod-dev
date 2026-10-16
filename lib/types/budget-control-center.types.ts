@@ -10,33 +10,61 @@
 // 1. Budget Lines ([budget].[tbl_Budget_Lines])
 // =============================================================================
 export interface IBudgetLineItemDto {
-  budget_line_id: string | number;
-  fiscal_year_id: string | number;
-  fiscal_year_name?: string;
-  org_unit_id: string | number;
-  org_unit_name?: string;
-  budget_category_id: string | number;
-  budget_category_name?: string;
-  line_code: string;
-  line_name: string;
-  oracle_account_string: string;
-  currency_code: string;
+  budgetLineId: string;
+  fiscalYearId: string;
+  fiscalYearCode?: string;
+  orgUnitId: string;
+  orgUnitCode?: string;
+  orgUnitName?: string;
+  budgetCategoryId: string;
+  budgetCategoryCode?: string;
+  budgetCategoryName?: string;
+  lineCode: string;
+  lineName: string;
+  oracleAccountString: string;
+  currencyCode: string;
   status: "ACTIVE" | "FROZEN" | "CLOSED" | "DRAFT" | string;
-  owner_user_id: string;
+  ownerUserId: string;
+  ownerUsername?: string;
+  ownerDisplayName?: string;
+  unitCode?: string;
+  annualBudget: number;
+  isDelete?: boolean;
+  createdDate?: string;
+  createdBy?: string;
+  createdByDisplayName?: string;
+  modifiedDate?: string | null;
+  modifiedBy?: string | null;
+
+  // Backward compatibility legacy snake_case aliases (optional)
+  budget_line_id?: string | number;
+  fiscal_year_id?: string | number;
+  fiscal_year_name?: string;
+  org_unit_id?: string | number;
+  org_unit_name?: string;
+  budget_category_id?: string | number;
+  budget_category_name?: string;
+  line_code?: string;
+  line_name?: string;
+  oracle_account_string?: string;
+  currency_code?: string;
+  owner_user_id?: string;
   owner_user_name?: string;
-  created_date?: string;
 }
 
 export interface ICreateBudgetLineItemDto {
-  fiscal_year_id: string;
-  org_unit_id: string;
-  budget_category_id: string;
-  line_code: string;
-  line_name: string;
-  oracle_account_string: string;
-  currency_code: string;
+  fiscalYearId: string;
+  orgUnitId: string;
+  budgetCategoryId: string;
+  lineCode: string;
+  lineName: string;
+  oracleAccountString: string;
+  currencyCode: string;
   status: string;
-  owner_user_id: string;
+  ownerUserId: string;
+  unitCode: string;
+  annualBudget: number;
+  createdBy: string;
 }
 
 // =============================================================================

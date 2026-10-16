@@ -5,7 +5,8 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { usePageBar } from "@/components/ui/layouts/page-bar-context";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Upload, CalendarCog } from "lucide-react";
+import { Upload, CalendarCog, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
   BudgetKpiStrip,
   UploadBudgetDialog,
@@ -104,8 +105,13 @@ function BudgetControlCenterContent() {
   const isClosed = periodData ? periodData.status === "CLOSED" : false;
   const periodCode = periodData?.code || "FY 2026";
 
+  // Refresh key to re-fetch budget lines after upload
+  const [budgetLineRefreshKey, setBudgetLineRefreshKey] = React.useState(0);
+  const [searchQuery, setSearchQuery] = React.useState("");
+
+  // Tab 1: Budget Line
   return (
-    <div className="flex flex-col flex-1 h-full w-full p-6 space-y-5 animate-in fade-in-50 duration-200">
+    <div className="flex flex-col flex-1 min-h-[calc(100vh-4rem)] h-full w-full p-6 space-y-5 animate-in fade-in-50 duration-200">
       <GlassBackground />
 
       {/* ── Closed Period Notice ── */}
@@ -123,9 +129,9 @@ function BudgetControlCenterContent() {
       />
 
       {/* ── 2. Three Tabs (Budget Line, Budget Revision, Budget Balance) ── */}
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5 mt-1">
-        {/* Header row: Tabs on the left, Upload budget & Manage period buttons inline on the right */}
-        <div className="flex flex-col gap-3 border-b border-border/80 sm:flex-row sm:items-center sm:justify-between">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col flex-1 min-h-0 gap-5 mt-1">
+        {/* Header row: Tabs on the left, Search input + Upload budget & Manage period buttons inline on the right */}
+        <div className="flex flex-col gap-3 border-b border-border/80 sm:flex-row sm:items-center sm:justify-between shrink-0">
           <TabsList className="h-auto justify-start gap-6 sm:gap-8 rounded-none border-0 bg-transparent p-0 shadow-none">
             {CONTROL_CENTER_TABS.map((tab) => (
               <TabsTrigger
@@ -139,8 +145,20 @@ function BudgetControlCenterContent() {
             ))}
           </TabsList>
 
-          {/* Inline Action Buttons: Upload budget (outline) & Manage period (primary) */}
+          {/* Inline Action Area: Search bar moved before Upload budget, then Manage period */}
           <div className="flex items-center gap-2.5 sm:ml-auto pb-2">
+            {activeTab === "budget-line" && (
+              <div className="relative w-56 sm:w-64 md:w-72 lg:w-80">
+                <Input
+                  placeholder="Search by line code, name, org, category..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  startIcon={<Search className="h-3.5 w-3.5 text-muted-foreground" />}
+                  className="h-9 text-xs bg-card border-border/80 shadow-2xs rounded-md"
+                />
+              </div>
+            )}
+
             <Button
               variant="outline"
               size="sm"
@@ -165,17 +183,21 @@ function BudgetControlCenterContent() {
         </div>
 
         {/* Tab 1: Budget Line */}
-        <TabsContent value="budget-line" className="mt-4">
-          <BudgetLineTab />
+        <TabsContent value="budget-line" className="flex flex-col flex-1 min-h-0 mt-4 data-[state=inactive]:hidden">
+          <BudgetLineTab
+            key={budgetLineRefreshKey}
+            search={searchQuery}
+            onOpenUpload={() => setUploadDialogOpen(true)}
+          />
         </TabsContent>
 
         {/* Tab 2: Budget Revision */}
-        <TabsContent value="budget-revision" className="mt-4">
+        <TabsContent value="budget-revision" className="flex flex-col flex-1 min-h-0 mt-4 data-[state=inactive]:hidden">
           <BudgetRevisionTab />
         </TabsContent>
 
         {/* Tab 3: Budget Balance */}
-        <TabsContent value="budget-balance" className="mt-4">
+        <TabsContent value="budget-balance" className="flex flex-col flex-1 min-h-0 mt-4 data-[state=inactive]:hidden">
           <BudgetBalanceTab />
         </TabsContent>
       </Tabs>
@@ -185,6 +207,7 @@ function BudgetControlCenterContent() {
         open={uploadDialogOpen}
         onOpenChange={setUploadDialogOpen}
         periodCode={periodCode}
+        onSuccess={() => setBudgetLineRefreshKey((k) => k + 1)}
       />
 
       <ManagePeriodDialog

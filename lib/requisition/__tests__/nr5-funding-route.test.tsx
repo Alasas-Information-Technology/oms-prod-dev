@@ -207,7 +207,7 @@ describe("NR5: Funding Route and Money Behaviour", () => {
       };
 
       expect(line.allocations).toEqual([]);
-      expect(line.allocations.some((a) => Boolean(a.budgetLineId))).toBe(false);
+      expect(line.allocations?.some((a) => Boolean(a.budgetLineId))).toBe(false);
 
       // JSON payload serialization check
       const payloadString = JSON.stringify(line);
