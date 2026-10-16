@@ -183,7 +183,7 @@ export function UserRolesTimeline({
       {sortedRoles.length ===
       0 ? (
         <div className="px-5 py-12 text-center">
-          <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-xl border border-[#D8D4FA] bg-[#F4F2FF] text-[#7474C1]">
             <ShieldCheck className="size-5" />
           </div>
 
@@ -240,7 +240,7 @@ export function UserRolesTimeline({
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
                         : future
                           ? "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
-                          : "bg-muted text-muted-foreground"
+                          : "bg-[#FFF1F1] text-[#D77C7C]"
                     }`}
                   >
                     {active ? (
@@ -284,7 +284,7 @@ export function UserRolesTimeline({
                       {expired && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] text-muted-foreground"
+                          className="border-[#EAC2C2] bg-[#FFF7F7] text-[10px] text-[#B95F5F]"
                         >
                           Expired
                         </Badge>
@@ -294,7 +294,7 @@ export function UserRolesTimeline({
                         !expired && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] text-muted-foreground"
+                            className="border-[#D8D4FA] bg-[#F4F2FF] text-[10px] text-[#625A96]"
                           >
                             Revoked
                           </Badge>

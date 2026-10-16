@@ -228,7 +228,7 @@ export function AddOverrideDialog({
 
                     isGranted
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                      : "bg-muted text-muted-foreground",
+                      : "bg-[#EEF4FF] text-[#6685D5]",
                   )}
                 >
                   <CheckCircle2 className="size-4" />
@@ -264,7 +264,7 @@ export function AddOverrideDialog({
 
                     !isGranted
                       ? "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
-                      : "bg-muted text-muted-foreground",
+                      : "bg-[#F4F2FF] text-[#7474C1]",
                   )}
                 >
                   <XCircle className="size-4" />
@@ -318,7 +318,7 @@ export function AddOverrideDialog({
             </Select>
           </div>
 
-          <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <div className="rounded-xl border border-[#D8E1F2] bg-[#FAFBFF] p-4">
             <div className="flex items-start gap-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-300">
                 <ShieldAlert className="size-4" />

@@ -50,7 +50,7 @@ function PasswordRule({
         className={`size-1.5 shrink-0 rounded-full ${
           valid
             ? "bg-emerald-500"
-            : "bg-muted-foreground/40"
+            : "bg-[#9FB9F3]"
         }`}
       />
 

@@ -150,7 +150,7 @@ export function UserScopeCoverageCard({
       {activeScopes.length ===
       0 ? (
         <div className="px-5 py-12 text-center">
-          <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-xl border border-[#BDE9E1] bg-[#EAFBF7] text-[#34C3AE]">
             <Globe2 className="size-5" />
           </div>
 
@@ -228,7 +228,7 @@ export function UserScopeCoverageCard({
 
                       <Badge
                         variant="outline"
-                        className="text-[10px]"
+                        className="border-[#BDE9E1] bg-[#F2FFFC] text-[10px] text-[#277F72]"
                       >
                         {scope.scopeCode}
                       </Badge>

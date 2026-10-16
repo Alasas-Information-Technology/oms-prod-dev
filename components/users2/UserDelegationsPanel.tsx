@@ -106,7 +106,7 @@ function DelegationRow({
     <UserPanelRow
       className={
         !delegation.isActive
-          ? "bg-muted/20 opacity-70"
+          ? "bg-[#FFF9F9] opacity-80"
           : undefined
       }
     >
@@ -115,7 +115,7 @@ function DelegationRow({
           className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
             delegation.isActive
               ? "bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300"
-              : "bg-muted text-muted-foreground"
+              : "bg-[#FFF1F1] text-[#D77C7C]"
           }`}
         >
           <UserCheck className="size-4" />
@@ -134,7 +134,7 @@ function DelegationRow({
               className={
                 delegation.isActive
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
-                  : "border-border bg-muted/40 text-muted-foreground"
+                  : "border-[#EAC2C2] bg-[#FFF7F7] text-[#B95F5F]"
               }
             >
               {delegation.isActive
@@ -347,7 +347,7 @@ export function UserDelegationsPanel({
         {standingInForOthers.length ===
         0 ? (
           <div className="px-5 py-10 text-center">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border border-[#C9D7F7] bg-[#EEF4FF] text-[#6685D5]">
               <UserCheck className="size-5" />
             </div>
 
@@ -413,7 +413,7 @@ export function UserDelegationsPanel({
         {othersStandingIn.length ===
         0 ? (
           <div className="px-5 py-10 text-center">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border border-[#D8D4FA] bg-[#F4F2FF] text-[#7474C1]">
               <Users className="size-5" />
             </div>
 

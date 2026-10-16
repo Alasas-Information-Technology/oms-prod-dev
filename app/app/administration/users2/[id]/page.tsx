@@ -1,40 +1,5 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import {
-  useParams,
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
-import {
-  format,
-  formatDistanceToNow,
-} from "date-fns";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowLeft,
-  Building2,
-  CheckCircle2,
-  Edit3,
-  IdCard,
-  KeyRound,
-  Lock,
-  LogOut,
-  Mail,
-  Network,
-  Power,
-  RotateCcw,
-  Save,
-  Send,
-  ShieldCheck,
-  Unlock,
-  UserCog,
-  Users,
-} from "lucide-react";
-import { toast } from "sonner";
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,14 +12,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+  PageBarActions,
+  PageBarBreadcrumbs,
+  usePageBarDispatch,
+} from "@/components/ui/layouts/page-bar-context";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/components/ui/utils";
-
 import { AddOverrideDialog } from "@/components/users2/AddOverrideDialog";
 import { CreateDelegationDialog } from "@/components/users2/CreateDelegationDialog";
 import { EditUserDialog } from "@/components/users2/EditUserDialog";
@@ -62,11 +27,9 @@ import { ForceChangePasswordDialog } from "@/components/users2/ForceChangePasswo
 import { RoleChip } from "@/components/users2/RoleChip";
 import { UserActivityTimeline } from "@/components/users2/UserActivityTimeline";
 import { UserAvatar } from "@/components/users2/UserAvatar";
+import { UserKpiCard } from "@/components/users2/UserKpiCard";
 import { UserDelegationsPanel } from "@/components/users2/UserDelegationsPanel";
-import {
-  UserPanelCard,
-  UserPanelRow,
-} from "@/components/users2/UserPanelCard";
+import { UserPanelCard, UserPanelRow } from "@/components/users2/UserPanelCard";
 import { UserPermissionsList } from "@/components/users2/UserPermissionsList";
 import {
   StagedRoleState,
@@ -80,7 +43,6 @@ import {
   computeUserStatus,
   UserStatusBadge,
 } from "@/components/users2/UserStatusBadge";
-
 import {
   useAssignRole,
   useAssignScope,
@@ -109,6 +71,38 @@ import {
   IUserRoleAssignmentDto,
   IUserScopeAssignmentDto,
 } from "@/lib/types/authorization.types";
+import { format, formatDistanceToNow } from "date-fns";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  Clock3,
+  Edit3,
+  IdCard,
+  KeyRound,
+  Lock,
+  LogOut,
+  Mail,
+  Network,
+  Power,
+  RotateCcw,
+  Save,
+  Send,
+  ShieldCheck,
+  Unlock,
+  UserCog,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import * as React from "react";
+import { toast } from "sonner";
+
+const EMPTY_ROLES: IUserRoleAssignmentDto[] = [];
+const EMPTY_SCOPES: IUserScopeAssignmentDto[] = [];
+const EMPTY_ARRAY: any[] = [];
 
 type TabKey =
   | "overview"
@@ -118,132 +112,40 @@ type TabKey =
   | "delegations"
   | "activity";
 
-const EMPTY_ROLES:
-  IUserRoleAssignmentDto[] = [];
-
-const EMPTY_SCOPES:
-  IUserScopeAssignmentDto[] = [];
-
-const EMPTY_DELEGATIONS:
-  IDelegationDto[] = [];
-
-interface StatCardProps {
-  label: string;
-  value: string | number;
-  helper: string;
-  icon: React.ComponentType<{
-    className?: string;
-  }>;
-  tone:
-    | "blue"
-    | "green"
-    | "violet"
-    | "amber";
-  onClick?: () => void;
-}
-
-const STAT_TONES = {
-  blue: {
-    icon:
-      "bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300",
-    line:
-      "bg-blue-500",
-  },
-  green: {
-    icon:
-      "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300",
-    line:
-      "bg-emerald-500",
-  },
-  violet: {
-    icon:
-      "bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-300",
-    line:
-      "bg-violet-500",
-  },
-  amber: {
-    icon:
-      "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300",
-    line:
-      "bg-amber-500",
-  },
-};
-
-function StatCard({
-  label,
-  value,
-  helper,
-  icon: Icon,
-  tone,
-  onClick,
-}: StatCardProps) {
-  const styles =
-    STAT_TONES[tone];
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "group relative min-h-[112px] overflow-hidden rounded-xl border border-border/70 bg-card p-4 text-left shadow-2xs",
-        onClick
-          ? "transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-sm"
-          : "cursor-default",
-      )}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-            {label}
-          </p>
-
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-            {value}
-          </p>
-
-          <p className="mt-1 truncate text-xs text-muted-foreground">
-            {helper}
-          </p>
-        </div>
-
-        <div
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
-            styles.icon,
-          )}
-        >
-          <Icon className="size-5" />
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          "absolute inset-x-0 bottom-0 h-0.5",
-          styles.line,
-        )}
-      />
-    </button>
-  );
-}
+type InfoTone = "blue" | "teal" | "violet" | "green";
 
 interface InfoRowProps {
   label: string;
   value?: React.ReactNode;
-  icon: React.ComponentType<{
-    className?: string;
-  }>;
+  icon?: React.ComponentType<{ className?: string }>;
+  tone?: InfoTone;
 }
+
+const INFO_TONES: Record<InfoTone, string> = {
+  blue: "border-[#C9D7F7] bg-[#EEF4FF] text-[#6685D5]",
+  teal: "border-[#BDE9E1] bg-[#EAFBF7] text-[#34C3AE]",
+  violet: "border-[#D8D4FA] bg-[#F4F2FF] text-[#7474C1]",
+  green: "border-[#BDEED7] bg-[#F0FFF8] text-[#16A875]",
+};
 
 function InfoRow({
   label,
   value,
   icon: Icon,
+  tone = "blue",
 }: InfoRowProps) {
   return (
     <div className="flex min-h-14 items-center gap-3 px-5 py-3">
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
-        <Icon className="size-3.5" />
-      </div>
+      {Icon && (
+        <div
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center rounded-lg border",
+            INFO_TONES[tone],
+          )}
+        >
+          <Icon className="size-3.5" />
+        </div>
+      )}
 
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-muted-foreground">
@@ -258,421 +160,317 @@ function InfoRow({
   );
 }
 
-function normalizeRoleState(
-  roles: IUserRoleAssignmentDto[],
-) {
-  const next =
-    new Map<
-      string,
-      StagedRoleState
-    >();
-
-  roles.forEach(
-    (role) => {
-      if (
-        role.isActive !==
-        false
-      ) {
-        next.set(
-          role.roleCode,
-          {
-            roleCode:
-              role.roleCode,
-            roleId:
-              role.roleId,
-            isAssigned:
-              true,
-            effectiveFrom:
-              role.effectiveFrom,
-            effectiveTo:
-              role.effectiveTo ||
-              undefined,
-          },
-        );
-      }
-    },
-  );
-
-  return next;
-}
-
-function normalizeScopeState(
-  scopes: IUserScopeAssignmentDto[],
-): StagedScopeState {
-  const activeScope =
-    scopes.find(
-      (scope) =>
-        scope.isActive !==
-        false,
-    );
-
-  if (!activeScope) {
-    return {
-      levelCode:
-        "SELF_ONLY",
-      scopeDefinitionId:
-        "",
-      orgUnitId: null,
-      orgUnitName: null,
-    };
-  }
-
-  const code = (
-    activeScope.scopeCode ||
-    ""
-  ).toUpperCase();
-
-  let levelCode:
-    StagedScopeState["levelCode"] =
-      "SELF_ONLY";
-
-  if (
-    code === "GLOBAL" ||
-    code ===
-      "ORGANIZATION"
-  ) {
-    levelCode =
-      "GLOBAL";
-  } else if (
-    code ===
-    "BUSINESS_UNIT"
-  ) {
-    levelCode =
-      "BUSINESS_UNIT";
-  } else if (
-    code ===
-    "DEPARTMENT"
-  ) {
-    levelCode =
-      "DEPARTMENT";
-  } else if (
-    code === "SECTION"
-  ) {
-    levelCode =
-      "SECTION";
-  }
-
-  const definition =
-    SCOPE_LEVEL_DEFINITIONS.find(
-      (item) =>
-        item.code ===
-        levelCode,
-    );
-
-  return {
-    levelCode,
-    scopeDefinitionId:
-      activeScope.scopeDefinitionId ||
-      definition?.scopeDefinitionId ||
-      "",
-    orgUnitId:
-      activeScope.orgUnitId ||
-      activeScope.departmentId ||
-      activeScope.businessUnitId ||
-      activeScope.sectionId ||
-      null,
-    orgUnitName:
-      activeScope.orgUnitName ||
-      null,
-  };
-}
-
 function UserDetailPageContent() {
-  const params =
-    useParams();
+  const params = useParams();
+  const userId = params?.id as string;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { can } = usePermission();
+  const { setCustomCrumbs } = usePageBarDispatch();
 
-  const router =
-    useRouter();
+  const tabParam = searchParams.get("tab");
 
-  const searchParams =
-    useSearchParams();
+  const activeTab: TabKey = React.useMemo(() => {
+    if (!tabParam) return "overview";
+    if (tabParam === "scope" || tabParam === "access") return "access";
+    if (tabParam === "roles") return "roles";
+    if (tabParam === "permissions") return "permissions";
+    if (tabParam === "delegations") return "delegations";
+    if (tabParam === "activity") return "activity";
+    return "overview";
+  }, [tabParam]);
 
-  const { can } =
-    usePermission();
-
-  const userId =
-    String(
-      params?.id || "",
-    );
-
-  const requestedTab =
-    searchParams.get(
-      "tab",
-    );
-
-  const activeTab: TabKey =
-    requestedTab ===
-      "roles" ||
-    requestedTab ===
-      "access" ||
-    requestedTab ===
-      "permissions" ||
-    requestedTab ===
-      "delegations" ||
-    requestedTab ===
-      "activity"
-      ? requestedTab
-      : "overview";
-
-  const [
-    isEditOpen,
-    setIsEditOpen,
-  ] = React.useState(
-    false,
-  );
-
-  const [
-    isAddOverrideOpen,
-    setIsAddOverrideOpen,
-  ] = React.useState(
-    false,
-  );
-
-  const [
-    isCreateDelegationOpen,
-    setIsCreateDelegationOpen,
-  ] = React.useState(
-    false,
-  );
-
+  const [isEditOpen, setIsEditOpen] = React.useState(false);
+  const [isAddOverrideOpen, setIsAddOverrideOpen] = React.useState(false);
+  const [isCreateDelegationOpen, setIsCreateDelegationOpen] =
+    React.useState(false);
   const [
     isForceChangePasswordOpen,
     setIsForceChangePasswordOpen,
-  ] = React.useState(
-    false,
-  );
+  ] = React.useState(false);
 
   const [
     showDeactivateConfirm,
     setShowDeactivateConfirm,
-  ] = React.useState(
-    false,
-  );
+  ] = React.useState(false);
 
   const [
-    showResetConfirm,
-    setShowResetConfirm,
-  ] = React.useState(
-    false,
-  );
+    showResetPasswordConfirm,
+    setShowResetPasswordConfirm,
+  ] = React.useState(false);
 
   const [
     showSignOutConfirm,
     setShowSignOutConfirm,
-  ] = React.useState(
-    false,
-  );
+  ] = React.useState(false);
 
   const [
-    showDiscardConfirm,
-    setShowDiscardConfirm,
-  ] = React.useState(
-    false,
-  );
+    pendingTabTransition,
+    setPendingTabTransition,
+  ] = React.useState<TabKey | null>(null);
 
   const [
-    nextTab,
-    setNextTab,
-  ] =
-    React.useState<TabKey | null>(
-      null,
-    );
+    showTabUnsavedModal,
+    setShowTabUnsavedModal,
+  ] = React.useState(false);
+
+  const [
+    showDangerousRoleModal,
+    setShowDangerousRoleModal,
+  ] = React.useState(false);
 
   const [
     isSaving,
     setIsSaving,
-  ] = React.useState(
-    false,
-  );
+  ] = React.useState(false);
 
   const {
     data: user,
-    isLoading:
-      isUserLoading,
-    isError:
-      isUserError,
-    refetch:
-      refetchUser,
-  } = useUserDetail(
-    userId,
-  );
+    isLoading: isUserLoading,
+    isError: isUserError,
+    refetch: refetchUser,
+  } = useUserDetail(userId);
 
   const {
-    data: rolesData,
-    refetch:
-      refetchRoles,
-  } = useUserRoles(
-    userId,
-  );
+    data: serverRolesData,
+    refetch: refetchRoles,
+  } = useUserRoles(userId);
 
-  const serverRoles:
-    IUserRoleAssignmentDto[] =
-      Array.isArray(
-        rolesData,
-      )
-        ? rolesData
-        : Array.isArray(
-              (
-                rolesData as any
-              )?.data,
-            )
-          ? (
-              rolesData as any
-            ).data
-          : EMPTY_ROLES;
+  const serverRoles: IUserRoleAssignmentDto[] =
+    Array.isArray(serverRolesData)
+      ? serverRolesData
+      : Array.isArray((serverRolesData as any)?.data)
+        ? (serverRolesData as any).data
+        : EMPTY_ROLES;
 
   const {
-    data: scopesData,
-    refetch:
-      refetchScopes,
-  } = useUserScopes(
-    userId,
-  );
+    data: serverScopesData,
+    refetch: refetchScopes,
+  } = useUserScopes(userId);
 
-  const serverScopes:
-    IUserScopeAssignmentDto[] =
-      Array.isArray(
-        scopesData,
-      )
-        ? scopesData
-        : Array.isArray(
-              (
-                scopesData as any
-              )?.data,
-            )
-          ? (
-              scopesData as any
-            ).data
-          : EMPTY_SCOPES;
+  const serverScopes: IUserScopeAssignmentDto[] =
+    Array.isArray(serverScopesData)
+      ? serverScopesData
+      : Array.isArray((serverScopesData as any)?.data)
+        ? (serverScopesData as any).data
+        : EMPTY_SCOPES;
 
   const {
-    data:
-      effectivePerms,
-    isLoading:
-      isPermsLoading,
-    refetch:
-      refetchPerms,
-  } =
-    useEffectivePermissions(
-      userId,
-    );
+    data: effectivePerms,
+    isLoading: isPermsLoading,
+    refetch: refetchPerms,
+  } = useEffectivePermissions(userId);
 
   const {
-    data:
-      delegationsData,
-  } =
-    useUserDelegations(
-      userId,
-    );
+    data: delegationsData,
+  } = useUserDelegations(userId);
 
-  const delegations:
-    IDelegationDto[] =
-      Array.isArray(
-        delegationsData,
-      )
-        ? delegationsData
-        : Array.isArray(
-              (
-                delegationsData as any
-              )?.data,
-            )
-          ? (
-              delegationsData as any
-            ).data
-          : EMPTY_DELEGATIONS;
+  const delegations: IDelegationDto[] =
+    Array.isArray(delegationsData)
+      ? delegationsData
+      : Array.isArray((delegationsData as any)?.data)
+        ? (delegationsData as any).data
+        : EMPTY_ARRAY;
 
   const {
-    data:
-      sessionsData,
-  } =
-    useUserSessions(
-      userId,
-      {
-        enabled:
-          Boolean(
-            userId,
-          ) &&
-          (can(
-            "USER.UPDATE",
-          ) ||
-            can(
-              "USER.DEACTIVATE",
-            )),
-      },
-    );
+    data: sessionsData,
+  } = useUserSessions(userId, {
+    enabled:
+      Boolean(userId) &&
+      (can("USER.UPDATE") || can("USER.DEACTIVATE")),
+  });
 
   const sessions =
-    Array.isArray(
-      sessionsData,
-    )
+    Array.isArray(sessionsData)
       ? sessionsData
-      : Array.isArray(
-            (
-              sessionsData as any
-            )?.data,
-          )
-        ? (
-            sessionsData as any
-          ).data
-        : [];
+      : Array.isArray((sessionsData as any)?.data)
+        ? (sessionsData as any).data
+        : EMPTY_ARRAY;
+
+  const activeSessionCount =
+    sessions.length;
+
+  const displayName =
+    user
+      ? user.profile?.displayName ||
+        `${user.profile?.firstName || ""} ${
+          user.profile?.lastName || ""
+        }`.trim() ||
+        user.username
+      : "User Details";
+
+  React.useEffect(() => {
+    if (user) {
+      setCustomCrumbs([
+        {
+          label: "Administration",
+          href: "/app/administration/users2",
+        },
+        {
+          label: "Users",
+          href: `/app/administration/users2?selected=${userId}`,
+        },
+        {
+          label: displayName,
+          isCurrent: true,
+        },
+      ]);
+    }
+
+    return () =>
+      setCustomCrumbs(null);
+  }, [
+    user,
+    userId,
+    displayName,
+    setCustomCrumbs,
+  ]);
 
   const [
     stagedRoles,
     setStagedRoles,
-  ] = React.useState<
-    Map<
-      string,
-      StagedRoleState
-    >
-  >(new Map());
+  ] = React.useState<Map<string, StagedRoleState>>(
+    new Map(),
+  );
 
   const [
     stagedScope,
     setStagedScope,
-  ] =
-    React.useState<StagedScopeState>(
-      {
-        levelCode:
-          "SELF_ONLY",
-        scopeDefinitionId:
-          "",
-        orgUnitId:
-          null,
-        orgUnitName:
-          null,
-      },
-    );
+  ] = React.useState<StagedScopeState>({
+    levelCode: "SELF_ONLY",
+    scopeDefinitionId: "",
+    orgUnitId: null,
+    orgUnitName: null,
+  });
 
   React.useEffect(() => {
-    if (rolesData) {
-      setStagedRoles(
-        normalizeRoleState(
-          serverRoles,
-        ),
-      );
-    }
-  }, [rolesData]);
+    if (!serverRolesData) return;
+
+    const rolesList:
+      IUserRoleAssignmentDto[] =
+      Array.isArray(serverRolesData)
+        ? serverRolesData
+        : Array.isArray(
+              (serverRolesData as any)?.data,
+            )
+          ? (serverRolesData as any).data
+          : [];
+
+    const next =
+      new Map<string, StagedRoleState>();
+
+    rolesList.forEach((role) => {
+      if (role.isActive !== false) {
+        next.set(role.roleCode, {
+          roleCode: role.roleCode,
+          roleId: role.roleId,
+          isAssigned: true,
+          effectiveFrom: role.effectiveFrom,
+          effectiveTo:
+            role.effectiveTo ||
+            undefined,
+        });
+      }
+    });
+
+    setStagedRoles(next);
+  }, [serverRolesData]);
 
   React.useEffect(() => {
-    if (scopesData) {
-      setStagedScope(
-        normalizeScopeState(
-          serverScopes,
-        ),
+    if (!serverScopesData) return;
+
+    const scopesList:
+      IUserScopeAssignmentDto[] =
+      Array.isArray(serverScopesData)
+        ? serverScopesData
+        : Array.isArray(
+              (serverScopesData as any)?.data,
+            )
+          ? (serverScopesData as any).data
+          : [];
+
+    const activeScope =
+      scopesList.find(
+        (scope) =>
+          scope.isActive !== false,
       );
+
+    if (!activeScope) {
+      setStagedScope({
+        levelCode: "SELF_ONLY",
+        scopeDefinitionId: "",
+        orgUnitId: null,
+        orgUnitName: null,
+      });
+
+      return;
     }
-  }, [scopesData]);
+
+    const code =
+      (
+        activeScope.scopeCode ||
+        ""
+      ).toUpperCase();
+
+    let levelCode:
+      StagedScopeState["levelCode"] =
+      "SELF_ONLY";
+
+    if (
+      code === "GLOBAL" ||
+      code === "ORGANIZATION"
+    ) {
+      levelCode = "GLOBAL";
+    } else if (
+      code === "BUSINESS_UNIT"
+    ) {
+      levelCode = "BUSINESS_UNIT";
+    } else if (
+      code === "DEPARTMENT"
+    ) {
+      levelCode = "DEPARTMENT";
+    } else if (
+      code === "SECTION"
+    ) {
+      levelCode = "SECTION";
+    }
+
+    const definition =
+      SCOPE_LEVEL_DEFINITIONS.find(
+        (item) =>
+          item.code === levelCode,
+      );
+
+    setStagedScope({
+      levelCode,
+
+      scopeDefinitionId:
+        activeScope.scopeDefinitionId ||
+        definition?.scopeDefinitionId ||
+        "",
+
+      orgUnitId:
+        activeScope.orgUnitId ||
+        activeScope.departmentId ||
+        activeScope.businessUnitId ||
+        activeScope.sectionId ||
+        null,
+
+      orgUnitName:
+        activeScope.orgUnitName ||
+        null,
+    });
+  }, [serverScopesData]);
 
   const isRolesDirty =
     React.useMemo(() => {
-      const live =
+      const serverActive =
         serverRoles.filter(
           (role) =>
-            role.isActive !==
-            false,
+            role.isActive !== false,
         );
 
-      const staged =
+      const stagedActive =
         Array.from(
           stagedRoles.values(),
         ).filter(
@@ -681,34 +479,46 @@ function UserDetailPageContent() {
         );
 
       if (
-        live.length !==
-        staged.length
+        serverActive.length !==
+        stagedActive.length
       ) {
         return true;
       }
 
-      return staged.some(
-        (role) => {
-          const current =
-            live.find(
-              (item) =>
-                item.roleCode ===
-                role.roleCode,
-            );
-
-          if (!current) {
-            return true;
-          }
-
-          return (
-            current.effectiveFrom !==
-              role.effectiveFrom ||
-            (current.effectiveTo ||
-              undefined) !==
-              role.effectiveTo
+      for (
+        const staged
+        of stagedActive
+      ) {
+        const found =
+          serverActive.find(
+            (role) =>
+              role.roleCode ===
+              staged.roleCode,
           );
-        },
-      );
+
+        if (!found) {
+          return true;
+        }
+
+        if (
+          staged.effectiveFrom !==
+          found.effectiveFrom
+        ) {
+          return true;
+        }
+
+        if (
+          staged.effectiveTo !==
+          (
+            found.effectiveTo ||
+            undefined
+          )
+        ) {
+          return true;
+        }
+      }
+
+      return false;
     }, [
       serverRoles,
       stagedRoles,
@@ -716,33 +526,149 @@ function UserDetailPageContent() {
 
   const isScopeDirty =
     React.useMemo(() => {
-      const live =
-        normalizeScopeState(
-          serverScopes,
+      const activeServerScope =
+        serverScopes.find(
+          (scope) =>
+            scope.isActive !== false,
         );
 
-      return (
-        live.levelCode !==
-          stagedScope.levelCode ||
-        live.scopeDefinitionId !==
-          stagedScope.scopeDefinitionId ||
-        (live.orgUnitId ||
-          null) !==
-          (stagedScope.orgUnitId ||
-            null)
-      );
+      if (
+        !activeServerScope &&
+        stagedScope.levelCode ===
+          "SELF_ONLY"
+      ) {
+        return false;
+      }
+
+      if (
+        !activeServerScope &&
+        stagedScope.levelCode !==
+          "SELF_ONLY"
+      ) {
+        return true;
+      }
+
+      if (
+        activeServerScope &&
+        stagedScope.levelCode ===
+          "SELF_ONLY"
+      ) {
+        return true;
+      }
+
+      if (activeServerScope) {
+        const code =
+          activeServerScope.scopeCode.toUpperCase();
+
+        let serverLevel:
+          StagedScopeState["levelCode"] =
+          "SELF_ONLY";
+
+        if (
+          code === "GLOBAL" ||
+          code === "ORGANIZATION"
+        ) {
+          serverLevel = "GLOBAL";
+        } else if (
+          code === "BUSINESS_UNIT"
+        ) {
+          serverLevel =
+            "BUSINESS_UNIT";
+        } else if (
+          code === "DEPARTMENT"
+        ) {
+          serverLevel =
+            "DEPARTMENT";
+        } else if (
+          code === "SECTION"
+        ) {
+          serverLevel =
+            "SECTION";
+        }
+
+        if (
+          serverLevel !==
+          stagedScope.levelCode
+        ) {
+          return true;
+        }
+
+        const serverOrgUnitId =
+          activeServerScope.orgUnitId ||
+          activeServerScope.departmentId ||
+          activeServerScope.businessUnitId ||
+          activeServerScope.sectionId ||
+          null;
+
+        if (
+          serverOrgUnitId !==
+          (
+            stagedScope.orgUnitId ||
+            null
+          )
+        ) {
+          return true;
+        }
+      }
+
+      return false;
     }, [
       serverScopes,
       stagedScope,
     ]);
 
-  const currentTabDirty =
-    (activeTab ===
-      "roles" &&
-      isRolesDirty) ||
-    (activeTab ===
-      "access" &&
-      isScopeDirty);
+  const isCurrentTabDirty =
+    (
+      activeTab === "roles" &&
+      isRolesDirty
+    ) ||
+    (
+      activeTab === "access" &&
+      isScopeDirty
+    );
+
+  const permissionsCount =
+    React.useMemo(() => {
+      if (!effectivePerms) {
+        return 0;
+      }
+
+      if (
+        Array.isArray(
+          (effectivePerms as any)
+            .permissions,
+        )
+      ) {
+        return (
+          effectivePerms as any
+        ).permissions.length;
+      }
+
+      if (
+        Array.isArray(
+          effectivePerms,
+        )
+      ) {
+        return (
+          effectivePerms as any
+        ).length;
+      }
+
+      if (
+        Array.isArray(
+          (effectivePerms as any)
+            .data,
+        )
+      ) {
+        return (
+          effectivePerms as any
+        ).data.length;
+      }
+
+      return 0;
+    }, [
+      effectivePerms,
+    ]);
 
   const deactivateMutation =
     useDeactivateUser();
@@ -774,64 +700,21 @@ function UserDetailPageContent() {
   const revokeScopeMutation =
     useRevokeScope();
 
-  const displayName =
-    user
-      ? user.profile
-          ?.displayName ||
-        `${
-          user.profile
-            ?.firstName ||
-          ""
-        } ${
-          user.profile
-            ?.lastName ||
-          ""
-        }`.trim() ||
-        user.username
-      : "User";
-
-  const permissionsCount =
-    React.useMemo(() => {
-      if (
-        Array.isArray(
-          (
-            effectivePerms as any
-          )?.permissions,
-        )
-      ) {
-        return (
-          effectivePerms as any
-        ).permissions.length;
-      }
-
-      if (
-        Array.isArray(
-          effectivePerms,
-        )
-      ) {
-        return effectivePerms.length;
-      }
-
-      return 0;
-    }, [
-      effectivePerms,
-    ]);
-
   const navigateToTab = (
-    tab: TabKey,
+    newTab: TabKey,
   ) => {
-    const next =
+    const nextParams =
       new URLSearchParams(
         searchParams.toString(),
       );
 
-    next.set(
+    nextParams.set(
       "tab",
-      tab,
+      newTab,
     );
 
     router.replace(
-      `/app/administration/users2/${userId}?${next.toString()}`,
+      `/app/administration/users2/${userId}?${nextParams.toString()}`,
       {
         scroll: false,
       },
@@ -839,22 +722,29 @@ function UserDetailPageContent() {
   };
 
   const handleTabChange = (
-    tab: TabKey,
+    targetTab: string,
   ) => {
+    const newTab =
+      (
+        targetTab === "scope"
+          ? "access"
+          : targetTab
+      ) as TabKey;
+
     if (
-      tab === activeTab
+      newTab === activeTab
     ) {
       return;
     }
 
     if (
-      currentTabDirty
+      isCurrentTabDirty
     ) {
-      setNextTab(
-        tab,
+      setPendingTabTransition(
+        newTab,
       );
 
-      setShowDiscardConfirm(
+      setShowTabUnsavedModal(
         true,
       );
 
@@ -862,32 +752,147 @@ function UserDetailPageContent() {
     }
 
     navigateToTab(
-      tab,
+      newTab,
     );
   };
 
-  const resetCurrentStage =
+  const handleDiscardCurrentTab =
     () => {
       if (
-        activeTab ===
-        "roles"
+        activeTab === "roles"
       ) {
-        setStagedRoles(
-          normalizeRoleState(
-            serverRoles,
-          ),
+        const next =
+          new Map<
+            string,
+            StagedRoleState
+          >();
+
+        serverRoles.forEach(
+          (role) => {
+            if (
+              role.isActive !== false
+            ) {
+              next.set(
+                role.roleCode,
+                {
+                  roleCode:
+                    role.roleCode,
+
+                  roleId:
+                    role.roleId,
+
+                  isAssigned:
+                    true,
+
+                  effectiveFrom:
+                    role.effectiveFrom,
+
+                  effectiveTo:
+                    role.effectiveTo ||
+                    undefined,
+                },
+              );
+            }
+          },
         );
+
+        setStagedRoles(
+          next,
+        );
+
+        return;
       }
 
       if (
-        activeTab ===
-        "access"
+        activeTab === "access"
       ) {
-        setStagedScope(
-          normalizeScopeState(
-            serverScopes,
-          ),
-        );
+        const activeScope =
+          serverScopes.find(
+            (scope) =>
+              scope.isActive !==
+              false,
+          );
+
+        if (!activeScope) {
+          setStagedScope({
+            levelCode:
+              "SELF_ONLY",
+
+            scopeDefinitionId:
+              "",
+
+            orgUnitId:
+              null,
+
+            orgUnitName:
+              null,
+          });
+
+          return;
+        }
+
+        const code =
+          activeScope.scopeCode.toUpperCase();
+
+        let levelCode:
+          StagedScopeState["levelCode"] =
+          "SELF_ONLY";
+
+        if (
+          code === "GLOBAL" ||
+          code ===
+            "ORGANIZATION"
+        ) {
+          levelCode =
+            "GLOBAL";
+        } else if (
+          code ===
+          "BUSINESS_UNIT"
+        ) {
+          levelCode =
+            "BUSINESS_UNIT";
+        } else if (
+          code ===
+          "DEPARTMENT"
+        ) {
+          levelCode =
+            "DEPARTMENT";
+        } else if (
+          code ===
+          "SECTION"
+        ) {
+          levelCode =
+            "SECTION";
+        }
+
+        const definition =
+          SCOPE_LEVEL_DEFINITIONS.find(
+            (item) =>
+              item.code ===
+              levelCode,
+          );
+
+        setStagedScope({
+          levelCode,
+
+          scopeDefinitionId:
+            activeScope
+              .scopeDefinitionId ||
+            definition
+              ?.scopeDefinitionId ||
+            "",
+
+          orgUnitId:
+            activeScope.orgUnitId ||
+            activeScope.departmentId ||
+            activeScope.businessUnitId ||
+            activeScope.sectionId ||
+            null,
+
+          orgUnitName:
+            activeScope.orgUnitName ||
+            null,
+        });
       }
     };
 
@@ -902,18 +907,18 @@ function UserDetailPageContent() {
             previous,
           );
 
-        const current =
+        const existing =
           next.get(
             roleCode,
           );
 
         if (
-          current?.isAssigned
+          existing?.isAssigned
         ) {
           next.set(
             roleCode,
             {
-              ...current,
+              ...existing,
               isAssigned:
                 false,
             },
@@ -923,13 +928,19 @@ function UserDetailPageContent() {
             roleCode,
             {
               roleCode,
+
               roleId,
+
               isAssigned:
                 true,
+
               effectiveFrom:
-                current?.effectiveFrom,
+                existing
+                  ?.effectiveFrom,
+
               effectiveTo:
-                current?.effectiveTo,
+                existing
+                  ?.effectiveTo,
             },
           );
         }
@@ -939,213 +950,89 @@ function UserDetailPageContent() {
     );
   };
 
-  const handleUpdateRoleDates = (
-    roleCode: string,
-    roleId: string,
-    effectiveFrom?: string,
-    effectiveTo?: string,
-  ) => {
-    setStagedRoles(
-      (previous) => {
-        const next =
-          new Map(
-            previous,
-          );
+  const handleUpdateRoleDates =
+    (
+      roleCode: string,
 
-        const current =
-          next.get(
-            roleCode,
-          );
+      roleId: string,
 
-        next.set(
-          roleCode,
-          {
-            roleCode,
-            roleId,
-            isAssigned:
-              current?.isAssigned ??
-              true,
-            effectiveFrom,
-            effectiveTo,
-          },
-        );
+      effectiveFrom?: string,
 
-        return next;
-      },
-    );
-  };
-
-  const saveRoles =
-    async () => {
-      const serverMap =
-        new Map(
-          serverRoles.map(
-            (role) => [
-              role.roleCode,
-              role,
-            ],
-          ),
-        );
-
-      for (const [
-        code,
-        staged,
-      ] of stagedRoles.entries()) {
-        const current =
-          serverMap.get(
-            code,
-          );
-
-        if (
-          staged.isAssigned
-        ) {
-          const changed =
-            !current ||
-            current.isActive ===
-              false ||
-            current.effectiveFrom !==
-              staged.effectiveFrom ||
-            (current.effectiveTo ||
-              undefined) !==
-              staged.effectiveTo;
-
-          if (changed) {
-            await assignRoleMutation.mutateAsync(
-              {
-                userId,
-                dto: {
-                  roleId:
-                    staged.roleId,
-                  effectiveFrom:
-                    staged.effectiveFrom,
-                  effectiveTo:
-                    staged.effectiveTo,
-                },
-              },
+      effectiveTo?: string,
+    ) => {
+      setStagedRoles(
+        (previous) => {
+          const next =
+            new Map(
+              previous,
             );
-          }
-        } else if (
-          current &&
-          current.isActive !==
-            false
-        ) {
-          await revokeRoleMutation.mutateAsync(
+
+          const existing =
+            next.get(
+              roleCode,
+            );
+
+          next.set(
+            roleCode,
             {
-              userId,
-              roleId:
-                current.roleId,
+              roleCode,
+
+              roleId,
+
+              isAssigned:
+                existing
+                  ? existing.isAssigned
+                  : true,
+
+              effectiveFrom,
+
+              effectiveTo,
             },
           );
-        }
-      }
 
-      toast.success(
-        "Roles updated successfully.",
+          return next;
+        },
       );
-
-      await Promise.all([
-        refetchRoles(),
-        refetchPerms(),
-        refetchUser(),
-      ]);
     };
 
-  const saveScope =
+  const handleSaveCurrentTab =
     async () => {
-      const activeScopes =
-        serverScopes.filter(
-          (scope) =>
-            scope.isActive !==
-            false,
-        );
+      if (!userId) {
+        return;
+      }
 
       if (
-        stagedScope.levelCode ===
-        "SELF_ONLY"
+        activeTab ===
+        "roles"
       ) {
-        for (const scope of activeScopes) {
-          await revokeScopeMutation.mutateAsync(
-            {
-              userId,
-              scopeId:
-                scope.userOrganizationScopeId,
-            },
+        const activeCount =
+          Array.from(
+            stagedRoles.values(),
+          ).filter(
+            (role) =>
+              role.isAssigned,
+          ).length;
+
+        if (
+          activeCount === 0 &&
+          serverRoles.filter(
+            (role) =>
+              role.isActive !==
+              false,
+          ).length > 0
+        ) {
+          setShowDangerousRoleModal(
+            true,
           );
-        }
-      } else {
-        await assignScopeMutation.mutateAsync(
-          {
-            userId,
-            dto: {
-              scopeDefinitionId:
-                stagedScope.scopeDefinitionId,
 
-              orgUnitId:
-                stagedScope.orgUnitId ||
-                undefined,
-
-              departmentId:
-                stagedScope.levelCode ===
-                "DEPARTMENT"
-                  ? stagedScope.orgUnitId ||
-                    undefined
-                  : undefined,
-
-              businessUnitId:
-                stagedScope.levelCode ===
-                "BUSINESS_UNIT"
-                  ? stagedScope.orgUnitId ||
-                    undefined
-                  : undefined,
-
-              sectionId:
-                stagedScope.levelCode ===
-                "SECTION"
-                  ? stagedScope.orgUnitId ||
-                    undefined
-                  : undefined,
-            },
-          },
-        );
-
-        for (const scope of activeScopes) {
-          const currentOrgUnit =
-            scope.orgUnitId ||
-            scope.departmentId ||
-            scope.businessUnitId ||
-            scope.sectionId ||
-            null;
-
-          if (
-            scope.scopeDefinitionId !==
-              stagedScope.scopeDefinitionId ||
-            currentOrgUnit !==
-              (stagedScope.orgUnitId ||
-                null)
-          ) {
-            await revokeScopeMutation.mutateAsync(
-              {
-                userId,
-                scopeId:
-                  scope.userOrganizationScopeId,
-              },
-            );
-          }
+          return;
         }
       }
 
-      toast.success(
-        "Organizational access updated successfully.",
-      );
-
-      await Promise.all([
-        refetchScopes(),
-        refetchPerms(),
-        refetchUser(),
-      ]);
+      await executeSave();
     };
 
-  const handleSave =
+  const executeSave =
     async () => {
       setIsSaving(
         true,
@@ -1156,24 +1043,201 @@ function UserDetailPageContent() {
           activeTab ===
           "roles"
         ) {
-          await saveRoles();
+          const serverMap =
+            new Map(
+              serverRoles.map(
+                (role) => [
+                  role.roleCode,
+                  role,
+                ],
+              ),
+            );
+
+          for (
+            const [
+              code,
+              staged,
+            ] of Array.from(
+              stagedRoles.entries(),
+            )
+          ) {
+            const serverRole =
+              serverMap.get(
+                code,
+              );
+
+            if (
+              staged.isAssigned
+            ) {
+              const needsUpdate =
+                !serverRole ||
+                serverRole.isActive ===
+                  false ||
+                serverRole.effectiveFrom !==
+                  staged.effectiveFrom ||
+                (
+                  serverRole.effectiveTo ||
+                  undefined
+                ) !==
+                  staged.effectiveTo;
+
+              if (
+                needsUpdate
+              ) {
+                await assignRoleMutation.mutateAsync(
+                  {
+                    userId,
+
+                    dto: {
+                      roleId:
+                        staged.roleId,
+
+                      effectiveFrom:
+                        staged.effectiveFrom,
+
+                      effectiveTo:
+                        staged.effectiveTo,
+                    },
+                  },
+                );
+              }
+            } else if (
+              serverRole &&
+              serverRole.isActive !==
+                false
+            ) {
+              await revokeRoleMutation.mutateAsync(
+                {
+                  userId,
+
+                  roleId:
+                    serverRole.roleId,
+                },
+              );
+            }
+          }
+
+          toast.success(
+            "Roles updated successfully.",
+          );
+
+          await Promise.all([
+            refetchRoles(),
+            refetchPerms(),
+            refetchUser(),
+          ]);
         }
 
         if (
           activeTab ===
           "access"
         ) {
-          await saveScope();
+          if (
+            stagedScope.levelCode ===
+            "SELF_ONLY"
+          ) {
+            for (
+              const scope
+              of serverScopes.filter(
+                (item) =>
+                  item.isActive !==
+                  false,
+              )
+            ) {
+              await revokeScopeMutation.mutateAsync(
+                {
+                  userId,
+
+                  scopeId:
+                    scope.userOrganizationScopeId,
+                },
+              );
+            }
+          } else {
+            await assignScopeMutation.mutateAsync(
+              {
+                userId,
+
+                dto: {
+                  scopeDefinitionId:
+                    stagedScope.scopeDefinitionId,
+
+                  orgUnitId:
+                    stagedScope.orgUnitId ||
+                    undefined,
+
+                  departmentId:
+                    stagedScope.levelCode ===
+                    "DEPARTMENT"
+                      ? stagedScope.orgUnitId ||
+                        undefined
+                      : undefined,
+
+                  businessUnitId:
+                    stagedScope.levelCode ===
+                    "BUSINESS_UNIT"
+                      ? stagedScope.orgUnitId ||
+                        undefined
+                      : undefined,
+
+                  sectionId:
+                    stagedScope.levelCode ===
+                    "SECTION"
+                      ? stagedScope.orgUnitId ||
+                        undefined
+                      : undefined,
+                },
+              },
+            );
+
+            for (
+              const scope
+              of serverScopes.filter(
+                (item) =>
+                  item.isActive !==
+                  false,
+              )
+            ) {
+              if (
+                scope.scopeDefinitionId !==
+                  stagedScope.scopeDefinitionId ||
+                scope.orgUnitId !==
+                  stagedScope.orgUnitId
+              ) {
+                await revokeScopeMutation.mutateAsync(
+                  {
+                    userId,
+
+                    scopeId:
+                      scope.userOrganizationScopeId,
+                  },
+                );
+              }
+            }
+          }
+
+          toast.success(
+            "Organizational visibility updated successfully.",
+          );
+
+          await Promise.all([
+            refetchScopes(),
+            refetchPerms(),
+            refetchUser(),
+          ]);
         }
-      } catch (err: any) {
-        const code =
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.code ||
+            ?.data
+            ?.code ||
           err?.code;
 
         toast.error(
           getPlainErrorMessage(
-            code,
+            errorCode,
             err?.response
               ?.data
               ?.message ||
@@ -1187,7 +1251,7 @@ function UserDetailPageContent() {
       }
     };
 
-  const handleToggleAccess =
+  const handleToggleActive =
     async (
       checked: boolean,
     ) => {
@@ -1209,17 +1273,28 @@ function UserDetailPageContent() {
         );
 
         refetchUser();
-      } catch (err: any) {
-        toast.error(
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.message ||
-            err?.message ||
-            "Failed to reactivate user",
+            ?.data
+            ?.code ||
+          err?.code;
+
+        toast.error(
+          getPlainErrorMessage(
+            errorCode,
+            err?.response
+              ?.data
+              ?.message ||
+              err?.message,
+          ),
         );
       }
     };
 
-  const handleDeactivate =
+  const handleConfirmDeactivate =
     async () => {
       try {
         setShowDeactivateConfirm(
@@ -1235,12 +1310,23 @@ function UserDetailPageContent() {
         );
 
         refetchUser();
-      } catch (err: any) {
-        toast.error(
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.message ||
-            err?.message ||
-            "Failed to deactivate user",
+            ?.data
+            ?.code ||
+          err?.code;
+
+        toast.error(
+          getPlainErrorMessage(
+            errorCode,
+            err?.response
+              ?.data
+              ?.message ||
+              err?.message,
+          ),
         );
       }
     };
@@ -1257,12 +1343,23 @@ function UserDetailPageContent() {
         );
 
         refetchUser();
-      } catch (err: any) {
-        toast.error(
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.message ||
-            err?.message ||
-            "Failed to unlock account",
+            ?.data
+            ?.code ||
+          err?.code;
+
+        toast.error(
+          getPlainErrorMessage(
+            errorCode,
+            err?.response
+              ?.data
+              ?.message ||
+              err?.message,
+          ),
         );
       }
     };
@@ -1282,20 +1379,31 @@ function UserDetailPageContent() {
         );
 
         refetchUser();
-      } catch (err: any) {
-        toast.error(
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.message ||
-            err?.message ||
-            "Failed to resend invitation",
+            ?.data
+            ?.code ||
+          err?.code;
+
+        toast.error(
+          getPlainErrorMessage(
+            errorCode,
+            err?.response
+              ?.data
+              ?.message ||
+              err?.message,
+          ),
         );
       }
     };
 
-  const handleResetPassword =
+  const handleConfirmResetPassword =
     async () => {
       try {
-        setShowResetConfirm(
+        setShowResetPasswordConfirm(
           false,
         );
 
@@ -1304,19 +1412,30 @@ function UserDetailPageContent() {
         );
 
         toast.success(
-          `Password reset link sent to ${user?.email}.`,
+          `Password reset invitation sent to ${user?.email}.`,
         );
-      } catch (err: any) {
-        toast.error(
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.message ||
-            err?.message ||
-            "Failed to send reset link",
+            ?.data
+            ?.code ||
+          err?.code;
+
+        toast.error(
+          getPlainErrorMessage(
+            errorCode,
+            err?.response
+              ?.data
+              ?.message ||
+              err?.message,
+          ),
         );
       }
     };
 
-  const handleSignOutAll =
+  const handleConfirmSignOutAll =
     async () => {
       try {
         setShowSignOutConfirm(
@@ -1328,21 +1447,30 @@ function UserDetailPageContent() {
         );
 
         toast.success(
-          `All sessions revoked for ${displayName}.`,
+          `Signed out everywhere for ${displayName}.`,
         );
-      } catch (err: any) {
-        toast.error(
+      } catch (
+        err: any
+      ) {
+        const errorCode =
           err?.response
-            ?.data?.message ||
-            err?.message ||
-            "Failed to revoke sessions",
+            ?.data
+            ?.code ||
+          err?.code;
+
+        toast.error(
+          getPlainErrorMessage(
+            errorCode,
+            err?.response
+              ?.data
+              ?.message ||
+              err?.message,
+          ),
         );
       }
     };
 
-  if (
-    isUserLoading
-  ) {
+  if (isUserLoading) {
     return (
       <div className="space-y-5 p-6">
         <div className="h-48 animate-pulse rounded-xl border border-border/60 bg-card/60" />
@@ -1353,6 +1481,8 @@ function UserDetailPageContent() {
           <div className="h-28 animate-pulse rounded-xl border border-border/60 bg-card/60" />
           <div className="h-28 animate-pulse rounded-xl border border-border/60 bg-card/60" />
         </div>
+
+        <div className="h-80 animate-pulse rounded-xl border border-border/60 bg-card/60" />
       </div>
     );
   }
@@ -1363,44 +1493,47 @@ function UserDetailPageContent() {
   ) {
     return (
       <div className="mx-auto max-w-md space-y-5 p-16 text-center">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-xl border border-border/80 bg-muted/60 text-muted-foreground">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-xl border border-[#C9D7F7] bg-[#EEF4FF] text-[#6685D5] shadow-xs">
           <Users className="size-8" />
         </div>
 
-        <div>
+        <div className="space-y-1.5">
           <h2 className="text-xl font-semibold text-foreground">
-            User not found
+            Person not found
           </h2>
 
-          <p className="mt-1 text-sm text-muted-foreground">
-            This account could not be found or is no longer available.
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The requested account could not be found or is no longer available in the organizational directory.
           </p>
         </div>
 
         <Button
           asChild
           variant="outline"
+          size="sm"
+          className="gap-2"
         >
           <Link href="/app/administration/users2">
-            <ArrowLeft className="mr-2 size-4" />
-            Back to users
+            <ArrowLeft className="size-3.5" />
+
+            Back to people list
           </Link>
         </Button>
       </div>
     );
   }
 
-  const status =
+  const userStatus =
     computeUserStatus(
       user,
     );
 
   const isLocked =
-    status ===
+    userStatus ===
     "LOCKED";
 
   const isInvited =
-    status ===
+    userStatus ===
     "INVITED";
 
   const isActive =
@@ -1409,99 +1542,50 @@ function UserDetailPageContent() {
     );
 
   const isVendor =
-    String(
-      user.userType,
-    ).toUpperCase() ===
+    user.userType ===
     "VENDOR";
 
-  const activeRoles =
+  const activeRoleList =
     serverRoles.filter(
       (role) =>
         role.isActive !==
         false,
     );
 
-  const activeScopes =
+  const primaryRoleCode =
+    activeRoleList[0]
+      ?.roleCode ||
+    user.roles?.[0];
+
+  const activeRolesCount =
+    activeRoleList.length;
+
+  const activeScopeList =
     serverScopes.filter(
       (scope) =>
         scope.isActive !==
         false,
     );
 
-  const primaryRole =
-    activeRoles[0]
-      ?.roleCode ||
-    user.roles?.[0];
-
   const primaryScope =
-    activeScopes[0];
+    activeScopeList[0];
 
-  const activeDelegations =
+  const activeScopesCount =
+    activeScopeList.length;
+
+  const activeDelegationsList =
     delegations.filter(
-      (delegation) =>
+      (
+        delegation:
+          IDelegationDto,
+      ) =>
         delegation.isActive,
     );
 
-  const scopeLabel =
-    primaryScope?.orgUnitName ||
-    primaryScope?.scopeName ||
-    primaryScope?.scopeCode ||
-    "Self only";
+  const delegationsCount =
+    activeDelegationsList.length;
 
-  const tabs: Array<{
-    key: TabKey;
-    label: string;
-    icon: React.ComponentType<{
-      className?: string;
-    }>;
-    count?: number;
-    hidden?: boolean;
-  }> = [
-    {
-      key: "overview",
-      label: "Overview",
-      icon: UserCog,
-    },
-    {
-      key: "roles",
-      label: "Roles",
-      icon: ShieldCheck,
-      count:
-        activeRoles.length,
-      hidden:
-        isVendor,
-    },
-    {
-      key: "access",
-      label: "Access",
-      icon: Network,
-      count:
-        activeScopes.length,
-      hidden:
-        isVendor,
-    },
-    {
-      key: "permissions",
-      label: "Permissions",
-      icon: KeyRound,
-      count:
-        permissionsCount,
-    },
-    {
-      key: "delegations",
-      label: "Standing in",
-      icon: Users,
-      count:
-        activeDelegations.length,
-    },
-    {
-      key: "activity",
-      label: "Activity",
-      icon: Activity,
-    },
-  ];
-
-  const canManageAccess =
+  const canManageActive =
     can(
       "USER.DEACTIVATE",
     ) ||
@@ -1524,7 +1608,7 @@ function UserDetailPageContent() {
       "USER.RESET_PASSWORD",
     );
 
-  const canForcePassword =
+  const canForceChangePassword =
     can(
       "USER.FORCE_PASSWORD_CHANGE",
     );
@@ -1537,19 +1621,114 @@ function UserDetailPageContent() {
       "USER.DEACTIVATE",
     );
 
+  const invitationSent =
+    user.createdAt
+      ? formatDistanceToNow(
+          new Date(
+            user.createdAt,
+          ),
+          {
+            addSuffix: true,
+          },
+        )
+      : "Not available";
+
+  const lastProfileChange =
+    user.updatedAt
+      ? formatDistanceToNow(
+          new Date(
+            user.updatedAt,
+          ),
+          {
+            addSuffix: true,
+          },
+        )
+      : "No recent update";
+
+  const scopeLabel =
+    primaryScope
+      ? primaryScope.orgUnitName ||
+        (
+          primaryScope as any
+        ).scopeName ||
+        primaryScope.scopeCode ||
+        "Assigned scope"
+      : "Self only";
+
+  const tabs:
+    Array<{
+      key: TabKey;
+      label: string;
+      icon:
+        React.ComponentType<{
+          className?: string;
+        }>;
+      count?: number;
+      hide?: boolean;
+    }> = [
+      {
+        key: "overview",
+        label: "Overview",
+        icon: UserCog,
+      },
+      {
+        key: "roles",
+        label: "Roles",
+        icon: ShieldCheck,
+        count:
+          activeRolesCount,
+        hide: isVendor,
+      },
+      {
+        key: "access",
+        label: "Access",
+        icon: Network,
+        count:
+          activeScopesCount,
+        hide: isVendor,
+      },
+      {
+        key: "permissions",
+        label: "Permissions",
+        icon: KeyRound,
+        count:
+          permissionsCount,
+      },
+      {
+        key: "delegations",
+        label: "Standing in",
+        icon: Users,
+        count:
+          delegationsCount,
+      },
+      {
+        key: "activity",
+        label: "Activity",
+        icon: Activity,
+      },
+    ];
+
+  const visibleTabs =
+    tabs.filter(
+      (tab) =>
+        !tab.hide,
+    );
+
   return (
-    <div className="w-full space-y-5 p-6">
+    <div className="space-y-5 p-6 animate-in fade-in-50 duration-200">
       <PageBarBreadcrumbs
         crumbs={[
           {
             label:
               "Administration",
-            href: "/app/administration/settings",
+            href:
+              "/app/administration/settings",
           },
           {
             label:
               "Users",
-            href: "/app/administration/users2",
+            href:
+              "/app/administration/users2",
           },
           {
             label:
@@ -1560,7 +1739,68 @@ function UserDetailPageContent() {
         ]}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <PageBarActions>
+        <div className="flex items-center gap-2">
+          {isCurrentTabDirty && (
+            <div className="flex items-center gap-2 animate-in fade-in-50">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={
+                  handleDiscardCurrentTab
+                }
+                disabled={
+                  isSaving
+                }
+                className="h-9"
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={
+                  handleSaveCurrentTab
+                }
+                disabled={
+                  isSaving
+                }
+                className="h-9 gap-1.5 shadow-xs"
+              >
+                <Save className="size-3.5" />
+
+                {isSaving
+                  ? "Saving..."
+                  : "Save changes"}
+              </Button>
+            </div>
+          )}
+
+          {can(
+            "USER.UPDATE",
+          ) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setIsEditOpen(
+                  true,
+                )
+              }
+              className="h-9 gap-1.5"
+            >
+              <Edit3 className="size-3.5" />
+
+              Edit profile
+            </Button>
+          )}
+        </div>
+      </PageBarActions>
+
+      <div>
         <Button
           variant="ghost"
           size="sm"
@@ -1572,61 +1812,9 @@ function UserDetailPageContent() {
           className="-ml-2 h-8 gap-1.5 text-xs text-muted-foreground"
         >
           <ArrowLeft className="size-3.5" />
+
           Back to users
         </Button>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {currentTabDirty && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={
-                  resetCurrentStage
-                }
-                disabled={
-                  isSaving
-                }
-              >
-                Cancel changes
-              </Button>
-
-              <Button
-                size="sm"
-                onClick={
-                  handleSave
-                }
-                disabled={
-                  isSaving
-                }
-                className="gap-1.5"
-              >
-                <Save className="size-3.5" />
-                {isSaving
-                  ? "Saving..."
-                  : "Save changes"}
-              </Button>
-            </>
-          )}
-
-          {can(
-            "USER.UPDATE",
-          ) && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setIsEditOpen(
-                  true,
-                )
-              }
-              className="gap-1.5"
-            >
-              <Edit3 className="size-3.5" />
-              Edit profile
-            </Button>
-          )}
-        </div>
       </div>
 
       <Card className="overflow-hidden border-border/70 shadow-2xs">
@@ -1655,23 +1843,27 @@ function UserDetailPageContent() {
                 <span
                   className={cn(
                     "absolute -bottom-0.5 -right-0.5 size-4 rounded-full border-[3px] border-background",
-                    status ===
+
+                    userStatus ===
                       "ACTIVE" &&
                       "bg-emerald-500",
-                    status ===
+
+                    userStatus ===
                       "LOCKED" &&
                       "bg-rose-500",
-                    status ===
+
+                    userStatus ===
                       "INVITED" &&
                       "bg-sky-500",
-                    status ===
+
+                    userStatus ===
                       "INACTIVE" &&
                       "bg-muted-foreground",
                   )}
                 />
               </div>
 
-              <div className="min-w-0">
+              <div className="min-w-0 pt-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="truncate text-2xl font-semibold tracking-tight text-foreground">
                     {
@@ -1697,7 +1889,7 @@ function UserDetailPageContent() {
                       "No job title"}
                   </span>
 
-                  <span>
+                  <span className="hidden sm:inline">
                     •
                   </span>
 
@@ -1709,23 +1901,38 @@ function UserDetailPageContent() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {primaryRole ? (
+                  {primaryRoleCode ? (
                     <RoleChip
                       roleCode={
-                        primaryRole
+                        primaryRoleCode
                       }
                     />
                   ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+                      <span className="size-1.5 rounded-full bg-amber-500" />
+
+                      No role assigned
+                    </span>
+                  )}
+
+                  {activeRolesCount >
+                    1 && (
                     <Badge
                       variant="outline"
-                      className="border-amber-200 bg-amber-50 text-amber-800"
+                      className="border-[#D8D4FA] bg-[#F4F2FF] text-xs text-[#51468C]"
                     >
-                      No role assigned
+                      +
+                      {activeRolesCount -
+                        1}{" "}
+                      more
                     </Badge>
                   )}
 
                   {isVendor && (
-                    <Badge variant="outline">
+                    <Badge
+                      variant="outline"
+                      className="border-amber-200 bg-amber-50 text-amber-800"
+                    >
                       Vendor user
                     </Badge>
                   )}
@@ -1733,19 +1940,24 @@ function UserDetailPageContent() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               {isLocked &&
                 canUnlock && (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={
                       handleUnlock
                     }
-                    className="gap-1.5"
+                    disabled={
+                      unlockMutation.isPending
+                    }
+                    className="h-9 gap-2"
                   >
-                    <Unlock className="size-3.5" />
-                    Unlock
+                    <Unlock className="size-4" />
+
+                    {unlockMutation.isPending
+                      ? "Unlocking..."
+                      : "Unlock"}
                   </Button>
                 )}
 
@@ -1753,38 +1965,43 @@ function UserDetailPageContent() {
                 canInvite && (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={
                       handleResendInvite
                     }
-                    className="gap-1.5"
+                    disabled={
+                      inviteMutation.isPending
+                    }
+                    className="h-9 gap-2"
                   >
-                    <Send className="size-3.5" />
-                    Resend invite
+                    <Send className="size-4" />
+
+                    {inviteMutation.isPending
+                      ? "Sending..."
+                      : "Resend invite"}
                   </Button>
                 )}
 
               {canResetPassword && (
                 <Button
                   variant="outline"
-                  size="sm"
                   onClick={() =>
-                    setShowResetConfirm(
+                    setShowResetPasswordConfirm(
                       true,
                     )
                   }
-                  className="gap-1.5"
+                  className="h-9 gap-2"
                 >
-                  <RotateCcw className="size-3.5" />
+                  <RotateCcw className="size-4" />
+
                   Reset password
                 </Button>
               )}
 
-              {canManageAccess && (
-                <div className="flex h-9 items-center gap-2 rounded-md border border-border/70 px-3">
+              {canManageActive && (
+                <div className="flex h-9 items-center gap-2 rounded-md border border-border/70 bg-background px-3">
                   <Power className="size-3.5 text-muted-foreground" />
 
-                  <span className="text-xs font-medium">
+                  <span className="text-xs font-medium text-foreground">
                     Access
                   </span>
 
@@ -1793,7 +2010,7 @@ function UserDetailPageContent() {
                       isActive
                     }
                     onCheckedChange={
-                      handleToggleAccess
+                      handleToggleActive
                     }
                     disabled={
                       deactivateMutation.isPending ||
@@ -1805,51 +2022,47 @@ function UserDetailPageContent() {
             </div>
           </div>
 
-          <div className="grid border-t border-border/60 bg-muted/10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid border-t border-border/60 bg-muted/10 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-border/60">
             <div className="px-5 py-3.5">
-              <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 Username
               </p>
 
-              <p className="mt-1 truncate text-sm font-semibold">
-                @
-                {
-                  user.username
-                }
+              <p className="mt-1 truncate text-sm font-semibold text-foreground">
+                @{user.username}
               </p>
             </div>
 
-            <div className="border-t border-border/60 px-5 py-3.5 sm:border-l sm:border-t-0">
-              <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <div className="border-t border-border/60 px-5 py-3.5 sm:border-l sm:border-t-0 lg:border-l-0">
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 Employee ID
               </p>
 
-              <p className="mt-1 truncate text-sm font-semibold">
-                {user.employeeId ||
-                  user.profile
-                    ?.employeeId ||
+              <p className="mt-1 truncate text-sm font-semibold text-foreground">
+                {user.profile
+                  ?.employeeId ||
                   "—"}
               </p>
             </div>
 
-            <div className="border-t border-border/60 px-5 py-3.5 lg:border-l lg:border-t-0">
-              <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <div className="border-t border-border/60 px-5 py-3.5 lg:border-t-0">
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 Email
               </p>
 
-              <p className="mt-1 truncate text-sm font-semibold">
+              <p className="mt-1 truncate text-sm font-semibold text-foreground">
                 {
                   user.email
                 }
               </p>
             </div>
 
-            <div className="border-t border-border/60 px-5 py-3.5 sm:border-l lg:border-t-0">
-              <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            <div className="border-t border-border/60 px-5 py-3.5 sm:border-l lg:border-l-0 lg:border-t-0">
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 User type
               </p>
 
-              <p className="mt-1 truncate text-sm font-semibold">
+              <p className="mt-1 truncate text-sm font-semibold text-foreground">
                 {isVendor
                   ? "Vendor"
                   : "Internal staff"}
@@ -1859,20 +2072,27 @@ function UserDetailPageContent() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Roles"
-          value={
-            activeRoles.length
+      {/* NEW USER KPI CARDS */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <UserKpiCard
+          title="Roles"
+          count={
+            activeRolesCount
           }
-          helper={
-            primaryRole ||
+          caption={
+            primaryRoleCode ||
             "No role assigned"
           }
-          icon={
+          Icon={
             ShieldCheck
           }
-          tone="blue"
+          color="#2b7fff"
+          iconColor="text-blue-500 dark:text-blue-400"
+          iconBg="bg-blue-500/20"
+          isActive={
+            activeTab ===
+            "roles"
+          }
           onClick={
             !isVendor
               ? () =>
@@ -1883,19 +2103,25 @@ function UserDetailPageContent() {
           }
         />
 
-        <StatCard
-          label="Access scope"
-          value={
-            activeScopes.length ||
+        <UserKpiCard
+          title="Access Scope"
+          count={
+            activeScopesCount ||
             1
           }
-          helper={
+          caption={
             scopeLabel
           }
-          icon={
+          Icon={
             Network
           }
-          tone="green"
+          color="#00d492"
+          iconColor="text-emerald-600 dark:text-emerald-400"
+          iconBg="bg-emerald-500/20"
+          isActive={
+            activeTab ===
+            "access"
+          }
           onClick={
             !isVendor
               ? () =>
@@ -1906,16 +2132,22 @@ function UserDetailPageContent() {
           }
         />
 
-        <StatCard
-          label="Permissions"
-          value={
+        <UserKpiCard
+          title="Permissions"
+          count={
             permissionsCount
           }
-          helper="Effective permissions"
-          icon={
+          caption="Effective permissions"
+          Icon={
             KeyRound
           }
-          tone="violet"
+          color="#7474C1"
+          iconColor="text-violet-600 dark:text-violet-400"
+          iconBg="bg-violet-500/20"
+          isActive={
+            activeTab ===
+            "permissions"
+          }
           onClick={() =>
             handleTabChange(
               "permissions",
@@ -1923,105 +2155,106 @@ function UserDetailPageContent() {
           }
         />
 
-        <StatCard
-          label="Active sessions"
-          value={
-            sessions.length
+        <UserKpiCard
+          title="Active Sessions"
+          count={
+            activeSessionCount
           }
-          helper={
-            sessions.length ===
+          caption={
+            activeSessionCount ===
             1
               ? "Current session"
               : "Current sessions"
           }
-          icon={
+          Icon={
             Activity
           }
-          tone="amber"
+          color="#ffb900"
+          iconColor="text-amber-600 dark:text-amber-400"
+          iconBg="bg-amber-500/20"
         />
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border/70 bg-card px-2 shadow-2xs">
         <div className="flex min-w-max items-center gap-1">
-          {tabs
-            .filter(
-              (tab) =>
-                !tab.hidden,
-            )
-            .map(
-              (tab) => {
-                const Icon =
-                  tab.icon;
+          {visibleTabs.map(
+            (tab) => {
+              const Icon =
+                tab.icon;
 
-                const selected =
-                  activeTab ===
-                  tab.key;
+              const selected =
+                activeTab ===
+                tab.key;
 
-                return (
-                  <button
-                    key={
-                      tab.key
-                    }
-                    type="button"
-                    onClick={() =>
-                      handleTabChange(
-                        tab.key,
-                      )
-                    }
-                    className={cn(
-                      "relative flex h-12 items-center gap-2 px-3 text-sm font-medium transition-colors",
-                      selected
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="size-4" />
+              return (
+                <button
+                  key={
+                    tab.key
+                  }
+                  type="button"
+                  onClick={() =>
+                    handleTabChange(
+                      tab.key,
+                    )
+                  }
+                  className={cn(
+                    "relative flex h-12 items-center gap-2 px-3 text-sm font-medium transition-colors",
 
+                    selected
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" />
+
+                  <span>
                     {
                       tab.label
                     }
+                  </span>
 
-                    {typeof tab.count ===
-                      "number" &&
-                      tab.count >
-                        0 && (
-                        <span
-                          className={cn(
-                            "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
-                            selected
-                              ? "bg-primary/10 text-primary"
-                              : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {
-                            tab.count
-                          }
-                        </span>
+                  {typeof tab.count ===
+                    "number" &&
+                    tab.count >
+                      0 && (
+                    <span
+                      className={cn(
+                        "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+
+                        selected
+                          ? "bg-[#E8EFFF] text-[#18366F]"
+                          : "bg-[#F4F2FF] text-[#625A96]",
                       )}
+                    >
+                      {
+                        tab.count
+                      }
+                    </span>
+                  )}
 
-                    {selected && (
-                      <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />
-                    )}
-                  </button>
-                );
-              },
-            )}
+                  {selected && (
+                    <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />
+                  )}
+                </button>
+              );
+            },
+          )}
         </div>
       </div>
 
       {activeTab ===
         "overview" && (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)] animate-in fade-in-30">
           <div className="space-y-5">
             <Card className="overflow-hidden border-border/70 shadow-2xs">
               <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
                 <div>
-                  <h2 className="text-sm font-semibold">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Profile details
                   </h2>
 
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Identity and organizational information.
+                    Identity and organizational information for this user.
                   </p>
                 </div>
 
@@ -2036,15 +2269,16 @@ function UserDetailPageContent() {
                         true,
                       )
                     }
-                    className="gap-1.5 text-xs"
+                    className="h-8 gap-1.5 text-xs"
                   >
                     <Edit3 className="size-3.5" />
+
                     Edit
                   </Button>
                 )}
               </div>
 
-              <div className="grid sm:grid-cols-2">
+              <div className="grid divide-y divide-border/50 sm:grid-cols-2 sm:divide-y-0">
                 <div className="divide-y divide-border/50 sm:border-r sm:border-border/50">
                   <InfoRow
                     label="Full name"
@@ -2054,6 +2288,7 @@ function UserDetailPageContent() {
                     icon={
                       UserCog
                     }
+                    tone="blue"
                   />
 
                   <InfoRow
@@ -2062,6 +2297,7 @@ function UserDetailPageContent() {
                     icon={
                       IdCard
                     }
+                    tone="teal"
                   />
 
                   <InfoRow
@@ -2072,18 +2308,7 @@ function UserDetailPageContent() {
                     icon={
                       Mail
                     }
-                  />
-
-                  <InfoRow
-                    label="Phone"
-                    value={
-                      user.profile
-                        ?.phoneNumber ||
-                      "—"
-                    }
-                    icon={
-                      UserCog
-                    }
+                    tone="violet"
                   />
                 </div>
 
@@ -2091,7 +2316,6 @@ function UserDetailPageContent() {
                   <InfoRow
                     label="Employee ID"
                     value={
-                      user.employeeId ||
                       user.profile
                         ?.employeeId ||
                       "—"
@@ -2099,6 +2323,7 @@ function UserDetailPageContent() {
                     icon={
                       IdCard
                     }
+                    tone="violet"
                   />
 
                   <InfoRow
@@ -2111,6 +2336,7 @@ function UserDetailPageContent() {
                     icon={
                       UserCog
                     }
+                    tone="blue"
                   />
 
                   <InfoRow
@@ -2123,32 +2349,142 @@ function UserDetailPageContent() {
                     icon={
                       Building2
                     }
-                  />
-
-                  <InfoRow
-                    label="Section"
-                    value={
-                      user.profile
-                        ?.sectionName ||
-                      "—"
-                    }
-                    icon={
-                      Building2
-                    }
+                    tone="teal"
                   />
                 </div>
               </div>
             </Card>
 
-            <UserPanelCard title="Recent account activity">
+            <Card className="overflow-hidden border-border/70 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Access overview
+                  </h2>
+
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Current role, organizational visibility and permission summary.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-0 md:grid-cols-3 md:divide-x md:divide-border/50">
+                <button
+                  type="button"
+                  disabled={
+                    isVendor
+                  }
+                  onClick={() =>
+                    !isVendor &&
+                    handleTabChange(
+                      "roles",
+                    )
+                  }
+                  className="p-5 text-left transition-colors hover:bg-muted/30 disabled:cursor-default disabled:hover:bg-transparent"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    <ShieldCheck className="size-4" />
+
+                    Roles
+                  </div>
+
+                  <p className="mt-3 text-lg font-semibold text-foreground">
+                    {
+                      activeRolesCount
+                    }
+                  </p>
+
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {primaryRoleCode ||
+                      "No role assigned"}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={
+                    isVendor
+                  }
+                  onClick={() =>
+                    !isVendor &&
+                    handleTabChange(
+                      "access",
+                    )
+                  }
+                  className="border-t border-border/50 p-5 text-left transition-colors hover:bg-muted/30 disabled:cursor-default disabled:hover:bg-transparent md:border-t-0"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    <Network className="size-4" />
+
+                    Visibility
+                  </div>
+
+                  <p className="mt-3 text-lg font-semibold text-foreground">
+                    {activeScopesCount >
+                    0
+                      ? activeScopesCount
+                      : "Self"}
+                  </p>
+
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {
+                      scopeLabel
+                    }
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleTabChange(
+                      "permissions",
+                    )
+                  }
+                  className="border-t border-border/50 p-5 text-left transition-colors hover:bg-muted/30 md:border-t-0"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    <KeyRound className="size-4" />
+
+                    Permissions
+                  </div>
+
+                  <p className="mt-3 text-lg font-semibold text-foreground">
+                    {
+                      permissionsCount
+                    }
+                  </p>
+
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Effective access rights
+                  </p>
+                </button>
+              </div>
+            </Card>
+
+            <UserPanelCard
+              title="Recent activity"
+              headerAction={
+                <button
+                  type="button"
+                  className="text-xs font-medium text-primary hover:underline"
+                  onClick={() =>
+                    handleTabChange(
+                      "activity",
+                    )
+                  }
+                >
+                  View full activity
+                </button>
+              }
+            >
               <UserPanelRow>
                 <div className="flex w-full items-center gap-3">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
                     <CheckCircle2 className="size-4" />
                   </div>
 
-                  <div>
-                    <p className="text-sm font-medium">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">
                       Account created
                     </p>
 
@@ -2166,97 +2502,112 @@ function UserDetailPageContent() {
                 </div>
               </UserPanelRow>
 
-              <UserPanelRow>
-                <div className="flex w-full items-center gap-3">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                    <Activity className="size-4" />
-                  </div>
+              {user.updatedAt &&
+                user.updatedAt !==
+                  user.createdAt && (
+                  <UserPanelRow>
+                    <div className="flex w-full items-center gap-3">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
+                        <Clock3 className="size-4" />
+                      </div>
 
-                  <div>
-                    <p className="text-sm font-medium">
-                      Last profile update
-                    </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-foreground">
+                          Profile or access updated
+                        </p>
 
-                    <p className="text-xs text-muted-foreground">
-                      {user.updatedAt
-                        ? formatDistanceToNow(
-                            new Date(
-                              user.updatedAt,
-                            ),
-                            {
-                              addSuffix:
-                                true,
-                            },
-                          )
-                        : "No recent update"}
-                    </p>
-                  </div>
-                </div>
-              </UserPanelRow>
-
-              {user.failedLoginCount >
-                0 && (
-                <UserPanelRow>
-                  <div className="flex w-full items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
-                      <AlertTriangle className="size-4" />
+                        <p className="text-xs text-muted-foreground">
+                          {
+                            lastProfileChange
+                          }
+                        </p>
+                      </div>
                     </div>
+                  </UserPanelRow>
+                )}
 
-                    <div>
-                      <p className="text-sm font-medium">
-                        Failed sign-ins
-                      </p>
+              {!!user.failedLoginCount &&
+                user.failedLoginCount >
+                  0 && (
+                  <UserPanelRow>
+                    <div className="flex w-full items-center gap-3">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
+                        <AlertTriangle className="size-4" />
+                      </div>
 
-                      <p className="text-xs text-muted-foreground">
-                        {
-                          user.failedLoginCount
-                        }{" "}
-                        attempt
-                        {user.failedLoginCount ===
-                        1
-                          ? ""
-                          : "s"}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-rose-700 dark:text-rose-300">
+                          Failed sign-in attempts
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                          {
+                            user.failedLoginCount
+                          }{" "}
+                          recorded attempt
+                          {user.failedLoginCount ===
+                          1
+                            ? ""
+                            : "s"}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </UserPanelRow>
-              )}
+                  </UserPanelRow>
+                )}
             </UserPanelCard>
           </div>
 
           <div className="space-y-5">
             <Card className="overflow-hidden border-border/70 shadow-2xs">
               <div className="border-b border-border/60 px-5 py-4">
-                <h2 className="text-sm font-semibold">
+                <h2 className="text-sm font-semibold text-foreground">
                   Account & security
                 </h2>
 
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Sign-in, invitation and session controls.
+                  Sign-in status, invitation and session controls.
                 </p>
               </div>
 
               <div className="divide-y divide-border/50">
                 <div className="flex items-center justify-between gap-4 px-5 py-4">
-                  <div>
-                    <p className="text-sm font-medium">
-                      OMS access
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center rounded-lg",
 
-                    <p className="text-xs text-muted-foreground">
-                      {isActive
-                        ? "Access is enabled"
-                        : "Access is disabled"}
-                    </p>
+                        isActive
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
+                          : "bg-[#FFF1F1] text-[#D77C7C] dark:bg-rose-950/30 dark:text-rose-300",
+                      )}
+                    >
+                      <Power className="size-4" />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground">
+                        OMS access
+                      </p>
+
+                      <p className="text-xs text-muted-foreground">
+                        {isActive
+                          ? "Access is enabled"
+                          : "Access is disabled"}
+                      </p>
+                    </div>
                   </div>
 
-                  {canManageAccess ? (
+                  {canManageActive ? (
                     <Switch
                       checked={
                         isActive
                       }
                       onCheckedChange={
-                        handleToggleAccess
+                        handleToggleActive
+                      }
+                      disabled={
+                        deactivateMutation.isPending ||
+                        reactivateMutation.isPending
                       }
                     />
                   ) : (
@@ -2272,111 +2623,119 @@ function UserDetailPageContent() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-4 px-5 py-4">
-                  <div>
-                    <p className="text-sm font-medium">
-                      Invitation
-                    </p>
+                <div className="px-5 py-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        Invitation
+                      </p>
 
-                    <p className="text-xs text-muted-foreground">
-                      Created{" "}
-                      {formatDistanceToNow(
-                        new Date(
-                          user.createdAt,
-                        ),
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Sent{" "}
                         {
-                          addSuffix:
-                            true,
-                        },
-                      )}
-                    </p>
-                  </div>
-
-                  {isInvited &&
-                    canInvite && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={
-                          handleResendInvite
+                          invitationSent
                         }
-                        className="gap-1.5 text-xs"
-                      >
-                        <Send className="size-3.5" />
-                        Resend
-                      </Button>
-                    )}
+                      </p>
+                    </div>
+
+                    {isInvited &&
+                      canInvite && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={
+                            handleResendInvite
+                          }
+                          disabled={
+                            inviteMutation.isPending
+                          }
+                          className="h-8 gap-1.5 text-xs"
+                        >
+                          <Send className="size-3.5" />
+
+                          Resend
+                        </Button>
+                      )}
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 px-5 py-4">
-                  <div>
-                    <p className="text-sm font-medium">
-                      Active sessions
-                    </p>
+                <div className="px-5 py-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        Active sessions
+                      </p>
 
-                    <p className="text-xs text-muted-foreground">
-                      {
-                        sessions.length
-                      }{" "}
-                      session
-                      {sessions.length ===
-                      1
-                        ? ""
-                        : "s"}
-                    </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {
+                          activeSessionCount
+                        }{" "}
+                        active session
+                        {activeSessionCount ===
+                        1
+                          ? ""
+                          : "s"}
+                      </p>
+                    </div>
+
+                    {canRevokeSessions &&
+                      activeSessionCount >
+                        0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setShowSignOutConfirm(
+                              true,
+                            )
+                          }
+                          className="h-8 gap-1.5 text-xs"
+                        >
+                          <LogOut className="size-3.5" />
+
+                          Sign out all
+                        </Button>
+                      )}
                   </div>
-
-                  {canRevokeSessions &&
-                    sessions.length >
-                      0 && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setShowSignOutConfirm(
-                            true,
-                          )
-                        }
-                        className="gap-1.5 text-xs"
-                      >
-                        <LogOut className="size-3.5" />
-                        Sign out all
-                      </Button>
-                    )}
                 </div>
 
                 {isLocked && (
-                  <div className="flex items-center justify-between gap-4 bg-rose-50/60 px-5 py-4 dark:bg-rose-950/20">
-                    <div className="flex items-start gap-2.5">
-                      <Lock className="mt-0.5 size-4 text-rose-600" />
+                  <div className="bg-rose-50/60 px-5 py-4 dark:bg-rose-950/20">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <Lock className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
 
-                      <div>
-                        <p className="text-sm font-semibold text-rose-800">
-                          Account locked
-                        </p>
+                        <div>
+                          <p className="text-sm font-semibold text-rose-800 dark:text-rose-300">
+                            Account locked
+                          </p>
 
-                        <p className="text-xs text-rose-700/80">
-                          {
-                            user.failedLoginCount
-                          }{" "}
-                          failed sign-in attempts
-                        </p>
+                          <p className="mt-0.5 text-xs text-rose-700/80 dark:text-rose-400">
+                            {user.failedLoginCount ||
+                              5}{" "}
+                            failed sign-in attempts
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    {canUnlock && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={
-                          handleUnlock
-                        }
-                        className="gap-1.5 text-xs"
-                      >
-                        <Unlock className="size-3.5" />
-                        Unlock
-                      </Button>
-                    )}
+                      {canUnlock && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={
+                            handleUnlock
+                          }
+                          disabled={
+                            unlockMutation.isPending
+                          }
+                          className="h-8 gap-1.5 border-rose-200 bg-background text-xs text-rose-700 dark:border-rose-900 dark:text-rose-300"
+                        >
+                          <Unlock className="size-3.5" />
+
+                          Unlock
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -2384,12 +2743,12 @@ function UserDetailPageContent() {
 
             <Card className="overflow-hidden border-border/70 shadow-2xs">
               <div className="border-b border-border/60 px-5 py-4">
-                <h2 className="text-sm font-semibold">
+                <h2 className="text-sm font-semibold text-foreground">
                   Security actions
                 </h2>
 
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Credential and account controls.
+                  Password and session controls for this account.
                 </p>
               </div>
 
@@ -2397,49 +2756,54 @@ function UserDetailPageContent() {
                 {canResetPassword && (
                   <Button
                     variant="outline"
-                    className="w-full justify-start gap-2"
                     onClick={() =>
-                      setShowResetConfirm(
+                      setShowResetPasswordConfirm(
                         true,
                       )
                     }
+                    className="w-full justify-start gap-2"
                   >
-                    <RotateCcw className="size-4" />
+                    <RotateCcw className="size-4 text-muted-foreground" />
+
                     Send password reset link
                   </Button>
                 )}
 
-                {canForcePassword && (
+                {canForceChangePassword && (
                   <Button
                     variant="outline"
-                    className="w-full justify-start gap-2"
                     onClick={() =>
                       setIsForceChangePasswordOpen(
                         true,
                       )
                     }
+                    className="w-full justify-start gap-2"
                   >
-                    <KeyRound className="size-4" />
+                    <KeyRound className="size-4 text-muted-foreground" />
+
                     Force password change
                   </Button>
                 )}
 
-                {canRevokeSessions &&
-                  sessions.length >
-                    0 && (
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start gap-2"
-                      onClick={() =>
-                        setShowSignOutConfirm(
-                          true,
-                        )
-                      }
-                    >
-                      <LogOut className="size-4" />
-                      Sign out all sessions
-                    </Button>
-                  )}
+                {canRevokeSessions && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      setShowSignOutConfirm(
+                        true,
+                      )
+                    }
+                    disabled={
+                      activeSessionCount ===
+                      0
+                    }
+                    className="w-full justify-start gap-2"
+                  >
+                    <LogOut className="size-4 text-muted-foreground" />
+
+                    Sign out from all sessions
+                  </Button>
+                )}
               </div>
             </Card>
           </div>
@@ -2449,132 +2813,178 @@ function UserDetailPageContent() {
       {!isVendor &&
         activeTab ===
           "roles" && (
-          <Card className="border-border/70 shadow-2xs">
-            <CardContent className="p-5 sm:p-6">
-              <div className="mb-5">
-                <h2 className="text-base font-semibold">
-                  Role assignments
-                </h2>
+          <div className="animate-in fade-in-30">
+            <Card className="border-border/70 shadow-2xs">
+              <CardContent className="p-5 sm:p-6">
+                <div className="mb-5">
+                  <h2 className="text-base font-semibold text-foreground">
+                    Role assignments
+                  </h2>
 
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Select the roles this user should hold. Save when finished.
-                </p>
-              </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Choose the operational roles assigned to this user. Changes stay staged until you save them.
+                  </p>
+                </div>
 
-              <UserRolesSection
-                user={
-                  user
-                }
-                serverRoles={
-                  serverRoles
-                }
-                stagedRoles={
-                  stagedRoles
-                }
-                onToggleRole={
-                  handleToggleRole
-                }
-                onUpdateRoleDates={
-                  handleUpdateRoleDates
-                }
-              />
-            </CardContent>
-          </Card>
+                <UserRolesSection
+                  user={
+                    user
+                  }
+                  serverRoles={
+                    serverRoles
+                  }
+                  stagedRoles={
+                    stagedRoles
+                  }
+                  onToggleRole={
+                    handleToggleRole
+                  }
+                  onUpdateRoleDates={
+                    handleUpdateRoleDates
+                  }
+                />
+              </CardContent>
+            </Card>
+          </div>
         )}
 
       {!isVendor &&
         activeTab ===
           "access" && (
-          <Card className="border-border/70 shadow-2xs">
-            <CardContent className="p-5 sm:p-6">
-              <div className="mb-5">
-                <h2 className="text-base font-semibold">
-                  Organizational access
-                </h2>
+          <div className="animate-in fade-in-30">
+            <Card className="border-border/70 shadow-2xs">
+              <CardContent className="p-5 sm:p-6">
+                <div className="mb-5">
+                  <h2 className="text-base font-semibold text-foreground">
+                    Organizational access
+                  </h2>
 
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Control which part of the organization this user can see and work with.
-                </p>
-              </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Control which part of the organization this user can see and work with.
+                  </p>
+                </div>
 
-              <UserScopeSection
-                user={
-                  user
-                }
-                serverScopes={
-                  serverScopes
-                }
-                stagedScope={
-                  stagedScope
-                }
-                onChangeScope={
-                  setStagedScope
-                }
-              />
-            </CardContent>
-          </Card>
+                <UserScopeSection
+                  user={
+                    user
+                  }
+                  serverScopes={
+                    serverScopes
+                  }
+                  stagedScope={
+                    stagedScope
+                  }
+                  onChangeScope={
+                    setStagedScope
+                  }
+                />
+              </CardContent>
+            </Card>
+          </div>
         )}
 
       {activeTab ===
         "permissions" && (
-        <UserPermissionsList
-          userId={
-            userId
-          }
-          effectiveData={
-            effectivePerms
-          }
-          isLoading={
-            isPermsLoading
-          }
-          onOpenOverrideDialog={() =>
-            setIsAddOverrideOpen(
-              true,
-            )
-          }
-        />
+        <div className="animate-in fade-in-30">
+          <UserPermissionsList
+            userId={
+              userId
+            }
+            effectiveData={
+              effectivePerms
+            }
+            isLoading={
+              isPermsLoading
+            }
+            onOpenOverrideDialog={() =>
+              setIsAddOverrideOpen(
+                true,
+              )
+            }
+          />
+        </div>
       )}
 
       {activeTab ===
         "delegations" && (
-        <UserDelegationsPanel
-          userId={
-            userId
-          }
-          userName={
-            displayName
-          }
-          delegations={
-            delegations
-          }
-          onOpenCreateDialog={() =>
-            setIsCreateDelegationOpen(
-              true,
-            )
-          }
-        />
+        <div className="animate-in fade-in-30">
+          <UserDelegationsPanel
+            userId={
+              userId
+            }
+            userName={
+              displayName
+            }
+            delegations={
+              delegations
+            }
+            onOpenCreateDialog={() =>
+              setIsCreateDelegationOpen(
+                true,
+              )
+            }
+          />
+        </div>
       )}
 
       {activeTab ===
         "activity" && (
-        <UserActivityTimeline
-          userId={
-            userId
-          }
-          createdAt={
-            user.createdAt
-          }
-          updatedAt={
-            user.updatedAt
-          }
-          failedLoginCount={
-            user.failedLoginCount
-          }
-          lockedUntil={
-            user.lockedUntil
-          }
-        />
+        <div className="animate-in fade-in-30">
+          <UserActivityTimeline
+            userId={
+              userId
+            }
+            createdAt={
+              user.createdAt
+            }
+            updatedAt={
+              user.updatedAt
+            }
+            failedLoginCount={
+              user.failedLoginCount
+            }
+            lockedUntil={
+              user.lockedUntil
+            }
+          />
+        </div>
       )}
+
+      {isVendor &&
+        (
+          activeTab ===
+            "roles" ||
+          activeTab ===
+            "access"
+        ) && (
+          <Card className="border-border/70 shadow-2xs">
+            <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+              <ShieldCheck className="size-8 text-muted-foreground" />
+
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  Not available for vendor users
+                </h2>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  This access section is only available for internal users.
+                </p>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  navigateToTab(
+                    "overview",
+                  )
+                }
+              >
+                Return to overview
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
       <EditUserDialog
         open={
@@ -2640,14 +3050,18 @@ function UserDetailPageContent() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-rose-600" />
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+              <AlertTriangle className="size-5" />
+
               Turn off access for{" "}
-              {displayName}?
+              {
+                displayName
+              }
+              ?
             </AlertDialogTitle>
 
             <AlertDialogDescription>
-              The user will no longer be able to access OMS until the account is reactivated.
+              They will be signed out and will not be able to access OMS until the account is reactivated.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -2658,7 +3072,7 @@ function UserDetailPageContent() {
 
             <AlertDialogAction
               onClick={
-                handleDeactivate
+                handleConfirmDeactivate
               }
               className="bg-rose-600 text-white hover:bg-rose-700"
             >
@@ -2670,21 +3084,26 @@ function UserDetailPageContent() {
 
       <AlertDialog
         open={
-          showResetConfirm
+          showResetPasswordConfirm
         }
         onOpenChange={
-          setShowResetConfirm
+          setShowResetPasswordConfirm
         }
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Send password reset link?
+            <AlertDialogTitle className="flex items-center gap-2">
+              <RotateCcw className="size-5 text-primary" />
+
+              Send a password reset link?
             </AlertDialogTitle>
 
             <AlertDialogDescription>
-              A secure reset link will be sent to{" "}
-              {user.email}.
+              A secure password reset link will be sent to{" "}
+              {
+                user.email
+              }
+              . Administrators do not set or see the user&apos;s password.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -2695,7 +3114,7 @@ function UserDetailPageContent() {
 
             <AlertDialogAction
               onClick={
-                handleResetPassword
+                handleConfirmResetPassword
               }
             >
               Send reset link
@@ -2714,14 +3133,18 @@ function UserDetailPageContent() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <LogOut className="size-5 text-primary" />
+
               Sign out all sessions?
             </AlertDialogTitle>
 
             <AlertDialogDescription>
               All active sessions for{" "}
-              {displayName}{" "}
-              will be revoked.
+              {
+                displayName
+              }{" "}
+              will be revoked. The user will need to sign in again.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -2732,7 +3155,7 @@ function UserDetailPageContent() {
 
             <AlertDialogAction
               onClick={
-                handleSignOutAll
+                handleConfirmSignOutAll
               }
             >
               Sign out all
@@ -2743,85 +3166,142 @@ function UserDetailPageContent() {
 
       <AlertDialog
         open={
-          showDiscardConfirm
+          showTabUnsavedModal
         }
         onOpenChange={
-          setShowDiscardConfirm
+          setShowTabUnsavedModal
         }
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Leave without saving?
+              Save your changes to{" "}
+              {activeTab ===
+              "roles"
+                ? "roles"
+                : "access"}{" "}
+              first?
             </AlertDialogTitle>
 
             <AlertDialogDescription>
-              You have unsaved changes on this tab.
+              You have unsaved changes on this tab. Leaving without saving will discard them.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
               onClick={() => {
-                setShowDiscardConfirm(
+                setShowTabUnsavedModal(
                   false,
                 );
 
-                setNextTab(
+                setPendingTabTransition(
                   null,
                 );
               }}
             >
-              Stay here
-            </AlertDialogCancel>
+              Stay
+            </Button>
 
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => {
-                resetCurrentStage();
+                handleDiscardCurrentTab();
 
-                setShowDiscardConfirm(
+                setShowTabUnsavedModal(
                   false,
                 );
 
                 if (
-                  nextTab
+                  pendingTabTransition
                 ) {
                   navigateToTab(
-                    nextTab,
+                    pendingTabTransition,
+                  );
+
+                  setPendingTabTransition(
+                    null,
                   );
                 }
-
-                setNextTab(
-                  null,
-                );
               }}
+              className="text-rose-600 hover:text-rose-700"
             >
               Discard changes
             </Button>
 
-            <AlertDialogAction
-              onClick={async () => {
-                await handleSave();
-
-                setShowDiscardConfirm(
-                  false,
-                );
-
-                if (
-                  nextTab
-                ) {
-                  navigateToTab(
-                    nextTab,
+            <Button
+              onClick={
+                async () => {
+                  setShowTabUnsavedModal(
+                    false,
                   );
-                }
 
-                setNextTab(
-                  null,
-                );
-              }}
+                  await executeSave();
+
+                  if (
+                    pendingTabTransition
+                  ) {
+                    navigateToTab(
+                      pendingTabTransition,
+                    );
+
+                    setPendingTabTransition(
+                      null,
+                    );
+                  }
+                }
+              }
             >
-              Save and continue
+              Save changes
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={
+          showDangerousRoleModal
+        }
+        onOpenChange={
+          setShowDangerousRoleModal
+        }
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+              <AlertTriangle className="size-5" />
+
+              Remove all roles for{" "}
+              {
+                displayName
+              }
+              ?
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              This user will still be able to sign in, but they will have no operational capabilities until another role is assigned.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              onClick={
+                async () => {
+                  setShowDangerousRoleModal(
+                    false,
+                  );
+
+                  await executeSave();
+                }
+              }
+              className="bg-rose-600 text-white hover:bg-rose-700"
+            >
+              Remove all roles
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -2834,14 +3314,14 @@ export default function UserDetailPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="space-y-5 p-6">
-          <div className="h-48 animate-pulse rounded-xl border border-border/60 bg-card/60" />
+        <div className="space-y-5 p-6 animate-pulse">
+          <div className="h-48 rounded-xl border border-border/60 bg-card/60" />
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="h-28 animate-pulse rounded-xl border border-border/60 bg-card/60" />
-            <div className="h-28 animate-pulse rounded-xl border border-border/60 bg-card/60" />
-            <div className="h-28 animate-pulse rounded-xl border border-border/60 bg-card/60" />
-            <div className="h-28 animate-pulse rounded-xl border border-border/60 bg-card/60" />
+            <div className="h-28 rounded-xl border border-border/60 bg-card/60" />
+            <div className="h-28 rounded-xl border border-border/60 bg-card/60" />
+            <div className="h-28 rounded-xl border border-border/60 bg-card/60" />
+            <div className="h-28 rounded-xl border border-border/60 bg-card/60" />
           </div>
         </div>
       }
