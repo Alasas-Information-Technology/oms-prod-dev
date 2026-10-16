@@ -24,11 +24,12 @@ export type LensType = "requisitions" | "budget" | "resources" | "salary";
 export interface KpiData {
   requisitions: {
     count: number;
-    overBudget: number;
+    overBudget: number | null;
   };
   budgetConsumed: {
     amount: number;
-    allocated: number;
+    allocated?: number;
+    requested?: number;
   };
   resources: {
     requested: number;
@@ -178,16 +179,17 @@ export function RequestsKpiCards({
     };
   }, [providedKpis, requests]);
 
-  const formattedConsumed = kpis.budgetConsumed.amount / 100;
-  const formattedAllocated = kpis.budgetConsumed.allocated / 100;
-  const formattedSalary = kpis.averageSalary.amount / 100;
+  const formattedConsumed = (kpis.budgetConsumed?.amount || 0) / 100;
+  const rawAllocated = (kpis.budgetConsumed as any)?.requested ?? (kpis.budgetConsumed as any)?.allocated ?? 0;
+  const formattedAllocated = rawAllocated / 100;
+  const formattedSalary = (kpis.averageSalary?.amount || 0) / 100;
 
   const cards = [
     {
       id: "requisitions" as const,
       title: "Requisitions",
-      count: kpis.requisitions.count,
-      caption: `${kpis.requisitions.overBudget} over budget`,
+      count: kpis.requisitions?.count ?? 0,
+      caption: kpis.requisitions?.overBudget != null ? `${kpis.requisitions.overBudget} over budget` : undefined,
       Icon: Layers,
 
       color: '#2b7fff',
@@ -200,7 +202,7 @@ export function RequestsKpiCards({
       id: "budget" as const,
       title: "Budget consumed",
       count: formattedConsumed,
-      caption: `of ${formattedAllocated} allocated`,
+      caption: formattedAllocated > 0 ? `of ${formattedAllocated.toLocaleString()} requested` : undefined,
       Icon: CircleCheck,
 
       color: '#fb64b6',

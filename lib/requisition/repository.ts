@@ -267,6 +267,35 @@ export class LocalDraftRepository implements DraftRepository {
 
     return false;
   }
+
+  /**
+   * Duplicates an existing draft with a fresh ID, incremented sequence code, and reset version.
+   */
+  async duplicate(id: string, userId = DEFAULT_USER_ID): Promise<Request | null> {
+    const existing = await this.get(id, userId);
+    if (!existing) return null;
+
+    const drafts = loadUserDrafts(userId);
+    const existingCodes = drafts.map((d) => d.code || d.number || "");
+    const newCode = generateDraftNumber(existingCodes);
+    const newId = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const now = new Date().toISOString();
+
+    const duplicated: Request = {
+      ...JSON.parse(JSON.stringify(existing)),
+      id: newId,
+      code: newCode,
+      number: newCode,
+      version: 1,
+      updatedAt: now,
+      title: existing.title ? `${existing.title} (Copy)` : "Untitled draft (Copy)",
+      status: "DRAFT",
+    };
+
+    drafts.unshift(duplicated);
+    saveUserDrafts(userId, drafts);
+    return duplicated;
+  }
 }
 
 // Canonical singleton instance

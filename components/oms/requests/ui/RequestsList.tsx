@@ -1,7 +1,6 @@
 "use client";
 
 import { Amount } from "@/components/budget/Amount";
-import { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import styles from "@/components/oms/salary-grade/SalaryGrade.module.css";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,7 @@ import {
   HaloTabs,
   HaloTabsIndicator,
   HaloTabsList,
-  HaloTabsTrigger
+  HaloTabsTrigger,
 } from "@/components/ui/halo-tabs";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,37 +19,32 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ALL_MOCK_BUDGET_LINES,
-  computeKpis,
-  countPositions,
-  deriveListStatus,
-  getRequestAmount,
-  getRequisitionHref,
-  isRequestOverBudget,
-  lookupOrgUnits,
-} from "@/lib/requisition/mock-service";
-import { requestSummary } from "@/lib/requisition/services";
+  requestsApi,
+  type RequisitionListItemDto,
+} from "@/lib/requisition/requests-api";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import {
+  AlertCircle,
   ChevronRight,
+  FileStack,
   FilterX,
-  Flag,
   Plus,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { localDraftRepository } from "@/lib/requisition/repository";
-import type { Request as CanonicalDraftRequest } from "@/lib/requisition/types";
+import { DraftManagementModal } from "./DraftManagementModal";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
 
 export interface RequestsListProps {
-  requests: RequisitionDetail[];
-  personaRole: string;
-  personaId: string;
+  requests?: any[];
+  personaRole?: string;
+  personaId?: string;
   initialFilter?: "all" | "mine";
   isLoading?: boolean;
 }
@@ -61,38 +55,37 @@ type LensType = "requisitions" | "budget" | "resources" | "salary";
 const TABS = [
   {
     label: "Approved",
-    value: "approved"
+    value: "approved",
   },
   {
     label: "In Process",
-    value: "inProcess"
+    value: "inProcess",
   },
   {
     label: "Rejected",
-    value: "rejected"
+    value: "rejected",
   },
   {
     label: "Require further action",
-    value: "requireAction"
-  }
-]
+    value: "requireAction",
+  },
+];
 
 export function RequestsList({
-  requests,
-  personaRole,
-  personaId,
+  personaRole = "REQUESTOR",
+  personaId = "usr-omar",
   initialFilter = "all",
-  isLoading = false,
 }: RequestsListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Read initial values from URL query parameters with robust validation
+  // Read initial values from URL query parameters
   const rawTab = searchParams.get("tab");
   let resolvedInitialTab: TabType = "inProcess";
   if (rawTab === "approved") resolvedInitialTab = "approved";
   else if (rawTab === "rejected") resolvedInitialTab = "rejected";
-  else if (rawTab === "requireAction" || rawTab === "needs-my-action") resolvedInitialTab = "requireAction";
+  else if (rawTab === "requireAction" || rawTab === "needs-my-action")
+    resolvedInitialTab = "requireAction";
   else resolvedInitialTab = "inProcess";
 
   const initialSearch = searchParams.get("q") || "";
@@ -104,6 +97,7 @@ export function RequestsList({
 
   const [tab, setTab] = useState<TabType>(resolvedInitialTab);
   const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [orgId, setOrgId] = useState<string>(initialOrg);
   const [deptId, setDeptId] = useState<string>(initialDept);
   const [sectionId, setSectionId] = useState<string>(initialSec);
@@ -111,9 +105,19 @@ export function RequestsList({
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [isSummaryOpen, setIsSummaryOpen] = useState(Boolean(initialSelectedId));
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
+  const [draftManagementOpen, setDraftManagementOpen] = useState(false);
 
-  // Scope filter authorization per Task 2:
-  // Enabled for Admin and Global HR Manager; fixed with "Your scope" for restricted personas.
+  // Debounce search input for snappy typing and efficient queries
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const isMineOnly = initialFilter === "mine";
+
+  // Scope filter authorization
   const isScopeFilterEnabled = useMemo(() => {
     return (
       personaRole === "Admin" ||
@@ -129,7 +133,7 @@ export function RequestsList({
   useEffect(() => {
     const params = new URLSearchParams();
     if (tab !== "inProcess") params.set("tab", tab);
-    if (search.trim()) params.set("q", search.trim());
+    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
     if (orgId !== "all") params.set("org", orgId);
     if (deptId !== "all") params.set("dept", deptId);
     if (sectionId !== "all") params.set("sec", sectionId);
@@ -139,7 +143,7 @@ export function RequestsList({
     const query = params.toString();
     const newUrl = query ? `?${query}` : window.location.pathname;
     window.history.replaceState(null, "", newUrl);
-  }, [tab, search, orgId, deptId, sectionId, lens, selectedId, isSummaryOpen]);
+  }, [tab, debouncedSearch, orgId, deptId, sectionId, lens, selectedId, isSummaryOpen]);
 
   // Handle ESC key to close sheet or deselect
   useEffect(() => {
@@ -154,261 +158,146 @@ export function RequestsList({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Local drafts query for active persona (§7 Task 4)
-  const [drafts, setDrafts] = useState<CanonicalDraftRequest[]>([]);
+  // ── React Query: Live Data Only (namespaced: requisition-*-api) ──
 
-  const loadDrafts = useCallback(async () => {
-    try {
-      const list = await localDraftRepository.list(personaId || "anonymous");
-      setDrafts(list);
-    } catch {
-      setDrafts([]);
-    }
-  }, [personaId]);
+  // 1. Live Requisition Listing
+  const listQuery = useQuery({
+    queryKey: [
+      "requisition-list-api",
+      initialFilter,
+      tab,
+      orgId,
+      deptId,
+      sectionId,
+      debouncedSearch,
+      lens,
+    ],
+    queryFn: () =>
+      requestsApi.list({
+        scope: initialFilter,
+        tab,
+        organizationId: orgId,
+        departmentId: deptId,
+        sectionId: sectionId,
+        q: debouncedSearch,
+        lens:
+          lens === "budget"
+            ? "consumed"
+            : lens === "resources"
+              ? "resources"
+              : lens === "salary"
+                ? "salary"
+                : undefined,
+      }),
+    staleTime: 15000,
+  });
 
-  useEffect(() => {
-    loadDrafts();
-  }, [loadDrafts]);
+  // 2. Live Summary for Selected Row
+  const summaryQuery = useQuery({
+    queryKey: ["requisition-summary-api", selectedId],
+    queryFn: () => requestsApi.summary(selectedId!),
+    enabled: Boolean(selectedId && isSummaryOpen),
+    staleTime: 30000,
+  });
 
-  // Convert drafts to RequisitionDetail shape for In Process listing
-  const draftRequisitions = useMemo((): RequisitionDetail[] => {
-    return drafts.map((d) => {
-      const summary = requestSummary(d as any);
-      const totalAmt = summary.total;
-      const totalResources = summary.resources;
+  // 3. Live Org Units for filters
+  const orgsQuery = useQuery({
+    queryKey: ["requisition-org-units-api", "ORGANIZATION"],
+    queryFn: () => requestsApi.orgUnits("ORGANIZATION"),
+    staleTime: 60000,
+  });
 
-      const firstDesig = d.lines?.[0]?.designationName || (d.lines?.[0] as any)?.designation?.name;
-      const draftTitle = firstDesig
-        ? `${firstDesig}${d.lines.length > 1 ? " +" + (d.lines.length - 1) : ""}`
-        : (d.title && d.title !== "Untitled Requisition" ? d.title : "Untitled draft");
+  const deptsQuery = useQuery({
+    queryKey: ["requisition-org-units-api", "DEPARTMENT", orgId],
+    queryFn: () =>
+      requestsApi.orgUnits(
+        "DEPARTMENT",
+        orgId !== "all" && orgId !== "your-scope" ? orgId : undefined
+      ),
+    staleTime: 60000,
+  });
 
-      return {
-        id: d.id,
-        requestNo: d.code || d.number || "DRAFT",
-        title: draftTitle,
-        status: "DRAFT" as any,
-        createdAt: d.updatedAt,
-        updatedAt: d.updatedAt,
-        requestorId: d.requestorId || personaId,
-        requestorName: d.requestorName || "Draft Creator",
-        role: {
-          orgUnit: {
-            id: "org-diez",
-            name: d.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)",
-            code: "DIEZ",
-          },
-        },
-        totals: {
-          positions: totalResources || d.lines.length,
-          positionsFilled: 0,
-          estimatedBudget: totalAmt,
-          overBudgetLines: 0,
-        },
-        lines: d.lines.map((l) => ({
-          id: l.id,
-          lineNo: l.lineNo,
-          resources: typeof l.resources === "number" ? l.resources : 1,
-          months: l.months,
-          status: "DRAFT" as any,
-          designation: {
-            id: l.designationId,
-            name: l.designationName || l.designationId || `Position ${l.lineNo}`,
-            code: l.designationId,
-          },
-          salaryBand: l.band
-            ? {
-              min: l.band.min,
-              max: l.maxSalary || l.band.max,
-              midpoint: l.band.midpoint,
-            }
-            : undefined,
-          budgetAllocations: (l.allocations || []).map((a) => ({
-            budgetLineId: a.budgetLineId,
-            amount: a.amount,
-          })),
-          fundingRoute: l.fundingRoute || "BUDGETED",
-          budget: {
-            estimate: l.cost || l.amountOverride || 0,
-          },
-        })),
-        approvalRoute: [],
-        isLocalDraft: true,
-      } as unknown as RequisitionDetail & { isLocalDraft?: boolean };
-    });
-  }, [drafts, personaId]);
+  const sectionsQuery = useQuery({
+    queryKey: ["requisition-org-units-api", "SECTION", deptId],
+    queryFn: () =>
+      requestsApi.orgUnits(
+        "SECTION",
+        deptId !== "all" && deptId !== "your-scope" ? deptId : undefined
+      ),
+    staleTime: 60000,
+  });
 
-  // 1. Persona scoping: /app/requests shows all requisitions; /app/requests/mine filters to mine
-  const isMineOnly = initialFilter === "mine";
+  const items = listQuery.data?.items || [];
+  const tabCounts = listQuery.data?.tabs || {
+    approved: 0,
+    inProcess: 0,
+    rejected: 0,
+    requireAction: 0,
+  };
+  const kpis = listQuery.data?.kpis || {
+    requisitions: { count: 0, overBudget: null },
+    budgetConsumed: { amount: 0, requested: 0 },
+    resources: { requested: 0, filled: 0 },
+    averageSalary: { amount: 0, per: "MONTH" as const },
+  };
 
-  const baseRequests = useMemo(() => {
-    // On /app/requests/mine, filter only to the current user's requests
-    if (isMineOnly) {
-      // Deliberate empty state demo persona (§3.13 table: Ahmed K. sees nothing on purpose)
-      if (personaId === "usr-ahmed-k") {
-        return [];
-      }
-      const userRequests = requests.filter(
-        (r) =>
-          r.requestorId === personaId ||
-          (personaId === "usr-omar" && (r.requestorName === "Omar Tariq" || r.requestorId === "usr-omar")) ||
-          (personaId === "usr-mariam" && (r.requestorName === "Mariam Al Mansoori" || r.requestorId === "usr-mariam"))
-      );
-      return [...draftRequisitions, ...userRequests];
-    }
-    // On /app/requests (all), display full requisition directory plus drafts
-    return [...draftRequisitions, ...requests];
-  }, [requests, draftRequisitions, isMineOnly, personaId]);
+  const scopeMetadata = listQuery.data?.scope;
+  const isOrgDisabled = !isScopeFilterEnabled || scopeMetadata?.organizationFixed;
+  const isDeptDisabled = !isScopeFilterEnabled || scopeMetadata?.departmentFixed;
+  const isSecDisabled = !isScopeFilterEnabled || scopeMetadata?.sectionFixed;
 
-  // 2. Organization / Department / Section Scope Filters
-  const scopedRequests = useMemo(() => {
-    if (!isScopeFilterEnabled) {
-      return baseRequests;
-    }
+  const orgOptions = orgsQuery.data || [];
+  const deptOptions = deptsQuery.data || [];
+  const secOptions = sectionsQuery.data || [];
 
-    return baseRequests.filter((r) => {
-      if (deptId !== "all") {
-        const matchesDept =
-          r.role?.orgUnit?.id === deptId ||
-          (r as any).departmentId === deptId ||
-          r.role?.orgUnit?.name?.toLowerCase() === deptId.toLowerCase();
-        if (!matchesDept) return false;
-      }
-
-      if (sectionId !== "all") {
-        const matchesSec =
-          r.role?.orgUnit?.id === sectionId ||
-          r.lines?.some((l) => l.assignment?.departmentOrgUnitId === sectionId);
-        if (!matchesSec) return false;
-      }
-
-      return true;
-    });
-  }, [baseRequests, isScopeFilterEnabled, deptId, sectionId]);
-
-  // 3. Search Filter
-  const searchedRequests = useMemo(() => {
-    if (!search.trim()) return scopedRequests;
-    const q = search.toLowerCase();
-    return scopedRequests.filter((r) => {
-      const matchNo = r.requestNo?.toLowerCase().includes(q);
-      const matchTitle = r.title?.toLowerCase().includes(q);
-      const matchDept = r.role?.orgUnit?.name?.toLowerCase().includes(q);
-      const matchLines = r.lines?.some((l) =>
-        l.designation?.name?.toLowerCase().includes(q)
-      );
-      return matchNo || matchTitle || matchDept || matchLines;
-    });
-  }, [scopedRequests, search]);
-
-
-  // 4. Compute KPIs on searchedRequests (not affected by tab, follows scope and search)
-  const kpis = useMemo(() => {
-    return computeKpis(searchedRequests, ALL_MOCK_BUDGET_LINES);
-  }, [searchedRequests]);
-
-
-  // 5. Tab Counts on searchedRequests (fixed order: Approved, In process, Rejected, Require further action)
-  const tabCounts = useMemo(() => {
-    const counts = { approved: 0, inProcess: 0, rejected: 0, requireAction: 0 };
-    searchedRequests.forEach((r) => {
-      const t = deriveListStatus(r);
-      counts[t] = (counts[t] || 0) + 1;
-    });
-    return counts;
-  }, [searchedRequests]);
-
-
-  // 6. Filter by Tab (fallback to inProcess if tab is ever invalid or corrupted)
-  const tabbedRequests = useMemo(() => {
-    const validTabs: TabType[] = ["approved", "inProcess", "rejected", "requireAction"];
-    const targetTab = validTabs.includes(tab) ? tab : "inProcess";
-    return searchedRequests.filter((r) => deriveListStatus(r) === targetTab);
-  }, [searchedRequests, tab]);
-
-
-  // 7. Sort by Lens or Default
-  const sortedRequests = useMemo(() => {
-    const res = [...tabbedRequests];
-    if (lens === "requisitions") {
-      res.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-    } else if (lens === "budget") {
-      res.sort((a, b) => {
-        const aOver = isRequestOverBudget(a) ? 1 : 0;
-        const bOver = isRequestOverBudget(b) ? 1 : 0;
-        if (bOver !== aOver) return bOver - aOver;
-        return getRequestAmount(b) - getRequestAmount(a);
-      });
-    } else if (lens === "resources") {
-      res.sort((a, b) => countPositions(b).requested - countPositions(a).requested);
-    } else if (lens === "salary") {
-      res.sort((a, b) => getRequestAmount(b) - getRequestAmount(a));
-    } else {
-      res.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-    }
-    return res;
-  }, [tabbedRequests, lens]);
-
-
-  // 8. Keep selectedId valid when summary pane is open
+  // Keep selectedId valid when summary pane is open
   useEffect(() => {
     if (!isSummaryOpen) return;
-    if (sortedRequests.length > 0) {
-      const exists = sortedRequests.some((r) => r.id === selectedId);
+    if (items.length > 0) {
+      const exists = items.some((r) => r.id === selectedId);
       if (!exists) {
-        setSelectedId(sortedRequests[0].id);
+        setSelectedId(items[0].id);
       }
     } else {
       setSelectedId(null);
     }
-  }, [isSummaryOpen, sortedRequests, selectedId]);
-
-  const selectedRequest = useMemo(() => {
-    if (!isSummaryOpen || !selectedId) return null;
-    return sortedRequests.find((r) => r.id === selectedId) || null;
-  }, [isSummaryOpen, sortedRequests, selectedId]);
+  }, [isSummaryOpen, items, selectedId]);
 
   // Handle row selection
-  const handleRowSelect = useCallback((row: RequisitionDetail) => {
-    if ((row as any).isLocalDraft) {
-      const path = isMineOnly
-        ? `/app/requests/mine/new?draft=${row.id}`
-        : `/app/requests/new?draft=${row.id}`;
-      router.push(path);
-      return;
-    }
-    setSelectedId(row.id);
-    setIsSummaryOpen(true);
-    setIsMobileSheetOpen(true);
-  }, [isMineOnly, router]);
+  const handleRowSelect = useCallback(
+    (row: RequisitionListItemDto) => {
+      if (row.isDraft || row.allowedActions?.includes("EDIT_DRAFT")) {
+        const path = isMineOnly
+          ? `/app/requests/mine/new?draft=${row.id}`
+          : `/app/requests/new?draft=${row.id}`;
+        router.push(path);
+        return;
+      }
+      setSelectedId(row.id);
+      setIsSummaryOpen(true);
+      setIsMobileSheetOpen(true);
+    },
+    [isMineOnly, router]
+  );
 
   const handleClearFilters = useCallback(() => {
     setSearch("");
+    setDebouncedSearch("");
     setOrgId("all");
     setDeptId("all");
     setSectionId("all");
     setLens(null);
   }, []);
 
-
-  // Table columns: Essential data only with elevated typography and pixel-perfect alignment
-  // Detailed metadata (e.g. current approver, days left, breakdown) is in RequisitionSummaryPane
-  const columns: ColumnDef<RequisitionDetail>[] = [
+  // Table columns: Essential live data
+  const columns: ColumnDef<RequisitionListItemDto>[] = [
     {
       key: "request",
       header: "Request",
       width: "40%",
       render: (_, record) => {
-        const title =
-          record.title ||
-          (record.lines && record.lines[0]?.designation?.name
-            ? `${record.lines[0].designation.name}${record.lines.length > 1 ? " +" + (record.lines.length - 1) : ""
-            }`
-            : "Untitled Request");
-
-        const deptName =
-          record.role?.orgUnit?.name ||
-          record.lines?.[0]?.assignment?.departmentOrgUnitId ||
-          "Digital Security";
+        const title = record.title || "Untitled Request";
+        const deptName = record.department?.name || "Digital Security";
 
         return (
           <div className="space-y-1 text-left py-0.5">
@@ -431,14 +320,14 @@ export function RequestsList({
       header: "Positions",
       width: "16%",
       render: (_, record) => {
-        const pos = countPositions(record);
+        const requested = record.resources?.requested ?? 1;
         return (
           <div className="flex items-center gap-1.5 text-left py-0.5">
             <span className="font-semibold text-foreground text-[15px] sm:text-base tabular-nums">
-              {pos.requested}
+              {requested}
             </span>
             <span className="text-xs sm:text-[13px] text-muted-foreground font-medium">
-              {pos.requested === 1 ? "position" : "positions"}
+              {requested === 1 ? "position" : "positions"}
             </span>
           </div>
         );
@@ -449,23 +338,12 @@ export function RequestsList({
       header: "Amount",
       width: "22%",
       render: (_, record) => {
-        const amt = getRequestAmount(record);
-        const over = isRequestOverBudget(record);
         return (
           <div className="flex items-center gap-2 text-left py-0.5">
             <Amount
-              value={amt}
+              value={record.amount}
               className="font-semibold text-foreground text-[15px] sm:text-base tabular-nums"
             />
-            {over && (
-              <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 shrink-0"
-                title="Over budget"
-              >
-                <Flag className="size-3 text-amber-500 fill-amber-500 shrink-0" aria-label="Over budget flag" />
-                <span className="hidden 2xl:inline">Over budget</span>
-              </span>
-            )}
           </div>
         );
       },
@@ -475,7 +353,7 @@ export function RequestsList({
       header: "Status",
       width: "22%",
       render: (_, record) => {
-        if ((record as any).status === "DRAFT" || (record as any).isLocalDraft) {
+        if (record.isDraft || record.status?.code === "DRAFT") {
           return (
             <div className="text-left py-0.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-[13px] font-semibold border shadow-2xs tracking-tight bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30">
@@ -485,22 +363,23 @@ export function RequestsList({
             </div>
           );
         }
-        const t = deriveListStatus(record);
 
-        let chipLabel = "In Process";
+        const tabCode = record.status?.tab || "IN_PROCESS";
+        let chipLabel = record.status?.label || "In Process";
         let badgeStyle = "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30";
         let dotColor = "bg-blue-600";
 
-        if (t === "approved") {
-          chipLabel = "Approved";
-          badgeStyle = "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
+        if (tabCode === "APPROVED") {
+          chipLabel = record.status?.label || "Approved";
+          badgeStyle =
+            "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
           dotColor = "bg-emerald-500";
-        } else if (t === "rejected") {
-          chipLabel = "Rejected";
+        } else if (tabCode === "REJECTED") {
+          chipLabel = record.status?.label || "Rejected";
           badgeStyle = "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30";
           dotColor = "bg-red-500";
-        } else if (t === "requireAction") {
-          chipLabel = "Require Action";
+        } else if (tabCode === "REQUIRE_ACTION") {
+          chipLabel = record.status?.label || "Require Action";
           badgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30";
           dotColor = "bg-amber-500";
         }
@@ -522,29 +401,25 @@ export function RequestsList({
     },
   ];
 
-
   return (
     <div className={`${styles.workspace} min-h-full bg-background flex flex-col`}>
-
-
+      {/* Scope Bar */}
       <div className="sticky top-0 z-20 w-full border-b border-border/80 bg-background/95 backdrop-blur-md shadow-2xs">
         <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
-          {/* Scope Filters */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full">
-
             {/* Organization */}
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:inline">
                 Organization
               </span>
               <Select
-                value={isScopeFilterEnabled ? orgId : "your-scope"}
+                value={isOrgDisabled ? "your-scope" : orgId}
                 onValueChange={(val) => {
                   setOrgId(val);
                   setDeptId("all");
                   setSectionId("all");
                 }}
-                disabled={!isScopeFilterEnabled}
+                disabled={isOrgDisabled}
               >
                 <SelectTrigger
                   size="sm"
@@ -554,11 +429,13 @@ export function RequestsList({
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="your-scope" disabled>
-                    Your scope
-                  </SelectItem>
+                  {isOrgDisabled && (
+                    <SelectItem value="your-scope" disabled>
+                      Your scope
+                    </SelectItem>
+                  )}
                   <SelectItem value="all">All</SelectItem>
-                  {lookupOrgUnits("ORGANIZATION").map((o) => (
+                  {orgOptions.map((o) => (
                     <SelectItem key={o.id} value={o.id}>
                       {o.name}
                     </SelectItem>
@@ -573,12 +450,12 @@ export function RequestsList({
                 Department
               </span>
               <Select
-                value={isScopeFilterEnabled ? deptId : "your-scope"}
+                value={isDeptDisabled ? "your-scope" : deptId}
                 onValueChange={(val) => {
                   setDeptId(val);
                   setSectionId("all");
                 }}
-                disabled={!isScopeFilterEnabled}
+                disabled={isDeptDisabled}
               >
                 <SelectTrigger
                   size="sm"
@@ -588,14 +465,13 @@ export function RequestsList({
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="your-scope" disabled>
-                    Your scope
-                  </SelectItem>
+                  {isDeptDisabled && (
+                    <SelectItem value="your-scope" disabled>
+                      Your scope
+                    </SelectItem>
+                  )}
                   <SelectItem value="all">All</SelectItem>
-                  {lookupOrgUnits(
-                    "DEPARTMENT",
-                    orgId !== "all" ? orgId : undefined
-                  ).map((d) => (
+                  {deptOptions.map((d) => (
                     <SelectItem key={d.id} value={d.id}>
                       {d.name}
                     </SelectItem>
@@ -610,9 +486,9 @@ export function RequestsList({
                 Section
               </span>
               <Select
-                value={isScopeFilterEnabled ? sectionId : "your-scope"}
+                value={isSecDisabled ? "your-scope" : sectionId}
                 onValueChange={setSectionId}
-                disabled={!isScopeFilterEnabled}
+                disabled={isSecDisabled}
               >
                 <SelectTrigger
                   size="sm"
@@ -622,14 +498,13 @@ export function RequestsList({
                   <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="your-scope" disabled>
-                    Your scope
-                  </SelectItem>
+                  {isSecDisabled && (
+                    <SelectItem value="your-scope" disabled>
+                      Your scope
+                    </SelectItem>
+                  )}
                   <SelectItem value="all">All</SelectItem>
-                  {lookupOrgUnits(
-                    "SECTION",
-                    deptId !== "all" ? deptId : undefined
-                  ).map((s) => (
+                  {secOptions.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
                     </SelectItem>
@@ -637,7 +512,8 @@ export function RequestsList({
                 </SelectContent>
               </Select>
             </div>
-            {/* Right side: Reset scope button if active */}
+
+            {/* Reset scope */}
             {(orgId !== "all" || deptId !== "all" || sectionId !== "all") && (
               <Button
                 type="button"
@@ -653,66 +529,83 @@ export function RequestsList({
                 Reset scope
               </Button>
             )}
+
             <div className="flex flex-1" />
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDraftManagementOpen(true)}
+              className="h-9 px-3 text-xs font-semibold border-border/80 text-foreground hover:bg-muted/60 cursor-pointer flex items-center gap-1.5"
+            >
+              <FileStack className="size-4 text-primary" />
+              <span>Drafts</span>
+            </Button>
 
             <Button
               type="button"
               effect="expandIcon"
               icon={Plus}
               iconPlacement="left"
-              onClick={() => router.push("/app/requests/new")}
-
+              onClick={() =>
+                router.push(isMineOnly ? "/app/requests/mine/new" : "/app/requests/new")
+              }
             >
-              {/* <Plus /> */}
               Add New Requisition
             </Button>
           </div>
-
-
         </div>
       </div>
 
       {/* Main Workspace Body */}
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-6 p-4 md:p-6 lg:p-8 flex-1">
+        {/* KPI Cards: Connected directly to API KPIs */}
+        <RequestsKpiCards
+          kpis={kpis}
+          lens={lens}
+          onLensChange={(value) => setLens(value)}
+        />
 
-        <RequestsKpiCards kpis={kpis} requests={requests} lens={lens} onLensChange={(value) => setLens(value)} />
-
-        {/* TASK 1 & 2: Tabs on left, Search on right of ONE row */}
+        {/* Tabs on left, Search on right of ONE row */}
         <section aria-label="Requisition filters" className="border rounded-lg bg-card">
-
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b overflow-hidden">
-            {/* Tabs on left: Approved, In process, Rejected, Require further action */}
-
             <HaloTabs
               className="w-full! mt-1"
               value={tab}
               onValueChange={(value) => {
-                if (typeof value === "string" && ["approved", "inProcess", "rejected", "requireAction"].includes(value)) {
+                if (
+                  typeof value === "string" &&
+                  ["approved", "inProcess", "rejected", "requireAction"].includes(value)
+                ) {
                   setTab(value as TabType);
                   setSearch("");
+                  setDebouncedSearch("");
                 }
               }}
             >
               <HaloTabsList variant="underline" className="border-none!">
-                {
-                  TABS?.map((item, index) => {
-                    return (
-                      <HaloTabsTrigger className="cursor-pointer text-md" value={item?.value} key={index} onClick={() => setTab(item?.value as any)}>
-                        {item?.label}
-                        <span className="text-muted-foreground font-normal ml-0.5">
-                          ({tabCounts[item?.value as keyof typeof tabCounts]})
-                        </span>
-                      </HaloTabsTrigger>
-                    )
-                  })
-                }
+                {TABS.map((item, index) => {
+                  const count = tabCounts[item.value as keyof typeof tabCounts] ?? 0;
+                  return (
+                    <HaloTabsTrigger
+                      className="cursor-pointer text-md"
+                      value={item.value}
+                      key={index}
+                      onClick={() => setTab(item.value as TabType)}
+                    >
+                      {item.label}
+                      <span className="text-muted-foreground font-normal ml-0.5">
+                        ({count})
+                      </span>
+                    </HaloTabsTrigger>
+                  );
+                })}
                 <HaloTabsIndicator variant="underline" className="bottom-[-3]" />
               </HaloTabsList>
             </HaloTabs>
 
-
-
-            {/* Search on right of the same row */}
+            {/* Search on right */}
             <div className="sm:pr-3">
               <Input
                 type="search"
@@ -723,18 +616,38 @@ export function RequestsList({
                 className="block relative w-full sm:w-[280px] lg:w-[360px] rounded-md border-none! bg-card py-2 pl-9 pr-3 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-2xs"
               />
             </div>
-
-
           </div>
 
-
-
-          {/* TASK 1 & 5: Below Tabs: Transactions Table and Summary Pane (440px) side-by-side at >= 1280px */}
+          {/* Transactions Table and Summary Pane */}
           <div className="flex gap-0 items-stretch xl:h-[780px]">
-            {/* Left: Transactions Table (flexible, expands to 100% when summary pane is closed) */}
             <div className="flex-1 min-w-0 h-full flex flex-col">
-              {sortedRequests.length === 0 ? (
-                /* Empty state (§3.1) */
+              {listQuery.isError ? (
+                /* Inline Error State per Task 2 (Never fall back to mock) */
+                <div className="h-full rounded-xl border border-rose-500/30 bg-rose-500/5 p-12 text-center flex flex-col items-center justify-center gap-3">
+                  <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
+                    <AlertCircle className="size-6" />
+                  </div>
+                  <h3 className="text-base font-semibold text-foreground">
+                    Failed to load requisitions
+                  </h3>
+                  <p className="text-xs text-muted-foreground max-w-sm">
+                    {listQuery.error instanceof Error
+                      ? listQuery.error.message
+                      : "An unexpected error occurred while communicating with the requisition service."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => listQuery.refetch()}
+                    className="mt-2 text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RefreshCw className="size-3.5" />
+                    <span>Retry</span>
+                  </Button>
+                </div>
+              ) : items.length === 0 && !listQuery.isLoading ? (
+                /* Empty state */
                 <div className="h-full rounded-xl border border-border/80 bg-card p-12 text-center flex flex-col items-center justify-center gap-3">
                   <div className="size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
                     <FilterX className="size-6" />
@@ -745,58 +658,55 @@ export function RequestsList({
                   <p className="text-xs text-muted-foreground max-w-sm">
                     No hiring requests match your current scope, search, or status filter.
                   </p>
-                  {(search || orgId !== "all" || deptId !== "all" || sectionId !== "all" || lens) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleClearFilters}
-                      className="mt-2 text-xs"
-                    >
-                      Clear filters
-                    </Button>
-                  )}
+                  {(debouncedSearch ||
+                    orgId !== "all" ||
+                    deptId !== "all" ||
+                    sectionId !== "all" ||
+                    lens) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleClearFilters}
+                        className="mt-2 text-xs"
+                      >
+                        Clear filters
+                      </Button>
+                    )}
                 </div>
               ) : (
-                <DataTable<RequisitionDetail>
+                <DataTable<RequisitionListItemDto>
                   key={`${tab}-${lens}`}
                   columns={columns}
-                  data={sortedRequests}
+                  data={items}
                   keyField="id"
-                  loading={isLoading}
+                  loading={listQuery.isLoading}
                   pageSize={10}
                   pageSizeOptions={[10, 20, 50]}
                   selectedRowKey={isSummaryOpen ? selectedId : null}
                   onRowClick={handleRowSelect}
                   rowActions={[
                     {
-                      label: (record: RequisitionDetail) =>
-                        (record as any).isLocalDraft ? "Edit draft" : "Open full request",
+                      label: (record: RequisitionListItemDto) =>
+                        record.isDraft ? "Edit draft" : "Open full request",
                       icon: <ChevronRight className="size-4" />,
                       onClick: (record) => {
-                        if ((record as any).isLocalDraft) {
+                        if (record.isDraft || record.allowedActions?.includes("EDIT_DRAFT")) {
                           const path = isMineOnly
                             ? `/app/requests/mine/new?draft=${record.id}`
                             : `/app/requests/new?draft=${record.id}`;
                           router.push(path);
                         } else {
-                          router.push(getRequisitionHref(record));
+                          router.push(`/app/requests/${record.id}`);
                         }
                       },
                     },
                     {
-                      label: (record: RequisitionDetail) =>
-                        (record as any).isLocalDraft ? "Discard draft" : "Copy request ID",
-                      onClick: async (record) => {
-                        if ((record as any).isLocalDraft) {
-                          await localDraftRepository.discard(record.id, personaId);
-                          toast.success("Draft discarded");
-                          loadDrafts();
-                        } else {
-                          if (navigator.clipboard) {
-                            navigator.clipboard.writeText(record.requestNo);
-                            toast.success("Copied request ID");
-                          }
+                      label: () => "Copy request ID",
+                      onClick: (record: RequisitionListItemDto) => {
+                        if (navigator.clipboard) {
+                          navigator.clipboard.writeText(record.requestNo);
+                          toast.success("Copied request ID");
                         }
                       },
                     },
@@ -807,9 +717,9 @@ export function RequestsList({
               )}
             </div>
 
-            {/* Right: Summary Pane (440px) - animated opening and closing at >= 1280px (xl) */}
+            {/* Right: Summary Pane (440px) */}
             <AnimatePresence initial={false}>
-              {isSummaryOpen && selectedRequest && (
+              {isSummaryOpen && selectedId && (
                 <motion.div
                   key="desktop-summary-pane"
                   initial={{ width: 0, opacity: 0 }}
@@ -820,7 +730,8 @@ export function RequestsList({
                 >
                   <div className="w-[440px] h-full">
                     <RequisitionSummaryPane
-                      request={selectedRequest}
+                      summaryData={summaryQuery.data}
+                      isLoading={summaryQuery.isLoading}
                       personaRole={personaRole}
                       personaId={personaId}
                       className="h-full rounded-none border-0"
@@ -836,16 +747,15 @@ export function RequestsList({
           </div>
         </section>
 
-        {/* Sheet/Drawer for Summary Pane at < 1280px with animated slide-in and backdrop fade */}
+        {/* Sheet/Drawer for Summary Pane at < 1280px */}
         <AnimatePresence>
-          {isMobileSheetOpen && isSummaryOpen && selectedRequest && (
+          {isMobileSheetOpen && isSummaryOpen && selectedId && (
             <div
               className="fixed inset-0 z-50 xl:hidden flex justify-end"
               role="dialog"
               aria-modal="true"
               aria-label="Requisition summary details"
             >
-              {/* Backdrop */}
               <motion.div
                 key="mobile-backdrop"
                 initial={{ opacity: 0 }}
@@ -859,7 +769,6 @@ export function RequestsList({
                 }}
               />
 
-              {/* Sheet Content: 440px on lg (1024-1279), full width on < 1024 */}
               <motion.div
                 key="mobile-sheet-content"
                 initial={{ x: "100%" }}
@@ -869,7 +778,8 @@ export function RequestsList({
                 className="relative w-full lg:w-[440px] h-full bg-card shadow-2xl z-10 flex flex-col overflow-hidden border-l border-border"
               >
                 <RequisitionSummaryPane
-                  request={selectedRequest}
+                  summaryData={summaryQuery.data}
+                  isLoading={summaryQuery.isLoading}
                   personaRole={personaRole}
                   personaId={personaId}
                   onClose={() => {
@@ -883,7 +793,23 @@ export function RequestsList({
             </div>
           )}
         </AnimatePresence>
-      </div >
-    </div >
+      </div>
+
+      <DraftManagementModal
+        open={draftManagementOpen}
+        onOpenChange={setDraftManagementOpen}
+        userId={personaId || "anonymous"}
+        onResumeDraft={(d) => {
+          setDraftManagementOpen(false);
+          const targetUrl = isMineOnly
+            ? `/app/requests/mine/new?draft=${d.id}`
+            : `/app/requests/new?draft=${d.id}`;
+          router.push(targetUrl);
+        }}
+        onDraftsChange={() => {
+          listQuery.refetch();
+        }}
+      />
+    </div>
   );
 }

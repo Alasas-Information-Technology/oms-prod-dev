@@ -27,6 +27,25 @@ import type {
 } from "./types";
 
 /**
+ * Requisition Adapter Mode: "API" by default, "MOCK" selectable.
+ * Per LA6 TASK 4: Make API the default adapter; keep the mock selectable; remove nothing else.
+ */
+export type RequisitionAdapterMode = "API" | "MOCK";
+
+let currentAdapterMode: RequisitionAdapterMode = "API";
+
+export function getRequisitionAdapterMode(): RequisitionAdapterMode {
+  return currentAdapterMode;
+}
+
+export function setRequisitionAdapterMode(mode: RequisitionAdapterMode): void {
+  currentAdapterMode = mode;
+}
+
+export const isApiAdapter = (): boolean => currentAdapterMode === "API";
+export const isMockAdapter = (): boolean => currentAdapterMode === "MOCK";
+
+/**
  * Standard deployment order matching the Salary & Grade workspace
  */
 function deploymentOrder(code: string): number {

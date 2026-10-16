@@ -30,10 +30,13 @@ import {
 import { useRequisitionDemoStore } from "./demo/store";
 import { REQUISITION_CONFIG } from "./config";
 
+import { isMockAdapter } from "./adapters";
+
 /**
- * Feature flag for local fixture mode
+ * Feature flag for local fixture mode.
+ * Default is false (API mode) per LA6 TASK 4, keeping mock selectable.
  */
-export const USE_FIXTURES = true;
+export const USE_FIXTURES = false;
 
 // In-memory store for interactive draft updates during UI runtime
 

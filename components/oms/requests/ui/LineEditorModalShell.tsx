@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { X, AlertTriangle, AlertCircle, Layers } from "lucide-react";
+import { X, AlertTriangle, AlertCircle, Layers, Check, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import type { Line } from "@/lib/requisition/types";
-import { cn } from "@/lib/utils";
 
 export interface LineEditorModalShellProps {
   open: boolean;
@@ -152,6 +151,9 @@ export function LineEditorModalShell({
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           className="fixed inset-0 z-50 flex flex-col bg-background text-foreground"
         >
+          {/* Subtle Top Multi-Color Brand Trim */}
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-secondary via-accent to-primary z-20 pointer-events-none" />
+
           {/* Scrim (kept for test compatibility) */}
           <div
             data-testid="modal-scrim"
@@ -214,8 +216,8 @@ export function LineEditorModalShell({
             >
               <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
                 <div className="flex items-center gap-3.5">
-                  <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 shadow-xs">
-                    <Layers className="size-5" />
+                  <div className="size-10 rounded-xl bg-secondary/15 border border-secondary/25 text-secondary flex items-center justify-center shrink-0 shadow-xs transition-transform hover:scale-105 duration-200">
+                    <Layers className="size-5 text-secondary" />
                   </div>
                   <div className="flex flex-col">
                     <div className="flex items-center gap-2.5">
@@ -246,7 +248,7 @@ export function LineEditorModalShell({
                     variant="ghost"
                     size="icon"
                     onClick={attemptClose}
-                    className="size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                    className="size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-all duration-200 hover:rotate-90 hover:scale-110 active:scale-90"
                     aria-label="Close line editor"
                   >
                     <X className="size-5" />
@@ -290,7 +292,7 @@ export function LineEditorModalShell({
                   type="button"
                   variant="outline"
                   onClick={attemptClose}
-                  className="min-h-[46px] px-5 text-sm font-semibold rounded-xl cursor-pointer transition-transform active:scale-98"
+                  className="min-h-[46px] px-5 text-sm font-semibold rounded-xl cursor-pointer transition-all active:scale-95 hover:bg-muted"
                 >
                   Cancel
                 </Button>
@@ -298,19 +300,25 @@ export function LineEditorModalShell({
                 <div className="flex items-center gap-3">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
                     onClick={handleSaveAndAddAnother}
-                    className="min-h-[46px] px-5 text-sm font-semibold rounded-xl cursor-pointer transition-transform active:scale-98"
+                    icon={Plus}
+                    iconPlacement="left"
+                    effect="expandIcon"
+                    className="min-h-[46px] px-5 text-sm font-semibold rounded-xl cursor-pointer transition-all active:scale-95 border-border/80 hover:border-secondary/40 hover:text-secondary hover:bg-secondary/10"
                   >
-                    Save and add another
+                    <span>Save and add another</span>
                   </Button>
                   <Button
                     type="button"
                     variant="default"
                     onClick={handleSaveLine}
-                    className="min-h-[46px] px-7 text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl cursor-pointer shadow-xs transition-transform active:scale-98"
+                    icon={Check}
+                    iconPlacement="left"
+                    effect="expandIcon"
+                    className="min-h-[46px] px-7 text-sm font-bold bg-primary text-primary-foreground hover:bg-primary-light rounded-xl cursor-pointer shadow-xs transition-all active:scale-95"
                   >
-                    Save line
+                    <span>Save line</span>
                   </Button>
                 </div>
               </div>

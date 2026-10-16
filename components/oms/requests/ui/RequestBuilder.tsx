@@ -11,6 +11,7 @@ import {
 import { Step1Details, Step1ValidationErrors } from "./Step1Details";
 import { Step2LinesWorkspace } from "./Step2LinesWorkspace";
 import { Step3ReviewAndSend } from "./Step3ReviewAndSend";
+import { DraftManagementModal } from "./DraftManagementModal";
 import { localDraftRepository, isDraftEmpty } from "@/lib/requisition/repository";
 import {
   isDateInFuture,
@@ -103,6 +104,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   // Modals
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [draftManagementOpen, setDraftManagementOpen] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   // References
@@ -629,6 +631,10 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         onContinue={handleContinue}
         continueLabel={currentStep === 3 ? "Send for approval" : "Continue"}
         isSavingDraft={isSavingDraft}
+        otherDrafts={otherDrafts}
+        onResumeDraft={handleResumeDraft}
+        onOpenDraftManagement={() => setDraftManagementOpen(true)}
+        linesCount={request.lines?.length || 0}
       >
         {currentStep === 1 && (
           <Step1Details
@@ -638,6 +644,8 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             errors={errors}
             otherDrafts={otherDrafts}
             onResumeDraft={handleResumeDraft}
+            onOpenDraftManagement={() => setDraftManagementOpen(true)}
+            onDraftsChange={loadDraftsList}
             isResuming={isResuming}
           />
         )}
@@ -717,6 +725,19 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Draft Management Module Modal */}
+      <DraftManagementModal
+        open={draftManagementOpen}
+        onOpenChange={setDraftManagementOpen}
+        userId={userId}
+        currentDraftId={request.id}
+        onResumeDraft={(draft) => {
+          handleResumeDraft(draft);
+          setDraftManagementOpen(false);
+        }}
+        onDraftsChange={loadDraftsList}
+      />
     </>
   );
 }

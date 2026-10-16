@@ -2,6 +2,7 @@
 
 import React, { useMemo, useEffect, useRef } from "react";
 import { Check, AlertCircle, RefreshCw } from "lucide-react";
+import NumberFlow from "@number-flow/react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -249,11 +250,11 @@ export function SalaryRangeSelector({
         </div>
 
         {!disabled && selectableGrades.length > 1 && (
-          <div className="flex items-center gap-3 font-medium text-primary">
+          <div className="flex items-center gap-3 font-medium text-secondary">
             <button
               type="button"
               onClick={handleSelectAll}
-              className="hover:underline cursor-pointer focus:outline-none"
+              className="hover:underline cursor-pointer focus:outline-none transition-colors"
             >
               Select all
             </button>
@@ -261,7 +262,7 @@ export function SalaryRangeSelector({
             <button
               type="button"
               onClick={handleClear}
-              className="hover:underline cursor-pointer text-muted-foreground hover:text-foreground focus:outline-none"
+              className="hover:underline cursor-pointer text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
             >
               Clear
             </button>
@@ -275,14 +276,20 @@ export function SalaryRangeSelector({
         <div
           role="group"
           aria-label="Salary range grades"
-          className="hidden sm:flex flex-col relative rounded-lg border border-border/80 bg-card p-4 pb-6 overflow-hidden select-none"
+          className="hidden sm:flex flex-col relative rounded-2xl border border-border/80 bg-card p-4 pb-6 overflow-hidden select-none shadow-2xs"
         >
           {/* Header text on chart */}
           <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-2">
             <span>Monthly salary (AED)</span>
             {highestMax > 0 && (
-              <span className="font-medium text-primary">
-                Highest selected: AED {formatAmount(highestMax)}
+              <span className="font-semibold text-secondary flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-secondary animate-pulse" />
+                <span>Highest selected: </span>
+                <NumberFlow
+                  value={highestMax / 100}
+                  format={{ style: "currency", currency: "AED", maximumFractionDigits: 0 }}
+                  locales="en-AE"
+                />
               </span>
             )}
           </div>
@@ -323,10 +330,14 @@ export function SalaryRangeSelector({
               {highestTopPercent !== null && (
                 <div
                   style={{ top: `${highestTopPercent}%` }}
-                  className="absolute inset-x-0 border-t-2 border-dashed border-primary z-20 flex items-center justify-end pr-2"
+                  className="absolute inset-x-0 border-t-2 border-dashed border-secondary z-20 flex items-center justify-end pr-2 transition-all duration-300"
                 >
-                  <span className="bg-card/95 border border-primary/40 px-2 py-0.5 rounded-md text-xs font-bold tabular-nums text-primary shadow-xs -translate-y-1/2">
-                    AED {formatAmount(highestMax)}
+                  <span className="bg-card/95 border border-secondary/40 px-2 py-0.5 rounded-md text-xs font-bold tabular-nums text-secondary shadow-xs -translate-y-1/2">
+                    <NumberFlow
+                      value={highestMax / 100}
+                      format={{ style: "currency", currency: "AED", maximumFractionDigits: 0 }}
+                      locales="en-AE"
+                    />
                   </span>
                 </div>
               )}
@@ -367,13 +378,13 @@ export function SalaryRangeSelector({
                         onClick={() => handleToggle(grade)}
                         onKeyDown={(e) => handleKeyDown(e, idx, grade)}
                         className={cn(
-                          "relative h-full flex flex-col justify-between rounded-xl border p-3 transition-all text-center",
-                          "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                          "relative h-full flex flex-col justify-between rounded-xl border p-3 transition-all duration-150 text-center group",
+                          "focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-1 hover:-translate-y-1 hover:shadow-xs active:scale-[0.98]",
                           !hasBand
                             ? "bg-muted/20 border-border/50 opacity-60 cursor-not-allowed"
                             : isSelected
-                            ? "border-primary bg-primary/5 shadow-xs cursor-pointer ring-1 ring-primary/30"
-                            : "border-border/80 bg-background hover:border-primary/50 cursor-pointer"
+                            ? "border-secondary bg-secondary/10 shadow-xs cursor-pointer ring-2 ring-secondary/30"
+                            : "border-border/80 bg-background hover:border-secondary/40 cursor-pointer"
                         )}
                       >
                         {/* Top: Checkbox and Grade Code */}
@@ -384,14 +395,14 @@ export function SalaryRangeSelector({
                               !hasBand
                                 ? "border-muted bg-muted/40"
                                 : isSelected
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-input bg-background"
+                                ? "border-secondary bg-secondary text-secondary-foreground"
+                                : "border-input bg-background group-hover:border-secondary/50"
                             )}
                           >
                             {isSelected && <Check className="size-3.5 stroke-[3]" />}
                           </div>
 
-                          <span className="font-bold text-sm text-foreground">
+                          <span className={cn("font-bold text-sm transition-colors", isSelected ? "text-secondary font-black" : "text-foreground group-hover:text-foreground")}>
                             {grade.code}
                           </span>
                         </div>
@@ -411,10 +422,10 @@ export function SalaryRangeSelector({
                                 height: `${barHeightPct}%`,
                               }}
                               className={cn(
-                                "absolute inset-x-1.5 rounded-lg transition-all flex flex-col justify-between items-center py-1",
+                                "absolute inset-x-1.5 rounded-lg transition-all duration-200 flex flex-col justify-between items-center py-1",
                                 isSelected
-                                  ? "bg-primary text-primary-foreground shadow-xs"
-                                  : "bg-muted-foreground/20 text-muted-foreground hover:bg-muted-foreground/30"
+                                  ? "bg-secondary text-secondary-foreground shadow-xs"
+                                  : "bg-muted-foreground/20 text-muted-foreground group-hover:bg-muted-foreground/30"
                               )}
                             >
                               <span className="text-xs font-semibold tabular-nums leading-none">
@@ -430,7 +441,7 @@ export function SalaryRangeSelector({
                         {/* Bottom: Band figures & "Used for cost" tag */}
                         <div className="shrink-0 flex flex-col items-center gap-1 w-full pt-1.5 border-t border-border/40">
                           {isHighest && (
-                            <span className="bg-primary/10 text-primary border border-primary/25 text-xs font-semibold px-1.5 py-0.5 rounded leading-none">
+                            <span className="bg-secondary/15 text-secondary border border-secondary/30 text-xs font-semibold px-1.5 py-0.5 rounded leading-none animate-in fade-in-0 duration-150">
                               Used for cost
                             </span>
                           )}
@@ -483,13 +494,13 @@ export function SalaryRangeSelector({
                 onClick={() => handleToggle(grade)}
                 onKeyDown={(e) => handleKeyDown(e, idx, grade)}
                 className={cn(
-                  "rounded-lg border p-3 flex flex-col gap-2 transition-all",
-                  "focus:outline-none focus:ring-1 focus:ring-primary",
+                  "rounded-xl border p-3 flex flex-col gap-2 transition-all duration-150",
+                  "focus:outline-none focus:ring-2 focus:ring-secondary hover:-translate-y-0.5 active:scale-[0.99]",
                   !hasBand
                     ? "bg-muted/20 border-border/50 opacity-60 cursor-not-allowed"
                     : isSelected
-                    ? "border-primary bg-primary/5 shadow-xs cursor-pointer"
-                    : "border-border/80 bg-card hover:border-primary/50 cursor-pointer"
+                    ? "border-secondary bg-secondary/10 shadow-xs ring-2 ring-secondary/30 cursor-pointer"
+                    : "border-border/80 bg-card hover:border-secondary/40 cursor-pointer"
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -500,13 +511,13 @@ export function SalaryRangeSelector({
                         !hasBand
                           ? "border-muted bg-muted/40"
                           : isSelected
-                          ? "border-primary bg-primary text-primary-foreground"
+                          ? "border-secondary bg-secondary text-secondary-foreground"
                           : "border-input bg-background"
                       )}
                     >
                       {isSelected && <Check className="size-3.5 stroke-[3]" />}
                     </div>
-                    <span className="font-bold text-sm text-foreground">
+                    <span className={cn("font-bold text-sm", isSelected ? "text-secondary font-black" : "text-foreground")}>
                       Grade {grade.code}
                     </span>
                     {grade.details && (
@@ -517,7 +528,7 @@ export function SalaryRangeSelector({
                   </div>
 
                   {isHighest && (
-                    <span className="bg-primary/10 text-primary border border-primary/20 text-xs font-semibold px-2 py-0.5 rounded-md">
+                    <span className="bg-secondary/15 text-secondary border border-secondary/30 text-xs font-semibold px-2 py-0.5 rounded-md">
                       Used for cost
                     </span>
                   )}
@@ -533,8 +544,8 @@ export function SalaryRangeSelector({
                           width: `${barWidthPct}%`,
                         }}
                         className={cn(
-                          "absolute top-0 bottom-0 rounded-full",
-                          isSelected ? "bg-primary" : "bg-muted-foreground/30"
+                          "absolute top-0 bottom-0 rounded-full transition-all duration-200",
+                          isSelected ? "bg-secondary" : "bg-muted-foreground/30"
                         )}
                       />
                     </div>

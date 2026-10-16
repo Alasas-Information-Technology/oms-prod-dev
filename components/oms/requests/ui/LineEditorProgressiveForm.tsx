@@ -3,24 +3,27 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   AlertCircle,
+  ArrowRight,
+  Briefcase,
   Building2,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Edit2,
   Laptop,
   Lock,
-  Minus,
-  Plus,
   Search,
   Sparkles,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Amount } from "@/components/budget/Amount";
+import NumberFlow from "@number-flow/react";
+import { NumberFlowInput } from "./NumberFlowInput";
 import { SalaryRangeSelector } from "./SalaryRangeSelector";
 import {
   getDeploymentModels,
@@ -446,6 +449,87 @@ export function LineEditorProgressiveForm({
     return missing;
   }, [line.gradeIds, line.months, line.resources]);
 
+  // Configuration Steps and Navigation
+  const configurationSteps = useMemo(() => [
+    {
+      id: 1,
+      name: "Working model",
+      shortName: "Model",
+      value: line.deploymentName,
+      isComplete: Boolean(line.deploymentId),
+      isLocked: false,
+    },
+    {
+      id: 2,
+      name: "Resources",
+      shortName: "Headcount",
+      value: line.resources ? `${line.resources} ${line.resources === 1 ? "person" : "people"}` : null,
+      isComplete: Boolean(line.resources && line.resources > 0),
+      isLocked: false,
+    },
+    {
+      id: 3,
+      name: "Category",
+      shortName: "Category",
+      value: line.categoryName,
+      isComplete: Boolean(line.categoryId),
+      isLocked: isSection3Locked,
+    },
+    {
+      id: 4,
+      name: "Designation",
+      shortName: "Designation",
+      value: line.designationName,
+      isComplete: Boolean(line.designationId),
+      isLocked: isSection4Locked,
+    },
+    {
+      id: 5,
+      name: "Salary range",
+      shortName: "Salary band",
+      value: line.gradeCodes && line.gradeCodes.length > 0 ? line.gradeCodes.join(", ") : null,
+      isComplete: Boolean(line.gradeIds && line.gradeIds.length > 0),
+      isLocked: isSection5Locked,
+    },
+    {
+      id: 6,
+      name: "Duration",
+      shortName: "Duration",
+      value: line.months ? `${line.months} months` : null,
+      isComplete: Boolean(line.months && line.months > 0),
+      isLocked: false,
+    },
+  ], [line, isSection3Locked, isSection4Locked, isSection5Locked]);
+
+  const completedSectionsCount = useMemo(() => {
+    return configurationSteps.filter((s) => s.isComplete).length;
+  }, [configurationSteps]);
+
+  const completionPercent = Math.round((completedSectionsCount / 6) * 100);
+
+  const firstIncompleteStep = useMemo(() => {
+    return configurationSteps.find((s) => !s.isComplete && !s.isLocked) || null;
+  }, [configurationSteps]);
+
+  const monthlyBurnRate = useMemo(() => {
+    const count = line.resources || 1;
+    const max = lineCostResult.working.maxSalary || 0;
+    return count * max;
+  }, [line.resources, lineCostResult.working.maxSalary]);
+
+  const lineContributionPercent = useMemo(() => {
+    if (requestTotalWithThisLine <= 0 || lineCostResult.cost <= 0) return 0;
+    return Math.min(100, Math.round((lineCostResult.cost / requestTotalWithThisLine) * 100));
+  }, [lineCostResult.cost, requestTotalWithThisLine]);
+
+  const handleStepJump = (stepId: number, isLocked: boolean) => {
+    if (isLocked) {
+      toast.error("Please configure the preceding steps first.");
+      return;
+    }
+    setOpenSection(stepId);
+  };
+
   // Model Icon Picker
   const getModelIcon = (code: string) => {
     switch (code) {
@@ -476,8 +560,8 @@ export function LineEditorProgressiveForm({
           className={cn(
             "rounded-2xl border bg-card transition-all duration-200 overflow-hidden shadow-2xs",
             openSection === 1
-              ? "border-primary/50 shadow-md ring-1 ring-primary/20 bg-card"
-              : "border-border/70 hover:border-border/90 hover:shadow-xs bg-card/90"
+              ? "border-secondary/60 shadow-md ring-2 ring-secondary/20 bg-card"
+              : "border-border/70 hover:border-secondary/40 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 bg-card/90"
           )}
         >
           <div
@@ -487,11 +571,11 @@ export function LineEditorProgressiveForm({
             <div className="flex items-center gap-3.5">
               <span
                 className={cn(
-                  "size-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 transition-all",
+                  "size-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 transition-all duration-200",
                   line.deploymentId
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 scale-100"
                     : openSection === 1
-                    ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/10"
+                    ? "bg-secondary text-secondary-foreground shadow-xs ring-4 ring-secondary/20 scale-105"
                     : "bg-muted text-muted-foreground border border-border/60"
                 )}
               >
@@ -502,7 +586,7 @@ export function LineEditorProgressiveForm({
                   1. Working model
                 </span>
                 {openSection !== 1 && line.deploymentId && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-muted/60 text-foreground border border-border/50 w-fit mt-0.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20 w-fit mt-0.5">
                     {line.deploymentName || line.deploymentId}
                   </span>
                 )}
@@ -510,12 +594,12 @@ export function LineEditorProgressiveForm({
             </div>
 
             {openSection !== 1 ? (
-              <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5 transition-colors">
+              <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 border border-secondary/25 flex items-center gap-1.5 transition-all active:scale-95">
                 <Edit2 className="size-3" />
                 <span>Edit</span>
               </span>
             ) : (
-              <div className="size-7 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center">
+              <div className="size-7 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center transition-transform duration-200">
                 <ChevronUp className="size-4" />
               </div>
             )}
@@ -578,28 +662,35 @@ export function LineEditorProgressiveForm({
                             }
                           }}
                           className={cn(
-                            "rounded-2xl border p-4 flex flex-col justify-between gap-3 text-left cursor-pointer transition-all duration-150",
-                            "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 hover:-translate-y-0.5",
+                            "group rounded-2xl border p-4 flex flex-col justify-between gap-3 text-left cursor-pointer transition-all duration-200",
+                            "focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-1 hover:-translate-y-1 hover:shadow-sm active:scale-[0.98]",
                             isSelected
-                              ? "border-primary bg-primary/[0.04] shadow-xs ring-2 ring-primary/20"
-                              : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30"
+                              ? "border-secondary bg-secondary/10 shadow-xs ring-2 ring-secondary/30"
+                              : "border-border/70 bg-card hover:border-secondary/40 hover:bg-muted/30"
                           )}
                         >
                           <div className="flex items-start justify-between gap-2.5">
-                            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                            <div
+                              className={cn(
+                                "size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-200",
+                                isSelected
+                                  ? "bg-secondary/20 text-secondary border border-secondary/30"
+                                  : "bg-primary/10 text-primary border border-primary/20"
+                              )}
+                            >
                               {getModelIcon(dep.code)}
                             </div>
                             <div
                               className={cn(
-                                "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-1 transition-colors",
-                                isSelected ? "border-primary" : "border-muted-foreground/30"
+                                "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-1 transition-all",
+                                isSelected ? "border-secondary scale-105" : "border-muted-foreground/30"
                               )}
                             >
-                              {isSelected && <div className="size-2 rounded-full bg-primary" />}
+                              {isSelected && <div className="size-2 rounded-full bg-secondary" />}
                             </div>
                           </div>
                           <div className="flex flex-col gap-1">
-                            <span className="font-semibold text-xs text-foreground">
+                            <span className={cn("font-semibold text-xs transition-colors", isSelected ? "text-foreground font-bold" : "text-foreground")}>
                               {dep.name}
                             </span>
                             <span className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
@@ -624,8 +715,8 @@ export function LineEditorProgressiveForm({
           className={cn(
             "rounded-2xl border bg-card transition-all duration-200 overflow-hidden shadow-2xs",
             openSection === 2
-              ? "border-primary/50 shadow-md ring-1 ring-primary/20 bg-card"
-              : "border-border/70 hover:border-border/90 hover:shadow-xs bg-card/90"
+              ? "border-secondary/60 shadow-md ring-2 ring-secondary/20 bg-card"
+              : "border-border/70 hover:border-secondary/40 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200 bg-card/90"
           )}
         >
           <div
@@ -635,11 +726,11 @@ export function LineEditorProgressiveForm({
             <div className="flex items-center gap-3.5">
               <span
                 className={cn(
-                  "size-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 transition-all",
+                  "size-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 transition-all duration-200",
                   line.resources && line.resources >= 1
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 scale-100"
                     : openSection === 2
-                    ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/10"
+                    ? "bg-secondary text-secondary-foreground shadow-xs ring-4 ring-secondary/20 scale-105"
                     : "bg-muted text-muted-foreground border border-border/60"
                 )}
               >
@@ -654,20 +745,20 @@ export function LineEditorProgressiveForm({
                   2. Number of resources
                 </span>
                 {openSection !== 2 && line.resources && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-muted/60 text-foreground border border-border/50 w-fit mt-0.5">
-                    {line.resources} {line.resources === 1 ? "person" : "people"}
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20 w-fit mt-0.5">
+                    <NumberFlow value={line.resources} /> {line.resources === 1 ? "person" : "people"}
                   </span>
                 )}
               </div>
             </div>
 
             {openSection !== 2 ? (
-              <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5 transition-colors">
+              <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 border border-secondary/25 flex items-center gap-1.5 transition-all active:scale-95">
                 <Edit2 className="size-3" />
                 <span>Edit</span>
               </span>
             ) : (
-              <div className="size-7 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center">
+              <div className="size-7 rounded-lg bg-muted/60 text-muted-foreground flex items-center justify-center transition-transform duration-200">
                 <ChevronUp className="size-4" />
               </div>
             )}
@@ -679,48 +770,35 @@ export function LineEditorProgressiveForm({
                 Specify how many headcount positions are required for this role.
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/50 max-w-md">
-                <div className="flex items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleResourcesChange((line.resources || 1) - 1)}
-                    disabled={(line.resources || 1) <= 1}
-                    className="size-11 rounded-xl border border-border/70 hover:bg-card active:scale-95 transition-all text-muted-foreground hover:text-foreground cursor-pointer"
-                    aria-label="Decrease resources"
-                  >
-                    <Minus className="size-4" />
-                  </Button>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/50 max-w-lg">
+                <NumberFlowInput
+                  value={line.resources || 1}
+                  min={1}
+                  max={REQUISITION_SETTINGS.maxResources}
+                  onChange={handleResourcesChange}
+                  ariaLabel="resources"
+                />
 
-                  <input
-                    type="number"
-                    min={1}
-                    max={REQUISITION_SETTINGS.maxResources}
-                    value={line.resources ?? 1}
-                    onChange={(e) => handleResourcesChange(parseInt(e.target.value, 10))}
-                    className="h-11 w-24 rounded-xl border border-input bg-background px-3 text-center text-xl font-heading font-black text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
-                    aria-label="Number of resources"
-                  />
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleResourcesChange((line.resources || 1) + 1)}
-                    disabled={(line.resources || 1) >= REQUISITION_SETTINGS.maxResources}
-                    className="size-11 rounded-xl border border-border/70 hover:bg-card active:scale-95 transition-all text-muted-foreground hover:text-foreground cursor-pointer"
-                    aria-label="Increase resources"
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </div>
-
-                <div className="flex flex-col text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    {line.resources === 1 ? "1 Headcount" : `${line.resources || 1} Headcounts`}
-                  </span>
-                  <span>Max {REQUISITION_SETTINGS.maxResources} per line</span>
+                {/* Quick Headcount Preset Chips */}
+                <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
+                  {[1, 2, 3, 5, 10].map((num) => {
+                    const isSelected = line.resources === num;
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => handleResourcesChange(num)}
+                        className={cn(
+                          "px-3 py-1.5 rounded-xl text-xs font-semibold tabular-nums border transition-all cursor-pointer hover:-translate-y-0.5 active:scale-95 shadow-2xs",
+                          isSelected
+                            ? "bg-secondary text-secondary-foreground border-secondary shadow-xs scale-105"
+                            : "bg-surface-2 hover:bg-muted text-foreground border-border/80 hover:border-secondary/30"
+                        )}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -737,7 +815,7 @@ export function LineEditorProgressiveForm({
             isSection3Locked
               ? "border-border/40 bg-muted/20 opacity-70"
               : openSection === 3
-              ? "border-primary/50 shadow-md ring-1 ring-primary/20 bg-card"
+              ? "border-secondary/60 shadow-md ring-2 ring-secondary/20 bg-card"
               : "border-border/70 hover:border-border/90 hover:shadow-xs bg-card/90"
           )}
         >
@@ -759,7 +837,7 @@ export function LineEditorProgressiveForm({
                     : isSection3Locked
                     ? "bg-muted/60 text-muted-foreground border border-border/40"
                     : openSection === 3
-                    ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/10"
+                    ? "bg-secondary text-secondary-foreground shadow-xs ring-4 ring-secondary/20"
                     : "bg-muted text-muted-foreground border border-border/60"
                 )}
               >
@@ -789,7 +867,7 @@ export function LineEditorProgressiveForm({
 
             {!isSection3Locked && (
               openSection !== 3 ? (
-                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5 transition-colors">
+                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 border border-secondary/25 flex items-center gap-1.5 transition-colors">
                   <Edit2 className="size-3" />
                   <span>Edit</span>
                 </span>
@@ -836,7 +914,7 @@ export function LineEditorProgressiveForm({
                         placeholder="Search categories..."
                         value={categorySearch}
                         onChange={(e) => setCategorySearch(e.target.value)}
-                        className="pl-9 h-10 text-xs rounded-xl border-border/80 bg-background/70"
+                        className="pl-9 h-10 text-xs rounded-xl border-border/80 bg-background/70 focus:border-secondary focus:ring-secondary/20"
                       />
                     </div>
                   )}
@@ -862,24 +940,24 @@ export function LineEditorProgressiveForm({
                             }
                           }}
                           className={cn(
-                            "rounded-2xl border p-4 flex flex-col justify-between gap-2.5 text-left cursor-pointer transition-all duration-150",
-                            "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 hover:-translate-y-0.5",
+                            "rounded-2xl border p-4 flex flex-col justify-between gap-2.5 text-left cursor-pointer transition-all duration-150 group",
+                            "focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-1 hover:-translate-y-1 hover:shadow-sm active:scale-[0.98]",
                             isSelected
-                              ? "border-primary bg-primary/[0.04] shadow-xs ring-2 ring-primary/20"
-                              : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30"
+                              ? "border-secondary bg-secondary/10 shadow-xs ring-2 ring-secondary/30"
+                              : "border-border/70 bg-card hover:border-secondary/40 hover:bg-muted/30"
                           )}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="font-semibold text-xs text-foreground">
+                            <span className={cn("font-semibold text-xs transition-colors", isSelected ? "text-secondary font-bold" : "text-foreground group-hover:text-foreground")}>
                               {cat.name}
                             </span>
                             <div
                               className={cn(
                                 "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors",
-                                isSelected ? "border-primary" : "border-muted-foreground/30"
+                                isSelected ? "border-secondary" : "border-muted-foreground/30 group-hover:border-secondary/50"
                               )}
                             >
-                              {isSelected && <div className="size-2 rounded-full bg-primary" />}
+                              {isSelected && <div className="size-2 rounded-full bg-secondary" />}
                             </div>
                           </div>
                           {cat.details && (
@@ -907,7 +985,7 @@ export function LineEditorProgressiveForm({
             isSection4Locked
               ? "border-border/40 bg-muted/20 opacity-70"
               : openSection === 4
-              ? "border-primary/50 shadow-md ring-1 ring-primary/20 bg-card"
+              ? "border-secondary/60 shadow-md ring-2 ring-secondary/20 bg-card"
               : "border-border/70 hover:border-border/90 hover:shadow-xs bg-card/90"
           )}
         >
@@ -929,7 +1007,7 @@ export function LineEditorProgressiveForm({
                     : isSection4Locked
                     ? "bg-muted/60 text-muted-foreground border border-border/40"
                     : openSection === 4
-                    ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/10"
+                    ? "bg-secondary text-secondary-foreground shadow-xs ring-4 ring-secondary/20"
                     : "bg-muted text-muted-foreground border border-border/60"
                 )}
               >
@@ -959,7 +1037,7 @@ export function LineEditorProgressiveForm({
 
             {!isSection4Locked && (
               openSection !== 4 ? (
-                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5 transition-colors">
+                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 border border-secondary/25 flex items-center gap-1.5 transition-colors">
                   <Edit2 className="size-3" />
                   <span>Edit</span>
                 </span>
@@ -977,7 +1055,7 @@ export function LineEditorProgressiveForm({
               {recentDesignations.length > 0 && (
                 <div className="flex flex-col gap-2 pb-3 border-b border-border/50">
                   <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5 uppercase tracking-wider">
-                    <Sparkles className="size-3.5 text-primary" />
+                    <Sparkles className="size-3.5 text-secondary" />
                     <span>Recently used designations</span>
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -1004,10 +1082,10 @@ export function LineEditorProgressiveForm({
                             }
                           }}
                           className={cn(
-                            "rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5",
+                            "rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5 active:scale-95",
                             isSelected
-                              ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                              : "bg-surface-2 hover:bg-muted text-foreground border-border/70"
+                              ? "bg-secondary text-secondary-foreground border-secondary shadow-xs ring-2 ring-secondary/30 scale-[1.02]"
+                              : "bg-surface-2 hover:bg-secondary/10 hover:border-secondary/40 text-foreground border-border/70"
                           )}
                         >
                           {rec.name}
@@ -1051,7 +1129,7 @@ export function LineEditorProgressiveForm({
                       placeholder="Search designations by title or code..."
                       value={designationSearch}
                       onChange={(e) => setDesignationSearch(e.target.value)}
-                      className="pl-9 h-10 text-xs rounded-xl border-border/80 bg-background/70"
+                      className="pl-9 h-10 text-xs rounded-xl border-border/80 bg-background/70 focus:border-secondary focus:ring-secondary/20"
                     />
                   </div>
 
@@ -1070,14 +1148,14 @@ export function LineEditorProgressiveForm({
                             }
                           }}
                           className={cn(
-                            "p-3.5 flex items-start justify-between gap-3 text-left cursor-pointer transition-colors",
-                            "focus:outline-none focus:bg-muted/40 hover:bg-muted/30",
-                            isSelected && "bg-primary/[0.06] border-l-2 border-primary"
+                            "p-3.5 flex items-start justify-between gap-3 text-left cursor-pointer transition-all duration-150 group",
+                            "focus:outline-none focus:bg-muted/40 hover:bg-secondary/5",
+                            isSelected && "bg-secondary/10 border-l-4 border-secondary"
                           )}
                         >
                           <div className="flex flex-col min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={cn("font-semibold text-xs truncate", isSelected ? "text-primary" : "text-foreground")}>
+                              <span className={cn("font-semibold text-xs truncate transition-colors", isSelected ? "text-secondary font-bold" : "text-foreground group-hover:text-foreground")}>
                                 {des.name}
                               </span>
                               <span className="tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
@@ -1091,7 +1169,7 @@ export function LineEditorProgressiveForm({
                             )}
                           </div>
                           {isSelected && (
-                            <div className="size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="size-5 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center shrink-0 mt-0.5 shadow-2xs animate-in zoom-in-75 duration-150">
                               <Check className="size-3.5 stroke-[2.5]" />
                             </div>
                           )}
@@ -1102,8 +1180,8 @@ export function LineEditorProgressiveForm({
 
                   {/* Summary under selected designation */}
                   {selectedDesignation?.summary && (
-                    <div className="p-3.5 bg-muted/40 rounded-xl border border-border/60 text-xs text-muted-foreground flex items-start gap-2.5">
-                      <Building2 className="size-4 text-primary shrink-0 mt-0.5" />
+                    <div className="p-3.5 bg-secondary/5 rounded-xl border border-secondary/20 text-xs text-muted-foreground flex items-start gap-2.5">
+                      <Building2 className="size-4 text-secondary shrink-0 mt-0.5" />
                       <div className="flex flex-col gap-0.5">
                         <span className="font-semibold text-foreground">Role master overview</span>
                         <span className="leading-relaxed">{selectedDesignation.summary}</span>
@@ -1126,7 +1204,7 @@ export function LineEditorProgressiveForm({
             isSection5Locked
               ? "border-border/40 bg-muted/20 opacity-70"
               : openSection === 5
-              ? "border-primary/50 shadow-md ring-1 ring-primary/20 bg-card"
+              ? "border-secondary/60 shadow-md ring-2 ring-secondary/20 bg-card"
               : "border-border/70 hover:border-border/90 hover:shadow-xs bg-card/90"
           )}
         >
@@ -1148,7 +1226,7 @@ export function LineEditorProgressiveForm({
                     : isSection5Locked
                     ? "bg-muted/60 text-muted-foreground border border-border/40"
                     : openSection === 5
-                    ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/10"
+                    ? "bg-secondary text-secondary-foreground shadow-xs ring-4 ring-secondary/20"
                     : "bg-muted text-muted-foreground border border-border/60"
                 )}
               >
@@ -1178,7 +1256,7 @@ export function LineEditorProgressiveForm({
 
             {!isSection5Locked && (
               openSection !== 5 ? (
-                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5 transition-colors">
+                <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 border border-secondary/25 flex items-center gap-1.5 transition-colors">
                   <Edit2 className="size-3" />
                   <span>Edit</span>
                 </span>
@@ -1212,7 +1290,7 @@ export function LineEditorProgressiveForm({
           className={cn(
             "rounded-2xl border bg-card transition-all duration-200 overflow-hidden shadow-2xs",
             openSection === 6
-              ? "border-primary/50 shadow-md ring-1 ring-primary/20 bg-card"
+              ? "border-secondary/60 shadow-md ring-2 ring-secondary/20 bg-card"
               : "border-border/70 hover:border-border/90 hover:shadow-xs bg-card/90"
           )}
         >
@@ -1227,7 +1305,7 @@ export function LineEditorProgressiveForm({
                   line.months && line.months >= 1
                     ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
                     : openSection === 6
-                    ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/10"
+                    ? "bg-secondary text-secondary-foreground shadow-xs ring-4 ring-secondary/20"
                     : "bg-muted text-muted-foreground border border-border/60"
                 )}
               >
@@ -1242,15 +1320,15 @@ export function LineEditorProgressiveForm({
                   6. Number of months
                 </span>
                 {openSection !== 6 && line.months ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-muted/60 text-foreground border border-border/50 w-fit mt-0.5">
-                    {line.months} {line.months === 1 ? "month" : "months"}
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20 w-fit mt-0.5">
+                    <NumberFlow value={line.months} /> {line.months === 1 ? "month" : "months"}
                   </span>
                 ) : null}
               </div>
             </div>
 
             {openSection !== 6 ? (
-              <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-primary/5 text-primary hover:bg-primary/10 border border-primary/20 flex items-center gap-1.5 transition-colors">
+              <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-secondary/10 text-secondary hover:bg-secondary/20 border border-secondary/25 flex items-center gap-1.5 transition-colors">
                 <Edit2 className="size-3" />
                 <span>Edit</span>
               </span>
@@ -1267,50 +1345,19 @@ export function LineEditorProgressiveForm({
                 Specify the duration (in months) for which these resources will be engaged.
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/50 max-w-md">
-                <div className="flex items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleMonthsChange((line.months || 12) - 1)}
-                    disabled={(line.months || 0) <= 1}
-                    className="size-11 rounded-xl border border-border/70 hover:bg-card active:scale-95 transition-all text-muted-foreground hover:text-foreground cursor-pointer"
-                    aria-label="Decrease months"
-                  >
-                    <Minus className="size-4" />
-                  </Button>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/50 max-w-lg">
+                <NumberFlowInput
+                  value={line.months || 12}
+                  min={1}
+                  max={REQUISITION_SETTINGS.maxMonths}
+                  suffix="mo"
+                  onChange={handleMonthsChange}
+                  ariaLabel="months"
+                />
 
-                  <input
-                    type="number"
-                    min={1}
-                    max={REQUISITION_SETTINGS.maxMonths}
-                    value={line.months ?? ""}
-                    placeholder="Select"
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      if (!isNaN(val)) handleMonthsChange(val);
-                    }}
-                    className="h-11 w-24 rounded-xl border border-input bg-background px-3 text-center text-xl font-heading font-black text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
-                    aria-label="Number of months"
-                  />
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleMonthsChange((line.months || 0) + 1)}
-                    disabled={(line.months || 0) >= REQUISITION_SETTINGS.maxMonths}
-                    className="size-11 rounded-xl border border-border/70 hover:bg-card active:scale-95 transition-all text-muted-foreground hover:text-foreground cursor-pointer"
-                    aria-label="Increase months"
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </div>
-
-                {/* Quick Chips: 6, 12, 24 */}
-                <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3">
-                  {[6, 12, 24].map((chip) => {
+                {/* Quick Chips: 3, 6, 12, 18, 24 */}
+                <div className="flex items-center flex-wrap gap-1.5 sm:border-l sm:border-border/60 sm:pl-3">
+                  {[3, 6, 12, 18, 24].map((chip) => {
                     const isSelected = line.months === chip;
                     return (
                       <button
@@ -1318,10 +1365,10 @@ export function LineEditorProgressiveForm({
                         type="button"
                         onClick={() => handleMonthsChange(chip)}
                         className={cn(
-                          "px-3.5 py-2 rounded-xl text-xs font-semibold tabular-nums border transition-all cursor-pointer shadow-2xs",
+                          "px-3 py-1.5 rounded-xl text-xs font-semibold tabular-nums border transition-all cursor-pointer shadow-2xs active:scale-95 hover:-translate-y-0.5",
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                            : "bg-surface-2 hover:bg-muted text-foreground border-border/80"
+                            ? "bg-secondary text-secondary-foreground border-secondary shadow-xs ring-2 ring-secondary/30 scale-105"
+                            : "bg-surface-2 hover:bg-secondary/10 hover:border-secondary/40 text-foreground border-border/80"
                         )}
                       >
                         {chip}m
@@ -1338,140 +1385,235 @@ export function LineEditorProgressiveForm({
       {/* 2. Right Column: Sticky Line Summary (>= 1024px / lg) */}
       <aside
         data-testid="line-summary-aside"
-        className="hidden lg:flex w-[350px] shrink-0 sticky top-4 flex-col gap-5 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-md p-6 text-xs shadow-sm"
+        className="hidden lg:flex w-[360px] shrink-0 sticky top-4 flex-col gap-4 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-md p-5 text-xs shadow-sm overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-border/60 pb-3.5">
-          <div className="flex flex-col min-w-0 pr-2">
-            <span className="font-heading font-bold text-base text-foreground truncate">
-              {line.designationName || "New line"}
-            </span>
-            <span className="text-[11px] text-muted-foreground truncate">
-              {line.deploymentName ? `${line.deploymentName}` : "Configuration pending"}
-            </span>
+        {/* Brand trim line */}
+        <div className="h-1 -mx-5 -mt-5 mb-0.5 rounded-t-2xl bg-gradient-to-r from-secondary via-accent to-primary" />
+
+        {/* Header with Role Title & Status */}
+        <div className="flex items-start justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="size-9 rounded-xl bg-secondary/15 border border-secondary/25 flex items-center justify-center text-secondary shrink-0 shadow-2xs">
+              <Briefcase className="size-4" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-heading font-bold text-sm text-foreground truncate" title={line.designationName || "New Role Line"}>
+                {line.designationName || "New Role Line"}
+              </span>
+              <span className="text-[11px] text-muted-foreground truncate">
+                {editingIndex !== null ? `Line #${editingIndex + 1} • ` : ""}
+                {line.deploymentName || "Configuration pending"}
+              </span>
+            </div>
           </div>
-          {!currentStatus.isComplete ? (
-            <Badge variant="outline" className="text-[10px] font-semibold bg-amber-500/10 text-amber-600 border-amber-500/30 shrink-0">
-              Needs details
+          {currentStatus.isComplete ? (
+            <Badge variant="outline" className="text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shrink-0 shadow-2xs flex items-center gap-1">
+              <CheckCircle2 className="size-3" />
+              Complete
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border-emerald-500/30 shrink-0">
-              Complete
+            <Badge variant="outline" className="text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 shrink-0 shadow-2xs flex items-center gap-1">
+              <AlertCircle className="size-3" />
+              {6 - completedSectionsCount} left
             </Badge>
           )}
         </div>
 
-        {/* 6 Sections Checklist */}
-        <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Configuration
-          </span>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", line.deploymentName ? "bg-emerald-500" : "bg-muted-foreground/40")} />
-                1. Working model
-              </span>
-              <span className={cn("font-medium truncate max-w-[150px]", line.deploymentName ? "text-foreground font-semibold" : "text-muted-foreground/60 italic")}>
-                {line.deploymentName || "Not chosen yet"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", line.resources ? "bg-emerald-500" : "bg-muted-foreground/40")} />
-                2. Resources
-              </span>
-              <span className={cn("font-medium", line.resources ? "text-foreground font-semibold" : "text-muted-foreground/60 italic")}>
-                {line.resources ? `${line.resources} ${line.resources === 1 ? "person" : "people"}` : "Not chosen yet"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", line.categoryName ? "bg-emerald-500" : "bg-muted-foreground/40")} />
-                3. Category
-              </span>
-              <span className={cn("font-medium truncate max-w-[150px]", line.categoryName ? "text-foreground font-semibold" : "text-muted-foreground/60 italic")}>
-                {line.categoryName || "Not chosen yet"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", line.designationName ? "bg-emerald-500" : "bg-muted-foreground/40")} />
-                4. Designation
-              </span>
-              <span className={cn("font-medium truncate max-w-[150px]", line.designationName ? "text-foreground font-semibold" : "text-muted-foreground/60 italic")}>
-                {line.designationName || "Not chosen yet"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", line.gradeCodes && line.gradeCodes.length > 0 ? "bg-emerald-500" : "bg-muted-foreground/40")} />
-                5. Salary range
-              </span>
-              <span className={cn("font-medium truncate max-w-[150px] tabular-nums", line.gradeCodes && line.gradeCodes.length > 0 ? "text-foreground font-semibold" : "text-muted-foreground/60 italic")}>
-                {line.gradeCodes && line.gradeCodes.length > 0 ? line.gradeCodes.join(", ") : "Not chosen yet"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <span className={cn("size-1.5 rounded-full", line.months ? "bg-emerald-500" : "bg-muted-foreground/40")} />
-                6. Months
-              </span>
-              <span className={cn("font-medium tabular-nums", line.months ? "text-foreground font-semibold" : "text-muted-foreground/60 italic")}>
-                {line.months ? `${line.months} months` : "Not chosen yet"}
-              </span>
-            </div>
+        {/* Visual Progress Bar */}
+        <div className="flex flex-col gap-1.5 bg-muted/30 p-2.5 rounded-xl border border-border/40">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-muted-foreground font-medium">Configuration progress</span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {completedSectionsCount} of 6 steps
+            </span>
+          </div>
+          <div className="h-1.5 w-full bg-muted-foreground/15 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-secondary to-primary rounded-full transition-all duration-300 ease-out"
+              style={{ width: `${completionPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Interactive 6 Steps Checklist */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Configuration Steps
+            </span>
+            <span className="text-[10px] text-muted-foreground/80 italic">Click to jump</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            {configurationSteps.map((step) => {
+              const isActive = openSection === step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => handleStepJump(step.id, step.isLocked)}
+                  disabled={step.isLocked}
+                  className={cn(
+                    "w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition-all text-xs group",
+                    isActive
+                      ? "bg-secondary/15 border-secondary/35 text-foreground shadow-2xs"
+                      : step.isLocked
+                      ? "bg-transparent border-transparent opacity-50 cursor-not-allowed"
+                      : "bg-transparent border-transparent hover:bg-muted/60 text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {step.isComplete ? (
+                      <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
+                    ) : isActive ? (
+                      <span className="size-2 rounded-full bg-secondary ring-2 ring-secondary/30 shrink-0 mx-0.5 animate-pulse" />
+                    ) : step.isLocked ? (
+                      <Lock className="size-3 text-muted-foreground/60 shrink-0 mx-0.5" />
+                    ) : (
+                      <span className="size-2 rounded-full bg-muted-foreground/30 shrink-0 mx-0.5" />
+                    )}
+                    <span className={cn("text-xs font-medium truncate", isActive && "font-semibold text-foreground")}>
+                      {step.id}. {step.name}
+                    </span>
+                  </div>
+                  <span
+                    className={cn(
+                      "text-[11px] font-medium truncate max-w-[130px] ml-2 text-right",
+                      step.value
+                        ? "text-foreground font-semibold"
+                        : step.isLocked
+                        ? "text-muted-foreground/40 italic"
+                        : "text-muted-foreground/60 italic group-hover:text-secondary group-hover:underline"
+                    )}
+                  >
+                    {step.value || (step.isLocked ? "Locked" : "Select →")}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="border-t border-border/60" />
 
-        {/* Cost Working (3 Lines) */}
+        {/* Cost Formula Breakdown */}
         <div className="flex flex-col gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Cost working
+            Cost Calculation
           </span>
-          <div className="flex flex-col gap-1.5 text-xs text-muted-foreground bg-muted/40 p-3.5 rounded-xl border border-border/50">
-            <div className="flex items-center justify-between">
-              <span>Resources:</span>
-              <span className="font-semibold text-foreground">{lineCostResult.working.resources || line.resources || 1}</span>
+          <div className="flex flex-col gap-2 text-xs bg-muted/40 p-3 rounded-xl border border-border/50">
+            <div className="grid grid-cols-3 gap-2 pb-2 border-b border-border/40 text-center">
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground uppercase font-medium">Headcount</span>
+                <span className="font-bold text-foreground tabular-nums text-xs">
+                  <NumberFlow value={lineCostResult.working.resources || line.resources || 1} />
+                </span>
+              </div>
+              <div className="flex flex-col border-x border-border/40 px-1">
+                <span className="text-[10px] text-muted-foreground uppercase font-medium">Max Monthly</span>
+                {lineCostResult.working.maxSalary > 0 ? (
+                  <span className="font-bold text-foreground tabular-nums text-xs truncate">
+                    <NumberFlow
+                      value={lineCostResult.working.maxSalary / 100}
+                      format={{ style: "currency", currency: "AED", maximumFractionDigits: 0 }}
+                      locales="en-AE"
+                    />
+                  </span>
+                ) : (
+                  <span className="font-medium text-muted-foreground/60 text-xs italic">Unset</span>
+                )}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] text-muted-foreground uppercase font-medium">Duration</span>
+                <span className="font-bold text-foreground tabular-nums text-xs">
+                  <NumberFlow value={lineCostResult.working.months || line.months || 0} /> mo
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between">
-              <span>Highest salary:</span>
-              <span className="font-semibold text-foreground">
-                {lineCostResult.working.maxSalary > 0
-                  ? `AED ${formatAmount(lineCostResult.working.maxSalary)} / mo`
-                  : "Not set"}
+
+            {/* Monthly Burn Rate Row */}
+            <div className="flex items-center justify-between text-[11px] pt-0.5">
+              <span className="text-muted-foreground">Monthly burn rate:</span>
+              <span className="font-semibold text-foreground tabular-nums">
+                {monthlyBurnRate > 0 ? (
+                  <NumberFlow
+                    value={monthlyBurnRate / 100}
+                    format={{ style: "currency", currency: "AED", maximumFractionDigits: 0 }}
+                    locales="en-AE"
+                  />
+                ) : (
+                  "AED 0"
+                )}
+                <span className="text-muted-foreground font-normal"> / mo</span>
               </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Duration:</span>
-              <span className="font-semibold text-foreground">{lineCostResult.working.months || line.months || 0} months</span>
             </div>
           </div>
         </div>
 
-        {/* Line Cost Display */}
-        <div className="flex flex-col gap-1 p-3.5 rounded-xl bg-primary/[0.04] border border-primary/20">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Estimated Line Cost
-          </span>
-          <Amount
-            value={lineCostResult.cost}
-            className="text-2xl sm:text-3xl font-extrabold font-heading text-foreground tracking-tight"
+        {/* Estimated Line Cost Hero Card */}
+        <div className="flex flex-col gap-1.5 p-4 rounded-xl bg-gradient-to-br from-secondary/15 via-secondary/10 to-transparent border border-secondary/25 shadow-xs relative overflow-hidden group">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles className="size-3 text-secondary animate-pulse" />
+              <span>Estimated Line Cost</span>
+            </span>
+            {lineContributionPercent > 0 && (
+              <span className="text-[10px] font-semibold text-secondary/90 bg-secondary/10 border border-secondary/20 px-1.5 py-0.5 rounded-md flex items-center gap-1">
+                <TrendingUp className="size-2.5" />
+                {lineContributionPercent}% of req.
+              </span>
+            )}
+          </div>
+          <NumberFlow
+            value={lineCostResult.cost / 100}
+            format={{
+              style: "currency",
+              currency: "AED",
+              maximumFractionDigits: 0,
+              minimumFractionDigits: 0,
+            }}
+            locales="en-AE"
+            className="text-2xl sm:text-3xl font-extrabold font-heading text-foreground tracking-tight group-hover:scale-[1.01] transition-transform"
           />
         </div>
 
-        {/* Request Total With This Line */}
+        {/* Request Total Impact */}
         <div className="pt-2 border-t border-border/60 flex items-center justify-between text-xs">
-          <span className="text-muted-foreground">Request total with line:</span>
-          <Amount value={requestTotalWithThisLine} className="font-bold text-foreground text-sm" />
+          <span className="text-muted-foreground">Total requisition with line:</span>
+          <NumberFlow
+            value={requestTotalWithThisLine / 100}
+            format={{
+              style: "currency",
+              currency: "AED",
+              maximumFractionDigits: 0,
+              minimumFractionDigits: 0,
+            }}
+            locales="en-AE"
+            className="font-bold text-foreground text-sm tabular-nums"
+          />
         </div>
 
-        {/* Missing Items Note */}
-        {missingCostItems.length > 0 && (
-          <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-2">
-            <AlertCircle className="size-4 shrink-0 mt-0.5" />
-            <span>To cost this line: {missingCostItems.join(", ")}</span>
+        {/* Smart Next Step CTA or Guidance */}
+        {firstIncompleteStep ? (
+          <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-[11px] text-amber-700 dark:text-amber-400 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="size-3.5 shrink-0" />
+              <span className="truncate">Next: {firstIncompleteStep.name}</span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => handleStepJump(firstIncompleteStep.id, false)}
+              className="h-6 px-2 text-[10px] font-semibold border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 shrink-0 gap-1"
+            >
+              <span>Configure</span>
+              <ArrowRight className="size-2.5" />
+            </Button>
+          </div>
+        ) : (
+          <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+            <CheckCircle2 className="size-3.5 shrink-0" />
+            <span className="font-medium">All parameters configured and verified</span>
           </div>
         )}
       </aside>
@@ -1481,12 +1623,25 @@ export function LineEditorProgressiveForm({
         data-testid="mobile-line-summary-bar"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-border/80 bg-card/95 backdrop-blur-md px-4 py-2.5 shadow-lg"
       >
+        {/* Brand trim line */}
+        <div className="h-0.5 -mx-4 -mt-2.5 mb-2 bg-gradient-to-r from-secondary via-accent to-primary" />
+
         <div className="flex items-center justify-between text-xs">
           <div className="flex flex-col">
             <span className="text-[10px] text-muted-foreground uppercase font-semibold">
               Line cost
             </span>
-            <Amount value={lineCostResult.cost} className="font-bold text-foreground text-sm" />
+            <NumberFlow
+              value={lineCostResult.cost / 100}
+              format={{
+                style: "currency",
+                currency: "AED",
+                maximumFractionDigits: 0,
+                minimumFractionDigits: 0,
+              }}
+              locales="en-AE"
+              className="font-bold text-foreground text-sm tabular-nums"
+            />
           </div>
 
           <div className="flex items-center gap-3">
@@ -1505,7 +1660,7 @@ export function LineEditorProgressiveForm({
               variant="outline"
               size="sm"
               onClick={() => setMobileSummaryExpanded((prev) => !prev)}
-              className="h-7 px-2.5 text-[11px] font-medium flex items-center gap-1 rounded-lg"
+              className="h-7 px-2.5 text-[11px] font-medium flex items-center gap-1 rounded-lg hover:border-secondary/40 active:scale-95 transition-all"
             >
               <span>{mobileSummaryExpanded ? "Hide" : "Summary"}</span>
               {mobileSummaryExpanded ? (
@@ -1519,19 +1674,43 @@ export function LineEditorProgressiveForm({
 
         {/* Expanded Drawer Upward */}
         {mobileSummaryExpanded && (
-          <div className="mt-3 pt-3 border-t border-border/60 max-h-[50vh] overflow-y-auto flex flex-col gap-3">
-            <div className="flex flex-col gap-1 text-xs text-muted-foreground bg-muted/40 p-3 rounded-xl border border-border/40">
-              <span>• {lineCostResult.working.resources || 1} resources</span>
-              <span>
-                • {lineCostResult.working.maxSalary > 0
-                  ? `Highest salary AED ${formatAmount(lineCostResult.working.maxSalary)} per month`
-                  : "Highest salary not set"}
+          <div className="mt-3 pt-3 border-t border-border/60 max-h-[50vh] overflow-y-auto flex flex-col gap-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">
+            <div className="flex flex-col gap-1.5 text-xs text-muted-foreground bg-muted/40 p-3 rounded-xl border border-border/40">
+              <span className="flex items-center gap-1">
+                • <NumberFlow value={lineCostResult.working.resources || 1} /> resources
               </span>
-              <span>• {lineCostResult.working.months || 0} months</span>
+              <span>
+                • {lineCostResult.working.maxSalary > 0 ? (
+                  <>
+                    Highest salary{" "}
+                    <NumberFlow
+                      value={lineCostResult.working.maxSalary / 100}
+                      format={{ style: "currency", currency: "AED", maximumFractionDigits: 0 }}
+                      locales="en-AE"
+                    />{" "}
+                    per month
+                  </>
+                ) : (
+                  "Highest salary not set"
+                )}
+              </span>
+              <span className="flex items-center gap-1">
+                • <NumberFlow value={lineCostResult.working.months || 0} /> months
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Request total with this line:</span>
-              <Amount value={requestTotalWithThisLine} className="font-bold text-foreground" />
+              <NumberFlow
+                value={requestTotalWithThisLine / 100}
+                format={{
+                  style: "currency",
+                  currency: "AED",
+                  maximumFractionDigits: 0,
+                  minimumFractionDigits: 0,
+                }}
+                locales="en-AE"
+                className="font-bold text-foreground tabular-nums"
+              />
             </div>
           </div>
         )}

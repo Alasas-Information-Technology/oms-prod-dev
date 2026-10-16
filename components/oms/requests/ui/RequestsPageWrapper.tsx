@@ -3,19 +3,10 @@
 import { RequisitionDevRoleProvider, useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";
 import { RequestsList } from "@/components/oms/requests/ui/RequestsList";
 import { useEffect, useState } from "react";
-
-// Dev switcher removed per user request
-
-import { generateDemoData } from "@/lib/requisition/demo/dataset";
-import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
 import { getActivePersonaId } from "@/src/lib/demo-data/persona-auth";
 
 function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
   const { persona, role } = useRequisitionDevRole();
-  const storeRequisitions = useRequisitionDemoStore((s) => s.requisitions);
-  const requisitions = (storeRequisitions && storeRequisitions.length > 0)
-    ? storeRequisitions
-    : generateDemoData();
 
   const [activePersonaId, setActivePersonaId] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -26,26 +17,16 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
   });
 
   useEffect(() => {
-    // Safely sync after initial client hydration to prevent server/client mismatch
-    let current = getActivePersonaId();
-    if (current === "usr-ahmed-k") {
-      try {
-        localStorage.setItem("oms_demo_persona", "usr-omar");
-        localStorage.setItem("oms_requisition_dev_role", "REQUESTOR");
-      } catch {}
-      current = "usr-omar";
-    }
-    setActivePersonaId(current || "usr-omar");
-
-    if (!useRequisitionDemoStore.persist.hasHydrated()) {
-      useRequisitionDemoStore.persist.rehydrate();
-    }
-
-    // Self-healing check: if store became empty in localStorage, reset to demo dataset
-    const currentReqs = useRequisitionDemoStore.getState().requisitions;
-    if (!currentReqs || currentReqs.length === 0) {
-      useRequisitionDemoStore.getState().resetDemoData();
-    }
+    // One-time cleanup of persisted legacy mock stores per Task 2
+    try {
+      localStorage.removeItem("requisition-store-v2");
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("diez_requisition_drafts_v1_")) {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch {}
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "oms_demo_persona" && e.newValue) {
@@ -66,11 +47,9 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
     <div className="bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
       <main className="flex-1 w-full pb-4 md:pb-8 flex flex-col">
         <RequestsList
-          requests={requisitions}
           personaRole={role}
           personaId={activePersonaId}
           initialFilter={initialFilter}
-          isLoading={false}
         />
       </main>
     </div>
