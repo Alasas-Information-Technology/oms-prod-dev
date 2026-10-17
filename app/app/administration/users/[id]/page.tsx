@@ -685,6 +685,18 @@ function UserDetailPageContent() {
       {/* Action Injection into Shell Page Bar */}
       <PageBarActions>
         <div className="flex items-center gap-2">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs rounded-md gap-1.5 cursor-pointer font-medium hover:bg-muted"
+          >
+            <Link href={`/app/administration/users?selected=${userId}`}>
+              <ArrowLeft className="size-3.5 text-muted-foreground" />
+              Back to users
+            </Link>
+          </Button>
+
           {/* Staged Tab Dirty Actions */}
           {isCurrentTabDirty && (
             <div className="flex items-center gap-2 animate-in fade-in-50">

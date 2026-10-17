@@ -148,13 +148,20 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       });
     });
 
-    // 1. Exact match first
+    // 1. Exact match with query parameters if present
+    if (typeof window !== "undefined" && window.location.search) {
+      const fullUrl = `${pathname}${window.location.search}`;
+      const exactWithQuery = leafUrls.find((u) => u === fullUrl);
+      if (exactWithQuery) return exactWithQuery;
+    }
+
+    // 2. Exact match on pathname first
     const exact = leafUrls.find((u) => u === pathname);
     if (exact) return exact;
 
-    // 2. Most specific (longest) prefix match for dynamic detail pages
+    // 3. Most specific (longest) prefix match for dynamic detail pages
     const prefixMatches = leafUrls
-      .filter((u) => u !== "/app" && pathname.startsWith(u))
+      .filter((u) => u !== "/app" && pathname.startsWith(u.split("?")[0]))
       .sort((a, b) => b.length - a.length);
 
     return prefixMatches[0] || pathname;

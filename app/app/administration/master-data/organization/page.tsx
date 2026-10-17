@@ -46,6 +46,7 @@ import {
   useAssignManager,
   useCreateOrgUnit,
   useOrgUnits,
+  useOrgUnitTypes,
 } from "@/hooks/useOrganization";
 import { usePermission } from "@/hooks/usePermission";
 import { orgUnitsApi } from "@/lib/api/organization";
@@ -115,7 +116,7 @@ function OrganizationPageContent() {
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [deleteTargetUnit, setDeleteTargetUnit] = React.useState<OrgUnitDetailDto | OrgUnitSummaryDto | null>(null);
   const [isExporting, setIsExporting] = React.useState(false);
-  const [treeExpandAll, setTreeExpandAll] = React.useState<boolean | undefined>(undefined);
+  const [treeExpandAll, setTreeExpandAll] = React.useState<boolean | undefined>(true);
 
   // Mobile viewport detection & auto-list fallback (Prompt V9 / Part 6)
   React.useEffect(() => {
@@ -131,7 +132,35 @@ function OrganizationPageContent() {
     return () => window.removeEventListener("resize", handleResize);
   }, [urlView]);
 
-  // Load units
+  // Load types & units
+  const { data: unitTypes } = useOrgUnitTypes();
+
+  const activeTypeSet = React.useMemo(() => {
+    if (!unitTypes) return null;
+    const set = new Set<string>();
+    unitTypes.forEach((t) => {
+      if (t.isActive) {
+        set.add(String(t.orgUnitTypeId).toUpperCase());
+        if (t.code) set.add(String(t.code).toUpperCase());
+      }
+    });
+    return set;
+  }, [unitTypes]);
+
+  const isUnitTypeActive = React.useCallback(
+    (u: OrgUnitSummaryDto | OrgUnitEntity) => {
+      if (!activeTypeSet) return true;
+      if (u.type && (u.type as any).isActive === false) return false;
+      if (u.orgUnitType && (u.orgUnitType as any).isActive === false) return false;
+      const uTypeId = u.orgUnitTypeId || u.type?.orgUnitTypeId || (u as any).unitTypeId;
+      const uCode = u.type?.code || u.orgUnitType?.code;
+      if (uTypeId && activeTypeSet.has(String(uTypeId).toUpperCase())) return true;
+      if (uCode && activeTypeSet.has(String(uCode).toUpperCase())) return true;
+      return false;
+    },
+    [activeTypeSet]
+  );
+
   const { data: allUnitsData, isLoading: isLoadingAllUnits, refetch: refetchUnits } = useOrgUnits({
     page: 1,
     pageSize: 100,
@@ -170,11 +199,12 @@ function OrganizationPageContent() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Global search matches
+  // Global search matches (only active types)
   const searchResults = React.useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
     if (!q || !allUnitsData?.data) return [];
     return allUnitsData.data
+      .filter(isUnitTypeActive)
       .filter((u) => {
         const nameMatch = u.name?.toLowerCase().includes(q);
         const nameArMatch = u.nameAr?.toLowerCase().includes(q);
@@ -183,7 +213,7 @@ function OrganizationPageContent() {
         return nameMatch || nameArMatch || codeMatch || headMatch;
       })
       .slice(0, 8);
-  }, [allUnitsData, globalSearch]);
+  }, [allUnitsData, globalSearch, isUnitTypeActive]);
 
   // Handle Search Result Click (Part 3.1: Jumps canvas & opens panel in Chart view)
   const handleSelectSearchResult = (unit: OrgUnitSummaryDto) => {

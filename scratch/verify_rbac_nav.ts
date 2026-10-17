@@ -9,6 +9,7 @@ interface TestCase {
   roleName: string;
   context: NavUserContext;
   expectedItems: string[];
+  expectedRequisitionSubItems?: string[];
 }
 
 const testCases: TestCase[] = [
@@ -21,7 +22,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-mariam"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "My Requests"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions"],
+    expectedRequisitionSubItems: ["My Requests"],
   },
   {
     roleName: "Line Manager",
@@ -32,7 +34,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-omar"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "My Requests", "All Requests", "Workforce"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Workforce"],
+    expectedRequisitionSubItems: ["All Requests", "My Requests", "Approvals"],
   },
   {
     roleName: "Section Head",
@@ -43,7 +46,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-fatima"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "My Requests", "All Requests", "Workforce"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Workforce"],
+    expectedRequisitionSubItems: ["All Requests", "My Requests", "Approvals"],
   },
   {
     roleName: "HOD",
@@ -54,7 +58,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-khalid"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "All Requests", "Budget", "Candidates", "Workforce", "Reports"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Budget", "Candidates", "Workforce", "Reports"],
+    expectedRequisitionSubItems: ["All Requests", "Approvals"],
   },
   {
     roleName: "HR Specialist",
@@ -65,7 +70,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-aisha"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "All Requests", "HR Review", "Candidates", "Workforce", "Reports"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Candidates", "Workforce", "Reports"],
+    expectedRequisitionSubItems: ["All Requests", "Approvals", "HR Review"],
   },
   {
     roleName: "Finance Manager",
@@ -76,7 +82,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-rashid-m"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "All Requests", "Budget", "Reports"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Budget", "Reports"],
+    expectedRequisitionSubItems: ["All Requests", "Approvals"],
   },
   {
     roleName: "Procurement Officer",
@@ -87,7 +94,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-salma"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "All Requests", "Candidates", "Vendors", "Reports"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Candidates", "Vendors", "Reports"],
+    expectedRequisitionSubItems: ["All Requests", "Approvals"],
   },
   {
     roleName: "Main Interviewer",
@@ -98,7 +106,8 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-noura"].scopes,
       isSystemAdmin: false,
     },
-    expectedItems: ["Dashboard", "My Requests", "Candidates"],
+    expectedItems: ["Dashboard", "Leave", "Requisitions", "Candidates"],
+    expectedRequisitionSubItems: ["My Requests"],
   },
   {
     roleName: "System Administrator",
@@ -109,7 +118,7 @@ const testCases: TestCase[] = [
       scopes: PERSONA_AUTH_MAP["usr-admin"].scopes,
       isSystemAdmin: true,
     },
-    expectedItems: ["Dashboard", "Administration"],
+    expectedItems: ["Dashboard", "Leave", "Administration"],
   },
   {
     roleName: "Super Administrator (Admin User)",
@@ -124,9 +133,8 @@ const testCases: TestCase[] = [
     },
     expectedItems: [
       "Dashboard",
-      "My Requests",
-      "All Requests",
-      "HR Review",
+      "Leave",
+      "Requisitions",
       "Budget",
       "Candidates",
       "Workforce",
@@ -134,11 +142,12 @@ const testCases: TestCase[] = [
       "Reports",
       "Administration",
     ],
+    expectedRequisitionSubItems: ["All Requests", "My Requests", "Approvals", "HR Review"],
   },
 ];
 
 console.log("================================================================================");
-console.log("RUNNING RBAC NAVIGATION VERIFICATION ACROSS ALL 9 ROLES (Part 2.2)");
+console.log("RUNNING RBAC NAVIGATION VERIFICATION ACROSS ALL 9 ROLES");
 console.log("================================================================================");
 
 let allPassed = true;
@@ -146,11 +155,16 @@ let allPassed = true;
 for (const tc of testCases) {
   const groups = getFilteredNavGroups(tc.context);
   const actualItems: string[] = [];
-  groups.forEach((g) => {
-    g.items.forEach((item) => {
+  let actualReqSubItems: string[] | null = null;
+
+  for (const g of groups) {
+    for (const item of g.items) {
       actualItems.push(item.title);
-    });
-  });
+      if (item.title === "Requisitions" && item.items) {
+        actualReqSubItems = item.items.map((s) => s.title);
+      }
+    }
+  }
 
   const sortedExpected = [...tc.expectedItems].sort();
   const sortedActual = [...actualItems].sort();
@@ -159,8 +173,20 @@ for (const tc of testCases) {
     sortedExpected.length === sortedActual.length &&
     sortedExpected.every((val, idx) => val === sortedActual[idx]);
 
-  if (isMatch) {
+  let subItemsMatch = true;
+  if (tc.expectedRequisitionSubItems) {
+    const expSub = [...tc.expectedRequisitionSubItems].sort();
+    const actSub = actualReqSubItems ? [...actualReqSubItems].sort() : [];
+    subItemsMatch =
+      expSub.length === actSub.length &&
+      expSub.every((val, idx) => val === actSub[idx]);
+  }
+
+  if (isMatch && subItemsMatch) {
     console.log(`[PASS] ${tc.roleName.padEnd(24)} -> [${actualItems.join(", ")}]`);
+    if (actualReqSubItems) {
+      console.log(`       Requisitions subitems: [${actualReqSubItems.join(", ")}]`);
+    }
     if (tc.roleName === "System Administrator") {
       const adminGroup = groups.find((g) => g.groupLabel === "Administration");
       const adminSubItems = adminGroup?.items[0]?.items?.map((s) => s.title) || [];
@@ -169,14 +195,20 @@ for (const tc of testCases) {
   } else {
     allPassed = false;
     console.error(`[FAIL] ${tc.roleName}`);
-    console.error(`       Expected: [${tc.expectedItems.join(", ")}]`);
-    console.error(`       Actual:   [${actualItems.join(", ")}]`);
+    if (!isMatch) {
+      console.error(`       Expected Items: [${tc.expectedItems.join(", ")}]`);
+      console.error(`       Actual Items:   [${actualItems.join(", ")}]`);
+    }
+    if (!subItemsMatch) {
+      console.error(`       Expected Req Subitems: [${tc.expectedRequisitionSubItems?.join(", ")}]`);
+      console.error(`       Actual Req Subitems:   [${actualReqSubItems?.join(", ")}]`);
+    }
   }
 }
 
 console.log("================================================================================");
 if (allPassed) {
-  console.log("ALL 9 ROLES MATCH PART 2.2 SPECIFICATIONS 100%!");
+  console.log("ALL 9 ROLES MATCH CONSOLIDATED REQUISITIONS SPECIFICATIONS 100%!");
 } else {
   console.error("SOME ROLES FAILED VERIFICATION!");
   process.exit(1);

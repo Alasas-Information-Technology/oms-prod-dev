@@ -18,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useQueryClient } from "@tanstack/react-query";
 import { formatAmount } from "@/lib/money";
 import { submitRequisition } from "@/lib/requisition/adapters";
 import { buildRoute } from "@/lib/requisition/mock-service";
@@ -94,6 +95,7 @@ export function Step3ReviewAndSend({
   onOpenConfirmModalChange,
 }: Step3ReviewAndSendProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   // Internal confirmation modal state (if not controlled externally)
   const [internalModalOpen, setInternalModalOpen] = useState(false);
@@ -159,13 +161,15 @@ export function Step3ReviewAndSend({
 
     try {
       const result = await submitRequisition(request, idempotencyKeyRef.current);
+      queryClient.invalidateQueries({ queryKey: ["requisition-list-api"] });
+      queryClient.invalidateQueries({ queryKey: ["requisition-summary-api"] });
       setModalOpen(false);
       toast.success("Sent for approval. You can track it here.");
 
       if (onConfirmSent) {
         onConfirmSent(result);
       } else {
-        router.push(`/app/requests/${result.id}`);
+        router.push(`/app/requests`);
       }
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "Failed to submit requisition. Please retry.";

@@ -173,6 +173,35 @@ export function OrgTree({
 
   // Fetch unit types map
   const { data: typesList } = useOrgUnitTypes();
+
+  // Active type codes & IDs lookup
+  const activeTypeSet = React.useMemo(() => {
+    if (!typesList) return null;
+    const set = new Set<string>();
+    typesList.forEach((t) => {
+      if (t.isActive) {
+        set.add(String(t.orgUnitTypeId).toUpperCase());
+        if (t.code) set.add(String(t.code).toUpperCase());
+      }
+    });
+    return set;
+  }, [typesList]);
+
+  // Guard: checks if a unit belongs to an active org type
+  const isUnitTypeActive = React.useCallback(
+    (u: OrgUnitSummaryDto | OrgUnitEntity) => {
+      if (!activeTypeSet) return true;
+      if (u.type && (u.type as any).isActive === false) return false;
+      if (u.orgUnitType && (u.orgUnitType as any).isActive === false) return false;
+      const uTypeId = u.orgUnitTypeId || u.type?.orgUnitTypeId || (u as any).unitTypeId;
+      const uCode = u.type?.code || u.orgUnitType?.code;
+      if (uTypeId && activeTypeSet.has(String(uTypeId).toUpperCase())) return true;
+      if (uCode && activeTypeSet.has(String(uCode).toUpperCase())) return true;
+      return false;
+    },
+    [activeTypeSet]
+  );
+
   const typesMap = React.useMemo(() => {
     const map = new Map<number, { name: string; code: string }>();
     if (typesList) {
@@ -188,6 +217,11 @@ export function OrgTree({
     isError: isErrorRoots,
     refetch: refetchRoots,
   } = useOrgUnits({ page: 1, pageSize: 100, isActive: true });
+
+  // Filter out any units whose org unit type is not active
+  const activeUnitsList = React.useMemo(() => {
+    return (unitsData?.data || []).filter(isUnitTypeActive);
+  }, [unitsData, isUnitTypeActive]);
 
   // Server-side Search Query (Part 2.4)
   const { data: searchResultsData, isLoading: isSearching } = useOrgUnits(
@@ -219,29 +253,54 @@ export function OrgTree({
 
   // Identify root units (depth 0 or no parent) vs scoped fragment units
   const rootUnits = React.useMemo(() => {
-    const list = unitsData?.data || [];
-    return list.filter((u) => u.depth === 0 || !u.parentOrgUnitId);
-  }, [unitsData]);
+    return activeUnitsList.filter((u) => u.depth === 0 || !u.parentOrgUnitId);
+  }, [activeUnitsList]);
 
   // Detect whether this is a scoped fragment (no root depth 0 nodes visible)
   const isScopedFragment =
     !isLoadingRoots &&
     rootUnits.length === 0 &&
-    Boolean(unitsData?.data && unitsData.data.length > 0);
+    Boolean(activeUnitsList.length > 0);
 
   const effectiveRoots: (OrgUnitSummaryDto | OrgUnitEntity)[] = React.useMemo(() => {
     if (rootUnits.length > 0) {
       return rootUnits;
     }
-    if (isScopedFragment && unitsData?.data) {
-      const allVisibleIds = new Set(unitsData.data.map((u) => u.orgUnitId));
-      const topLevelScoped = unitsData.data.filter(
+    if (isScopedFragment && activeUnitsList.length > 0) {
+      const allVisibleIds = new Set(activeUnitsList.map((u) => u.orgUnitId));
+      const topLevelScoped = activeUnitsList.filter(
         (u) => !u.parentOrgUnitId || !allVisibleIds.has(u.parentOrgUnitId)
       );
-      return topLevelScoped.length > 0 ? topLevelScoped : unitsData.data;
+      return topLevelScoped.length > 0 ? topLevelScoped : activeUnitsList;
     }
     return [];
-  }, [rootUnits, isScopedFragment, unitsData]);
+  }, [rootUnits, isScopedFragment, activeUnitsList]);
+
+  // Auto-expand all active nodes by default per requirement
+  React.useEffect(() => {
+    if (activeUnitsList.length > 0) {
+      setExpandedIds((prev) => {
+        const next = new Set(prev);
+        activeUnitsList.forEach((u) => next.add(u.orgUnitId));
+        return next;
+      });
+
+      // Pre-fetch children for all units
+      activeUnitsList.forEach(async (u) => {
+        try {
+          const children = await orgUnitsApi.getChildren(u.orgUnitId);
+          const validChildren = children.filter(isUnitTypeActive);
+          setChildrenCache((prev) => {
+            const next = new Map(prev);
+            next.set(u.orgUnitId, validChildren);
+            return next;
+          });
+        } catch {
+          // Handled gracefully
+        }
+      });
+    }
+  }, [activeUnitsList, isUnitTypeActive]);
 
   // Handle forceExpandAll prop changes
   React.useEffect(() => {
@@ -249,7 +308,7 @@ export function OrgTree({
       if (forceExpandAll) {
         // Expand all cached nodes
         const allIds = new Set<string>();
-        effectiveRoots.forEach((r) => allIds.add(r.orgUnitId));
+        activeUnitsList.forEach((r) => allIds.add(r.orgUnitId));
         childrenCache.forEach((children, pId) => {
           allIds.add(pId);
           children.forEach((c) => allIds.add(c.orgUnitId));
@@ -380,7 +439,10 @@ export function OrgTree({
         });
 
         if (isExpanded && children && children.length > 0) {
-          traverse(children, depth + 1, [...ancestorIsLast, isLast]);
+          const validChildren = children.filter(isUnitTypeActive);
+          if (validChildren.length > 0) {
+            traverse(validChildren, depth + 1, [...ancestorIsLast, isLast]);
+          }
         }
       });
     }
@@ -394,7 +456,7 @@ export function OrgTree({
   const rowVirtualizer = useVirtualizer({
     count: flatVisibleNodes.length,
     getScrollElement: () => scrollContainerRef.current,
-    estimateSize: () => 36, // ~36px compact row height per §1.4
+    estimateSize: () => 40, // ~40px comfortable row height per §1.4
     overscan: 12,
   });
 
@@ -532,8 +594,8 @@ export function OrgTree({
               {isSearching && <span className="text-primary animate-pulse">Searching...</span>}
             </div>
 
-            {searchResultsData?.data && searchResultsData.data.length > 0 ? (
-              searchResultsData.data.map((result) => (
+            {searchResultsData?.data && searchResultsData.data.filter(isUnitTypeActive).length > 0 ? (
+              searchResultsData.data.filter(isUnitTypeActive).map((result) => (
                 <div
                   key={result.orgUnitId}
                   onClick={() => {
@@ -596,8 +658,8 @@ export function OrgTree({
             {[0, 1, 1, 2, 2, 3].map((depth, idx) => (
               <div
                 key={idx}
-                className="flex items-center h-8 gap-2"
-                style={{ paddingLeft: `${depth * 20}px` }}
+                className="flex items-center h-9 gap-2"
+                style={{ paddingLeft: `${depth * 28}px` }}
               >
                 <Skeleton className="h-5 w-5 rounded-md shrink-0" />
                 <Skeleton className="h-4 w-16 rounded" />
@@ -677,7 +739,7 @@ export function OrgTree({
           </div>
         ) : (
           /* Standard Direct List Render (<=200 items) */
-          <div className="space-y-0.5">
+          <div className="space-y-1.5">
             {flatVisibleNodes.map((node) => (
               <TreeRow
                 key={node.unit.orgUnitId}
@@ -760,7 +822,7 @@ function TreeRow({
       tabIndex={isFocused ? 0 : -1}
       onClick={onSelect}
       className={cn(
-        "group flex items-center justify-between h-[34px] px-1.5 rounded-md cursor-pointer transition-colors select-none",
+        "group flex items-center justify-between h-[38px] px-2 rounded-md cursor-pointer transition-colors select-none",
         isSelected
           ? "bg-primary/15 text-primary font-medium ring-1 ring-primary/30"
           : isFocused
@@ -772,7 +834,7 @@ function TreeRow({
       {/* Left indent, expand toggle, and unit identity */}
       <div
         className="flex items-center h-full min-w-0 flex-1"
-        style={{ paddingLeft: `${depth * 20}px` }}
+        style={{ paddingLeft: `${depth * 28}px` }}
       >
         {/* Expand / Collapse Toggle */}
         <button

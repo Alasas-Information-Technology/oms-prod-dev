@@ -96,11 +96,39 @@ export function OrgGroupedView({
 
   const { data: unitTypes } = useOrgUnitTypes();
 
+  // Active types list & active type set
+  const activeTypes = React.useMemo(() => {
+    return (unitTypes || []).filter((t) => t.isActive);
+  }, [unitTypes]);
+
+  const activeTypeSet = React.useMemo(() => {
+    const set = new Set<string>();
+    activeTypes.forEach((t) => {
+      set.add(String(t.orgUnitTypeId).toUpperCase());
+      if (t.code) set.add(String(t.code).toUpperCase());
+    });
+    return set;
+  }, [activeTypes]);
+
+  const isUnitTypeActive = React.useCallback(
+    (u: OrgUnitSummaryDto) => {
+      if (activeTypes.length === 0) return true;
+      if (u.type && (u.type as any).isActive === false) return false;
+      if (u.orgUnitType && (u.orgUnitType as any).isActive === false) return false;
+      const uTypeId = u.orgUnitTypeId || u.type?.orgUnitTypeId || (u as any).unitTypeId;
+      const uCode = u.type?.code || u.orgUnitType?.code;
+      if (uTypeId && activeTypeSet.has(String(uTypeId).toUpperCase())) return true;
+      if (uCode && activeTypeSet.has(String(uCode).toUpperCase())) return true;
+      return false;
+    },
+    [activeTypeSet, activeTypes.length]
+  );
+
   const currentYear = new Date().getFullYear();
 
-  // Filter units based on preset filter and search query
+  // Filter units based on preset filter and search query (excluding inactive types)
   const filteredUnits = React.useMemo(() => {
-    const rawList = unitsData?.data || [];
+    const rawList = (unitsData?.data || []).filter(isUnitTypeActive);
     const searchLower = localSearch.trim().toLowerCase();
 
     return rawList.filter((unit) => {
@@ -132,11 +160,11 @@ export function OrgGroupedView({
 
       return true;
     });
-  }, [unitsData, presetFilter, localSearch, currentYear]);
+  }, [unitsData, isUnitTypeActive, presetFilter, localSearch, currentYear]);
 
   // Counts for preset filters
   const filterCounts = React.useMemo(() => {
-    const rawList = unitsData?.data || [];
+    const rawList = (unitsData?.data || []).filter(isUnitTypeActive);
     return {
       all: rawList.length,
       noHead: rawList.filter((u) => !u.head?.displayName && !u.head?.userDisplayName).length,
@@ -274,21 +302,17 @@ export function OrgGroupedView({
     <div className={cn("space-y-4", className)}>
       {/* Top Filter Controls Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md bg-card border border-border shadow-2xs">
-        {/* Type Category Tabs */}
+        {/* Type Category Tabs (Only Active Types) */}
         <Tabs value={activeTypeTab} onValueChange={setActiveTypeTab} className="w-full sm:w-auto">
-          <TabsList>
+          <TabsList className="flex flex-wrap gap-1">
             <TabsTrigger value="all">
-              All Units
+              All Active Units
             </TabsTrigger>
-            <TabsTrigger value="2">
-              Business Units
-            </TabsTrigger>
-            <TabsTrigger value="3">
-              Departments
-            </TabsTrigger>
-            <TabsTrigger value="4">
-              Sections
-            </TabsTrigger>
+            {activeTypes.map((t) => (
+              <TabsTrigger key={t.orgUnitTypeId} value={String(t.orgUnitTypeId)}>
+                {t.name}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
 

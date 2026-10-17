@@ -381,23 +381,17 @@ export function RequisitionSummaryPane({
                     type="button"
                     onClick={handleCopyRequestNo}
                     className={cn(
-                      "group inline-flex items-center gap-1.5 h-7.5 px-3 rounded-md border text-xs font-semibold transition-all duration-150 shadow-2xs cursor-pointer",
+                      "group inline-flex items-center justify-center size-6 rounded-full border text-xs font-semibold transition-all duration-150 shadow-xs cursor-pointer hover:scale-105 active:scale-95",
                       copied
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground"
+                        ? "border-emerald-500/60 bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 shadow-emerald-500/30"
+                        : "border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 hover:border-emerald-500/60 shadow-emerald-500/10"
                     )}
                     aria-label="Copy request number"
                   >
                     {copied ? (
-                      <>
-                        <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Copied</span>
-                      </>
+                      <Check className="size-3.5 text-emerald-600 dark:text-emerald-300 stroke-[2.5] drop-shadow-[0_0_6px_rgba(16,185,129,0.7)] animate-in zoom-in-75 duration-150" />
                     ) : (
-                      <>
-                        <Copy className="size-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
-                        <span className="tabular-nums">{summary.requestNo}</span>
-                      </>
+                      <Copy className="size-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.2] drop-shadow-[0_0_4px_rgba(16,185,129,0.5)] group-hover:drop-shadow-[0_0_6px_rgba(16,185,129,0.85)] transition-all duration-150" />
                     )}
                   </button>
                 </TooltipTrigger>
@@ -411,10 +405,10 @@ export function RequisitionSummaryPane({
                   <button
                     type="button"
                     onClick={handleOpenFull}
-                    className="inline-flex items-center justify-center size-7.5 rounded-md border border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs cursor-pointer"
+                    className="group inline-flex items-center justify-center size-6 rounded-full border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 hover:border-amber-500/60 text-amber-600 dark:text-amber-400 transition-all duration-150 shadow-xs shadow-amber-500/10 hover:shadow-amber-500/25 hover:scale-105 active:scale-95 cursor-pointer"
                     aria-label="Open full request detail"
                   >
-                    <ExternalLink className="size-4" />
+                    <ExternalLink className="size-3.5 text-amber-600 dark:text-amber-400 stroke-[2.2] drop-shadow-[0_0_4px_rgba(245,158,11,0.5)] group-hover:drop-shadow-[0_0_6px_rgba(245,158,11,0.85)] transition-all duration-150" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="top" className="text-xs">
@@ -428,10 +422,10 @@ export function RequisitionSummaryPane({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="inline-flex items-center justify-center size-7.5 rounded-md border border-border/70 bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-2xs cursor-pointer ml-0.5"
+                      className="group inline-flex items-center justify-center size-6 rounded-full border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 hover:border-rose-500/60 text-rose-600 dark:text-rose-400 transition-all duration-150 shadow-xs shadow-rose-500/10 hover:shadow-rose-500/25 hover:scale-105 active:scale-95 cursor-pointer"
                       aria-label="Close summary pane"
                     >
-                      <X className="size-4" />
+                      <X className="size-3.5 text-rose-600 dark:text-rose-400 stroke-[2.2] drop-shadow-[0_0_4px_rgba(244,63,94,0.5)] group-hover:drop-shadow-[0_0_6px_rgba(244,63,94,0.85)] transition-all duration-150" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="top" className="text-xs">
@@ -440,6 +434,8 @@ export function RequisitionSummaryPane({
                 </Tooltip>
               )}
             </div>
+
+
           </div>
 
           {/* Requisition Title & Metadata Strip */}

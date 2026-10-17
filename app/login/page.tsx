@@ -30,7 +30,7 @@ export default function LoginPage() {
             <Image
               src={"/logos/logo.png"}
               alt="login-illustration"
-              width={180} height={130}
+              width={120} height={130}
               style={{ height: "auto" }}
               priority
             // className="absolute right-[43%] bottom-[-4px] "

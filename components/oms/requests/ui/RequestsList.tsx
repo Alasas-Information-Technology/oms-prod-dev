@@ -84,7 +84,7 @@ export function RequestsList({
   let resolvedInitialTab: TabType = "inProcess";
   if (rawTab === "approved") resolvedInitialTab = "approved";
   else if (rawTab === "rejected") resolvedInitialTab = "rejected";
-  else if (rawTab === "requireAction" || rawTab === "needs-my-action")
+  else if (rawTab === "requireAction" || rawTab === "needs-my-action" || rawTab === "waiting")
     resolvedInitialTab = "requireAction";
   else resolvedInitialTab = "inProcess";
 

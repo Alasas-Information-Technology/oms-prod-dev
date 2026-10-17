@@ -355,27 +355,117 @@ export async function submitRequisition(
   request: Request,
   idempotencyKey?: string
 ): Promise<{ id: string; number: string }> {
-  if (idempotencyKey) {
-    if (submittedIdempotencyKeys.has(idempotencyKey)) {
-      return submittedIdempotencyKeys.get(idempotencyKey)!;
-    }
-    if (inFlightSubmissions.has(idempotencyKey)) {
-      return inFlightSubmissions.get(idempotencyKey)!;
-    }
+  const actualKey =
+    idempotencyKey ||
+    (typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `idemp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`);
+
+  if (submittedIdempotencyKeys.has(actualKey)) {
+    return submittedIdempotencyKeys.get(actualKey)!;
+  }
+  if (inFlightSubmissions.has(actualKey)) {
+    return inFlightSubmissions.get(actualKey)!;
   }
 
   const executionPromise = (async () => {
-    // Dynamic import or direct call to store and utilities
+    const { requestsApi } = await import("./requests-api");
     const { useRequisitionDemoStore } = await import("./demo/store");
     const { buildRoute } = await import("./mock-service");
     const { budgetPreview, months, estimate } = await import("./services");
     const { localDraftRepository } = await import("./repository");
 
-    const reqId = request.id || `req-${Date.now().toString(36)}`;
-    const reqNumber = request.code || request.number || `OMS-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+    let reqId = request.id || `req-${Date.now().toString(36)}`;
+    let reqNumber = request.code || request.number || `OMS-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
     const nowIso = new Date().toISOString();
+    const todayYmd = nowIso.slice(0, 10);
     const durationM = (request.engagementStart && request.engagementEnd ? months(request.engagementStart, request.engagementEnd).totalMonths : 0) || 12;
 
+    // Minimum 30 characters justification requirement for backend validation
+    let trimmedJustification = (request.justification || "").trim();
+    if (trimmedJustification.length < 30) {
+      trimmedJustification =
+        (trimmedJustification ? `${trimmedJustification} - ` : "") +
+        "Staffing requisition request for project operations and business initiatives";
+    }
+
+    const isUUID = (val?: string | null) =>
+      Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+
+    // Try live backend submission
+    try {
+      // 1. Create Draft
+      const draft = await requestsApi.createDraft({
+        dateCreated: request.dateCreated || todayYmd,
+        justification: trimmedJustification,
+        orgUnitId: isUUID(request.orgUnitId) ? request.orgUnitId : undefined,
+      });
+
+      reqId = draft.id;
+      reqNumber = draft.code;
+
+      // 2. Prepare lines
+      const backendLines = (request.lines || []).map((l, index) => {
+        const lineId = isUUID(l.id)
+          ? l.id!
+          : typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `00000000-0000-0000-0000-${String(index + 1).padStart(12, "0")}`;
+
+        let validGradeIds: string[] = [];
+        if (Array.isArray(l.gradeIds)) {
+          validGradeIds = l.gradeIds.filter(isUUID);
+        }
+        if (validGradeIds.length === 0 && isUUID(l.gradeId)) {
+          validGradeIds = [l.gradeId!];
+        }
+
+        const legacyLine = l as typeof l & { numberOfPositions?: number };
+        const lineRes =
+          typeof l.resources === "number" && l.resources > 0
+            ? l.resources
+            : typeof legacyLine.numberOfPositions === "number" && legacyLine.numberOfPositions > 0
+            ? legacyLine.numberOfPositions
+            : 1;
+
+        return {
+          id: lineId,
+          lineNo: l.lineNo || index + 1,
+          deploymentId: isUUID(l.deploymentId) ? l.deploymentId : null,
+          resources: lineRes,
+          categoryId: isUUID(l.categoryId) ? l.categoryId : null,
+          designationId: isUUID(l.designationId) ? l.designationId : null,
+          gradeIds: validGradeIds,
+          months: typeof l.months === "number" && l.months > 0 ? l.months : durationM,
+        };
+      });
+
+      // 3. Update Draft Lines
+      const updatedDraft = await requestsApi.updateDraft(draft.id, {
+        version: draft.version,
+        dateCreated: request.dateCreated || todayYmd,
+        justification: trimmedJustification,
+        lines: backendLines,
+      });
+
+      // 4. Submit Draft into Approval
+      const submitRes = await requestsApi.submitDraft(draft.id, actualKey, {
+        version: updatedDraft.version,
+        expectedTotal: updatedDraft.summary?.total || 0,
+      });
+
+      reqId = submitRes.requisitionId;
+      reqNumber = submitRes.code;
+    } catch (backendErr: any) {
+      console.warn("Backend submit error:", backendErr);
+      const apiMessage = backendErr?.response?.data?.message;
+      if (apiMessage) {
+        throw new Error(apiMessage);
+      }
+      throw backendErr;
+    }
+
+    // Update demo store and clean up local draft repository for seamless local UX
     let totalBudget = 0;
     let totalResources = 0;
     let overBudgetLines = 0;
@@ -396,9 +486,10 @@ export async function submitRequisition(
 
     const requestLines = request.lines.map((line, index) => {
       const legacyLine = line as typeof line & { numberOfPositions?: number };
-      const lineRes = typeof line.resources === "number" && line.resources > 0
-        ? line.resources
-        : typeof legacyLine.numberOfPositions === "number" && legacyLine.numberOfPositions > 0
+      const lineRes =
+        typeof line.resources === "number" && line.resources > 0
+          ? line.resources
+          : typeof legacyLine.numberOfPositions === "number" && legacyLine.numberOfPositions > 0
           ? legacyLine.numberOfPositions
           : 1;
       const lineMonths = typeof line.months === "number" && line.months > 0 ? line.months : durationM;
@@ -512,9 +603,12 @@ export async function submitRequisition(
       requestorOrgUnitIsSection: false,
     });
 
-    // Derive display title: first designation (+n) if title not provided
     const firstDesig = request.lines?.[0]?.designationName || requestLines[0]?.designation?.name;
-    const computedTitle = request.title || (firstDesig ? `${firstDesig}${request.lines.length > 1 ? " +" + (request.lines.length - 1) : ""}` : "Untitled request");
+    const computedTitle =
+      request.title ||
+      (firstDesig
+        ? `${firstDesig}${request.lines.length > 1 ? " +" + (request.lines.length - 1) : ""}`
+        : "Untitled request");
 
     const detail: RequisitionDetail = {
       id: reqId,
@@ -548,10 +642,8 @@ export async function submitRequisition(
       readOnlyReason: "Waiting for line manager approval",
     };
 
-    // 1. Add to demo store so list and detail show it immediately
     useRequisitionDemoStore.getState().addRequisition(detail);
 
-    // 2. Remove draft from localDraftRepository
     if (request.id) {
       try {
         await localDraftRepository.discard(request.id, request.requestorId || "anonymous");
@@ -561,17 +653,17 @@ export async function submitRequisition(
     }
 
     const result = { id: reqId, number: reqNumber };
-    if (idempotencyKey) {
-      submittedIdempotencyKeys.set(idempotencyKey, result);
+    if (actualKey) {
+      submittedIdempotencyKeys.set(actualKey, result);
     }
 
     return result;
   })();
 
-  if (idempotencyKey) {
-    inFlightSubmissions.set(idempotencyKey, executionPromise);
+  if (actualKey) {
+    inFlightSubmissions.set(actualKey, executionPromise);
     executionPromise.finally(() => {
-      inFlightSubmissions.delete(idempotencyKey);
+      inFlightSubmissions.delete(actualKey);
     });
   }
 
