@@ -1,5 +1,6 @@
 "use client";
 
+<<<<<<< HEAD
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1620,6 +1621,24 @@ function UserDetailPageContent() {
     can(
       "USER.DEACTIVATE",
     );
+=======
+import * as React from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+
+export default function User2DetailRedirect() {
+  const params = useParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const userId = params?.id as string;
+
+  React.useEffect(() => {
+    const q = searchParams.toString();
+    const target = q
+      ? `/app/administration/users/${userId}?${q}`
+      : `/app/administration/users/${userId}`;
+    router.replace(target);
+  }, [router, searchParams, userId]);
+>>>>>>> c8c8ab7797498b56b13b7543776e9ef9b294850b
 
   const invitationSent =
     user.createdAt
@@ -1715,6 +1734,7 @@ function UserDetailPageContent() {
     );
 
   return (
+<<<<<<< HEAD
     <div className="space-y-5 p-6 animate-in fade-in-50 duration-200">
       <PageBarBreadcrumbs
         crumbs={[
@@ -3329,4 +3349,10 @@ export default function UserDetailPage() {
       <UserDetailPageContent />
     </React.Suspense>
   );
+=======
+    <div className="p-8 text-center text-sm text-muted-foreground">
+      Redirecting to User Profile...
+    </div>
+  );
+>>>>>>> c8c8ab7797498b56b13b7543776e9ef9b294850b
 }

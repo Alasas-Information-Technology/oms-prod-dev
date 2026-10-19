@@ -41,6 +41,14 @@ export async function PATCH(
   return proxyToBackend(request, getBackendPath(path));
 }
 
+export async function PUT(
+  request: NextRequest,
+  { params }: RouteParams,
+) {
+  const { path } = await params;
+  return proxyToBackend(request, getBackendPath(path));
+}
+
 export async function DELETE(
   request: NextRequest,
   { params }: RouteParams,

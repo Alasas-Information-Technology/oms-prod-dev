@@ -198,6 +198,81 @@ export interface OrgUnitOptionDto {
   parentId: string | null;
 }
 
+export interface CreateDraftPayload {
+  justification?: string;
+  dateCreated?: string;
+  orgUnitId?: string;
+}
+
+export interface UpdateDraftLinePayload {
+  id: string;
+  lineNo: number;
+  deploymentId?: string | null;
+  resources?: number | null;
+  categoryId?: string | null;
+  designationId?: string | null;
+  gradeIds?: string[];
+  months?: number | null;
+}
+
+export interface UpdateDraftPayload {
+  version: number;
+  dateCreated?: string;
+  justification?: string | null;
+  lines?: UpdateDraftLinePayload[];
+}
+
+export interface SubmitDraftPayload {
+  version: number;
+  expectedTotal: number;
+}
+
+export interface DraftDocumentDto {
+  id: string;
+  code: string;
+  status: string;
+  version: number;
+  updatedAt: string;
+  expiresAt: string;
+  dateCreated: string;
+  justification: string | null;
+  lines: Array<{
+    id: string;
+    lineNo: number;
+    deploymentId: string | null;
+    resources: number | null;
+    categoryId: string | null;
+    designationId: string | null;
+    gradeIds: string[];
+    months: number | null;
+    cost: number | null;
+    maxSalary: number | null;
+    maxSalaryGradeId: string | null;
+  }>;
+  summary: {
+    total: number;
+    resources: number;
+    lines: number;
+    costedLines: number;
+    excludedLines: number;
+    highestLine: number;
+  };
+}
+
+export interface SubmitResponseDto {
+  requisitionId: string;
+  code: string;
+  status: string;
+  total: number;
+  lines: Array<{
+    id: string;
+    status: string;
+    budgetStatus: string;
+    cost: number;
+  }>;
+  route: Array<any>;
+}
+
 export const requestsApi = {
   async list(params: RequisitionListParams): Promise<RequisitionListResponseDto> {
     const searchParams = new URLSearchParams();
@@ -262,6 +337,34 @@ export const requestsApi = {
       params.set("parentId", parentId);
     }
     const res = await api.get(`/requisition/org-units?${params.toString()}`);
+    return res.data;
+  },
+
+  async createDraft(payload?: CreateDraftPayload): Promise<DraftDocumentDto> {
+    const res = await api.post("/requisition/drafts", payload || {});
+    return res.data;
+  },
+
+  async getDraft(id: string): Promise<DraftDocumentDto> {
+    const res = await api.get(`/requisition/drafts/${encodeURIComponent(id)}`);
+    return res.data;
+  },
+
+  async updateDraft(id: string, payload: UpdateDraftPayload): Promise<DraftDocumentDto> {
+    const res = await api.put(`/requisition/drafts/${encodeURIComponent(id)}`, payload);
+    return res.data;
+  },
+
+  async submitDraft(id: string, idempotencyKey: string, payload: SubmitDraftPayload): Promise<SubmitResponseDto> {
+    const res = await api.post(
+      `/requisition/drafts/${encodeURIComponent(id)}/submit`,
+      payload,
+      {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+        },
+      }
+    );
     return res.data;
   },
 };

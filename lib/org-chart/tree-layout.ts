@@ -60,10 +60,10 @@ export function computeTreeLayout(
     showAllSiblingsForParents = new Set(),
     selectedUnitId,
     siblingThreshold = 12,
-    nodeWidth = 240,
-    nodeHeight = 160,
-    spacingX = 48,
-    spacingY = 72,
+    nodeWidth = 280,
+    nodeHeight = 180,
+    spacingX = 64,
+    spacingY = 140,
   } = options;
 
   if (!rootUnits || rootUnits.length === 0) {
@@ -142,8 +142,10 @@ export function computeTreeLayout(
   const d3Root = hierarchy<HierarchyTreeNode>(virtualRoot, (d) => d.children);
 
   const isVertical = orientation === "TB";
-  const stepX = isVertical ? nodeWidth + spacingX : nodeHeight + spacingY;
-  const stepY = isVertical ? nodeHeight + spacingY : nodeWidth + spacingX;
+  // Sibling spacing: spacingX (default 64)
+  // Parent-child level spacing: spacingY (default 140)
+  const stepX = isVertical ? nodeWidth + spacingX : nodeHeight + spacingX;
+  const stepY = isVertical ? nodeHeight + spacingY : nodeWidth + spacingY;
 
   const treeLayout = tree<HierarchyTreeNode>().nodeSize([stepX, stepY]);
   treeLayout(d3Root);
@@ -221,7 +223,7 @@ export function computeTreeLayout(
       });
     }
 
-    // Edge from parent with tier-specific sigil colors (ORG -> BU: Blue, BU -> DEPT: Green, DEPT -> SEC: Amber)
+    // Edge from parent with tier-specific distinct colors matching org types
     if (d.parent && d.parent.data.id !== "__virtual_root__") {
       let edgeStroke = "var(--border)";
 
@@ -229,9 +231,9 @@ export function computeTreeLayout(
         if (d.data.childTypeWord?.includes("sec")) {
           edgeStroke = "#f59e0b"; // Section Amber
         } else if (d.data.childTypeWord?.includes("dep")) {
-          edgeStroke = "#10b981"; // Department Green
-        } else if (d.data.childTypeWord?.includes("bus")) {
-          edgeStroke = "#3b82f6"; // Business Unit Blue
+          edgeStroke = "#14b8a6"; // Department Teal
+        } else if (d.data.childTypeWord?.includes("bu") || d.data.childTypeWord?.includes("sec")) {
+          edgeStroke = "#0ea5e9"; // BU / Sector Sky
         }
       } else if (d.data.unit) {
         const targetUnit = d.data.unit;
@@ -240,18 +242,19 @@ export function computeTreeLayout(
           targetUnit.orgUnitType?.code ||
           targetUnit.type?.name ||
           targetUnit.orgUnitType?.name ||
-          (targetUnit.depth === 1 ? "BUSINESS_UNIT" : targetUnit.depth === 2 ? "DEPARTMENT" : targetUnit.depth === 3 ? "SECTION" : "")
+          ""
         ).toUpperCase();
 
-        if (targetType.includes("BUS") || targetType === "BU" || targetType === "2") {
-          // ORG -> BU: Blue (same as BU sigil)
-          edgeStroke = "#3b82f6";
-        } else if (targetType.includes("DEP") || targetType === "3") {
-          // BU -> DEPT: Green (same as Department sigil)
-          edgeStroke = "#10b981";
-        } else if (targetType.includes("SEC") || targetType === "4") {
-          // DEPT -> SEC: Amber (same as Section sigil)
-          edgeStroke = "#f59e0b";
+        if (targetType.includes("CHAIR") && !targetType.includes("EXEC")) {
+          edgeStroke = "#6366f1"; // Chairman Indigo
+        } else if (targetType.includes("EXEC")) {
+          edgeStroke = "#a855f7"; // Executive Chairman Purple
+        } else if (targetType.includes("BU") || targetType.includes("SECTOR")) {
+          edgeStroke = "#0ea5e9"; // BU / Sector Sky
+        } else if (targetType.includes("DEP")) {
+          edgeStroke = "#14b8a6"; // Department Teal
+        } else if (targetType.includes("SEC")) {
+          edgeStroke = "#f59e0b"; // Section Amber
         }
       }
 
