@@ -371,6 +371,32 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         },
       },
       {
+        id: "nav-employees",
+        title: "Employees",
+        url: "/app/employees",
+        icon: Users,
+        // Employee register: HR and authorized operational managers.
+        isPermitted: (ctx) => {
+          if (isSuperAdmin(ctx)) return true;
+          if (isPureSystemAdmin(ctx)) return false;
+          const hasPerm =
+            userHasPermission(ctx.permissions, "EMPLOYEE.VIEW") ||
+            userHasPermission(ctx.permissions, "WORKFORCE.VIEW") ||
+            userHasPermission(ctx.permissions, "WORKFORCE.MANAGE");
+          const hasEligibleRole = userHasRole(ctx.roles, [
+            "HR_SPECIALIST",
+            "HR_REVIEWER",
+            "HR_MANAGER",
+            "HR",
+            "LINE_MANAGER",
+            "SECTION_HEAD",
+            "HEAD_OF_DEPARTMENT",
+            "HOD",
+          ]);
+          return hasPerm && hasEligibleRole;
+        },
+      },
+      {
         id: "nav-workforce",
         title: "Workforce",
         url: "/app/workforce",
