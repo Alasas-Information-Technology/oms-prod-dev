@@ -426,7 +426,8 @@ export function StepperSeparator({
   className,
   ...props
 }: StepperSeparatorProps) {
-  const { state } = useStepItem();
+  const stepContext = useContext(StepItemContext);
+  const state = stepContext?.state;
 
   return (
     <div
