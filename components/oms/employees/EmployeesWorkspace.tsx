@@ -7,16 +7,27 @@ import { useRouter } from "next/navigation";
 
 import {
   ArrowUpDown,
+  BriefcaseBusiness,
+  Building2,
+CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Download,
   Filter,
+  LayoutGrid,
+  List,
+  MapPin,
   Plus,
   Search,
+  ShieldCheck,
   UserRound,
+  UserRoundX,
   UsersRound,
   X,
 } from "lucide-react";
+
+import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
@@ -26,38 +37,608 @@ import {
   type EmployeeStatus,
 } from "./employee-store";
 
-const PAGE_SIZE = 15;
+type ViewMode = "cards" | "table";
+type KpiFilter = "ALL" | EmployeeStatus;
 
-function statusLabel(status: EmployeeStatus) {
-  return status === "ACTIVE"
-    ? "Active"
-    : status === "ON_LEAVE"
-      ? "On Leave"
-      : "Inactive";
+const PAGE_SIZE = 16;
+
+// ----------------------------------------
+// KPI CONFIGURATION
+// ----------------------------------------
+
+const KPI_CONFIG = [
+  {
+    key: "ALL" as KpiFilter,
+    title: "Total Employees",
+    Icon: UsersRound,
+    color: "#2b7fff",
+    iconColor: "text-blue-500 dark:text-blue-400",
+    iconBg: "bg-blue-500/20",
+  },
+  {
+    key: "ACTIVE" as KpiFilter,
+    title: "Active Employees",
+    Icon: CheckCircle2,
+    color: "#00d492",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    iconBg: "bg-emerald-500/20",
+  },
+  {
+    key: "ON_LEAVE" as KpiFilter,
+    title: "On Leave",
+    Icon: Clock3,
+    color: "#ffb900",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    iconBg: "bg-amber-500/20",
+  },
+  {
+    key: "INACTIVE" as KpiFilter,
+    title: "Inactive Employees",
+    Icon: UserRoundX,
+    color: "#f43f5e",
+    iconColor: "text-rose-600 dark:text-rose-400",
+    iconBg: "bg-rose-500/20",
+  },
+];
+
+// ----------------------------------------
+// HELPER FUNCTIONS
+// ----------------------------------------
+
+function statusLabel(value: EmployeeStatus) {
+  if (value === "ACTIVE") return "Active";
+  if (value === "ON_LEAVE") return "On Leave";
+  return "Inactive";
 }
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
+
+function safe(value?: string) {
+  const text = value?.trim() || "";
+
+  return /^[=+\-@\t\r]/.test(text)
+    ? `'${text}`
+    : text;
+}
+
+function getStatusStyle(status: EmployeeStatus) {
+  if (status === "ACTIVE") {
+    return {
+      dot: "bg-emerald-500",
+      pill: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    };
+  }
+
+  if (status === "ON_LEAVE") {
+    return {
+      dot: "bg-amber-500",
+      pill: "bg-amber-50 text-amber-700 ring-amber-200",
+    };
+  }
+
+  return {
+    dot: "bg-rose-500",
+    pill: "bg-rose-50 text-rose-700 ring-rose-200",
+  };
+}
+
+// ----------------------------------------
+// STATUS BADGE
+// ----------------------------------------
 
 function StatusBadge({
   status,
 }: {
   status: EmployeeStatus;
 }) {
-  const colors = {
-    ACTIVE:
-      "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    ON_LEAVE:
-      "bg-amber-50 text-amber-700 ring-amber-200",
-    INACTIVE:
-      "bg-slate-100 text-slate-600 ring-slate-200",
-  };
+  const styles = getStatusStyle(status);
 
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${colors[status]}`}
+      className={`
+        inline-flex items-center gap-1.5
+        whitespace-nowrap rounded-full
+        px-2.5 py-1 text-[11px] font-semibold
+        ring-1 ring-inset
+        ${styles.pill}
+      `}
     >
+      <span
+        className={`size-1.5 rounded-full ${styles.dot}`}
+      />
+
       {statusLabel(status)}
     </span>
   );
 }
+
+// ----------------------------------------
+// EMPLOYEE CARD
+// ----------------------------------------
+
+function EmployeeCard({
+  employee,
+  onOpen,
+}: {
+  employee: EmployeeRecord;
+  onOpen: () => void;
+}) {
+  const styles = getStatusStyle(employee.status);
+
+  const details = [
+    {
+      label: "Reports To",
+      value:
+        employee.reportingManager ||
+        employee.plantManager ||
+        "Not assigned",
+    },
+    {
+      label: "Team",
+      value: employee.department || "Not assigned",
+    },
+    {
+      label: "Phone",
+      value: employee.phone || "Not provided",
+    },
+    {
+      label: "Email",
+      value: employee.email || "Not provided",
+    },
+  ];
+
+  return (
+    <article
+      tabIndex={0}
+      aria-label={`Employee card for ${employee.fullName}`}
+      title="Double-click or press Enter to open employee profile"
+      onDoubleClick={onOpen}
+      onKeyDown={(event) => {
+        if (
+          event.key === "Enter" &&
+          event.target === event.currentTarget
+        ) {
+          onOpen();
+        }
+      }}
+      className="
+        group flex h-full min-w-0 flex-col
+        overflow-hidden rounded-2xl
+        border border-slate-200 bg-white
+        shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.08)]
+        transition-all duration-300 ease-out
+        hover:-translate-y-1
+        hover:shadow-[0_6px_0_rgba(30,41,75,.04),0_16px_30px_rgba(30,41,75,.12)]
+        focus-visible:outline-none
+        focus-visible:ring-2 focus-visible:ring-blue-300
+        motion-reduce:transform-none
+      "
+    >
+      {/* BLUE HEADER */}
+
+      <div
+        className="
+          relative overflow-hidden
+          bg-gradient-to-br
+          from-[#dfe8ff] via-[#eef3ff] to-[#d8e3ff]
+          px-4 pb-4 pt-4
+        "
+      >
+        <div
+          aria-hidden="true"
+          className="
+            pointer-events-none absolute inset-0
+            bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.55),transparent_35%)]
+          "
+        />
+
+        <div className="relative flex items-start justify-between gap-3">
+          {/* INITIALS AVATAR */}
+
+          <div className="relative">
+            <div
+              className="
+                flex size-14 items-center justify-center
+                rounded-full border-[3px] border-white
+                bg-gradient-to-br from-white to-[#d5e1ff]
+                text-base font-bold text-[#2b3d73]
+                shadow-[0_3px_10px_rgba(22,34,74,.12)]
+                transition-transform duration-300
+                group-hover:scale-105
+              "
+            >
+              {initials(employee.fullName)}
+            </div>
+
+            <span
+              className={`
+                absolute bottom-1 right-1 size-4
+                rounded-full border-2 border-white
+                ${styles.dot}
+              `}
+            />
+          </div>
+
+          {/* EMPLOYEE ID */}
+
+          <span
+            className="
+              rounded-lg bg-white/75 px-2 py-1
+              text-[11px] font-semibold
+              text-[#34416f] shadow-sm
+            "
+          >
+            #{employee.employeeId}
+          </span>
+        </div>
+
+        {/* EMPLOYEE NAME */}
+
+        <div className="relative mt-3 min-w-0">
+          <h3
+            className="
+              truncate text-base font-semibold
+              text-[#252d55]
+            "
+            title={employee.fullName}
+          >
+            {employee.fullName}
+          </h3>
+
+          <p
+            className="
+              mt-1 truncate text-sm font-medium
+              text-slate-600
+            "
+            title={employee.position}
+          >
+            {employee.position || "Position not provided"}
+          </p>
+
+          <p
+            className="
+              mt-1 flex items-center gap-1 truncate
+              text-[11px] text-slate-500
+            "
+          >
+            <MapPin className="size-3.5 shrink-0" />
+
+            {employee.location || "Location not provided"}
+          </p>
+        </div>
+      </div>
+
+      {/* WHITE CARD CONTENT */}
+
+      <div className="flex flex-1 flex-col p-4">
+        {/* STATUS BADGES */}
+
+        <div className="mb-4 flex flex-wrap gap-1.5">
+          <StatusBadge status={employee.status} />
+
+          <span
+            className="
+              inline-flex items-center gap-1
+              rounded-full bg-blue-50 px-2.5 py-1
+              text-[11px] font-semibold text-blue-700
+              ring-1 ring-inset ring-blue-200
+            "
+          >
+            <ShieldCheck className="size-3.5" />
+
+            {employee.outsourced
+              ? "Outsourced"
+              : "Internal"}
+          </span>
+        </div>
+
+        {/* EMPLOYEE DETAILS */}
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+          {details.map((detail) => (
+            <div
+              key={detail.label}
+              className="min-w-0"
+            >
+              <p
+                className="
+                  text-[10px] font-medium uppercase
+                  tracking-wide text-slate-400
+                "
+              >
+                {detail.label}
+              </p>
+
+              <p
+                className="
+                  mt-1 truncate text-xs
+                  font-semibold text-[#252d55]
+                "
+                title={detail.value}
+              >
+                {detail.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* FOOTER */}
+
+        <div
+          className="
+            mt-auto flex items-center justify-between gap-2
+            border-t border-slate-100 pt-3
+            [margin-top:18px]
+          "
+        >
+          <div
+            className="
+              flex min-w-0 items-center gap-2
+              text-xs text-slate-500
+            "
+          >
+            <Building2 className="size-3.5 shrink-0" />
+
+            <span
+              className="truncate"
+              title={employee.businessUnit}
+            >
+              {employee.businessUnit || "No business unit"}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen();
+            }}
+            className="
+              inline-flex shrink-0 items-center
+              rounded-lg border border-slate-200
+              bg-white px-2.5 py-1.5
+              text-[11px] font-semibold
+              text-[#252d55] shadow-sm
+              transition-colors
+              hover:bg-blue-50
+              hover:border-blue-200
+            "
+          >
+            View Profile
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// ----------------------------------------
+// EMPLOYEE TABLE
+// ----------------------------------------
+
+function EmployeeTable({
+  employees,
+  onOpen,
+  sortAscending,
+  onSortToggle,
+}: {
+  employees: EmployeeRecord[];
+  onOpen: (employee: EmployeeRecord) => void;
+  sortAscending: boolean;
+  onSortToggle: () => void;
+}) {
+  const tableHeader =
+    "whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500";
+
+  const tableCell =
+    "max-w-[220px] truncate px-4 py-3 text-xs text-slate-600";
+
+  return (
+    <div
+      className="
+        min-w-0 overflow-hidden rounded-2xl
+        border border-slate-200 bg-white
+        shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)]
+      "
+    >
+      <div className="w-full min-w-0 overflow-x-auto">
+        <table className="w-full min-w-[1300px] border-collapse text-left">
+          <thead className="bg-[#e9effb]">
+            <tr>
+              <th className={tableHeader}>
+                <button
+                  type="button"
+                  onClick={onSortToggle}
+                  className="inline-flex items-center gap-1.5 hover:text-[#252d55]"
+                >
+                  Employee ID
+
+                  <ArrowUpDown className="size-3.5" />
+
+                  <span className="sr-only">
+                    Sort{" "}
+                    {sortAscending
+                      ? "descending"
+                      : "ascending"}
+                  </span>
+                </button>
+              </th>
+
+              <th className={tableHeader}>
+                Employee Name
+              </th>
+
+              <th className={tableHeader}>Shift</th>
+
+              <th className={tableHeader}>Position</th>
+
+              <th className={tableHeader}>
+                Department
+              </th>
+
+              <th className={tableHeader}>
+                Location
+              </th>
+
+              <th className={tableHeader}>
+                Business Unit
+              </th>
+
+              <th className={tableHeader}>
+                Plant Manager
+              </th>
+
+              <th className={tableHeader}>Status</th>
+
+              <th className={tableHeader}>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {employees.map((employee) => (
+              <tr
+                key={employee.id}
+                tabIndex={0}
+                title="Double-click to open employee profile"
+                onDoubleClick={() => onOpen(employee)}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    event.target === event.currentTarget
+                  ) {
+                    onOpen(employee);
+                  }
+                }}
+                className="
+                  cursor-pointer border-b
+                  border-slate-100
+                  transition-colors
+                  hover:bg-blue-50/75
+                  even:bg-slate-50/45
+                  focus-visible:bg-blue-50
+                  focus-visible:outline-blue-400
+                "
+              >
+                <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-[#252d55]">
+                  {employee.employeeId}
+                </td>
+
+                <td className="px-4 py-3">
+                  <div className="flex min-w-[165px] items-center gap-2">
+                    <span
+                      className="
+                        flex size-8 shrink-0 items-center
+                        justify-center rounded-full
+                        bg-[#e5ecff] text-[11px]
+                        font-bold text-[#38518b]
+                      "
+                    >
+                      {initials(employee.fullName)}
+                    </span>
+
+                    <span
+                      className="
+                        max-w-[200px] truncate
+                        text-xs font-semibold
+                        text-[#252d55]
+                      "
+                      title={employee.fullName}
+                    >
+                      {employee.fullName}
+                    </span>
+                  </div>
+                </td>
+
+                <td
+                  className={tableCell}
+                  title={employee.shift}
+                >
+                  {employee.shift || "—"}
+                </td>
+
+                <td
+                  className={tableCell}
+                  title={employee.position}
+                >
+                  {employee.position || "—"}
+                </td>
+
+                <td
+                  className={tableCell}
+                  title={employee.department}
+                >
+                  {employee.department || "—"}
+                </td>
+
+                <td className={tableCell}>
+                  {employee.location || "—"}
+                </td>
+
+                <td
+                  className={tableCell}
+                  title={employee.businessUnit}
+                >
+                  {employee.businessUnit || "—"}
+                </td>
+
+                <td
+                  className={tableCell}
+                  title={employee.plantManager}
+                >
+                  {employee.plantManager || "—"}
+                </td>
+
+                <td className="px-4 py-3">
+                  <StatusBadge status={employee.status} />
+                </td>
+
+                <td className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(employee)}
+                    className="
+                      whitespace-nowrap rounded-lg
+                      border border-slate-200
+                      bg-white px-3 py-1.5
+                      text-[11px] font-semibold
+                      text-[#34416f]
+                      hover:border-blue-200
+                      hover:bg-blue-50
+                    "
+                  >
+                    View Profile
+                  </button>
+                </td>
+              </tr>
+            ))}
+
+            {employees.length === 0 && (
+              <tr>
+                <td
+                  colSpan={10}
+                  className="py-14 text-center text-sm text-slate-500"
+                >
+                  No employees found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ----------------------------------------
+// MAIN EMPLOYEES WORKSPACE
+// ----------------------------------------
 
 export function EmployeesWorkspace() {
   const router = useRouter();
@@ -65,229 +646,320 @@ export function EmployeesWorkspace() {
   const [employees, setEmployees] =
     React.useState<EmployeeRecord[]>([]);
 
-  const [search, setSearch] = React.useState("");
+  const [viewMode, setViewMode] =
+    React.useState<ViewMode>("cards");
+
+  const [kpiFilter, setKpiFilter] =
+    React.useState<KpiFilter>("ALL");
+
+  const [search, setSearch] =
+    React.useState("");
+
   const [showFilters, setShowFilters] =
     React.useState(false);
 
-  const [status, setStatus] =
-    React.useState<"ALL" | EmployeeStatus>("ALL");
+  const [jobTitle, setJobTitle] =
+    React.useState("ALL");
 
   const [department, setDepartment] =
     React.useState("ALL");
 
-  const [location, setLocation] =
-    React.useState("ALL");
-
-  const [sortAsc, setSortAsc] =
+  const [sortAscending, setSortAscending] =
     React.useState(true);
 
-  const [page, setPage] = React.useState(1);
-
-  const [selected, setSelected] =
-    React.useState<string | null>(null);
+  const [page, setPage] =
+    React.useState(1);
 
   const [exportError, setExportError] =
     React.useState("");
+
+  const [exporting, setExporting] =
+    React.useState(false);
+
+  // LOAD EMPLOYEES
 
   React.useEffect(() => {
     setEmployees(readEmployees());
   }, []);
 
+  // ----------------------------------------
+  // KPI COUNTS
+  // ----------------------------------------
+
+  const kpiCounts = React.useMemo(
+    () => ({
+      ALL: employees.length,
+      ACTIVE: employees.filter(
+        (e) => e.status === "ACTIVE"
+      ).length,
+      ON_LEAVE: employees.filter(
+        (e) => e.status === "ON_LEAVE"
+      ).length,
+      INACTIVE: employees.filter(
+        (e) => e.status === "INACTIVE"
+      ).length,
+    }),
+    [employees]
+  );
+
+  // JOB TITLES
+
+  const jobTitles = React.useMemo(
+    () =>
+      [
+        ...new Set(
+          employees
+            .map((employee) => employee.position)
+            .filter(Boolean)
+        ),
+      ].sort(),
+    [employees]
+  );
+
+  // DEPARTMENTS
+
   const departments = React.useMemo(
     () =>
       [
         ...new Set(
-          employees.map((e) => e.department).filter(Boolean)
+          employees
+            .map((employee) => employee.department)
+            .filter(Boolean)
         ),
       ].sort(),
     [employees]
   );
 
-  const locations = React.useMemo(
-    () =>
-      [
-        ...new Set(
-          employees.map((e) => e.location).filter(Boolean)
-        ),
-      ].sort(),
-    [employees]
-  );
+  // ----------------------------------------
+  // FILTER AND SORT
+  // ----------------------------------------
 
   const filtered = React.useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return employees
-      .filter((e) => {
-        if (status !== "ALL" && e.status !== status) {
-          return false;
-        }
+    const result = employees.filter((employee) => {
+      // KPI filter
+      if (
+        kpiFilter !== "ALL" &&
+        employee.status !== kpiFilter
+      ) {
+        return false;
+      }
 
-        if (
-          department !== "ALL" &&
-          e.department !== department
-        ) {
-          return false;
-        }
+      // Job title filter
+      if (
+        jobTitle !== "ALL" &&
+        employee.position !== jobTitle
+      ) {
+        return false;
+      }
 
-        if (
-          location !== "ALL" &&
-          e.location !== location
-        ) {
-          return false;
-        }
+      // Department filter
+      if (
+        department !== "ALL" &&
+        employee.department !== department
+      ) {
+        return false;
+      }
 
-        return (
-          !term ||
-          [
-            e.employeeId,
-            e.fullName,
-            e.position,
-            e.shift,
-            e.department,
-            e.location,
-            e.businessUnit,
-            e.plantManager,
-          ].some((v) =>
-            v.toLowerCase().includes(term)
-          )
-        );
-      })
-      .sort(
-        (a, b) =>
-          (sortAsc ? 1 : -1) *
-          a.employeeId.localeCompare(
-            b.employeeId,
-            undefined,
-            { numeric: true }
-          )
+      // Search
+      if (!term) return true;
+
+      return [
+        employee.employeeId,
+        employee.fullName,
+        employee.position,
+        employee.department,
+        employee.location,
+        employee.businessUnit,
+        employee.companyName,
+        employee.reportingManager,
+        employee.plantManager,
+        employee.email,
+        employee.phone,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(term);
+    });
+
+    return result.sort((a, b) => {
+      const comparison = a.employeeId.localeCompare(
+        b.employeeId,
+        undefined,
+        { numeric: true }
       );
+
+      return sortAscending
+        ? comparison
+        : -comparison;
+    });
   }, [
     employees,
     search,
-    status,
+    kpiFilter,
+    jobTitle,
     department,
-    location,
-    sortAsc,
+    sortAscending,
   ]);
 
-  const pages = Math.max(
+  // ----------------------------------------
+  // PAGINATION
+  // ----------------------------------------
+
+  const totalPages = Math.max(
     1,
     Math.ceil(filtered.length / PAGE_SIZE)
   );
 
-  const activePage = Math.min(page, pages);
-
-  const shown = filtered.slice(
-    (activePage - 1) * PAGE_SIZE,
-    activePage * PAGE_SIZE
+  const currentPage = Math.min(
+    page,
+    totalPages
   );
 
-  const first = filtered.length
-    ? (activePage - 1) * PAGE_SIZE + 1
+  const visible = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const start = filtered.length
+    ? (currentPage - 1) * PAGE_SIZE + 1
     : 0;
 
-  const last = Math.min(
-    activePage * PAGE_SIZE,
+  const end = Math.min(
+    currentPage * PAGE_SIZE,
     filtered.length
   );
 
-  function resetPage() {
+  // ----------------------------------------
+  // KPI CLICK FILTER
+  // ----------------------------------------
+
+  function selectKpi(next: KpiFilter) {
+    setKpiFilter((current) =>
+      next !== "ALL" && current === next
+        ? "ALL"
+        : next
+    );
+
     setPage(1);
-    setSelected(null);
   }
 
+  // ----------------------------------------
+  // OPEN EMPLOYEE PROFILE
+  // ----------------------------------------
+
+  function openEmployee(employee: EmployeeRecord) {
+    router.push(
+      `/app/employees/${encodeURIComponent(employee.id)}`
+    );
+  }
+
+  // ----------------------------------------
+  // EXPORT ALL EMPLOYEES
+  // ----------------------------------------
+
   async function exportExcel() {
+    if (exporting) return;
+
     setExportError("");
+    setExporting(true);
 
     try {
-      // Already included in the uploaded frontend package.
       const XLSX = await import("xlsx");
 
-      // Treat editable values as text, not formulas.
-      const safe = (value: string) =>
-        /^[=+\-@\t\r]/.test(value)
-          ? `'${value}`
-          : value;
+      // Export all records, regardless of
+      // KPI filter, search or pagination.
 
-      // Export ALL records, not only the current page.
-      const all = employees.map((e) => ({
-        "Employee ID": safe(e.employeeId),
-        "Employee Name": safe(e.fullName),
-        Shift: safe(e.shift),
-        Position: safe(e.position),
-        Department: safe(e.department),
-        Location: safe(e.location),
-        "Business Unit": safe(e.businessUnit),
-        "Plant Manager": safe(e.plantManager),
-        "Plant Admin": safe(e.plantAdmin),
-        "Branch Head": safe(e.branchHead),
-        "Date of Join": e.dateOfJoin,
-        "Date of Birth": e.dateOfBirth,
-        "Phone Number": safe(e.phone),
-        "Email Address": safe(e.email),
-        "Vehicle Number": safe(e.vehicleNumber),
-        "Employment Status": statusLabel(e.status),
-        Outsourced: e.outsourced ? "Yes" : "No",
-        "OT Eligible": e.otEligible ? "Yes" : "No",
+      const rows = employees.map((employee) => ({
+        "Employee ID": safe(employee.employeeId),
+        "Legal Full Name": safe(employee.fullName),
+        "Date of Birth": employee.dateOfBirth,
+        "Work Email": safe(employee.email),
+        "Mobile / Contact": safe(employee.phone),
+        "Company": safe(employee.companyName),
+        "Business Unit": safe(employee.businessUnit),
+        "Department": safe(employee.department),
+        "Section": safe(employee.section),
+        "Position / Designation": safe(employee.position),
+        "Work Location": safe(employee.location),
+        "Site / Plant Code": safe(employee.siteCode),
+        "Cost Center": safe(employee.costCenter),
+        "Reporting Manager": safe(employee.reportingManager),
+        "Plant Admin": safe(employee.plantAdmin),
+        "Plant Manager": safe(employee.plantManager),
+        "Branch Head": safe(employee.branchHead),
+        "Grade Number": safe(employee.gradeNumber),
+        "Grade Name": safe(employee.gradeName),
+        "Date of Joining": employee.dateOfJoin,
+        "Employment Type": safe(employee.employmentType),
+        "Contract End Date": employee.contractEndDate || "",
+        "Work Arrangement": safe(employee.workArrangement),
+        "Shift": safe(employee.shift),
+        "Vehicle Number": safe(employee.vehicleNumber),
+        "Employment Status": statusLabel(employee.status),
+        "Outsourced": employee.outsourced
+          ? "Yes"
+          : "No",
+        "Outsourcing Vendor": safe(employee.outsourceVendor),
+        "OT Eligible": employee.otEligible
+          ? "Yes"
+          : "No",
+        "Attendance Tracking":
+          employee.attendanceRequired === false
+            ? "No"
+            : "Yes",
+        "Portal Access Requested":
+          employee.systemAccessEnabled
+            ? "Yes"
+            : "No",
       }));
 
-      const sheet = XLSX.utils.json_to_sheet(all);
+      const worksheet =
+        XLSX.utils.json_to_sheet(rows);
 
-      sheet["!cols"] = Object.keys(all[0] ?? {}).map(
-        (key) => ({
-          wch: Math.min(
-            36,
-            Math.max(16, key.length + 4)
-          ),
-        })
-      );
+      worksheet["!cols"] = Object.keys(
+        rows[0] ?? {}
+      ).map((key) => ({
+        wch: Math.min(
+          38,
+          Math.max(18, key.length + 5)
+        ),
+      }));
 
-      sheet["!autofilter"] = {
-        ref: sheet["!ref"] ?? "A1:R1",
+      worksheet["!autofilter"] = {
+        ref: worksheet["!ref"] || "A1:AE1",
       };
 
       const workbook = XLSX.utils.book_new();
 
       XLSX.utils.book_append_sheet(
         workbook,
-        sheet,
-        "Employee Register"
+        worksheet,
+        "Employees"
       );
 
+      // SUMMARY
+
       const overview = XLSX.utils.aoa_to_sheet([
-        ["DIEZ OMS | EMPLOYEE REGISTER"],
+        ["DIEZ OMS | EMPLOYEE DIRECTORY"],
         [
           "Exported",
           new Date().toLocaleString("en-GB"),
         ],
-        ["Total Employees", employees.length],
-        [
-          "Active",
-          employees.filter(
-            (e) => e.status === "ACTIVE"
-          ).length,
-        ],
-        [
-          "On Leave",
-          employees.filter(
-            (e) => e.status === "ON_LEAVE"
-          ).length,
-        ],
-        [
-          "Inactive",
-          employees.filter(
-            (e) => e.status === "INACTIVE"
-          ).length,
-        ],
+        ["Total Employees", kpiCounts.ALL],
+        ["Active Employees", kpiCounts.ACTIVE],
+        ["On Leave", kpiCounts.ON_LEAVE],
+        ["Inactive Employees", kpiCounts.INACTIVE],
         [
           "Data Source",
-          "Browser-only demonstration data; not the HRMS database",
+          "Browser-only demo; not connected to HRMS or OMS database",
         ],
       ]);
 
       overview["!cols"] = [
         { wch: 28 },
-        { wch: 74 },
+        { wch: 70 },
       ];
 
       XLSX.utils.book_append_sheet(
@@ -306,19 +978,22 @@ export function EmployeesWorkspace() {
       console.error(error);
 
       setExportError(
-        "Unable to export employees. Please try again."
+        "Unable to export employee data. Please try again."
       );
+    } finally {
+      setExporting(false);
     }
   }
 
-  const tableHeader =
-    "whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500";
-
-  const tableCell =
-    "max-w-[230px] truncate px-4 py-3 text-xs text-slate-600";
+  // ----------------------------------------
+  // RENDER
+  // ----------------------------------------
 
   return (
     <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-background pb-10">
+
+      {/* BREADCRUMB */}
+
       <PageBarBreadcrumbs
         crumbs={[
           {
@@ -330,69 +1005,105 @@ export function EmployeesWorkspace() {
 
       <div className="w-full min-w-0 space-y-5 px-4 py-6 sm:px-6">
 
-        {/* HEADING */}
+        {/* PAGE HEADER */}
 
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-[#252d55]">
-              Employees
+              Employee Directory
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
-              Browse employee records, departments and assignments.
+              Browse employee profiles, teams, contacts
+              and work assignments.
             </p>
           </div>
 
           <Link
             href="/app/employees/new"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#252d55] px-4 text-sm font-semibold text-white shadow-[0_3px_0_#171d39,0_9px_18px_rgba(25,34,70,.15)] transition-transform hover:-translate-y-0.5"
+            className="
+              inline-flex h-10 items-center gap-2
+              rounded-xl bg-[#252d55] px-4
+              text-sm font-semibold text-white
+              shadow-[0_3px_0_#171d39,0_9px_18px_rgba(25,34,70,.15)]
+              transition-transform hover:-translate-y-0.5
+            "
           >
             <Plus className="size-4" />
-            New Employee
+            Add New Employee
           </Link>
         </div>
 
-        {/* COUNTS */}
+        {/* ---------------------------------- */}
+        {/* SIMPLE KPI CARDS                  */}
+        {/* ---------------------------------- */}
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5">
-            <UsersRound className="size-3.5" />
-            {employees.length} total
-          </span>
+        <section
+          aria-label="Employee Key Performance Indicators"
+          className="w-full min-w-0 [container-type:inline-size]"
+        >
+          <div
+            className="
+              grid grid-cols-2 gap-4
+              @[900px]:grid-cols-4
+            "
+          >
+            {KPI_CONFIG.map((kpi) => (
+              <SimpleKpiCard
+                key={kpi.key}
+                title={kpi.title}
+                value={kpiCounts[kpi.key]}
+                icon={kpi.Icon}
+                color={kpi.color}
+                iconColor={kpi.iconColor}
+                iconBg={kpi.iconBg}
+                isActive={kpiFilter === kpi.key}
+                onClick={() => selectKpi(kpi.key)}
+              />
+            ))}
+          </div>
+        </section>
 
-          <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
-            {
-              employees.filter(
-                (e) => e.status === "ACTIVE"
-              ).length
-            }{" "}
-            active
-          </span>
+        {/* ---------------------------------- */}
+        {/* SEARCH AND FILTER BAR              */}
+        {/* ---------------------------------- */}
 
-          <span>
-            Double-click an employee to view their profile
-          </span>
-        </div>
+        <section
+          className="
+            rounded-2xl border border-slate-200
+            bg-white p-4
+            shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)]
+          "
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
 
-        {/* TABLE SECTION */}
+            {/* SEARCH */}
 
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_14px_28px_rgba(30,41,75,.065)]">
-
-          {/* SEARCH AND ACTIONS */}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
             <div className="relative min-w-0 flex-1 sm:max-w-sm">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+              <Search
+                className="
+                  absolute left-3 top-1/2 size-4
+                  -translate-y-1/2 text-slate-400
+                "
+              />
 
               <input
+                aria-label="Search Employees"
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
-                  resetPage();
+                  setPage(1);
                 }}
                 placeholder="Search employees..."
-                aria-label="Search employees"
-                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-9 text-sm outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                className="
+                  h-10 w-full rounded-xl
+                  border border-slate-200
+                  bg-slate-50 pl-9 pr-9 text-sm
+                  outline-none
+                  focus:border-blue-400
+                  focus:bg-white
+                  focus:ring-2 focus:ring-blue-100
+                "
               />
 
               {search && (
@@ -401,35 +1112,87 @@ export function EmployeesWorkspace() {
                   aria-label="Clear search"
                   onClick={() => {
                     setSearch("");
-                    resetPage();
+                    setPage(1);
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 >
-                  <X className="size-4 text-slate-400" />
+                  <X className="size-4" />
                 </button>
               )}
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={exportExcel}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-              >
-                <Download className="size-4" />
-                Export to Excel
-              </button>
+            {/* FILTERS AND EXPORT */}
+
+            <div className="flex flex-wrap items-center gap-2">
+
+              {/* JOB TITLE */}
+
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <BriefcaseBusiness className="size-4 text-slate-400" />
+
+                <select
+                  aria-label="Filter by job title"
+                  value={jobTitle}
+                  onChange={(event) => {
+                    setJobTitle(event.target.value);
+                    setPage(1);
+                  }}
+                  className="max-w-[160px] bg-transparent text-xs font-medium text-[#252d55] outline-none"
+                >
+                  <option value="ALL">
+                    All Job Titles
+                  </option>
+
+                  {jobTitles.map((title) => (
+                    <option
+                      key={title}
+                      value={title}
+                    >
+                      {title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* ADVANCED FILTERS */}
 
               <button
                 type="button"
                 aria-expanded={showFilters}
                 onClick={() =>
-                  setShowFilters(!showFilters)
+                  setShowFilters((current) => !current)
                 }
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                className="
+                  inline-flex h-10 items-center gap-2
+                  rounded-xl border border-slate-200
+                  bg-white px-3 text-xs font-semibold
+                  text-[#252d55] hover:bg-slate-50
+                "
               >
                 <Filter className="size-4" />
-                Advanced Filters
+                Filters
+              </button>
+
+              {/* EXPORT */}
+
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={exportExcel}
+                className="
+                  inline-flex h-10 items-center gap-2
+                  rounded-xl border border-emerald-200
+                  bg-emerald-50 px-3 text-xs
+                  font-semibold text-emerald-700
+                  hover:bg-emerald-100
+                  disabled:opacity-60
+                "
+              >
+                <Download className="size-4" />
+
+                {exporting
+                  ? "Exporting..."
+                  : "Export to Excel"}
               </button>
             </div>
           </div>
@@ -437,73 +1200,35 @@ export function EmployeesWorkspace() {
           {/* ADVANCED FILTERS */}
 
           {showFilters && (
-            <div className="grid gap-3 border-b border-slate-100 bg-slate-50/60 p-4 sm:grid-cols-3">
-              <label className="space-y-1 text-xs font-semibold text-slate-600">
-                Employment Status
-
-                <select
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(
-                      e.target.value as typeof status
-                    );
-                    resetPage();
-                  }}
-                  className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
-                >
-                  <option value="ALL">
-                    All statuses
-                  </option>
-                  <option value="ACTIVE">
-                    Active
-                  </option>
-                  <option value="ON_LEAVE">
-                    On Leave
-                  </option>
-                  <option value="INACTIVE">
-                    Inactive
-                  </option>
-                </select>
-              </label>
-
+            <div
+              className="
+                mt-4 grid gap-3 border-t
+                border-slate-100 pt-4
+                sm:grid-cols-2 lg:grid-cols-3
+              "
+            >
               <label className="space-y-1 text-xs font-semibold text-slate-600">
                 Department
 
                 <select
                   value={department}
-                  onChange={(e) => {
-                    setDepartment(e.target.value);
-                    resetPage();
+                  onChange={(event) => {
+                    setDepartment(event.target.value);
+                    setPage(1);
                   }}
-                  className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal"
                 >
                   <option value="ALL">
-                    All departments
+                    All Departments
                   </option>
 
-                  {departments.map((d) => (
-                    <option key={d}>{d}</option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="space-y-1 text-xs font-semibold text-slate-600">
-                Location
-
-                <select
-                  value={location}
-                  onChange={(e) => {
-                    setLocation(e.target.value);
-                    resetPage();
-                  }}
-                  className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
-                >
-                  <option value="ALL">
-                    All locations
-                  </option>
-
-                  {locations.map((l) => (
-                    <option key={l}>{l}</option>
+                  {departments.map((item) => (
+                    <option
+                      key={item}
+                      value={item}
+                    >
+                      {item}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -513,209 +1238,202 @@ export function EmployeesWorkspace() {
           {exportError && (
             <p
               role="alert"
-              className="px-4 py-2 text-sm text-red-600"
+              className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
             >
               {exportError}
             </p>
           )}
+        </section>
 
-          {/* EMPLOYEE TABLE */}
+        {/* ---------------------------------- */}
+        {/* CARD / TABLE VIEW TABS             */}
+        {/* ---------------------------------- */}
 
-          <div className="w-full min-w-0 overflow-x-auto">
-            <table className="w-full min-w-[1100px] border-collapse text-left">
-              <thead className="sticky top-0 z-10 bg-[#eef2fb]">
-                <tr>
-                  <th className={tableHeader}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSortAsc(!sortAsc)
-                      }
-                      className="inline-flex items-center gap-1"
-                    >
-                      Employee ID
-                      <ArrowUpDown className="size-3" />
-                    </button>
-                  </th>
+        <div className="flex flex-wrap items-center justify-between gap-3">
 
-                  <th className={tableHeader}>
-                    Employee Name
-                  </th>
+          <div
+            role="tablist"
+            aria-label="Employee directory display mode"
+            className="
+              inline-flex items-center gap-1
+              rounded-xl border border-slate-200
+              bg-slate-100 p-1
+            "
+          >
+            {/* CARD VIEW */}
 
-                  <th className={tableHeader}>
-                    Shift
-                  </th>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "cards"}
+              onClick={() => setViewMode("cards")}
+              className={`
+                inline-flex h-9 items-center gap-2
+                rounded-lg px-4 text-xs font-semibold
+                transition-all duration-200
+                ${
+                  viewMode === "cards"
+                    ? "bg-white text-[#252d55] shadow-sm"
+                    : "text-slate-500 hover:text-[#252d55]"
+                }
+              `}
+            >
+              <LayoutGrid className="size-4" />
+              Card View
+            </button>
 
-                  <th className={tableHeader}>
-                    Position
-                  </th>
+            {/* TABLE VIEW */}
 
-                  <th className={tableHeader}>
-                    Department
-                  </th>
-
-                  <th className={tableHeader}>
-                    Location
-                  </th>
-
-                  <th className={tableHeader}>
-                    Business Unit
-                  </th>
-
-                  <th className={tableHeader}>
-                    Plant Manager
-                  </th>
-
-                  <th className={tableHeader}>
-                    Status
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {shown.map((employee) => (
-                  <tr
-                    key={employee.id}
-                    tabIndex={0}
-                    aria-label={`Open profile for ${employee.fullName}`}
-                    onClick={() =>
-                      setSelected(employee.id)
-                    }
-                    onDoubleClick={() =>
-                      router.push(
-                        `/app/employees/${encodeURIComponent(
-                          employee.id
-                        )}`
-                      )
-                    }
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        router.push(
-                          `/app/employees/${encodeURIComponent(
-                            employee.id
-                          )}`
-                        );
-                      }
-                    }}
-                    className={`cursor-pointer border-b border-slate-100 transition-colors hover:bg-blue-50/70 focus:bg-blue-50 focus:outline-blue-400 ${
-                      selected === employee.id
-                        ? "bg-blue-50"
-                        : "even:bg-slate-50/45"
-                    }`}
-                    title="Double-click to view employee details"
-                  >
-                    <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-[#252d55]">
-                      {employee.employeeId}
-                    </td>
-
-                    <td className="max-w-[230px] px-4 py-3">
-                      <span className="flex min-w-[155px] items-center gap-2">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-                          <UserRound className="size-4" />
-                        </span>
-
-                        <span className="truncate text-xs font-semibold text-[#252d55]">
-                          {employee.fullName}
-                        </span>
-                      </span>
-                    </td>
-
-                    <td
-                      className={tableCell}
-                      title={employee.shift}
-                    >
-                      {employee.shift || "—"}
-                    </td>
-
-                    <td
-                      className={tableCell}
-                      title={employee.position}
-                    >
-                      {employee.position || "—"}
-                    </td>
-
-                    <td className={tableCell}>
-                      {employee.department || "—"}
-                    </td>
-
-                    <td className={tableCell}>
-                      {employee.location || "—"}
-                    </td>
-
-                    <td
-                      className={tableCell}
-                      title={employee.businessUnit}
-                    >
-                      {employee.businessUnit || "—"}
-                    </td>
-
-                    <td className={tableCell}>
-                      {employee.plantManager || "—"}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <StatusBadge
-                        status={employee.status}
-                      />
-                    </td>
-                  </tr>
-                ))}
-
-                {shown.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="py-16 text-center text-sm text-slate-500"
-                    >
-                      No employees match your search
-                      or filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "table"}
+              onClick={() => setViewMode("table")}
+              className={`
+                inline-flex h-9 items-center gap-2
+                rounded-lg px-4 text-xs font-semibold
+                transition-all duration-200
+                ${
+                  viewMode === "table"
+                    ? "bg-white text-[#252d55] shadow-sm"
+                    : "text-slate-500 hover:text-[#252d55]"
+                }
+              `}
+            >
+              <List className="size-4" />
+              Table View
+            </button>
           </div>
 
-          {/* PAGINATION */}
+          <p className="text-xs font-medium text-slate-500">
+            {filtered.length} employees found
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+        {/* ---------------------------------- */}
+        {/* CARD VIEW - FOUR CARDS PER ROW     */}
+        {/* ---------------------------------- */}
+
+        {viewMode === "cards" && (
+          <>
+            {visible.length > 0 ? (
+              <section className="w-full min-w-0 [container-type:inline-size]">
+                <div
+                  className="
+                    grid grid-cols-1 items-stretch gap-4
+                    @[580px]:grid-cols-2
+                    @[790px]:grid-cols-3
+                    @[1030px]:grid-cols-4
+                  "
+                >
+                  {visible.map((employee) => (
+                    <EmployeeCard
+                      key={employee.id}
+                      employee={employee}
+                      onOpen={() =>
+                        openEmployee(employee)
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-14 text-center">
+                <UsersRound className="mx-auto mb-3 size-8 text-slate-400" />
+
+                <h3 className="text-sm font-semibold text-[#252d55]">
+                  No employees found
+                </h3>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Try another search or change the filters.
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ---------------------------------- */}
+        {/* TABLE VIEW                         */}
+        {/* ---------------------------------- */}
+
+        {viewMode === "table" && (
+          <EmployeeTable
+            employees={visible}
+            onOpen={openEmployee}
+            sortAscending={sortAscending}
+            onSortToggle={() => {
+              setSortAscending((current) => !current);
+              setPage(1);
+            }}
+          />
+        )}
+
+        {/* ---------------------------------- */}
+        {/* PAGINATION                         */}
+        {/* ---------------------------------- */}
+
+        {filtered.length > 0 && (
+          <div
+            className="
+              flex flex-wrap items-center justify-between
+              gap-3 rounded-2xl border border-slate-200
+              bg-white px-4 py-3 shadow-sm
+            "
+          >
             <span className="text-xs text-slate-500">
-              Showing {first}–{last} of{" "}
+              Showing {start}–{end} of{" "}
               {filtered.length} employees
             </span>
 
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <button
                 type="button"
-                disabled={activePage <= 1}
+                aria-label="Previous page"
+                disabled={currentPage <= 1}
                 onClick={() =>
-                  setPage(activePage - 1)
+                  setPage(currentPage - 1)
                 }
-                className="rounded-lg border border-slate-200 p-2 disabled:opacity-40"
+                className="
+                  rounded-lg border border-slate-200
+                  p-2 transition-colors
+                  hover:bg-slate-50
+                  disabled:cursor-not-allowed
+                  disabled:opacity-40
+                "
               >
                 <ChevronLeft className="size-4" />
               </button>
 
-              Page {activePage} of {pages}
+              Page {currentPage} of {totalPages}
 
               <button
                 type="button"
-                disabled={activePage >= pages}
+                aria-label="Next page"
+                disabled={currentPage >= totalPages}
                 onClick={() =>
-                  setPage(activePage + 1)
+                  setPage(currentPage + 1)
                 }
-                className="rounded-lg border border-slate-200 p-2 disabled:opacity-40"
+                className="
+                  rounded-lg border border-slate-200
+                  p-2 transition-colors
+                  hover:bg-slate-50
+                  disabled:cursor-not-allowed
+                  disabled:opacity-40
+                "
               >
                 <ChevronRight className="size-4" />
               </button>
             </div>
           </div>
-        </section>
+        )}
+
+        {/* DEMO NOTE */}
 
         <p className="text-xs text-slate-400">
-          UI demo: employee records live in this browser
-          only. They are not connected to HRMS or your
-          OMS database.
+          UI demonstration only. Employee records are
+          stored in this browser and are not connected
+          to HRMS or the OMS database.
         </p>
       </div>
     </div>

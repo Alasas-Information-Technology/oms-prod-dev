@@ -1,7 +1,7 @@
 
 import { EmployeeForm } from "@/components/oms/employees/EmployeeForm";
 
-type PageProps = {
+type Props = {
   params: Promise<{
     employeeId: string;
   }>;
@@ -9,8 +9,13 @@ type PageProps = {
 
 export default async function EditEmployeePage({
   params,
-}: PageProps) {
+}: Props) {
   const { employeeId } = await params;
 
-  return <EmployeeForm employeeId={employeeId} />;
+  return (
+    <EmployeeForm
+      employeeId={employeeId}
+      mode="edit"
+    />
+  );
 }
