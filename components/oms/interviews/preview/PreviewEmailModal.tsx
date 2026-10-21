@@ -130,7 +130,7 @@ export function PreviewEmailModal({
           </div>
 
           {/* Email Body */}
-          <div className="p-6 bg-background space-y-5 text-sm leading-relaxed text-foreground">
+          <div className="p-6 bg-card dark:bg-background space-y-5 text-sm leading-relaxed text-foreground">
             {/* Branding Header */}
             <div className="border-b border-border/80 pb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -219,10 +219,10 @@ export function PreviewEmailModal({
                     );
                     const offshoreRange = isOffshore
                       ? formatSlotTimeRange(
-                          slot.start,
-                          slot.durationMinutes,
-                          candidateTimezone
-                        )
+                        slot.start,
+                        slot.durationMinutes,
+                        candidateTimezone
+                      )
                       : null;
 
                     return (

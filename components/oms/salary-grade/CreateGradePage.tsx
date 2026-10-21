@@ -48,46 +48,46 @@ import {
 
 interface Selection {
   deploymentId:
-    string;
+  string;
 
   categoryId:
-    string;
+  string;
 
   designationId:
-    string;
+  string;
 
   gradeId:
-    string;
+  string;
 }
 
 interface Masters {
   deployments:
-    DeploymentModelDto[];
+  DeploymentModelDto[];
 
   categories:
-    CategoryDto[];
+  CategoryDto[];
 
   designations:
-    DesignationDto[];
+  DesignationDto[];
 
   grades:
-    GradeDto[];
+  GradeDto[];
 }
 
 const EMPTY_SELECTION:
   Selection = {
-    deploymentId:
-      "",
+  deploymentId:
+    "",
 
-    categoryId:
-      "",
+  categoryId:
+    "",
 
-    designationId:
-      "",
+  designationId:
+    "",
 
-    gradeId:
-      "",
-  };
+  gradeId:
+    "",
+};
 
 const STEPS = [
   "Grade Details",
@@ -112,16 +112,16 @@ function getErrorMessage(
   ) {
     const responseData =
       error.response?.data as
-        | {
-            message?:
-              string;
+      | {
+        message?:
+        string;
 
-            error?: {
-              message?:
-                string;
-            };
-          }
-        | undefined;
+        error?: {
+          message?:
+          string;
+        };
+      }
+      | undefined;
 
     return (
       responseData
@@ -219,7 +219,7 @@ function deploymentTone(
 
   if (
     code ===
-      "ONS-REM" ||
+    "ONS-REM" ||
     name.includes(
       "onsite",
     ) ||
@@ -232,7 +232,7 @@ function deploymentTone(
 
   if (
     code ===
-      "OFF-ABR" ||
+    "OFF-ABR" ||
     name.includes(
       "offsite",
     ) ||
@@ -245,7 +245,7 @@ function deploymentTone(
 
   if (
     code ===
-      "UAE-NAT" ||
+    "UAE-NAT" ||
     name.includes(
       "uae",
     ) ||
@@ -312,24 +312,24 @@ function deploymentButtonClass(
     tone ===
     "green"
   ) {
-    return `${base} border-emerald-200 bg-background text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50`;
+    return `${base} border-emerald-200 bg-card dark:bg-background text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50`;
   }
 
   if (
     tone ===
     "blue"
   ) {
-    return `${base} border-blue-200 bg-background text-blue-700 hover:border-blue-300 hover:bg-blue-50`;
+    return `${base} border-blue-200 bg-card dark:bg-background text-blue-700 hover:border-blue-300 hover:bg-blue-50`;
   }
 
   if (
     tone ===
     "purple"
   ) {
-    return `${base} border-violet-200 bg-background text-violet-700 hover:border-violet-300 hover:bg-violet-50`;
+    return `${base} border-violet-200 bg-card dark:bg-background text-violet-700 hover:border-violet-300 hover:bg-violet-50`;
   }
 
-  return `${base} border-border bg-background text-foreground hover:bg-muted/40`;
+  return `${base} border-border bg-card dark:bg-background text-foreground hover:bg-muted/40`;
 }
 
 /* =========================================================
@@ -341,7 +341,7 @@ function deploymentOrder(
     string,
 ): number {
   switch (
-    code
+  code
   ) {
     case "ONS-REM":
       return 1;
@@ -595,7 +595,7 @@ export function CreateGradePage() {
             ),
         });
       } catch (
-        cause
+      cause
       ) {
         if (
           !cancelled
@@ -747,9 +747,9 @@ export function CreateGradePage() {
 
         if (
           selectedGrade.minSalary ===
-            null ||
+          null ||
           selectedGrade.maxSalary ===
-            null
+          null
         ) {
           return "Salary range not configured";
         }
@@ -842,9 +842,9 @@ export function CreateGradePage() {
 
     if (
       selectedGrade.minSalary ===
-        null ||
+      null ||
       selectedGrade.maxSalary ===
-        null
+      null
     ) {
       setError(
         "The selected grade does not have a complete salary range. Update it in Grade Master first.",
@@ -941,7 +941,7 @@ export function CreateGradePage() {
 
       router.refresh();
     } catch (
-      cause
+    cause
     ) {
       setError(
         getErrorMessage(
@@ -960,7 +960,7 @@ export function CreateGradePage() {
      ========================================================= */
 
   return (
-    <main className="min-h-full bg-background p-4 md:p-6">
+    <main className="min-h-full bg-card dark:bg-background p-4 md:p-6">
 
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-7">
 
@@ -1027,23 +1027,21 @@ export function CreateGradePage() {
                       ? "step"
                       : undefined
                   }
-                  className={`flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-medium ${
-                    current
+                  className={`flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-medium ${current
                       ? "border-primary bg-primary/5 text-foreground"
                       : complete
                         ? "border-emerald-200 bg-emerald-50/60 text-emerald-800"
                         : "text-muted-foreground"
-                  }`}
+                    }`}
                 >
 
                   <span
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                      current
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${current
                         ? "border-primary bg-primary text-primary-foreground"
                         : complete
                           ? "border-emerald-500 bg-emerald-500 text-white"
                           : "border-border bg-background"
-                    }`}
+                      }`}
                   >
                     {complete ? (
                       <Check className="size-4" />
@@ -1085,14 +1083,14 @@ export function CreateGradePage() {
             <h2 className="text-lg font-semibold">
               {
                 STEPS[
-                  step
+                step
                 ]
               }
             </h2>
 
             <p className="mt-1 text-sm text-muted-foreground">
               {step ===
-              0
+                0
                 ? "Choose Mode of Outsource, Category, Designation and Grade. Salary is inherited from Grade Master."
                 : "Review the configuration before saving it."}
             </p>
@@ -1114,7 +1112,7 @@ export function CreateGradePage() {
           {!loading &&
             masters &&
             step ===
-              0 && (
+            0 && (
               <div className="grid gap-6">
 
                 {/* MODE OF OUTSOURCE */}
@@ -1275,7 +1273,7 @@ export function CreateGradePage() {
           {!loading &&
             masters &&
             step ===
-              1 && (
+            1 && (
               <div className="space-y-6">
 
                 <dl className="divide-y rounded-lg border">
@@ -1285,15 +1283,15 @@ export function CreateGradePage() {
                       "Mode of Outsource",
                       selectedDeployment
                         ?.deploymentName ??
-                        "—",
+                      "—",
                     ],
 
                     [
                       "Category",
                       selectedCategory
                         ? categoryLabel(
-                            selectedCategory,
-                          )
+                          selectedCategory,
+                        )
                         : "—",
                     ],
 
@@ -1301,8 +1299,8 @@ export function CreateGradePage() {
                       "Designation",
                       selectedDesignation
                         ? designationLabel(
-                            selectedDesignation,
-                          )
+                          selectedDesignation,
+                        )
                         : "—",
                     ],
 
@@ -1310,8 +1308,8 @@ export function CreateGradePage() {
                       "Grade",
                       selectedGrade
                         ? gradeLabel(
-                            selectedGrade,
-                          )
+                          selectedGrade,
+                        )
                         : "—",
                     ],
 
@@ -1427,13 +1425,13 @@ export function CreateGradePage() {
               }}
             >
               {step ===
-              0
+                0
                 ? "Cancel"
                 : "Back"}
             </Button>
 
             {step ===
-            0 ? (
+              0 ? (
               <Button
                 type="button"
                 disabled={

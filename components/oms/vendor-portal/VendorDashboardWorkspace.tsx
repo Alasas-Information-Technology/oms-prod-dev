@@ -134,9 +134,9 @@ export function VendorDashboardWorkspace({
   };
 
   return (
-    <div className={cn("w-full flex flex-col bg-background pb-16 space-y-6", className)}>
+    <div className={cn("w-full flex flex-col bg-card dark:bg-background pb-16 space-y-6", className)}>
       {/* 1. Vendor Context Header Bar */}
-      <div className="w-full bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
+      <div className="w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">

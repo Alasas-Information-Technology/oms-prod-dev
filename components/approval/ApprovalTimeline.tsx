@@ -99,7 +99,7 @@ export function ApprovalTimeline({
             <div key={idx} className="relative pl-6 group">
               {/* Event bullet icon */}
               <div
-                className="absolute -left-[13px] top-1 flex items-center justify-center size-6 rounded-full bg-background border border-border shadow-xs"
+                className="absolute -left-[13px] top-1 flex items-center justify-center size-6 rounded-full bg-card dark:bg-background border border-border shadow-xs"
                 aria-hidden="true"
               >
                 {icon}

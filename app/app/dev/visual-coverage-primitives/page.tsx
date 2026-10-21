@@ -106,7 +106,7 @@ export default function VisualCoveragePrimitivesDemo() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-8 max-w-6xl mx-auto space-y-12">
+    <div className="min-h-screen bg-card dark:bg-background text-foreground p-8 max-w-6xl mx-auto space-y-12">
       <div>
         <h1 className="text-2xl font-bold tracking-tight mb-1">
           Visual Coverage Shared Primitives (Task J2)

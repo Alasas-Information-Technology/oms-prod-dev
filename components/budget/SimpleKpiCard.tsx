@@ -2,10 +2,12 @@
 
 import { KpiBarBehindNumber } from "@/components/oms/dashboard/charts/KpiBarBehindNumber";
 import { Sparkline } from "@/components/oms/dashboard/charts/Sparkline";
-import { Card } from "@/components/ui/card";
+import { MagicCard } from "@/components/ui/magic-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/components/ui/utils";
 import { formatCompactNumberParts } from "@/lib/utils";
+import { getComplementaryColor } from "@/lib/utils/colors";
+import { DirhamSymbol } from "dirham/react";
 import { Icon } from "@iconify/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
@@ -406,55 +408,38 @@ export function SimpleKpiCard({
   const hasSparkline = Boolean(sparkline && sparkline.length > 0);
   const activeSparklineColor = sparklineColor || (isWhite ? "#ffffff" : theme.sparklineHex);
 
+  const safeHex = (color && color.startsWith("#"))
+    ? color
+    : (theme.glowHex && theme.glowHex.startsWith("#"))
+    ? theme.glowHex
+    : "#262C50";
+  const complementary = safeHex.startsWith("#") && (safeHex.length === 4 || safeHex.length === 7)
+    ? getComplementaryColor(safeHex)
+    : "#4AB7B6";
+
   const cardBody = (
-    <Card
+    <MagicCard
       aria-busy={isLoading}
+      gradientColor={`${safeHex}35`}
+      gradientFrom={`${complementary}90`}
+      gradientTo={`${safeHex}90`}
       className={cn(
-        "group relative rounded-2xl flex flex-col justify-between overflow-hidden select-text",
-        compact ? "p-3 sm:p-3.5 min-h-[105px] sm:min-h-[110px]" : "p-4 sm:p-5 " + (hasSparkline ? "min-h-[152px]" : "min-h-[126px]"),
-        // 3D Luminous White Convex Surface:
-        "bg-gradient-to-b from-white via-[#FCFCFE] to-[#F5F7FA]",
-        // 3D Physical Extrusion & Bottom Lip:
-        "border border-slate-200/90 border-b-[4px] border-b-slate-300",
-        // 3D Multi-Layered Elevation Shadows (Crisp contact + Ambient depth + Top bevel highlight):
-        "shadow-[0_4px_10px_-2px_rgba(0,0,0,0.06),0_12px_24px_-4px_rgba(0,0,0,0.08),inset_0_1.5px_0_0_#ffffff,inset_0_-2px_0_0_rgba(0,0,0,0.03)]",
-        // 3D Interactive Tactile Physics:
-        "transition-all duration-200 ease-out",
-        "hover:-translate-y-1.5 hover:border-b-[5px] hover:border-b-slate-400/80 hover:shadow-[0_16px_32px_-6px_rgba(0,0,0,0.12),0_8px_16px_-4px_rgba(0,0,0,0.06),inset_0_1.5px_0_0_#ffffff]",
-        "active:translate-y-0.5 active:border-b-[2px] active:shadow-[0_2px_4px_rgba(0,0,0,0.04)]",
+        "group relative rounded-lg border border-border/80 bg-card flex flex-col justify-between overflow-hidden select-text transition-all duration-200 ease-out",
+        compact
+          ? "p-3.5 min-h-[96px]"
+          : "p-4.5 " + (hasSparkline ? "min-h-[140px]" : "min-h-[102px]"),
+        "hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
         isWhite && "text-white",
         className?.includes("bg-[url") && "bg-cover bg-center",
         href && "cursor-pointer",
         className
       )}
     >
-      {/* 3D Top Edge Specular Catchlight */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-white to-transparent opacity-100 rounded-t-2xl"
-        aria-hidden="true"
-      />
-
-      {/* 3D Corner Ambient Colored Bloom */}
-      <div
-        className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full blur-2xl opacity-35 transition-opacity duration-300 group-hover:opacity-55"
-        style={{ background: theme.glowHex }}
-        aria-hidden="true"
-      />
-
-      {/* 3D Grounding Accent Bottom Shelf */}
-      <div
-        className="pointer-events-none absolute inset-x-3 bottom-0 h-[2.5px] opacity-75 group-hover:opacity-100 transition-opacity duration-300 rounded-full"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${theme.glowHex} 50%, transparent 100%)`,
-        }}
-        aria-hidden="true"
-      />
-
       {isLoading ? (
         <div className="flex flex-col justify-between h-full w-full">
           <div className="flex items-start justify-between">
             <Shimmer className={cn("h-3.5 w-24 mt-1", isWhite && "bg-white/20")} />
-            {showIcon && <Shimmer className={cn("size-10 rounded-xl", isWhite && "bg-white/20")} />}
+            {showIcon && <Shimmer className={cn("size-8 rounded-md", isWhite && "bg-white/20")} />}
           </div>
           <Shimmer className={cn("h-8 w-28 my-auto", isWhite && "bg-white/20")} />
           <Shimmer className={cn("h-3 w-32 mb-1", isWhite && "bg-white/20")} />
@@ -462,60 +447,56 @@ export function SimpleKpiCard({
         </div>
       ) : (
         <div className="flex flex-col justify-between h-full w-full relative z-10">
-          {/* Top Row: Title and 3D Extruded Floating Icon Coin */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Top Row: Title and Standardized Tinted Icon Badge */}
+          <div className="flex items-start justify-between gap-2">
             <span
               className={cn(
-                compact ? "text-[11px]" : "text-xs",
-                "font-bold tracking-wider uppercase truncate leading-snug",
-                isWhite ? "text-white/90" : "text-slate-500"
+                "text-[11px] font-semibold tracking-wider uppercase truncate leading-snug",
+                isWhite ? "text-white/90" : "text-muted-foreground"
               )}
             >
               {title}
             </span>
 
-            {/* 3D Floating Icon Tile (Tactile Coin / Button) */}
+            {/* Standardized Requisition-Style Tinted Icon Tile */}
             {showIcon && icon && (
               <div
                 className={cn(
-                  "relative flex items-center justify-center shrink-0 transition-all duration-200 ease-out",
-                  compact ? "size-8 sm:size-8.5 rounded-lg" : "size-10 rounded-xl",
-                  "border",
-                  theme.iconBorder,
+                  "relative flex items-center justify-center shrink-0 transition-transform duration-200 ease-out size-8 rounded-md shadow-2xs border border-border/60",
                   theme.iconBg,
-                  theme.iconShadow,
-                  "group-hover:scale-105 group-hover:-translate-y-0.5",
-                  "active:scale-95 active:translate-y-0"
+                  "group-hover:scale-105"
                 )}
               >
-                {/* Specular gloss highlight on top of icon tile */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-white/95 rounded-t-xl" />
-                <div className={cn(compact ? "size-3.5" : "size-4", "flex items-center justify-center drop-shadow-xs", theme.textColor)}>
+                <div className={cn("size-4 flex items-center justify-center", theme.textColor)}>
                   {renderKpiIcon(icon)}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Middle Row: Main Numeral with Refined Weight Contrast */}
-          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-1.5 mb-0.5")}>
+          {/* Middle Row: Main Numeral matching Requisition 3xl/4xl Standard */}
+          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-2 mb-1")}>
             {effectivePrefix && (
               <span
                 className={cn(
-                  "inline-flex items-center text-[10px] sm:text-[11px] font-medium tracking-wide px-1.5 py-0.5 rounded-md self-center leading-none",
-                  "bg-slate-100/80 border border-slate-200/70 text-slate-500 shadow-[inset_0_1px_0_#ffffff]",
+                  "inline-flex items-center justify-center text-[10px] sm:text-[11px] font-medium tracking-wide px-1.5 py-0.5 rounded-sm self-center leading-none",
+                  "bg-muted/70 border border-border/80 text-muted-foreground shadow-2xs",
                   isWhite && "bg-white/20 border-white/30 text-white shadow-none"
                 )}
               >
-                {effectivePrefix}
+                {effectivePrefix.toUpperCase() === "AED" ? (
+                  <DirhamSymbol size={13} weight="semibold" className="inline-block" />
+                ) : (
+                  effectivePrefix
+                )}
               </span>
             )}
             <span className="tabular-nums leading-none flex items-baseline">
               <span
                 className={cn(
-                  compact ? "text-xl sm:text-[22px]" : "text-2xl sm:text-[26px]",
-                  "font-semibold tracking-tight",
-                  isWhite ? "text-white" : "text-slate-800"
+                  compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl",
+                  "font-medium tracking-tight",
+                  isWhite ? "text-white" : "text-foreground"
                 )}
               >
                 {integer}
@@ -523,8 +504,8 @@ export function SimpleKpiCard({
               {fraction && (
                 <span
                   className={cn(
-                    compact ? "text-xl sm:text-[22px]" : "text-2xl sm:text-[26px]",
-                    "font-normal tracking-tight text-slate-400",
+                    compact ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl",
+                    "font-normal tracking-tight text-muted-foreground/70",
                     isWhite && "text-white/70"
                   )}
                 >
@@ -534,7 +515,7 @@ export function SimpleKpiCard({
               {suffix && (
                 <span
                   className={cn(
-                    "text-2xl sm:text-[26px] font-normal tracking-tight pl-1 text-slate-400",
+                    "text-xl sm:text-2xl font-normal tracking-tight pl-1 text-muted-foreground/70",
                     isWhite && "text-white/70"
                   )}
                 >
@@ -641,12 +622,12 @@ export function SimpleKpiCard({
           )}
         </div>
       )}
-    </Card>
+    </MagicCard>
   );
 
   if (href) {
     return (
-      <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl">
+      <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg">
         {cardBody}
       </Link>
     );

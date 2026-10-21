@@ -86,10 +86,10 @@ type StatusFilter =
 
 const EMPTY_COUNTS:
   SalaryGradeCounts = {
-    total: 0,
-    active: 0,
-    inactive: 0,
-  };
+  total: 0,
+  active: 0,
+  inactive: 0,
+};
 
 /* =========================================================
    ERROR MESSAGE
@@ -105,14 +105,14 @@ function getErrorMessage(
   ) {
     const responseData =
       error.response?.data as
-        | {
-            message?: string;
+      | {
+        message?: string;
 
-            error?: {
-              message?: string;
-            };
-          }
-        | undefined;
+        error?: {
+          message?: string;
+        };
+      }
+      | undefined;
 
     return (
       responseData?.error?.message ??
@@ -358,7 +358,7 @@ export function SalaryGradeWorkspace() {
             ),
         );
       } catch (
-        cause
+      cause
       ) {
         if (
           cancelled
@@ -455,16 +455,16 @@ export function SalaryGradeWorkspace() {
               .getAll({
                 deploymentId:
                   deploymentId ===
-                  "all"
+                    "all"
                     ? undefined
                     : deploymentId,
 
                 isActive:
                   status ===
-                  "all"
+                    "all"
                     ? undefined
                     : status ===
-                      "active",
+                    "active",
 
                 page:
                   1,
@@ -511,7 +511,7 @@ export function SalaryGradeWorkspace() {
             },
           );
         } catch (
-          cause
+        cause
         ) {
           setRecords(
             [],
@@ -631,7 +631,7 @@ export function SalaryGradeWorkspace() {
 
       await loadRecords();
     } catch (
-      cause
+    cause
     ) {
       setError(
         getErrorMessage(
@@ -682,7 +682,7 @@ export function SalaryGradeWorkspace() {
      ========================================================= */
 
   return (
-    <div className="min-h-full w-full min-w-0 bg-background p-4 md:p-6">
+    <div className="min-h-full w-full min-w-0 bg-card dark:bg-background p-4 md:p-6">
 
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">
 
@@ -956,8 +956,8 @@ export function SalaryGradeWorkspace() {
                 selectedRecordId={
                   panelOpen
                     ? selectedRecord
-                        ?.salaryGradeId ??
-                      null
+                      ?.salaryGradeId ??
+                    null
                     : null
                 }
                 onView={(
@@ -990,10 +990,9 @@ export function SalaryGradeWorkspace() {
                 duration-300
                 ease-in-out
 
-                ${
-                  panelOpen
-                    ? "translate-x-0 opacity-100"
-                    : "pointer-events-none translate-x-5 opacity-0"
+                ${panelOpen
+                  ? "translate-x-0 opacity-100"
+                  : "pointer-events-none translate-x-5 opacity-0"
                 }
               `}
             >
@@ -1087,15 +1086,13 @@ export function SalaryGradeWorkspace() {
 
               <AlertDialogDescription>
                 {statusTarget
-                  ? `${
-                      statusTarget
-                        .gradeCode
-                    } will be changed from ${
-                      statusTarget
-                        .isActive
-                        ? "Active to Inactive"
-                        : "Inactive to Active"
-                    }. Are you sure you want to continue?`
+                  ? `${statusTarget
+                    .gradeCode
+                  } will be changed from ${statusTarget
+                    .isActive
+                    ? "Active to Inactive"
+                    : "Inactive to Active"
+                  }. Are you sure you want to continue?`
                   : "Confirm the status change."}
               </AlertDialogDescription>
 
@@ -1132,7 +1129,7 @@ export function SalaryGradeWorkspace() {
                 {statusSaving
                   ? "Updating..."
                   : statusTarget
-                        ?.isActive
+                    ?.isActive
                     ? "Change to Inactive"
                     : "Change to Active"}
               </AlertDialogAction>

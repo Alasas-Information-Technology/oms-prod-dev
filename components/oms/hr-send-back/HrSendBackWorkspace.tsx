@@ -472,7 +472,7 @@ function HrSendBackWorkspaceContent({
             placeholder="Explain clearly why this request is being returned and what information is required..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="min-h-[140px] resize-none text-sm leading-relaxed p-4 bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs border-border/80 rounded-lg"
+            className="min-h-[140px] resize-none text-sm leading-relaxed p-4 bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs border-border/80 rounded-lg"
           />
 
           {/* Attachments Section */}

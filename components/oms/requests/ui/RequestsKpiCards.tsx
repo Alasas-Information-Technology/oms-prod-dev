@@ -1,7 +1,6 @@
 "use client";
 
 import type { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
-import { Card } from "@/components/ui/card";
 import { MagicCard } from "@/components/ui/magic-card";
 import {
   ALL_MOCK_BUDGET_LINES,
@@ -62,6 +61,7 @@ export interface RequestsKpiCardProps {
 export function RequestsKpiCard({
   title,
   count,
+  caption,
   Icon,
   iconColor,
   iconBg,
@@ -69,65 +69,59 @@ export function RequestsKpiCard({
   isActive = false,
   onClick,
   isMoney = false,
-  color = 'primary',
+  color = '#262C50',
 }: RequestsKpiCardProps) {
-
-
-  const complementary = getComplementaryColor(color)
+  const complementary = getComplementaryColor(color);
 
   return (
-    <Card
-      aria-pressed={isActive}
+    <MagicCard
+      gradientColor={`${color}35`}
+      gradientFrom={`${complementary}90`}
+      gradientTo={`${color}90`}
       onClick={onClick}
+      aria-pressed={isActive}
       className={cn(
-        className,
-        "p-0 border-none! relative ",
-        "hover:-translate-y-0.5 active:translate-y-0",
-        `hover:shadow-2xl hover:!shadow-[#f05100]`
+        "group relative flex flex-col justify-between text-left p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
+        "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
+        isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
+        onClick && "cursor-pointer",
+        className
       )}
     >
-      <MagicCard
-        gradientColor={`${color}35`}
-        gradientFrom={`${complementary}90`}
-        gradientTo={`${color}90`}
-        className="bg-card! group relative flex flex-row! justify-between text-left p-4.5 rounded-xl transition-all duration-200 cursor-pointer min-h-[80px] w-full"
-      >
-        <div className=" min-w-0 w-full">
-          <span className="block text-[11px] mb-4 font-semibold uppercase tracking-wider whitespace-nowrap text-muted-foreground">
-            {title}
-          </span>
+      {/* Top Row: Title on Left, Tinted Icon Badge on Top-Right */}
+      <div className="flex items-start justify-between gap-3 w-full">
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate leading-snug">
+          {title}
+        </span>
+        <span
+          className={cn(
+            "size-8 rounded-md flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs",
+            iconBg,
+            iconColor
+          )}
+        >
+          <Icon aria-hidden="true" className="size-4.5" />
+        </span>
+      </div>
 
-          <h2 className="block text-4xl font-medium tracking-tight text-foreground leading-none">
-            {isMoney ? <DirhamPrice amount={count as number} className="text-4xl" notation="compact" /> : <span className="text-4xl font-medium">{count}</span>}
-          </h2>
+      {/* Middle Row: Large Value */}
+      <div className="mt-2.5 mb-1">
+        <h2 className="block text-3xl sm:text-4xl font-medium tracking-tight text-foreground leading-none">
+          {isMoney ? (
+            <DirhamPrice amount={count as number} className="text-3xl sm:text-4xl" notation="compact" />
+          ) : (
+            <span className="text-3xl sm:text-4xl font-medium">{count}</span>
+          )}
+        </h2>
+      </div>
+
+      {/* Bottom Row: Caption */}
+      {caption && (
+        <div className="truncate text-xs text-muted-foreground mt-auto">
+          {caption}
         </div>
-
-
-        <div className="flex items-center justify-between w-full">
-          {/* Icon in refined tint square */}
-
-
-          {/* {isActive && (
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary text-primary-foreground shadow-2xs">
-            Active Lens
-          </span>
-        )} */}
-        </div>
-
-
-      </MagicCard>
-
-      <span
-        className={cn(
-          "size-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
-          iconBg,
-          iconColor,
-          'absolute right-4 top-4'
-        )}
-      >
-        <Icon aria-hidden="true" className="size-4.5" />
-      </span>
-    </Card >
+      )}
+    </MagicCard>
   );
 }
 

@@ -361,7 +361,7 @@ export function ClarificationInlineFieldEditors({
                             type="number"
                             value={activeValue !== undefined ? activeValue : ""}
                             onChange={(e) => onChangeField(field.key, Number(e.target.value))}
-                            className="text-sm h-10 max-w-[160px] bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs rounded-lg font-semibold tabular-nums"
+                            className="text-sm h-10 max-w-[160px] bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs rounded-lg font-semibold tabular-nums"
                           />
                           {field.unit && (
                             <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider px-2 py-1 rounded bg-muted/50 border border-border/50">
@@ -390,7 +390,7 @@ export function ClarificationInlineFieldEditors({
                               const fils = Math.round(dirhams * 100);
                               onChangeField(field.key, fils);
                             }}
-                            className="pl-13 text-sm h-10 bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs tabular-nums font-bold rounded-lg"
+                            className="pl-13 text-sm h-10 bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs tabular-nums font-bold rounded-lg"
                           />
                         </div>
                       )}
@@ -401,7 +401,7 @@ export function ClarificationInlineFieldEditors({
                           rows={3}
                           value={activeValue !== undefined ? String(activeValue) : ""}
                           onChange={(e) => onChangeField(field.key, e.target.value)}
-                          className="text-sm resize-none bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs leading-relaxed rounded-lg p-3.5 font-normal"
+                          className="text-sm resize-none bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs leading-relaxed rounded-lg p-3.5 font-normal"
                         />
                       )}
 
@@ -410,7 +410,7 @@ export function ClarificationInlineFieldEditors({
                           value={String(activeValue)}
                           onValueChange={(val) => onChangeField(field.key, val)}
                         >
-                          <SelectTrigger className="h-10 text-sm bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs rounded-lg font-medium">
+                          <SelectTrigger className="h-10 text-sm bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs rounded-lg font-medium">
                             <SelectValue placeholder="Select option" />
                           </SelectTrigger>
                           <SelectContent>

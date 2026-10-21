@@ -71,7 +71,7 @@ export function BudgetHeaderActions({
             <Button
               variant="outline"
               size="sm"
-              className="px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-background border-border/70 shadow-2xs cursor-pointer"
+              className="px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-card dark:bg-background border-border/70 shadow-2xs cursor-pointer"
             >
               <span>{currentPeriodMeta.code}</span>
               <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -145,7 +145,7 @@ export function BudgetHeaderActions({
                   size="sm"
                   disabled={isClosed}
                   onClick={onOpenUploadDialog}
-                  className="px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-background border-border/70 shadow-2xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-card dark:bg-background border-border/70 shadow-2xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Upload className="size-3.5 text-muted-foreground" />
                   <span>Upload budget</span>

@@ -363,7 +363,7 @@ export function AskList({
                           <select
                             value={ask.fieldKey || ""}
                             onChange={(e) => handleLinkField(ask.id, e.target.value)}
-                            className="text-[15px] bg-background border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="text-[15px] bg-card dark:bg-background border border-border/60 rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
                           >
                             <option value="">Link field...</option>
                             {selectableFields.map((f) => (

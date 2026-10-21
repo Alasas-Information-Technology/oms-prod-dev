@@ -87,7 +87,7 @@ export function ClarificationResponseComposer({
             placeholder="Type your clarification response addressing each of HR's questions..."
             value={message}
             onChange={(e) => onChangeMessage(e.target.value)}
-            className="min-h-[140px] resize-none text-sm leading-relaxed p-4 bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs border-border/80 rounded-lg"
+            className="min-h-[140px] resize-none text-sm leading-relaxed p-4 bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs border-border/80 rounded-lg"
           />
 
           <div className="flex items-center justify-between text-xs text-muted-foreground px-1">

@@ -9,7 +9,7 @@ import {
   XCircle,
   Timer,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { MagicCard } from "@/components/ui/magic-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HubKpis, HubTabCounts, HubTabType } from "@/lib/approval/types";
 import { cn } from "@/lib/utils";
@@ -118,48 +118,60 @@ export function HubKpiStrip({
         const Icon = t.icon;
         const isClickable = Boolean(t.onClick);
 
+        const toneColorMap: Record<string, string> = {
+          primary: "#262C50",
+          danger: "#ef4444",
+          info: "#4AB7B6",
+          success: "#10b981",
+          muted: "#64748b",
+          accent: "#7474C1",
+          neutral: "#64748b",
+        };
+        const tileColor = toneColorMap[t.tone] || "#262C50";
+
         return (
-          <Card
+          <MagicCard
             key={t.id}
+            gradientColor={`${tileColor}35`}
+            gradientFrom={`${tileColor}90`}
+            gradientTo="#262C5090"
             onClick={t.onClick}
             className={cn(
-              "relative overflow-hidden transition-all border shadow-xs select-none",
-              isClickable && "cursor-pointer hover:border-border/80 hover:shadow-sm active:scale-[0.99]",
+              "relative overflow-hidden rounded-lg p-3.5 flex flex-col justify-between h-full select-none transition-all duration-200 border",
+              isClickable && "cursor-pointer hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
               t.active
-                ? "border-primary/60 ring-2 ring-primary/20 bg-card shadow-sm"
-                : "bg-card border-border",
+                ? "border-primary ring-2 ring-primary ring-offset-2 ring-offset-background bg-card shadow-sm"
+                : "bg-card border-border/80",
               t.tone === "danger" && overdueCount > 0 && "border-destructive/40 bg-destructive/[0.02]",
             )}
           >
-            <CardContent className="p-3.5 flex flex-col justify-between h-full">
-              <div className="flex items-center justify-between gap-1 mb-2">
-                <span className="text-xs font-semibold text-muted-foreground truncate uppercase tracking-wider">
-                  {t.label}
-                </span>
-                <div
-                  className={cn(
-                    "flex items-center justify-center w-7 h-7 rounded-md shrink-0",
-                    t.tone === "primary" && "bg-primary/10 text-primary",
-                    t.tone === "danger" && "bg-destructive/10 text-destructive",
-                    t.tone === "info" && "bg-secondary/15 text-secondary-dark dark:text-secondary",
-                    t.tone === "success" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-                    t.tone === "muted" && "bg-muted text-muted-foreground",
-                    t.tone === "accent" && "bg-accent/10 text-accent",
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </div>
+            <div className="flex items-center justify-between gap-1 mb-2">
+              <span className="text-[11px] font-semibold text-muted-foreground truncate uppercase tracking-wider">
+                {t.label}
+              </span>
+              <div
+                className={cn(
+                  "flex items-center justify-center w-7 h-7 rounded-md shrink-0 shadow-2xs border border-border/60",
+                  t.tone === "primary" && "bg-primary/10 text-primary",
+                  t.tone === "danger" && "bg-destructive/10 text-destructive",
+                  t.tone === "info" && "bg-secondary/15 text-secondary-dark dark:text-secondary",
+                  t.tone === "success" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                  t.tone === "muted" && "bg-muted text-muted-foreground",
+                  t.tone === "accent" && "bg-accent/10 text-accent",
+                )}
+              >
+                <Icon className="h-4 w-4" />
               </div>
-              <div>
-                <div className="text-2xl font-bold tracking-tight text-foreground font-display">
-                  {t.value}
-                </div>
-                <div className="text-[11px] text-muted-foreground/80 mt-0.5 truncate">
-                  {t.subtext}
-                </div>
+            </div>
+            <div>
+              <div className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground font-display leading-none">
+                {t.value}
               </div>
-            </CardContent>
-          </Card>
+              <div className="text-[11px] text-muted-foreground mt-1 truncate">
+                {t.subtext}
+              </div>
+            </div>
+          </MagicCard>
         );
       })}
     </div>

@@ -265,7 +265,7 @@ export function HubRowCard({
           <Button
             asChild
             variant="outline"
-            className="h-11 min-h-[44px] px-4 gap-1.5 font-medium text-xs border-border bg-background hover:bg-muted text-foreground transition-all"
+            className="h-11 min-h-[44px] px-4 gap-1.5 font-medium text-xs border-border bg-card dark:bg-background hover:bg-muted text-foreground transition-all"
           >
             <Link href={actionHref}>
               <span>View details</span>

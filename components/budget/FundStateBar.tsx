@@ -208,7 +208,7 @@ export function FundStateBar({
                 "rounded-md border text-left transition-all duration-200 cursor-pointer",
                 legendLayout === "vertical" ? "flex items-center justify-between px-3 py-2.5 gap-4" : "p-2.5 block",
                 isHovered
-                  ? "border-border bg-background shadow-xs ring-1 ring-border"
+                  ? "border-border bg-card dark:bg-background shadow-xs ring-1 ring-border"
                   : "border-border/40 bg-background/40 hover:bg-background/70",
                 hoveredState && !isHovered && "opacity-50"
               )}

@@ -67,9 +67,9 @@ export function EvaluationOutcomePanel({
   // Dynamic qualify consequence based on live budget status
   const qualifyConsequence = isOverBudget
     ? cost.overBudgetConsequence ||
-      `This is AED ${formatAmount(
-        Math.abs(cost.variance)
-      )} over the approved budget. Qualifying starts a Budget Amendment, which needs Finance approval before onboarding can begin.`
+    `This is AED ${formatAmount(
+      Math.abs(cost.variance)
+    )} over the approved budget. Qualifying starts a Budget Amendment, which needs Finance approval before onboarding can begin.`
     : "Procurement will be told to begin onboarding.";
 
   return (
@@ -132,7 +132,7 @@ export function EvaluationOutcomePanel({
             "p-3.5 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-3",
             selectedOutcome === "QUALIFY"
               ? "border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/10 shadow-xs ring-1 ring-emerald-500/40"
-              : "border-border bg-background hover:bg-muted/40 hover:border-border/80",
+              : "border-border bg-card dark:bg-background hover:bg-muted/40 hover:border-border/80",
             disabled && "cursor-not-allowed opacity-50"
           )}
         >
@@ -196,7 +196,7 @@ export function EvaluationOutcomePanel({
             "p-3.5 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-3",
             selectedOutcome === "REJECT"
               ? "border-rose-500 bg-rose-500/10 dark:bg-rose-500/10 shadow-xs ring-1 ring-rose-500/40"
-              : "border-border bg-background hover:bg-muted/40 hover:border-border/80",
+              : "border-border bg-card dark:bg-background hover:bg-muted/40 hover:border-border/80",
             disabled && "cursor-not-allowed opacity-50"
           )}
         >
@@ -269,7 +269,7 @@ export function EvaluationOutcomePanel({
                     "p-3 rounded-lg border text-xs cursor-pointer transition-all flex items-start gap-2.5",
                     isSelected
                       ? "border-rose-500 bg-rose-500/15 dark:bg-rose-500/15 shadow-2xs ring-1 ring-rose-500/30"
-                      : "border-border bg-background hover:bg-muted/30",
+                      : "border-border bg-card dark:bg-background hover:bg-muted/30",
                     disabled && "cursor-not-allowed opacity-50"
                   )}
                 >

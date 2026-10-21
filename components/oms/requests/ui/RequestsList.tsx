@@ -417,8 +417,10 @@ export function RequestsList({
   ];
 
   return (
-    <div className={`${styles.workspace} min-h-full bg-background flex flex-col`}>
+    <div className={`${styles.workspace} min-h-full bg-card dark:bg-background flex flex-col`}>
       {/* Scope Bar */}
+
+
       <div className="sticky top-0 z-20 w-full border-b border-border/80 bg-background/95 backdrop-blur-md shadow-2xs">
         <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full">

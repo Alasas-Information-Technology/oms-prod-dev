@@ -196,7 +196,7 @@ export default function VendorUsersPage() {
 
           <button
             type="button"
-            className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-background text-foreground shadow-xs"
+            className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-card dark:bg-background text-foreground shadow-xs"
           >
             <Store className="size-4" />
             <span>Vendor users</span>

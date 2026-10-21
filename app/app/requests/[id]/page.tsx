@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { 
-  ChevronRight, 
-  FileText, 
-  History, 
-  Users, 
-  ChevronDown, 
+import {
+  ChevronRight,
+  FileText,
+  History,
+  Users,
+  ChevronDown,
   Info,
   ExternalLink,
   ShieldAlert,
@@ -19,11 +19,11 @@ import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute"
 import { FlagBadge } from "@/components/oms/requests/ui/FlagBadge";
 import { ApprovalPanel, NextActionButton } from "@/components/approval";
 import { Button } from "@/components/ui/button";
-import { 
-  useRequisitionDetail, 
-  useResendLine, 
-  useWithdrawLine, 
-  useApproverDecision 
+import {
+  useRequisitionDetail,
+  useResendLine,
+  useWithdrawLine,
+  useApproverDecision
 } from "@/lib/requisition/api";
 import { deriveRequestStatus, canViewRequisition } from "@/lib/requisition/mock-service";
 import { requestsApi, RequisitionSummaryResponseDto } from "@/lib/requisition/requests-api";
@@ -149,7 +149,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
       return () => clearTimeout(timer);
     }
   }, [isReviewMode]);
-  
+
   const [activeTab, setActiveTab] = useState<"lines" | "approvals" | "budget" | "positions" | "documents" | "history">("lines");
   const [selectedLineId, setSelectedLineId] = useState<string>("all");
 
@@ -163,7 +163,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const resendMutation = useResendLine();
   const withdrawMutation = useWithdrawLine();
   const decisionMutation = useApproverDecision();
-  
+
   const personaRole = user?.roles?.[0] || "Requestor";
   const isPermitted = request ? (rawRequest ? canViewRequisition(activePersonaId, personaRole, rawRequest) : true) : false;
 
@@ -172,9 +172,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   // State 1: Loading (Skeleton) — Never show not found while loading
   if (isLoading) {
     return (
-      <div className="bg-background min-h-screen flex flex-col" data-testid="detail-loading-skeleton">
+      <div className="bg-card dark:bg-background min-h-screen flex flex-col" data-testid="detail-loading-skeleton">
         {/* Header Skeleton */}
-        <div className="px-6 py-4 bg-background border-b border-border/50 sticky top-0 z-20">
+        <div className="px-6 py-4 bg-card dark:bg-background border-b border-border/50 sticky top-0 z-20">
           <div className="max-w-[1280px] mx-auto animate-pulse">
             <div className="flex items-center gap-2 mb-3">
               <div className="h-4 w-24 bg-muted rounded" />
@@ -218,7 +218,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   // State 2: Not Found — only when ID truly does not exist in dataset
   if (!request) {
     return (
-      <div className="bg-background min-h-screen flex flex-col items-center justify-center p-6 text-center" data-testid="detail-not-found">
+      <div className="bg-card dark:bg-background min-h-screen flex flex-col items-center justify-center p-6 text-center" data-testid="detail-not-found">
         <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 shadow-xs flex flex-col items-center">
           <div className="size-14 rounded-full bg-muted/60 flex items-center justify-center mb-4 text-muted-foreground">
             <SearchX className="size-7" />
@@ -240,7 +240,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   // State 3: Not Permitted — when request exists but persona lacks view permissions
   if (!isPermitted) {
     return (
-      <div className="bg-background min-h-screen flex flex-col items-center justify-center p-6 text-center" data-testid="detail-not-permitted">
+      <div className="bg-card dark:bg-background min-h-screen flex flex-col items-center justify-center p-6 text-center" data-testid="detail-not-permitted">
         <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 shadow-xs flex flex-col items-center">
           <div className="size-14 rounded-full bg-danger/10 text-danger flex items-center justify-center mb-4">
             <ShieldAlert className="size-7" />
@@ -260,7 +260,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   }
 
 
-  const currentLine: RequestLine = selectedLineId === "all" 
+  const currentLine: RequestLine = selectedLineId === "all"
     ? (request.lines[0] || {} as RequestLine)
     : (request.lines.find(l => l.lineId === selectedLineId) || request.lines[0] || {} as RequestLine);
 
@@ -296,8 +296,8 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   // 1. EssentialsStrip (five facts)
   const isOverBudget = Boolean(request.totals?.overBudgetLines || currentLine.budget?.over);
   const essentials: EssentialItem[] = [
-    { 
-      label: "Status", 
+    {
+      label: "Status",
       value: (
         <span className={cn(
           "px-2 py-0.5 rounded text-xs font-semibold",
@@ -311,12 +311,12 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
         </span>
       )
     },
-    { 
-      label: "Positions", 
-      value: `${(request.totals || { positionsFilled: 0, positions: 0 }).positionsFilled} of ${(request.totals || { positionsFilled: 0, positions: 0 }).positions}` 
+    {
+      label: "Positions",
+      value: `${(request.totals || { positionsFilled: 0, positions: 0 }).positionsFilled} of ${(request.totals || { positionsFilled: 0, positions: 0 }).positions}`
     },
-    { 
-      label: "Budget", 
+    {
+      label: "Budget",
       value: (
         <span className="flex items-center gap-1.5 font-medium">
           AED {((request.totals?.estimatedBudget || currentLine.budget?.estimate || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -324,37 +324,37 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
         </span>
       )
     },
-    { 
-      label: "Period", 
-      value: `${(currentLine.engagement || { months: 12 }).months} months` 
+    {
+      label: "Period",
+      value: `${(currentLine.engagement || { months: 12 }).months} months`
     },
-    { 
-      label: "Waiting on", 
-      value: currentLine.waitingOn?.name 
+    {
+      label: "Waiting on",
+      value: currentLine.waitingOn?.name
         ? `${currentLine.waitingOn.name}${currentLine.waitingOn.role ? ` · ${currentLine.waitingOn.role}` : ''}`
-        : "—" 
+        : "—"
     },
   ];
 
   // Active route based on line selection or request
   const activeRouteRaw = (selectedLineId === "all" ? request.route : currentLine.route) || request.route || [];
-  
+
   // ReapprovalRoute: Step 4 shows label (Head of Department), Procurement is greyed, labelled "Next: Procurement", never actionable
   const displayRoute = activeRouteRaw.map((step, idx) => {
     if (step.stage === "HOD" || step.stage === "DEPARTMENT_HEAD" || idx === 3) {
-      return { 
-        ...step, 
-        label: "Head of Department", 
-        role: "Head of Department" 
+      return {
+        ...step,
+        label: "Head of Department",
+        role: "Head of Department"
       };
     }
     if (step.stage === "PROCUREMENT") {
-      return { 
-        ...step, 
-        label: "Next: Procurement", 
-        role: "Next: Procurement", 
+      return {
+        ...step,
+        label: "Next: Procurement",
+        role: "Next: Procurement",
         informational: true,
-        rejectionConsequence: undefined 
+        rejectionConsequence: undefined
       };
     }
     return step;
@@ -363,18 +363,18 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   // 4px progress rail ("Approval · step X of Y")
   const requiredSteps = displayRoute.filter(s => s.state !== "NOT_REQUIRED");
   const currentStepIdx = displayRoute.findIndex(s => s.state === "CURRENT");
-  const currentStepNumber = currentStepIdx >= 0 
-    ? (currentStepIdx + 1) 
+  const currentStepNumber = currentStepIdx >= 0
+    ? (currentStepIdx + 1)
     : (displayRoute.every(s => s.state === "DONE") ? displayRoute.length : 4);
   const totalStepsNumber = displayRoute.length > 0 ? displayRoute.length : 6;
   const progressPercentage = Math.min(100, Math.round((currentStepNumber / totalStepsNumber) * 100));
 
   // Condition for Positions tab (visible once a line is department approved)
   const isDeptApproved = request.lines.some(
-    l => l.status === "DEPT_APPROVED" || 
-         l.status === "POSITIONS_PENDING" || 
-         l.status === "PENDING_HR" || 
-         l.status === "HR_APPROVED"
+    l => l.status === "DEPT_APPROVED" ||
+      l.status === "POSITIONS_PENDING" ||
+      l.status === "PENDING_HR" ||
+      l.status === "HR_APPROVED"
   );
 
   const isCurrentLineHandedOver = currentLine.status === "HR_APPROVED";
@@ -391,9 +391,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   ];
 
   return (
-    <div className="bg-background min-h-screen flex flex-col">
+    <div className="bg-card dark:bg-background min-h-screen flex flex-col">
       {/* Header */}
-      <div className="px-6 py-4 bg-background border-b border-border/50 sticky top-0 z-20">
+      <div className="px-6 py-4 bg-card dark:bg-background border-b border-border/50 sticky top-0 z-20">
         <div className="max-w-[1280px] mx-auto">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2 text-sm text-text-secondary font-medium">
@@ -402,13 +402,13 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               <span className="text-foreground">{request.requestNo}</span>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-4 mb-2">
             <h1 className="text-2xl font-bold text-foreground">
               {request.title || (request.lines?.length > 0 && request.lines[0].designation?.name ? (request.lines[0].designation.name + (request.lines.length > 1 ? ` +${request.lines.length - 1}` : "")) : "Untitled Request")}
             </h1>
           </div>
-          
+
           {/* 4px progress rail ("Approval · step X of Y") */}
           <div className="flex flex-col gap-1.5 w-full max-w-sm mt-3">
             <div className="flex items-center justify-between text-xs font-semibold text-foreground">
@@ -416,7 +416,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               <span>step {currentStepNumber} of {totalStepsNumber}</span>
             </div>
             <div className="h-1 bg-surface-2 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-primary transition-all duration-500 rounded-full"
                 style={{ width: `${progressPercentage}%` }}
               />
@@ -427,10 +427,10 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
       {/* Main Content Area - pb-32 matching bottom padding so action bar covers nothing */}
       <div className="flex-1 max-w-[1280px] w-full mx-auto px-6 py-6 pb-32">
-        
+
         {/* TASK 1: Essentials Strip (five facts) */}
         <EssentialsStrip items={essentials} className="mb-6" />
-        
+
         {/* TASK 4: Lock sentence per Section 4.5 */}
         {isCurrentLineHandedOver && (
           <div className="mb-6 p-4 bg-surface-2 rounded-lg border border-border text-text-secondary text-sm flex items-center gap-2">
@@ -438,7 +438,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             <span>Approved by HR. Changes after approval are not part of this request.</span>
           </div>
         )}
-        
+
         {/* Universal Approval Engine Panel for this requisition line */}
         <div className="mb-8">
           {hasMultipleLines && (
@@ -471,7 +471,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             autoFocusComment={isReviewMode}
             onDecisionComplete={() => {
               if (requestIdParam) {
-                requestsApi.summary(String(requestIdParam)).then(setSummaryData).catch(() => {});
+                requestsApi.summary(String(requestIdParam)).then(setSummaryData).catch(() => { });
               }
             }}
           />
@@ -485,8 +485,8 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               onClick={() => setActiveTab(t.id)}
               className={cn(
                 "pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors",
-                activeTab === t.id 
-                  ? "border-primary text-primary" 
+                activeTab === t.id
+                  ? "border-primary text-primary"
                   : "border-transparent text-text-secondary hover:text-text-primary"
               )}
             >
@@ -506,7 +506,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
                 const sentBackComment = line.history?.slice(-1)[0]?.comment;
 
                 return (
-                  <LineCard 
+                  <LineCard
                     key={line.lineId || line.lineNo}
                     lineNo={line.lineNo}
                     title={line.designation?.name || `Line ${line.lineNo}`}
@@ -528,7 +528,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               })}
             </div>
           )}
-          
+
           {activeTab === "approvals" && (
             <div className="bg-surface rounded-lg border border-border p-6 space-y-4">
               <h3 className="font-bold text-base text-foreground">Approval Chain Status</h3>
@@ -558,7 +558,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               </div>
             </div>
           )}
-          
+
           {activeTab === "budget" && (
             <div className="bg-surface rounded-lg border border-border p-6 space-y-6">
               <div className="flex items-center justify-between">
@@ -592,8 +592,8 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             <div className="p-6 border rounded-lg bg-surface space-y-4">
               <div className="flex items-center justify-between border-b pb-3">
                 <h3 className="font-bold text-base text-foreground">Documents</h3>
-                <Link 
-                  href={`/app/requests/${request.id}/documents`} 
+                <Link
+                  href={`/app/requests/${request.id}/documents`}
                   className="text-primary font-semibold text-sm hover:underline flex items-center gap-1"
                 >
                   Manage documents <ExternalLink className="w-3.5 h-3.5 ml-0.5" />
@@ -663,8 +663,8 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
           <div className="flex items-center gap-4">
             {(summaryData?.secondaryActions || request.secondaryActions)?.some((a: any) => a.code === "WITHDRAW") && (
               <div className="flex items-center gap-3">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="min-h-[44px] text-danger border-danger/40 hover:bg-danger/10 hover:text-danger cursor-pointer"
                   onClick={() => setIsWithdrawing(true)}
                 >
@@ -676,7 +676,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               </div>
             )}
           </div>
-          
+
           {/* Right side: NextActionButton */}
           <div className="flex items-center gap-3">
             <NextActionButton
@@ -690,11 +690,11 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               onClick={
                 (summaryData?.nextAction?.code || request.nextAction?.code) === "REVIEW_AND_APPROVE"
                   ? () => {
-                      const panel = document.getElementById("approval-panel");
-                      if (panel) panel.scrollIntoView({ behavior: "smooth" });
-                      const commentBox = document.getElementById("approval-comment-textarea");
-                      if (commentBox) (commentBox as HTMLElement).focus();
-                    }
+                    const panel = document.getElementById("approval-panel");
+                    if (panel) panel.scrollIntoView({ behavior: "smooth" });
+                    const commentBox = document.getElementById("approval-comment-textarea");
+                    if (commentBox) (commentBox as HTMLElement).focus();
+                  }
                   : undefined
               }
             />
@@ -717,9 +717,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             <Button variant="outline" onClick={() => setIsWithdrawing(false)}>
               Cancel
             </Button>
-            <Button 
-              variant="outline" 
-              className="text-danger border-danger hover:bg-danger/10 text-destructive-foreground hover:text-danger" 
+            <Button
+              variant="outline"
+              className="text-danger border-danger hover:bg-danger/10 text-destructive-foreground hover:text-danger"
               onClick={async () => {
                 setIsWithdrawing(false);
                 await withdrawMutation.withdraw({
@@ -749,8 +749,8 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             <Button variant="outline" onClick={() => setIsApproving(false)}>
               Cancel
             </Button>
-            <Button 
-              variant="primary" 
+            <Button
+              variant="primary"
               onClick={async () => {
                 setIsApproving(false);
                 await decisionMutation.decide({
@@ -768,7 +768,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
       </Dialog>
 
       {/* Line Drawer for Editing / Resending per TASK 4 */}
-      <LineDrawer 
+      <LineDrawer
         isOpen={isEditing}
         onClose={() => {
           setIsEditing(false);

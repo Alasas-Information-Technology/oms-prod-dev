@@ -134,7 +134,7 @@ function parseCsvToRows(
 
   const rows:
     UserImportRowDto[] =
-      [];
+    [];
 
   for (
     let index = 1;
@@ -168,18 +168,18 @@ function parseCsvToRows(
           row.roles =
             value
               ? value
-                  .split(
-                    ";",
-                  )
-                  .map(
-                    (
-                      role,
-                    ) =>
-                      role.trim(),
-                  )
-                  .filter(
-                    Boolean,
-                  )
+                .split(
+                  ";",
+                )
+                .map(
+                  (
+                    role,
+                  ) =>
+                    role.trim(),
+                )
+                .filter(
+                  Boolean,
+                )
               : [];
         } else {
           row[header] =
@@ -434,8 +434,8 @@ export default function UserImportPage() {
           err?.response
             ?.data
             ?.message ||
-            err?.message ||
-            "Validation failed",
+          err?.message ||
+          "Validation failed",
         );
       }
     };
@@ -474,8 +474,8 @@ export default function UserImportPage() {
           err?.response
             ?.data
             ?.message ||
-            err?.message ||
-            "Import failed",
+          err?.message ||
+          "Import failed",
         );
       }
     };
@@ -655,13 +655,13 @@ export default function UserImportPage() {
                   );
                 }}
                 placeholder="employeeId,username,email,firstName,lastName,jobTitle,departmentCode,roles,scopeCode,scopeUnitCode"
-                className="w-full resize-y rounded-lg border border-input bg-background p-3 font-mono text-xs leading-5 outline-none transition-shadow placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+                className="w-full resize-y rounded-lg border border-input bg-card dark:bg-background p-3 font-mono text-xs leading-5 outline-none transition-shadow placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
               />
 
               <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-muted-foreground">
                   {parsedRowCount >
-                  0
+                    0
                     ? `${parsedRowCount} data row${parsedRowCount === 1 ? "" : "s"} detected`
                     : "No user rows loaded yet"}
                 </div>
@@ -689,26 +689,24 @@ export default function UserImportPage() {
           {validationResult && (
             <Card className="overflow-hidden border-border/70 shadow-2xs">
               <div
-                className={`h-1 ${
-                  validationResult.invalidRows ===
-                  0
+                className={`h-1 ${validationResult.invalidRows ===
+                    0
                     ? "bg-emerald-500"
                     : "bg-rose-500"
-                }`}
+                  }`}
               />
 
               <div className="flex flex-col gap-3 border-b border-border/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
                   <div
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
-                      validationResult.invalidRows ===
-                      0
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${validationResult.invalidRows ===
+                        0
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
                         : "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
-                    }`}
+                      }`}
                   >
                     {validationResult.invalidRows ===
-                    0 ? (
+                      0 ? (
                       <CheckCircle2 className="size-4" />
                     ) : (
                       <AlertCircle className="size-4" />
@@ -751,82 +749,82 @@ export default function UserImportPage() {
               <CardContent className="space-y-4 p-5">
                 {validationResult.errors.length >
                   0 && (
-                  <div className="space-y-2">
-                    {validationResult.errors.map(
-                      (
-                        error,
-                        index,
-                      ) => (
-                        <div
-                          key={`${error.rowNumber}-${error.field}-${index}`}
-                          className="flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <span>
-                            <strong>
-                              Row{" "}
+                    <div className="space-y-2">
+                      {validationResult.errors.map(
+                        (
+                          error,
+                          index,
+                        ) => (
+                          <div
+                            key={`${error.rowNumber}-${error.field}-${index}`}
+                            className="flex flex-col gap-2 rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <span>
+                              <strong>
+                                Row{" "}
+                                {
+                                  error.rowNumber
+                                }
+                              </strong>{" "}
+                              ·{" "}
                               {
-                                error.rowNumber
+                                error.field
                               }
-                            </strong>{" "}
-                            ·{" "}
-                            {
-                              error.field
-                            }
-                            :{" "}
-                            {
-                              error.message
-                            }
-                          </span>
+                              :{" "}
+                              {
+                                error.message
+                              }
+                            </span>
 
-                          <code className="shrink-0 rounded bg-background/80 px-2 py-1 text-[10px]">
-                            {
-                              error.errorCode
-                            }
-                          </code>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                )}
+                            <code className="shrink-0 rounded bg-background/80 px-2 py-1 text-[10px]">
+                              {
+                                error.errorCode
+                              }
+                            </code>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  )}
 
                 {validationResult.invalidRows ===
                   0 && (
-                  <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                    <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-2.5">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
 
-                      <div>
-                        <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                          Batch is ready to import
-                        </p>
+                        <div>
+                          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                            Batch is ready to import
+                          </p>
 
-                        <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
-                          All{" "}
-                          {
-                            validationResult.totalRows
-                          }{" "}
-                          rows passed validation.
-                        </p>
+                          <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                            All{" "}
+                            {
+                              validationResult.totalRows
+                            }{" "}
+                            rows passed validation.
+                          </p>
+                        </div>
                       </div>
+
+                      <Button
+                        onClick={
+                          handleCommit
+                        }
+                        disabled={
+                          commitMutation.isPending
+                        }
+                        className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                      >
+                        <Check className="size-4" />
+
+                        {commitMutation.isPending
+                          ? "Importing..."
+                          : "Commit import"}
+                      </Button>
                     </div>
-
-                    <Button
-                      onClick={
-                        handleCommit
-                      }
-                      disabled={
-                        commitMutation.isPending
-                      }
-                      className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
-                    >
-                      <Check className="size-4" />
-
-                      {commitMutation.isPending
-                        ? "Importing..."
-                        : "Commit import"}
-                    </Button>
-                  </div>
-                )}
+                  )}
               </CardContent>
             </Card>
           )}

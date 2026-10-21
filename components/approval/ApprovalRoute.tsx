@@ -42,7 +42,7 @@ function getStateBadge(state: StepState, skippedReason?: string | null) {
         label: "Upcoming",
         icon: <Circle className="h-4 w-4 text-muted-foreground" />,
         badgeClass: "bg-muted text-muted-foreground border-border",
-        nodeClass: "border-border bg-background text-muted-foreground",
+        nodeClass: "border-border bg-card dark:bg-background text-muted-foreground",
       };
     case "NOT_REQUIRED":
       return {
@@ -63,14 +63,14 @@ function getStateBadge(state: StepState, skippedReason?: string | null) {
         label: "Informational",
         icon: <Info className="h-4 w-4 text-blue-500" />,
         badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30",
-        nodeClass: "border-blue-400/60 bg-background text-blue-500",
+        nodeClass: "border-blue-400/60 bg-card dark:bg-background text-blue-500",
       };
     default:
       return {
         label: state,
         icon: <HelpCircle className="h-4 w-4 text-muted-foreground" />,
         badgeClass: "bg-muted text-muted-foreground border-border",
-        nodeClass: "border-border bg-background text-muted-foreground",
+        nodeClass: "border-border bg-card dark:bg-background text-muted-foreground",
       };
   }
 }

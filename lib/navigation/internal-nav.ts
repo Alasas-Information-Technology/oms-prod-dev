@@ -487,13 +487,12 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "USER.VIEW") ||
       userHasPermission(ctx.permissions, "USER_VIEW") ||
       userHasPermission(ctx.permissions, "ORG.VIEW") ||
-      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
-      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE"),
+      userHasPermission(ctx.permissions, "SECURITY.VIEW"),
     items: [
       {
         id: "nav-admin-group",
         title: "Administration",
-        icon: Settings,
+        icon: Building2,
         items: [
           // Master Data
           {
@@ -545,17 +544,36 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
               userHasPermission(ctx.permissions, "SECURITY.VIEW"),
           },
+        ],
+      },
+    ],
+  },
+  {
+    id: "group-settings",
+    groupLabel: "Settings",
+    isPermitted: (ctx) =>
+      isSuperAdmin(ctx) ||
+      userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER", "EXECUTIVE", "MANAGER"]) ||
+      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
+      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
+      userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
+      userHasPermission(ctx.permissions, "SECURITY.VIEW"),
+    items: [
+      {
+        id: "nav-settings-group",
+        title: "Settings",
+        icon: Settings,
+        items: [
           {
-            id: "sub-security-settings",
-            title: "Security Settings",
-            url: "/app/administration/security/settings",
+            id: "sub-requisition-settings",
+            title: "Requisition Settings",
+            url: "/app/settings/requisitions",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
-              userHasPermission(ctx.permissions, "SECURITY.VIEW"),
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER"]) ||
+              userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
+              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW"),
           },
-
-          // Settings & Workflow Configuration
           {
             id: "sub-approval-settings",
             title: "Approval Settings",
@@ -569,14 +587,13 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN"),
           },
           {
-            id: "sub-requisition-settings",
-            title: "Requisition Settings",
-            url: "/app/settings/requisitions",
+            id: "sub-security-settings",
+            title: "Security Settings",
+            url: "/app/administration/security/settings",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER"]) ||
-              userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
-              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW"),
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "SECURITY.VIEW"),
           },
           {
             id: "sub-system-settings",

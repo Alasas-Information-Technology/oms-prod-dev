@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { 
-  ReqButton, 
-  ReqField, 
-  ReqInput, 
-  ReqMoneyInput, 
-  ReqNumberInput, 
+import {
+  ReqButton,
+  ReqField,
+  ReqInput,
+  ReqMoneyInput,
+  ReqNumberInput,
   ReqSelect,
   ReqDateInput,
   ReqChipInput,
@@ -30,7 +30,7 @@ export default function RequisitionUIKitPage() {
   const [sw, setSw] = useState(true);
 
   return (
-    <div className="bg-background min-h-screen text-foreground p-8" style={{ fontSize: `${zoom * 100}%` }}>
+    <div className="bg-card dark:bg-background min-h-screen text-foreground p-8" style={{ fontSize: `${zoom * 100}%` }}>
       <div className="fixed top-0 left-0 right-0 bg-primary text-primary-foreground p-3 flex items-center justify-between z-50 print:hidden">
         <span className="font-bold text-sm">Design Preview Mode</span>
         <div className="flex items-center gap-4 text-sm font-semibold">
@@ -55,7 +55,7 @@ export default function RequisitionUIKitPage() {
             <ReqButton variant="accent">Send back for changes</ReqButton>
             <ReqButton variant="quiet">Cancel</ReqButton>
             <ReqButton disabled disabledReason="Needs department approval">Disabled button</ReqButton>
-            
+
             <ReqButton variant="primary">
               <span className="truncate max-w-[200px]">A very long text button that should not break the layout and still look correct</span>
             </ReqButton>
@@ -68,7 +68,7 @@ export default function RequisitionUIKitPage() {
             <ReqField label="Job Title" required helper="Use the official position title.">
               <ReqInput placeholder="e.g. Senior Frontend Developer" />
             </ReqField>
-            
+
             <ReqField label="Error state" error="Please enter a number between 1 and 50.">
               <ReqInput defaultValue="0" className="border-destructive focus-visible:ring-destructive" />
             </ReqField>
@@ -88,7 +88,7 @@ export default function RequisitionUIKitPage() {
             <ReqField label="Start date" required>
               <ReqDateInput />
             </ReqField>
-            
+
             <ReqField label="Skills needed" helper="Add specific software or domain skills.">
               <ReqChipInput skills={skills} onRemove={(s) => setSkills(skills.filter(x => x !== s))} />
             </ReqField>
@@ -121,11 +121,11 @@ export default function RequisitionUIKitPage() {
                 <li><a href="#" className="underline hover:text-primary">Please specify the contract duration</a></li>
               </ul>
             </ReqBanner>
-            
+
             <ReqBanner type="info" title="Information">
               The rate card was last updated on 01 Jan 2026. Values shown are estimates.
             </ReqBanner>
-            
+
             <ReqHelpBox />
           </div>
         </section>

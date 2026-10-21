@@ -610,7 +610,7 @@ export function Step2LinesWorkspace({
                                             setDuplicateCount(Math.max(1, Math.min(20, val)));
                                           }
                                         }}
-                                        className="h-8 w-full rounded-lg border border-input bg-background px-2 text-center text-xs font-bold text-foreground outline-none focus:border-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        className="h-8 w-full rounded-lg border border-input bg-card dark:bg-background px-2 text-center text-xs font-bold text-foreground outline-none focus:border-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                         aria-label="Number of copies"
                                       />
                                       <Button
@@ -775,7 +775,7 @@ export function Step2LinesWorkspace({
                                         setDuplicateCount(Math.max(1, Math.min(20, val)));
                                       }
                                     }}
-                                    className="h-8 w-full rounded-lg border border-input bg-background px-2 text-center text-xs font-bold text-foreground outline-none focus:border-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    className="h-8 w-full rounded-lg border border-input bg-card dark:bg-background px-2 text-center text-xs font-bold text-foreground outline-none focus:border-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   />
                                   <Button
                                     type="button"

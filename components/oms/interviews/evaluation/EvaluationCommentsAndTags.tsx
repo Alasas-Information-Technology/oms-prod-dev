@@ -125,8 +125,8 @@ export function EvaluationCommentsAndTags({
             {outcome === "REJECT"
               ? "Required on reject (UAE PDPL statutory observations)"
               : outcome === "QUALIFY"
-              ? "Optional on qualify"
-              : "Optional on qualify · Required if rejecting"}
+                ? "Optional on qualify"
+                : "Optional on qualify · Required if rejecting"}
           </p>
         </div>
 
@@ -165,8 +165,8 @@ export function EvaluationCommentsAndTags({
               {outcome === "REJECT"
                 ? "Required on reject"
                 : outcome === "QUALIFY"
-                ? "Optional on qualify"
-                : "Required on reject · Optional on qualify"}
+                  ? "Optional on qualify"
+                  : "Required on reject · Optional on qualify"}
             </span>
           </span>
           <span className="text-[15px] text-muted-foreground font-normal">
@@ -186,7 +186,7 @@ export function EvaluationCommentsAndTags({
           }}
           placeholder="Summarize candidate's technical competencies, problem solving demeanor, communication strengths, or areas for development..."
           className={cn(
-            "w-full min-h-[120px] p-3.5 rounded-lg text-sm bg-background border border-border resize-none leading-relaxed transition-all",
+            "w-full min-h-[120px] p-3.5 rounded-lg text-sm bg-card dark:bg-background border border-border resize-none leading-relaxed transition-all",
             "focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary",
             "placeholder:text-muted-foreground/60",
             disabled && "cursor-not-allowed opacity-50"
@@ -250,7 +250,7 @@ export function EvaluationCommentsAndTags({
                 }
               }}
               placeholder="Add a strength (e.g. SIEM & SOC)..."
-              className="flex-1 px-3 py-1.5 text-xs rounded-md border border-border bg-background placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary"
+              className="flex-1 px-3 py-1.5 text-xs rounded-md border border-border bg-card dark:bg-background placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary"
             />
             <button
               type="button"
@@ -284,7 +284,7 @@ export function EvaluationCommentsAndTags({
                         "text-[15px] px-2 py-0.5 rounded-md border transition-all inline-flex items-center gap-1",
                         isAdded
                           ? "bg-muted/40 text-muted-foreground/60 border-border/60 cursor-default"
-                          : "bg-background hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-800 dark:hover:text-emerald-300 border-border hover:border-emerald-500/30 cursor-pointer shadow-2xs"
+                          : "bg-card dark:bg-background hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-800 dark:hover:text-emerald-300 border-border hover:border-emerald-500/30 cursor-pointer shadow-2xs"
                       )}
                     >
                       {isAdded ? <Check className="size-2.5" /> : <Plus className="size-2.5" />}
@@ -351,7 +351,7 @@ export function EvaluationCommentsAndTags({
                 }
               }}
               placeholder="Add area to develop (e.g. DIEZ processes)..."
-              className="flex-1 px-3 py-1.5 text-xs rounded-md border border-border bg-background placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary"
+              className="flex-1 px-3 py-1.5 text-xs rounded-md border border-border bg-card dark:bg-background placeholder:text-muted-foreground/60 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary"
             />
             <button
               type="button"
@@ -385,7 +385,7 @@ export function EvaluationCommentsAndTags({
                         "text-[15px] px-2 py-0.5 rounded-md border transition-all inline-flex items-center gap-1",
                         isAdded
                           ? "bg-muted/40 text-muted-foreground/60 border-border/60 cursor-default"
-                          : "bg-background hover:bg-amber-500/10 text-muted-foreground hover:text-amber-800 dark:hover:text-amber-300 border-border hover:border-amber-500/30 cursor-pointer shadow-2xs"
+                          : "bg-card dark:bg-background hover:bg-amber-500/10 text-muted-foreground hover:text-amber-800 dark:hover:text-amber-300 border-border hover:border-amber-500/30 cursor-pointer shadow-2xs"
                       )}
                     >
                       {isAdded ? <Check className="size-2.5" /> : <Plus className="size-2.5" />}

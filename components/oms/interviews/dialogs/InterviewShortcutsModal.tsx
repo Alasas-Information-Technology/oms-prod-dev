@@ -133,7 +133,7 @@ export function InterviewShortcutsModal({
                   <span>{category.title}</span>
                 </div>
 
-                <div className="rounded-lg border border-border bg-background divide-y divide-border/60 overflow-hidden">
+                <div className="rounded-lg border border-border bg-card dark:bg-background divide-y divide-border/60 overflow-hidden">
                   {category.shortcuts.map((shortcut, idx) => (
                     <div
                       key={idx}

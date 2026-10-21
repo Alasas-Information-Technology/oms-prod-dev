@@ -117,7 +117,7 @@ export function OrgTree({
   forceExpandAll,
   className,
 }: OrgTreeProps) {
-  const effectiveSelect = onSelect || onSelectUnit || (() => {});
+  const effectiveSelect = onSelect || onSelectUnit || (() => { });
   const effectiveMove = onMove || onMoveUnit;
   const effectiveDelete = onDelete || onDeleteUnit;
   const effectiveToggleActive = onToggleActive || onToggleActiveUnit;
@@ -588,7 +588,7 @@ export function OrgTree({
 
         {/* Search Results Drawer */}
         {debouncedSearch && (
-          <div className="p-2 rounded-lg bg-background border border-border shadow-xs space-y-1.5 max-h-48 overflow-y-auto">
+          <div className="p-2 rounded-lg bg-card dark:bg-background border border-border shadow-xs space-y-1.5 max-h-48 overflow-y-auto">
             <div className="flex items-center justify-between text-[15px] text-muted-foreground px-1 pb-1 border-b border-border/40 font-medium">
               <span>Search Results ({searchResultsData?.total || 0})</span>
               {isSearching && <span className="text-primary animate-pulse">Searching...</span>}
@@ -826,8 +826,8 @@ function TreeRow({
         isSelected
           ? "bg-primary/15 text-primary font-medium ring-1 ring-primary/30"
           : isFocused
-          ? "bg-muted text-foreground ring-1 ring-border"
-          : "hover:bg-muted/60 text-foreground",
+            ? "bg-muted text-foreground ring-1 ring-border"
+            : "hover:bg-muted/60 text-foreground",
         !unit.isActive && "opacity-50"
       )}
     >

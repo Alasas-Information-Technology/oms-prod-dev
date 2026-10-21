@@ -165,7 +165,7 @@ export function NewRequisitionShell({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-background text-foreground">
+    <div className="flex flex-col min-h-screen bg-card dark:bg-background text-foreground">
 
       {/* Version Conflict Banner */}
       {hasConflict && (
@@ -543,7 +543,7 @@ export function NewRequisitionShell({
                       </button>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-base font-bold font-mono text-foreground px-2.5 py-1 bg-background border border-border/80 rounded-lg shadow-2xs">
+                      <span className="text-base font-bold font-mono text-foreground px-2.5 py-1 bg-card dark:bg-background border border-border/80 rounded-lg shadow-2xs">
                         {displayCode || "Unassigned"}
                       </span>
                       <span className="text-xs text-muted-foreground font-medium">

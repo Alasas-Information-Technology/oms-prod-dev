@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 items-center justify-center gap-6 bg-background p-4 md:p-6 lg:p-8 relative overflow-hidden">
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 items-center justify-center gap-6 bg-card dark:bg-background p-4 md:p-6 lg:p-8 relative overflow-hidden">
       {/* DIEZ Logo on top-left */}
       {/* <a href="#" className="flex items-center gap-2 self-center font-medium absolute top-5 left-6 sm:left-10 z-20">
         <Image src={"/logos/DIEZ_Logo_white.svg"} alt="DIEZ_logo" width={130} height={130} style={{ height: "auto" }} priority />

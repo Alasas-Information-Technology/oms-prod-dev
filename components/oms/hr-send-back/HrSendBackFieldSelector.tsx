@@ -143,7 +143,7 @@ export function HrSendBackFieldSelector({
                     "p-3 rounded-lg border transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3",
                     isChecked
                       ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
-                      : "border-border/70 bg-background hover:bg-muted/20"
+                      : "border-border/70 bg-card dark:bg-background hover:bg-muted/20"
                   )}
                 >
                   <div className="flex items-start sm:items-center gap-3 min-w-0">

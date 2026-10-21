@@ -16,12 +16,12 @@ export interface UserAvatarProps {
   avatarUrl?: string | null;
 
   size?:
-    | 24
-    | 32
-    | 36
-    | 40
-    | 56
-    | 64;
+  | 24
+  | 32
+  | 36
+  | 40
+  | 56
+  | 64;
 
   className?: string;
 }
@@ -112,11 +112,10 @@ function getInitials(
       .toUpperCase();
   }
 
-  return `${parts[0][0]}${
-    parts[
-      parts.length - 1
+  return `${parts[0][0]}${parts[
+    parts.length - 1
     ][0]
-  }`.toUpperCase();
+    }`.toUpperCase();
 }
 
 const SIZE_CLASSES = {
@@ -140,24 +139,24 @@ export function UserAvatar({
     getInitials(
       name,
       username ||
-        email,
+      email,
     );
 
   const tint =
     getTintForString(
       email ||
-        username ||
-        name ||
-        "user",
+      username ||
+      name ||
+      "user",
     );
 
   return (
     <Avatar
       className={cn(
         SIZE_CLASSES[
-          size
+        size
         ],
-        "shrink-0 border border-border/50 bg-background shadow-2xs",
+        "shrink-0 border border-border/50 bg-card dark:bg-background shadow-2xs",
         className,
       )}
     >

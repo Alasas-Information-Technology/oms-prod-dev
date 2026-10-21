@@ -174,7 +174,7 @@ export function VendorOnboardingIndexWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               residentFilter === "ALL"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -188,7 +188,7 @@ export function VendorOnboardingIndexWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               residentFilter === "ONSHORE"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -202,7 +202,7 @@ export function VendorOnboardingIndexWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               residentFilter === "OFFSHORE"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >

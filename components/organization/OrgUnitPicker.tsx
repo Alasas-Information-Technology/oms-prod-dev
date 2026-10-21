@@ -104,7 +104,7 @@ export function OrgUnitPicker({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="w-full justify-between font-normal bg-background hover:bg-muted/50 border-input px-3"
+            className="w-full justify-between font-normal bg-card dark:bg-background hover:bg-muted/50 border-input px-3"
           >
             <div className="flex items-center gap-2 truncate">
               <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />

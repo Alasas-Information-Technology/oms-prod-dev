@@ -1,16 +1,16 @@
 import React, { forwardRef } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
-import { 
-  AlertCircle, 
-  Calendar, 
-  CheckCircle2, 
-  ChevronDown, 
-  Clock, 
-  Info, 
-  Minus, 
-  Plus, 
-  Search, 
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Info,
+  Minus,
+  Plus,
+  Search,
   X,
   XCircle,
   HelpCircle,
@@ -24,7 +24,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-        secondary: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        secondary: "border border-input bg-card dark:bg-background hover:bg-accent hover:text-accent-foreground",
         accent: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         quiet: "bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground shadow-none",
       },
@@ -95,7 +95,7 @@ export function ReqField({
 }
 
 // 3. Inputs
-const inputBaseStyles = "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+const inputBaseStyles = "flex h-10 w-full rounded-md border border-input bg-card dark:bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const ReqInput = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => {
@@ -109,12 +109,12 @@ export const ReqMoneyInput = forwardRef<HTMLInputElement, React.InputHTMLAttribu
     return (
       <div className="relative flex items-center">
         <span className="absolute left-3 text-sm font-medium text-muted-foreground">AED</span>
-        <input 
-          ref={ref} 
-          className={cn(inputBaseStyles, "pl-11", className)} 
+        <input
+          ref={ref}
+          className={cn(inputBaseStyles, "pl-11", className)}
           value={value}
           onChange={onChange}
-          {...props} 
+          {...props}
         />
       </div>
     );
@@ -125,17 +125,17 @@ ReqMoneyInput.displayName = "ReqMoneyInput";
 export function ReqNumberInput({ value, onChange, min, max }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   const dec = () => onChange(Math.max(min ?? -Infinity, value - 1));
   const inc = () => onChange(Math.min(max ?? Infinity, value + 1));
-  
+
   return (
     <div className="flex items-center gap-2">
-      <button 
-        type="button" 
+      <button
+        type="button"
         onClick={dec}
-        className="flex items-center justify-center w-10 h-10 shrink-0 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center justify-center w-10 h-10 shrink-0 rounded-md border border-input bg-card dark:bg-background hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Minus className="w-4 h-4 text-foreground" />
       </button>
-      <input 
+      <input
         type="text"
         value={value}
         onChange={(e) => {
@@ -144,10 +144,10 @@ export function ReqNumberInput({ value, onChange, min, max }: { value: number; o
         }}
         className={cn(inputBaseStyles, "text-center w-20 font-semibold")}
       />
-      <button 
-        type="button" 
+      <button
+        type="button"
         onClick={inc}
-        className="flex items-center justify-center w-10 h-10 shrink-0 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center justify-center w-10 h-10 shrink-0 rounded-md border border-input bg-card dark:bg-background hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Plus className="w-4 h-4 text-foreground" />
       </button>
@@ -218,8 +218,8 @@ export function ReqSelect({
 export function ReqDateInput({ value }: { value?: string }) {
   return (
     <div className="flex items-center gap-2 w-full">
-      <input 
-        type="text" 
+      <input
+        type="text"
         placeholder="DD MMM YYYY"
         defaultValue={value}
         className={cn(inputBaseStyles, "flex-1")}
@@ -335,8 +335,8 @@ export function ReqStepper({ steps, current }: { steps: string[], current: numbe
               className={cn(
                 "w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isDone ? "bg-primary border-primary text-primary-foreground cursor-pointer" :
-                isCurrent ? "bg-background border-primary text-primary cursor-default" :
-                "bg-background border-border text-muted-foreground cursor-default"
+                  isCurrent ? "bg-card dark:bg-background border-primary text-primary cursor-default" :
+                    "bg-card dark:bg-background border-border text-muted-foreground cursor-default"
               )}
               disabled={!isDone}
             >
@@ -366,7 +366,7 @@ export function ReqStatusBadge({ status, label }: { status: "success" | "warning
   };
   const config = map[status] || map.draft;
   const Icon = config.icon;
-  
+
   return (
     <div className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border", config.bg)}>
       <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -412,7 +412,7 @@ export function ReqSwitch({ checked, onChange, label = "Yes", offLabel = "No" }:
         checked ? "bg-primary" : "bg-input"
       )}>
         <div className={cn(
-          "absolute top-0.5 left-0.5 w-4 h-4 bg-background rounded-full shadow-sm transition-transform",
+          "absolute top-0.5 left-0.5 w-4 h-4 bg-card dark:bg-background rounded-full shadow-sm transition-transform",
           checked ? "translate-x-5" : "translate-x-0"
         )} />
       </div>
@@ -427,7 +427,7 @@ export function ReqSwitch({ checked, onChange, label = "Yes", offLabel = "No" }:
 export function ReqDialogPreview() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-background w-full max-w-md rounded-lg shadow-lg border p-6">
+      <div className="bg-card dark:bg-background w-full max-w-md rounded-lg shadow-lg border p-6">
         <h2 className="text-lg font-semibold text-foreground mb-2">Send this request for approval?</h2>
         <p className="text-sm text-muted-foreground mb-6">
           This will send Line 1 to Sarah Ahmed (Line Manager) for review. You can withdraw the line later if you need to make changes before HR approves it.
@@ -444,7 +444,7 @@ export function ReqDialogPreview() {
 // 13. Toast Preview (Static)
 export function ReqToastPreview() {
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm bg-background rounded-lg shadow-lg border p-4 flex items-start gap-3">
+    <div className="fixed bottom-6 right-6 z-50 w-full max-w-sm bg-card dark:bg-background rounded-lg shadow-lg border p-4 flex items-start gap-3">
       <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
       <div>
         <p className="text-sm font-semibold text-foreground">Line 1 saved</p>
@@ -460,7 +460,7 @@ export function ReqToastPreview() {
 // 14. Sticky Action Bar
 export function ReqActionBar() {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-background border-t shadow-sm p-4 flex items-center justify-between">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-card dark:bg-background border-t shadow-sm p-4 flex items-center justify-between">
       <div className="flex items-center gap-4">
         <ReqButton variant="secondary">Back</ReqButton>
         <span className="text-sm text-muted-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> Saved at 10:42</span>
@@ -498,7 +498,7 @@ export function ReqProgressBar({ current, total, label }: { current: number, tot
         <span>{current} of {total}</span>
       </div>
       <div className="h-2 bg-secondary rounded-full overflow-hidden">
-        <div 
+        <div
           className="h-full bg-primary transition-all duration-500 rounded-full"
           style={{ width: `${pct}%` }}
         />

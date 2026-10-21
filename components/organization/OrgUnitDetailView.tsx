@@ -441,7 +441,7 @@ export function OrgUnitDetailView({
   return (
     <div className={cn("flex flex-col h-full bg-surface-2", className)}>
       {/* ── HEADER ── */}
-      <div className="bg-background shrink-0 rounded-t-xl overflow-hidden">
+      <div className="bg-card dark:bg-background shrink-0 rounded-t-xl overflow-hidden">
         <div className="px-6 sm:px-8 pt-8 pb-4">
           <div className="flex items-start justify-between gap-6">
             <div className="flex items-start gap-4 min-w-0">
@@ -690,7 +690,7 @@ export function OrgUnitDetailView({
                             {!isLast && (
                               <div className="absolute left-[7px] top-[22px] bottom-0 w-[2px] bg-slate-100 dark:bg-slate-800" />
                             )}
-                            <div className="relative z-10 size-4 rounded-full bg-background border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 mt-1">
+                            <div className="relative z-10 size-4 rounded-full bg-card dark:bg-background border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 mt-1">
                               <div className={cn("size-1.5 rounded-full", hasHead ? "bg-slate-400 dark:bg-slate-500" : "bg-transparent")} />
                             </div>
                             <div className="min-w-0 flex-1 -mt-0.5">

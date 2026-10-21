@@ -26,7 +26,7 @@ export default function RequisitionKitPage() {
   const fyEnd = new Date("2026-12-31");
 
   const renderComponents = (theme: "light" | "dark") => (
-    <div className={`p-8 min-h-screen flex flex-col gap-12 ${theme === "dark" ? "dark bg-background text-text-primary" : "bg-background text-text-primary"}`}>
+    <div className={`p-8 min-h-screen flex flex-col gap-12 ${theme === "dark" ? "dark bg-card dark:bg-background text-text-primary" : "bg-card dark:bg-background text-text-primary"}`}>
       <div className="border-b border-border pb-4">
         <h1 className="text-h2 font-semibold">Requisition UI Kit ({theme} mode)</h1>
       </div>
@@ -47,7 +47,7 @@ export default function RequisitionKitPage() {
             { label: "Need extra support", value: "Need extra support" },
             { label: "Project expansion", value: "Project expansion" }
           ]}
-          onSelect={() => {}}
+          onSelect={() => { }}
         />
       </section>
 
@@ -84,7 +84,7 @@ export default function RequisitionKitPage() {
         <div className="max-w-md">
           <BudgetMeter committed={14000000} thisLine={15000000} available={45000000} />
         </div>
-        
+
         <h2 className="text-h3 font-semibold mt-4">BudgetMeter (Over budget)</h2>
         <div className="max-w-md">
           <BudgetMeter committed={14000000} thisLine={50000000} available={45000000} />
@@ -113,7 +113,7 @@ export default function RequisitionKitPage() {
             amount={31000000}
             isOverBudget={false}
             statusNode={<div className="text-caption px-2 border rounded-full">With HR</div>}
-            onClick={() => {}}
+            onClick={() => { }}
           />
           <LineCard
             title="Line 2"
@@ -122,7 +122,7 @@ export default function RequisitionKitPage() {
             isOverBudget={true}
             completeness="1 of 1 positions filled"
             statusNode={<FlagBadge text="Sent back" variant="danger" />}
-            onClick={() => {}}
+            onClick={() => { }}
           />
         </div>
       </section>
@@ -150,7 +150,7 @@ export default function RequisitionKitPage() {
           ]}
         />
       </section>
-      
+
       <section className="flex flex-col gap-4">
         <h2 className="text-h3 font-semibold">Progress Rail (4px)</h2>
         <InterviewProgressRail currentStep={3} totalSteps={6} stepLabel="Approval" />

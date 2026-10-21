@@ -24,7 +24,7 @@ const frameVariants = cva(
       variant: {
         default: "border border-[var(--frame-border-color)] bg-clip-padding",
         inverse:
-          "[--frame-panel-bg:color-mix(in_oklch,var(--color-muted,hsl(var(--muted)))_40%,transparent)] border border-[var(--frame-border-color)] bg-background bg-clip-padding",
+          "[--frame-panel-bg:color-mix(in_oklch,var(--color-muted,hsl(var(--muted)))_40%,transparent)] border border-[var(--frame-border-color)] bg-card dark:bg-background bg-clip-padding",
         ghost: "[--frame-panel-radius:calc(var(--frame-radius)-var(--frame-px))]",
       },
       spacing: {

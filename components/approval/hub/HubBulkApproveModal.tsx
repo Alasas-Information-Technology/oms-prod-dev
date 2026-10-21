@@ -168,7 +168,7 @@ export function HubBulkApproveModal({
             disabled={isSubmitting}
             maxLength={1000}
             rows={3}
-            className="text-xs bg-background border-border resize-none"
+            className="text-xs bg-card dark:bg-background border-border resize-none"
           />
           <div className="flex justify-end text-[11px] text-muted-foreground">
             {comment.length} / 1000 characters

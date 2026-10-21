@@ -167,7 +167,7 @@ export function DecisionPanel({
         className={cn(
           "bg-card text-card-foreground border border-border rounded-lg p-4 sm:p-5 shadow-sm space-y-4",
           variant === "sticky" &&
-            "sticky bottom-4 z-20 shadow-xl border-primary/20 bg-background/95 backdrop-blur-md",
+          "sticky bottom-4 z-20 shadow-xl border-primary/20 bg-background/95 backdrop-blur-md",
           className,
         )}
       >
@@ -217,7 +217,7 @@ export function DecisionPanel({
                       "flex items-center gap-2.5 p-2 rounded-md border text-xs cursor-pointer transition-all",
                       isChecked
                         ? "bg-primary/5 border-primary/40 text-foreground font-medium"
-                        : "bg-background border-border/60 text-muted-foreground hover:border-border",
+                        : "bg-card dark:bg-background border-border/60 text-muted-foreground hover:border-border",
                     )}
                   >
                     <input

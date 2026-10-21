@@ -83,9 +83,11 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
   const isCollapsed = state === "collapsed";
   const { user } = useAuth();
 
+  const [mounted, setMounted] = React.useState(false);
   const [personaTick, setPersonaTick] = React.useState(0);
 
   React.useEffect(() => {
+    setMounted(true);
     const handlePersonaChange = () => {
       setPersonaTick((t) => t + 1);
     };
@@ -121,8 +123,8 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       };
     }
 
-    // Hub demo switcher persona in localStorage (e.g. on approvals hub & settings)
-    if (typeof window !== "undefined") {
+    // Only read client-side localStorage AFTER mount to avoid SSR hydration mismatch
+    if (mounted && typeof window !== "undefined") {
       const diezStored = localStorage.getItem("diez_active_persona");
       if (diezStored) {
         try {
@@ -145,29 +147,29 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
           }
         } catch {}
       }
+
+      // Client-side demo fallback
+      const personaId = getActivePersonaId();
+      const config = PERSONA_AUTH_MAP[personaId];
+      if (config) {
+        const isSuper =
+          personaId === "usr-superadmin" ||
+          config.roles.includes("SUPER_ADMIN") ||
+          config.roles.includes("SUPERADMIN");
+
+        return {
+          userId: personaId,
+          username: personaId.replace("usr-", ""),
+          roles: config.roles,
+          permissions: config.permissions,
+          scopes: config.scopes,
+          isSystemAdmin: !isSuper && (config.roles.includes("SYSTEM_ADMIN") || config.roles.includes("ADMIN")),
+          isSuperAdmin: isSuper,
+        };
+      }
     }
 
-    // Client-side demo fallback
-    const personaId = getActivePersonaId();
-    const config = PERSONA_AUTH_MAP[personaId];
-    if (config) {
-      const isSuper =
-        personaId === "usr-superadmin" ||
-        config.roles.includes("SUPER_ADMIN") ||
-        config.roles.includes("SUPERADMIN");
-
-      return {
-        userId: personaId,
-        username: personaId.replace("usr-", ""),
-        roles: config.roles,
-        permissions: config.permissions,
-        scopes: config.scopes,
-        isSystemAdmin: !isSuper && (config.roles.includes("SYSTEM_ADMIN") || config.roles.includes("ADMIN")),
-        isSuperAdmin: isSuper,
-      };
-    }
-
-    // Safe default for internal staff
+    // Safe default for internal staff (used during SSR and initial hydration)
     return {
       roles: ["DEPARTMENT_REQUESTOR", "REQUESTOR"],
       permissions: ["REQUISITION.VIEW", "REQUISITION.CREATE"],
@@ -175,7 +177,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       isSystemAdmin: false,
       isSuperAdmin: false,
     };
-  }, [user, personaTick]);
+  }, [user, personaTick, mounted]);
 
   // Compute filtered nav groups based on RBAC rules (Part 2.1 & 2.2)
   const navGroups: InternalNavGroup[] = React.useMemo(() => {
@@ -199,8 +201,8 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       });
     });
 
-    // 1. Exact match with query parameters if present
-    if (typeof window !== "undefined" && window.location.search) {
+    // 1. Exact match with query parameters if present (client-side only after mount)
+    if (mounted && typeof window !== "undefined" && window.location.search) {
       const fullUrl = `${pathname}${window.location.search}`;
       const exactWithQuery = leafUrls.find((u) => u === fullUrl);
       if (exactWithQuery) return exactWithQuery;
@@ -216,7 +218,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       .sort((a, b) => b.length - a.length);
 
     return prefixMatches[0] || pathname;
-  }, [pathname, navGroups]);
+  }, [pathname, navGroups, mounted]);
 
   // Track expanded groups: only the group containing the active route expands by default (Part 6)
   const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({});
@@ -256,7 +258,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
           )}
         >
           <Link href="/app" className="flex items-center justify-center">
-            <Image src={"/logos/logo.png"} alt="DIEZ_logo" width={40} height={130} style={{ height: "auto" }} priority />
+            <Image src="/logos/logo.png" alt="DIEZ_logo" width={40} height={40} style={{ width: "auto", height: "auto" }} priority />
           </Link>
           {
             isCollapsed ? "" : (
@@ -284,6 +286,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                   {/* Group label: high contrast text on dark navy */}
                   {!isCollapsed && (
                     <SidebarGroupLabel
+                      suppressHydrationWarning
                       className={cn(
                         "text-xs font-semibold uppercase tracking-[0.08em] text-white/55 px-3 mb-2 flex items-center gap-2 relative",
                         gIdx === 0 ? "mt-2" : "mt-5",

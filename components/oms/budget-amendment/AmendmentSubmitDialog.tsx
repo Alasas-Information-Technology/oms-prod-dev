@@ -207,14 +207,14 @@ export function AmendmentSubmitDialogContent({
                 </strong>
                 {submitError.details?.decidedAt
                   ? ` on ${new Date(
-                      submitError.details.decidedAt as string
-                    ).toLocaleDateString("en-US", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}`
+                    submitError.details.decidedAt as string
+                  ).toLocaleDateString("en-US", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}`
                   : ""}
                 .
               </p>
@@ -290,7 +290,7 @@ export function AmendmentSubmitDialogContent({
           </div>
 
           {fundingRoute === "UNBUDGETED" ? (
-            <div className="rounded bg-background p-2.5 border border-border text-[11.5px] text-muted-foreground italic leading-relaxed">
+            <div className="rounded bg-card dark:bg-background p-2.5 border border-border text-[11.5px] text-muted-foreground italic leading-relaxed">
               HR reviews this first. If they approve, Finance selects or creates the funding line. Only then does this continue to procurement. (No lines pre-selected).
             </div>
           ) : allocations.length === 0 ? (
@@ -305,7 +305,7 @@ export function AmendmentSubmitDialogContent({
                 return (
                   <div
                     key={alloc.lineId}
-                    className="flex items-center justify-between rounded bg-background px-3 py-2 border border-border/60"
+                    className="flex items-center justify-between rounded bg-card dark:bg-background px-3 py-2 border border-border/60"
                   >
                     <div className="min-w-0 pr-3">
                       <p className="font-medium text-foreground truncate text-xs">
@@ -365,8 +365,8 @@ export function AmendmentSubmitDialogContent({
                 deadline.severity === "CRITICAL"
                   ? "text-destructive"
                   : deadline.severity === "WARNING"
-                  ? "text-amber-800 dark:text-amber-300"
-                  : "text-foreground"
+                    ? "text-amber-800 dark:text-amber-300"
+                    : "text-foreground"
               )}
             >
               {`${deadline.daysRemaining} days remaining`}
@@ -414,8 +414,8 @@ export function AmendmentSubmitDialogContent({
             {isSubmitting
               ? "Submitting amendment..."
               : submitError
-              ? "Retry submission"
-              : "Confirm & submit"}
+                ? "Retry submission"
+                : "Confirm & submit"}
           </Button>
         )}
       </DialogFooter>

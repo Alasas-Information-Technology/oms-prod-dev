@@ -115,7 +115,7 @@ export function CreateDelegationDialog({
               id="delegate-select"
               value={toUserId}
               onChange={(e) => setToUserId(e.target.value)}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 px-3 rounded-md border border-input bg-card dark:bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             >
               <option value="">Choose an active internal employee...</option>

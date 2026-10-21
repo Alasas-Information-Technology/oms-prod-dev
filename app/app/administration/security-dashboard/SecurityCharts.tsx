@@ -233,33 +233,30 @@ export function SocPanel({
           <button
             type="button"
             onClick={() => setFilter("ALL")}
-            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${
-              filter === "ALL"
-                ? "bg-background text-foreground shadow-xs"
+            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${filter === "ALL"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
-            }`}
+              }`}
           >
             All ({socEvents.length})
           </button>
           <button
             type="button"
             onClick={() => setFilter("THREATS")}
-            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${
-              filter === "THREATS"
-                ? "bg-background text-foreground shadow-xs"
+            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${filter === "THREATS"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
-            }`}
+              }`}
           >
             Threats ({threatCount})
           </button>
           <button
             type="button"
             onClick={() => setFilter("AUTH")}
-            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${
-              filter === "AUTH"
-                ? "bg-background text-foreground shadow-xs"
+            className={`flex-1 py-1 px-2 rounded-md text-[15px] font-medium transition-all ${filter === "AUTH"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
-            }`}
+              }`}
           >
             Auth ({authCount})
           </button>
@@ -282,9 +279,8 @@ export function SocPanel({
               {filteredEvents.map((event, idx) => (
                 <div
                   key={event.SecurityEventID || idx}
-                  className={`group flex items-start justify-between p-2.5 rounded-lg border border-transparent hover:border-border/60 hover:bg-muted/40 transition-all select-none ${
-                    idx === 0 ? "bg-muted/20 border-border/40" : ""
-                  }`}
+                  className={`group flex items-start justify-between p-2.5 rounded-lg border border-transparent hover:border-border/60 hover:bg-muted/40 transition-all select-none ${idx === 0 ? "bg-muted/20 border-border/40" : ""
+                    }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0 flex-1 pr-2">
                     <div className={`w-7 h-7 rounded-md ${event.iconBg} ${event.iconColor} flex items-center justify-center shrink-0 mt-0.5`}>

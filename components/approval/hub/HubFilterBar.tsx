@@ -86,7 +86,7 @@ export function HubFilterBar({
               value={values.subjectType}
               onValueChange={(val) => onChange({ subjectType: val })}
             >
-              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-background border-border">
+              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-card dark:bg-background border-border">
                 <SelectValue placeholder="All Modules" />
               </SelectTrigger>
               <SelectContent>
@@ -104,7 +104,7 @@ export function HubFilterBar({
               value={values.stepKey}
               onValueChange={(val) => onChange({ stepKey: val })}
             >
-              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-background border-border">
+              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-card dark:bg-background border-border">
                 <SelectValue placeholder="All Stages" />
               </SelectTrigger>
               <SelectContent>
@@ -123,7 +123,7 @@ export function HubFilterBar({
               value={values.status}
               onValueChange={(val) => onChange({ status: val })}
             >
-              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-background border-border">
+              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-card dark:bg-background border-border">
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
               <SelectContent>
@@ -140,11 +140,10 @@ export function HubFilterBar({
           <button
             type="button"
             onClick={() => onChange({ overdue: !values.overdue })}
-            className={`h-11 min-h-[44px] px-3.5 rounded-md border text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${
-              values.overdue
+            className={`h-11 min-h-[44px] px-3.5 rounded-md border text-xs font-medium flex items-center gap-2 transition-all cursor-pointer ${values.overdue
                 ? "bg-destructive/10 border-destructive/40 text-destructive shadow-xs font-semibold"
-                : "bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-            }`}
+                : "bg-card dark:bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>Overdue only</span>
@@ -174,7 +173,7 @@ export function HubFilterBar({
               value={values.sort}
               onValueChange={(val) => onChange({ sort: val as HubSortType })}
             >
-              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-background border-border gap-1">
+              <SelectTrigger className="h-11 min-h-[44px] text-xs font-medium bg-card dark:bg-background border-border gap-1">
                 <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
@@ -212,7 +211,7 @@ export function HubFilterBar({
             type="date"
             value={values.from}
             onChange={(e) => onChange({ from: e.target.value })}
-            className="h-9 w-36 text-xs bg-background border-border"
+            className="h-9 w-36 text-xs bg-card dark:bg-background border-border"
             placeholder="From"
           />
           <span className="text-xs text-muted-foreground">to</span>
@@ -220,7 +219,7 @@ export function HubFilterBar({
             type="date"
             value={values.to}
             onChange={(e) => onChange({ to: e.target.value })}
-            className="h-9 w-36 text-xs bg-background border-border"
+            className="h-9 w-36 text-xs bg-card dark:bg-background border-border"
             placeholder="To"
           />
           {(values.from || values.to) && (

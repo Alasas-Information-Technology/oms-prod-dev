@@ -17,7 +17,7 @@ export function CandidateTokenInvalidView() {
   return (
     <div
       id="candidate-token-invalid-view"
-      className="min-h-screen w-full flex flex-col items-center justify-center p-6 bg-background text-foreground selection:bg-teal-500/20 selection:text-teal-900 dark:selection:text-teal-200"
+      className="min-h-screen w-full flex flex-col items-center justify-center p-6 bg-card dark:bg-background text-foreground selection:bg-teal-500/20 selection:text-teal-900 dark:selection:text-teal-200"
     >
       <div className="w-full max-w-md mx-auto flex flex-col items-center text-center">
         {/* DIEZ Brand Emblem (Muted & Discrete) */}
