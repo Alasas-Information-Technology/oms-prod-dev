@@ -26,6 +26,10 @@ import {
   Network,
   UserCheck,
   Lock,
+  ShoppingCart,
+  Sliders,
+  Database,
+  Building2,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -259,12 +263,14 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-approvals",
             title: "Approvals",
-            url: "/app/requests?tab=requireAction",
+            url: "/app/approvals",
             // Operational approvers
             isPermitted: (ctx) => {
               if (isSuperAdmin(ctx)) return true;
               if (isPureSystemAdmin(ctx)) return false;
               const hasPerm =
+                userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN") ||
+                userHasPermission(ctx.permissions, "APPROVAL_VIEW_ALL") ||
                 userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
                 userHasPermission(ctx.permissions, "REQUISITION.VIEW_SCOPE") ||
                 userHasPermission(ctx.permissions, "REQUISITION_VIEW_SCOPE") ||
@@ -338,10 +344,18 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         },
         items: [
           // Budget master data (Fiscal Year, Periods, Categories) — Super Admin only
-          { title: "Master", url: "/app/budget/master", requiredRole: "SUPER_ADMIN" },
-          { title: "Transactions", url: "/app/budget/transactions" },
           { title: "Control Center", url: "/app/budget" },
+          { title: "Dashboard", url: "/app/budget/dashboard" },
           { title: "Department Budgets", url: "/app/budget/dept-budget" },
+          { title: "Transactions", url: "/app/budget/transactions" },
+          {
+            title: "Master",
+            url: "/app/budget/master",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SUPER_ADMIN", "FINANCE_MANAGER", "SYSTEM_ADMIN"]) ||
+              userHasPermission(ctx.permissions, "BUDGET.ALLOCATE"),
+          },
         ],
       },
       {
@@ -396,8 +410,10 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           return hasPerm && hasEligibleRole;
         },
         items: [
+          { id: "sub-workforce-directory", title: "Directory", url: "/app/workforce" },
           { id: "sub-resource-pool", title: "Resource Pool", url: "/app/workforce/resource-pool" },
           { id: "sub-allocations", title: "Allocations", url: "/app/workforce/allocations" },
+          { id: "sub-onboarding", title: "Onboarding", url: "/app/workforce/onboarding" },
         ],
       },
       {
@@ -409,7 +425,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         isPermitted: (ctx) => {
           if (isSuperAdmin(ctx)) return true;
           if (isPureSystemAdmin(ctx)) return false;
-          const hasPerm = userHasPermission(ctx.permissions, "VENDOR.VIEW");
+          const hasPerm =
+            userHasPermission(ctx.permissions, "VENDOR.VIEW") ||
+            userHasPermission(ctx.permissions, "PROCUREMENT.VIEW");
           const hasEligibleRole = userHasRole(ctx.roles, [
             "PROCUREMENT_OFFICER",
             "PROCUREMENT",
@@ -417,6 +435,18 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           ]);
           return hasPerm && hasEligibleRole;
         },
+        items: [
+          { id: "sub-vendors-directory", title: "Directory", url: "/app/vendors" },
+          {
+            id: "sub-procurement-portal",
+            title: "Procurement Portal",
+            url: "/app/procurement",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "PROCUREMENT.VIEW") ||
+              userHasRole(ctx.roles, ["PROCUREMENT_OFFICER", "PROCUREMENT", "VENDOR_MANAGER"]),
+          },
+        ],
       },
       {
         id: "nav-reports",
@@ -451,40 +481,111 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
   {
     id: "group-administration",
     groupLabel: "Administration",
-    // The Administration group renders for SYSTEM_ADMIN and SUPER_ADMIN (Part 2.1)
-    requiredRole: "SYSTEM_ADMIN",
-    isPermitted: (ctx) => isSuperAdmin(ctx) || userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]),
+    isPermitted: (ctx) =>
+      isSuperAdmin(ctx) ||
+      userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+      userHasPermission(ctx.permissions, "USER.VIEW") ||
+      userHasPermission(ctx.permissions, "USER_VIEW") ||
+      userHasPermission(ctx.permissions, "ORG.VIEW") ||
+      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
+      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE"),
     items: [
       {
         id: "nav-admin-group",
         title: "Administration",
         icon: Settings,
         items: [
+          // Master Data
           {
+            id: "sub-org",
             title: "Organization",
             url: "/app/administration/master-data/organization",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "ORG.VIEW"),
           },
           {
+            id: "sub-salary-grade",
             title: "Salary & Grade",
             url: "/app/administration/master-data/salary-grade",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "ORG.VIEW"),
           },
           {
+            id: "sub-sg-masters",
             title: "S&G Masters",
             url: "/app/administration/master-data/sg-masters",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "ORG.VIEW"),
           },
+          // Users
           {
+            id: "sub-users",
             title: "Users",
             url: "/app/administration/users",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "USER.VIEW") ||
+              userHasPermission(ctx.permissions, "USER_VIEW"),
           },
+
+          // Security
           {
+            id: "sub-security-dashboard",
             title: "Security Dashboard",
             url: "/app/administration/security-dashboard",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "SECURITY.VIEW"),
           },
           {
+            id: "sub-security-settings",
             title: "Security Settings",
             url: "/app/administration/security/settings",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "SECURITY.VIEW"),
           },
-          
+
+          // Settings & Workflow Configuration
+          {
+            id: "sub-approval-settings",
+            title: "Approval Settings",
+            url: "/app/settings/approvals",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "EXECUTIVE", "MANAGER"]) ||
+              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
+              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
+              userHasPermission(ctx.permissions, "APPROVAL.VIEW") ||
+              userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN"),
+          },
+          {
+            id: "sub-requisition-settings",
+            title: "Requisition Settings",
+            url: "/app/settings/requisitions",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER"]) ||
+              userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
+              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW"),
+          },
+          {
+            id: "sub-system-settings",
+            title: "System Settings",
+            url: "/app/administration/settings",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]),
+          },
         ],
       },
     ],

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { 
   ChevronRight, 
   FileText, 
@@ -17,6 +17,7 @@ import {
 import { EssentialsStrip, EssentialItem } from "@/components/oms/requests/ui/EssentialsStrip";
 import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute";
 import { FlagBadge } from "@/components/oms/requests/ui/FlagBadge";
+import { ApprovalPanel, NextActionButton } from "@/components/approval";
 import { Button } from "@/components/ui/button";
 import { 
   useRequisitionDetail, 
@@ -24,7 +25,8 @@ import {
   useWithdrawLine, 
   useApproverDecision 
 } from "@/lib/requisition/api";
-import { canAct, deriveRequestStatus, canViewRequisition } from "@/lib/requisition/mock-service";
+import { deriveRequestStatus, canViewRequisition } from "@/lib/requisition/mock-service";
+import { requestsApi, RequisitionSummaryResponseDto } from "@/lib/requisition/requests-api";
 import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
 import { useAuth } from "@/context/AuthContext";
 import { getActivePersonaId } from "@/src/lib/demo-data/persona-auth";
@@ -46,7 +48,7 @@ import { LineDrawer } from "@/components/oms/requests/ui/LineDrawer";
 import { BudgetMeter } from "@/components/oms/requests/ui/BudgetMeter";
 import { PositionsTab } from "@/components/oms/requests/ui/PositionsTab";
 import { cn } from "@/lib/utils";
-import { RequestLine } from "@/components/oms/requests/foundation/requisition.types";
+import { RequestLine, RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 
 export default function RequestDetail(props: { params?: Promise<{ id: string }> | { id: string } }) {
   const routeParams = useParams<{ id: string }>();
@@ -57,9 +59,11 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const rawParamId = (routeParams?.id as string) || unwrappedParams?.id;
   const requestIdParam = rawParamId ? decodeURIComponent(rawParamId) : undefined;
 
-  const { data: request, isLoading } = useRequisitionDetail(requestIdParam);
+  const { data: rawRequest, isLoading: rawIsLoading } = useRequisitionDetail(requestIdParam);
   const { user } = useAuth();
   const [activePersonaId, setActivePersonaId] = useState<string>("usr-omar");
+  const [summaryData, setSummaryData] = useState<RequisitionSummaryResponseDto | null>(null);
+  const [isSummaryLoading, setIsSummaryLoading] = useState<boolean>(true);
 
   React.useEffect(() => {
     setActivePersonaId(getActivePersonaId());
@@ -71,6 +75,80 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  const searchParams = useSearchParams();
+  const isReviewMode = searchParams?.get("review") === "1";
+
+  React.useEffect(() => {
+    if (!requestIdParam) return;
+    setIsSummaryLoading(true);
+    requestsApi.summary(String(requestIdParam)).then((res) => {
+      setSummaryData(res);
+      setIsSummaryLoading(false);
+    }).catch(() => {
+      setIsSummaryLoading(false);
+    });
+  }, [requestIdParam, activePersonaId]);
+
+  const request = React.useMemo(() => {
+    if (rawRequest) return rawRequest;
+    if (!summaryData) return null;
+    return {
+      id: summaryData.id,
+      requestId: summaryData.id,
+      requestNo: summaryData.requestNo,
+      title: summaryData.title,
+      department: summaryData.department?.name || "General",
+      departmentId: summaryData.department?.id || "dept-1",
+      organization: "Dubai Airport Free Zone Authority",
+      organizationId: "11111111-DAFA-4111-A111-000000000001",
+      requestorId: summaryData.requestor?.id || "usr-1",
+      requestorName: summaryData.requestor?.name || "Requester",
+      requestorRole: "Requester",
+      createdAt: summaryData.dateCreated || new Date().toISOString(),
+      updatedAt: summaryData.dateCreated || new Date().toISOString(),
+      totalCost: summaryData.estimate || 0,
+      status: summaryData.status?.label || "In process",
+      route: (summaryData as any).route || [],
+      totals: {
+        positionsFilled: summaryData.resources?.filled || 0,
+        positions: summaryData.resources?.requested || 1,
+        estimatedBudget: summaryData.estimate || 0,
+        overBudgetLines: 0,
+      },
+      lines: (summaryData.lines || []).map((l: any, idx: number) => ({
+        id: l.id,
+        lineId: l.id,
+        lineNo: l.lineNo || idx + 1,
+        title: summaryData.title,
+        jobTitle: summaryData.title,
+        status: (summaryData.status?.code === "APPROVED" ? "APPROVED" : (summaryData.status?.code === "REJECTED" ? "DECLINED" : "WITH_APPROVER")),
+        cost: l.cost,
+        resources: l.resources || 1,
+        budgetStatus: "UNALLOCATED",
+        route: (summaryData as any).route || [],
+      })),
+      nextAction: summaryData.nextAction,
+      secondaryActions: summaryData.secondaryActions,
+    } as unknown as RequisitionDetail;
+  }, [rawRequest, summaryData]);
+
+  // Handle ?review=1: scroll to ApprovalPanel and focus the comment box
+  React.useEffect(() => {
+    if (isReviewMode) {
+      const timer = setTimeout(() => {
+        const panel = document.getElementById("approval-panel");
+        if (panel) {
+          panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        const commentBox = document.getElementById("approval-comment-textarea");
+        if (commentBox) {
+          (commentBox as HTMLElement).focus();
+        }
+      }, 350);
+      return () => clearTimeout(timer);
+    }
+  }, [isReviewMode]);
   
   const [activeTab, setActiveTab] = useState<"lines" | "approvals" | "budget" | "positions" | "documents" | "history">("lines");
   const [selectedLineId, setSelectedLineId] = useState<string>("all");
@@ -87,10 +165,12 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const decisionMutation = useApproverDecision();
   
   const personaRole = user?.roles?.[0] || "Requestor";
-  const isPermitted = request ? canViewRequisition(activePersonaId, personaRole, request) : false;
+  const isPermitted = request ? (rawRequest ? canViewRequisition(activePersonaId, personaRole, rawRequest) : true) : false;
+
+  const isLoading = (rawIsLoading || isSummaryLoading) || !requestIdParam;
 
   // State 1: Loading (Skeleton) — Never show not found while loading
-  if (isLoading || !requestIdParam) {
+  if (isLoading) {
     return (
       <div className="bg-background min-h-screen flex flex-col" data-testid="detail-loading-skeleton">
         {/* Header Skeleton */}
@@ -359,18 +439,18 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
           </div>
         )}
         
-        {/* TASK 1: ReapprovalRoute with line switcher above it when several lines */}
-        <div className="bg-surface rounded-lg border border-border p-6 mb-8">
+        {/* Universal Approval Engine Panel for this requisition line */}
+        <div className="mb-8">
           {hasMultipleLines && (
-            <div className="mb-6 flex justify-end">
+            <div className="mb-4 flex justify-end">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="min-w-[160px] justify-between h-9 text-xs font-medium">
+                  <Button variant="outline" size="sm" className="min-w-[160px] justify-between min-h-[44px] text-xs font-medium cursor-pointer">
                     <span>{selectedLineId === "all" ? "All lines" : `Line ${currentLine.lineNo}`}</span>
                     <ChevronDown className="w-4 h-4 opacity-60 ml-2" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[180px]">
+                <DropdownMenuContent align="end" className="w-[200px]">
                   <DropdownMenuItem onClick={() => setSelectedLineId("all")}>
                     All lines
                   </DropdownMenuItem>
@@ -383,8 +463,18 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
               </DropdownMenu>
             </div>
           )}
-          {/* Strictly ReapprovalRoute (no second stepper) */}
-          <ReapprovalRoute route={displayRoute} variant="after-submit" />
+          <ApprovalPanel
+            id="approval-panel"
+            subjectType="REQUISITION_LINE"
+            subjectId={currentLine.lineId || String(requestIdParam)}
+            requisitionId={request.id || String(requestIdParam)}
+            autoFocusComment={isReviewMode}
+            onDecisionComplete={() => {
+              if (requestIdParam) {
+                requestsApi.summary(String(requestIdParam)).then(setSummaryData).catch(() => {});
+              }
+            }}
+          />
         </div>
 
         {/* TASK 2: Tabs */}
@@ -429,7 +519,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
                     isLocked={isLineLocked}
                     sentBackReason={line.status === "SENT_BACK" ? (sentBackComment || "Job grade G5 does not match the candidate salary expectation. Please align with grade benchmarks.") : undefined}
                     amendmentHref={hasOpenAmendment ? `/app/requests/${request.id}/amendments/${amendmentId}` : undefined}
-                    onEdit={!isLineLocked && canAct(personaRole, line, "EDIT") ? () => {
+                    onEdit={!isLineLocked && (summaryData?.nextAction?.code === "CONTINUE_DRAFT" || summaryData?.nextAction?.code === "REVISE_AND_RESUBMIT" || request.status === "DRAFT") ? () => {
                       setEditingLine(line);
                       setIsEditing(true);
                     } : undefined}
@@ -566,16 +656,16 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
         </div>
       </div>
 
-      {/* TASK 3: Sticky Action Bar (Fixed, only canAct actions, withdraw note always visible) */}
+      {/* Sticky Action Bar (Driven strictly by nextAction & secondaryActions, no role/status in React) */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur border-t border-border p-4 shadow-lg">
         <div className="max-w-[1280px] mx-auto w-full flex items-center justify-between gap-4">
           {/* Withdraw on left with always-visible note beside it */}
           <div className="flex items-center gap-4">
-            {canAct(personaRole, currentLine, "WITHDRAW") && (
+            {(summaryData?.secondaryActions || request.secondaryActions)?.some((a: any) => a.code === "WITHDRAW") && (
               <div className="flex items-center gap-3">
                 <Button 
                   variant="outline" 
-                  className="text-danger border-danger/40 hover:bg-danger/10 hover:text-danger"
+                  className="min-h-[44px] text-danger border-danger/40 hover:bg-danger/10 hover:text-danger cursor-pointer"
                   onClick={() => setIsWithdrawing(true)}
                 >
                   Withdraw
@@ -587,51 +677,27 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             )}
           </div>
           
-          {/* Right side allowed actions */}
+          {/* Right side: NextActionButton */}
           <div className="flex items-center gap-3">
-            {/* Edit draft / Edit line */}
-            {canAct(personaRole, currentLine, "EDIT") && currentLine.status !== "HR_APPROVED" && (
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  setEditingLine(currentLine);
-                  setIsEditing(true);
-                }}
-              >
-                Edit line
-              </Button>
-            )}
-
-            {/* If line sent back and requester can act, offer Review and Resend */}
-            {(currentLine.status === "SENT_BACK" || currentLine.status === "RETURNED_BY_HR") && canAct(personaRole, currentLine, "SUBMIT") && (
-              <Button 
-                variant="primary" 
-                onClick={() => {
-                  setEditingLine(currentLine);
-                  setIsEditing(true);
-                }}
-              >
-                Review & Resend
-              </Button>
-            )}
-
-            {canAct(personaRole, currentLine, "SEND_BACK") && (
-              <Button variant="outline" onClick={() => setIsSendingBack(true)}>
-                Send back
-              </Button>
-            )}
-
-            {canAct(personaRole, currentLine, "DECLINE") && (
-              <Button variant="outline" className="text-danger hover:bg-danger/10" onClick={() => setIsDeclining(true)}>
-                Decline
-              </Button>
-            )}
-
-            {canAct(personaRole, currentLine, "APPROVE") && (
-              <Button variant="primary" onClick={() => setIsApproving(true)}>
-                Review and approve
-              </Button>
-            )}
+            <NextActionButton
+              action={summaryData?.nextAction || request.nextAction || {
+                code: "VIEW",
+                label: "View",
+                href: `/app/requests/${request.id}`,
+                tone: "neutral",
+              }}
+              size="default"
+              onClick={
+                (summaryData?.nextAction?.code || request.nextAction?.code) === "REVIEW_AND_APPROVE"
+                  ? () => {
+                      const panel = document.getElementById("approval-panel");
+                      if (panel) panel.scrollIntoView({ behavior: "smooth" });
+                      const commentBox = document.getElementById("approval-comment-textarea");
+                      if (commentBox) (commentBox as HTMLElement).focus();
+                    }
+                  : undefined
+              }
+            />
           </div>
         </div>
       </div>

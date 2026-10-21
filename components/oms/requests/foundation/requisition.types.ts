@@ -6,6 +6,8 @@
  * Strictly uses integers in minor units (fils) for monetary values.
  */
 
+import { NextActionDto, SecondaryActionDto } from "@/lib/approval/types";
+
 // ============================================================================
 // 1. Line & Request Lifecycle Statuses (Spec §5.2)
 // ============================================================================
@@ -412,6 +414,8 @@ export interface RequisitionDetail {
   readOnlyReason?: string | null;
   totals?: RequisitionTotals;
   route?: ReapprovalRouteStep[];
+  nextAction?: NextActionDto | null;
+  secondaryActions?: SecondaryActionDto[] | null;
 }
 
 /** ResourceRequest alias for compatibility */

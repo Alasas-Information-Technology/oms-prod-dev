@@ -36,6 +36,8 @@ import {
 import { RequisitionSummaryResponseDto } from "@/lib/requisition/requests-api";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ApprovalRoute, NextActionButton } from "@/components/approval";
+import { InstanceRouteStep, RouteStepTask, StepState } from "@/lib/approval/types";
 import {
   Stepper,
   StepperNav,
@@ -223,6 +225,47 @@ export function RequisitionSummaryPane({
         setActiveRouteStep(1);
       }
     }
+  }, [summary?.route]);
+
+  const approvalRouteSteps: InstanceRouteStep[] = useMemo(() => {
+    return (summary?.route || []).map((step, idx) => {
+      const isDone = step.state === "DONE";
+      const isCurrent = step.state === "CURRENT";
+      const isNotReq = step.state === "NOT_REQUIRED";
+      const isSkipped = step.state === "SKIPPED";
+
+      let state: StepState = "QUEUED";
+      if (isDone) state = "DONE";
+      else if (isCurrent) state = "PENDING";
+      else if (isNotReq) state = "NOT_REQUIRED";
+      else if (isSkipped) state = "SKIPPED";
+
+      const stepName =
+        step.label || step.role || step.stage?.replace(/_/g, " ") || `Step ${idx + 1}`;
+
+      const tasks: RouteStepTask[] = step.user
+        ? [
+            {
+              assignee: {
+                id: (step.user as any)?.id || String(idx),
+                name: step.user.name || "Reviewer",
+              },
+              status: isDone ? "APPROVED" : isCurrent ? "PENDING" : "WAITING",
+              decidedAt: (step as any).decidedAt || null,
+              comment: (step as any).comments || null,
+            },
+          ]
+        : [];
+
+      return {
+        stage: idx + 1,
+        stepKey: `step-${idx + 1}`,
+        name: stepName,
+        kind: "APPROVAL",
+        state,
+        tasks,
+      };
+    });
   }, [summary?.route]);
 
   if (isLoading && !summary) {
@@ -1237,7 +1280,7 @@ export function RequisitionSummaryPane({
 
           <div className="h-px w-full bg-border/60" />
 
-          {/* ── 5. APPROVAL ROUTE: ReUI Vertical Status Bars Stepper (c-stepper-42) ── */}
+          {/* ── 5. APPROVAL ROUTE: ApprovalRoute Component (R4) ── */}
           <section aria-labelledby="section-route" className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -1245,189 +1288,60 @@ export function RequisitionSummaryPane({
                 <span id="section-route">Approval Route</span>
               </div>
               <span className="text-xs text-muted-foreground">
-                Click step to inspect
+                Approval Engine Stepper
               </span>
             </div>
 
-            <Stepper
-              value={activeRouteStep}
-              onValueChange={setActiveRouteStep}
-              orientation="vertical"
-              indicators={{
-                active: (
-                  <span className="flex h-10 flex-col justify-between items-center py-0.5">
-                    {[1, 2, 3, 4].map((dash) => (
-                      <span
-                        key={dash}
-                        className="h-1.5 w-1 rounded-full bg-secondary animate-pulse"
-                      />
-                    ))}
-                  </span>
-                ),
-              }}
-              className="w-full"
-              aria-label="Approval route"
-            >
-              <StepperNav className="w-full gap-2">
-                {summary.route.map((step, idx) => {
-                  const stepNumber = idx + 1;
-                  const isDone = step.state === "DONE";
-                  const isCurrent = step.state === "CURRENT";
-                  const isNotReq = step.state === "NOT_REQUIRED";
-                  const isSelected = activeRouteStep === stepNumber;
-                  const stepName =
-                    step.user?.name || (isNotReq ? "Not required" : "Pending resolution");
-                  const stepRole =
-                    step.label || step.role || step.stage?.replace(/_/g, " ") || `Step ${stepNumber}`;
-
-                  return (
-                    <StepperItem
-                      key={`${step.stage || idx}-${idx}`}
-                      step={stepNumber}
-                      completed={isDone}
-                      className="items-stretch"
-                    >
-                      <StepperTrigger
-                        className={cn(
-                          "gap-2.5 focus-visible:ring-0 p-2.5 rounded-xl text-left transition-all cursor-pointer",
-                          isSelected
-                            ? "bg-secondary/10 border border-secondary/35 shadow-2xs ring-1 ring-secondary/20"
-                            : "hover:bg-muted/20"
-                        )}
-                      >
-                        {/* c-stepper-42 Vertical Status Bar */}
-                        <StepperIndicator
-                          className={cn(
-                            "h-10 w-1 rounded-full shrink-0 transition-all",
-                            isDone && "bg-emerald-500",
-                            isCurrent && "bg-transparent",
-                            isNotReq && "bg-muted-foreground/20",
-                            !isDone && !isCurrent && !isNotReq && "bg-border dark:bg-muted-foreground/30"
-                          )}
-                        />
-
-                        <div className="flex min-w-0 flex-1 flex-col justify-center self-stretch px-1.5 text-start">
-                          <div className="flex items-center justify-between gap-2">
-                            <StepperTitle
-                              className={cn(
-                                "truncate leading-tight text-xs sm:text-sm font-semibold",
-                                isCurrent ? "text-secondary font-bold" : "text-foreground"
-                              )}
-                            >
-                              {stepRole}
-                            </StepperTitle>
-
-                            {isCurrent && (
-                              <span className="text-[10px] font-semibold text-secondary tracking-wide px-2 py-0.5 rounded-full bg-secondary/15 border border-secondary/30 shrink-0">
-                                In Review
-                              </span>
-                            )}
-                            {isDone && (
-                              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 flex items-center gap-1">
-                                <Check className="size-3" /> Approved
-                              </span>
-                            )}
-                            {isNotReq && (
-                              <span className="text-[10px] uppercase font-medium text-muted-foreground shrink-0">
-                                Skipped
-                              </span>
-                            )}
-                          </div>
-
-                          <StepperDescription className="text-xs text-muted-foreground truncate mt-0.5">
-                            {stepName}
-                          </StepperDescription>
-                        </div>
-                      </StepperTrigger>
-
-                      {/* Active / Inspected Step Detail Panel */}
-                      <StepperContent value={stepNumber} className="pl-5 pr-1 pb-2 pt-1">
-                        <div className="p-3.5 rounded-xl bg-card border border-border/80 shadow-2xs space-y-2.5 text-xs">
-                          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
-                            <div className="flex items-center gap-1.5 font-bold text-foreground">
-                              <ShieldCheck className="size-3.5 text-secondary shrink-0" />
-                              <span>{stepRole}</span>
-                            </div>
-                            <span
-                              className={cn(
-                                "text-[10px] font-semibold tracking-wide px-2.5 py-0.5 rounded-full border",
-                                isDone
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                  : isCurrent
-                                    ? "bg-secondary/15 text-secondary border-secondary/30"
-                                    : isNotReq
-                                      ? "bg-muted text-muted-foreground border-border/40"
-                                      : "bg-muted/60 text-muted-foreground border-border/60"
-                              )}
-                            >
-                              {isDone
-                                ? "Approved"
-                                : isCurrent
-                                  ? "In Review"
-                                  : isNotReq
-                                    ? "Skipped"
-                                    : "Upcoming"}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-0.5">
-                              <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                                Reviewer
-                              </span>
-                              <p className="font-bold text-foreground text-xs truncate">
-                                {stepName}
-                              </p>
-                            </div>
-                            <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-0.5">
-                              <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                                Role
-                              </span>
-                              <p className="font-bold text-foreground text-xs truncate">
-                                {step.role || stepRole}
-                              </p>
-                            </div>
-                          </div>
-
-                          {(step as any).decidedAt && (
-                            <div className="text-[11px] text-muted-foreground/80 flex items-center gap-1 pt-0.5">
-                              <Clock className="size-3" />
-                              <span>Decided on {new Date((step as any).decidedAt).toLocaleDateString()}</span>
-                            </div>
-                          )}
-                        </div>
-                      </StepperContent>
-                    </StepperItem>
-                  );
-                })}
-              </StepperNav>
-            </Stepper>
+            <div className="rounded-xl border border-border/80 bg-card p-4">
+              <ApprovalRoute route={approvalRouteSteps} compact />
+            </div>
           </section>
         </div>
 
-        {/* ── 6. ACTION FOOTER: Review and approve / Open full request ── */}
+        {/* ── 6. ACTION FOOTER: Server-resolved NextActionButton ── */}
         <div className="p-4 border-t border-border/80 bg-card/95 backdrop-blur-sm space-y-2 mt-auto shrink-0">
-          {summary.primaryAction?.code === "REVIEW_AND_APPROVE" && (
+          {(summaryData?.nextAction || (request as any)?.nextAction) ? (
+            <div className="flex flex-col gap-2">
+              <NextActionButton
+                action={summaryData?.nextAction || (request as any)?.nextAction}
+                className="w-full"
+                showHint
+              />
+              {summaryData?.secondaryActions?.map((sec) => (
+                <Button
+                  key={sec.code}
+                  variant={sec.danger ? "destructive" : "outline"}
+                  onClick={() => {
+                    if (sec.code === "WITHDRAW") {
+                      router.push(`/app/requests/${summaryData?.id || request?.id || ""}?withdraw=1`);
+                    }
+                  }}
+                  className="w-full h-11 text-sm font-medium"
+                >
+                  {sec.label}
+                </Button>
+              ))}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleOpenFull}
+                className="w-full h-10 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Open full request
+              </Button>
+            </div>
+          ) : (
             <Button
               type="button"
-              onClick={handleReviewApprove}
-              className="w-full h-11 text-sm sm:text-base font-semibold flex items-center justify-center gap-2 shadow-xs cursor-pointer hover:shadow-sm transition-all"
+              variant="outline"
+              onClick={handleOpenFull}
+              className="w-full h-11 text-sm sm:text-base font-medium border-border/80 hover:bg-muted/60 text-foreground cursor-pointer transition-colors"
             >
-              Review and approve
-              <ArrowRight className="size-4" />
+              {((request as any)?.isLocalDraft || summaryData?.primaryAction?.code === "EDIT_DRAFT")
+                ? "Edit draft"
+                : summaryData?.primaryAction?.label || "Open full request"}
             </Button>
           )}
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleOpenFull}
-            className="w-full h-11 text-sm sm:text-base font-medium border-border/80 hover:bg-muted/60 text-foreground cursor-pointer transition-colors"
-          >
-            {((request as any)?.isLocalDraft || summaryData?.primaryAction?.code === "EDIT_DRAFT")
-              ? "Edit draft"
-              : summaryData?.primaryAction?.label || "Open full request"}
-          </Button>
         </div>
       </aside>
     </TooltipProvider>

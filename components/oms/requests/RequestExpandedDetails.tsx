@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 import { RequestLifecycleStepper } from "./RequestLifecycleStepper";
-import { RequestApprovalRouteSummary } from "@/components/oms/approvals";
+import { RequestApprovalRouteSummary } from "./RequestApprovalRouteSummary";
 import { OmsRequest } from "./request.types";
 
 interface RequestExpandedDetailsProps {

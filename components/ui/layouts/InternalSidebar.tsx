@@ -38,20 +38,31 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 
-function ApprovalsBadge({ personaId, roles }: { personaId: string, roles: string[] }) {
+import { getInboxCounts } from "@/lib/approval";
+
+function ApprovalsBadge({ personaId, roles }: { personaId?: string, roles?: string[] }) {
   const [count, setCount] = React.useState<number | null>(null);
   React.useEffect(() => {
     let mounted = true;
-    const role = roles.find(r => ["LINE_MANAGER", "DEPARTMENT_HEAD", "HR", "FINANCE"].includes(r)) || "REQUESTOR";
-    pendingCountForUser(personaId, role).then(c => {
-      if (mounted) setCount(c);
-    });
-    return () => { mounted = false; };
-  }, [personaId, roles]);
+    getInboxCounts()
+      .then((res) => {
+        if (mounted && res?.pending) {
+          setCount(res.pending);
+        } else if (mounted) {
+          setCount(null);
+        }
+      })
+      .catch(() => {
+        // Fallback gracefully
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [personaId]);
 
-  if (!count) return null;
+  if (!count || count <= 0) return null;
   return (
-    <span className="ml-auto inline-flex items-center justify-center min-w-5 h-5 rounded-full bg-red-500 text-[11px] font-bold text-white px-1.5">
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-secondary text-[#101432] text-[11px] font-bold px-1.5 shadow-sm">
       {count}
     </span>
   );
@@ -71,6 +82,20 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
   const { user } = useAuth();
+
+  const [personaTick, setPersonaTick] = React.useState(0);
+
+  React.useEffect(() => {
+    const handlePersonaChange = () => {
+      setPersonaTick((t) => t + 1);
+    };
+    window.addEventListener("diez-persona-changed", handlePersonaChange);
+    window.addEventListener("storage", handlePersonaChange);
+    return () => {
+      window.removeEventListener("diez-persona-changed", handlePersonaChange);
+      window.removeEventListener("storage", handlePersonaChange);
+    };
+  }, []);
 
   // Build resolved user context combining active JWT session with demo persona fallback
   const userContext: NavUserContext = React.useMemo(() => {
@@ -94,6 +119,32 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
         isSystemAdmin: !isSuper && (user.roles.includes("SYSTEM_ADMIN") || user.roles.includes("ADMIN")),
         isSuperAdmin: isSuper,
       };
+    }
+
+    // Hub demo switcher persona in localStorage (e.g. on approvals hub & settings)
+    if (typeof window !== "undefined") {
+      const diezStored = localStorage.getItem("diez_active_persona");
+      if (diezStored) {
+        try {
+          const parsed = JSON.parse(diezStored);
+          if (parsed && parsed.roles && parsed.permissions) {
+            const isSuper =
+              parsed.roles.includes("SUPER_ADMIN") ||
+              parsed.id === "ADMINISTRATOR" ||
+              parsed.id === "usr-superadmin";
+
+            return {
+              userId: parsed.userId || parsed.id,
+              username: parsed.name,
+              roles: parsed.roles,
+              permissions: parsed.permissions,
+              scopes: [],
+              isSystemAdmin: !isSuper && (parsed.roles.includes("SYSTEM_ADMIN") || parsed.roles.includes("ADMIN")),
+              isSuperAdmin: isSuper,
+            };
+          }
+        } catch {}
+      }
     }
 
     // Client-side demo fallback
@@ -124,7 +175,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       isSystemAdmin: false,
       isSuperAdmin: false,
     };
-  }, [user]);
+  }, [user, personaTick]);
 
   // Compute filtered nav groups based on RBAC rules (Part 2.1 & 2.2)
   const navGroups: InternalNavGroup[] = React.useMemo(() => {

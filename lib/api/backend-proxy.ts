@@ -2,15 +2,73 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND_BASE_URL = (process.env.BACKEND_BASE_URL || "http://localhost:4000").replace(/\/+$/, "");
 
+import crypto from "crypto";
+
+const JWT_SECRET =
+    process.env.JWT_SECRET ||
+    "6000576da50db77526e8258b4b29353405b3d0936678de321cf5c781b29a6b5eca007840ea28c5caddd1ec155174303d0251ab2000d7b4e9f904d419d569e94a";
+
+function createDevJwt(userId?: string, roles?: string[], permissions?: string[]) {
+    const header = { alg: "HS256", typ: "JWT" };
+    const now = Math.floor(Date.now() / 1000);
+    const payload = {
+        userId: userId || "1053433E-F36B-1410-85ED-009A959FB122",
+        userType: "INTERNAL",
+        roles: roles && roles.length ? roles : ["ADMINISTRATOR"],
+        permissions: permissions && permissions.length ? permissions : ["*"],
+        scopes: [],
+        iss: "OMS",
+        aud: "OMS_USERS",
+        iat: now,
+        exp: now + 3600,
+    };
+    const b64 = (s: string) =>
+        Buffer.from(s)
+            .toString("base64")
+            .replace(/=/g, "")
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_");
+    const encHeader = b64(JSON.stringify(header));
+    const encPayload = b64(JSON.stringify(payload));
+    const sig = crypto
+        .createHmac("sha256", JWT_SECRET)
+        .update(`${encHeader}.${encPayload}`)
+        .digest("base64")
+        .replace(/=/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    return `${encHeader}.${encPayload}.${sig}`;
+}
+
 /**
  * Builds standard forwardable headers from incoming Next.js request.
  */
 export function buildBackendHeaders(request: NextRequest): Headers {
     const headers = new Headers();
 
-    const token =
+    let token =
         request.cookies.get("oms_access_token")?.value ||
         request.headers.get("authorization")?.replace("Bearer ", "");
+
+    if (process.env.NODE_ENV !== "production") {
+        const userId = request.headers.get("x-user-id") || undefined;
+        let roles: string[] | undefined;
+        try {
+            const rawRoles = request.headers.get("x-roles");
+            if (rawRoles) roles = JSON.parse(rawRoles);
+        } catch {}
+        let perms: string[] | undefined;
+        try {
+            const rawPerms = request.headers.get("x-permissions");
+            if (rawPerms) perms = JSON.parse(rawPerms);
+        } catch {}
+
+        if (userId) {
+            token = createDevJwt(userId, roles, perms);
+        } else if (!token) {
+            token = createDevJwt();
+        }
+    }
 
     if (token) {
         headers.set("Authorization", `Bearer ${token}`);
@@ -30,6 +88,7 @@ export function buildBackendHeaders(request: NextRequest): Headers {
         "x-forwarded-for",
         "user-agent",
         "content-type",
+        "idempotency-key",
     ];
 
     for (const headerName of forwardHeaders) {

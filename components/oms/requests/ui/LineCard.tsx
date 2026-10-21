@@ -96,10 +96,16 @@ export function LineCard({
     );
   }
   return (
-    <button
-      type="button"
+    <div
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
-      disabled={!onClick}
+      onKeyDown={onClick ? (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      } : undefined}
       className={cn(
         "w-full flex items-center justify-between p-4 bg-surface border border-border rounded-lg text-left transition-colors min-h-[72px]",
         onClick ? "hover:bg-surface-2 cursor-pointer focus-visible:ring-1 focus-visible:ring-primary" : "cursor-default",
@@ -179,6 +185,6 @@ export function LineCard({
           </div>
         )}
       </div>
-    </button>
+    </div>
   );
 }

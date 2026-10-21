@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import { DraftManagementModal } from "./DraftManagementModal";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
+import { NextActionButton } from "@/components/approval/NextActionButton";
 
 export interface RequestsListProps {
   requests?: any[];
@@ -214,6 +215,7 @@ export function RequestsList({
         "DEPARTMENT",
         orgId !== "all" && orgId !== "your-scope" ? orgId : undefined
       ),
+    enabled: Boolean(orgId && orgId !== "all" && orgId !== "your-scope"),
     staleTime: 60000,
   });
 
@@ -224,6 +226,7 @@ export function RequestsList({
         "SECTION",
         deptId !== "all" && deptId !== "your-scope" ? deptId : undefined
       ),
+    enabled: Boolean(deptId && deptId !== "all" && deptId !== "your-scope"),
     staleTime: 60000,
   });
 
@@ -294,7 +297,7 @@ export function RequestsList({
     {
       key: "request",
       header: "Request",
-      width: "40%",
+      width: "32%",
       render: (_, record) => {
         const title = record.title || "Untitled Request";
         const deptName = record.department?.name || "Digital Security";
@@ -318,7 +321,7 @@ export function RequestsList({
     {
       key: "positions",
       header: "Positions",
-      width: "16%",
+      width: "14%",
       render: (_, record) => {
         const requested = record.resources?.requested ?? 1;
         return (
@@ -336,7 +339,7 @@ export function RequestsList({
     {
       key: "amount",
       header: "Amount",
-      width: "22%",
+      width: "18%",
       render: (_, record) => {
         return (
           <div className="flex items-center gap-2 text-left py-0.5">
@@ -351,7 +354,7 @@ export function RequestsList({
     {
       key: "status",
       header: "Status",
-      width: "22%",
+      width: "16%",
       render: (_, record) => {
         if (record.isDraft || record.status?.code === "DRAFT") {
           return (
@@ -395,6 +398,18 @@ export function RequestsList({
               <span className={cn("size-2 rounded-full shrink-0", dotColor)} />
               <span>{chipLabel}</span>
             </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: "action",
+      header: "Action",
+      width: "20%",
+      render: (_, record) => {
+        return (
+          <div className="text-left py-0.5" onClick={(e) => e.stopPropagation()}>
+            <NextActionButton action={record.nextAction} size="sm" className="h-9 min-h-[36px]" />
           </div>
         );
       },
