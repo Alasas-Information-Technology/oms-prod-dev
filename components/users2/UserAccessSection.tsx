@@ -100,7 +100,7 @@ function SecurityAction({
 
             danger
               ? "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
-              : "bg-muted text-muted-foreground",
+              : "bg-[#EEF4FF] text-[#6685D5]",
           )}
         >
           <Icon className="size-4" />
@@ -466,7 +466,7 @@ export function UserAccessSection({
 
                 isActive
                   ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
-                  : "bg-muted text-muted-foreground",
+                  : "bg-[#FFF1F1] text-[#D77C7C] dark:bg-rose-950/30 dark:text-rose-300",
               )}
             >
               <Power className="size-4" />
@@ -639,7 +639,7 @@ export function UserAccessSection({
 
         <UserPanelRow>
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#D8D4FA] bg-[#F4F2FF] text-[#7474C1]">
               <KeyRound className="size-4" />
             </div>
 

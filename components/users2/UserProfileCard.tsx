@@ -245,7 +245,7 @@ export function UserProfileCard({
 
                   status ===
                     "INACTIVE" &&
-                    "bg-zinc-400",
+                    "bg-[#D77C7C]",
                 )}
               />
             </div>
@@ -293,8 +293,8 @@ export function UserProfileCard({
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg bg-muted/30 p-3">
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            <div className="rounded-lg border border-[#C9D7F7] bg-[#F7FAFF] p-3">
+              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#5B6F9C]">
                 Email
               </p>
 
@@ -303,8 +303,8 @@ export function UserProfileCard({
               </p>
             </div>
 
-            <div className="rounded-lg bg-muted/30 p-3">
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            <div className="rounded-lg border border-[#D8D4FA] bg-[#FAF9FF] p-3">
+              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#625A96]">
                 Employee ID
               </p>
 
@@ -449,7 +449,7 @@ export function UserProfileCard({
 
         <div className="grid border-t border-border/60 bg-muted/15 sm:grid-cols-2">
           <div className="flex items-center gap-3 px-4 py-3">
-            <Building2 className="size-4 shrink-0 text-muted-foreground" />
+            <Building2 className="size-4 shrink-0 text-[#34C3AE]" />
 
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
@@ -464,7 +464,7 @@ export function UserProfileCard({
           </div>
 
           <div className="flex items-center gap-3 border-t border-border/50 px-4 py-3 sm:border-l sm:border-t-0">
-            <ShieldCheck className="size-4 shrink-0 text-muted-foreground" />
+            <ShieldCheck className="size-4 shrink-0 text-[#7474C1]" />
 
             <div>
               <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">

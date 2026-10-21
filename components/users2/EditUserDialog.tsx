@@ -246,10 +246,10 @@ export function EditUserDialog({
           onSubmit={handleSubmit}
           className="space-y-5 px-6 pb-6 pt-5"
         >
-          <div className="rounded-xl border border-border/70 bg-muted/20">
+          <div className="rounded-xl border border-[#D8E1F2] bg-[#F8FAFF]">
             <div className="grid sm:grid-cols-2">
               <div className="flex items-center gap-3 border-b border-border/50 px-4 py-3.5 sm:border-b-0 sm:border-r">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#C9D7F7] bg-[#EEF4FF] text-[#6685D5]">
                   <IdCard className="size-3.5" />
                 </div>
 
@@ -265,7 +265,7 @@ export function EditUserDialog({
               </div>
 
               <div className="flex items-center gap-3 px-4 py-3.5">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#D8D4FA] bg-[#F4F2FF] text-[#7474C1]">
                   <Mail className="size-3.5" />
                 </div>
 

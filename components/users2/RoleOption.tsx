@@ -97,7 +97,7 @@ export function RoleOption({
 
               checked
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-muted",
+                : "border-[#B9C9F0] bg-[#F5F8FF]",
             )}
           >
             {checked && (
