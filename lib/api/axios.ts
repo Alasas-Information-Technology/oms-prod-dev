@@ -28,6 +28,23 @@ const processQueue = (error: any) => {
     failedQueue = [];
 };
 
+api.interceptors.request.use((config) => {
+    if (typeof window !== "undefined") {
+        const rawPersona = localStorage.getItem("diez_active_persona");
+        if (rawPersona) {
+            try {
+                const p = JSON.parse(rawPersona);
+                if (p.userId) config.headers["x-user-id"] = p.userId;
+                if (p.email) config.headers["x-email"] = p.email;
+                if (p.roles) config.headers["x-roles"] = JSON.stringify(p.roles);
+                if (p.permissions) config.headers["x-permissions"] = JSON.stringify(p.permissions);
+            } catch {
+                // ignore
+            }
+        }
+    }
+    return config;
+});
 
 api.interceptors.response.use(
     response => response,

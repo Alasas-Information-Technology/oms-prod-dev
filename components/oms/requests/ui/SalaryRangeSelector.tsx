@@ -360,9 +360,8 @@ export function SalaryRangeSelector({
                   ? `AED ${formatAmount(minVal)} to ${formatAmount(maxVal)}`
                   : "Band not set";
 
-                const screenReaderText = `Grade ${grade.code}, ${bandText}, ${
-                  !hasBand ? "disabled" : isSelected ? "selected" : "not selected"
-                }`;
+                const screenReaderText = `Grade ${grade.code}, ${bandText}, ${!hasBand ? "disabled" : isSelected ? "selected" : "not selected"
+                  }`;
 
                 return (
                   <Tooltip key={grade.id}>
@@ -383,8 +382,8 @@ export function SalaryRangeSelector({
                           !hasBand
                             ? "bg-muted/20 border-border/50 opacity-60 cursor-not-allowed"
                             : isSelected
-                            ? "border-secondary bg-secondary/10 shadow-xs cursor-pointer ring-2 ring-secondary/30"
-                            : "border-border/80 bg-background hover:border-secondary/40 cursor-pointer"
+                              ? "border-secondary bg-secondary/10 shadow-xs cursor-pointer ring-2 ring-secondary/30"
+                              : "border-border/80 bg-card dark:bg-background hover:border-secondary/40 cursor-pointer"
                         )}
                       >
                         {/* Top: Checkbox and Grade Code */}
@@ -395,8 +394,8 @@ export function SalaryRangeSelector({
                               !hasBand
                                 ? "border-muted bg-muted/40"
                                 : isSelected
-                                ? "border-secondary bg-secondary text-secondary-foreground"
-                                : "border-input bg-background group-hover:border-secondary/50"
+                                  ? "border-secondary bg-secondary text-secondary-foreground"
+                                  : "border-input bg-card dark:bg-background group-hover:border-secondary/50"
                             )}
                           >
                             {isSelected && <Check className="size-3.5 stroke-[3]" />}
@@ -499,8 +498,8 @@ export function SalaryRangeSelector({
                   !hasBand
                     ? "bg-muted/20 border-border/50 opacity-60 cursor-not-allowed"
                     : isSelected
-                    ? "border-secondary bg-secondary/10 shadow-xs ring-2 ring-secondary/30 cursor-pointer"
-                    : "border-border/80 bg-card hover:border-secondary/40 cursor-pointer"
+                      ? "border-secondary bg-secondary/10 shadow-xs ring-2 ring-secondary/30 cursor-pointer"
+                      : "border-border/80 bg-card hover:border-secondary/40 cursor-pointer"
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -511,8 +510,8 @@ export function SalaryRangeSelector({
                         !hasBand
                           ? "border-muted bg-muted/40"
                           : isSelected
-                          ? "border-secondary bg-secondary text-secondary-foreground"
-                          : "border-input bg-background"
+                            ? "border-secondary bg-secondary text-secondary-foreground"
+                            : "border-input bg-background"
                       )}
                     >
                       {isSelected && <Check className="size-3.5 stroke-[3]" />}

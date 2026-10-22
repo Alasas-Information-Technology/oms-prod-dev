@@ -26,7 +26,7 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
           localStorage.removeItem(key);
         }
       }
-    } catch {}
+    } catch { }
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "oms_demo_persona" && e.newValue) {
@@ -44,7 +44,7 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
   }, [persona.id]);
 
   return (
-    <div className="bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
+    <div className="bg-card dark:bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
       <main className="flex-1 w-full pb-4 md:pb-8 flex flex-col">
         <RequestsList
           personaRole={role}

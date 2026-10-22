@@ -29,7 +29,7 @@ export function InternalHeader() {
   const { actions } = usePageBar();
 
   return (
-    <header className="h-14 shrink-0 w-full z-30 flex items-center justify-between px-3 sm:px-4 lg:px-6 gap-3 bg-background border-b border-border/80 dark:border-border select-none print:hidden">
+    <header className="h-14 shrink-0 w-full z-30 flex items-center justify-between px-3 sm:px-4 lg:px-6 gap-3 bg-card dark:bg-background border-b border-border/80 dark:border-border select-none print:hidden">
       {/* Left section: Sidebar toggle + (Logo if collapsed) + Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-3 sm:mr-4">
         {toggleSidebar && (

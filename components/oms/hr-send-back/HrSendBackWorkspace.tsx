@@ -25,7 +25,6 @@ import {
   useHrSendBackDraft,
   useSubmitHrSendBack,
 } from "@/src/lib/hr-send-back/api";
-import { useHrReviewQueue, hrReviewKeys } from "@/hooks/useHrReview";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
@@ -75,7 +74,6 @@ function HrSendBackWorkspaceContent({
   const searchParams = useSearchParams();
   const urlLineId = searchParams?.get("line");
   const queryClient = useQueryClient();
-  const { data: queueData } = useHrReviewQueue();
   const { requestId, requestTitle, requester, draft } = options;
 
   // Retrieve requisition lines from demo store for multi-line send-back selection
@@ -231,25 +229,10 @@ function HrSendBackWorkspaceContent({
         `Sent back to ${requester.name}. She has until ${formattedCloses} to respond.`
       );
 
-      // Invalidate queries so queue is refreshed
-      queryClient.invalidateQueries({ queryKey: hrReviewKeys.all });
-
-      // Determine next queue item per HR6
-      const queueItems = queueData?.items || [];
-      const currentIdx = queueItems.findIndex((i) => i.requestId === requestId);
-      const nextRequestItem =
-        currentIdx >= 0 && currentIdx < queueItems.length - 1
-          ? queueItems[currentIdx + 1]
-          : null;
-
       if (onSendBackSuccess) {
         onSendBackSuccess();
-      } else if (nextRequestItem) {
-        router.push(
-          `/app/hr-review?request=${encodeURIComponent(nextRequestItem.requestId)}`
-        );
       } else {
-        router.push("/app/hr-review");
+        router.push("/app/approvals?tab=mine");
       }
     } catch (err: unknown) {
       const errorObj = err as Record<string, unknown> | null;
@@ -489,7 +472,7 @@ function HrSendBackWorkspaceContent({
             placeholder="Explain clearly why this request is being returned and what information is required..."
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="min-h-[140px] resize-none text-sm leading-relaxed p-4 bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs border-border/80 rounded-lg"
+            className="min-h-[140px] resize-none text-sm leading-relaxed p-4 bg-card dark:bg-background focus-visible:ring-2 focus-visible:ring-primary/20 shadow-2xs border-border/80 rounded-lg"
           />
 
           {/* Attachments Section */}

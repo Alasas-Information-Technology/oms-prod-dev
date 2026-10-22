@@ -133,7 +133,7 @@ export function RequestsByLifecycleStageChart({
               className={cn(
                 "px-2 py-0.5 rounded transition-all duration-150 leading-tight cursor-pointer",
                 period === p
-                  ? "bg-background text-foreground font-semibold shadow-2xs"
+                  ? "bg-card dark:bg-background text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >

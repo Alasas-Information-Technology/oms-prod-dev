@@ -7,37 +7,41 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px]",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-white/10",
+        primary:
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-white/10",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 border border-destructive/20",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+          "border border-border/80 bg-card dark:bg-background text-foreground shadow-2xs hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/85 border border-secondary/20",
+        ghost:
+          "text-foreground hover:bg-muted/70 hover:text-foreground dark:hover:bg-muted/50",
+        link:
+          "text-primary underline-offset-4 hover:underline active:scale-100 active:translate-y-0",
       },
       effect: {
         expandIcon: "gap-0 relative",
         ringHover:
-          "transition-all duration-300 hover:ring-2 hover:ring-primary/90 hover:ring-offset-2",
+          "transition-all duration-300 hover:ring-2 hover:ring-primary/40 hover:ring-offset-2",
 
         shine:
-          "relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.5)_50%,transparent_75%)] before:bg-[length:250%_250%] before:bg-no-repeat before:animate-shine",
+          "relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.4)_50%,transparent_75%)] before:bg-[length:250%_250%] before:bg-no-repeat before:animate-shine",
 
         shineHover:
-          "relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.5)_50%,transparent_75%)] before:bg-[length:250%_250%] before:bg-[position:200%_0] before:bg-no-repeat before:transition-[background-position] before:duration-1000 hover:before:bg-[position:-100%_0]",
+          "relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.4)_50%,transparent_75%)] before:bg-[length:250%_250%] before:bg-[position:200%_0] before:bg-no-repeat before:transition-[background-position] before:duration-1000 hover:before:bg-[position:-100%_0]",
 
         gooeyRight:
-          "relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:translate-x-[150%] before:translate-y-[150%] before:scale-[2.5] before:rounded-[100%] before:bg-gradient-to-r before:from-white/40 before:transition-transform before:duration-1000 hover:before:translate-x-0 hover:before:translate-y-0",
+          "relative isolate overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:translate-x-[150%] before:translate-y-[150%] before:scale-[2.5] before:rounded-[100%] before:bg-gradient-to-r before:from-white/30 before:transition-transform before:duration-1000 hover:before:translate-x-0 hover:before:translate-y-0",
 
         gooeyLeft:
-          "relative isolate overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:-z-10 after:translate-x-[-150%] after:translate-y-[150%] after:scale-[2.5] after:rounded-[100%] after:bg-gradient-to-l after:from-white/40 after:transition-transform after:duration-1000 hover:after:translate-x-0 hover:after:translate-y-0",
+          "relative isolate overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:-z-10 after:translate-x-[-150%] after:translate-y-[150%] after:scale-[2.5] after:rounded-[100%] after:bg-gradient-to-l after:from-white/30 after:transition-transform after:duration-1000 hover:after:translate-x-0 hover:after:translate-y-0",
 
         underline:
           "relative !no-underline after:absolute after:bottom-2 after:h-px after:w-2/3 after:origin-bottom-left after:scale-x-100 after:bg-primary after:transition-transform after:duration-300 after:ease-in-out hover:after:origin-bottom-right hover:after:scale-x-0",
@@ -50,11 +54,15 @@ const buttonVariants = cva(
       },
 
       size: {
-        md: "h-[var(--button-height-md,48px)] px-4 text-[14px]",
-        lg: "h-[var(--button-height-lg,56px)] px-6 text-[16px]",
-        default: "h-[var(--button-height-md,36px)] px-4 text-[14px]",
-        sm: "h-[var(--button-height-sm,36px)] px-4 text-[12px]",
-        icon: "size-[var(--button-height-icon,36px)] p-0",
+        sm: "h-8 px-3 text-xs rounded-md gap-1.5 [&_svg]:size-3.5",
+        default: "h-[38px] px-4 text-sm rounded-md gap-2 [&_svg]:size-4",
+        md: "h-[38px] px-4 text-sm rounded-md gap-2 [&_svg]:size-4",
+        lg: "h-11 px-5 text-base rounded-md gap-2.5 [&_svg]:size-5",
+        xl: "h-12 min-h-[48px] px-5 text-base rounded-md gap-2.5 [&_svg]:size-5",
+        icon: "size-[38px] p-0 rounded-md [&_svg]:size-4",
+        "icon-sm": "size-8 p-0 rounded-md [&_svg]:size-3.5",
+        "icon-lg": "size-11 p-0 rounded-md [&_svg]:size-5",
+        "icon-xl": "size-12 p-0 rounded-md [&_svg]:size-5",
       },
     },
 

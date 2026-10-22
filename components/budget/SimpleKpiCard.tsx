@@ -1,8 +1,14 @@
 
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
+import { KpiBarBehindNumber } from "@/components/oms/dashboard/charts/KpiBarBehindNumber";
+import { Sparkline } from "@/components/oms/dashboard/charts/Sparkline";
+import { MagicCard } from "@/components/ui/magic-card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/components/ui/utils";
+import { formatCompactNumberParts } from "@/lib/utils";
+import { getComplementaryColor } from "@/lib/utils/colors";
+import { DirhamSymbol } from "dirham/react";
 import { Icon } from "@iconify/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 
@@ -23,9 +29,9 @@ export type ZeroMeaning = "GOOD" | "NEEDS_ACTION" | "NO_DATA";
 
 export type GenericKpiCardProps = {
   icon?:
-    | string
-    | React.ComponentType<{ className?: string }>
-    | React.ReactNode;
+  | string
+  | React.ComponentType<{ className?: string }>
+  | React.ReactNode;
   value: number | string | bigint;
   title: string;
   description?: string;
@@ -353,198 +359,241 @@ export function SimpleKpiCard({
     }
   }
 
+  const safeHex = (color && color.startsWith("#"))
+    ? color
+    : (theme.glowHex && theme.glowHex.startsWith("#"))
+      ? theme.glowHex
+      : "#262C50";
+  const complementary = safeHex.startsWith("#") && (safeHex.length === 4 || safeHex.length === 7)
+    ? getComplementaryColor(safeHex)
+    : "#4AB7B6";
+
+  const safeHex = (color && color.startsWith("#"))
+    ? color
+    : (theme.glowHex && theme.glowHex.startsWith("#"))
+      ? theme.glowHex
+      : "#262C50";
+  const complementary = safeHex.startsWith("#") && (safeHex.length === 4 || safeHex.length === 7)
+    ? getComplementaryColor(safeHex)
+    : "#4AB7B6";
+
   const cardBody = (
-    <Card
+    <MagicCard
       aria-busy={isLoading}
-      aria-pressed={onClick && !href ? isActive : undefined}
-      role={onClick && !href ? "button" : undefined}
-      tabIndex={onClick && !href ? 0 : undefined}
-      onClick={!href ? onClick : undefined}
-      onKeyDown={handleKeyDown}
+      gradientColor={`${safeHex}35`}
+      gradientFrom={`${complementary}90`}
+      gradientTo={`${safeHex}90`}
       className={cn(
-        className,
-        "p-0 border-none! relative",
-        "hover:-translate-y-0.5 active:translate-y-0",
-        "hover:shadow-2xl hover:!shadow-[#f05100]",
-        (href || onClick) && "cursor-pointer"
+        "group relative rounded-lg border border-border/80 bg-card flex flex-col justify-between overflow-hidden select-text transition-all duration-200 ease-out",
+        compact
+          ? "p-3.5 min-h-[96px]"
+          : "p-4.5 " + (hasSparkline ? "min-h-[140px]" : "min-h-[102px]"),
+        "hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
+        isWhite && "text-white",
+        className?.includes("bg-[url") && "bg-cover bg-center",
+        href && "cursor-pointer",
+        className
       )}
     >
-      <MagicCard
-        gradientColor={`${palette.accent}35`}
-        gradientFrom={`${complementary}90`}
-        gradientTo={`${palette.accent}90`}
-        className={cn(
-          "bg-card! group relative flex flex-row! justify-between text-left p-4.5 rounded-xl transition-all duration-200 cursor-pointer min-h-[80px] w-full",
-          compact && "p-3.5",
-          (hasDetails || hasSparkline) && "h-full"
-        )}
-      >
-        {isLoading ? (
-          <div className="min-w-0 w-full space-y-4">
-            <Shimmer className="h-3 w-24" />
-            <Shimmer className="h-9 w-28" />
-            {hasDetails && (
-              <Shimmer className="h-3 w-32" />
-            )}
-            {hasSparkline && (
-              <Shimmer className="h-7 w-full" />
-            )}
+      {isLoading ? (
+        <div className="flex flex-col justify-between h-full w-full">
+          <div className="flex items-start justify-between">
+            <Shimmer className={cn("h-3.5 w-24 mt-1", isWhite && "bg-white/20")} />
+            {showIcon && <Shimmer className={cn("size-8 rounded-md", isWhite && "bg-white/20")} />}
           </div>
-        ) : (
-          <>
-            <div className="min-w-0 w-full">
-              {/* Exact Requests KPI title styling */}
-              <span
+          <Shimmer className={cn("h-8 w-28 my-auto", isWhite && "bg-white/20")} />
+          <Shimmer className={cn("h-3 w-32 mb-1", isWhite && "bg-white/20")} />
+          {hasSparkline && <Shimmer className={cn("h-6 w-full mt-1.5", isWhite && "bg-white/20")} />}
+        </div>
+      ) : (
+        <div className="flex flex-col justify-between h-full w-full relative z-10">
+          {/* Top Row: Title and Standardized Tinted Icon Badge */}
+          <div className="flex items-start justify-between gap-2">
+            <span
+              className={cn(
+                "text-[11px] font-semibold tracking-wider uppercase truncate leading-snug",
+                isWhite ? "text-white/90" : "text-muted-foreground"
+              )}
+            >
+              {title}
+            </span>
+
+            {/* Standardized Requisition-Style Tinted Icon Tile */}
+            {showIcon && icon && (
+              <div
                 className={cn(
-                  "block text-[11px] mb-4 font-semibold uppercase tracking-wider whitespace-nowrap text-muted-foreground",
-                  isWhite && "text-white/90"
+                  "relative flex items-center justify-center shrink-0 transition-transform duration-200 ease-out size-8 rounded-md shadow-2xs border border-border/60",
+                  theme.iconBg,
+                  "group-hover:scale-105"
                 )}
               >
-                {title}
+                <div className={cn("size-4 flex items-center justify-center", theme.textColor)}>
+                  {renderKpiIcon(icon)}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Middle Row: Main Numeral matching Requisition 3xl/4xl Standard */}
+          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-2 mb-1")}>
+            {effectivePrefix && (
+              <span
+                className={cn(
+                  "inline-flex items-center justify-center text-[10px] sm:text-[11px] font-medium tracking-wide px-1.5 py-0.5 rounded-sm self-center leading-none",
+                  "bg-muted/70 border border-border/80 text-muted-foreground shadow-2xs",
+                  isWhite && "bg-white/20 border-white/30 text-white shadow-none"
+                )}
+              >
+                {effectivePrefix.toUpperCase() === "AED" ? (
+                  <DirhamSymbol size={13} weight="semibold" className="inline-block" />
+                ) : (
+                  effectivePrefix
+                )}
               </span>
 
               {/* Exact Requests KPI number styling */}
-              <h2
+            <h2
+              className={cn(
+                compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl",
+                "font-medium tracking-tight",
+                isWhite ? "text-white" : "text-foreground"
+              )}
+            >
+              {integer}
+            </span>
+            {fraction && (
+              <span
                 className={cn(
-                  "block text-4xl font-medium tracking-tight text-foreground leading-none",
-                  isWhite && "text-white"
+                  compact ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl",
+                  "font-normal tracking-tight text-muted-foreground/70",
+                  isWhite && "text-white/70"
                 )}
               >
-                <span className="text-4xl font-medium">
-                  {effectivePrefix && (
-                    <span className="mr-2 text-[0.55em] align-middle">
-                      {effectivePrefix}
-                    </span>
-                  )}
+                {fraction}
+              </span>
+            )}
+            {suffix && (
+              <span
+                className={cn(
+                  "text-xl sm:text-2xl font-normal tracking-tight pl-1 text-muted-foreground/70",
+                  isWhite && "text-white/70"
+                )}
+              >
+                {suffix}
+              </span>
+            )}
+          </span>
+        </div>
 
-                  {integer}
-                  {fraction}
-                  {suffix && (
-                    <span className="ml-1 text-[0.55em]">
-                      {suffix}
-                    </span>
-                  )}
-                </span>
-              </h2>
-
-              {/* Existing optional behavior remains intact */}
-              {isZero && zeroMeaning ? (
-                <div
-                  className={cn(
-                    "mt-3 inline-flex items-center gap-1.5 text-xs font-semibold",
-                    zeroMeaning === "GOOD"
-                      ? "text-emerald-600"
-                      : zeroMeaning === "NEEDS_ACTION"
-                        ? "text-amber-600"
-                        : "text-muted-foreground"
-                  )}
-                >
-                  {zeroMeaning === "GOOD" && (
-                    <CheckCircle2 className="size-3.5" />
-                  )}
-                  {zeroMeaning === "NEEDS_ACTION" && (
-                    <AlertCircle className="size-3.5" />
-                  )}
-
-                  {zeroLabel ||
-                    (zeroMeaning === "NO_DATA"
-                      ? "Nothing recorded yet"
-                      : "No items")}
-                </div>
-              ) : delta ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-muted-foreground">
-                    {delta.label || "vs last month"}
-                  </span>
-
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      (delta.direction === "up" &&
-                        delta.increaseIsGood) ||
-                        (delta.direction === "down" &&
-                          !delta.increaseIsGood)
-                        ? "text-emerald-600"
-                        : "text-rose-600"
-                    )}
-                  >
-                    {delta.direction === "up" ? "↗" : "↘"}
-                    {" "}
-                    {Math.abs(delta.value)}%
-                  </span>
-                </div>
-              ) : description ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <p
-                      className={cn(
-                        "mt-3 truncate text-xs text-muted-foreground cursor-help",
-                        isWhite && "text-white/80"
-                      )}
-                    >
-                      {description}
-                    </p>
-                  </TooltipTrigger>
-
-                  <TooltipContent>
-                    <p className="text-xs">{description}</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : null}
-
-              {hasSparkline && sparkline && (
-                <div className="mt-3 border-t border-border/40 pt-2">
-                  {visualTreatment === "sparkline" ? (
-                    <Sparkline
-                      data={sparkline}
-                      height={28}
-                      color={sparkColor}
-                    />
-                  ) : (
-                    <KpiBarBehindNumber
-                      data={sparkline}
-                      height={32}
-                      color={sparkColor}
-                      accessibilitySummary={`Trend bars for ${title}`}
-                    />
-                  )}
-                </div>
+          {/* Bottom Row: Delta, Zero State, or Description */}
+      <div className="flex items-center justify-between mt-auto pt-1">
+        {isZero && zeroMeaning ? (
+          <div
+            className={cn(
+              "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-b-2 leading-none shadow-[0_1px_2px_rgba(0,0,0,0.04),inset_0_1px_0_#ffffff]",
+              zeroMeaning === "GOOD"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 border-b-emerald-300"
+                : zeroMeaning === "NEEDS_ACTION"
+                  ? "bg-amber-50 text-amber-700 border-amber-200 border-b-amber-300"
+                  : "bg-slate-50 text-slate-600 border-slate-200 border-b-slate-300"
+            )}
+          >
+            {zeroMeaning === "GOOD" && <CheckCircle2 className="size-3.5 shrink-0" />}
+            {zeroMeaning === "NEEDS_ACTION" && <AlertCircle className="size-3.5 shrink-0" />}
+            <span className="truncate">
+              {zeroLabel || (zeroMeaning === "NO_DATA" ? "Nothing recorded yet" : "No items")}
+            </span>
+          </div>
+        ) : delta ? (
+          <div className="flex items-center gap-1.5 text-xs font-medium leading-none">
+            <span
+              className={cn(
+                "truncate text-xs font-medium",
+                isWhite ? "text-white/80" : "text-slate-500"
               )}
-            </div>
-
-            {/* Same layout element as RequestsKpiCard */}
-            <div className="flex items-center justify-between w-full" />
-          </>
+            >
+              {delta.label || "vs last month"}
+            </span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 tabular-nums font-bold px-1.5 py-0.5 rounded-md border border-b-2 text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.04),inset_0_1px_0_#ffffff]",
+                (delta.direction === "up" && delta.increaseIsGood) ||
+                  (delta.direction === "down" && !delta.increaseIsGood)
+                  ? isWhite
+                    ? "bg-white/20 border-white/30 text-emerald-200"
+                    : "bg-emerald-50 border-emerald-200 border-b-emerald-300 text-emerald-700"
+                  : isWhite
+                    ? "bg-white/20 border-white/30 text-rose-200"
+                    : "bg-rose-50 border-rose-200 border-b-rose-300 text-rose-700"
+              )}
+            >
+              <span>{delta.direction === "up" ? "↗" : "↘"}</span>
+              <span>{Math.abs(delta.value)}%</span>
+            </span>
+          </div>
+        ) : description ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <p
+                className={cn(
+                  "text-xs font-medium truncate cursor-help leading-none flex items-center gap-1.5",
+                  isWhite ? "text-white/80" : "text-slate-500"
+                )}
+              >
+                <span
+                  className="size-1.5 rounded-full shrink-0 shadow-xs"
+                  style={{ background: theme.glowHex }}
+                />
+                {description}
+              </p>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="text-xs">{description}</p>
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <span className="text-xs opacity-0 leading-none">-</span>
         )}
-      </MagicCard>
+      </div>
 
-      {/* Exact Requests KPI icon positioning/styling */}
-      {showIcon && icon && (
-        <span
+      {/* Visual Trend: Bar-behind-number or Sparkline */}
+      {sparkline && sparkline.length > 0 && (
+        <div
           className={cn(
-            "size-8 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
-            iconBg || palette.iconBg,
-            iconColor || palette.iconColor,
-            "absolute right-4 top-4"
+            "mt-2 pt-2 -mx-2 -mb-2 border-t overflow-visible",
+            isWhite ? "border-white/15" : "border-slate-100"
           )}
         >
-          {renderKpiIcon(icon)}
-        </span>
+          {visualTreatment === "sparkline" ? (
+            <Sparkline
+              data={sparkline}
+              height={28}
+              color={activeSparklineColor}
+            />
+          ) : (
+            <KpiBarBehindNumber
+              data={sparkline}
+              height={32}
+              color={activeSparklineColor}
+              accessibilitySummary={`Trend bars for ${title}`}
+            />
+          )}
+        </div>
       )}
-    </Card>
+    </div>
+  )
+}
+    </MagicCard >
   );
 
-  // Preserve existing link navigation.
-  if (href) {
-    return (
-      <Link
-        href={href}
-        className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
-      >
-        {cardBody}
-      </Link>
-    );
-  }
+// Preserve existing link navigation.
+if (href) {
+  return (
+    <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg">
+      {cardBody}
+    </Link>
+  );
+}
 
-  return cardBody;
+return cardBody;
 }

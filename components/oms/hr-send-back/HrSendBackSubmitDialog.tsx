@@ -171,9 +171,8 @@ export function HrSendBackSubmitDialog({
       const budgetNote = submitError.currentBudget?.note ?? options.budget?.note;
       return {
         title: "Budget figures changed",
-        message: `The request budget has changed. Current reserved amount: AED ${
-          budgetReserved !== undefined ? formatAmount(budgetReserved) : "—"
-        }. Current figures must be reviewed before sending back; do not auto-resubmit.`,
+        message: `The request budget has changed. Current reserved amount: AED ${budgetReserved !== undefined ? formatAmount(budgetReserved) : "—"
+          }. Current figures must be reviewed before sending back; do not auto-resubmit.`,
         budgetNote,
       };
     }
@@ -225,7 +224,7 @@ export function HrSendBackSubmitDialog({
                     }
                     if (onClearError) onClearError();
                   }}
-                  className="h-7 text-xs bg-background/90 hover:bg-background border-destructive/40 text-destructive shadow-2xs cursor-pointer"
+                  className="h-7 text-xs bg-background/90 hover:bg-card dark:bg-background border-destructive/40 text-destructive shadow-2xs cursor-pointer"
                 >
                   Deselect locked field and retry
                 </Button>
@@ -255,7 +254,7 @@ export function HrSendBackSubmitDialog({
                   variant="outline"
                   size="sm"
                   onClick={onSwitchToQuestion}
-                  className="text-xs bg-background/80 hover:bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 shadow-2xs cursor-pointer"
+                  className="text-xs bg-background/80 hover:bg-card dark:bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 shadow-2xs cursor-pointer"
                 >
                   Switch to &quot;Ask a question&quot;
                 </Button>

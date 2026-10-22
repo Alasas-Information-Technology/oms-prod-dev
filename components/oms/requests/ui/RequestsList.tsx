@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import { DraftManagementModal } from "./DraftManagementModal";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
+import { NextActionButton } from "@/components/approval/NextActionButton";
 
 export interface RequestsListProps {
   requests?: any[];
@@ -214,6 +215,7 @@ export function RequestsList({
         "DEPARTMENT",
         orgId !== "all" && orgId !== "your-scope" ? orgId : undefined
       ),
+    enabled: Boolean(orgId && orgId !== "all" && orgId !== "your-scope"),
     staleTime: 60000,
   });
 
@@ -224,6 +226,7 @@ export function RequestsList({
         "SECTION",
         deptId !== "all" && deptId !== "your-scope" ? deptId : undefined
       ),
+    enabled: Boolean(deptId && deptId !== "all" && deptId !== "your-scope"),
     staleTime: 60000,
   });
 
@@ -294,7 +297,7 @@ export function RequestsList({
     {
       key: "request",
       header: "Request",
-      width: "40%",
+      width: "32%",
       render: (_, record) => {
         const title = record.title || "Untitled Request";
         const deptName = record.department?.name || "Digital Security";
@@ -318,7 +321,7 @@ export function RequestsList({
     {
       key: "positions",
       header: "Positions",
-      width: "16%",
+      width: "14%",
       render: (_, record) => {
         const requested = record.resources?.requested ?? 1;
         return (
@@ -336,7 +339,7 @@ export function RequestsList({
     {
       key: "amount",
       header: "Amount",
-      width: "22%",
+      width: "18%",
       render: (_, record) => {
         return (
           <div className="flex items-center gap-2 text-left py-0.5">
@@ -351,7 +354,7 @@ export function RequestsList({
     {
       key: "status",
       header: "Status",
-      width: "22%",
+      width: "16%",
       render: (_, record) => {
         if (record.isDraft || record.status?.code === "DRAFT") {
           return (
@@ -399,11 +402,25 @@ export function RequestsList({
         );
       },
     },
+    {
+      key: "action",
+      header: "Action",
+      width: "20%",
+      render: (_, record) => {
+        return (
+          <div className="text-left py-0.5" onClick={(e) => e.stopPropagation()}>
+            <NextActionButton action={record.nextAction} size="sm" className="h-9 min-h-[36px]" />
+          </div>
+        );
+      },
+    },
   ];
 
   return (
-    <div className={`${styles.workspace} min-h-full bg-background flex flex-col`}>
+    <div className={`${styles.workspace} min-h-full bg-card dark:bg-background flex flex-col`}>
       {/* Scope Bar */}
+
+
       <div className="sticky top-0 z-20 w-full border-b border-border/80 bg-background/95 backdrop-blur-md shadow-2xs">
         <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full">

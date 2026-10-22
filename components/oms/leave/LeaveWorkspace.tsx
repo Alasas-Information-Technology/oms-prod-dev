@@ -194,7 +194,7 @@ export function LeaveWorkspace() {
   }
 
   return (
-    <div className="min-h-full bg-background pb-16">
+    <div className="min-h-full bg-card dark:bg-background pb-16">
       <PageBarBreadcrumbs
         crumbs={[
           { label: "People & Self Service", href: "/app/leave" },

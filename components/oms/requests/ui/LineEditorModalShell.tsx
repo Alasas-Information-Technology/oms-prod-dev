@@ -149,7 +149,7 @@ export function LineEditorModalShell({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.985, y: 16 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 flex flex-col bg-background text-foreground"
+          className="fixed inset-0 z-50 flex flex-col bg-card dark:bg-background text-foreground"
         >
           {/* Subtle Top Multi-Color Brand Trim */}
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-secondary via-accent to-primary z-20 pointer-events-none" />
@@ -165,7 +165,7 @@ export function LineEditorModalShell({
           {/* Fullscreen Modal Container */}
           <div
             ref={modalRef}
-            className="relative z-10 flex flex-col w-full h-full bg-background text-foreground overflow-hidden"
+            className="relative z-10 flex flex-col w-full h-full bg-card dark:bg-background text-foreground overflow-hidden"
           >
             {/* Inline Discard Bar (Esc / Cancel guard) */}
             <AnimatePresence>

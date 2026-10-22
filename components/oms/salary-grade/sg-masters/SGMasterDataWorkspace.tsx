@@ -73,50 +73,50 @@ export type SGMasterKind =
 
 interface SGMasterDataWorkspaceProps {
   kind:
-    SGMasterKind;
+  SGMasterKind;
 
   embedded?:
-    boolean;
+  boolean;
 }
 
 interface MasterRow {
   id:
-    string;
+  string;
 
   code:
-    string;
+  string;
 
   name:
-    string;
+  string;
 
   details:
-    string;
+  string;
 
   minSalary:
-    number | null;
+  number | null;
 
   maxSalary:
-    number | null;
+  number | null;
 
   isActive:
-    boolean;
+  boolean;
 }
 
 interface MasterConfig {
   title:
-    string;
+  string;
 
   singular:
-    string;
+  string;
 
   codeLabel:
-    string;
+  string;
 
   nameLabel:
-    string;
+  string;
 
   detailsLabel:
-    string;
+  string;
 }
 
 const CONFIG:
@@ -124,74 +124,74 @@ const CONFIG:
     SGMasterKind,
     MasterConfig
   > = {
-    deployment: {
-      title:
-        "Mode of Outsource",
+  deployment: {
+    title:
+      "Mode of Outsource",
 
-      singular:
-        "Mode of Outsource",
+    singular:
+      "Mode of Outsource",
 
-      codeLabel:
-        "Mode Code",
+    codeLabel:
+      "Mode Code",
 
-      nameLabel:
-        "Mode of Outsource",
+    nameLabel:
+      "Mode of Outsource",
 
-      detailsLabel:
-        "Work Settings",
-    },
+    detailsLabel:
+      "Work Settings",
+  },
 
-    category: {
-      title:
-        "Category Master",
+  category: {
+    title:
+      "Category Master",
 
-      singular:
-        "Category",
+    singular:
+      "Category",
 
-      codeLabel:
-        "Category Code",
+    codeLabel:
+      "Category Code",
 
-      nameLabel:
-        "",
+    nameLabel:
+      "",
 
-      detailsLabel:
-        "Category Summary",
-    },
+    detailsLabel:
+      "Category Summary",
+  },
 
-    designation: {
-      title:
-        "Designation Master",
+  designation: {
+    title:
+      "Designation Master",
 
-      singular:
-        "Designation",
+    singular:
+      "Designation",
 
-      codeLabel:
-        "Designation Code",
+    codeLabel:
+      "Designation Code",
 
-      nameLabel:
-        "Designation Name",
+    nameLabel:
+      "Designation Name",
 
-      detailsLabel:
-        "Designation Summary",
-    },
+    detailsLabel:
+      "Designation Summary",
+  },
 
-    grade: {
-      title:
-        "Grade Master",
+  grade: {
+    title:
+      "Grade Master",
 
-      singular:
-        "Grade",
+    singular:
+      "Grade",
 
-      codeLabel:
-        "Grade Code",
+    codeLabel:
+      "Grade Code",
 
-      nameLabel:
-        "",
+    nameLabel:
+      "",
 
-      detailsLabel:
-        "Grade Summary",
-    },
-  };
+    detailsLabel:
+      "Grade Summary",
+  },
+};
 
 /* =========================================================
    ERROR
@@ -208,16 +208,16 @@ function getErrorMessage(
   ) {
     const responseData =
       error.response?.data as
-        | {
-            message?:
-              string;
+      | {
+        message?:
+        string;
 
-            error?: {
-              message?:
-                string;
-            };
-          }
-        | undefined;
+        error?: {
+          message?:
+          string;
+        };
+      }
+      | undefined;
 
     return (
       responseData
@@ -667,7 +667,7 @@ export function SGMasterDataWorkspace({
             );
           }
         } catch (
-          cause
+        cause
         ) {
           setRecords(
             [],
@@ -706,40 +706,39 @@ export function SGMasterDataWorkspace({
       () => {
         const statusColumn:
           ColumnDef<MasterRow> =
-          {
-            key:
-              "isActive",
+        {
+          key:
+            "isActive",
 
-            header:
-              "Status",
+          header:
+            "Status",
 
-            width:
-              "14%",
+          width:
+            "14%",
 
-            sortable:
-              true,
+          sortable:
+            true,
 
-            render: (
-              _,
-              row,
-            ) => (
-              <span className="inline-flex items-center gap-2 font-medium text-foreground">
+          render: (
+            _,
+            row,
+          ) => (
+            <span className="inline-flex items-center gap-2 font-medium text-foreground">
 
-                <span
-                  className={`size-1.5 rounded-full ${
-                    row.isActive
-                      ? "bg-emerald-500"
-                      : "bg-red-500"
+              <span
+                className={`size-1.5 rounded-full ${row.isActive
+                    ? "bg-emerald-500"
+                    : "bg-red-500"
                   }`}
-                />
+              />
 
-                {row.isActive
-                  ? "Active"
-                  : "Inactive"}
+              {row.isActive
+                ? "Active"
+                : "Inactive"}
 
-              </span>
-            ),
-          };
+            </span>
+          ),
+        };
 
         if (
           kind ===
@@ -842,9 +841,9 @@ export function SGMasterDataWorkspace({
 
         if (
           kind ===
-            "deployment" ||
+          "deployment" ||
           kind ===
-            "designation"
+          "designation"
         ) {
           return [
             {
@@ -1022,8 +1021,8 @@ export function SGMasterDataWorkspace({
         null
         ? ""
         : String(
-            row.minSalary,
-          ),
+          row.minSalary,
+        ),
     );
 
     setMaxSalary(
@@ -1031,8 +1030,8 @@ export function SGMasterDataWorkspace({
         null
         ? ""
         : String(
-            row.maxSalary,
-          ),
+          row.maxSalary,
+        ),
     );
 
     setIsActive(
@@ -1090,9 +1089,9 @@ export function SGMasterDataWorkspace({
     if (
       (
         kind ===
-          "deployment" ||
+        "deployment" ||
         kind ===
-          "designation"
+        "designation"
       ) &&
       !cleanName
     ) {
@@ -1138,9 +1137,9 @@ export function SGMasterDataWorkspace({
           parsedMax,
         ) ||
         parsedMin <
-          0 ||
+        0 ||
         parsedMax <
-          0
+        0
       ) {
         setFormError(
           "Enter valid minimum and maximum salary values.",
@@ -1179,18 +1178,18 @@ export function SGMasterDataWorkspace({
         "deployment"
       ) {
         const payload =
-          {
-            deploymentCode:
-              cleanCode,
+        {
+          deploymentCode:
+            cleanCode,
 
-            deploymentName:
-              cleanName,
+          deploymentName:
+            cleanName,
 
-            workSettings:
-              cleanDetails,
+          workSettings:
+            cleanDetails,
 
-            isActive,
-          };
+          isActive,
+        };
 
         if (
           editingId
@@ -1219,15 +1218,15 @@ export function SGMasterDataWorkspace({
         "category"
       ) {
         const payload =
-          {
-            categoryCode:
-              cleanCode,
+        {
+          categoryCode:
+            cleanCode,
 
-            categoryDetails:
-              cleanDetails,
+          categoryDetails:
+            cleanDetails,
 
-            isActive,
-          };
+          isActive,
+        };
 
         if (
           editingId
@@ -1256,18 +1255,18 @@ export function SGMasterDataWorkspace({
         "designation"
       ) {
         const payload =
-          {
-            designationCode:
-              cleanCode,
+        {
+          designationCode:
+            cleanCode,
 
-            designationName:
-              cleanName,
+          designationName:
+            cleanName,
 
-            designationSummary:
-              cleanDetails,
+          designationSummary:
+            cleanDetails,
 
-            isActive,
-          };
+          isActive,
+        };
 
         if (
           editingId
@@ -1293,21 +1292,21 @@ export function SGMasterDataWorkspace({
 
       else {
         const payload =
-          {
-            gradeCode:
-              cleanCode,
+        {
+          gradeCode:
+            cleanCode,
 
-            gradeDetails:
-              cleanDetails,
+          gradeDetails:
+            cleanDetails,
 
-            minSalary:
-              parsedMin,
+          minSalary:
+            parsedMin,
 
-            maxSalary:
-              parsedMax,
+          maxSalary:
+            parsedMax,
 
-            isActive,
-          };
+          isActive,
+        };
 
         if (
           editingId
@@ -1332,16 +1331,15 @@ export function SGMasterDataWorkspace({
       );
 
       setMessage(
-        `${config.singular} ${
-          editingId
-            ? "updated"
-            : "created"
+        `${config.singular} ${editingId
+          ? "updated"
+          : "created"
         } successfully.`,
       );
 
       await loadRecords();
     } catch (
-      cause
+    cause
     ) {
       setFormError(
         getErrorMessage(
@@ -1559,40 +1557,40 @@ export function SGMasterDataWorkspace({
 
             {(
               kind ===
-                "deployment" ||
+              "deployment" ||
               kind ===
-                "designation"
+              "designation"
             ) && (
-              <div className="space-y-2">
+                <div className="space-y-2">
 
-                <Label
-                  htmlFor={`${kind}-name`}
-                >
-                  {
-                    config.nameLabel
-                  }
-                </Label>
+                  <Label
+                    htmlFor={`${kind}-name`}
+                  >
+                    {
+                      config.nameLabel
+                    }
+                  </Label>
 
-                <Input
-                  id={`${kind}-name`}
-                  value={
-                    name
-                  }
-                  onChange={(
-                    event,
-                  ) => {
-                    setName(
-                      event.target.value,
-                    );
-                  }}
-                  disabled={
-                    saving
-                  }
-                  required
-                />
+                  <Input
+                    id={`${kind}-name`}
+                    value={
+                      name
+                    }
+                    onChange={(
+                      event,
+                    ) => {
+                      setName(
+                        event.target.value,
+                      );
+                    }}
+                    disabled={
+                      saving
+                    }
+                    required
+                  />
 
-              </div>
-            )}
+                </div>
+              )}
 
             {/* DETAILS */}
 
@@ -1632,70 +1630,70 @@ export function SGMasterDataWorkspace({
 
             {kind ===
               "grade" && (
-              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
 
-                <div className="space-y-2">
+                  <div className="space-y-2">
 
-                  <Label htmlFor="min-salary">
-                    Minimum
-                    Salary
-                  </Label>
+                    <Label htmlFor="min-salary">
+                      Minimum
+                      Salary
+                    </Label>
 
-                  <Input
-                    id="min-salary"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={
-                      minSalary
-                    }
-                    onChange={(
-                      event,
-                    ) => {
-                      setMinSalary(
-                        event.target.value,
-                      );
-                    }}
-                    disabled={
-                      saving
-                    }
-                    required
-                  />
+                    <Input
+                      id="min-salary"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={
+                        minSalary
+                      }
+                      onChange={(
+                        event,
+                      ) => {
+                        setMinSalary(
+                          event.target.value,
+                        );
+                      }}
+                      disabled={
+                        saving
+                      }
+                      required
+                    />
+
+                  </div>
+
+                  <div className="space-y-2">
+
+                    <Label htmlFor="max-salary">
+                      Maximum
+                      Salary
+                    </Label>
+
+                    <Input
+                      id="max-salary"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={
+                        maxSalary
+                      }
+                      onChange={(
+                        event,
+                      ) => {
+                        setMaxSalary(
+                          event.target.value,
+                        );
+                      }}
+                      disabled={
+                        saving
+                      }
+                      required
+                    />
+
+                  </div>
 
                 </div>
-
-                <div className="space-y-2">
-
-                  <Label htmlFor="max-salary">
-                    Maximum
-                    Salary
-                  </Label>
-
-                  <Input
-                    id="max-salary"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={
-                      maxSalary
-                    }
-                    onChange={(
-                      event,
-                    ) => {
-                      setMaxSalary(
-                        event.target.value,
-                      );
-                    }}
-                    disabled={
-                      saving
-                    }
-                    required
-                  />
-
-                </div>
-
-              </div>
-            )}
+              )}
 
             {/* ACTIVE / INACTIVE */}
 
@@ -1711,7 +1709,7 @@ export function SGMasterDataWorkspace({
                 ) => {
                   setIsActive(
                     checked ===
-                      true,
+                    true,
                   );
                 }}
                 disabled={

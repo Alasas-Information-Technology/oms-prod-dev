@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-export default function Users2Redirect() {
+function Users2Content() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -16,5 +16,13 @@ export default function Users2Redirect() {
     <div className="p-8 text-center text-sm text-muted-foreground">
       Redirecting to User Administration...
     </div>
+  );
+}
+
+export default function Users2Redirect() {
+  return (
+    <React.Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Loading...</div>}>
+      <Users2Content />
+    </React.Suspense>
   );
 }

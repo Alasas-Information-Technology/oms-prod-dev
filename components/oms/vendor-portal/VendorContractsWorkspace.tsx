@@ -253,7 +253,7 @@ export function VendorContractsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               activeFilter === "ALL"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -267,7 +267,7 @@ export function VendorContractsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               activeFilter === "ACTIVE"
-                ? "bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
+                ? "bg-card dark:bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -281,7 +281,7 @@ export function VendorContractsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               activeFilter === "EXPIRED"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >

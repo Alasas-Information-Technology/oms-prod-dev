@@ -329,8 +329,8 @@ export function DataTable<T = any>({
                 placeholder={searchPlaceholder || "Search..."}
                 value={globalFilter ?? ""}
                 onChange={(e) => setGlobalFilter(e.target.value)}
-                startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
-                className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
+                startIcon={<Search className="h-4.5 w-4.5 text-muted-foreground" />}
+                className="bg-surface-2/60 border-border/80"
               />
             </div>
           ) : <div />}
@@ -339,10 +339,11 @@ export function DataTable<T = any>({
             {enableExport && (
               <Button
                 variant="outline"
-                className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
+                size="xl"
+                className="gap-2 cursor-pointer font-medium shadow-2xs"
                 onClick={() => handleExport(table.getFilteredRowModel().rows.map(r => r.original))}
               >
-                <Download size={14} />
+                <Download size={16} />
                 Export CSV
               </Button>
             )}

@@ -7,8 +7,8 @@ import type {
 } from "lucide-react";
 
 import {
-  Card,
-} from "@/components/ui/card";
+  MagicCard,
+} from "@/components/ui/magic-card";
 
 import {
   cn,
@@ -198,7 +198,10 @@ export function SalaryGradeKpiCard({
   }
 
   return (
-    <Card
+    <MagicCard
+      gradientColor={`${colours.accent}35`}
+      gradientFrom={`${colours.accent}90`}
+      gradientTo="#262C5090"
       role="button"
       tabIndex={
         disabled
@@ -237,21 +240,11 @@ export function SalaryGradeKpiCard({
         }
       }}
       className={cn(
-        "group relative min-h-[150px] overflow-hidden rounded-lg border bg-white p-5",
+        "group relative min-h-[120px] overflow-hidden rounded-lg border bg-card p-4.5",
         "cursor-pointer select-none",
         "transition-all duration-200 ease-out",
-
-        /*
-          Very small lift.
-          Your sir's cards do not jump aggressively.
-        */
-        "hover:-translate-y-[1px]",
-
-        /*
-          Press effect.
-        */
-        "active:translate-y-[2px]",
-
+        "hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
+        selected && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
         disabled &&
           "pointer-events-none cursor-not-allowed opacity-50",
       )}
@@ -339,27 +332,6 @@ export function SalaryGradeKpiCard({
       />
 
       {/* =====================================================
-          THIN ACCENT LINE AT BOTTOM
-
-          This matches the orange line in your reference.
-          ===================================================== */}
-
-      <div
-        aria-hidden="true"
-        className="
-          pointer-events-none
-          absolute
-          bottom-0
-          left-0
-          h-[2px]
-          w-full
-        "
-        style={{
-          backgroundColor:
-            colours.accent,
-        }}
-      />
-
       {/* =====================================================
           CARD CONTENT
           ===================================================== */}
@@ -386,53 +358,33 @@ export function SalaryGradeKpiCard({
           </span>
 
           {/* =================================================
-              RAISED ICON TILE
+              STANDARDIZED ICON TILE
               ================================================= */}
 
           <div
             className="
               flex
-              size-10
+              size-8
               shrink-0
               items-center
               justify-center
-              rounded-sm
+              rounded-md
               border
-
+              shadow-2xs
               transition-transform
               duration-200
-
-              group-hover:-translate-y-[1px]
-
-              group-active:translate-y-[1px]
+              group-hover:scale-105
             "
             style={{
-              backgroundColor:
-                colours.iconBackground,
-
-              borderColor:
-                colours.iconBorder,
-
-              /*
-                Small raised physical icon.
-
-                The tile itself carries most of the color,
-                just like your screenshot.
-              */
-              boxShadow: `
-                0 3px 0 ${colours.iconDepth},
-                0 7px 14px -9px ${colours.accent}
-              `,
+              backgroundColor: colours.iconBackground,
+              borderColor: colours.iconBorder,
             }}
           >
             <Icon
-              className="size-[18px]"
-              strokeWidth={
-                2.1
-              }
+              className="size-4"
+              strokeWidth={2}
               style={{
-                color:
-                  colours.accent,
+                color: colours.accent,
               }}
             />
           </div>
@@ -446,11 +398,12 @@ export function SalaryGradeKpiCard({
         <div className="mt-3">
           <div
             className="
-              text-[28px]
-              font-extrabold
+              text-3xl
+              sm:text-4xl
+              font-medium
               leading-none
               tracking-tight
-              text-[#102348]
+              text-foreground
               tabular-nums
             "
           >
@@ -476,7 +429,7 @@ export function SalaryGradeKpiCard({
             truncate
             text-xs
             font-medium
-            text-[#596A84]
+            text-muted-foreground
           ">
             {description}
           </span>
@@ -484,6 +437,6 @@ export function SalaryGradeKpiCard({
         </div>
 
       </div>
-    </Card>
+    </MagicCard>
   );
 }

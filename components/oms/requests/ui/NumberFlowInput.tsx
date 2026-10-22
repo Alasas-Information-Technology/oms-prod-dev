@@ -57,7 +57,7 @@ export function NumberFlowInput({
   return (
     <div
       className={cn(
-        "group inline-flex items-center rounded-xl border border-border/80 bg-background font-heading font-black text-xl text-foreground shadow-2xs transition-all focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20",
+        "group inline-flex items-center rounded-xl border border-border/80 bg-card dark:bg-background font-heading font-black text-xl text-foreground shadow-2xs transition-all focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20",
         className
       )}
     >

@@ -132,10 +132,10 @@ function getTotal(data: unknown, fallback = 0): number {
   const value = data as any;
   return Number(
     value?.meta?.total ??
-      value?.data?.meta?.total ??
-      value?.data?.total ??
-      value?.total ??
-      fallback
+    value?.data?.meta?.total ??
+    value?.data?.total ??
+    value?.total ??
+    fallback
   );
 }
 
@@ -230,8 +230,8 @@ function PeopleListPageContent() {
       selectedStatus !== "ALL"
         ? selectedStatus
         : isLockedOnly
-        ? "LOCKED"
-        : undefined,
+          ? "LOCKED"
+          : undefined,
     isLocked: isLockedOnly || undefined,
     sortBy,
     sortOrder,
@@ -748,7 +748,7 @@ function PeopleListPageContent() {
   ]);
 
   return (
-    <div className="bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
+    <div className="bg-card dark:bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
       <PageBarBreadcrumbs
         crumbs={[
           {

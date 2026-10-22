@@ -267,8 +267,8 @@ export function InterviewEvaluationWorkspace({
     localOutcome !== null
       ? localOutcome
       : data?.isMainInterviewer
-      ? "QUALIFY"
-      : null;
+        ? "QUALIFY"
+        : null;
 
   const unratedCriteria = currentCriteria.filter((c) => c.rating === null);
 
@@ -325,15 +325,15 @@ export function InterviewEvaluationWorkspace({
         ...(data.isMainInterviewer
           ? effectiveOutcome === "REJECT"
             ? {
-                outcome: "REJECT" as const,
-                rejectionReasonCode: selectedRejectionReasonCode!,
-              }
+              outcome: "REJECT" as const,
+              rejectionReasonCode: selectedRejectionReasonCode!,
+            }
             : {
-                outcome: "QUALIFY" as const,
-              }
+              outcome: "QUALIFY" as const,
+            }
           : {
-              outcome: "RATINGS_ONLY" as const,
-            }),
+            outcome: "RATINGS_ONLY" as const,
+          }),
       };
 
       const res = await submitMutation.mutateAsync(payload);
@@ -433,7 +433,7 @@ export function InterviewEvaluationWorkspace({
   const effectiveOccurred = optimisticOccurred !== null ? optimisticOccurred : data.interview.occurred;
 
   return (
-    <div className={cn("flex flex-col min-h-full flex-1 bg-background text-foreground", className)}>
+    <div className={cn("flex flex-col min-h-full flex-1 bg-card dark:bg-background text-foreground", className)}>
       {/* 1. Page Bar Breadcrumbs (Acts as page title per APP-SHELL-SPEC.md. No separate heading block) */}
       <PageBarBreadcrumbs crumbs={breadcrumbs} />
 

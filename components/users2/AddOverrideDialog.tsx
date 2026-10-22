@@ -160,8 +160,8 @@ export function AddOverrideDialog({
     } catch (err: any) {
       toast.error(
         err?.response?.data?.message ||
-          err?.message ||
-          "Failed to create permission override",
+        err?.message ||
+        "Failed to create permission override",
       );
     }
   };
@@ -219,7 +219,7 @@ export function AddOverrideDialog({
 
                   isGranted
                     ? "border-emerald-400 bg-emerald-50/70 ring-1 ring-emerald-200 dark:border-emerald-800 dark:bg-emerald-950/20 dark:ring-emerald-900"
-                    : "border-border/70 bg-background hover:bg-muted/30",
+                    : "border-border/70 bg-card dark:bg-background hover:bg-muted/30",
                 )}
               >
                 <div
@@ -255,7 +255,7 @@ export function AddOverrideDialog({
 
                   !isGranted
                     ? "border-rose-400 bg-rose-50/70 ring-1 ring-rose-200 dark:border-rose-800 dark:bg-rose-950/20 dark:ring-rose-900"
-                    : "border-border/70 bg-background hover:bg-muted/30",
+                    : "border-border/70 bg-card dark:bg-background hover:bg-muted/30",
                 )}
               >
                 <div

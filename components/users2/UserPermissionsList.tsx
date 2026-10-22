@@ -38,8 +38,8 @@ interface UserPermissionsListProps {
   userId: string;
 
   effectiveData?:
-    | EffectivePermissionsResponse
-    | any;
+  | EffectivePermissionsResponse
+  | any;
 
   isLoading?: boolean;
 
@@ -93,8 +93,8 @@ function sourceLabel(
   ) {
     return permission.via
       ? `Role: ${getRoleDisplayName(
-          permission.via,
-        )}`
+        permission.via,
+      )}`
       : "Assigned role";
   }
 
@@ -104,8 +104,8 @@ function sourceLabel(
   ) {
     return permission.via
       ? `Inherited from ${getRoleDisplayName(
-          permission.via,
-        )}`
+        permission.via,
+      )}`
       : "Inherited role";
   }
 
@@ -133,7 +133,7 @@ function sourceBadgeClass(
     EffectivePermissionItem["source"],
 ): string {
   switch (
-    source
+  source
   ) {
     case "OVERRIDE_GRANT":
       return "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-300";
@@ -181,13 +181,13 @@ export function UserPermissionsList({
         )
           ? effectiveData.permissions
           : Array.isArray(
-                effectiveData,
-              )
+            effectiveData,
+          )
             ? effectiveData
             : Array.isArray(
-                  effectiveData
-                    ?.data,
-                )
+              effectiveData
+                ?.data,
+            )
               ? effectiveData.data
               : [];
 
@@ -331,9 +331,9 @@ export function UserPermissionsList({
         ) {
           return (
             permission.source ===
-              "ROLE" ||
+            "ROLE" ||
             permission.source ===
-              "ROLE_INHERITED"
+            "ROLE_INHERITED"
           );
         }
 
@@ -492,9 +492,9 @@ export function UserPermissionsList({
 
               if (
                 firstIndex !==
-                  -1 &&
+                -1 &&
                 secondIndex !==
-                  -1
+                -1
               ) {
                 return (
                   firstIndex -
@@ -532,9 +532,9 @@ export function UserPermissionsList({
       () => {
         if (
           sourceFilter ===
-            "ROLE" ||
+          "ROLE" ||
           sourceFilter ===
-            "DELEGATION"
+          "DELEGATION"
         ) {
           return [];
         }
@@ -586,9 +586,9 @@ export function UserPermissionsList({
     permissions.filter(
       (item) =>
         item.source ===
-          "ROLE" ||
+        "ROLE" ||
         item.source ===
-          "ROLE_INHERITED",
+        "ROLE_INHERITED",
     ).length;
 
   const overrideCount =
@@ -607,42 +607,42 @@ export function UserPermissionsList({
 
   const filterButtons: Array<{
     key:
-      PermissionSourceFilter;
+    PermissionSourceFilter;
 
     label: string;
 
     count: number;
   }> = [
-    {
-      key: "ALL",
-      label: "All",
-      count:
-        permissions.length,
-    },
+      {
+        key: "ALL",
+        label: "All",
+        count:
+          permissions.length,
+      },
 
-    {
-      key: "ROLE",
-      label: "Roles",
-      count:
-        roleCount,
-    },
+      {
+        key: "ROLE",
+        label: "Roles",
+        count:
+          roleCount,
+      },
 
-    {
-      key: "OVERRIDE",
-      label:
-        "Special access",
-      count:
-        overrideCount,
-    },
+      {
+        key: "OVERRIDE",
+        label:
+          "Special access",
+        count:
+          overrideCount,
+      },
 
-    {
-      key: "DELEGATION",
-      label:
-        "Standing in",
-      count:
-        delegationCount,
-    },
-  ];
+      {
+        key: "DELEGATION",
+        label:
+          "Standing in",
+        count:
+          delegationCount,
+      },
+    ];
 
   if (
     isLoading
@@ -748,11 +748,10 @@ export function UserPermissionsList({
                       filter.key,
                     )
                   }
-                  className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
-                    selected
-                      ? "bg-background text-foreground shadow-2xs"
+                  className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${selected
+                      ? "bg-card dark:bg-background text-foreground shadow-2xs"
                       : "text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {
                     filter.label
@@ -772,7 +771,7 @@ export function UserPermissionsList({
 
       {groupedPermissions.length ===
         0 &&
-      filteredRevoked.length ===
+        filteredRevoked.length ===
         0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
           <div className="mx-auto flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -801,12 +800,11 @@ export function UserPermissionsList({
                 title={
                   area
                 }
-                description={`${items.length} permission${
-                  items.length ===
-                  1
+                description={`${items.length} permission${items.length ===
+                    1
                     ? ""
                     : "s"
-                }`}
+                  }`}
               >
                 {items.map(
                   (
@@ -877,60 +875,60 @@ export function UserPermissionsList({
 
           {filteredRevoked.length >
             0 && (
-            <UserPanelCard
-              title="Blocked permissions"
-              description="Explicit restrictions currently applied to this user."
-              className="border-rose-200 dark:border-rose-900/60"
-            >
-              {filteredRevoked.map(
-                (
-                  item,
-                ) => (
-                  <UserPanelRow
-                    key={
-                      item.code
-                    }
-                    className="gap-4 bg-rose-50/30 dark:bg-rose-950/10"
-                  >
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
-                        <XCircle className="size-4" />
-                      </div>
+              <UserPanelCard
+                title="Blocked permissions"
+                description="Explicit restrictions currently applied to this user."
+                className="border-rose-200 dark:border-rose-900/60"
+              >
+                {filteredRevoked.map(
+                  (
+                    item,
+                  ) => (
+                    <UserPanelRow
+                      key={
+                        item.code
+                      }
+                      className="gap-4 bg-rose-50/30 dark:bg-rose-950/10"
+                    >
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                          <XCircle className="size-4" />
+                        </div>
 
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground">
-                          {getPermissionPlainName(
-                            item.code,
-                          )}
-                        </p>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground">
+                            {getPermissionPlainName(
+                              item.code,
+                            )}
+                          </p>
 
-                        <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                          {
-                            item.code
-                          }
-                        </p>
-
-                        {item.reason && (
-                          <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+                          <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                             {
-                              item.reason
+                              item.code
                             }
                           </p>
-                        )}
-                      </div>
-                    </div>
 
-                    <Badge
-                      variant="outline"
-                      className="shrink-0 border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
-                    >
-                      Blocked
-                    </Badge>
-                  </UserPanelRow>
-                ),
-              )}
-            </UserPanelCard>
-          )}
+                          {item.reason && (
+                            <p className="mt-1 text-xs text-rose-700 dark:text-rose-400">
+                              {
+                                item.reason
+                              }
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <Badge
+                        variant="outline"
+                        className="shrink-0 border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
+                      >
+                        Blocked
+                      </Badge>
+                    </UserPanelRow>
+                  ),
+                )}
+              </UserPanelCard>
+            )}
         </div>
       )}
     </div>

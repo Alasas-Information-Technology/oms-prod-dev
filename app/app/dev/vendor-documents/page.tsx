@@ -124,7 +124,7 @@ export default function VendorDocumentsDevPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen bg-card dark:bg-background text-foreground flex flex-col">
       {/* Dev Switcher Bar */}
       <div className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border shadow-xs px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">

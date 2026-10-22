@@ -63,7 +63,7 @@ export function VendorContextBar({
   return (
     <div
       className={cn(
-        "w-full bg-background border-b border-border/70 px-4 sm:px-6 py-3.5 space-y-3 transition-colors",
+        "w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-3.5 space-y-3 transition-colors",
         className
       )}
     >

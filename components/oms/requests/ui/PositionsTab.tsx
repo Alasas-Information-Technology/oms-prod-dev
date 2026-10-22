@@ -135,15 +135,15 @@ export function PositionsTab({ request, personaRole }: PositionsTabProps) {
           line.positions && line.positions.length > 0
             ? line.positions
             : createPositionsOnHodApproval(
-                line.lineId || String(line.lineNo),
-                line.numberOfPositions || line.commercials?.numberOfPeople || 1
-              );
+              line.lineId || String(line.lineNo),
+              line.numberOfPositions || line.commercials?.numberOfPeople || 1
+            );
 
         const isHandedOver = line.status === "HR_APPROVED";
         const isWithHr = line.status === "PENDING_HR";
         const isRequesterOrDelegate =
           personaRole === "Requestor" || personaRole === "Delegate";
-        
+
         // Permissions: Only requester/delegates edit, everyone read-only once Handed over (4.5)
         const canEdit = isRequesterOrDelegate && !isHandedOver && !isWithHr;
 
@@ -166,7 +166,7 @@ export function PositionsTab({ request, personaRole }: PositionsTabProps) {
                   <h3 className="text-lg font-bold text-foreground">
                     Line {line.lineNo} · {line.designation?.name || "Candidate Position"}
                   </h3>
-                  
+
                   {isHandedOver ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success/15 text-success border border-success/30">
                       <Lock className="w-3 h-3" />
@@ -269,7 +269,7 @@ export function PositionsTab({ request, personaRole }: PositionsTabProps) {
                   <div
                     key={pos.positionId || pos.positionNo}
                     className={cn(
-                      "border rounded-xl p-5 bg-background hover:border-primary/40 transition-all flex flex-col justify-between shadow-xs",
+                      "border rounded-xl p-5 bg-card dark:bg-background hover:border-primary/40 transition-all flex flex-col justify-between shadow-xs",
                       posComplete ? "border-border" : "border-warning/40 bg-warning/5"
                     )}
                   >

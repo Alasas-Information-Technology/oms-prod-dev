@@ -371,7 +371,7 @@ export function DraftManagementModal({
                   placeholder="Search by code, title, role, or department..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-background border-border/80 focus-visible:ring-primary/30"
+                  className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-card dark:bg-background border-border/80 focus-visible:ring-primary/30"
                 />
                 {search && (
                   <button
@@ -393,7 +393,7 @@ export function DraftManagementModal({
                     className={cn(
                       "px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer",
                       filter === "all"
-                        ? "bg-background text-foreground shadow-2xs font-bold"
+                        ? "bg-card dark:bg-background text-foreground shadow-2xs font-bold"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -405,7 +405,7 @@ export function DraftManagementModal({
                     className={cn(
                       "px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer",
                       filter === "with-roles"
-                        ? "bg-background text-foreground shadow-2xs font-bold"
+                        ? "bg-card dark:bg-background text-foreground shadow-2xs font-bold"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -417,7 +417,7 @@ export function DraftManagementModal({
                     className={cn(
                       "px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer",
                       filter === "blank"
-                        ? "bg-background text-foreground shadow-2xs font-bold"
+                        ? "bg-card dark:bg-background text-foreground shadow-2xs font-bold"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -429,7 +429,7 @@ export function DraftManagementModal({
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as DraftSortType)}
-                  className="h-9 px-2.5 text-xs bg-background border border-border/80 rounded-lg text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer"
+                  className="h-9 px-2.5 text-xs bg-card dark:bg-background border border-border/80 rounded-lg text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary/40 cursor-pointer"
                 >
                   <option value="recent">Recently updated</option>
                   <option value="amount-desc">Value (High to Low)</option>

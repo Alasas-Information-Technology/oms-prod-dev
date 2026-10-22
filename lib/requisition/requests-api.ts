@@ -1,4 +1,5 @@
 import api from "@/lib/api/axios";
+import { NextActionDto, SecondaryActionDto } from "@/lib/approval/types";
 
 export interface RequisitionListItemDto {
   id: string;
@@ -33,6 +34,8 @@ export interface RequisitionListItemDto {
   updatedAt: string;
   isDraft: boolean;
   allowedActions: ("VIEW" | "EDIT_DRAFT")[];
+  nextAction?: NextActionDto | null;
+  secondaryActions?: SecondaryActionDto[] | null;
 }
 
 export interface RequisitionTabsCountDto {
@@ -189,6 +192,8 @@ export interface RequisitionSummaryResponseDto {
     code: "OPEN" | "EDIT_DRAFT";
     label: string;
   };
+  nextAction?: NextActionDto | null;
+  secondaryActions?: SecondaryActionDto[] | null;
 }
 
 export interface OrgUnitOptionDto {

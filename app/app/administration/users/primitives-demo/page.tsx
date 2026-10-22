@@ -365,7 +365,7 @@ export default function UserPrimitivesDemoPage() {
               <select
                 value={selectedErrorCode}
                 onChange={(e) => setSelectedErrorCode(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border bg-background text-xs"
+                className="w-full h-10 px-3 rounded-lg border bg-card dark:bg-background text-xs"
               >
                 {Object.keys(ERROR_MESSAGES).map((code) => (
                   <option key={code} value={code}>
@@ -392,7 +392,7 @@ export default function UserPrimitivesDemoPage() {
               <select
                 value={searchPermCode}
                 onChange={(e) => setSearchPermCode(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border bg-background text-xs"
+                className="w-full h-10 px-3 rounded-lg border bg-card dark:bg-background text-xs"
               >
                 {Object.keys(PERMISSION_CAPABILITIES).map((code) => (
                   <option key={code} value={code}>

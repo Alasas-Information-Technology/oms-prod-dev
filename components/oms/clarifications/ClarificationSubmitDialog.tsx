@@ -124,7 +124,7 @@ export function ClarificationSubmitDialog({
                     before resubmitting:
                   </p>
                   {submitError.newBudget && (
-                    <div className="p-2.5 rounded-lg bg-background border border-border/80 text-xs space-y-1">
+                    <div className="p-2.5 rounded-lg bg-card dark:bg-background border border-border/80 text-xs space-y-1">
                       <div className="flex justify-between"><span>Current:</span> <span className="font-semibold tabular-nums">AED {formatAmount(submitError.newBudget.currentReservation)}</span></div>
                       <div className="flex justify-between"><span>Change:</span> <span className="font-semibold tabular-nums">AED {formatAmount(submitError.newBudget.changeAmount)}</span></div>
                       <div className="flex justify-between"><span>Available:</span> <span className="font-semibold tabular-nums">AED {formatAmount(submitError.newBudget.lineAvailable)}</span></div>
