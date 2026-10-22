@@ -455,26 +455,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       performSave(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (currentStep === 2) {
-      // Validate Step 2: requires at least one line and all lines complete
-      if (request.lines.length === 0) {
-        setValidationIssues([
-          { message: "At least one line is required before continuing to review", step: 2 },
-        ]);
-        return;
-      }
-
-      const incompleteLines = request.lines.filter((l) => !lineStatus(l).isComplete);
-      if (incompleteLines.length > 0) {
-        setValidationIssues(
-          incompleteLines.map((l, idx) => ({
-            message: `Line ${l.lineNo || idx + 1} needs details: ${lineStatus(l).missingItems.join(", ")}`,
-            step: 2,
-            lineIndex: idx,
-          }))
-        );
-        return;
-      }
-
+      // Advance to Step 3 (Review Step evaluates all readiness issues and disables submit until ready)
       setCurrentStep(3);
       setVisitedSteps((v) => new Set([...v, 3]));
       setValidationIssues([]);

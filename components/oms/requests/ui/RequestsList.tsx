@@ -28,10 +28,12 @@ import {
   AlertCircle,
   ChevronRight,
   FileStack,
+  FileText,
   FilterX,
   Plus,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -292,27 +294,38 @@ export function RequestsList({
     setLens(null);
   }, []);
 
-  // Table columns: Essential live data
+  // Table columns: Essential live data matching Employee Directory standard
   const columns: ColumnDef<RequisitionListItemDto>[] = [
     {
+      key: "requestNo",
+      header: "Request ID",
+      width: "15%",
+      render: (_, record) => (
+        <span className="whitespace-nowrap font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400">
+          {record.requestNo}
+        </span>
+      ),
+    },
+    {
       key: "request",
-      header: "Request",
+      header: "Requisition Title",
       width: "32%",
       render: (_, record) => {
         const title = record.title || "Untitled Request";
         const deptName = record.department?.name || "Digital Security";
 
         return (
-          <div className="space-y-1 text-left py-0.5">
-            <p className="font-semibold text-foreground text-[15px] sm:text-base leading-snug truncate tracking-tight">
-              {title}
-            </p>
-            <div className="flex items-center gap-2 text-xs sm:text-[13px] text-muted-foreground truncate">
-              <span className="font-mono font-medium text-foreground/85 bg-muted px-1.5 py-0.5 rounded text-[11px] border border-border/60 shrink-0">
-                {record.requestNo}
-              </span>
-              <span className="text-muted-foreground/40 shrink-0 select-none">·</span>
-              <span className="font-medium truncate">{deptName}</span>
+          <div className="flex items-center gap-2.5 min-w-[190px]">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
+              <FileText className="size-4" />
+            </span>
+            <div className="min-w-0 max-w-[260px]">
+              <p className="truncate text-xs font-semibold text-[#252d55] dark:text-slate-100" title={title}>
+                {title}
+              </p>
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                {deptName}
+              </p>
             </div>
           </div>
         );
@@ -321,15 +334,13 @@ export function RequestsList({
     {
       key: "positions",
       header: "Positions",
-      width: "14%",
+      width: "13%",
       render: (_, record) => {
         const requested = record.resources?.requested ?? 1;
         return (
           <div className="flex items-center gap-1.5 text-left py-0.5">
-            <span className="font-semibold text-foreground text-[15px] sm:text-base tabular-nums">
-              {requested}
-            </span>
-            <span className="text-xs sm:text-[13px] text-muted-foreground font-medium">
+            <span className="text-xs text-slate-600 dark:text-slate-300">
+              <strong className="font-semibold text-[#252d55] dark:text-slate-100 tabular-nums">{requested}</strong>{" "}
               {requested === 1 ? "position" : "positions"}
             </span>
           </div>
@@ -339,13 +350,13 @@ export function RequestsList({
     {
       key: "amount",
       header: "Amount",
-      width: "18%",
+      width: "16%",
       render: (_, record) => {
         return (
           <div className="flex items-center gap-2 text-left py-0.5">
             <Amount
               value={record.amount}
-              className="font-semibold text-foreground text-[15px] sm:text-base tabular-nums"
+              className="text-xs font-semibold text-[#252d55] dark:text-slate-100 tabular-nums whitespace-nowrap"
             />
           </div>
         );
@@ -354,48 +365,40 @@ export function RequestsList({
     {
       key: "status",
       header: "Status",
-      width: "16%",
+      width: "12%",
       render: (_, record) => {
+        let chipLabel = "In Process";
+        let pillStyle = "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800";
+        let dotStyle = "bg-blue-500";
+
         if (record.isDraft || record.status?.code === "DRAFT") {
-          return (
-            <div className="text-left py-0.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-[13px] font-semibold border shadow-2xs tracking-tight bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30">
-                <span className="size-2 rounded-full shrink-0 bg-slate-400" />
-                <span>Draft</span>
-              </span>
-            </div>
-          );
-        }
-
-        const tabCode = record.status?.tab || "IN_PROCESS";
-        let chipLabel = record.status?.label || "In Process";
-        let badgeStyle = "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30";
-        let dotColor = "bg-blue-600";
-
-        if (tabCode === "APPROVED") {
-          chipLabel = record.status?.label || "Approved";
-          badgeStyle =
-            "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30";
-          dotColor = "bg-emerald-500";
-        } else if (tabCode === "REJECTED") {
-          chipLabel = record.status?.label || "Rejected";
-          badgeStyle = "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30";
-          dotColor = "bg-red-500";
-        } else if (tabCode === "REQUIRE_ACTION") {
-          chipLabel = record.status?.label || "Require Action";
-          badgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30";
-          dotColor = "bg-amber-500";
+          chipLabel = "Draft";
+          pillStyle = "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700";
+          dotStyle = "bg-slate-400";
+        } else {
+          const tabCode = record.status?.tab || "IN_PROCESS";
+          chipLabel = record.status?.label || "In Process";
+          if (tabCode === "APPROVED") {
+            pillStyle = "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800";
+            dotStyle = "bg-emerald-500";
+          } else if (tabCode === "REJECTED") {
+            pillStyle = "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800";
+            dotStyle = "bg-rose-500";
+          } else if (tabCode === "REQUIRE_ACTION") {
+            pillStyle = "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800";
+            dotStyle = "bg-amber-500";
+          }
         }
 
         return (
           <div className="text-left py-0.5">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-[13px] font-semibold border shadow-2xs tracking-tight",
-                badgeStyle
+                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                pillStyle
               )}
             >
-              <span className={cn("size-2 rounded-full shrink-0", dotColor)} />
+              <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
               <span>{chipLabel}</span>
             </span>
           </div>
@@ -405,11 +408,25 @@ export function RequestsList({
     {
       key: "action",
       header: "Action",
-      width: "20%",
+      width: "12%",
       render: (_, record) => {
         return (
           <div className="text-left py-0.5" onClick={(e) => e.stopPropagation()}>
-            <NextActionButton action={record.nextAction} size="sm" className="h-9 min-h-[36px]" />
+            {record.nextAction ? (
+              <NextActionButton
+                action={record.nextAction}
+                size="sm"
+                className="whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1 text-[11px] font-semibold text-[#34416f] dark:text-slate-200 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-slate-700 shadow-2xs transition-colors h-8 min-h-[32px]"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => router.push(`/app/requests/${record.id}`)}
+                className="whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-[#34416f] dark:text-slate-200 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-slate-700 shadow-2xs transition-colors"
+              >
+                View Details
+              </button>
+            )}
           </div>
         );
       },
@@ -584,11 +601,14 @@ export function RequestsList({
           onLensChange={(value) => setLens(value)}
         />
 
-        {/* Tabs on left, Search on right of ONE row */}
-        <section aria-label="Requisition filters" className="border rounded-lg bg-card">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b overflow-hidden">
+        {/* Filter and Search Bar matching Employee Directory standard */}
+        <section
+          aria-label="Requisition filters"
+          className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden">
             <HaloTabs
-              className="w-full! mt-1"
+              className="w-full! mt-0.5"
               value={tab}
               onValueChange={(value) => {
                 if (
@@ -606,7 +626,7 @@ export function RequestsList({
                   const count = tabCounts[item.value as keyof typeof tabCounts] ?? 0;
                   return (
                     <HaloTabsTrigger
-                      className="cursor-pointer text-md"
+                      className="cursor-pointer text-xs sm:text-sm font-semibold text-[#252d55] dark:text-slate-200"
                       value={item.value}
                       key={index}
                       onClick={() => setTab(item.value as TabType)}
@@ -623,19 +643,35 @@ export function RequestsList({
             </HaloTabs>
 
             {/* Search on right */}
-            <div className="sm:pr-3">
-              <Input
+            <div className="relative min-w-0 sm:max-w-xs w-full">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                aria-label="Search Requests"
                 type="search"
-                placeholder="Search requests..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                startIcon={<Search className="size-4" />}
-                className="block relative w-full sm:w-[280px] lg:w-[360px] rounded-md border-none! bg-card py-2 pl-9 pr-3 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-2xs"
+                placeholder="Search requests..."
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-9 text-xs text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-400"
               />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
             </div>
           </div>
+        </section>
 
-          {/* Transactions Table and Summary Pane */}
+        {/* Transactions Table and Summary Pane */}
+        <section
+          aria-label="Requisitions table workspace"
+          className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
+        >
           <div className="flex gap-0 items-stretch xl:h-[780px]">
             <div className="flex-1 min-w-0 h-full flex flex-col">
               {listQuery.isError ? (
@@ -665,14 +701,14 @@ export function RequestsList({
                 </div>
               ) : items.length === 0 && !listQuery.isLoading ? (
                 /* Empty state */
-                <div className="h-full rounded-xl border border-border/80 bg-card p-12 text-center flex flex-col items-center justify-center gap-3">
-                  <div className="size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+                <div className="h-full p-12 text-center flex flex-col items-center justify-center gap-3">
+                  <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
                     <FilterX className="size-6" />
                   </div>
-                  <h3 className="text-base font-semibold text-foreground">
+                  <h3 className="text-base font-semibold text-[#252d55] dark:text-slate-100">
                     No requisitions match
                   </h3>
-                  <p className="text-xs text-muted-foreground max-w-sm">
+                  <p className="text-xs text-slate-500 max-w-sm">
                     No hiring requests match your current scope, search, or status filter.
                   </p>
                   {(debouncedSearch ||
@@ -729,7 +765,7 @@ export function RequestsList({
                     },
                   ]}
                   emptyMessage="No requisitions match"
-                  className="h-full border-none! space-y-0 [&>div]:h-full [&>div]:flex [&>div]:flex-col [&>div]:justify-between [&_[data-slot=table-container]]:flex-1 [&_[data-slot=table-container]]:overflow-y-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-card [&_th]:text-[12px] [&_th]:font-bold [&_th]:tracking-wider [&_th]:py-3.5 [&_td]:py-4"
+                  className="h-full border-none! shadow-none! rounded-none! space-y-0 [&>div]:h-full [&>div]:flex [&>div]:flex-col [&>div]:justify-between [&>div]:rounded-none! [&>div]:border-none! [&>div]:shadow-none! [&_[data-slot=table-container]]:flex-1 [&_[data-slot=table-container]]:overflow-y-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10"
                 />
               )}
             </div>
@@ -743,7 +779,7 @@ export function RequestsList({
                   animate={{ width: 440, opacity: 1 }}
                   exit={{ width: 0, opacity: 0 }}
                   transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  className="shrink-0 hidden xl:block h-full overflow-hidden border-l border-border bg-card"
+                  className="shrink-0 hidden xl:block h-full overflow-hidden border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-card"
                 >
                   <div className="w-[440px] h-full">
                     <RequisitionSummaryPane
