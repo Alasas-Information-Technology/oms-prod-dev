@@ -11,8 +11,11 @@ const JWT_SECRET =
 function createDevJwt(userId?: string, roles?: string[], permissions?: string[]) {
     const header = { alg: "HS256", typ: "JWT" };
     const now = Math.floor(Date.now() / 1000);
+    const validUserId = userId && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(userId)
+        ? userId
+        : "B1000000-0000-0000-0000-000000000005";
     const payload = {
-        userId: userId || "1053433E-F36B-1410-85ED-009A959FB122",
+        userId: validUserId,
         userType: "INTERNAL",
         roles: roles && roles.length ? roles : ["ADMINISTRATOR"],
         permissions: permissions && permissions.length ? permissions : ["*"],

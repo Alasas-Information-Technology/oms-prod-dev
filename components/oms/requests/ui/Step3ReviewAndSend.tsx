@@ -21,6 +21,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { formatAmount } from "@/lib/money";
 import { submitRequisition } from "@/lib/requisition/adapters";
+import { requestsApi } from "@/lib/requisition/requests-api";
 import { buildRoute } from "@/lib/requisition/mock-service";
 import {
   lineCost,
@@ -133,6 +134,62 @@ export function Step3ReviewAndSend({
     });
   }, []);
 
+  const [liveRoute, setLiveRoute] = useState<any[] | null>(null);
+  const [estimateChangedModalOpen, setEstimateChangedModalOpen] = useState(false);
+  const [estimateChangedData, setEstimateChangedData] = useState<{
+    oldTotal: number;
+    newTotal: number;
+    preview: any;
+  } | null>(null);
+
+  // Live approval route preview from backend
+  useEffect(() => {
+    let cancelled = false;
+    const fetchRoute = async () => {
+      try {
+        const payload = {
+          lines: (request.lines || []).map((l, idx) => ({
+            id: l.id || `line-${idx + 1}`,
+            deploymentId: l.deploymentId,
+            resources: l.resources || 1,
+            categoryId: l.categoryId,
+            designationId: l.designationId,
+            gradeIds: l.gradeIds || (l.gradeId ? [l.gradeId] : []),
+            months: l.months || 12,
+          })),
+        };
+        const res = await requestsApi.preview(payload);
+        if (!cancelled && res?.route) {
+          const mapped = res.route.map((s: any, idx: number) => ({
+            role: s.type.replace(/_/g, " "),
+            label: s.type.replace(/_/g, " "),
+            stage: s.type,
+            user: s.approver ? { name: s.approver.name, id: s.approver.id } : null,
+            state:
+              s.state === "PENDING"
+                ? "CURRENT"
+                : s.state === "NOT_REQUIRED"
+                ? "NOT_REQUIRED"
+                : s.state === "SKIPPED"
+                ? "SKIPPED"
+                : s.state === "UPCOMING"
+                ? "UPCOMING"
+                : "QUEUED",
+            informational: s.state === "UPCOMING" || s.type === "PROCUREMENT",
+            skippedReason: s.skippedReason,
+          }));
+          setLiveRoute(mapped);
+        }
+      } catch (e) {
+        // Fall back to overallRoute
+      }
+    };
+    fetchRoute();
+    return () => {
+      cancelled = true;
+    };
+  }, [request.lines]);
+
   // Generate idempotency key ONCE when modal opens
   useEffect(() => {
     if (isModalOpen && !idempotencyKeyRef.current) {
@@ -171,8 +228,25 @@ export function Step3ReviewAndSend({
       } else {
         router.push(`/app/requests`);
       }
-    } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : "Failed to submit requisition. Please retry.";
+    } catch (err: any) {
+      const errData = err?.response?.data || err?.data;
+      if (errData?.code === "ESTIMATE_CHANGED" || errData?.error?.code === "ESTIMATE_CHANGED") {
+        const previewObj = errData.preview || errData.error?.preview;
+        const oldTot = (request as any).summary?.total || summary.total || 0;
+        const newTot = previewObj?.summary?.total || 0;
+        setEstimateChangedData({
+          oldTotal: oldTot,
+          newTotal: newTot,
+          preview: previewObj,
+        });
+        setModalOpen(false);
+        setEstimateChangedModalOpen(true);
+        return;
+      }
+      const errMsg =
+        errData?.message ||
+        errData?.error?.message ||
+        (err instanceof Error ? err.message : "Failed to submit requisition. Please retry.");
       toast.error(errMsg);
     } finally {
       isSubmittingRef.current = false;
@@ -733,7 +807,7 @@ export function Step3ReviewAndSend({
           {/* Reapproval Route */}
           <div className="p-5 rounded-xl border border-border/60 bg-muted/20">
             <ReapprovalRoute
-              route={overallRoute}
+              route={liveRoute || overallRoute}
               variant="after-submit"
               title="Approval Progression"
             />
@@ -834,6 +908,99 @@ export function Step3ReviewAndSend({
             >
               <Send className="size-3.5" />
               <span>{isSubmitting ? "Sending…" : "Send request"}</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 7. ESTIMATE CHANGED MODAL (Scenario S4) */}
+      <Dialog open={estimateChangedModalOpen} onOpenChange={setEstimateChangedModalOpen}>
+        <DialogContent
+          data-testid="estimate-changed-modal"
+          className="sm:max-w-lg p-0 overflow-hidden rounded-2xl border-border/80 shadow-2xl"
+        >
+          <div className="h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600" />
+          <div className="p-6">
+            <DialogHeader>
+              <div className="size-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 mb-3 shadow-2xs">
+                <AlertCircle className="size-5" />
+              </div>
+              <DialogTitle className="font-heading text-lg sm:text-xl font-bold text-foreground">
+                Estimate Changed
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground mt-1">
+                Salary bands were updated while drafting. Review the updated total before confirming submission.
+              </DialogDescription>
+            </DialogHeader>
+
+            {estimateChangedData && (
+              <div className="flex flex-col gap-3 pt-4 text-xs">
+                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 flex flex-col gap-2">
+                  <div className="flex justify-between items-center text-muted-foreground">
+                    <span>Previous Total:</span>
+                    <span className="font-mono font-semibold line-through text-muted-foreground">
+                      {formatAmount(estimateChangedData.oldTotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-foreground font-bold text-sm">
+                    <span>New Total:</span>
+                    <span className="font-mono text-amber-500 text-base">
+                      {formatAmount(estimateChangedData.newTotal)}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-muted-foreground text-[11px] leading-relaxed">
+                  No changes were saved. Would you like to confirm and submit with the updated estimate of {formatAmount(estimateChangedData.newTotal)}?
+                </p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 p-6 pt-4 border-t border-border/60 bg-muted/10">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setEstimateChangedModalOpen(false);
+                onJumpToStep(2);
+              }}
+              className="min-h-[42px] px-5 text-xs font-semibold cursor-pointer rounded-lg border-border/80"
+            >
+              Review Lines
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              data-testid="confirm-estimate-changed-submit"
+              disabled={isSubmitting}
+              onClick={async () => {
+                if (!estimateChangedData) return;
+                setIsSubmitting(true);
+                try {
+                  const result = await submitRequisition(
+                    request,
+                    idempotencyKeyRef.current || `idemp-${Date.now()}`,
+                    estimateChangedData.newTotal,
+                  );
+                  queryClient.invalidateQueries({ queryKey: ["requisition-list-api"] });
+                  queryClient.invalidateQueries({ queryKey: ["requisition-summary-api"] });
+                  setEstimateChangedModalOpen(false);
+                  toast.success("Sent for approval with updated estimate.");
+                  if (onConfirmSent) {
+                    onConfirmSent(result);
+                  } else {
+                    router.push("/app/requests");
+                  }
+                } catch (e: any) {
+                  toast.error(e?.message || "Failed to submit with updated estimate.");
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              className="min-h-[42px] px-6 bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs cursor-pointer rounded-lg shadow-sm gap-2"
+            >
+              <Check className="size-3.5" />
+              <span>Confirm & Submit</span>
             </Button>
           </DialogFooter>
         </DialogContent>

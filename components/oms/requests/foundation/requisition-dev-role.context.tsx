@@ -44,7 +44,7 @@ export const REQUISITION_DEV_PERSONAS: Record<RequisitionDevRole, RequisitionDev
   REQUESTOR: {
     role: "REQUESTOR",
     normalizedRole: "REQUESTOR",
-    id: "usr-omar",
+    id: "B1000000-0000-0000-0000-000000000005",
     name: "Omar Tariq",
     title: "Senior People Solutions Analyst",
     department: "Digital Security",

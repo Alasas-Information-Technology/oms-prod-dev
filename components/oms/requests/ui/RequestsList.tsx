@@ -705,7 +705,7 @@ export function RequestsList({
                   rowActions={[
                     {
                       label: (record: RequisitionListItemDto) =>
-                        record.isDraft ? "Edit draft" : "Open full request",
+                        record.isDraft ? "Continue draft" : "Open full request",
                       icon: <ChevronRight className="size-4" />,
                       onClick: (record) => {
                         if (record.isDraft || record.allowedActions?.includes("EDIT_DRAFT")) {

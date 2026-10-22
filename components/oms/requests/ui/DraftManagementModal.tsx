@@ -668,9 +668,10 @@ export function DraftManagementModal({
                             type="button"
                             size="sm"
                             onClick={() => handleResume(d)}
+                            data-testid="continue-draft-btn"
                             className="h-8 px-3.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs"
                           >
-                            <span>Resume</span>
+                            <span>Continue draft</span>
                             <ExternalLink className="size-3.5 ml-1.5" />
                           </Button>
                         )}

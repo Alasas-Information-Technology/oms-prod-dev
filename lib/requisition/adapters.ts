@@ -353,7 +353,8 @@ const inFlightSubmissions = new Map<string, Promise<{ id: string; number: string
  */
 export async function submitRequisition(
   request: Request,
-  idempotencyKey?: string
+  idempotencyKey?: string,
+  overrideExpectedTotal?: number,
 ): Promise<{ id: string; number: string }> {
   const actualKey =
     idempotencyKey ||
@@ -394,12 +395,22 @@ export async function submitRequisition(
 
     // Try live backend submission
     try {
-      // 1. Create Draft
-      const draft = await requestsApi.createDraft({
-        dateCreated: request.dateCreated || todayYmd,
-        justification: trimmedJustification,
-        orgUnitId: isUUID(request.orgUnitId) ? request.orgUnitId : undefined,
-      });
+      let draft: any = null;
+      if (isUUID(request.id)) {
+        try {
+          draft = await requestsApi.getDraft(request.id!);
+        } catch {
+          draft = null;
+        }
+      }
+
+      if (!draft) {
+        draft = await requestsApi.createDraft({
+          dateCreated: request.dateCreated || todayYmd,
+          justification: trimmedJustification,
+          orgUnitId: isUUID(request.orgUnitId) ? request.orgUnitId : undefined,
+        });
+      }
 
       reqId = draft.id;
       reqNumber = draft.code;
@@ -449,19 +460,20 @@ export async function submitRequisition(
       });
 
       // 4. Submit Draft into Approval
+      const expectedTotal =
+        overrideExpectedTotal !== undefined
+          ? overrideExpectedTotal
+          : updatedDraft.summary?.total || 0;
+
       const submitRes = await requestsApi.submitDraft(draft.id, actualKey, {
         version: updatedDraft.version,
-        expectedTotal: updatedDraft.summary?.total || 0,
+        expectedTotal,
       });
 
       reqId = submitRes.requisitionId;
       reqNumber = submitRes.code;
     } catch (backendErr: any) {
       console.warn("Backend submit error:", backendErr);
-      const apiMessage = backendErr?.response?.data?.message;
-      if (apiMessage) {
-        throw new Error(apiMessage);
-      }
       throw backendErr;
     }
 

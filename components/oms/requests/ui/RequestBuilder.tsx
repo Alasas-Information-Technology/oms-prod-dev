@@ -30,8 +30,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 
-const AUTOSAVE_DEBOUNCE_MS = 1500;
+const AUTOSAVE_DEBOUNCE_MS = 800;
 
 export function canContinueBuilder(step: number, linesCount: number): boolean {
   if (step === 1) return true;
@@ -90,6 +91,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [hasConflict, setHasConflict] = useState<boolean>(false);
   const [isResuming, setIsResuming] = useState<boolean>(!!draftIdParam);
+  const [isDraftNotFound, setIsDraftNotFound] = useState<boolean>(false);
   const [otherDrafts, setOtherDrafts] = useState<Request[]>([]);
 
   // Validation state
@@ -151,6 +153,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             setRequest(draft);
             requestRef.current = draft;
             setIsResuming(true);
+            const resumeStep = (draft as any).savedStep || (draft.lines && draft.lines.length > 0 ? 2 : 1);
+            setCurrentStep(resumeStep);
+            setVisitedSteps(new Set(Array.from({ length: resumeStep }, (_, i) => i + 1)));
             setLastSavedTime(
               new Date(draft.updatedAt).toLocaleTimeString([], {
                 hour: "2-digit",
@@ -159,9 +164,13 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             );
             setAutosaveStatus("saved");
             setIsDirty(false);
+          } else if (isMounted) {
+            setIsDraftNotFound(true);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (isMounted) setIsDraftNotFound(true);
+        });
     } else if (!initialRequest?.id && !requestRef.current.id) {
       // Create fresh draft immediately on open (§7)
       localDraftRepository
@@ -211,6 +220,8 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       if (isSavingRef.current) return false;
       const current = targetRequest || requestRef.current;
       if (!current.id) return false;
+
+      (current as any).savedStep = currentStep;
 
       isSavingRef.current = true;
       setIsSavingDraft(true);
@@ -267,16 +278,16 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     performSaveRef.current = performSave;
   }, [request, performSave]);
 
-  // Trigger autosave debounced (1500ms) on data changes
+  // Trigger autosave debounced (~800ms) on data changes
   const triggerDebouncedAutosave = useCallback(() => {
     setIsDirty(true);
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
     debounceTimerRef.current = setTimeout(() => {
-      performSave(false);
+      performSaveRef.current?.(false);
     }, AUTOSAVE_DEBOUNCE_MS);
-  }, [performSave]);
+  }, []);
 
   // Unsaved data leave prompt (registered ONLY when isDirty is true)
   useEffect(() => {
@@ -577,6 +588,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const handleResumeDraft = useCallback((draft: Request) => {
     setRequest(draft);
     setIsResuming(true);
+    const resumeStep = (draft as any).savedStep || (draft.lines && draft.lines.length > 0 ? 2 : 1);
+    setCurrentStep(resumeStep);
+    setVisitedSteps(new Set(Array.from({ length: resumeStep }, (_, i) => i + 1)));
     setLastSavedTime(
       new Date(draft.updatedAt).toLocaleTimeString([], {
         hour: "2-digit",
@@ -609,6 +623,37 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     return validationIssues.some((iss) => iss.step === stepNum);
   };
 
+  if (isDraftNotFound) {
+    return (
+      <div data-testid="draft-not-found-screen" className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
+          <AlertTriangle className="w-8 h-8 text-amber-500" />
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground mb-2">
+          This draft no longer exists
+        </h1>
+        <p className="text-sm text-muted-foreground max-w-md mb-6">
+          This requisition draft has expired, was discarded, or removed by retention cleanup.
+        </p>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => router.push("/app/requests")}
+            className="text-sm cursor-pointer"
+          >
+            Back to Requisitions
+          </Button>
+          <Button
+            onClick={() => router.push("/app/requests/new")}
+            className="text-sm cursor-pointer"
+          >
+            Create New Draft
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <NewRequisitionShell
@@ -630,6 +675,12 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         onBack={handleBack}
         onContinue={handleContinue}
         continueLabel={currentStep === 3 ? "Send for approval" : "Continue"}
+        continueDisabled={currentStep === 3 && !requestReadiness(request).isReady}
+        continueDisabledReason={
+          currentStep === 3 && !requestReadiness(request).isReady
+            ? `Please fix all validation issues before sending for approval (${requestReadiness(request).issues.length} issues)`
+            : undefined
+        }
         isSavingDraft={isSavingDraft}
         otherDrafts={otherDrafts}
         onResumeDraft={handleResumeDraft}
