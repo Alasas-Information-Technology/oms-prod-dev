@@ -482,12 +482,13 @@ function OrganizationPageContent() {
 
               <div className="lg:col-span-7">
                 {selectedUnitId ? (
-                  <Card className="border border-border shadow-2xs p-0 min-h-[740px]">
+                  <div className="rounded-xl border border-border/70 shadow-xs bg-card overflow-hidden">
                     <OrgUnitDetailView
                       unitId={selectedUnitId}
+                      className="border-none shadow-none rounded-none"
                       onNavigateUnit={(targetId) => setSelectedUnitId(targetId || null)}
                     />
-                  </Card>
+                  </div>
                 ) : (
                   <Card className="border border-border shadow-2xs p-12 text-center flex flex-col items-center justify-center min-h-[600px] space-y-3">
                     <Building2 className="h-12 w-12 text-muted-foreground/30" />
@@ -540,23 +541,22 @@ function OrganizationPageContent() {
       <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-2xl p-1 flex flex-col border-l-0 bg-transparent! overflow-hidden"
+          className="w-full sm:max-w-3xl lg:max-w-4xl xl:max-w-[960px] p-0 flex flex-col border-l border-border bg-card overflow-y-auto [&>button:last-child]:hidden"
         >
           {detailPanelUnitId && (
-            <div className="flex-1 min-h-0 rounded-sm overflow-hidden shadow-2xl">
-              <OrgUnitDetailView
-                unitId={detailPanelUnitId}
-                onNavigateUnit={(targetId) => {
-                  if (targetId) {
-                    setSelectedUnitId(targetId);
-                    setDetailPanelUnitId(targetId);
-                  } else {
-                    setIsDetailOpen(false);
-                  }
-                }}
-                onClose={() => setIsDetailOpen(false)}
-              />
-            </div>
+            <OrgUnitDetailView
+              unitId={detailPanelUnitId}
+              className="border-none shadow-none rounded-none min-h-full"
+              onNavigateUnit={(targetId) => {
+                if (targetId) {
+                  setSelectedUnitId(targetId);
+                  setDetailPanelUnitId(targetId);
+                } else {
+                  setIsDetailOpen(false);
+                }
+              }}
+              onClose={() => setIsDetailOpen(false)}
+            />
           )}
         </SheetContent>
       </Sheet>

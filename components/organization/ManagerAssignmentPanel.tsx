@@ -10,8 +10,13 @@ import {
   Trash2,
   Edit2,
   Clock,
-  Crown,
   Loader2,
+  Search,
+  Users,
+  ShieldCheck,
+  Mail,
+  Briefcase,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,10 +49,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { Timeline, TimelineItem } from "@/components/shared/Timeline";
+import { ColumnDef, DataTable } from "@/components/shared/DataTable";
 import {
   useOrgUnitManagers,
   useOrgUnitCurrentHead,
+  useOrgUnitMembers,
   useAssignManager,
   useUpdateManager,
   useRemoveManager,
@@ -55,13 +61,36 @@ import {
 import { usePermission } from "@/hooks/usePermission";
 import {
   OrgUnitManagerDto,
+  OrgUnitMemberDto,
   ManagerRoleCode,
   ORG_PERMISSIONS,
 } from "@/lib/types/organization.types";
+import { cn } from "@/lib/utils";
 
 export interface ManagerAssignmentPanelProps {
   orgUnitId: string;
   unitName: string;
+}
+
+function formatDisplayDate(dateStr?: string | Date | null): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return String(dateStr);
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getInitials(name?: string | null): string {
+  if (!name) return "U";
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join("");
 }
 
 export function ManagerAssignmentPanel({
@@ -69,6 +98,9 @@ export function ManagerAssignmentPanel({
   unitName,
 }: ManagerAssignmentPanelProps) {
   const { can } = usePermission();
+  const [activeSubTab, setActiveSubTab] = React.useState<"members" | "leadership" | "timeline">("members");
+  const [searchQuery, setSearchQuery] = React.useState("");
+
   const [isAssignDialogOpen, setIsAssignDialogOpen] = React.useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [selectedManager, setSelectedManager] = React.useState<OrgUnitManagerDto | null>(null);
@@ -85,7 +117,10 @@ export function ManagerAssignmentPanel({
 
   // Edit states
   const [editEffectiveTo, setEditEffectiveTo] = React.useState("");
+  const [managerIdToRemove, setManagerIdToRemove] = React.useState<string | null>(null);
 
+  // Data fetching
+  const { data: membersList, isLoading: isLoadingMembers } = useOrgUnitMembers(orgUnitId);
   const { data: managersList, isLoading: isLoadingManagers } = useOrgUnitManagers(orgUnitId);
   const { data: currentHead, isLoading: isLoadingHead } = useOrgUnitCurrentHead(orgUnitId);
 
@@ -93,6 +128,7 @@ export function ManagerAssignmentPanel({
   const updateMutation = useUpdateManager();
   const removeMutation = useRemoveManager();
 
+  // Handlers
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId.trim() || !effectiveFrom) {
@@ -115,7 +151,6 @@ export function ManagerAssignmentPanel({
 
       toast.success("Manager assigned successfully.");
       setIsAssignDialogOpen(false);
-      // Reset form
       setUserId("");
       setReason("");
       setEffectiveTo("");
@@ -146,8 +181,6 @@ export function ManagerAssignmentPanel({
     }
   };
 
-  const [managerIdToRemove, setManagerIdToRemove] = React.useState<string | null>(null);
-
   const handleConfirmRemove = async () => {
     if (!managerIdToRemove) return;
     try {
@@ -160,239 +193,505 @@ export function ManagerAssignmentPanel({
     }
   };
 
-  const handleRemove = (managerId: string) => {
-    setManagerIdToRemove(managerId);
-  };
+  // Filtered members
+  const filteredMembers = React.useMemo(() => {
+    if (!membersList) return [];
+    if (!searchQuery.trim()) return membersList;
+    const q = searchQuery.toLowerCase();
+    return membersList.filter(
+      (m) =>
+        m.displayName?.toLowerCase().includes(q) ||
+        m.username?.toLowerCase().includes(q) ||
+        m.email?.toLowerCase().includes(q) ||
+        m.jobTitle?.toLowerCase().includes(q)
+    );
+  }, [membersList, searchQuery]);
 
-  // Build timeline items from managersList
-  const timelineItems: TimelineItem[] = React.useMemo(() => {
+  // Filtered managers
+  const filteredManagers = React.useMemo(() => {
     if (!managersList) return [];
+    if (!searchQuery.trim()) return managersList;
+    const q = searchQuery.toLowerCase();
+    return managersList.filter(
+      (m) =>
+        m.userDisplayName?.toLowerCase().includes(q) ||
+        m.username?.toLowerCase().includes(q) ||
+        m.userEmail?.toLowerCase().includes(q) ||
+        m.managerRoleCode?.toLowerCase().includes(q)
+    );
+  }, [managersList, searchQuery]);
 
-    return managersList.map((m) => {
-      const isCurrent =
-        Boolean(m.isActive) &&
-        (!m.effectiveTo || new Date(m.effectiveTo).getTime() >= Date.now()) &&
-        (!m.effectiveFrom || new Date(m.effectiveFrom).getTime() <= Date.now());
+  // Members Table Columns
+  const memberColumns: ColumnDef<OrgUnitMemberDto>[] = [
+    {
+      key: "displayName",
+      header: "Member",
+      render: (_, row) => (
+        <div className="flex items-center gap-3 py-1">
+          <div className="size-8 rounded-full bg-muted/80 border border-border/60 flex items-center justify-center shrink-0 text-foreground font-medium text-xs">
+            {getInitials(row.displayName || row.username)}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-foreground truncate">
+              {row.displayName || row.username}
+            </p>
+            <p className="font-mono text-[11px] text-muted-foreground truncate">
+              {row.username}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "jobTitle",
+      header: "Job Title",
+      render: (_, row) => (
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Briefcase className="size-3.5 text-muted-foreground/60 shrink-0" />
+          <span className="truncate">{row.jobTitle || "Staff Member"}</span>
+        </div>
+      ),
+    },
+    {
+      key: "email",
+      header: "Contact",
+      render: (_, row) =>
+        row.email ? (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Mail className="size-3.5 text-muted-foreground/60 shrink-0" />
+            <span className="truncate">{row.email}</span>
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground/50">—</span>
+        ),
+    },
+    {
+      key: "roles",
+      header: "Role in Unit",
+      render: (_, row) => {
+        if (row.isHead || row.managerRoleCode) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+              <ShieldCheck className="size-3" />
+              <span>{row.managerRoleCode || "Unit Head"}</span>
+            </span>
+          );
+        }
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border border-border/50">
+            Member
+          </span>
+        );
+      },
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (_, row) => (
+        <StatusBadge
+          status={row.isActive ? "active" : "cancelled"}
+          label={row.isActive ? "Active" : "Inactive"}
+          size="sm"
+        />
+      ),
+    },
+  ];
 
-      const fromStr = m.effectiveFrom ? String(m.effectiveFrom).split("T")[0] : "Past";
-      const toStr = m.effectiveTo ? String(m.effectiveTo).split("T")[0] : "Present";
+  // Managers Table Columns
+  const managerColumns: ColumnDef<OrgUnitManagerDto>[] = [
+    {
+      key: "userDisplayName",
+      header: "Leader",
+      render: (_, row) => (
+        <div className="flex items-center gap-3 py-1">
+          <div className="size-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary font-semibold text-xs">
+            {getInitials(row.userDisplayName || row.username)}
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-foreground truncate">
+              {row.userDisplayName || row.username}
+            </p>
+            <p className="text-[11px] text-muted-foreground truncate">
+              {row.userEmail || row.userId}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "managerRoleCode",
+      header: "Role",
+      render: (_, row) => (
+        <div className="flex items-center gap-1.5">
+          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-muted border border-border/60 text-foreground">
+            {row.managerRoleCode}
+          </span>
+          {row.isPrimary && (
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              PRIMARY
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "tenure",
+      header: "Tenure Period",
+      render: (_, row) => (
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Calendar className="size-3.5 text-muted-foreground/60 shrink-0" />
+          <span>
+            {formatDisplayDate(row.effectiveFrom)} →{" "}
+            {row.effectiveTo ? formatDisplayDate(row.effectiveTo) : "Present"}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (_, row) => {
+        const isActive =
+          Boolean(row.isActive) &&
+          (!row.effectiveTo || new Date(row.effectiveTo).getTime() >= Date.now()) &&
+          (!row.effectiveFrom || new Date(row.effectiveFrom).getTime() <= Date.now());
 
-      const managerName = m.userDisplayName || m.username || m.userId || "Manager";
-      return {
-        id: m.orgUnitManagerId,
-        title: `${managerName} — ${m.managerRoleCode}`,
-        description: m.assignmentReason || undefined,
-        timestamp: `${fromStr} → ${toStr}`,
-        status: isCurrent ? "completed" : "pending",
-        user: {
-          name: managerName,
-          role: m.userEmail || undefined,
-        },
-        meta: m.isPrimary ? "PRIMARY" : undefined,
-      };
-    });
-  }, [managersList]);
+        return (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border",
+              isActive
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                : "bg-muted text-muted-foreground border-border/50"
+            )}
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                isActive ? "bg-emerald-500" : "bg-muted-foreground"
+              )}
+            />
+            {isActive ? "Active" : "Past"}
+          </span>
+        );
+      },
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (_, row) => (
+        can(ORG_PERMISSIONS.MANAGE_MANAGERS) ? (
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSelectedManager(row);
+                setEditEffectiveTo(
+                  row.effectiveTo ? String(row.effectiveTo).split("T")[0] : ""
+                );
+                setIsEditDialogOpen(true);
+              }}
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <Edit2 className="size-3 mr-1" />
+              Edit
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setManagerIdToRemove(row.orgUnitManagerId)}
+              className="h-7 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+            >
+              <Trash2 className="size-3 mr-1" />
+              Remove
+            </Button>
+          </div>
+        ) : null
+      ),
+    },
+  ];
+
+  const hasHead = Boolean(
+    currentHead &&
+    (currentHead.userDisplayName || currentHead.username) &&
+    currentHead.userDisplayName !== "Assigned Head"
+  );
 
   return (
     <div className="space-y-6">
-      {/* Header with Assign Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
-        <div>
-          <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <UserCheck className="h-5 w-5 text-primary" />
-            Leadership & Manager Assignments
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Temporal management assignments and primary approval routing head for {unitName}.
-          </p>
+      {/* ── Sub-Navigation & Action Bar ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
+        {/* Segmented Tab Buttons */}
+        <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("members")}
+            className={cn(
+              "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
+              activeSubTab === "members"
+                ? "bg-card text-foreground shadow-2xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Users className="size-3.5" />
+            <span>Team Members</span>
+            <span className="text-[11px] font-normal text-muted-foreground bg-muted px-1.5 py-0.2 rounded">
+              {membersList?.length || 0}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("leadership")}
+            className={cn(
+              "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
+              activeSubTab === "leadership"
+                ? "bg-card text-foreground shadow-2xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <ShieldCheck className="size-3.5" />
+            <span>Leadership & Roles</span>
+            <span className="text-[11px] font-normal text-muted-foreground bg-muted px-1.5 py-0.2 rounded">
+              {managersList?.length || 0}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("timeline")}
+            className={cn(
+              "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
+              activeSubTab === "timeline"
+                ? "bg-card text-foreground shadow-2xs font-semibold"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Clock className="size-3.5" />
+            <span>Tenure History</span>
+          </button>
         </div>
 
-        {can(ORG_PERMISSIONS.MANAGE_MANAGERS) && (
-          <Button onClick={() => setIsAssignDialogOpen(true)} className="gap-2 shrink-0">
-            <Plus className="h-4 w-4" />
-            Assign Manager
-          </Button>
-        )}
+        {/* Search & Action Controls */}
+        <div className="flex items-center gap-2.5 flex-1 max-w-sm sm:justify-end">
+          <div className="relative flex-1 min-w-[160px]">
+            <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search people..."
+              className="h-8 pl-8 pr-3 text-xs bg-muted/40 border-border/60 rounded-lg focus-visible:ring-1"
+            />
+          </div>
+
+          {can(ORG_PERMISSIONS.MANAGE_MANAGERS) && (
+            <Button
+              size="sm"
+              onClick={() => setIsAssignDialogOpen(true)}
+              className="h-8 px-3 text-xs gap-1.5 rounded-lg shrink-0 font-medium cursor-pointer"
+            >
+              <Plus className="size-3.5" />
+              <span>Assign Leader</span>
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Active Primary Head Card */}
-      <div className="p-4 rounded-md border border-primary/20 bg-primary/5 dark:bg-primary/10">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
-              <Crown className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Current Primary Head
-                </span>
-                <Badge variant="default" className="text-[15px] py-0 px-1.5">
-                  RULE G7 ACTIVE
-                </Badge>
+      {/* ── Sub-Tab 1: Team Members ── */}
+      {activeSubTab === "members" && (
+        <div className="space-y-4">
+          <div className="border border-border/60 rounded-xl overflow-hidden bg-card shadow-2xs">
+            <DataTable
+              columns={memberColumns}
+              data={filteredMembers}
+              keyField="userId"
+              loading={isLoadingMembers}
+              emptyMessage={
+                searchQuery
+                  ? "No team members matched your search criteria."
+                  : `No team members currently assigned to ${unitName}. Members assigned to this unit appear here automatically.`
+              }
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ── Sub-Tab 2: Leadership & Roles ── */}
+      {activeSubTab === "leadership" && (
+        <div className="space-y-6">
+          {/* Executive Primary Head Spotlight Card */}
+          <div className="p-4 rounded-xl border border-border/70 bg-muted/20 relative overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="size-11 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                  {hasHead ? getInitials(currentHead?.userDisplayName || currentHead?.username) : (
+                    <User className="size-5 text-muted-foreground/60" />
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+                      Current Primary Head
+                    </span>
+                    {hasHead && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                        <span className="size-1.5 rounded-full bg-emerald-500" />
+                        ACTIVE AUTHORITY
+                      </span>
+                    )}
+                  </div>
+
+                  {isLoadingHead ? (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                      <Loader2 className="size-3 animate-spin" />
+                      <span>Resolving leadership authority...</span>
+                    </div>
+                  ) : hasHead ? (
+                    <div className="mt-1">
+                      <p className="text-sm font-semibold text-foreground">
+                        {currentHead?.userDisplayName || currentHead?.username}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {currentHead?.userEmail ? `${currentHead.userEmail} · ` : ""}
+                        Effective since {formatDisplayDate(currentHead?.effectiveFrom)}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-1">
+                      <p className="text-xs text-muted-foreground">
+                        No primary leader currently assigned to this unit.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-              {isLoadingHead ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Resolving active head...
+
+              {can(ORG_PERMISSIONS.MANAGE_MANAGERS) && (
+                <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsAssignDialogOpen(true)}
+                    className="h-8 px-3 text-xs gap-1.5 rounded-lg cursor-pointer"
+                  >
+                    <UserCheck className="size-3.5" />
+                    <span>{hasHead ? "Change Leader" : "Assign Head"}</span>
+                  </Button>
                 </div>
-              ) : currentHead ? (
-                <div className="mt-1">
-                  <p className="text-base font-bold text-foreground">
-                    {currentHead.userDisplayName || currentHead.username}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {currentHead.userEmail} · Effective since{" "}
-                    {String(currentHead.effectiveFrom).split("T")[0]}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground italic mt-1">
-                  No active primary head currently assigned.
-                </p>
               )}
             </div>
           </div>
+
+          {/* Leadership Roster Table */}
+          <div className="space-y-3">
+            <h4 className="text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground">
+              All Leadership Assignments ({filteredManagers.length})
+            </h4>
+
+            <div className="border border-border/60 rounded-xl overflow-hidden bg-card shadow-2xs">
+              <DataTable
+                columns={managerColumns}
+                data={filteredManagers}
+                keyField="orgUnitManagerId"
+                loading={isLoadingManagers}
+                emptyMessage={
+                  searchQuery
+                    ? "No managers matched your search criteria."
+                    : `No manager assignments recorded for ${unitName}.`
+                }
+              />
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Manager History List & Timeline */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Table / Cards List */}
-        <div className="lg:col-span-2 space-y-3">
-          <h4 className="text-sm font-semibold text-foreground">Assignment Records</h4>
+      {/* ── Sub-Tab 3: Tenure History ── */}
+      {activeSubTab === "timeline" && (
+        <div className="space-y-4">
+          <div className="border border-border/60 rounded-xl p-5 bg-card shadow-2xs">
+            <h4 className="text-xs font-semibold text-foreground mb-4 flex items-center gap-2">
+              <Clock className="size-4 text-muted-foreground" />
+              <span>Chronological Leadership Timeline</span>
+            </h4>
 
-          {isLoadingManagers ? (
-            <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin mr-2" />
-              Loading manager history...
-            </div>
-          ) : !managersList || managersList.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
-              No manager assignments on record.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {managersList.map((mgr) => {
-                const isActivePeriod =
-                  mgr.isActive &&
-                  (!mgr.effectiveTo || new Date(mgr.effectiveTo) >= new Date()) &&
-                  new Date(mgr.effectiveFrom) <= new Date();
+            {isLoadingManagers ? (
+              <div className="py-8 flex items-center justify-center text-xs text-muted-foreground gap-2">
+                <Loader2 className="size-4 animate-spin" />
+                <span>Loading history...</span>
+              </div>
+            ) : !managersList || managersList.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                No tenure records on file.
+              </div>
+            ) : (
+              <div className="relative pl-2 space-y-6 before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-px before:bg-border/60">
+                {managersList.map((mgr) => {
+                  const isActive =
+                    Boolean(mgr.isActive) &&
+                    (!mgr.effectiveTo || new Date(mgr.effectiveTo).getTime() >= Date.now()) &&
+                    (!mgr.effectiveFrom || new Date(mgr.effectiveFrom).getTime() <= Date.now());
 
-                return (
-                  <div
-                    key={mgr.orgUnitManagerId}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors gap-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground shrink-0 mt-0.5">
-                        <User className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-foreground">
+                  return (
+                    <div key={mgr.orgUnitManagerId} className="relative flex items-start gap-3.5 pl-6">
+                      <div
+                        className={cn(
+                          "absolute left-2 top-1 size-3 rounded-full border-2 bg-background -translate-x-1/2",
+                          isActive ? "border-emerald-500 bg-emerald-500" : "border-muted-foreground/60"
+                        )}
+                      />
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-foreground">
                             {mgr.userDisplayName || mgr.username}
                           </span>
-                          <Badge variant="outline" className="text-[15px] py-0">
+                          <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-muted border border-border/50 text-foreground">
                             {mgr.managerRoleCode}
-                          </Badge>
-                          {mgr.isPrimary && (
-                            <Badge variant="default" className="text-[15px] py-0 bg-primary">
-                              PRIMARY
-                            </Badge>
-                          )}
-                          <StatusBadge
-                            status={isActivePeriod ? "active" : "expired"}
-                            size="sm"
-                          />
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {String(mgr.effectiveFrom).split("T")[0]} →{" "}
-                            {mgr.effectiveTo
-                              ? String(mgr.effectiveTo).split("T")[0]
-                              : "Indefinite"}
                           </span>
-                          {mgr.assignmentReason && (
-                            <span>· {mgr.assignmentReason}</span>
+                          {mgr.isPrimary && (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                              PRIMARY
+                            </span>
                           )}
+                          <span className="text-[11px] text-muted-foreground">
+                            {formatDisplayDate(mgr.effectiveFrom)} →{" "}
+                            {mgr.effectiveTo ? formatDisplayDate(mgr.effectiveTo) : "Present"}
+                          </span>
                         </div>
+
+                        {mgr.assignmentReason && (
+                          <p className="text-xs text-muted-foreground">
+                            Note: {mgr.assignmentReason}
+                          </p>
+                        )}
                       </div>
                     </div>
-
-                    {can(ORG_PERMISSIONS.MANAGE_MANAGERS) && (
-                      <div className="flex items-center gap-1 shrink-0 self-end sm:self-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedManager(mgr);
-                            setEditEffectiveTo(
-                              mgr.effectiveTo
-                                ? String(mgr.effectiveTo).split("T")[0]
-                                : ""
-                            );
-                            setIsEditDialogOpen(true);
-                          }}
-                          className="h-8 px-2 text-xs"
-                        >
-                          <Edit2 className="h-3.5 w-3.5 mr-1" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemove(mgr.orgUnitManagerId)}
-                          className="h-8 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" />
-                          Remove
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Timeline View */}
-        <div className="space-y-3">
-          <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            Tenure Timeline
-          </h4>
-          <div className="p-4 rounded-md border border-border bg-card">
-            {timelineItems.length > 0 ? (
-              <Timeline items={timelineItems} />
-            ) : (
-              <p className="text-xs text-muted-foreground italic">
-                Timeline is empty.
-              </p>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Assign Manager Modal */}
+      {/* ── Assign Manager Modal ── */}
       <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-              <UserCheck className="h-5 w-5 text-primary" />
-              Assign Manager to Unit
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <UserCheck className="size-4 text-primary" />
+              <span>Assign Leader to {unitName}</span>
             </DialogTitle>
-            <DialogDescription>
-              Assign leadership roles with strict temporal consistency (Rule G1–G7).
+            <DialogDescription className="text-xs text-muted-foreground">
+              Designate management roles and primary approval authority.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleAssign} className="space-y-4 py-2">
-            {/* User ID */}
-            <div className="space-y-2">
-              <Label htmlFor="assignUserId" className="text-sm font-semibold">
+            <div className="space-y-1.5">
+              <Label htmlFor="assignUserId" className="text-xs font-medium">
                 User ID / Employee GUID <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -401,21 +700,20 @@ export function ManagerAssignmentPanel({
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
                 required
-                className="text-sm"
+                className="text-xs h-9"
               />
             </div>
 
-            {/* Role Code */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="roleCode" className="text-sm font-semibold">
+              <div className="space-y-1.5">
+                <Label htmlFor="roleCode" className="text-xs font-medium">
                   Manager Role <span className="text-destructive">*</span>
                 </Label>
                 <Select
                   value={roleCode}
                   onValueChange={(val) => setRoleCode(val as ManagerRoleCode)}
                 >
-                  <SelectTrigger id="roleCode">
+                  <SelectTrigger id="roleCode" className="text-xs h-9">
                     <SelectValue placeholder="Select Role" />
                   </SelectTrigger>
                   <SelectContent>
@@ -427,31 +725,32 @@ export function ManagerAssignmentPanel({
                 </Select>
               </div>
 
-              {/* Primary Toggle */}
-              <div className="flex flex-col justify-end pb-2">
+              <div className="flex flex-col justify-end pb-1.5">
                 <div className="flex items-center gap-2">
                   <Checkbox
                     id="isPrimaryCheck"
                     checked={isPrimary}
                     onCheckedChange={(c) => setIsPrimary(Boolean(c))}
                   />
-                  <Label htmlFor="isPrimaryCheck" className="text-sm font-semibold cursor-pointer">
-                    Primary Manager (G2/G6)
+                  <Label htmlFor="isPrimaryCheck" className="text-xs font-medium cursor-pointer">
+                    Primary Leader
                   </Label>
                 </div>
               </div>
             </div>
 
             {isPrimary && (
-              <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/20 p-2.5 rounded border border-amber-200 dark:border-amber-800">
-                Rule G2 Notice: Assigning a new primary HEAD will automatically end the previous primary HEAD on the day prior to this Effective From date.
-              </p>
+              <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/60 p-2.5 rounded-lg border border-border/60">
+                <AlertCircle className="size-4 text-amber-500 shrink-0 mt-0.5" />
+                <p>
+                  Assigning a new primary leader will automatically conclude the tenure of the previous primary leader on the day prior.
+                </p>
+              </div>
             )}
 
-            {/* Date Range */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="effectiveFrom" className="text-sm font-semibold">
+              <div className="space-y-1.5">
+                <Label htmlFor="effectiveFrom" className="text-xs font-medium">
                   Effective From <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -460,11 +759,12 @@ export function ManagerAssignmentPanel({
                   value={effectiveFrom}
                   onChange={(e) => setEffectiveFrom(e.target.value)}
                   required
+                  className="text-xs h-9"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="effectiveTo" className="text-sm font-semibold">
+              <div className="space-y-1.5">
+                <Label htmlFor="effectiveTo" className="text-xs font-medium">
                   Effective To
                 </Label>
                 <Input
@@ -472,13 +772,13 @@ export function ManagerAssignmentPanel({
                   type="date"
                   value={effectiveTo}
                   onChange={(e) => setEffectiveTo(e.target.value)}
+                  className="text-xs h-9"
                 />
               </div>
             </div>
 
-            {/* Reason */}
-            <div className="space-y-2">
-              <Label htmlFor="reason" className="text-sm font-semibold">
+            <div className="space-y-1.5">
+              <Label htmlFor="reason" className="text-xs font-medium">
                 Assignment Reason
               </Label>
               <Input
@@ -486,22 +786,25 @@ export function ManagerAssignmentPanel({
                 placeholder="e.g. Appointed as Department Director"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
+                className="text-xs h-9"
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-border">
+            <DialogFooter className="pt-3 border-t border-border/60">
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 onClick={() => setIsAssignDialogOpen(false)}
                 disabled={assignMutation.isPending}
+                className="text-xs h-8"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={assignMutation.isPending}>
+              <Button type="submit" size="sm" disabled={assignMutation.isPending} className="text-xs h-8">
                 {assignMutation.isPending ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="size-3.5 mr-1.5 animate-spin" />
                     Assigning...
                   </>
                 ) : (
@@ -513,19 +816,19 @@ export function ManagerAssignmentPanel({
         </DialogContent>
       </Dialog>
 
-      {/* Edit Manager Modal */}
+      {/* ── Edit Manager Modal ── */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold">Edit Manager Tenure</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-base font-semibold">Edit Manager Tenure</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
               Update end date for {selectedManager?.userDisplayName || selectedManager?.username}.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleUpdate} className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="editEffectiveTo" className="text-sm font-semibold">
+            <div className="space-y-1.5">
+              <Label htmlFor="editEffectiveTo" className="text-xs font-medium">
                 Effective To Date
               </Label>
               <Input
@@ -533,23 +836,26 @@ export function ManagerAssignmentPanel({
                 type="date"
                 value={editEffectiveTo}
                 onChange={(e) => setEditEffectiveTo(e.target.value)}
+                className="text-xs h-9"
               />
             </div>
 
-            <DialogFooter className="pt-3 border-t border-border">
+            <DialogFooter className="pt-3 border-t border-border/60">
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 onClick={() => setIsEditDialogOpen(false)}
                 disabled={updateMutation.isPending}
+                className="text-xs h-8"
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={updateMutation.isPending}>
+              <Button type="submit" size="sm" disabled={updateMutation.isPending} className="text-xs h-8">
                 {updateMutation.isPending ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Updating...
+                    <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                    Saving...
                   </>
                 ) : (
                   "Save Tenure"
@@ -560,20 +866,22 @@ export function ManagerAssignmentPanel({
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog: Remove Manager Assignment */}
+      {/* ── Confirmation Dialog: Remove Manager Assignment ── */}
       <AlertDialog open={Boolean(managerIdToRemove)} onOpenChange={(o) => !o && setManagerIdToRemove(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove manager assignment?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-base font-semibold">
+              Remove manager assignment?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to remove this manager assignment? The person will no longer be designated as a manager or head for this organizational unit.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="text-xs h-8">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmRemove}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="text-xs h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Remove Manager
             </AlertDialogAction>
