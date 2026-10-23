@@ -17,7 +17,7 @@ function createDevJwt(userId?: string, roles?: string[], permissions?: string[])
     const payload = {
         userId: validUserId,
         userType: "INTERNAL",
-        roles: roles && roles.length ? roles : ["ADMINISTRATOR"],
+        roles: roles && roles.length ? roles : ["SYSTEM_ADMIN"],
         permissions: permissions && permissions.length ? permissions : ["*"],
         scopes: [],
         iss: "OMS",
