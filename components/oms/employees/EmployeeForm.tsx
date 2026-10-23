@@ -50,6 +50,8 @@ import {
   CONTACT_PRESENT,
   CONTACT_EMERGENCY,
   DOCUMENT_TYPES,
+  ASSIGN_GROUPS,
+  ASSIGN_CONDITIONAL,
   type FieldSpec,
   type TabId,
 } from "./employee-sections";
@@ -68,37 +70,15 @@ const textAreaClass =
   "min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-[#252d55] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50";
 
 const CORE = new Set([
-  "employeeId",
-  "fullName",
-  "position",
-  "department",
-  "shift",
-  "location",
-  "businessUnit",
-  "plantManager",
-  "plantAdmin",
-  "branchHead",
-  "dateOfJoin",
-  "dateOfBirth",
-  "phone",
-  "email",
-  "vehicleNumber",
-  "status",
-  "outsourced",
-  "otEligible",
-  "companyName",
-  "section",
-  "reportingManager",
-  "siteCode",
-  "costCenter",
-  "gradeNumber",
-  "gradeName",
-  "employmentType",
-  "workArrangement",
-  "contractEndDate",
-  "outsourceVendor",
-  "attendanceRequired",
-  "systemAccessEnabled",
+  "employeeId", "fullName", "position", "department",
+  "shift", "location", "businessUnit", "plantManager",
+  "plantAdmin", "branchHead", "dateOfJoin", "dateOfBirth",
+  "phone", "email", "vehicleNumber", "status",
+  "outsourced", "otEligible", "companyName", "section",
+  "reportingManager", "siteCode", "costCenter",
+  "gradeNumber", "gradeName", "employmentType",
+  "workArrangement", "contractEndDate", "outsourceVendor",
+  "attendanceRequired", "systemAccessEnabled",
 ]);
 
 const BOOL = new Set([
@@ -128,7 +108,6 @@ const EMPTY: EmployeeRecord = {
   status: "ACTIVE",
   outsourced: false,
   otEligible: false,
-
   companyName: "",
   section: "",
   reportingManager: "",
@@ -179,8 +158,7 @@ function ageFrom(dob: string): string {
 
   const now = new Date();
 
-  let age =
-    now.getFullYear() - birth.getFullYear();
+  let age = now.getFullYear() - birth.getFullYear();
 
   if (
     now.getMonth() < birth.getMonth() ||
@@ -192,9 +170,7 @@ function ageFrom(dob: string): string {
     age--;
   }
 
-  return age >= 0
-    ? `${age} years`
-    : "—";
+  return age >= 0 ? `${age} years` : "—";
 }
 
 export function EmployeeForm({
@@ -309,7 +285,9 @@ export function EmployeeForm({
 
   function valueOf(key: string): string {
     if (
-      ["firstName", "middleName", "lastName"].includes(key)
+      ["firstName", "middleName", "lastName"].includes(
+        key
+      )
     ) {
       if (extras.fields[key] !== undefined) {
         return extras.fields[key];
@@ -340,7 +318,6 @@ export function EmployeeForm({
       )[key];
 
       if (BOOL.has(key)) {
-        // New employee must explicitly answer Yes or No.
         if (
           mode === "create" &&
           !answered.includes(key)
@@ -394,7 +371,6 @@ export function EmployeeForm({
       }
     } else {
       setExtras((prev) => {
-        // Explicit Record typing fixes TS7053.
         const fields: Record<string, string> = {
           ...prev.fields,
           [key]: value,
@@ -420,7 +396,7 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // RENDER ONE FIELD
+  // RENDER FIELD
   // ---------------------------------------
 
   function fieldControl(
@@ -463,16 +439,11 @@ export function EmployeeForm({
           >
             <option value="">Select...</option>
 
-            {(def.options || []).map(
-              (option) => (
-                <option
-                  key={option}
-                  value={option}
-                >
-                  {option.replaceAll("_", " ")}
-                </option>
-              )
-            )}
+            {(def.options || []).map((option) => (
+              <option key={option} value={option}>
+                {option.replaceAll("_", " ")}
+              </option>
+            ))}
           </select>
         ) : def.type === "textarea" ? (
           <textarea
@@ -554,6 +525,10 @@ export function EmployeeForm({
         required.push("contractEndDate");
       }
 
+      if (valueOf("probationApplicable") === "Yes") {
+        required.push("probationMonths");
+      }
+
       return required;
     }
 
@@ -561,7 +536,7 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // GREEN TAB COMPLETION
+  // TAB COMPLETION STATUS
   // ---------------------------------------
 
   function isComplete(
@@ -622,7 +597,7 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // VALIDATE REPEATING RECORD
+  // REPEATING RECORD VALIDATION
   // ---------------------------------------
 
   function validateRow(
@@ -671,7 +646,7 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // ADD RECORD
+  // ADD REPEATING RECORD
   // ---------------------------------------
 
   function addRow(
@@ -703,7 +678,10 @@ export function EmployeeForm({
         section === "family";
 
       const allowed = acceptImageOnly
-        ? ["image/png", "image/jpeg"]
+        ? [
+            "image/png",
+            "image/jpeg",
+          ]
         : [
             "application/pdf",
             "image/png",
@@ -715,11 +693,8 @@ export function EmployeeForm({
         file.size > 10 * 1024 * 1024
       ) {
         setError(
-          "Attachment must be a PNG/JPG image or " +
-          "(for qualifications and experience) PDF, " +
-          "maximum 10 MB."
+          "Attachment must be a PNG/JPG image or (for qualifications and experience) PDF, maximum 10 MB."
         );
-
         return;
       }
 
@@ -767,7 +742,9 @@ export function EmployeeForm({
         ...prev.lists,
         [section]: (
           prev.lists[section] || []
-        ).filter((row) => row.id !== id),
+        ).filter(
+          (row) => row.id !== id
+        ),
       },
     }));
   }
@@ -776,7 +753,9 @@ export function EmployeeForm({
   // REPEATING RECORD TAB
   // ---------------------------------------
 
-  function repeatingTab(section: TabId) {
+  function repeatingTab(
+    section: TabId
+  ) {
     const config = REPEATING[section];
 
     if (!config) return null;
@@ -813,8 +792,8 @@ export function EmployeeForm({
 
         {section === "approval" && (
           <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-            Demo configuration only: this does
-            not grant approval rights or submit requests.
+            Demo configuration only: this does not
+            grant approval rights or submit requests.
           </p>
         )}
 
@@ -825,9 +804,7 @@ export function EmployeeForm({
                 <div
                   key={def.key}
                   className={
-                    def.wide
-                      ? "md:col-span-2"
-                      : ""
+                    def.wide ? "md:col-span-2" : ""
                   }
                 >
                   <label className="mb-1 block text-xs font-semibold text-slate-600">
@@ -952,8 +929,6 @@ export function EmployeeForm({
           </div>
         )}
 
-        {/* REGISTER BELOW FORM */}
-
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[600px] text-left text-xs">
             <thead className="bg-[#eaf0fc] text-[#34416f]">
@@ -1055,19 +1030,17 @@ export function EmployeeForm({
                           className="p-4"
                         >
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {config.fields.map(
-                              (def) => (
-                                <div key={def.key}>
-                                  <p className="text-[11px] text-slate-500">
-                                    {def.label}
-                                  </p>
+                            {config.fields.map((def) => (
+                              <div key={def.key}>
+                                <p className="text-[11px] text-slate-500">
+                                  {def.label}
+                                </p>
 
-                                  <p className="break-words font-semibold">
-                                    {row[def.key] || "—"}
-                                  </p>
-                                </div>
-                              )
-                            )}
+                                <p className="break-words font-semibold">
+                                  {row[def.key] || "—"}
+                                </p>
+                              </div>
+                            ))}
 
                             {row.attachmentName && (
                               <div>
@@ -1215,7 +1188,7 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // EMERGENCY CONTACT RECORDS
+  // EMERGENCY CONTACTS
   // ---------------------------------------
 
   function emergencyContacts() {
@@ -1258,13 +1231,11 @@ export function EmployeeForm({
                         Select...
                       </option>
 
-                      {(f.options || []).map(
-                        (v) => (
-                          <option key={v}>
-                            {v}
-                          </option>
-                        )
-                      )}
+                      {(f.options || []).map((v) => (
+                        <option key={v}>
+                          {v}
+                        </option>
+                      ))}
                     </select>
                   ) : (
                     <input
@@ -1352,10 +1323,8 @@ export function EmployeeForm({
       !docData.documentNumber.trim()
     ) {
       setError(
-        "Select document type, code, number, " +
-        "and a file before adding."
+        "Select document type, code, number, and a file before adding."
       );
-
       return;
     }
 
@@ -1365,17 +1334,13 @@ export function EmployeeForm({
       docData.expiryDate < docData.issueDate
     ) {
       setError(
-        "Document expiry date must not precede " +
-        "its issue date."
+        "Document expiry date must not precede its issue date."
       );
-
       return;
     }
 
     if (
-      !/\.(pdf|png|jpg|jpeg)$/i.test(
-        docFile.name
-      ) ||
+      !/\.(pdf|png|jpg|jpeg)$/i.test(docFile.name) ||
       ![
         "application/pdf",
         "image/jpeg",
@@ -1384,10 +1349,8 @@ export function EmployeeForm({
       docFile.size > 10 * 1024 * 1024
     ) {
       setError(
-        "Only PDF, JPG or PNG files of " +
-        "10 MB or less are accepted."
+        "Only PDF, JPG or PNG files of 10 MB or less are accepted."
       );
-
       return;
     }
 
@@ -1419,7 +1382,6 @@ export function EmployeeForm({
     ) => (
       <label className="text-xs font-semibold text-slate-600">
         {label}
-
         <input
           type={type}
           className={`${controlClass} mt-1.5`}
@@ -1434,8 +1396,7 @@ export function EmployeeForm({
       </label>
     );
 
-    const family =
-      extras.lists.family || [];
+    const family = extras.lists.family || [];
 
     const filtered = docs.filter(
       (d) =>
@@ -1460,8 +1421,6 @@ export function EmployeeForm({
         {!readonly && (
           <div className="rounded-xl border border-blue-100 bg-[#f6f9ff] p-4">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {/* DOCUMENT TYPE */}
-
               <label className="text-xs font-semibold text-slate-600">
                 Document Type *
 
@@ -1470,8 +1429,7 @@ export function EmployeeForm({
                   onChange={(e) =>
                     setDocData((p) => ({
                       ...p,
-                      documentType:
-                        e.target.value,
+                      documentType: e.target.value,
                     }))
                   }
                   className={`${controlClass} mt-1.5`}
@@ -1480,17 +1438,13 @@ export function EmployeeForm({
                     Select...
                   </option>
 
-                  {DOCUMENT_TYPES.map(
-                    (v) => (
-                      <option key={v}>
-                        {v}
-                      </option>
-                    )
-                  )}
+                  {DOCUMENT_TYPES.map((v) => (
+                    <option key={v}>
+                      {v}
+                    </option>
+                  ))}
                 </select>
               </label>
-
-              {/* FAMILY LINK */}
 
               <label className="text-xs font-semibold text-slate-600">
                 Linked Family Member
@@ -1500,8 +1454,7 @@ export function EmployeeForm({
                   onChange={(e) =>
                     setDocData((p) => ({
                       ...p,
-                      linkedPerson:
-                        e.target.value,
+                      linkedPerson: e.target.value,
                     }))
                   }
                   className={`${controlClass} mt-1.5`}
@@ -1531,8 +1484,6 @@ export function EmployeeForm({
                 "Document Number *"
               )}
 
-              {/* DOCUMENT STATUS */}
-
               <label className="text-xs font-semibold text-slate-600">
                 Status
 
@@ -1542,8 +1493,7 @@ export function EmployeeForm({
                     setDocData((p) => ({
                       ...p,
                       status:
-                        e.target
-                          .value as DocInput["status"],
+                        e.target.value as DocInput["status"],
                     }))
                   }
                   className={`${controlClass} mt-1.5`}
@@ -1575,8 +1525,6 @@ export function EmployeeForm({
                 "date"
               )}
 
-              {/* FILE UPLOAD */}
-
               <label className="text-xs font-semibold text-slate-600 md:col-span-2 xl:col-span-3">
                 Upload File * (PDF/JPG/PNG,
                 max 10 MB)
@@ -1606,8 +1554,6 @@ export function EmployeeForm({
           </div>
         )}
 
-        {/* REGISTER HEADER */}
-
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-[#252d55]">
             Uploaded Document Register
@@ -1618,9 +1564,7 @@ export function EmployeeForm({
             className={`${controlClass} w-36`}
             value={docFilter}
             onChange={(e) =>
-              setDocFilter(
-                e.target.value
-              )
+              setDocFilter(e.target.value)
             }
           >
             <option value="ALL">
@@ -1637,8 +1581,6 @@ export function EmployeeForm({
           </select>
         </div>
 
-        {/* DOCUMENT TABLE */}
-
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[990px] text-left text-xs">
             <thead className="bg-[#eaf0fc] text-[#34416f]">
@@ -1653,11 +1595,7 @@ export function EmployeeForm({
                   "Expiry",
                   "Place",
                   "File",
-                  ...(
-                    !readonly
-                      ? ["Action"]
-                      : []
-                  ),
+                  ...(!readonly ? ["Action"] : []),
                 ].map((h) => (
                   <th
                     key={h}
@@ -1681,8 +1619,7 @@ export function EmployeeForm({
                     !expired &&
                     doc.expiryDate <=
                       new Date(
-                        Date.now() +
-                          30 * 86400000
+                        Date.now() + 30 * 86400000
                       )
                         .toISOString()
                         .slice(0, 10);
@@ -1701,8 +1638,7 @@ export function EmployeeForm({
                       </td>
 
                       <td className="px-3 py-3">
-                        {doc.linkedPerson ||
-                          "Employee"}
+                        {doc.linkedPerson || "Employee"}
                       </td>
 
                       <td className="px-3 py-3">
@@ -1796,11 +1732,125 @@ export function EmployeeForm({
     );
   }
 
+  // =======================================
+  // ASSIGN TAB — INSIDE EMPLOYEE FORM
+  // =======================================
+
+  function assignTab() {
+    return (
+      <div className="space-y-5">
+        <div>
+          <h2 className="text-lg font-semibold text-[#252d55]">
+            Assign Employee
+          </h2>
+
+          <p className="mt-1 text-xs text-slate-500">
+            Configure department, grade, workplace,
+            shift and employment terms.
+          </p>
+        </div>
+
+        {ASSIGN_GROUPS.map((group, index) => {
+          const dynamic: FieldSpec[] = [];
+
+          // Shift / Attendance conditional fields
+          if (index === 2) {
+            if (valueOf("otEligible") === "Yes") {
+              dynamic.push(
+                ASSIGN_CONDITIONAL.overtimeRate
+              );
+            }
+
+            if (valueOf("outsourced") === "Yes") {
+              dynamic.push(
+                ASSIGN_CONDITIONAL.outsourceVendor
+              );
+            }
+
+            if (
+              valueOf("accommodationProvided") === "Yes"
+            ) {
+              dynamic.push(
+                ASSIGN_CONDITIONAL.accommodationDetails
+              );
+            }
+          }
+
+          // Probation conditional fields
+          if (
+            index === 3 &&
+            valueOf("probationApplicable") === "Yes"
+          ) {
+            dynamic.push(
+              ASSIGN_CONDITIONAL.probationMonths,
+              ASSIGN_CONDITIONAL.probationEndDate
+            );
+          }
+
+          const displayedFields = [
+            ...group.fields,
+            ...dynamic,
+          ].map((item) => ({
+            ...item,
+            required:
+              item.required ||
+              extraRequiredFields("assign").includes(
+                item.key
+              ),
+          }));
+
+          return (
+            <section
+              key={group.title}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_18px_rgba(30,41,75,.05)]"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-[#edf3ff] to-[#f8faff] px-5 py-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#252d55]">
+                    {group.title}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    {group.description}
+                  </p>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-[#38518b]"
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+              </div>
+
+              <div className="p-5">
+                {renderFields(displayedFields)}
+              </div>
+            </section>
+          );
+        })}
+
+        <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-xs leading-relaxed text-blue-800">
+          Assignment category, department, designation,
+          grade, vendor and shift are provisional form
+          fields. They will use the real OMS master-table
+          IDs once the backend is connected. The approval
+          role here is a legacy reference only and does
+          not grant permissions.
+        </p>
+      </div>
+    );
+  }
+
   // ---------------------------------------
-  // ACTIVE TAB CONTENT
+  // ACTIVE SECTION
   // ---------------------------------------
 
   function renderSection() {
+    if (activeTab === "assign") {
+      return assignTab();
+    }
+
     if (activeTab === "contact") {
       return contactTab();
     }
@@ -1813,44 +1863,27 @@ export function EmployeeForm({
       return repeatingTab(activeTab);
     }
 
-    const fields =
-      SINGLE[activeTab] || [];
-
-    const relevantFields =
-      activeTab === "assign"
-        ? fields.map((f) => ({
-            ...f,
-            required:
-              f.required ||
-              extraRequiredFields(
-                "assign"
-              ).includes(f.key),
-          }))
-        : fields;
+    const fields = SINGLE[activeTab] || [];
 
     return (
       <div className="space-y-5">
         <div>
           <h2 className="text-base font-semibold text-[#252d55]">
-            {
-              TABS.find(
-                (x) => x.id === activeTab
-              )?.title
-            }
+            {TABS.find(
+              (x) => x.id === activeTab
+            )?.title}
           </h2>
 
           <p className="mt-1 text-xs text-slate-500">
-            Fields marked * are required
-            for this section.
+            Fields marked * are required for this section.
           </p>
         </div>
 
-        {renderFields(relevantFields)}
+        {renderFields(fields)}
 
         {activeTab === "personal" && (
           <div className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">
             Calculated age:{" "}
-
             <strong>
               {ageFrom(
                 valueOf("dateOfBirth")
@@ -1861,17 +1894,15 @@ export function EmployeeForm({
 
         {activeTab === "additional" && (
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            Access passwords and national ID
-            numbers must not be collected in
-            this browser demo. Use secure identity
-            and HRMS services in production.
+            Access passwords and national ID numbers
+            must not be collected in this browser demo;
+            use secure identity and HRMS services
+            in production.
           </p>
         )}
 
         {!readonly &&
-          !relevantFields.some(
-            (f) => f.required
-          ) && (
+          !fields.some((f) => f.required) && (
             <button
               type="button"
               onClick={() =>
@@ -1896,19 +1927,17 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // VALIDATION BEFORE SAVE
+  // VALIDATE EMPLOYEE
   // ---------------------------------------
 
   function validate(): {
     tab: TabId;
     message: string;
   } | null {
-    for (
-      const tab of [
-        "overview",
-        "assign",
-      ] as TabId[]
-    ) {
+    for (const tab of [
+      "overview",
+      "assign",
+    ] as TabId[]) {
       const list = (
         SINGLE[tab] || []
       )
@@ -1973,6 +2002,57 @@ export function EmployeeForm({
     }
 
     if (
+      valueOf("offerDate") &&
+      valueOf("dateOfJoin") &&
+      valueOf("offerDate") >
+        valueOf("dateOfJoin")
+    ) {
+      return {
+        tab: "assign",
+        message:
+          "Offer date cannot be after joining date.",
+      };
+    }
+
+    if (
+      valueOf("confirmationDate") &&
+      valueOf("dateOfJoin") &&
+      valueOf("confirmationDate") <
+        valueOf("dateOfJoin")
+    ) {
+      return {
+        tab: "assign",
+        message:
+          "Confirmation date cannot be before joining date.",
+      };
+    }
+
+    if (
+      valueOf("probationApplicable") === "Yes" &&
+      Number(valueOf("probationMonths")) <= 0
+    ) {
+      return {
+        tab: "assign",
+        message:
+          "Probation period must be greater than zero months.",
+      };
+    }
+
+    if (
+      valueOf("probationApplicable") === "Yes" &&
+      valueOf("probationEndDate") &&
+      valueOf("dateOfJoin") &&
+      valueOf("probationEndDate") <
+        valueOf("dateOfJoin")
+    ) {
+      return {
+        tab: "assign",
+        message:
+          "Probation end date cannot precede joining date.",
+      };
+    }
+
+    if (
       valueOf("tenancyStart") &&
       valueOf("tenancyEnd") &&
       valueOf("tenancyEnd") <
@@ -2014,20 +2094,16 @@ export function EmployeeForm({
       )
     ) {
       setError(
-        "Finish adding the record currently " +
-        "being edited, or clear its fields."
+        "Finish adding the record currently being edited, or clear its fields."
       );
-
       return;
     }
 
     if (docFile) {
       setActiveTab("documents");
-
       setError(
         "Click Add Document before saving the employee."
       );
-
       return;
     }
 
@@ -2045,8 +2121,7 @@ export function EmployeeForm({
 
       const record: EmployeeRecord = {
         ...employee,
-        employeeId:
-          employee.employeeId.trim(),
+        employeeId: employee.employeeId.trim(),
         fullName,
       };
 
@@ -2078,7 +2153,7 @@ export function EmployeeForm({
   }
 
   // ---------------------------------------
-  // LOADING / MISSING RECORD
+  // LOADING / NOT FOUND
   // ---------------------------------------
 
   if (!loaded) {
@@ -2104,10 +2179,9 @@ export function EmployeeForm({
     );
   }
 
-  const currentIndex =
-    TABS.findIndex(
-      (t) => t.id === activeTab
-    );
+  const currentIndex = TABS.findIndex(
+    (t) => t.id === activeTab
+  );
 
   const backUrl =
     mode === "create"
@@ -2141,8 +2215,6 @@ export function EmployeeForm({
       />
 
       <div className="mx-auto w-full max-w-[1540px] space-y-5 px-4 py-6 sm:px-6">
-        {/* PAGE BACK / EDIT */}
-
         <div className="flex justify-between">
           <Link
             href={backUrl}
@@ -2167,7 +2239,7 @@ export function EmployeeForm({
           noValidate
           className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_7px_25px_rgba(30,41,75,.08)]"
         >
-          {/* BLUE HEADER */}
+          {/* PROFILE HEADER */}
 
           <div className="h-20 bg-gradient-to-r from-[#cedfff] via-[#e8efff] to-[#f5f8ff]" />
 
@@ -2186,19 +2258,16 @@ export function EmployeeForm({
               <h1 className="mt-1 text-2xl font-semibold text-[#252d55]">
                 {mode === "create"
                   ? "Create Employee"
-                  : employee.fullName ||
-                    "Employee"}
+                  : employee.fullName || "Employee"}
               </h1>
 
               <p className="mt-1 text-xs text-slate-500">
                 {mode === "create"
                   ? "Complete the sections to register an employee"
                   : `${
-                      employee.position ||
-                      "Unassigned"
+                      employee.position || "Unassigned"
                     } • ${
-                      employee.department ||
-                      "No Department"
+                      employee.department || "No Department"
                     }`}
               </p>
             </div>
@@ -2217,7 +2286,7 @@ export function EmployeeForm({
             </div>
           </header>
 
-          {/* WRAPPING NAVIGATION — NO SCROLL STRIP */}
+          {/* ALL TABS VISIBLE — NO HORIZONTAL SCROLL */}
 
           <nav
             aria-label="Employee sections"
@@ -2226,9 +2295,7 @@ export function EmployeeForm({
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6 2xl:grid-cols-9">
               {TABS.map((item) => {
                 const done = isComplete(item.id);
-
-                const active =
-                  activeTab === item.id;
+                const active = activeTab === item.id;
 
                 return (
                   <button
@@ -2263,7 +2330,7 @@ export function EmployeeForm({
             </div>
           </nav>
 
-          {/* CURRENT TAB CONTENT */}
+          {/* SELECTED TAB ONLY */}
 
           <main className="px-5 py-6 sm:px-8">
             {error && (
@@ -2278,13 +2345,13 @@ export function EmployeeForm({
             {renderSection()}
           </main>
 
-          {/* FOOTER ACTIONS */}
+          {/* FORM ACTIONS */}
 
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 sm:px-8">
             <p className="inline-flex items-center gap-2 text-xs text-slate-500">
               <FileText className="size-4" />
-              Prototype only — no secure
-              HRMS backend connected
+              Prototype only — no secure HRMS backend
+              connected
             </p>
 
             <div className="flex flex-wrap gap-2">
@@ -2301,8 +2368,7 @@ export function EmployeeForm({
                 Previous
               </button>
 
-              {currentIndex <
-                TABS.length - 1 && (
+              {currentIndex < TABS.length - 1 && (
                 <button
                   type="button"
                   onClick={() =>
