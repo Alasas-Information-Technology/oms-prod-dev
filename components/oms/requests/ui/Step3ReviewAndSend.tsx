@@ -43,6 +43,7 @@ import {
   Clock,
   Copy,
   FileCheck2,
+  Loader2,
   Lock,
   Pencil,
   Send,
@@ -135,6 +136,7 @@ export function Step3ReviewAndSend({
   }, []);
 
   const [liveRoute, setLiveRoute] = useState<any[] | null>(null);
+  const [liveRouteLoading, setLiveRouteLoading] = useState(true);
   const [estimateChangedModalOpen, setEstimateChangedModalOpen] = useState(false);
   const [estimateChangedData, setEstimateChangedData] = useState<{
     oldTotal: number;
@@ -145,11 +147,14 @@ export function Step3ReviewAndSend({
   // Live approval route preview from backend
   useEffect(() => {
     let cancelled = false;
+    setLiveRouteLoading(true);
     const fetchRoute = async () => {
       try {
         const payload = {
           lines: (request.lines || []).map((l, idx) => ({
-            id: l.id || `line-${idx + 1}`,
+            id: (l.id && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(l.id))
+              ? l.id
+              : (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `00000000-0000-0000-0000-${String(idx + 1).padStart(12, "0")}`),
             deploymentId: l.deploymentId,
             resources: l.resources || 1,
             categoryId: l.categoryId,
@@ -182,6 +187,8 @@ export function Step3ReviewAndSend({
         }
       } catch (e) {
         // Fall back to overallRoute
+      } finally {
+        if (!cancelled) setLiveRouteLoading(false);
       }
     };
     fetchRoute();
@@ -806,11 +813,29 @@ export function Step3ReviewAndSend({
         <div className="p-4 sm:p-6 flex flex-col gap-5 text-sm">
           {/* Reapproval Route */}
           <div className="p-5 rounded-xl border border-border/60 bg-muted/20">
-            <ReapprovalRoute
-              route={liveRoute || overallRoute}
-              variant="after-submit"
-              title="Approval Progression"
-            />
+            {liveRouteLoading && !liveRoute ? (
+              <div className="flex flex-col gap-3 py-2" aria-label="Loading approval route">
+                <div className="flex items-center gap-2 mb-1">
+                  <Loader2 className="size-3.5 text-secondary animate-spin shrink-0" />
+                  <span className="text-xs text-muted-foreground font-medium">Loading approval route…</span>
+                </div>
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="size-8 rounded-full bg-muted/60 animate-pulse shrink-0" />
+                    <div className="flex-1 flex flex-col gap-1.5">
+                      <div className="h-3 bg-muted/60 animate-pulse rounded-full w-1/3" />
+                      <div className="h-2.5 bg-muted/40 animate-pulse rounded-full w-1/4" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ReapprovalRoute
+                route={liveRoute || overallRoute}
+                variant="after-submit"
+                title="Approval Progression"
+              />
+            )}
           </div>
 
           {/* Declining Consequence Sentence */}
@@ -906,7 +931,11 @@ export function Step3ReviewAndSend({
               onClick={handleConfirmSend}
               className="min-h-[42px] px-6 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground font-bold text-xs cursor-pointer rounded-lg shadow-sm gap-2"
             >
-              <Send className="size-3.5" />
+              {isSubmitting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Send className="size-3.5" />
+              )}
               <span>{isSubmitting ? "Sending…" : "Send request"}</span>
             </Button>
           </DialogFooter>
@@ -999,8 +1028,12 @@ export function Step3ReviewAndSend({
               }}
               className="min-h-[42px] px-6 bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs cursor-pointer rounded-lg shadow-sm gap-2"
             >
-              <Check className="size-3.5" />
-              <span>Confirm & Submit</span>
+              {isSubmitting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Check className="size-3.5" />
+              )}
+              <span>{isSubmitting ? "Submitting…" : "Confirm & Submit"}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

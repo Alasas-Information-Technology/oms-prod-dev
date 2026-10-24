@@ -1,15 +1,15 @@
 
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as React from "react";
 
 import {
   ArrowUpDown,
   BriefcaseBusiness,
   Building2,
-CheckCircle2,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -21,10 +21,9 @@ CheckCircle2,
   Plus,
   Search,
   ShieldCheck,
-  UserRound,
   UserRoundX,
   UsersRound,
-  X,
+  X
 } from "lucide-react";
 
 import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
@@ -36,6 +35,9 @@ import {
   type EmployeeRecord,
   type EmployeeStatus,
 } from "./employee-store";
+import { Avatar, AvatarFallback, AvatarImage, AvatarBadge } from "@/components/ui/avatar";
+import { faker } from "@faker-js/faker";
+import { Button } from "@/components/ui/button";
 
 type ViewMode = "cards" | "table";
 type KpiFilter = "ALL" | EmployeeStatus;
@@ -243,27 +245,16 @@ function EmployeeCard({
           {/* INITIALS AVATAR */}
 
           <div className="relative">
-            <div
-              className="
-                flex size-14 items-center justify-center
-                rounded-full border-[3px] border-white
-                bg-gradient-to-br from-white to-[#d5e1ff]
-                text-base font-bold text-[#2b3d73]
+
+            <Avatar className="size-15 text-base font-bold text-[#2b3d73]
                 shadow-[0_3px_10px_rgba(22,34,74,.12)]
                 transition-transform duration-300
-                group-hover:scale-105
-              "
-            >
-              {initials(employee.fullName)}
-            </div>
+                group-hover:scale-105">
+              <AvatarImage src={faker.image.personPortrait()} alt="@shadcn" />
+              <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
+              <AvatarBadge className={`${styles.dot}`} />
+            </Avatar>
 
-            <span
-              className={`
-                absolute bottom-1 right-1 size-4
-                rounded-full border-2 border-white
-                ${styles.dot}
-              `}
-            />
           </div>
 
           {/* EMPLOYEE ID */}
@@ -532,21 +523,20 @@ function EmployeeTable({
 
                 <td className="px-4 py-3">
                   <div className="flex min-w-[165px] items-center gap-2">
-                    <span
-                      className="
-                        flex size-8 shrink-0 items-center
+
+                    <Avatar className="size-9 shrink-0 items-center
                         justify-center rounded-full
                         bg-[#e5ecff] text-[11px]
-                        font-bold text-[#38518b]
-                      "
-                    >
-                      {initials(employee.fullName)}
-                    </span>
+                        font-bold text-[#38518b]">
+                      <AvatarImage src={faker.image.personPortrait()} alt="@shadcn" />
+                      <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
+
+                    </Avatar>
 
                     <span
                       className="
                         max-w-[200px] truncate
-                        text-xs font-semibold
+                        text-sm font-semibold
                         text-[#252d55]
                       "
                       title={employee.fullName}
@@ -1019,19 +1009,15 @@ export function EmployeesWorkspace() {
             </p>
           </div>
 
-          <Link
-            href="/app/employees/new"
-            className="
-              inline-flex h-10 items-center gap-2
-              rounded-xl bg-[#252d55] px-4
-              text-sm font-semibold text-white
-              shadow-[0_3px_0_#171d39,0_9px_18px_rgba(25,34,70,.15)]
-              transition-transform hover:-translate-y-0.5
-            "
+          <Button
+            onClick={() => router.push("/app/employees/new")}
+            icon={Plus}
+            iconPlacement="left"
+            effect="expandIcon"
+            className="cursor-pointer"
           >
-            <Plus className="size-4" />
             Add New Employee
-          </Link>
+          </Button>
         </div>
 
         {/* ---------------------------------- */}
@@ -1271,10 +1257,9 @@ export function EmployeesWorkspace() {
                 inline-flex h-9 items-center gap-2
                 rounded-lg px-4 text-xs font-semibold
                 transition-all duration-200
-                ${
-                  viewMode === "cards"
-                    ? "bg-white text-[#252d55] shadow-sm"
-                    : "text-slate-500 hover:text-[#252d55]"
+                ${viewMode === "cards"
+                  ? "bg-white text-[#252d55] shadow-sm"
+                  : "text-slate-500 hover:text-[#252d55]"
                 }
               `}
             >
@@ -1293,10 +1278,9 @@ export function EmployeesWorkspace() {
                 inline-flex h-9 items-center gap-2
                 rounded-lg px-4 text-xs font-semibold
                 transition-all duration-200
-                ${
-                  viewMode === "table"
-                    ? "bg-white text-[#252d55] shadow-sm"
-                    : "text-slate-500 hover:text-[#252d55]"
+                ${viewMode === "table"
+                  ? "bg-white text-[#252d55] shadow-sm"
+                  : "text-slate-500 hover:text-[#252d55]"
                 }
               `}
             >

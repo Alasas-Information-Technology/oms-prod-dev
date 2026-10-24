@@ -18,7 +18,7 @@ import {
   lineStatus,
   requestReadiness,
 } from "@/lib/requisition/services";
-import { getBudgetLines } from "@/lib/requisition/adapters";
+import { getBudgetLines, enrichRequestLines } from "@/lib/requisition/adapters";
 import type { Request, BudgetLineOption } from "@/lib/requisition/types";
 import { useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";
 import {
@@ -30,7 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
 const AUTOSAVE_DEBOUNCE_MS = 800;
 
@@ -91,6 +91,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [hasConflict, setHasConflict] = useState<boolean>(false);
   const [isResuming, setIsResuming] = useState<boolean>(!!draftIdParam);
+  const [isLoadingDraft, setIsLoadingDraft] = useState<boolean>(!!draftIdParam);
   const [isDraftNotFound, setIsDraftNotFound] = useState<boolean>(false);
   const [otherDrafts, setOtherDrafts] = useState<Request[]>([]);
 
@@ -135,7 +136,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     let isMounted = true;
     getBudgetLines().then((lines) => {
       if (isMounted) setBudgetLines(lines);
-    }).catch(() => {});
+    }).catch(() => { });
     return () => {
       isMounted = false;
     };
@@ -148,10 +149,12 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     if (draftIdParam) {
       localDraftRepository
         .get(draftIdParam, userId)
-        .then((draft) => {
+        .then(async (draft) => {
           if (draft && isMounted) {
-            setRequest(draft);
-            requestRef.current = draft;
+            const enrichedLines = await enrichRequestLines(draft.lines || []);
+            const enrichedDraft = { ...draft, lines: enrichedLines };
+            setRequest(enrichedDraft);
+            requestRef.current = enrichedDraft;
             setIsResuming(true);
             const resumeStep = (draft as any).savedStep || (draft.lines && draft.lines.length > 0 ? 2 : 1);
             setCurrentStep(resumeStep);
@@ -170,6 +173,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         })
         .catch(() => {
           if (isMounted) setIsDraftNotFound(true);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoadingDraft(false);
         });
     } else if (!initialRequest?.id && !requestRef.current.id) {
       // Create fresh draft immediately on open (§7)
@@ -199,7 +205,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             loadDraftsList();
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     return () => {
@@ -604,6 +610,30 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     return validationIssues.some((iss) => iss.step === stepNum);
   };
 
+  if (isLoadingDraft) {
+    return (
+      <div data-testid="draft-loading-screen" className="flex min-h-screen flex-col items-center justify-center p-6 text-center bg-card dark:bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative">
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="text-base font-semibold text-foreground">Loading draft…</p>
+            <p className="text-sm text-muted-foreground">Restoring your requisition from local storage</p>
+          </div>
+          {/* Skeleton shimmer strips */}
+          <div className="w-full max-w-md flex flex-col gap-3 mt-4">
+            <div className="h-3 bg-muted/60 animate-pulse rounded-full w-3/4 mx-auto" />
+            <div className="h-3 bg-muted/40 animate-pulse rounded-full w-1/2 mx-auto" />
+            <div className="h-3 bg-muted/30 animate-pulse rounded-full w-2/3 mx-auto" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (isDraftNotFound) {
     return (
       <div data-testid="draft-not-found-screen" className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
@@ -776,7 +806,21 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
 
 export function RequestBuilder(props: RequestBuilderProps) {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading requisition builder…</div>}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-card dark:bg-background">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <p className="text-base font-semibold text-foreground">Loading builder…</p>
+              <p className="text-sm text-muted-foreground">Setting up the requisition form</p>
+            </div>
+          </div>
+        </div>
+      }
+    >
       <RequestBuilderInner {...props} />
     </Suspense>
   );

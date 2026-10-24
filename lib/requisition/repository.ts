@@ -15,12 +15,25 @@
 
 import { REQUISITION_SETTINGS } from "./settings";
 import type { Request, DraftRepository } from "./types";
+import { enrichRequestLines } from "./adapters";
 
 const STORAGE_PREFIX = "diez_requisition_drafts_v1_";
 const DEFAULT_USER_ID = "anonymous";
 
 // In-memory fallback for SSR or when localStorage is inaccessible
 const memoryStore = new Map<string, Request[]>();
+
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+function ensureLineUuid(val?: string | null, index = 0): string {
+  if (val && UUID_REGEX.test(val.trim())) {
+    return val.trim();
+  }
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `00000000-0000-0000-0000-${String(index + 1).padStart(12, "0")}`;
+}
 
 function getStorage(): Storage | null {
   if (typeof window === "undefined" || !window.localStorage) {
@@ -261,6 +274,11 @@ export class LocalDraftRepository implements DraftRepository {
   }
 
   async get(id: string, userId = DEFAULT_USER_ID): Promise<Request | null> {
+    const drafts = this.filterAndCleanExpired(loadUserDrafts(userId), userId);
+    const localDraft = drafts.find((d) => d.id === id || d.code === id || d.number === id);
+
+    let baseDraft: Request | null = null;
+
     if (typeof window !== "undefined") {
       try {
         const res = await fetch(`/api/requisition/drafts/${encodeURIComponent(id)}`, {
@@ -280,36 +298,60 @@ export class LocalDraftRepository implements DraftRepository {
             number: doc.code,
             dateCreated: doc.dateCreated,
             justification: doc.justification || "",
-            lines: (doc.lines || []).map((l: any) => ({
-              id: l.id,
-              lineNo: l.lineNo,
-              deploymentId: l.deploymentId,
-              categoryId: l.categoryId,
-              designationId: l.designationId,
-              gradeIds: l.gradeIds || [],
-              resources: l.resources,
-              months: l.months,
-              status: "COMPLETE",
-              maxSalary: l.maxSalary,
-              maxSalaryGradeId: l.maxSalaryGradeId,
-              cost: l.cost,
-            })),
+            lines: (doc.lines || []).map((l: any, idx: number) => {
+              const localLine = localDraft?.lines?.find(
+                (ll) => (ll.id && l.id && ll.id === l.id) || ll.lineNo === l.lineNo
+              ) || localDraft?.lines?.[idx];
+
+              return {
+                ...localLine,
+                id: l.id,
+                lineNo: l.lineNo,
+                deploymentId: l.deploymentId,
+                categoryId: l.categoryId,
+                designationId: l.designationId,
+                gradeIds: l.gradeIds || (localLine?.gradeIds ?? []),
+                resources: l.resources ?? localLine?.resources ?? 1,
+                months: l.months ?? localLine?.months ?? 12,
+                status: l.missing && l.missing.length > 0 ? "NEEDS_DETAILS" : (localLine?.status || "COMPLETE"),
+                maxSalary: l.maxSalary ?? localLine?.maxSalary,
+                maxSalaryGradeId: l.maxSalaryGradeId ?? localLine?.maxSalaryGradeId,
+                cost: l.cost ?? localLine?.cost,
+              };
+            }),
             version: doc.version,
             updatedAt: doc.updatedAt || new Date().toISOString(),
             status: doc.status || "DRAFT",
             fiscalYear: `FY${new Date().getFullYear()}`,
             requestorId: userId,
           };
-          return serverDraft;
+          baseDraft = serverDraft;
         }
       } catch (e) {
         // Fallback to local storage
       }
     }
 
-    const drafts = this.filterAndCleanExpired(loadUserDrafts(userId), userId);
-    const found = drafts.find((d) => d.id === id || d.code === id || d.number === id);
-    return found ? { ...found } : null;
+    const candidate = baseDraft || (localDraft ? { ...localDraft } : null);
+    if (!candidate) return null;
+
+    // Enrich presentation fields (deploymentName, categoryName, designationName, gradeCodes) from live master data
+    const enrichedLines = await enrichRequestLines(candidate.lines || []);
+    const enrichedDraft: Request = {
+      ...candidate,
+      lines: enrichedLines,
+    };
+
+    // Cache enriched draft in local storage for instant offline / reload access
+    const existingIndex = drafts.findIndex((d) => d.id === enrichedDraft.id);
+    if (existingIndex >= 0) {
+      drafts[existingIndex] = enrichedDraft;
+    } else {
+      drafts.unshift(enrichedDraft);
+    }
+    saveUserDrafts(userId, drafts);
+
+    return enrichedDraft;
   }
 
   async list(userId = DEFAULT_USER_ID): Promise<Request[]> {
@@ -357,16 +399,20 @@ export class LocalDraftRepository implements DraftRepository {
             version: request.version,
             dateCreated: request.dateCreated,
             justification: request.justification,
-            lines: (request.lines || []).map((l, idx) => ({
-              id: l.id || `line-${idx + 1}`,
-              lineNo: l.lineNo || idx + 1,
-              deploymentId: l.deploymentId,
-              categoryId: l.categoryId,
-              designationId: l.designationId,
-              gradeIds: l.gradeIds || (l.gradeId ? [l.gradeId] : []),
-              resources: l.resources ?? 1,
-              months: l.months ?? 12,
-            })),
+            lines: (request.lines || []).map((l, idx) => {
+              const lineId = ensureLineUuid(l.id, idx);
+              l.id = lineId;
+              return {
+                id: lineId,
+                lineNo: l.lineNo || idx + 1,
+                deploymentId: l.deploymentId,
+                categoryId: l.categoryId,
+                designationId: l.designationId,
+                gradeIds: l.gradeIds || (l.gradeId ? [l.gradeId] : []),
+                resources: l.resources ?? 1,
+                months: l.months ?? 12,
+              };
+            }),
           }),
         });
 
@@ -386,22 +432,31 @@ export class LocalDraftRepository implements DraftRepository {
             status: doc.status || "DRAFT",
             dateCreated: doc.dateCreated,
             justification: doc.justification || "",
-            lines: (doc.lines || []).map((l: any, idx: number) => ({
-              ...request.lines?.[idx],
-              id: l.id,
-              lineNo: l.lineNo,
-              deploymentId: l.deploymentId,
-              categoryId: l.categoryId,
-              designationId: l.designationId,
-              gradeIds: l.gradeIds || [],
-              resources: l.resources,
-              months: l.months,
-              status: "COMPLETE",
-              maxSalary: l.maxSalary,
-              maxSalaryGradeId: l.maxSalaryGradeId,
-              cost: l.cost,
-            })),
+            lines: (doc.lines || []).map((l: any, idx: number) => {
+              const localLine = request.lines?.find(
+                (rl) => (rl.id && l.id && rl.id === l.id) || rl.lineNo === l.lineNo
+              ) || request.lines?.[idx];
+
+              return {
+                ...localLine,
+                id: l.id,
+                lineNo: l.lineNo,
+                deploymentId: l.deploymentId,
+                categoryId: l.categoryId,
+                designationId: l.designationId,
+                gradeIds: l.gradeIds || (localLine?.gradeIds ?? []),
+                resources: l.resources ?? localLine?.resources ?? 1,
+                months: l.months ?? localLine?.months ?? 12,
+                status: l.missing && l.missing.length > 0 ? "NEEDS_DETAILS" : (localLine?.status || "COMPLETE"),
+                maxSalary: l.maxSalary ?? localLine?.maxSalary,
+                maxSalaryGradeId: l.maxSalaryGradeId ?? localLine?.maxSalaryGradeId,
+                cost: l.cost ?? localLine?.cost,
+              };
+            }),
           };
+
+          const enrichedLines = await enrichRequestLines(updatedDraft.lines);
+          updatedDraft.lines = enrichedLines;
 
           const drafts = loadUserDrafts(userId);
           const index = drafts.findIndex((d) => d.id === request.id);

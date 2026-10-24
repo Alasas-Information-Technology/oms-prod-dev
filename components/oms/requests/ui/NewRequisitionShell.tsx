@@ -466,7 +466,11 @@ export function NewRequisitionShell({
                 onClick={onSaveDraft}
                 className="h-9 px-3.5 rounded-xl text-xs font-semibold border-secondary/40 bg-secondary/15 text-secondary-light hover:bg-secondary hover:text-slate-950 cursor-pointer shadow-none transition-all flex items-center gap-1.5 disabled:opacity-40"
               >
-                <Save className="size-3.5 text-secondary-light group-hover:text-slate-950" />
+                {isSavingDraft ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Save className="size-3.5 text-secondary-light group-hover:text-slate-950" />
+                )}
                 <span>{isSavingDraft ? "Saving…" : "Save draft"}</span>
               </Button>
 

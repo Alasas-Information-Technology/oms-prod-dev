@@ -24,7 +24,9 @@ import type {
   RequisitionDetail,
   FundingRouteCode,
   CandidateRouteCode,
+  Line,
 } from "./types";
+import { lineStatus } from "./services";
 
 /**
  * Requisition Adapter Mode: "API" by default, "MOCK" selectable.
@@ -296,6 +298,161 @@ export const deploymentModels = getDeploymentModels;
 export const categories = getCategories;
 export const designations = getDesignations;
 export const grades = getGrades;
+
+/**
+ * Resolves IDs (deploymentId, categoryId, designationId, gradeIds) to presentation
+ * fields (deploymentName, categoryName, designationName, gradeCodes) using live master data.
+ */
+export async function enrichRequestLines(lines: Line[]): Promise<Line[]> {
+  if (!lines || lines.length === 0) return [];
+
+  try {
+    const [deployments, configurations, desigRes, catRes, gradeRes] = await Promise.all([
+      fetchDeployments().catch(() => []),
+      fetchConfigurations().catch(() => []),
+      salaryGradeApi.designations.getAll({ pageSize: 500 }).catch(() => ({ data: [] })),
+      salaryGradeApi.categories.getAll({ pageSize: 500 }).catch(() => ({ data: [] })),
+      salaryGradeApi.grades.getAll({ pageSize: 500 }).catch(() => ({ data: [] })),
+    ]);
+
+    const deploymentMap = new Map<string, { name: string; code: string }>();
+    deployments.forEach((d) => {
+      deploymentMap.set(d.deploymentId, { name: d.deploymentName, code: d.deploymentCode });
+      deploymentMap.set(d.deploymentCode, { name: d.deploymentName, code: d.deploymentCode });
+    });
+    configurations.forEach((c) => {
+      if (c.deploymentId && !deploymentMap.has(c.deploymentId)) {
+        deploymentMap.set(c.deploymentId, { name: c.deploymentName, code: c.deploymentCode });
+      }
+      if (c.deploymentCode && !deploymentMap.has(c.deploymentCode)) {
+        deploymentMap.set(c.deploymentCode, { name: c.deploymentName, code: c.deploymentCode });
+      }
+    });
+
+    const categoryMap = new Map<string, { name: string; code: string }>();
+    (catRes?.data || []).forEach((c) => {
+      if (c.categoryId) {
+        categoryMap.set(c.categoryId, {
+          name: c.categoryDetails || c.categoryCode,
+          code: c.categoryCode,
+        });
+      }
+      if (c.categoryCode) {
+        categoryMap.set(c.categoryCode, {
+          name: c.categoryDetails || c.categoryCode,
+          code: c.categoryCode,
+        });
+      }
+    });
+    configurations.forEach((c) => {
+      if (c.categoryId && !categoryMap.has(c.categoryId)) {
+        categoryMap.set(c.categoryId, {
+          name: c.categoryDetails || c.categoryCode,
+          code: c.categoryCode,
+        });
+      }
+      if (c.categoryCode && !categoryMap.has(c.categoryCode)) {
+        categoryMap.set(c.categoryCode, {
+          name: c.categoryDetails || c.categoryCode,
+          code: c.categoryCode,
+        });
+      }
+    });
+
+    const designationMap = new Map<string, { name: string; code: string }>();
+    (desigRes?.data || []).forEach((d) => {
+      if (d.designationId) {
+        designationMap.set(d.designationId, {
+          name: d.designationName,
+          code: d.designationCode,
+        });
+      }
+      if (d.designationCode) {
+        designationMap.set(d.designationCode, {
+          name: d.designationName,
+          code: d.designationCode,
+        });
+      }
+    });
+    configurations.forEach((c) => {
+      if (c.designationId && !designationMap.has(c.designationId)) {
+        designationMap.set(c.designationId, {
+          name: c.designationName,
+          code: c.designationCode,
+        });
+      }
+      if (c.designationCode && !designationMap.has(c.designationCode)) {
+        designationMap.set(c.designationCode, {
+          name: c.designationName,
+          code: c.designationCode,
+        });
+      }
+    });
+
+    const gradeMap = new Map<string, string>();
+    (gradeRes?.data || []).forEach((g) => {
+      if (g.gradeId) {
+        gradeMap.set(g.gradeId, g.gradeCode);
+      }
+    });
+    configurations.forEach((c) => {
+      if (c.gradeId && !gradeMap.has(c.gradeId)) {
+        gradeMap.set(c.gradeId, c.gradeCode);
+      }
+    });
+
+    return lines.map((line) => {
+      const enriched: Line = { ...line };
+
+      // 1. Deployment Model
+      if (enriched.deploymentId) {
+        const dep = deploymentMap.get(enriched.deploymentId);
+        if (dep) {
+          if (!enriched.deploymentName) enriched.deploymentName = dep.name;
+          if (!enriched.deploymentCode) enriched.deploymentCode = dep.code;
+        }
+      }
+
+      // 2. Category
+      if (enriched.categoryId) {
+        const cat = categoryMap.get(enriched.categoryId);
+        if (cat) {
+          if (!enriched.categoryName) enriched.categoryName = cat.name;
+          if (!enriched.categoryCode) enriched.categoryCode = cat.code;
+        }
+      }
+
+      // 3. Designation
+      if (enriched.designationId) {
+        const des = designationMap.get(enriched.designationId);
+        if (des) {
+          if (!enriched.designationName) enriched.designationName = des.name;
+          if (!enriched.designationCode) enriched.designationCode = des.code;
+        }
+      }
+
+      // 4. Grade Codes
+      const gradeIds = enriched.gradeIds || (enriched.gradeId ? [enriched.gradeId] : []);
+      if (gradeIds.length > 0) {
+        const codes = gradeIds
+          .map((gid) => gradeMap.get(gid))
+          .filter((code): code is string => Boolean(code));
+        if (codes.length > 0) {
+          enriched.gradeCodes = codes;
+          enriched.gradeCode = codes.join("–");
+        }
+      }
+
+      // 5. Status
+      const statusRes = lineStatus(enriched);
+      enriched.status = statusRes.isComplete ? "COMPLETE" : "NEEDS_DETAILS";
+
+      return enriched;
+    });
+  } catch (err) {
+    return lines;
+  }
+}
 
 /**
  * 5. budgetLines(orgUnitId, fiscalYear)
