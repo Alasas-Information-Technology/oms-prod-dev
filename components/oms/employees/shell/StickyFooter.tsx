@@ -82,9 +82,9 @@ export function StickyFooter({
             <button
               type="button"
               onClick={onContinue}
-              className="min-h-[44px] px-4 sm:px-5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-[#252d55] shadow-xs hover:bg-slate-50 transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="min-h-[44px] px-3 sm:px-5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-[#252d55] shadow-xs hover:bg-slate-50 transition-colors flex items-center gap-1.5 sm:gap-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             >
-              <span className="truncate max-w-[140px] sm:max-w-[200px]">
+              <span className="truncate max-w-[80px] sm:max-w-[200px]">
                 {nextStepTitle ? `Continue to ${nextStepTitle}` : "Continue"}
               </span>
               <ArrowRight className="h-4 w-4 shrink-0" />
@@ -95,15 +95,16 @@ export function StickyFooter({
             <button
               type="button"
               onClick={onCreate}
-              className="min-h-[44px] px-5 sm:px-6 rounded-xl bg-[#252d55] text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-[#1a1e38] active:bg-[#131628] transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-blue-400 shrink-0"
+              className="min-h-[44px] px-3.5 sm:px-6 rounded-xl bg-[#252d55] text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-[#1a1e38] active:bg-[#131628] transition-colors flex items-center gap-1.5 sm:gap-2 focus:outline-none focus:ring-2 focus:ring-blue-400 shrink-0"
               title={
                 isReadyToCreate
                   ? "All required fields complete"
                   : "Click to review required blockers"
               }
             >
-              <UserCheck className="h-4 w-4" />
-              <span>{createButtonText}</span>
+              <UserCheck className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">{createButtonText}</span>
+              <span className="sm:hidden">{mode === "create" ? "Create" : "Save"}</span>
             </button>
           )}
         </div>

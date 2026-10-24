@@ -72,37 +72,41 @@ export function ShellHeader({
           </div>
 
           {/* Right: Draft Status Indicator & Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {/* Draft status indicator */}
             {mode === "create" && (
               <div
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                className="flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium shrink-0"
                 aria-live="polite"
               >
                 {draftStatus === "saving" && (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-blue-600" />
-                    <span className="text-blue-700 hidden sm:inline">Saving draft...</span>
+                    <span className="text-blue-700 hidden sm:inline">Saving...</span>
                   </>
                 )}
                 {draftStatus === "saved" && (
                   <>
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 hidden sm:inline">
                       Draft saved {lastSavedTime || "just now"}
+                    </span>
+                    <span className="text-slate-600 sm:hidden">
+                      Saved
                     </span>
                   </>
                 )}
                 {draftStatus === "unsaved" && (
                   <>
                     <span className="h-2 w-2 rounded-full bg-amber-500" />
-                    <span className="text-amber-700">Unsaved changes</span>
+                    <span className="text-amber-700 hidden sm:inline">Unsaved changes</span>
+                    <span className="text-amber-700 sm:hidden">Unsaved</span>
                   </>
                 )}
                 {draftStatus === "error" && (
                   <>
                     <AlertCircle className="h-3 w-3 text-rose-500" />
-                    <span className="text-rose-600">Saving failed, retrying</span>
+                    <span className="text-rose-600">Error</span>
                   </>
                 )}
               </div>
@@ -125,11 +129,12 @@ export function ShellHeader({
               <button
                 type="button"
                 onClick={onSaveDraft}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#252d55] shadow-xs hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-[#252d55] shadow-xs hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400"
                 title="Save draft (Cmd+S / Ctrl+S)"
               >
                 <Save className="h-3.5 w-3.5 text-slate-500" />
-                <span>Save draft</span>
+                <span className="hidden sm:inline">Save draft</span>
+                <span className="sm:hidden">Save</span>
                 <kbd className="hidden md:inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono text-slate-500">
                   ⌘S
                 </kbd>
