@@ -200,7 +200,7 @@ export function formReducer(
             lists: {
               ...state.data.extras.lists,
               [section]: currentList.map((item) =>
-                item.id === rowId ? { ...item, ...row } : item
+                item.id === rowId ? ({ ...item, ...row } as HrmsRow) : item
               ),
             },
           },

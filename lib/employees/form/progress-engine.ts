@@ -895,6 +895,17 @@ export const LEGACY_SECTION_CODES = [
   "religiousLeave",
 ] as const;
 
+export interface CompletenessResult {
+  completedCount: number;
+  totalCount: number;
+  percentage: number;
+  cardCompletedCount: number;
+  cardTotalCount: number;
+  cardPercentage: number;
+  sectionStates: Record<string, SectionState>;
+  legacyStates: Record<string, SectionState>;
+}
+
 /**
  * Calculates global profile completeness across all 18 legacy sections.
  * Per docs/EMPLOYEE-CREATE-REDESIGN.md Section 3:
@@ -903,12 +914,7 @@ export const LEGACY_SECTION_CODES = [
 export function completeness(
   data: EmployeeFormData,
   ui?: Partial<FormUiState>
-): {
-  completedCount: number;
-  totalCount: number;
-  percentage: number;
-  sectionStates: Record<string, SectionState>;
-} {
+): CompletenessResult {
   const fullUi: FormUiState = {
     activeStep: 1,
     activeSection: "identity",
