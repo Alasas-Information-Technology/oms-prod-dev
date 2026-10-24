@@ -434,6 +434,62 @@ export function requiredToCreate(
   return missing;
 }
 
+export interface RequiredProgressResult {
+  totalRequired: number;
+  completedRequired: number;
+  missingList: RequiredFieldMissing[];
+  percentage: number;
+}
+
+/**
+ * Calculates current progress toward satisfying minimum creation criteria.
+ * Returns { totalRequired, completedRequired, missingList, percentage }.
+ */
+export function getRequiredProgress(
+  data: EmployeeFormData
+): RequiredProgressResult {
+  const missingList = requiredToCreate(data);
+  const { employee, extras } = data;
+
+  // Base required items:
+  // identity: employeeId, firstName, lastName (3)
+  // personal: nationality, gender, dateOfBirth (3)
+  // contact: workEmail (1)
+  // employment: dateOfJoin, employmentType, status, companyName, offerLetter (5)
+  // placement: businessUnit, position, reportingManager (3)
+  // workSetup: location, shift, workArrangement (3)
+  let totalRequired = 18;
+
+  const isFixedOrTemp =
+    employee.employmentType === "FIXED_TERM" ||
+    employee.employmentType === "TEMPORARY";
+  if (isFixedOrTemp) totalRequired += 1;
+
+  const isDirectHire = !employee.outsourced;
+  const isPermanentOrFixed =
+    employee.employmentType === "PERMANENT" ||
+    employee.employmentType === "FIXED_TERM";
+  if (isDirectHire && isPermanentOrFixed) totalRequired += 2;
+
+  if (employee.outsourced === true) totalRequired += 1;
+
+  const probationApp = extras.fields.probationApplicable;
+  if (probationApp === "Yes") totalRequired += 1;
+
+  const completedRequired = Math.max(0, totalRequired - missingList.length);
+  const percentage =
+    totalRequired > 0
+      ? Math.round((completedRequired / totalRequired) * 100)
+      : 100;
+
+  return {
+    totalRequired,
+    completedRequired,
+    missingList,
+    percentage,
+  };
+}
+
 // ============================================================================
 // SECTION STATUS ENGINE
 // ============================================================================

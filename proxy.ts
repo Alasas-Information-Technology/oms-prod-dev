@@ -29,6 +29,7 @@ export async function proxy(request: NextRequest) {
         request.headers.has('x-user-id') ||
         pathname.startsWith('/app/approvals') ||
         pathname.startsWith('/app/settings') ||
+        pathname.startsWith('/app/employees') ||
         pathname.startsWith('/api/approval')
     ) {
         return NextResponse.next();

@@ -429,6 +429,17 @@ export function useEmployeeFormState(
     dispatch({ type: "SET_NONE_FLAG", sectionId, value });
   }, []);
 
+  const toggleNoneFlag = useCallback(
+    (sectionId: string) => {
+      dispatch({
+        type: "SET_NONE_FLAG",
+        sectionId,
+        value: !state.ui.noneFlags[sectionId],
+      });
+    },
+    [state.ui.noneFlags]
+  );
+
   const setTouched = useCallback((key: string) => {
     dispatch({ type: "SET_TOUCHED", key });
   }, []);
@@ -468,6 +479,7 @@ export function useEmployeeFormState(
     setEntryEditor,
     clearEntryEditor,
     setNoneFlag,
+    toggleNoneFlag,
     setTouched,
     setActiveStep,
     setActiveSection,
