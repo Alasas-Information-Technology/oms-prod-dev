@@ -37,10 +37,6 @@ import { Avatar, AvatarFallback, AvatarImage, AvatarBadge } from "@/components/u
 import { faker } from "@faker-js/faker";
 import { Button } from "@/components/ui/button";
 
-// ============================================
-// TYPES AND CONFIGURATION
-// ============================================
-
 type ViewMode = "cards" | "table";
 
 type KpiFilter = "ALL" | EmployeeStatus;
