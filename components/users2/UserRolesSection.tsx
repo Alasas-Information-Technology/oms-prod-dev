@@ -71,63 +71,43 @@ export interface UserRolesSectionProps {
 const INTERNAL_ROLES = [
   {
     code: "HOD",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB305",
+    roleId: "D8C2BD36-6047-4E77-8290-055BE5D4C8FC",
   },
   {
     code: "LINE_MANAGER",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB307",
+    roleId: "C87B6EBB-2854-4AB1-B628-A76CC29B6E84",
   },
   {
     code: "REQUESTOR",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB308",
+    roleId: "1DA27C56-E9B7-4094-8C13-758F81C6F2B5",
   },
   {
     code: "HR",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB309",
+    roleId: "6B2E9347-3D18-4F74-B46B-A0AF4D442F02",
   },
   {
     code: "FINANCE",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB304",
+    roleId: "F9FD28DA-1C14-4699-B5FA-0DA983A9A3A2",
   },
   {
     code: "PROCUREMENT",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB303",
+    roleId: "68AA9343-481C-4ACD-A153-C5805606802C",
   },
   {
-    code: "INTERVIEWER",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB310",
+    code: "SECTION_HEAD",
+    roleId: "414060B9-A81D-4403-8E3F-BC4649A0C28D",
   },
   {
     code: "MAIN_INTERVIEWER",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB311",
+    roleId: "8A1F8B3F-0E7B-46EC-8694-2B3B184C3D3A",
   },
   {
-    code: "WORK_COMPLETION_ASSIGNEE",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB312",
-  },
-  {
-    code: "AUDITOR",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB306",
-  },
-  {
-    code: "ORG_ADMIN",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB302",
+    code: "PANEL_INTERVIEWER",
+    roleId: "F046F5A7-1ED5-4343-8007-5FC3D50BEFA6",
   },
   {
     code: "SYSTEM_ADMIN",
-    roleId:
-      "3053433E-F36B-1410-85ED-009A959FB301",
+    roleId: "2B850D65-CBC0-4071-9B90-694042F7338F",
   },
 ];
 

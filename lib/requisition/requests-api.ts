@@ -372,4 +372,14 @@ export const requestsApi = {
     );
     return res.data;
   },
+
+  async preview(payload: any): Promise<{ lines: any[]; summary: any; route: any[] }> {
+    const res = await api.post("/requisition/preview", payload);
+    return res.data;
+  },
+
+  async validateDraft(id: string): Promise<{ ready: boolean; issues: any[] }> {
+    const res = await api.post(`/requisition/drafts/${encodeURIComponent(id)}/validate`);
+    return res.data;
+  },
 };

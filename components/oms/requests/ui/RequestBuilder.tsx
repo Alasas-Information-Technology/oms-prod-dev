@@ -18,7 +18,7 @@ import {
   lineStatus,
   requestReadiness,
 } from "@/lib/requisition/services";
-import { getBudgetLines } from "@/lib/requisition/adapters";
+import { getBudgetLines, enrichRequestLines } from "@/lib/requisition/adapters";
 import type { Request, BudgetLineOption } from "@/lib/requisition/types";
 import { useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";
 import {
@@ -30,8 +30,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
-const AUTOSAVE_DEBOUNCE_MS = 1500;
+const AUTOSAVE_DEBOUNCE_MS = 800;
 
 export function canContinueBuilder(step: number, linesCount: number): boolean {
   if (step === 1) return true;
@@ -90,6 +91,8 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [hasConflict, setHasConflict] = useState<boolean>(false);
   const [isResuming, setIsResuming] = useState<boolean>(!!draftIdParam);
+  const [isLoadingDraft, setIsLoadingDraft] = useState<boolean>(!!draftIdParam);
+  const [isDraftNotFound, setIsDraftNotFound] = useState<boolean>(false);
   const [otherDrafts, setOtherDrafts] = useState<Request[]>([]);
 
   // Validation state
@@ -133,7 +136,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     let isMounted = true;
     getBudgetLines().then((lines) => {
       if (isMounted) setBudgetLines(lines);
-    }).catch(() => {});
+    }).catch(() => { });
     return () => {
       isMounted = false;
     };
@@ -146,11 +149,16 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     if (draftIdParam) {
       localDraftRepository
         .get(draftIdParam, userId)
-        .then((draft) => {
+        .then(async (draft) => {
           if (draft && isMounted) {
-            setRequest(draft);
-            requestRef.current = draft;
+            const enrichedLines = await enrichRequestLines(draft.lines || []);
+            const enrichedDraft = { ...draft, lines: enrichedLines };
+            setRequest(enrichedDraft);
+            requestRef.current = enrichedDraft;
             setIsResuming(true);
+            const resumeStep = (draft as any).savedStep || (draft.lines && draft.lines.length > 0 ? 2 : 1);
+            setCurrentStep(resumeStep);
+            setVisitedSteps(new Set(Array.from({ length: resumeStep }, (_, i) => i + 1)));
             setLastSavedTime(
               new Date(draft.updatedAt).toLocaleTimeString([], {
                 hour: "2-digit",
@@ -159,9 +167,16 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             );
             setAutosaveStatus("saved");
             setIsDirty(false);
+          } else if (isMounted) {
+            setIsDraftNotFound(true);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (isMounted) setIsDraftNotFound(true);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoadingDraft(false);
+        });
     } else if (!initialRequest?.id && !requestRef.current.id) {
       // Create fresh draft immediately on open (§7)
       localDraftRepository
@@ -190,7 +205,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             loadDraftsList();
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     return () => {
@@ -211,6 +226,8 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       if (isSavingRef.current) return false;
       const current = targetRequest || requestRef.current;
       if (!current.id) return false;
+
+      (current as any).savedStep = currentStep;
 
       isSavingRef.current = true;
       setIsSavingDraft(true);
@@ -267,16 +284,16 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     performSaveRef.current = performSave;
   }, [request, performSave]);
 
-  // Trigger autosave debounced (1500ms) on data changes
+  // Trigger autosave debounced (~800ms) on data changes
   const triggerDebouncedAutosave = useCallback(() => {
     setIsDirty(true);
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
     debounceTimerRef.current = setTimeout(() => {
-      performSave(false);
+      performSaveRef.current?.(false);
     }, AUTOSAVE_DEBOUNCE_MS);
-  }, [performSave]);
+  }, []);
 
   // Unsaved data leave prompt (registered ONLY when isDirty is true)
   useEffect(() => {
@@ -444,26 +461,7 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       performSave(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (currentStep === 2) {
-      // Validate Step 2: requires at least one line and all lines complete
-      if (request.lines.length === 0) {
-        setValidationIssues([
-          { message: "At least one line is required before continuing to review", step: 2 },
-        ]);
-        return;
-      }
-
-      const incompleteLines = request.lines.filter((l) => !lineStatus(l).isComplete);
-      if (incompleteLines.length > 0) {
-        setValidationIssues(
-          incompleteLines.map((l, idx) => ({
-            message: `Line ${l.lineNo || idx + 1} needs details: ${lineStatus(l).missingItems.join(", ")}`,
-            step: 2,
-            lineIndex: idx,
-          }))
-        );
-        return;
-      }
-
+      // Advance to Step 3 (Review Step evaluates all readiness issues and disables submit until ready)
       setCurrentStep(3);
       setVisitedSteps((v) => new Set([...v, 3]));
       setValidationIssues([]);
@@ -577,6 +575,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
   const handleResumeDraft = useCallback((draft: Request) => {
     setRequest(draft);
     setIsResuming(true);
+    const resumeStep = (draft as any).savedStep || (draft.lines && draft.lines.length > 0 ? 2 : 1);
+    setCurrentStep(resumeStep);
+    setVisitedSteps(new Set(Array.from({ length: resumeStep }, (_, i) => i + 1)));
     setLastSavedTime(
       new Date(draft.updatedAt).toLocaleTimeString([], {
         hour: "2-digit",
@@ -609,6 +610,61 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
     return validationIssues.some((iss) => iss.step === stepNum);
   };
 
+  if (isLoadingDraft) {
+    return (
+      <div data-testid="draft-loading-screen" className="flex min-h-screen flex-col items-center justify-center p-6 text-center bg-card dark:bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative">
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="text-base font-semibold text-foreground">Loading draft…</p>
+            <p className="text-sm text-muted-foreground">Restoring your requisition from local storage</p>
+          </div>
+          {/* Skeleton shimmer strips */}
+          <div className="w-full max-w-md flex flex-col gap-3 mt-4">
+            <div className="h-3 bg-muted/60 animate-pulse rounded-full w-3/4 mx-auto" />
+            <div className="h-3 bg-muted/40 animate-pulse rounded-full w-1/2 mx-auto" />
+            <div className="h-3 bg-muted/30 animate-pulse rounded-full w-2/3 mx-auto" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isDraftNotFound) {
+    return (
+      <div data-testid="draft-not-found-screen" className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
+          <AlertTriangle className="w-8 h-8 text-amber-500" />
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground mb-2">
+          This draft no longer exists
+        </h1>
+        <p className="text-sm text-muted-foreground max-w-md mb-6">
+          This requisition draft has expired, was discarded, or removed by retention cleanup.
+        </p>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => router.push("/app/requests")}
+            className="text-sm cursor-pointer"
+          >
+            Back to Requisitions
+          </Button>
+          <Button
+            onClick={() => router.push("/app/requests/new")}
+            className="text-sm cursor-pointer"
+          >
+            Create New Draft
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <NewRequisitionShell
@@ -630,6 +686,12 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
         onBack={handleBack}
         onContinue={handleContinue}
         continueLabel={currentStep === 3 ? "Send for approval" : "Continue"}
+        continueDisabled={currentStep === 3 && !requestReadiness(request).isReady}
+        continueDisabledReason={
+          currentStep === 3 && !requestReadiness(request).isReady
+            ? `Please fix all validation issues before sending for approval (${requestReadiness(request).issues.length} issues)`
+            : undefined
+        }
         isSavingDraft={isSavingDraft}
         otherDrafts={otherDrafts}
         onResumeDraft={handleResumeDraft}
@@ -744,7 +806,21 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
 
 export function RequestBuilder(props: RequestBuilderProps) {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading requisition builder…</div>}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col items-center justify-center p-6 bg-card dark:bg-background">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <p className="text-base font-semibold text-foreground">Loading builder…</p>
+              <p className="text-sm text-muted-foreground">Setting up the requisition form</p>
+            </div>
+          </div>
+        </div>
+      }
+    >
       <RequestBuilderInner {...props} />
     </Suspense>
   );

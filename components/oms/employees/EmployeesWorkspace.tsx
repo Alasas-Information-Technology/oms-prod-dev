@@ -1,15 +1,15 @@
 
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as React from "react";
 
 import {
   ArrowUpDown,
   BriefcaseBusiness,
   Building2,
-CheckCircle2,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -21,13 +21,10 @@ CheckCircle2,
   Plus,
   Search,
   ShieldCheck,
-  UserRound,
   UserRoundX,
   UsersRound,
-  X,
+  X
 } from "lucide-react";
-
-import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
@@ -36,15 +33,19 @@ import {
   type EmployeeRecord,
   type EmployeeStatus,
 } from "./employee-store";
+import { Avatar, AvatarFallback, AvatarImage, AvatarBadge } from "@/components/ui/avatar";
+import { faker } from "@faker-js/faker";
+import { Button } from "@/components/ui/button";
+
+// ============================================
+// TYPES AND CONFIGURATION
+// ============================================
 
 type ViewMode = "cards" | "table";
+
 type KpiFilter = "ALL" | EmployeeStatus;
 
 const PAGE_SIZE = 16;
-
-// ----------------------------------------
-// KPI CONFIGURATION
-// ----------------------------------------
 
 const KPI_CONFIG = [
   {
@@ -52,46 +53,54 @@ const KPI_CONFIG = [
     title: "Total Employees",
     Icon: UsersRound,
     color: "#2b7fff",
-    iconColor: "text-blue-500 dark:text-blue-400",
-    iconBg: "bg-blue-500/20",
+    subtitle: "All employee records",
   },
   {
     key: "ACTIVE" as KpiFilter,
     title: "Active Employees",
     Icon: CheckCircle2,
-    color: "#00d492",
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    iconBg: "bg-emerald-500/20",
+    color: "#00b98b",
+    subtitle: "Currently active",
   },
   {
     key: "ON_LEAVE" as KpiFilter,
     title: "On Leave",
     Icon: Clock3,
-    color: "#ffb900",
-    iconColor: "text-amber-600 dark:text-amber-400",
-    iconBg: "bg-amber-500/20",
+    color: "#e6a500",
+    subtitle: "Employees on leave",
   },
   {
     key: "INACTIVE" as KpiFilter,
     title: "Inactive Employees",
     Icon: UserRoundX,
     color: "#f43f5e",
-    iconColor: "text-rose-600 dark:text-rose-400",
-    iconBg: "bg-rose-500/20",
+    subtitle: "Inactive records",
   },
 ];
 
-// ----------------------------------------
+// ============================================
 // HELPER FUNCTIONS
-// ----------------------------------------
+// ============================================
 
-function statusLabel(value: EmployeeStatus) {
-  if (value === "ACTIVE") return "Active";
-  if (value === "ON_LEAVE") return "On Leave";
-  return "Inactive";
+function statusLabel(
+  status: EmployeeStatus
+): string {
+  switch (status) {
+    case "ACTIVE":
+      return "Active";
+
+    case "ON_LEAVE":
+      return "On Leave";
+
+    case "INACTIVE":
+      return "Inactive";
+
+    default:
+      return "Unknown";
+  }
 }
 
-function initials(name: string) {
+function initials(name: string): string {
   return name
     .trim()
     .split(/\s+/)
@@ -100,7 +109,8 @@ function initials(name: string) {
     .join("");
 }
 
-function safe(value?: string) {
+// Prevent spreadsheet formula execution in exports.
+function safe(value?: string | null): string {
   const text = value?.trim() || "";
 
   return /^[=+\-@\t\r]/.test(text)
@@ -108,30 +118,148 @@ function safe(value?: string) {
     : text;
 }
 
-function getStatusStyle(status: EmployeeStatus) {
+function getStatusStyle(
+  status: EmployeeStatus
+) {
   if (status === "ACTIVE") {
     return {
       dot: "bg-emerald-500",
-      pill: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+      pill:
+        "bg-emerald-50 text-emerald-700 ring-emerald-200",
     };
   }
 
   if (status === "ON_LEAVE") {
     return {
       dot: "bg-amber-500",
-      pill: "bg-amber-50 text-amber-700 ring-amber-200",
+      pill:
+        "bg-amber-50 text-amber-700 ring-amber-200",
     };
   }
 
   return {
     dot: "bg-rose-500",
-    pill: "bg-rose-50 text-rose-700 ring-rose-200",
+    pill:
+      "bg-rose-50 text-rose-700 ring-rose-200",
   };
 }
 
-// ----------------------------------------
+// ============================================
+// EMPLOYEE KPI CARD
+//
+// This is local to EmployeesWorkspace.
+// No dependency on SimpleKpiCard.
+// ============================================
+
+type EmployeeKpiCardProps = {
+  title: string;
+  value: number;
+  Icon: typeof UsersRound;
+  color: string;
+  subtitle: string;
+  isActive: boolean;
+  onClick: () => void;
+};
+
+function EmployeeKpiCard({
+  title,
+  value,
+  Icon,
+  color,
+  subtitle,
+  isActive,
+  onClick,
+}: EmployeeKpiCardProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isActive}
+      aria-label={`Filter employees by ${title}`}
+      onClick={onClick}
+      className={`
+        group relative flex min-h-[142px]
+        w-full min-w-0 flex-col
+        overflow-hidden rounded-2xl
+        border bg-white p-4 text-left
+        shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_25px_rgba(30,41,75,.07)]
+        transition-all duration-300
+        hover:-translate-y-1
+        hover:shadow-[0_10px_30px_rgba(30,41,75,.13)]
+        focus-visible:outline-none
+        focus-visible:ring-2 focus-visible:ring-blue-400
+        motion-reduce:transform-none
+        ${
+          isActive
+            ? "border-slate-300 ring-2 ring-blue-100"
+            : "border-slate-200"
+        }
+      `}
+      style={{
+        borderTopColor: color,
+        borderTopWidth: 3,
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className="
+          pointer-events-none absolute
+          -right-8 -top-8 size-32
+          rounded-full opacity-40
+          blur-2xl transition-opacity
+          group-hover:opacity-70
+        "
+        style={{
+          backgroundColor: color,
+          opacity: 0.08,
+        }}
+      />
+
+      <div className="relative flex w-full items-start justify-between gap-3">
+        <span
+          className="
+            flex size-11 shrink-0
+            items-center justify-center
+            rounded-xl
+          "
+          style={{
+            backgroundColor: `${color}18`,
+            color,
+          }}
+        >
+          <Icon className="size-5" />
+        </span>
+
+        {isActive && (
+          <CheckCircle2
+            className="size-4"
+            style={{ color }}
+          />
+        )}
+      </div>
+
+      <div className="relative mt-3">
+        <p className="text-xs font-semibold text-slate-500">
+          {title}
+        </p>
+
+        <p
+          className="mt-1 text-3xl font-bold tracking-tight"
+          style={{ color }}
+        >
+          {value.toLocaleString()}
+        </p>
+
+        <p className="mt-1 text-[11px] text-slate-400">
+          {subtitle}
+        </p>
+      </div>
+    </button>
+  );
+}
+
+// ============================================
 // STATUS BADGE
-// ----------------------------------------
+// ============================================
 
 function StatusBadge({
   status,
@@ -145,8 +273,8 @@ function StatusBadge({
       className={`
         inline-flex items-center gap-1.5
         whitespace-nowrap rounded-full
-        px-2.5 py-1 text-[11px] font-semibold
-        ring-1 ring-inset
+        px-2.5 py-1 text-[11px]
+        font-semibold ring-1 ring-inset
         ${styles.pill}
       `}
     >
@@ -159,17 +287,19 @@ function StatusBadge({
   );
 }
 
-// ----------------------------------------
+// ============================================
 // EMPLOYEE CARD
-// ----------------------------------------
+// ============================================
+
+type EmployeeCardProps = {
+  employee: EmployeeRecord;
+  onOpen: () => void;
+};
 
 function EmployeeCard({
   employee,
   onOpen,
-}: {
-  employee: EmployeeRecord;
-  onOpen: () => void;
-}) {
+}: EmployeeCardProps) {
   const styles = getStatusStyle(employee.status);
 
   const details = [
@@ -182,15 +312,21 @@ function EmployeeCard({
     },
     {
       label: "Team",
-      value: employee.department || "Not assigned",
+      value:
+        employee.department ||
+        "Not assigned",
     },
     {
       label: "Phone",
-      value: employee.phone || "Not provided",
+      value:
+        employee.phone ||
+        "Not provided",
     },
     {
       label: "Email",
-      value: employee.email || "Not provided",
+      value:
+        employee.email ||
+        "Not provided",
     },
   ];
 
@@ -221,7 +357,7 @@ function EmployeeCard({
         motion-reduce:transform-none
       "
     >
-      {/* BLUE HEADER */}
+      {/* BLUE CARD HEADER */}
 
       <div
         className="
@@ -243,27 +379,16 @@ function EmployeeCard({
           {/* INITIALS AVATAR */}
 
           <div className="relative">
-            <div
-              className="
-                flex size-14 items-center justify-center
-                rounded-full border-[3px] border-white
-                bg-gradient-to-br from-white to-[#d5e1ff]
-                text-base font-bold text-[#2b3d73]
+
+            <Avatar className="size-15 text-base font-bold text-[#2b3d73]
                 shadow-[0_3px_10px_rgba(22,34,74,.12)]
                 transition-transform duration-300
-                group-hover:scale-105
-              "
-            >
-              {initials(employee.fullName)}
-            </div>
+                group-hover:scale-105">
+              <AvatarImage src={faker.image.personPortrait()} alt="@shadcn" />
+              <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
+              <AvatarBadge className={`${styles.dot}`} />
+            </Avatar>
 
-            <span
-              className={`
-                absolute bottom-1 right-1 size-4
-                rounded-full border-2 border-white
-                ${styles.dot}
-              `}
-            />
           </div>
 
           {/* EMPLOYEE ID */}
@@ -279,7 +404,7 @@ function EmployeeCard({
           </span>
         </div>
 
-        {/* EMPLOYEE NAME */}
+        {/* NAME AND POSITION */}
 
         <div className="relative mt-3 min-w-0">
           <h3
@@ -294,8 +419,8 @@ function EmployeeCard({
 
           <p
             className="
-              mt-1 truncate text-sm font-medium
-              text-slate-600
+              mt-1 truncate text-sm
+              font-medium text-slate-600
             "
             title={employee.position}
           >
@@ -304,8 +429,9 @@ function EmployeeCard({
 
           <p
             className="
-              mt-1 flex items-center gap-1 truncate
-              text-[11px] text-slate-500
+              mt-1 flex items-center gap-1
+              truncate text-[11px]
+              text-slate-500
             "
           >
             <MapPin className="size-3.5 shrink-0" />
@@ -315,7 +441,7 @@ function EmployeeCard({
         </div>
       </div>
 
-      {/* WHITE CARD CONTENT */}
+      {/* CARD CONTENT */}
 
       <div className="flex flex-1 flex-col p-4">
         {/* STATUS BADGES */}
@@ -326,8 +452,9 @@ function EmployeeCard({
           <span
             className="
               inline-flex items-center gap-1
-              rounded-full bg-blue-50 px-2.5 py-1
-              text-[11px] font-semibold text-blue-700
+              rounded-full bg-blue-50
+              px-2.5 py-1 text-[11px]
+              font-semibold text-blue-700
               ring-1 ring-inset ring-blue-200
             "
           >
@@ -349,8 +476,9 @@ function EmployeeCard({
             >
               <p
                 className="
-                  text-[10px] font-medium uppercase
-                  tracking-wide text-slate-400
+                  text-[10px] font-medium
+                  uppercase tracking-wide
+                  text-slate-400
                 "
               >
                 {detail.label}
@@ -373,15 +501,16 @@ function EmployeeCard({
 
         <div
           className="
-            mt-auto flex items-center justify-between gap-2
-            border-t border-slate-100 pt-3
-            [margin-top:18px]
+            mt-auto flex items-center
+            justify-between gap-2
+            border-t border-slate-100
+            pt-3 [margin-top:18px]
           "
         >
           <div
             className="
-              flex min-w-0 items-center gap-2
-              text-xs text-slate-500
+              flex min-w-0 items-center
+              gap-2 text-xs text-slate-500
             "
           >
             <Building2 className="size-3.5 shrink-0" />
@@ -407,8 +536,8 @@ function EmployeeCard({
               text-[11px] font-semibold
               text-[#252d55] shadow-sm
               transition-colors
-              hover:bg-blue-50
               hover:border-blue-200
+              hover:bg-blue-50
             "
           >
             View Profile
@@ -419,32 +548,47 @@ function EmployeeCard({
   );
 }
 
-// ----------------------------------------
+// ============================================
 // EMPLOYEE TABLE
-// ----------------------------------------
+// ============================================
+
+type EmployeeTableProps = {
+  employees: EmployeeRecord[];
+  onOpen: (employee: EmployeeRecord) => void;
+  sortAscending: boolean;
+  onSortToggle: () => void;
+};
 
 function EmployeeTable({
   employees,
   onOpen,
   sortAscending,
   onSortToggle,
-}: {
-  employees: EmployeeRecord[];
-  onOpen: (employee: EmployeeRecord) => void;
-  sortAscending: boolean;
-  onSortToggle: () => void;
-}) {
+}: EmployeeTableProps) {
   const tableHeader =
     "whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500";
 
   const tableCell =
     "max-w-[220px] truncate px-4 py-3 text-xs text-slate-600";
 
+  const columns = [
+    "Employee Name",
+    "Shift",
+    "Position",
+    "Department",
+    "Location",
+    "Business Unit",
+    "Plant Manager",
+    "Status",
+    "Action",
+  ];
+
   return (
     <div
       className="
-        min-w-0 overflow-hidden rounded-2xl
-        border border-slate-200 bg-white
+        min-w-0 overflow-hidden
+        rounded-2xl border
+        border-slate-200 bg-white
         shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)]
       "
     >
@@ -471,33 +615,14 @@ function EmployeeTable({
                 </button>
               </th>
 
-              <th className={tableHeader}>
-                Employee Name
-              </th>
-
-              <th className={tableHeader}>Shift</th>
-
-              <th className={tableHeader}>Position</th>
-
-              <th className={tableHeader}>
-                Department
-              </th>
-
-              <th className={tableHeader}>
-                Location
-              </th>
-
-              <th className={tableHeader}>
-                Business Unit
-              </th>
-
-              <th className={tableHeader}>
-                Plant Manager
-              </th>
-
-              <th className={tableHeader}>Status</th>
-
-              <th className={tableHeader}>Action</th>
+              {columns.map((column) => (
+                <th
+                  key={column}
+                  className={tableHeader}
+                >
+                  {column}
+                </th>
+              ))}
             </tr>
           </thead>
 
@@ -517,8 +642,8 @@ function EmployeeTable({
                   }
                 }}
                 className="
-                  cursor-pointer border-b
-                  border-slate-100
+                  cursor-pointer
+                  border-b border-slate-100
                   transition-colors
                   hover:bg-blue-50/75
                   even:bg-slate-50/45
@@ -526,27 +651,32 @@ function EmployeeTable({
                   focus-visible:outline-blue-400
                 "
               >
-                <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-[#252d55]">
+                <td
+                  className="
+                    whitespace-nowrap px-4 py-3
+                    text-xs font-semibold
+                    text-[#252d55]
+                  "
+                >
                   {employee.employeeId}
                 </td>
 
                 <td className="px-4 py-3">
                   <div className="flex min-w-[165px] items-center gap-2">
-                    <span
-                      className="
-                        flex size-8 shrink-0 items-center
+
+                    <Avatar className="size-9 shrink-0 items-center
                         justify-center rounded-full
                         bg-[#e5ecff] text-[11px]
-                        font-bold text-[#38518b]
-                      "
-                    >
-                      {initials(employee.fullName)}
-                    </span>
+                        font-bold text-[#38518b]">
+                      <AvatarImage src={faker.image.personPortrait()} alt="@shadcn" />
+                      <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
+
+                    </Avatar>
 
                     <span
                       className="
                         max-w-[200px] truncate
-                        text-xs font-semibold
+                        text-sm font-semibold
                         text-[#252d55]
                       "
                       title={employee.fullName}
@@ -577,7 +707,10 @@ function EmployeeTable({
                   {employee.department || "—"}
                 </td>
 
-                <td className={tableCell}>
+                <td
+                  className={tableCell}
+                  title={employee.location}
+                >
                   {employee.location || "—"}
                 </td>
 
@@ -604,9 +737,10 @@ function EmployeeTable({
                     type="button"
                     onClick={() => onOpen(employee)}
                     className="
-                      whitespace-nowrap rounded-lg
-                      border border-slate-200
-                      bg-white px-3 py-1.5
+                      whitespace-nowrap
+                      rounded-lg border
+                      border-slate-200 bg-white
+                      px-3 py-1.5
                       text-[11px] font-semibold
                       text-[#34416f]
                       hover:border-blue-200
@@ -636,12 +770,16 @@ function EmployeeTable({
   );
 }
 
-// ----------------------------------------
+// ============================================
 // MAIN EMPLOYEES WORKSPACE
-// ----------------------------------------
+// ============================================
 
 export function EmployeesWorkspace() {
   const router = useRouter();
+
+  // ==========================================
+  // STATE
+  // ==========================================
 
   const [employees, setEmployees] =
     React.useState<EmployeeRecord[]>([]);
@@ -676,33 +814,43 @@ export function EmployeesWorkspace() {
   const [exporting, setExporting] =
     React.useState(false);
 
+  // ==========================================
   // LOAD EMPLOYEES
+  // ==========================================
 
   React.useEffect(() => {
     setEmployees(readEmployees());
   }, []);
 
-  // ----------------------------------------
+  // ==========================================
   // KPI COUNTS
-  // ----------------------------------------
+  // ==========================================
 
   const kpiCounts = React.useMemo(
     () => ({
       ALL: employees.length,
+
       ACTIVE: employees.filter(
-        (e) => e.status === "ACTIVE"
+        (employee) =>
+          employee.status === "ACTIVE"
       ).length,
+
       ON_LEAVE: employees.filter(
-        (e) => e.status === "ON_LEAVE"
+        (employee) =>
+          employee.status === "ON_LEAVE"
       ).length,
+
       INACTIVE: employees.filter(
-        (e) => e.status === "INACTIVE"
+        (employee) =>
+          employee.status === "INACTIVE"
       ).length,
     }),
     [employees]
   );
 
+  // ==========================================
   // JOB TITLES
+  // ==========================================
 
   const jobTitles = React.useMemo(
     () =>
@@ -716,7 +864,9 @@ export function EmployeesWorkspace() {
     [employees]
   );
 
+  // ==========================================
   // DEPARTMENTS
+  // ==========================================
 
   const departments = React.useMemo(
     () =>
@@ -730,15 +880,16 @@ export function EmployeesWorkspace() {
     [employees]
   );
 
-  // ----------------------------------------
+  // ==========================================
   // FILTER AND SORT
-  // ----------------------------------------
+  // ==========================================
 
   const filtered = React.useMemo(() => {
     const term = search.trim().toLowerCase();
 
     const result = employees.filter((employee) => {
-      // KPI filter
+      // KPI status filter
+
       if (
         kpiFilter !== "ALL" &&
         employee.status !== kpiFilter
@@ -747,6 +898,7 @@ export function EmployeesWorkspace() {
       }
 
       // Job title filter
+
       if (
         jobTitle !== "ALL" &&
         employee.position !== jobTitle
@@ -755,6 +907,7 @@ export function EmployeesWorkspace() {
       }
 
       // Department filter
+
       if (
         department !== "ALL" &&
         employee.department !== department
@@ -763,7 +916,10 @@ export function EmployeesWorkspace() {
       }
 
       // Search
-      if (!term) return true;
+
+      if (!term) {
+        return true;
+      }
 
       return [
         employee.employeeId,
@@ -783,7 +939,7 @@ export function EmployeesWorkspace() {
         .includes(term);
     });
 
-    return result.sort((a, b) => {
+    result.sort((a, b) => {
       const comparison = a.employeeId.localeCompare(
         b.employeeId,
         undefined,
@@ -794,6 +950,8 @@ export function EmployeesWorkspace() {
         ? comparison
         : -comparison;
     });
+
+    return result;
   }, [
     employees,
     search,
@@ -803,19 +961,16 @@ export function EmployeesWorkspace() {
     sortAscending,
   ]);
 
-  // ----------------------------------------
+  // ==========================================
   // PAGINATION
-  // ----------------------------------------
+  // ==========================================
 
   const totalPages = Math.max(
     1,
     Math.ceil(filtered.length / PAGE_SIZE)
   );
 
-  const currentPage = Math.min(
-    page,
-    totalPages
-  );
+  const currentPage = Math.min(page, totalPages);
 
   const visible = filtered.slice(
     (currentPage - 1) * PAGE_SIZE,
@@ -831,9 +986,9 @@ export function EmployeesWorkspace() {
     filtered.length
   );
 
-  // ----------------------------------------
-  // KPI CLICK FILTER
-  // ----------------------------------------
+  // ==========================================
+  // KPI FILTER
+  // ==========================================
 
   function selectKpi(next: KpiFilter) {
     setKpiFilter((current) =>
@@ -845,9 +1000,9 @@ export function EmployeesWorkspace() {
     setPage(1);
   }
 
-  // ----------------------------------------
-  // OPEN EMPLOYEE PROFILE
-  // ----------------------------------------
+  // ==========================================
+  // OPEN PROFILE
+  // ==========================================
 
   function openEmployee(employee: EmployeeRecord) {
     router.push(
@@ -855,9 +1010,9 @@ export function EmployeesWorkspace() {
     );
   }
 
-  // ----------------------------------------
-  // EXPORT ALL EMPLOYEES
-  // ----------------------------------------
+  // ==========================================
+  // EXPORT EMPLOYEES TO EXCEL
+  // ==========================================
 
   async function exportExcel() {
     if (exporting) return;
@@ -868,8 +1023,8 @@ export function EmployeesWorkspace() {
     try {
       const XLSX = await import("xlsx");
 
-      // Export all records, regardless of
-      // KPI filter, search or pagination.
+      // Export all employees, not just
+      // the currently filtered page.
 
       const rows = employees.map((employee) => ({
         "Employee ID": safe(employee.employeeId),
@@ -877,38 +1032,50 @@ export function EmployeesWorkspace() {
         "Date of Birth": employee.dateOfBirth,
         "Work Email": safe(employee.email),
         "Mobile / Contact": safe(employee.phone),
-        "Company": safe(employee.companyName),
+
+        Company: safe(employee.companyName),
         "Business Unit": safe(employee.businessUnit),
-        "Department": safe(employee.department),
-        "Section": safe(employee.section),
+        Department: safe(employee.department),
+        Section: safe(employee.section),
+
         "Position / Designation": safe(employee.position),
         "Work Location": safe(employee.location),
         "Site / Plant Code": safe(employee.siteCode),
         "Cost Center": safe(employee.costCenter),
+
         "Reporting Manager": safe(employee.reportingManager),
         "Plant Admin": safe(employee.plantAdmin),
         "Plant Manager": safe(employee.plantManager),
         "Branch Head": safe(employee.branchHead),
+
         "Grade Number": safe(employee.gradeNumber),
         "Grade Name": safe(employee.gradeName),
+
         "Date of Joining": employee.dateOfJoin,
         "Employment Type": safe(employee.employmentType),
         "Contract End Date": employee.contractEndDate || "",
+
         "Work Arrangement": safe(employee.workArrangement),
-        "Shift": safe(employee.shift),
+        Shift: safe(employee.shift),
         "Vehicle Number": safe(employee.vehicleNumber),
+
         "Employment Status": statusLabel(employee.status),
-        "Outsourced": employee.outsourced
+
+        Outsourced: employee.outsourced
           ? "Yes"
           : "No",
+
         "Outsourcing Vendor": safe(employee.outsourceVendor),
+
         "OT Eligible": employee.otEligible
           ? "Yes"
           : "No",
+
         "Attendance Tracking":
           employee.attendanceRequired === false
             ? "No"
             : "Yes",
+
         "Portal Access Requested":
           employee.systemAccessEnabled
             ? "Yes"
@@ -927,9 +1094,11 @@ export function EmployeesWorkspace() {
         ),
       }));
 
-      worksheet["!autofilter"] = {
-        ref: worksheet["!ref"] || "A1:AE1",
-      };
+      if (worksheet["!ref"]) {
+        worksheet["!autofilter"] = {
+          ref: worksheet["!ref"],
+        };
+      }
 
       const workbook = XLSX.utils.book_new();
 
@@ -939,18 +1108,21 @@ export function EmployeesWorkspace() {
         "Employees"
       );
 
-      // SUMMARY
+      // Excel overview worksheet
 
       const overview = XLSX.utils.aoa_to_sheet([
         ["DIEZ OMS | EMPLOYEE DIRECTORY"],
+
         [
           "Exported",
           new Date().toLocaleString("en-GB"),
         ],
+
         ["Total Employees", kpiCounts.ALL],
         ["Active Employees", kpiCounts.ACTIVE],
         ["On Leave", kpiCounts.ON_LEAVE],
         ["Inactive Employees", kpiCounts.INACTIVE],
+
         [
           "Data Source",
           "Browser-only demo; not connected to HRMS or OMS database",
@@ -985,13 +1157,12 @@ export function EmployeesWorkspace() {
     }
   }
 
-  // ----------------------------------------
-  // RENDER
-  // ----------------------------------------
+  // ==========================================
+  // MAIN PAGE
+  // ==========================================
 
   return (
     <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-background pb-10">
-
       {/* BREADCRUMB */}
 
       <PageBarBreadcrumbs
@@ -1004,7 +1175,6 @@ export function EmployeesWorkspace() {
       />
 
       <div className="w-full min-w-0 space-y-5 px-4 py-6 sm:px-6">
-
         {/* PAGE HEADER */}
 
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1019,24 +1189,20 @@ export function EmployeesWorkspace() {
             </p>
           </div>
 
-          <Link
-            href="/app/employees/new"
-            className="
-              inline-flex h-10 items-center gap-2
-              rounded-xl bg-[#252d55] px-4
-              text-sm font-semibold text-white
-              shadow-[0_3px_0_#171d39,0_9px_18px_rgba(25,34,70,.15)]
-              transition-transform hover:-translate-y-0.5
-            "
+          <Button
+            onClick={() => router.push("/app/employees/new")}
+            icon={Plus}
+            iconPlacement="left"
+            effect="expandIcon"
+            className="cursor-pointer"
           >
-            <Plus className="size-4" />
             Add New Employee
-          </Link>
+          </Button>
         </div>
 
-        {/* ---------------------------------- */}
-        {/* SIMPLE KPI CARDS                  */}
-        {/* ---------------------------------- */}
+        {/* ==================================
+            KPI CARDS
+            ================================== */}
 
         <section
           aria-label="Employee Key Performance Indicators"
@@ -1049,14 +1215,13 @@ export function EmployeesWorkspace() {
             "
           >
             {KPI_CONFIG.map((kpi) => (
-              <SimpleKpiCard
+              <EmployeeKpiCard
                 key={kpi.key}
                 title={kpi.title}
                 value={kpiCounts[kpi.key]}
-                icon={kpi.Icon}
+                Icon={kpi.Icon}
                 color={kpi.color}
-                iconColor={kpi.iconColor}
-                iconBg={kpi.iconBg}
+                subtitle={kpi.subtitle}
                 isActive={kpiFilter === kpi.key}
                 onClick={() => selectKpi(kpi.key)}
               />
@@ -1064,9 +1229,9 @@ export function EmployeesWorkspace() {
           </div>
         </section>
 
-        {/* ---------------------------------- */}
-        {/* SEARCH AND FILTER BAR              */}
-        {/* ---------------------------------- */}
+        {/* ==================================
+            SEARCH / FILTER / EXPORT
+            ================================== */}
 
         <section
           className="
@@ -1076,14 +1241,14 @@ export function EmployeesWorkspace() {
           "
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-
-            {/* SEARCH */}
+            {/* SEARCH INPUT */}
 
             <div className="relative min-w-0 flex-1 sm:max-w-sm">
               <Search
                 className="
-                  absolute left-3 top-1/2 size-4
-                  -translate-y-1/2 text-slate-400
+                  absolute left-3 top-1/2
+                  size-4 -translate-y-1/2
+                  text-slate-400
                 "
               />
 
@@ -1099,8 +1264,7 @@ export function EmployeesWorkspace() {
                   h-10 w-full rounded-xl
                   border border-slate-200
                   bg-slate-50 pl-9 pr-9 text-sm
-                  outline-none
-                  focus:border-blue-400
+                  outline-none focus:border-blue-400
                   focus:bg-white
                   focus:ring-2 focus:ring-blue-100
                 "
@@ -1114,7 +1278,11 @@ export function EmployeesWorkspace() {
                     setSearch("");
                     setPage(1);
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="
+                    absolute right-3 top-1/2
+                    -translate-y-1/2
+                    text-slate-400
+                  "
                 >
                   <X className="size-4" />
                 </button>
@@ -1124,10 +1292,15 @@ export function EmployeesWorkspace() {
             {/* FILTERS AND EXPORT */}
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* JOB TITLE FILTER */}
 
-              {/* JOB TITLE */}
-
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+              <div
+                className="
+                  flex items-center gap-2
+                  rounded-xl border border-slate-200
+                  bg-white px-3 py-2
+                "
+              >
                 <BriefcaseBusiness className="size-4 text-slate-400" />
 
                 <select
@@ -1137,7 +1310,11 @@ export function EmployeesWorkspace() {
                     setJobTitle(event.target.value);
                     setPage(1);
                   }}
-                  className="max-w-[160px] bg-transparent text-xs font-medium text-[#252d55] outline-none"
+                  className="
+                    max-w-[160px] bg-transparent
+                    text-xs font-medium text-[#252d55]
+                    outline-none
+                  "
                 >
                   <option value="ALL">
                     All Job Titles
@@ -1154,7 +1331,7 @@ export function EmployeesWorkspace() {
                 </select>
               </div>
 
-              {/* ADVANCED FILTERS */}
+              {/* ADVANCED FILTER BUTTON */}
 
               <button
                 type="button"
@@ -1170,10 +1347,11 @@ export function EmployeesWorkspace() {
                 "
               >
                 <Filter className="size-4" />
+
                 Filters
               </button>
 
-              {/* EXPORT */}
+              {/* EXPORT TO EXCEL */}
 
               <button
                 type="button"
@@ -1197,13 +1375,13 @@ export function EmployeesWorkspace() {
             </div>
           </div>
 
-          {/* ADVANCED FILTERS */}
+          {/* ADVANCED FILTER CONTENT */}
 
           {showFilters && (
             <div
               className="
-                mt-4 grid gap-3 border-t
-                border-slate-100 pt-4
+                mt-4 grid gap-3
+                border-t border-slate-100 pt-4
                 sm:grid-cols-2 lg:grid-cols-3
               "
             >
@@ -1216,7 +1394,11 @@ export function EmployeesWorkspace() {
                     setDepartment(event.target.value);
                     setPage(1);
                   }}
-                  className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal"
+                  className="
+                    mt-1 h-10 w-full
+                    rounded-xl border border-slate-200
+                    bg-white px-3 font-normal
+                  "
                 >
                   <option value="ALL">
                     All Departments
@@ -1235,22 +1417,27 @@ export function EmployeesWorkspace() {
             </div>
           )}
 
+          {/* EXPORT ERROR */}
+
           {exportError && (
             <p
               role="alert"
-              className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              className="
+                mt-4 rounded-xl border
+                border-red-200 bg-red-50
+                px-4 py-3 text-sm text-red-700
+              "
             >
               {exportError}
             </p>
           )}
         </section>
 
-        {/* ---------------------------------- */}
-        {/* CARD / TABLE VIEW TABS             */}
-        {/* ---------------------------------- */}
+        {/* ==================================
+            CARD / TABLE TOGGLE
+            ================================== */}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-
           <div
             role="tablist"
             aria-label="Employee directory display mode"
@@ -1271,14 +1458,14 @@ export function EmployeesWorkspace() {
                 inline-flex h-9 items-center gap-2
                 rounded-lg px-4 text-xs font-semibold
                 transition-all duration-200
-                ${
-                  viewMode === "cards"
-                    ? "bg-white text-[#252d55] shadow-sm"
-                    : "text-slate-500 hover:text-[#252d55]"
+                ${viewMode === "cards"
+                  ? "bg-white text-[#252d55] shadow-sm"
+                  : "text-slate-500 hover:text-[#252d55]"
                 }
               `}
             >
               <LayoutGrid className="size-4" />
+
               Card View
             </button>
 
@@ -1293,14 +1480,14 @@ export function EmployeesWorkspace() {
                 inline-flex h-9 items-center gap-2
                 rounded-lg px-4 text-xs font-semibold
                 transition-all duration-200
-                ${
-                  viewMode === "table"
-                    ? "bg-white text-[#252d55] shadow-sm"
-                    : "text-slate-500 hover:text-[#252d55]"
+                ${viewMode === "table"
+                  ? "bg-white text-[#252d55] shadow-sm"
+                  : "text-slate-500 hover:text-[#252d55]"
                 }
               `}
             >
               <List className="size-4" />
+
               Table View
             </button>
           </div>
@@ -1310,9 +1497,9 @@ export function EmployeesWorkspace() {
           </p>
         </div>
 
-        {/* ---------------------------------- */}
-        {/* CARD VIEW - FOUR CARDS PER ROW     */}
-        {/* ---------------------------------- */}
+        {/* ==================================
+            CARD VIEW
+            ================================== */}
 
         {viewMode === "cards" && (
           <>
@@ -1320,7 +1507,8 @@ export function EmployeesWorkspace() {
               <section className="w-full min-w-0 [container-type:inline-size]">
                 <div
                   className="
-                    grid grid-cols-1 items-stretch gap-4
+                    grid grid-cols-1
+                    items-stretch gap-4
                     @[580px]:grid-cols-2
                     @[790px]:grid-cols-3
                     @[1030px]:grid-cols-4
@@ -1338,7 +1526,13 @@ export function EmployeesWorkspace() {
                 </div>
               </section>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-14 text-center">
+              <div
+                className="
+                  rounded-2xl border
+                  border-dashed border-slate-300
+                  bg-white px-4 py-14 text-center
+                "
+              >
                 <UsersRound className="mx-auto mb-3 size-8 text-slate-400" />
 
                 <h3 className="text-sm font-semibold text-[#252d55]">
@@ -1353,9 +1547,9 @@ export function EmployeesWorkspace() {
           </>
         )}
 
-        {/* ---------------------------------- */}
-        {/* TABLE VIEW                         */}
-        {/* ---------------------------------- */}
+        {/* ==================================
+            TABLE VIEW
+            ================================== */}
 
         {viewMode === "table" && (
           <EmployeeTable
@@ -1369,15 +1563,16 @@ export function EmployeesWorkspace() {
           />
         )}
 
-        {/* ---------------------------------- */}
-        {/* PAGINATION                         */}
-        {/* ---------------------------------- */}
+        {/* ==================================
+            PAGINATION
+            ================================== */}
 
         {filtered.length > 0 && (
           <div
             className="
-              flex flex-wrap items-center justify-between
-              gap-3 rounded-2xl border border-slate-200
+              flex flex-wrap items-center
+              justify-between gap-3
+              rounded-2xl border border-slate-200
               bg-white px-4 py-3 shadow-sm
             "
           >
@@ -1405,7 +1600,9 @@ export function EmployeesWorkspace() {
                 <ChevronLeft className="size-4" />
               </button>
 
-              Page {currentPage} of {totalPages}
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
 
               <button
                 type="button"

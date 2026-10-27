@@ -15,12 +15,25 @@
 
 import { REQUISITION_SETTINGS } from "./settings";
 import type { Request, DraftRepository } from "./types";
+import { enrichRequestLines } from "./adapters";
 
 const STORAGE_PREFIX = "diez_requisition_drafts_v1_";
 const DEFAULT_USER_ID = "anonymous";
 
 // In-memory fallback for SSR or when localStorage is inaccessible
 const memoryStore = new Map<string, Request[]>();
+
+const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+function ensureLineUuid(val?: string | null, index = 0): string {
+  if (val && UUID_REGEX.test(val.trim())) {
+    return val.trim();
+  }
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `00000000-0000-0000-0000-${String(index + 1).padStart(12, "0")}`;
+}
 
 function getStorage(): Storage | null {
   if (typeof window === "undefined" || !window.localStorage) {
@@ -111,6 +124,31 @@ export function generateDraftNumber(existingCodes: string[] = []): string {
   return `REQ-${year}-${Date.now().toString().slice(-4)}`;
 }
 
+function getAuthHeaders(userId?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (typeof window !== "undefined") {
+    const rawPersona = localStorage.getItem("diez_active_persona");
+    if (rawPersona) {
+      try {
+        const p = JSON.parse(rawPersona);
+        if (p.userId) headers["x-user-id"] = p.userId;
+        if (p.roles) headers["x-roles"] = JSON.stringify(p.roles);
+        if (p.permissions) headers["x-permissions"] = JSON.stringify(p.permissions);
+      } catch {}
+    } else {
+      const candidateId = userId && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(userId)
+        ? userId
+        : "B1000000-0000-0000-0000-000000000005";
+      headers["x-user-id"] = candidateId;
+      headers["x-roles"] = JSON.stringify(["REQUESTOR"]);
+      headers["x-permissions"] = JSON.stringify(["REQUISITION_CREATE", "REQUISITION_VIEW_OWN"]);
+    }
+  }
+  return headers;
+}
+
 export class LocalDraftRepository implements DraftRepository {
   private retentionDays: number;
 
@@ -149,6 +187,56 @@ export class LocalDraftRepository implements DraftRepository {
   }
 
   async create(initial?: Partial<Request>, userId = DEFAULT_USER_ID): Promise<Request> {
+    if (typeof window !== "undefined") {
+      try {
+        const res = await fetch("/api/requisition/drafts", {
+          method: "POST",
+          headers: getAuthHeaders(userId),
+          body: JSON.stringify({
+            justification: initial?.justification || "",
+            dateCreated: initial?.dateCreated,
+          }),
+        });
+
+        if (res.ok) {
+          const doc = await res.json();
+          const serverDraft: Request = {
+            id: doc.id,
+            code: doc.code,
+            number: doc.code,
+            dateCreated: doc.dateCreated,
+            justification: doc.justification || "",
+            lines: (doc.lines || []).map((l: any) => ({
+              id: l.id,
+              lineNo: l.lineNo,
+              deploymentId: l.deploymentId,
+              categoryId: l.categoryId,
+              designationId: l.designationId,
+              gradeIds: l.gradeIds || [],
+              resources: l.resources,
+              months: l.months,
+              status: "COMPLETE",
+              maxSalary: l.maxSalary,
+              maxSalaryGradeId: l.maxSalaryGradeId,
+              cost: l.cost,
+            })),
+            version: doc.version,
+            updatedAt: doc.updatedAt || new Date().toISOString(),
+            status: doc.status || "DRAFT",
+            fiscalYear: `FY${new Date().getFullYear()}`,
+            requestorId: userId,
+          };
+          const drafts = loadUserDrafts(userId);
+          const filtered = drafts.filter((d) => d.id !== serverDraft.id);
+          filtered.unshift(serverDraft);
+          saveUserDrafts(userId, filtered);
+          return serverDraft;
+        }
+      } catch (e) {
+        // Fallback to local storage
+      }
+    }
+
     const drafts = loadUserDrafts(userId);
     const existingCodes = drafts.map((d) => d.code || d.number || "");
 
@@ -187,11 +275,114 @@ export class LocalDraftRepository implements DraftRepository {
 
   async get(id: string, userId = DEFAULT_USER_ID): Promise<Request | null> {
     const drafts = this.filterAndCleanExpired(loadUserDrafts(userId), userId);
-    const found = drafts.find((d) => d.id === id || d.code === id || d.number === id);
-    return found ? { ...found } : null;
+    const localDraft = drafts.find((d) => d.id === id || d.code === id || d.number === id);
+
+    let baseDraft: Request | null = null;
+
+    if (typeof window !== "undefined") {
+      try {
+        const res = await fetch(`/api/requisition/drafts/${encodeURIComponent(id)}`, {
+          method: "GET",
+          headers: getAuthHeaders(userId),
+        });
+
+        if (res.status === 404) {
+          return null;
+        }
+
+        if (res.ok) {
+          const doc = await res.json();
+          const serverDraft: Request = {
+            id: doc.id,
+            code: doc.code,
+            number: doc.code,
+            dateCreated: doc.dateCreated,
+            justification: doc.justification || "",
+            lines: (doc.lines || []).map((l: any, idx: number) => {
+              const localLine = localDraft?.lines?.find(
+                (ll) => (ll.id && l.id && ll.id === l.id) || ll.lineNo === l.lineNo
+              ) || localDraft?.lines?.[idx];
+
+              return {
+                ...localLine,
+                id: l.id,
+                lineNo: l.lineNo,
+                deploymentId: l.deploymentId,
+                categoryId: l.categoryId,
+                designationId: l.designationId,
+                gradeIds: l.gradeIds || (localLine?.gradeIds ?? []),
+                resources: l.resources ?? localLine?.resources ?? 1,
+                months: l.months ?? localLine?.months ?? 12,
+                status: l.missing && l.missing.length > 0 ? "NEEDS_DETAILS" : (localLine?.status || "COMPLETE"),
+                maxSalary: l.maxSalary ?? localLine?.maxSalary,
+                maxSalaryGradeId: l.maxSalaryGradeId ?? localLine?.maxSalaryGradeId,
+                cost: l.cost ?? localLine?.cost,
+              };
+            }),
+            version: doc.version,
+            updatedAt: doc.updatedAt || new Date().toISOString(),
+            status: doc.status || "DRAFT",
+            fiscalYear: `FY${new Date().getFullYear()}`,
+            requestorId: userId,
+          };
+          baseDraft = serverDraft;
+        }
+      } catch (e) {
+        // Fallback to local storage
+      }
+    }
+
+    const candidate = baseDraft || (localDraft ? { ...localDraft } : null);
+    if (!candidate) return null;
+
+    // Enrich presentation fields (deploymentName, categoryName, designationName, gradeCodes) from live master data
+    const enrichedLines = await enrichRequestLines(candidate.lines || []);
+    const enrichedDraft: Request = {
+      ...candidate,
+      lines: enrichedLines,
+    };
+
+    // Cache enriched draft in local storage for instant offline / reload access
+    const existingIndex = drafts.findIndex((d) => d.id === enrichedDraft.id);
+    if (existingIndex >= 0) {
+      drafts[existingIndex] = enrichedDraft;
+    } else {
+      drafts.unshift(enrichedDraft);
+    }
+    saveUserDrafts(userId, drafts);
+
+    return enrichedDraft;
   }
 
   async list(userId = DEFAULT_USER_ID): Promise<Request[]> {
+    if (typeof window !== "undefined") {
+      try {
+        const res = await fetch("/api/requisition/drafts", {
+          method: "GET",
+          headers: getAuthHeaders(userId),
+        });
+
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list) && list.length > 0) {
+            return list.map((item: any) => ({
+              id: item.id,
+              code: item.code,
+              number: item.code,
+              justification: item.firstDesignation || "",
+              lines: Array(item.lineCount || 0).fill({} as any),
+              version: 1,
+              updatedAt: item.updatedAt,
+              status: "DRAFT",
+              dateCreated: item.updatedAt ? item.updatedAt.split("T")[0] : "",
+            }));
+          }
+        }
+      } catch (e) {
+        // Fallback to local storage
+      }
+    }
+
     const active = this.filterAndCleanExpired(loadUserDrafts(userId), userId);
     return [...active].sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -199,6 +390,95 @@ export class LocalDraftRepository implements DraftRepository {
   }
 
   async save(request: Request, userId = DEFAULT_USER_ID): Promise<Request> {
+    if (typeof window !== "undefined" && request.id) {
+      try {
+        const res = await fetch(`/api/requisition/drafts/${encodeURIComponent(request.id)}`, {
+          method: "PUT",
+          headers: getAuthHeaders(userId),
+          body: JSON.stringify({
+            version: request.version,
+            dateCreated: request.dateCreated,
+            justification: request.justification,
+            lines: (request.lines || []).map((l, idx) => {
+              const lineId = ensureLineUuid(l.id, idx);
+              l.id = lineId;
+              return {
+                id: lineId,
+                lineNo: l.lineNo || idx + 1,
+                deploymentId: l.deploymentId,
+                categoryId: l.categoryId,
+                designationId: l.designationId,
+                gradeIds: l.gradeIds || (l.gradeId ? [l.gradeId] : []),
+                resources: l.resources ?? 1,
+                months: l.months ?? 12,
+              };
+            }),
+          }),
+        });
+
+        if (res.status === 409) {
+          throw new Error("VERSION_CONFLICT: Draft version conflict. Current version has been modified elsewhere.");
+        }
+
+        if (res.ok) {
+          const doc = await res.json();
+          const updatedDraft: Request = {
+            ...request,
+            id: doc.id,
+            code: doc.code,
+            number: doc.code,
+            version: doc.version,
+            updatedAt: doc.updatedAt || new Date().toISOString(),
+            status: doc.status || "DRAFT",
+            dateCreated: doc.dateCreated,
+            justification: doc.justification || "",
+            lines: (doc.lines || []).map((l: any, idx: number) => {
+              const localLine = request.lines?.find(
+                (rl) => (rl.id && l.id && rl.id === l.id) || rl.lineNo === l.lineNo
+              ) || request.lines?.[idx];
+
+              return {
+                ...localLine,
+                id: l.id,
+                lineNo: l.lineNo,
+                deploymentId: l.deploymentId,
+                categoryId: l.categoryId,
+                designationId: l.designationId,
+                gradeIds: l.gradeIds || (localLine?.gradeIds ?? []),
+                resources: l.resources ?? localLine?.resources ?? 1,
+                months: l.months ?? localLine?.months ?? 12,
+                status: l.missing && l.missing.length > 0 ? "NEEDS_DETAILS" : (localLine?.status || "COMPLETE"),
+                maxSalary: l.maxSalary ?? localLine?.maxSalary,
+                maxSalaryGradeId: l.maxSalaryGradeId ?? localLine?.maxSalaryGradeId,
+                cost: l.cost ?? localLine?.cost,
+              };
+            }),
+          };
+
+          const enrichedLines = await enrichRequestLines(updatedDraft.lines);
+          updatedDraft.lines = enrichedLines;
+
+          const drafts = loadUserDrafts(userId);
+          const index = drafts.findIndex((d) => d.id === request.id);
+          if (index >= 0) {
+            drafts[index] = updatedDraft;
+          } else {
+            drafts.unshift(updatedDraft);
+          }
+          saveUserDrafts(userId, drafts);
+          return updatedDraft;
+        } else {
+          throw new Error(`Server returned status ${res.status}`);
+        }
+      } catch (err: any) {
+        if (err?.message?.includes("VERSION_CONFLICT")) {
+          throw err;
+        }
+        // If server failed (e.g. 500 or network offline), throw error so retry backoff triggers
+        throw err;
+      }
+    }
+
     const drafts = loadUserDrafts(userId);
     const index = drafts.findIndex(
       (d) => d.id === request.id || d.code === request.code || d.number === request.number
@@ -210,7 +490,6 @@ export class LocalDraftRepository implements DraftRepository {
     if (index >= 0) {
       const existing = drafts[index];
 
-      // Version conflict guard (§7 & §8: if a save finds a newer version elsewhere)
       if (existing.version > request.version) {
         throw new Error(
           `VERSION_CONFLICT: This draft was changed elsewhere (version ${existing.version} > ${request.version}).`
@@ -230,7 +509,6 @@ export class LocalDraftRepository implements DraftRepository {
       return updatedDraft;
     }
 
-    // If draft does not exist yet in storage, create it as version 1
     const newDraft: Request = {
       ...request,
       code,
@@ -244,6 +522,15 @@ export class LocalDraftRepository implements DraftRepository {
   }
 
   async discard(id: string, userId = DEFAULT_USER_ID): Promise<boolean> {
+    if (typeof window !== "undefined") {
+      try {
+        await fetch(`/api/requisition/drafts/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: getAuthHeaders(userId),
+        });
+      } catch {}
+    }
+
     const drafts = loadUserDrafts(userId);
     const filtered = drafts.filter((d) => d.id !== id && d.code !== id && d.number !== id);
     if (filtered.length !== drafts.length) {

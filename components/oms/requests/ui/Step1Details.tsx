@@ -277,53 +277,10 @@ export function Step1Details({
             <div className="p-3 sm:p-7 sm:pt-6 flex flex-col gap-7">
 
 
-              <h5 className="font-heading text-lg uppercase font-semibold text-foreground">
-                Requisition Info
+              <h5 className="text-xs sm:text-lg uppercase font-bold text-foreground">
+                Requisition Head
               </h5>
 
-
-              {/* Context Placement Chips */}
-              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
-                {/* Organization Unit: Accent (Indigo) palette */}
-                <div className="flex items-center justify-between p-4 rounded-xl border border-accent/20 bg-accent/[0.04] transition-colors hover:bg-accent/[0.07]">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="size-10 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center shrink-0 text-accent shadow-2xs">
-                      <Building2 className="size-5 text-accent" />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[11px] uppercase font-bold text-accent-dark dark:text-accent-light tracking-wider">
-                        Organization Unit
-                      </span>
-                      <span className="text-sm sm:text-base font-semibold text-foreground truncate" title={request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}>
-                        {request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}
-                      </span>
-                    </div>
-                  </div>
-                  <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wider border-accent/30 text-accent-dark dark:text-accent-light bg-accent/10 shrink-0 hidden md:inline-flex">
-                    Entity
-                  </Badge>
-                </div>
-
-                {/* Assigned Department: Secondary (Cyan) palette */}
-                <div className="flex items-center justify-between p-4 rounded-xl border border-secondary/25 bg-secondary/[0.04] transition-colors hover:bg-secondary/[0.07]">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="size-10 rounded-xl bg-secondary/15 border border-secondary/25 flex items-center justify-center shrink-0 text-secondary-dark dark:text-secondary-light shadow-2xs">
-                      <Briefcase className="size-5 text-secondary-dark dark:text-secondary-light" />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[11px] uppercase font-bold text-secondary-dark dark:text-secondary-light tracking-wider">
-                        Assigned Department
-                      </span>
-                      <span className="text-sm sm:text-base font-semibold text-foreground truncate" title={request.departmentName || "Digital Security"}>
-                        {request.departmentName || "Digital Security"}
-                      </span>
-                    </div>
-                  </div>
-                  <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wider border-secondary/30 text-secondary-dark dark:text-secondary-light bg-secondary/10 shrink-0 hidden md:inline-flex">
-                    Cost Center
-                  </Badge>
-                </div>
-              </div>
 
               {/* Row: Requisition code & Date created */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
@@ -449,7 +406,7 @@ export function Step1Details({
           <section className="relative overflow-hidden rounded-2xl border border-border/50 bg-card shadow-lg flex flex-col transition-all hover:border-secondary/40">
 
             <div className="p-3 sm:p-7 sm:pt-6 flex flex-col gap-7">
-              <h5 className="font-heading text-lg font-semibold text-foreground uppercase">
+              <h5 className="text-xs sm:text-lg uppercase font-bold text-foreground">
                 Business Justification
               </h5>
 
@@ -585,30 +542,43 @@ export function Step1Details({
           className="hidden xl:flex flex-col gap-6 w-96 shrink-0 self-start sticky top-8"
         >
           {/* 1. Requisition Status & Info Card */}
-          <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-7 shadow-xs flex flex-col gap-5">
+          <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-4 shadow-xs flex flex-col gap-5">
             <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                Requisition Status
+
+
+              <span className="text-xs sm:text-lg uppercase font-bold text-muted-foreground">
+                Requisition Info
               </span>
-              <Badge variant="outline" className="text-xs sm:text-sm font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 px-3 py-1">
-                Draft in progress
+              <Badge variant="outline" color=""
+                className=" font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30 "
+              >
+                Draft
               </Badge>
             </div>
 
             <div className="flex flex-col gap-3 text-xs sm:text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Workflow Stage:</span>
-                <span className="font-semibold text-foreground">1. Details & Justification</span>
+                <span className="text-muted-foreground max-w-28 w-full">Org Unit:</span>
+                <span className="font-semibold text-foreground truncate">{request.orgUnitName || "Dubai Integrated Economic Zones (DIEZ)"}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Auto-save:</span>
+                <span className="text-muted-foreground max-w-28 w-full">Department:</span>
+                <span className="font-semibold text-foreground truncate">{request.departmentName || "Digital Security"}</span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground max-w-28 w-full">Workflow Stage:</span>
+                <span className="font-semibold text-foreground truncate">1. Details & Justification</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground max-w-28 w-full">Auto-save:</span>
                 <span className="font-semibold text-foreground flex items-center gap-1.5">
-                  <Check className="size-3.5 text-emerald-600 stroke-[3]" /> Continuous
+                  <Check className="size-3.5 text-emerald-600 stroke-[3] truncate" /> Continuous
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Retention:</span>
-                <span className="font-semibold text-foreground">60 days</span>
+                <span className="text-muted-foreground max-w-28 w-full">Retention:</span>
+                <span className="font-semibold text-foreground truncate">60 days</span>
               </div>
             </div>
           </div>

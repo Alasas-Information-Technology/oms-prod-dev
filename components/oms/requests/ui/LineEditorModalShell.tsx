@@ -101,7 +101,7 @@ export function LineEditorModalShell({
     } else {
       // Mock new empty line if none provided
       const newLine: Line = {
-        id: `line-${Date.now()}`,
+        id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `line-${Date.now()}`,
         lineNo: 1,
         deploymentId: "",
         categoryId: "",
@@ -122,7 +122,7 @@ export function LineEditorModalShell({
       onSave(line, true);
     } else {
       const newLine: Line = {
-        id: `line-${Date.now()}`,
+        id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `line-${Date.now()}`,
         lineNo: 1,
         deploymentId: "",
         categoryId: "",

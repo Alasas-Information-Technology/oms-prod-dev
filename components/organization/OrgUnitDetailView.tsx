@@ -3,14 +3,18 @@
 import {
   Archive,
   ArrowRightLeft,
+  ChevronRight,
   Edit2,
+  ExternalLink,
   FileQuestion,
   Loader2,
   MoreHorizontal,
   Plus,
   RefreshCw,
   Trash2,
-  User
+  User,
+  UserCheck,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,7 +46,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import {
   useActivateOrgUnit,
@@ -64,7 +73,7 @@ import {
   CreateOrgUnitDto,
   ORG_PERMISSIONS,
   OrgUnitSummaryDto,
-  UpdateOrgUnitDto
+  UpdateOrgUnitDto,
 } from "@/lib/types/organization.types";
 import { cn } from "@/lib/utils";
 
@@ -73,11 +82,11 @@ export interface OrgUnitDetailViewProps {
   onNavigateUnit?: (targetUnitId: string) => void;
   onClose?: () => void;
   className?: string;
+  showOpenFullPage?: boolean;
 }
 
 /**
  * Derives dynamic child tab and sub-unit terminology based on unit type.
- * Part 3.4: "Sections" under a department, "Departments" under a business unit.
  */
 function getChildTabMeta(canonicalLevel?: number, typeCode?: string): {
   tabLabel: string;
@@ -171,17 +180,17 @@ function getInitials(name?: string | null): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-
 export function OrgUnitDetailView({
   unitId,
   onNavigateUnit,
   onClose,
   className,
+  showOpenFullPage = true,
 }: OrgUnitDetailViewProps) {
   const router = useRouter();
   const { can } = usePermission();
 
-  const [activeTab, setActiveTab] = React.useState("overview");
+  const [activeTab, setActiveTab] = React.useState<"overview" | "children" | "people" | "history">("overview");
   const [isEditOpen, setIsEditOpen] = React.useState(false);
   const [isMoveOpen, setIsMoveOpen] = React.useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = React.useState(false);
@@ -217,58 +226,67 @@ export function OrgUnitDetailView({
   const childMeta = getChildTabMeta(canonicalLevel, typeCode);
   const typeName = unit?.type?.name || unit?.orgUnitType?.name || childMeta.singularLabel;
 
-  // Ancestor Breadcrumb Items
-  const breadcrumbItems: OrgBreadcrumbItem[] = React.useMemo(() => {
-    if (!ancestorsList || ancestorsList.length === 0) return [];
-    return ancestorsList.map((a) => ({
-      orgUnitId: a.orgUnitId,
-      name: a.name,
-      nameAr: a.nameAr || undefined,
-      code: a.code,
-      typeCode: a.type?.code || a.orgUnitType?.code,
-    }));
+  // Immediate parent unit from ancestors
+  const parentUnit = React.useMemo(() => {
+    if (!ancestorsList || ancestorsList.length === 0) return null;
+    return ancestorsList[ancestorsList.length - 1];
   }, [ancestorsList]);
 
-  // Loading State: Skeleton Screen (Part 6.5)
+  // Loading State: Clean Skeleton Screen
   if (isLoadingUnit) {
     return (
-      <div className={cn("space-y-6 p-6", className)} aria-label="Loading details...">
-        <div className="space-y-2">
+      <div className={cn("p-6 sm:p-8 space-y-6 bg-card rounded-xl border border-border/60", className)} aria-label="Loading details...">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Skeleton className="h-5 w-16 rounded" />
-            <Skeleton className="h-4 w-32 rounded" />
+            <Skeleton className="h-4 w-16 rounded" />
+            <Skeleton className="h-4 w-28 rounded" />
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-8 w-8 rounded-lg" />
-              <Skeleton className="h-7 w-48 rounded" />
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="h-8 w-16 rounded" />
-              <Skeleton className="h-8 w-8 rounded" />
-            </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-16 rounded-lg" />
+            <Skeleton className="h-8 w-8 rounded-lg" />
           </div>
         </div>
 
-        <div className="space-y-4 pt-4">
-          <Skeleton className="h-48 rounded-md" />
-          <Skeleton className="h-32 rounded-md" />
+        <div className="flex items-start gap-4 pt-2">
+          <Skeleton className="size-9 rounded-xl" />
+          <div className="space-y-2 flex-1">
+            <Skeleton className="h-7 w-64 rounded-md" />
+            <Skeleton className="h-4 w-36 rounded" />
+          </div>
+        </div>
+
+        <div className="h-10 border-b border-border/60 flex gap-6 pt-2">
+          <Skeleton className="h-5 w-20 rounded" />
+          <Skeleton className="h-5 w-24 rounded" />
+          <Skeleton className="h-5 w-16 rounded" />
+          <Skeleton className="h-5 w-16 rounded" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8 pt-4">
+          <div className="space-y-6">
+            <Skeleton className="h-20 rounded-lg" />
+            <Skeleton className="h-40 rounded-lg" />
+          </div>
+          <div className="space-y-6">
+            <Skeleton className="h-20 rounded-lg" />
+            <Skeleton className="h-32 rounded-lg" />
+          </div>
         </div>
       </div>
     );
   }
 
-  // Error State: Genuine 404 (Part 6.5 & Vocabulary: Never say "Scope")
+  // Error State: 404 / Missing
   if (isErrorUnit || !unit) {
     return (
-      <div className={cn("p-12 text-center flex flex-col items-center justify-center min-h-[450px] space-y-4 bg-card rounded-md border border-border", className)}>
-        <div className="h-16 w-16 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground">
-          <FileQuestion className="h-8 w-8 text-muted-foreground/60" />
+      <div className={cn("p-12 text-center flex flex-col items-center justify-center min-h-[450px] space-y-4 bg-card rounded-xl border border-border/60", className)}>
+        <div className="size-14 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground border border-border/50">
+          <FileQuestion className="size-7 text-muted-foreground/60" />
         </div>
         <div className="space-y-1.5 max-w-md">
-          <h2 className="text-xl font-bold text-foreground">Department Not Available</h2>
+          <h2 className="text-lg font-semibold text-foreground">Organization Unit Not Found</h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            This department isn&apos;t available or you don&apos;t have access to view it.
+            This unit is not available, has been removed, or you do not have permission to view its details.
           </p>
         </div>
         <div className="flex items-center gap-3 pt-2">
@@ -276,12 +294,12 @@ export function OrgUnitDetailView({
             variant="outline"
             size="sm"
             onClick={() => refetchUnit()}
-            className="gap-1.5 text-xs"
+            className="gap-1.5 text-xs h-8 rounded-lg"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="size-3.5" />
             Retry
           </Button>
-          <Button asChild size="sm" className="text-xs">
+          <Button asChild size="sm" className="text-xs h-8 rounded-lg">
             <Link href="/app/administration/master-data/organization">
               Return to Organization
             </Link>
@@ -291,6 +309,7 @@ export function OrgUnitDetailView({
     );
   }
 
+  // Action Handlers
   const handleUpdateSubmit = async (data: UpdateOrgUnitDto) => {
     try {
       await updateMutation.mutateAsync({ id: unit.orgUnitId, dto: data });
@@ -331,33 +350,14 @@ export function OrgUnitDetailView({
     }
   };
 
-  const handleToggleArchive = async () => {
-    try {
-      if (unit.isActive) {
-        await deactivateMutation.mutateAsync({
-          id: unit.orgUnitId,
-          effectiveTo: new Date().toISOString().split("T")[0],
-        });
-        toast.success(`${unit.name} archived.`);
-      } else {
-        await activateMutation.mutateAsync(unit.orgUnitId);
-        toast.success(`${unit.name} restored from archive.`);
-      }
-      refetchUnit();
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to update status.";
-      toast.error(errorMsg);
-    }
-  };
-
-  // Child Units Table Columns (Part 3.4)
+  // Sub-units table columns
   const childrenColumns: ColumnDef<OrgUnitSummaryDto>[] = [
     {
       key: "name",
       header: "Name",
       render: (_, row) => (
         <div
-          className="flex items-center gap-2 cursor-pointer group"
+          className="flex items-center gap-2.5 cursor-pointer group py-1"
           onClick={() => onNavigateUnit?.(row.orgUnitId)}
         >
           <OrgTypeIcon type={row.orgUnitTypeId} size="xs" />
@@ -366,7 +366,7 @@ export function OrgUnitDetailView({
               {row.name}
             </span>
             {row.nameAr && (
-              <span dir="rtl" lang="ar" className="text-[15px] text-muted-foreground font-arabic truncate block">
+              <span dir="rtl" lang="ar" className="text-[11px] text-muted-foreground font-arabic truncate block">
                 {row.nameAr}
               </span>
             )}
@@ -378,7 +378,7 @@ export function OrgUnitDetailView({
       key: "code",
       header: "Code",
       render: (_, row) => (
-        <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/50">
+        <span className="font-mono text-[11px] text-muted-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/50">
           {row.code}
         </span>
       ),
@@ -386,22 +386,24 @@ export function OrgUnitDetailView({
     {
       key: "head",
       header: "Who's in charge",
-      render: (_, row) =>
-        row.head?.displayName || row.head?.userDisplayName ? (
+      render: (_, row) => {
+        const leaderName = row.head?.displayName || row.head?.userDisplayName;
+        return leaderName && leaderName !== "Assigned Head" ? (
           <span className="text-xs font-medium text-foreground flex items-center gap-1.5 truncate">
-            <User className="h-3 w-3 text-muted-foreground" />
-            {row.head?.displayName || row.head?.userDisplayName}
+            <User className="size-3 text-muted-foreground" />
+            {leaderName}
           </span>
         ) : (
           <span className="text-xs text-muted-foreground font-normal">No one in charge</span>
-        ),
+        );
+      },
     },
     {
       key: "counts",
       header: "What's inside",
       render: (_, row) => (
         <span className="text-xs text-muted-foreground">
-          {row.childCount || 0} teams
+          {row.childCount || 0} {childMeta.singularLabel.toLowerCase() === "section" ? "teams" : "sections"}
         </span>
       ),
     },
@@ -409,442 +411,623 @@ export function OrgUnitDetailView({
       key: "status",
       header: "Status",
       render: (_, row) => (
-        <Badge
-          variant={row.isActive ? "default" : "secondary"}
-          className="text-[15px] uppercase font-semibold"
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border",
+            row.isActive
+              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+              : "bg-muted text-muted-foreground border-border/60"
+          )}
         >
+          <span className={cn("size-1.5 rounded-full", row.isActive ? "bg-emerald-500" : "bg-muted-foreground")} />
           {row.isActive ? "Active" : "Archived"}
-        </Badge>
+        </span>
       ),
     },
   ];
 
-  const totalInsideCount = unit.descendantCount ?? unit.childCount ?? 0;
+  // Leadership resolution
+  const headPerson =
+    currentHead?.userDisplayName ||
+    (currentHead?.username && currentHead?.username !== "Assigned Head" ? currentHead.username : null) ||
+    (unit.head?.displayName && unit.head.displayName !== "Assigned Head" ? unit.head.displayName : null) ||
+    (unit.head?.userDisplayName && unit.head.userDisplayName !== "Assigned Head" ? unit.head.userDisplayName : null);
+
+  const isHeadAssigned = Boolean(headPerson);
+  const effectiveHeadSince = currentHead?.effectiveFrom
+    ? String(currentHead.effectiveFrom).split("T")[0]
+    : unit.head?.effectiveFrom
+      ? String(unit.head.effectiveFrom).split("T")[0]
+      : null;
+  const headRole = currentHead?.managerRoleCode || "Head";
+
   const countSentence = formatCountSentence(
     unit.childCount,
     childMeta.tabLabel.toLowerCase(),
     (unit as any).peopleCount ?? (unit as any).assignedUserCount
   );
 
-  const headName =
-    currentHead?.userDisplayName ||
-    currentHead?.username ||
-    unit.head?.displayName ||
-    unit.head?.userDisplayName;
-  const isHeadAssigned = Boolean(headName && headName !== "Assigned Head");
-  const effectiveHeadSince = currentHead?.effectiveFrom
-    ? String(currentHead.effectiveFrom).split("T")[0]
-    : unit.head?.effectiveFrom
-      ? String(unit.head.effectiveFrom).split("T")[0]
-      : null;
-
   return (
-    <div className={cn("flex flex-col h-full bg-surface-2", className)}>
-      {/* ── HEADER ── */}
-      <div className="bg-card dark:bg-background shrink-0 rounded-t-xl overflow-hidden">
-        <div className="px-6 sm:px-8 pt-8 pb-4">
-          <div className="flex items-start justify-between gap-6">
-            <div className="flex items-start gap-4 min-w-0">
-              <div className="size-16 rounded-lg bg-primary text-secondary flex items-center justify-center shrink-0 shadow-sm border border-border relative overflow-hidden">
-                <div className="absolute inset-0 bg-linear-to-b from-white/10 to-transparent pointer-events-none" />
-                <OrgTypeIcon type={typeCode || "DEPARTMENT"} size="detail" className="size-8" />
-              </div>
-              <div className="space-y-1 min-w-0 pt-0.5">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-2xl font-semibold tracking-tight text-foreground truncate">
-                    {unit.name}
-                  </h1>
-                  <span className="text-[15px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 select-none">
-                    {unit.code}
-                  </span>
-                </div>
+    <div className={cn("p-6 sm:p-8 space-y-6 bg-card rounded-xl border border-border/60 shadow-xs flex flex-col", className)}>
+      {/* ── 1. IDENTITY & ACTION ROW (§3.1) ── */}
+      <div className="flex items-center justify-between gap-4">
+        {/* Code chip · Type */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+          <span className="font-mono text-[11px] font-medium text-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/50">
+            {unit.code}
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span className="truncate text-xs font-medium text-muted-foreground">
+            {typeName}
+          </span>
+        </div>
 
-                <div className="text-sm font-medium text-slate-500 dark:text-slate-400 flex flex-col gap-0.5 pt-0.5">
-                  {unit.nameAr && (
-                    <p dir="rtl" lang="ar" className="font-arabic truncate">
-                      {unit.nameAr}
-                    </p>
-                  )}
-                  {breadcrumbItems.length > 0 ? (
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {breadcrumbItems.map((item, idx) => (
-                        <React.Fragment key={item.orgUnitId || idx}>
-                          {idx > 0 && <span>/</span>}
-                          <button
-                            type="button"
-                            onClick={() => item.orgUnitId && onNavigateUnit?.(item.orgUnitId)}
-                            className="hover:text-foreground transition-colors truncate max-w-[120px] sm:max-w-[200px]"
-                          >
-                            {item.name}
-                          </button>
-                        </React.Fragment>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-foreground">Dubai Integrated Economic Zones</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2 shrink-0 pt-1">
-              {can(ORG_PERMISSIONS.UPDATE) && (
-                <Button
-                  variant="outline"
-                  onClick={() => setIsEditOpen(true)}
-                  className="gap-2 font-semibold shadow-xs"
-                >
-                  <Edit2 className="size-4" />
-                  Edit
-                </Button>
-              )}
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+        {/* Action Controls (32px tall, 8px radius) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {showOpenFullPage && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
                   <Button
-                    variant="outline"
-                    className="p-0 shadow-xs"
-                    aria-label="More actions"
-                    tooltip="More actions"
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className="size-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <MoreHorizontal className="size-4" />
+                    <Link href={`/app/administration/master-data/organization/${unit.orgUnitId}`}>
+                      <ExternalLink className="size-3.5" />
+                    </Link>
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 p-1 rounded-lg">
-                  {can(ORG_PERMISSIONS.MOVE) && (
-                    <DropdownMenuItem
-                      onClick={() => setIsMoveOpen(true)}
-                      className="gap-2 text-[15px] font-medium cursor-pointer rounded-lg py-2"
-                    >
-                      <ArrowRightLeft className="size-4 text-blue-600" />
-                      <span>Move {typeName.toLowerCase()}</span>
-                    </DropdownMenuItem>
-                  )}
-                  {can(ORG_PERMISSIONS.UPDATE) && (
-                    <DropdownMenuItem
-                      onClick={() => setIsArchiveOpen(true)}
-                      className="gap-2 text-[15px] font-medium cursor-pointer rounded-lg py-2"
-                    >
-                      <Archive className="size-4 text-amber-600" />
-                      <span>{unit.isActive ? `Archive ${typeName.toLowerCase()}` : `Restore ${typeName.toLowerCase()}`}</span>
-                    </DropdownMenuItem>
-                  )}
-                  {can(ORG_PERMISSIONS.DELETE) && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onClick={() => setIsDeleteOpen(true)}
-                        className="gap-2 text-[15px] font-medium text-destructive focus:text-destructive cursor-pointer rounded-lg py-2"
-                      >
-                        <Trash2 className="size-4" />
-                        <span>Remove {typeName.toLowerCase()}</span>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="text-xs">
+                  Open full page
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+
+          {can(ORG_PERMISSIONS.UPDATE) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsEditOpen(true)}
+              className="h-8 px-2.5 text-xs gap-1.5 rounded-lg text-muted-foreground hover:text-foreground font-medium cursor-pointer"
+            >
+              <Edit2 className="size-3.5" />
+              <span>Edit</span>
+            </Button>
+          )}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="size-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label="More actions"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48 p-1 rounded-xl shadow-lg border-border">
+              <DropdownMenuItem
+                onClick={() => setActiveTab("people")}
+                className="gap-2 text-xs font-medium cursor-pointer rounded-lg py-2"
+              >
+                <UserCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Assign / Change leader</span>
+              </DropdownMenuItem>
+              {can(ORG_PERMISSIONS.MOVE) && (
+                <DropdownMenuItem
+                  onClick={() => setIsMoveOpen(true)}
+                  className="gap-2 text-xs font-medium cursor-pointer rounded-lg py-2"
+                >
+                  <ArrowRightLeft className="size-4 text-blue-600 dark:text-blue-400" />
+                  <span>Move {typeName.toLowerCase()}</span>
+                </DropdownMenuItem>
+              )}
+              {can(ORG_PERMISSIONS.UPDATE) && (
+                <DropdownMenuItem
+                  onClick={() => setIsArchiveOpen(true)}
+                  className="gap-2 text-xs font-medium cursor-pointer rounded-lg py-2"
+                >
+                  <Archive className="size-4 text-amber-600 dark:text-amber-400" />
+                  <span>{unit.isActive ? `Archive ${typeName.toLowerCase()}` : `Restore ${typeName.toLowerCase()}`}</span>
+                </DropdownMenuItem>
+              )}
+              {can(ORG_PERMISSIONS.DELETE) && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setIsDeleteOpen(true)}
+                    className="gap-2 text-xs font-medium text-destructive focus:text-destructive cursor-pointer rounded-lg py-2"
+                  >
+                    <Trash2 className="size-4" />
+                    <span>Remove {typeName.toLowerCase()}</span>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="size-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* ── 2. TITLE BLOCK (§3.2) ── */}
+      <div className="flex items-start gap-3.5 pt-1">
+        <div className="size-9 rounded-xl flex items-center justify-center shrink-0 border border-border/60 bg-muted/30 shadow-2xs">
+          <OrgTypeIcon type={typeCode || "DEPARTMENT"} size="sm" className="size-5" />
+        </div>
+        <div className="space-y-1 min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground truncate leading-tight">
+            {unit.name}
+          </h1>
+          {unit.nameAr && (
+            <p dir="rtl" lang="ar" className="text-xs text-muted-foreground font-arabic truncate">
+              {unit.nameAr}
+            </p>
+          )}
+          <div className="flex items-baseline gap-1.5 text-xs text-muted-foreground pt-0.5">
+            <span>Part of</span>
+            {parentUnit ? (
+              <button
+                type="button"
+                onClick={() => onNavigateUnit?.(parentUnit.orgUnitId)}
+                className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary transition-colors cursor-pointer group"
+              >
+                <span className="group-hover:underline">{parentUnit.name}</span>
+                <ChevronRight className="size-3 text-muted-foreground group-hover:text-primary transition-colors" />
+              </button>
+            ) : (
+              <span className="font-medium text-foreground flex items-center gap-1.5">
+                <span>DIEZ</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider bg-muted/60 px-1.5 py-0.5 rounded border border-border/40">
+                  Top level
+                </span>
+              </span>
+            )}
           </div>
         </div>
-
-        {/* ── SEGMENTED CONTROL TABS ── */}
-        <div className="px-6 sm:px-8 pb-4">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList>
-              {["overview", "children", "people", "history"].map((tab) => {
-                const labels: Record<string, string> = {
-                  overview: "Overview",
-                  children: childMeta.tabLabel,
-                  people: "People",
-                  history: "History",
-                };
-                const counts: Record<string, number | undefined> = {
-                  children: childrenList?.length,
-                  people: (unit as any).peopleCount ?? (unit as any).assignedUserCount,
-                  history: changeLogsData?.total,
-                };
-
-                return (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                  >
-                    {labels[tab]}
-                    {counts[tab] ? (
-                      <Badge variant="secondary" className="ml-2 text-[15px] font-bold px-1.5 py-0 h-[18px] bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 border-none">
-                        {counts[tab]}
-                      </Badge>
-                    ) : null}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </Tabs>
-        </div>
       </div>
 
-      {/* ── TAB CONTENT ── */}
-      <div className="flex-1 overflow-y-auto p-6 sm:p-8">
-        <Tabs value={activeTab} className="h-full">
+      {/* ── 3. UNDERLINE TABS (§3.3) ── */}
+      <div className="border-b border-border/60 -mx-6 sm:-mx-8 px-6 sm:px-8">
+        <nav className="flex space-x-6 h-10 -mb-px" aria-label="Organization unit tabs">
+          {[
+            { id: "overview" as const, label: "Overview", count: undefined },
+            { id: "children" as const, label: childMeta.tabLabel, count: childrenList?.length },
+            { id: "people" as const, label: "People", count: membersList?.length ?? (unit as any).peopleCount ?? (unit as any).assignedUserCount },
+            { id: "history" as const, label: "History", count: changeLogsData?.total },
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "flex items-center gap-1.5 h-full border-b-2 text-xs transition-colors cursor-pointer whitespace-nowrap px-0.5",
+                  isActive
+                    ? "border-primary text-foreground font-semibold"
+                    : "border-transparent text-muted-foreground hover:text-foreground font-medium"
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined && tab.count > 0 && (
+                  <span
+                    className={cn(
+                      "text-[11px] font-normal",
+                      isActive ? "text-foreground font-medium" : "text-muted-foreground"
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
-          {/* OVERVIEW */}
-          <TabsContent value="overview" className="m-0 focus-visible:outline-none space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-
-              {/* Properties */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
-                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-                  Properties
-                </h3>
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800/50 last:border-0">
-                    <span className="text-[15px] text-slate-500">Status</span>
-                    <Badge variant="outline" className={cn("text-[15px] font-semibold px-2.5 py-0.5 rounded-sm border-none", unit.isActive ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-slate-100 text-slate-600")}>
-                      {unit.isActive ? "Active" : "Archived"}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800/50 last:border-0">
-                    <span className="text-[15px] text-slate-500">Cost Centre</span>
-                    <span className="text-[15px] font-medium text-foreground">{unit.costCenterCode || "None"}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800/50 last:border-0">
-                    <span className="text-[15px] text-slate-500">Sub-units</span>
-                    <span className="text-[15px] font-medium text-foreground">{countSentence}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Leadership */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-                    Leadership
-                  </h3>
-                  {can(ORG_PERMISSIONS.MANAGE_MANAGERS) && !isHeadAssigned && (
-                    <button type="button" onClick={() => setActiveTab("people")} className="text-[15px] font-medium text-blue-600 hover:underline">
-                      Assign
+      {/* ── 4. TAB CONTENTS ── */}
+      <div>
+        {/* TAB 1: OVERVIEW (FLAT SECTIONS, HAIRLINE DIVIDERS, NO CARDS) (§3.4 - §3.7) */}
+        {activeTab === "overview" && (
+          <div className="pt-2">
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8 items-start">
+              {/* ── Main Column ── */}
+              <div className="space-y-8 min-w-0">
+                {/* Section 1: Who's in Charge (§3.5) */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground">
+                      Who&apos;s in charge
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("people")}
+                      className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                    >
+                      {isHeadAssigned ? "Manage" : "Assign"}
                     </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-4 pt-1">
-                  <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 font-medium text-[15px]">
-                    {isHeadAssigned ? getInitials(headName) : <User className="size-5 opacity-50" />}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-medium text-foreground truncate">{isHeadAssigned ? headName : "Unassigned"}</p>
-                    <p className="text-[15px] text-slate-500 mt-0.5 truncate">{isHeadAssigned ? `Head · Since ${formatDisplayDate(effectiveHeadSince)}` : "No active leader"}</p>
-                  </div>
-                </div>
-              </div>
 
-              {/* Budget */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
-                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-                  Budget Owner
-                </h3>
-                <div className="pt-1">
-                  {isLoadingBudget ? (
-                    <div className="flex items-center gap-2 text-[15px] text-slate-500">
-                      <Loader2 className="size-4 animate-spin" />
-                      <span>Checking...</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="size-8 rounded-full bg-muted/80 border border-border/60 flex items-center justify-center shrink-0 text-foreground font-medium text-xs">
+                        {isHeadAssigned ? getInitials(headPerson) : <User className="size-4 text-muted-foreground/60" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        {isHeadAssigned ? (
+                          <>
+                            <p className="text-sm font-semibold text-foreground truncate">
+                              {headPerson}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                              {headRole} · Since {formatDisplayDate(effectiveHeadSince) || "Active"}
+                            </p>
+                          </>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground font-normal">No one in charge</span>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab("people")}
+                              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                            >
+                              Assign leader
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  ) : budgetOwner ? (
-                    <div>
-                      <p className="text-[15px] font-medium text-foreground">{budgetOwner.name}</p>
-                      <p className="text-[15px] text-slate-500 mt-0.5">{budgetOwner.code}</p>
+
+                    {isHeadAssigned && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("people")}
+                        className="text-xs text-muted-foreground hover:text-foreground font-medium shrink-0 cursor-pointer"
+                      >
+                        Change
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="border-b border-border/50" />
+
+                {/* Section 2: Details (§3.6) */}
+                <div>
+                  <h2 className="text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground mb-3">
+                    Details
+                  </h2>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-y-3.5 gap-x-4 text-xs items-center">
+                    <span className="text-muted-foreground font-medium">Code</span>
+                    <div className="font-mono text-xs text-foreground bg-muted/40 px-2 py-0.5 rounded border border-border/40 w-fit font-normal">
+                      {unit.code}
                     </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      <p className="text-[15px] text-slate-500">Not assigned</p>
-                      {can(ORG_PERMISSIONS.UPDATE) && (
-                        <button type="button" onClick={() => setIsEditOpen(true)} className="text-[15px] font-medium text-blue-600 hover:underline block">
-                          Set budget owner
+
+                    <span className="text-muted-foreground font-medium">Cost centre</span>
+                    <div className="font-mono text-xs text-foreground bg-muted/40 px-2 py-0.5 rounded border border-border/40 w-fit font-normal">
+                      {unit.costCenterCode || "None"}
+                    </div>
+
+                    <span className="text-muted-foreground font-medium">Part of</span>
+                    <div className="flex items-center gap-2 text-foreground">
+                      {parentUnit ? (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateUnit?.(parentUnit.orgUnitId)}
+                          className="font-medium text-foreground hover:text-primary transition-colors cursor-pointer hover:underline"
+                        >
+                          {parentUnit.name}
                         </button>
+                      ) : (
+                        <span className="font-medium text-foreground flex items-center gap-1.5">
+                          <span>DIEZ</span>
+                          <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider bg-muted/60 px-1.5 py-0.5 rounded border border-border/40">
+                            Top level
+                          </span>
+                        </span>
                       )}
                     </div>
-                  )}
+
+                    <span className="text-muted-foreground font-medium">Status</span>
+                    <div>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border",
+                          unit.isActive
+                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                            : "bg-muted text-muted-foreground border-border/60"
+                        )}
+                      >
+                        <span className={cn("size-1.5 rounded-full", unit.isActive ? "bg-emerald-500" : "bg-muted-foreground")} />
+                        {unit.isActive ? "Active" : "Archived"}
+                      </span>
+                    </div>
+
+                    <span className="text-muted-foreground font-medium">What&apos;s inside</span>
+                    <div className="text-foreground font-medium">
+                      {countSentence}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Signoff Chain */}
-              <div className="p-6 rounded-lg bg-card border border-border/40 shadow-2xs space-y-4">
-                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-                  Approval Route
-                </h3>
-                <div className="pt-1">
-                  {isLoadingChain ? (
-                    <div className="flex items-center gap-2 text-[15px] text-slate-500">
-                      <Loader2 className="size-4 animate-spin" />
-                      <span>Loading path...</span>
-                    </div>
-                  ) : approvalChain && approvalChain.length > 0 ? (
-                    <div className="relative pl-1">
-                      {approvalChain.map((node, idx) => {
-                        const isLast = idx === approvalChain.length - 1;
-                        const headPerson = node.head?.displayName;
-                        const hasHead = Boolean(headPerson && headPerson !== "Assigned Head");
-
-                        return (
-                          <div key={node.orgUnitId || idx} className="relative flex items-start gap-4 pb-6 last:pb-0">
-                            {!isLast && (
-                              <div className="absolute left-[7px] top-[22px] bottom-0 w-[2px] bg-slate-100 dark:bg-slate-800" />
-                            )}
-                            <div className="relative z-10 size-4 rounded-full bg-card dark:bg-background border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 mt-1">
-                              <div className={cn("size-1.5 rounded-full", hasHead ? "bg-slate-400 dark:bg-slate-500" : "bg-transparent")} />
-                            </div>
-                            <div className="min-w-0 flex-1 -mt-0.5">
-                              <p className="text-[15px] font-medium text-foreground leading-snug truncate">
-                                {node.name}
-                              </p>
-                              <p className="text-[15px] text-slate-500 mt-0.5 leading-snug truncate">
-                                {hasHead ? headPerson : "No one in charge"}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-[15px] text-slate-500">No sign-off route required.</p>
-                  )}
-                </div>
-              </div>
-
-            </div>
-          </TabsContent>
-
-          {/* CHILDREN */}
-          <TabsContent value="children" className="m-0 focus-visible:outline-none h-full">
-            <div className="rounded-lg border border-border/40 bg-card shadow-2xs overflow-hidden flex flex-col h-full min-h-[400px]">
-              <div className="p-6 pb-4 flex items-center justify-between gap-4">
+              {/* ── Aside Column (§3.7) ── */}
+              <div className="space-y-8 min-w-0 lg:border-l lg:border-border/50 lg:pl-8">
+                {/* Budget held by */}
                 <div>
-                  <h3 className="text-base font-semibold text-foreground">{childMeta.tabLabel}</h3>
-                  <p className="text-[15px] text-slate-500 mt-0.5">
-                    Teams and divisions inside {unit.name}.
-                  </p>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground">
+                      Budget held by
+                    </h2>
+                    {can(ORG_PERMISSIONS.UPDATE) && !budgetOwner && (
+                      <button
+                        type="button"
+                        onClick={() => setIsEditOpen(true)}
+                        className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                      >
+                        Assign
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    {isLoadingBudget ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Loader2 className="size-3.5 animate-spin" />
+                        <span>Checking...</span>
+                      </div>
+                    ) : budgetOwner ? (
+                      <div className="space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onNavigateUnit?.(budgetOwner.orgUnitId)}
+                          className="text-xs font-semibold text-foreground hover:text-primary transition-colors hover:underline text-left"
+                        >
+                          {budgetOwner.name}
+                        </button>
+                        <p className="font-mono text-[11px] text-muted-foreground">
+                          {budgetOwner.code}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground font-normal">Not assigned</span>
+                        {can(ORG_PERMISSIONS.UPDATE) && (
+                          <button
+                            type="button"
+                            onClick={() => setIsEditOpen(true)}
+                            className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                          >
+                            Assign department
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                {can(ORG_PERMISSIONS.CREATE) && (
-                  <Button size="sm" onClick={() => setIsAddChildOpen(true)} className="gap-2 text-[15px] font-medium rounded-md bg-primary hover:bg-primary-dark text-white">
-                    <Plus className="size-4" />
-                    Add {childMeta.singularLabel}
-                  </Button>
-                )}
-              </div>
-              <div className="p-0 flex-1 [&_.border-b]:border-slate-100 dark:[&_.border-b]:border-slate-800/50">
-                <DataTable
-                  columns={childrenColumns}
-                  data={childrenList || []}
-                  keyField="orgUnitId"
-                  loading={isLoadingChildren}
-                  onRowClick={(row) => onNavigateUnit?.(row.orgUnitId)}
-                  emptyMessage={`No ${childMeta.tabLabel.toLowerCase()} added under ${unit.name} yet.`}
-                />
+
+                <div className="border-b border-border/50" />
+
+                {/* Sign-off chain */}
+                <div>
+                  <h2 className="text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground mb-4">
+                    Sign-off chain
+                  </h2>
+
+                  <div>
+                    {isLoadingChain ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Loader2 className="size-3.5 animate-spin" />
+                        <span>Loading chain...</span>
+                      </div>
+                    ) : approvalChain && approvalChain.length > 0 ? (
+                      <div className="relative pl-0 space-y-4">
+                        {approvalChain.map((node, idx) => {
+                          const isLast = idx === approvalChain.length - 1;
+                          const nodeHead = node.head?.displayName;
+                          const hasHead = Boolean(nodeHead && nodeHead !== "Assigned Head");
+
+                          return (
+                            <div key={node.orgUnitId || idx} className="relative flex items-start gap-3">
+                              {/* Step Number & Connector */}
+                              <div className="flex flex-col items-center shrink-0">
+                                <div className="size-5 rounded-full bg-muted border border-border/80 flex items-center justify-center text-[10px] font-bold text-muted-foreground z-10">
+                                  {idx + 1}
+                                </div>
+                                {!isLast && (
+                                  <div className="w-px h-8 bg-border/80 mt-1 mb-0" />
+                                )}
+                              </div>
+
+                              {/* Node Information */}
+                              <div className="min-w-0 flex-1 pt-0.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => onNavigateUnit?.(node.orgUnitId)}
+                                    className="text-xs font-semibold text-foreground hover:text-primary transition-colors hover:underline text-left leading-snug"
+                                  >
+                                    {node.name}
+                                  </button>
+                                  {!hasHead && (
+                                    <span
+                                      className="size-1.5 rounded-full bg-amber-500 shrink-0"
+                                      title="No active head assigned"
+                                    />
+                                  )}
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-0.5 leading-snug truncate">
+                                  {hasHead ? nodeHead : "No one in charge"}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground font-normal">
+                        No sign-off route required.
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
-          </TabsContent>
+          </div>
+        )}
 
-          {/* PEOPLE */}
-          <TabsContent value="people" className="m-0 focus-visible:outline-none">
-            <div className="rounded-lg border border-border/40 bg-card shadow-2xs overflow-hidden">
-              <ManagerAssignmentPanel orgUnitId={unit.orgUnitId} unitName={unit.name} />
-            </div>
-          </TabsContent>
-
-          {/* HISTORY */}
-          <TabsContent value="history" className="m-0 focus-visible:outline-none">
-            <div className="rounded-lg border border-border/40 bg-card shadow-2xs overflow-hidden">
-              <div className="p-6 border-b border-slate-100 dark:border-slate-800/50">
-                <h3 className="text-base font-semibold text-foreground">Change Log</h3>
-                <p className="text-[15px] text-slate-500 mt-0.5">
-                  Plain-language record of reporting changes, appointments, and structure updates.
+        {/* TAB 2: SUB-UNITS (CHILDREN) */}
+        {activeTab === "children" && (
+          <div className="pt-2 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">{childMeta.tabLabel}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Direct sub-units and divisions reporting under {unit.name}.
                 </p>
               </div>
-              <div className="p-6">
-                {isLoadingLogs ? (
-                  <div className="py-8 text-center flex flex-col items-center justify-center space-y-2 text-[15px] text-slate-500">
-                    <Loader2 className="size-5 animate-spin text-slate-400" />
-                    <span>Loading history records...</span>
-                  </div>
-                ) : changeLogsData?.data && changeLogsData.data.length > 0 ? (
-                  <div className="space-y-5 divide-y divide-slate-100 dark:divide-slate-800/50">
-                    {changeLogsData.data.map((log) => {
-                      const isMove = log.changeType === "MOVED" || log.changeType === "REPARENT";
-                      const oldParent = log.oldValues?.parentName || log.oldValues?.parentOrgUnitId || "DIEZ";
-                      const newParent = log.newValues?.parentName || log.newValues?.parentOrgUnitId || "DIEZ";
-                      const operator = log.performedByDisplayName || log.performedBy || "Administrator";
-                      const formattedDate = log.performedAt
-                        ? new Date(log.performedAt).toLocaleDateString("en-GB", {
+              {can(ORG_PERMISSIONS.CREATE) && (
+                <Button
+                  size="sm"
+                  onClick={() => setIsAddChildOpen(true)}
+                  className="gap-1.5 text-xs h-8 px-3 rounded-lg font-medium cursor-pointer"
+                >
+                  <Plus className="size-3.5" />
+                  Add {childMeta.singularLabel}
+                </Button>
+              )}
+            </div>
+
+            <div className="border border-border/60 rounded-xl overflow-hidden bg-card shadow-2xs">
+              <DataTable
+                columns={childrenColumns}
+                data={childrenList || []}
+                keyField="orgUnitId"
+                loading={isLoadingChildren}
+                onRowClick={(row) => onNavigateUnit?.(row.orgUnitId)}
+                emptyMessage={`No ${childMeta.tabLabel.toLowerCase()} added under ${unit.name} yet.`}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: PEOPLE / MANAGERS */}
+        {activeTab === "people" && (
+          <div className="pt-2">
+            <ManagerAssignmentPanel orgUnitId={unit.orgUnitId} unitName={unit.name} />
+          </div>
+        )}
+
+        {/* TAB 4: HISTORY (AUDIT & CHANGE LOG) */}
+        {activeTab === "history" && (
+          <div className="pt-2 space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Change Log</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Audit record of reporting changes, leader assignments, and structural updates.
+              </p>
+            </div>
+
+            <div className="border border-border/60 rounded-xl overflow-hidden bg-card p-6 shadow-2xs">
+              {isLoadingLogs ? (
+                <div className="py-8 text-center flex flex-col items-center justify-center space-y-2 text-xs text-muted-foreground">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                  <span>Loading history records...</span>
+                </div>
+              ) : changeLogsData?.data && changeLogsData.data.length > 0 ? (
+                <div className="space-y-4 divide-y divide-border/50">
+                  {changeLogsData.data.map((log) => {
+                    const isMove = log.changeType === "MOVED" || log.changeType === "REPARENT";
+                    const oldParent = log.oldValues?.parentName || log.oldValues?.parentOrgUnitId || "DIEZ";
+                    const newParent = log.newValues?.parentName || log.newValues?.parentOrgUnitId || "DIEZ";
+                    const operator = log.performedByDisplayName || log.performedBy || "Administrator";
+                    const formattedDate = log.performedAt
+                      ? new Date(log.performedAt).toLocaleDateString("en-GB", {
                           day: "numeric",
-                          month: "long",
+                          month: "short",
                           year: "numeric",
                         })
-                        : "Recently";
+                      : "Recently";
 
-                      let sentence = `${unit.name} updated — ${operator}, ${formattedDate}`;
-                      if (isMove) {
-                        sentence = `Moved from ${oldParent} to ${newParent} — ${operator}, ${formattedDate}`;
-                      } else if (log.changeType === "MANAGER_ASSIGNED") {
-                        sentence = `Assigned leader — ${operator}, ${formattedDate}`;
-                      } else if (log.changeType === "CREATED") {
-                        sentence = `Created under ${newParent} — ${operator}, ${formattedDate}`;
-                      } else if (log.changeType === "DEACTIVATED") {
-                        sentence = `Archived — ${operator}, ${formattedDate}`;
-                      } else if (log.changeType === "ACTIVATED") {
-                        sentence = `Restored — ${operator}, ${formattedDate}`;
-                      }
+                    let sentence = `${unit.name} updated — ${operator}, ${formattedDate}`;
+                    if (isMove) {
+                      sentence = `Moved from ${oldParent} to ${newParent} — ${operator}, ${formattedDate}`;
+                    } else if (log.changeType === "MANAGER_ASSIGNED") {
+                      sentence = `Assigned leader — ${operator}, ${formattedDate}`;
+                    } else if (log.changeType === "CREATED") {
+                      sentence = `Created under ${newParent} — ${operator}, ${formattedDate}`;
+                    } else if (log.changeType === "DEACTIVATED") {
+                      sentence = `Archived — ${operator}, ${formattedDate}`;
+                    } else if (log.changeType === "ACTIVATED") {
+                      sentence = `Restored — ${operator}, ${formattedDate}`;
+                    }
 
-                      const friendlyTag =
-                        isMove ? "Move" :
-                          log.changeType === "CREATED" ? "Created" :
-                            log.changeType === "DEACTIVATED" ? "Archived" :
-                              log.changeType === "ACTIVATED" ? "Restored" :
-                                log.changeType === "MANAGER_ASSIGNED" ? "Leadership" : "Update";
+                    const friendlyTag =
+                      isMove ? "Move" :
+                      log.changeType === "CREATED" ? "Created" :
+                      log.changeType === "DEACTIVATED" ? "Archived" :
+                      log.changeType === "ACTIVATED" ? "Restored" :
+                      log.changeType === "MANAGER_ASSIGNED" ? "Leadership" : "Update";
 
-                      return (
-                        <div key={log.changeLogId} className="pt-5 first:pt-0 flex flex-col gap-1.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="text-[15px] font-medium text-foreground leading-snug">
-                              {sentence}
-                            </p>
-                            <Badge variant="secondary" className="text-[15px] font-medium px-2.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-none shadow-none">
-                              {friendlyTag}
-                            </Badge>
-                          </div>
-                          {isMove && log.affectedNodeCount !== undefined && log.affectedNodeCount > 0 && (
-                            <p className="text-[15px] text-slate-500">
-                              {log.affectedNodeCount} teams inside moved with it.
-                            </p>
-                          )}
-                          {log.reason && (
-                            <p className="text-[15px] text-slate-500">
-                              Reason: {log.reason}
-                            </p>
-                          )}
+                    return (
+                      <div key={log.changeLogId} className="pt-4 first:pt-0 flex flex-col gap-1.5 text-xs">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="font-medium text-foreground leading-snug">
+                            {sentence}
+                          </p>
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] font-medium px-2 py-0.5 rounded bg-muted/60 text-muted-foreground border border-border/50 shadow-none"
+                          >
+                            {friendlyTag}
+                          </Badge>
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="py-8 text-center text-[15px] text-slate-500">
-                    No history records logged for this {typeName.toLowerCase()} yet.
-                  </div>
-                )}
-              </div>
+                        {isMove && log.affectedNodeCount !== undefined && log.affectedNodeCount > 0 && (
+                          <p className="text-muted-foreground">
+                            {log.affectedNodeCount} teams inside moved with it.
+                          </p>
+                        )}
+                        {log.reason && (
+                          <p className="text-muted-foreground italic">
+                            Reason: {log.reason}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-muted-foreground">
+                  No history records logged for this {typeName.toLowerCase()} yet.
+                </div>
+              )}
             </div>
-          </TabsContent>
-
-        </Tabs>
+          </div>
+        )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* Dialogs: Edit, Add, Move, Remove                                         */}
-      {/* ========================================================================= */}
+      {/* ── MODALS & DIALOGS ── */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 rounded-lg shadow-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 rounded-xl shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">Edit {typeName}</DialogTitle>
-            <DialogDescription className="text-sm">
+            <DialogTitle className="text-lg font-semibold">Edit {typeName}</DialogTitle>
+            <DialogDescription className="text-xs">
               Update properties for <span className="font-medium text-foreground">{unit.name}</span>.
             </DialogDescription>
           </DialogHeader>
@@ -858,10 +1041,10 @@ export function OrgUnitDetailView({
       </Dialog>
 
       <Dialog open={isAddChildOpen} onOpenChange={setIsAddChildOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 rounded-lg shadow-2xl">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 rounded-xl shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">Add {childMeta.singularLabel}</DialogTitle>
-            <DialogDescription className="text-sm">
+            <DialogTitle className="text-lg font-semibold">Add {childMeta.singularLabel}</DialogTitle>
+            <DialogDescription className="text-xs">
               Add a new {childMeta.singularLabel.toLowerCase()} under{" "}
               <span className="font-medium text-foreground">{unit.name}</span>.
             </DialogDescription>
@@ -894,7 +1077,7 @@ export function OrgUnitDetailView({
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         unit={unit}
-        onNavigateToTab={(tab) => setActiveTab(tab)}
+        onNavigateToTab={(tab) => setActiveTab(tab as any)}
         onOpenMove={() => setIsMoveOpen(true)}
         onSuccess={() => {
           if (onNavigateUnit) {

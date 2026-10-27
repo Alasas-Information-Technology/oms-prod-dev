@@ -82,6 +82,8 @@ export interface NewRequisitionShellProps {
   onBack: () => void;
   onContinue: () => void;
   continueLabel?: string;
+  continueDisabled?: boolean;
+  continueDisabledReason?: string;
   isSavingDraft?: boolean;
 
   otherDrafts?: Request[];
@@ -112,6 +114,8 @@ export function NewRequisitionShell({
   onBack,
   onContinue,
   continueLabel,
+  continueDisabled = false,
+  continueDisabledReason,
   isSavingDraft = false,
   otherDrafts = [],
   onResumeDraft,
@@ -184,10 +188,11 @@ export function NewRequisitionShell({
               size="sm"
               variant="outline"
               onClick={onReloadConflict}
+              data-testid="load-latest-btn"
               className="h-7 text-xs border-amber-500/40 hover:bg-amber-500/20"
             >
               <RotateCcw className="size-3 mr-1" />
-              Reload
+              Load latest
             </Button>
           </div>
         </div>
@@ -426,12 +431,7 @@ export function NewRequisitionShell({
                     {autosaveStatus === "saved" && (
                       <>
                         <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-                        <span>Saved</span>
-                        {lastSavedTime && (
-                          <span className="text-[11px] text-zinc-400 font-normal hidden lg:inline">
-                            {lastSavedTime}
-                          </span>
-                        )}
+                        <span>Saved {lastSavedTime}</span>
                       </>
                     )}
                     {autosaveStatus === "error" && (
@@ -441,7 +441,7 @@ export function NewRequisitionShell({
                         className="flex items-center gap-1.5 hover:underline font-semibold cursor-pointer"
                       >
                         <AlertTriangle className="size-3.5 text-rose-300" />
-                        <span>Save failed. Retry</span>
+                        <span>Couldn't save. Retrying</span>
                       </button>
                     )}
                     {autosaveStatus === "idle" && (
@@ -466,7 +466,11 @@ export function NewRequisitionShell({
                 onClick={onSaveDraft}
                 className="h-9 px-3.5 rounded-xl text-xs font-semibold border-secondary/40 bg-secondary/15 text-secondary-light hover:bg-secondary hover:text-slate-950 cursor-pointer shadow-none transition-all flex items-center gap-1.5 disabled:opacity-40"
               >
-                <Save className="size-3.5 text-secondary-light group-hover:text-slate-950" />
+                {isSavingDraft ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Save className="size-3.5 text-secondary-light group-hover:text-slate-950" />
+                )}
                 <span>{isSavingDraft ? "Saving…" : "Save draft"}</span>
               </Button>
 
@@ -767,6 +771,9 @@ export function NewRequisitionShell({
               <Button
                 type="button"
                 onClick={onContinue}
+                disabled={continueDisabled}
+                title={continueDisabled ? continueDisabledReason : undefined}
+                data-testid={currentStep === 3 ? "submit-requisition-btn" : "continue-btn"}
                 iconPlacement="right"
                 effect={currentStep === 3 ? "shineHover" : "expandIcon"}
                 icon={currentStep === 3 ? (
@@ -776,10 +783,13 @@ export function NewRequisitionShell({
                 )}
 
                 className={cn(
-                  "font-bold shadow-none cursor-pointer transition-all",
-                  currentStep === 3
+                  "font-bold shadow-none transition-all",
+                  continueDisabled ? "opacity-40 cursor-not-allowed bg-muted text-muted-foreground" : "cursor-pointer",
+                  currentStep === 3 && !continueDisabled
                     ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
-                    : "bg-primary text-white hover:bg-primary-light"
+                    : !continueDisabled
+                    ? "bg-primary text-white hover:bg-primary-light"
+                    : ""
                 )}
               >
                 <span>{continueLabel || (currentStep === 3 ? "Send for approval" : "Continue")}</span>

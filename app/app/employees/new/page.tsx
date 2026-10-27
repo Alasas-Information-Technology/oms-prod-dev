@@ -1,6 +1,5 @@
-
-import { EmployeeForm } from "@/components/oms/employees/EmployeeForm";
+import { EmployeeFormShell } from "@/components/oms/employees/shell";
 
 export default function NewEmployeePage() {
-  return <EmployeeForm />;
+  return <EmployeeFormShell mode="create" />;
 }

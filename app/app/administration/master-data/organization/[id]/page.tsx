@@ -33,18 +33,17 @@ export default function OrgUnitDetailPage() {
       </div>
 
       {/* Main Unit Detail View */}
-      <div className="rounded-md border border-border bg-card p-0 shadow-xs">
-        <OrgUnitDetailView
-          unitId={orgUnitId}
-          onNavigateUnit={(targetId) => {
-            if (!targetId) {
-              router.push("/app/administration/master-data/organization");
-            } else {
-              router.push(`/app/administration/master-data/organization/${targetId}`);
-            }
-          }}
-        />
-      </div>
+      <OrgUnitDetailView
+        unitId={orgUnitId}
+        showOpenFullPage={false}
+        onNavigateUnit={(targetId) => {
+          if (!targetId) {
+            router.push("/app/administration/master-data/organization");
+          } else {
+            router.push(`/app/administration/master-data/organization/${targetId}`);
+          }
+        }}
+      />
     </div>
   );
 }
