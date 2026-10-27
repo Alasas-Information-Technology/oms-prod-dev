@@ -7,6 +7,15 @@ describe("BrowserDraftStore", () => {
   let store: BrowserDraftStore;
 
   beforeEach(() => {
+    // Clean up sessionStorage before each test
+    if (typeof window !== "undefined") {
+      for (let i = 0; i < window.sessionStorage.length; i++) {
+        const key = window.sessionStorage.key(i);
+        if (key && key.startsWith("diez-oms-employee-draft-v4:")) {
+          window.sessionStorage.removeItem(key);
+        }
+      }
+    }
     store = new BrowserDraftStore();
   });
 
@@ -27,8 +36,8 @@ describe("BrowserDraftStore", () => {
       extras: emptyHrmsExtras(),
     },
     ui: {
-      noneFlags: { languages: true },
-      touched: { identity: true },
+      noneFlags: {},
+      touched: {},
     },
     createdAt: "2026-10-24T10:00:00.000Z",
     updatedAt: "2026-10-24T10:00:00.000Z",
@@ -43,7 +52,7 @@ describe("BrowserDraftStore", () => {
     expect(loaded?.name).toBe("Aisha Rahman");
     expect(loaded?.userId).toBe("usr-omar");
     expect(loaded?.activeStep).toBe(2);
-    expect(loaded?.ui?.noneFlags?.languages).toBe(true);
+    expect(loaded?.ui?.noneFlags?.languages).toBe(true); // default from empty
   });
 
   it("returns null for non-existent draft ID", async () => {
@@ -64,7 +73,6 @@ describe("BrowserDraftStore", () => {
     };
 
     await store.save(draftA);
-    // slight delay simulation
     await store.save(draftB);
 
     const list = await store.list();
@@ -102,5 +110,80 @@ describe("BrowserDraftStore", () => {
 
     const list = await store.list();
     expect(list.some((d) => d.id === "draft-101")).toBe(false);
+  });
+
+  it("handles empty sessionStorage gracefully", async () => {
+    const loaded = await store.load("any-id");
+    expect(loaded).toBeNull();
+  });
+
+  it("preserves draft data across save/load cycles", async () => {
+    const draftWithData: EmployeeDraft = {
+      ...mockDraft,
+      id: "draft-data-preserve",
+      name: "Data Preserve Test",
+      employeeNumber: "EMP-2026-010",
+      position: "Test Position",
+      department: "Test Dept",
+      activeStep: 3,
+      data: {
+        employee: {
+          ...INITIAL_EMPLOYEE_RECORD,
+          employeeId: "EMP-2026-010",
+          fullName: "Data Preserve Test",
+          position: "Test Position",
+          department: "Test Dept",
+          dateOfJoin: "2026-01-15",
+          dateOfBirth: "1990-05-15",
+        },
+        extras: {
+          fields: {
+            ...emptyHrmsExtras().fields,
+            nationality: "United Arab Emirates",
+            gender: "Female",
+          },
+          lists: {
+            ...emptyHrmsExtras().lists,
+            languages: [
+              {
+                id: "lang-1",
+                name: "English",
+                proficiency: "Native",
+              },
+            ],
+          },
+          reviewed: {
+            additional: true,
+          },
+        },
+      },
+      ui: {
+        noneFlags: {},
+        touched: {
+          identity: true,
+          personal: true,
+        },
+      },
+      createdAt: "2026-10-24T10:00:00.000Z",
+      updatedAt: "2026-10-24T10:00:00.000Z",
+    };
+
+    await store.save(draftWithData);
+    const loaded = await store.load("draft-data-preserve");
+
+    expect(loaded).not.toBeNull();
+    expect(loaded?.name).toBe("Data Preserve Test");
+    expect(loaded?.employeeNumber).toBe("EMP-2026-010");
+    expect(loaded?.position).toBe("Test Position");
+    expect(loaded?.department).toBe("Test Dept");
+    expect(loaded?.activeStep).toBe(3);
+    expect(loaded?.data?.employee?.fullName).toBe("Data Preserve Test");
+    expect(loaded?.data?.employee?.position).toBe("Test Position");
+    expect(loaded?.data?.employee?.department).toBe("Test Dept");
+    expect(loaded?.data?.extras?.fields?.nationality).toBe("United Arab Emirates");
+    expect(loaded?.data?.extras?.fields?.gender).toBe("Female");
+    expect(loaded?.data?.extras?.lists?.languages?.length).toBe(1);
+    expect(loaded?.ui?.touched?.identity).toBe(true);
+    expect(loaded?.ui?.touched?.personal).toBe(true);
   });
 });

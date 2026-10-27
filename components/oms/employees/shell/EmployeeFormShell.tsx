@@ -48,6 +48,8 @@ import {
   MobileRailControl,
   MobileSummarySheet,
 } from "./ResponsiveControls";
+import { Step2 } from "./Step2";
+import { Step3 } from "./Step3";
 
 export interface EmployeeFormShellProps {
   mode?: FormMode;
@@ -257,9 +259,7 @@ export function EmployeeFormShell({
       if (targetStep) {
         const prog = stepProgress[stepId];
         setLiveAnnouncement(
-          `Navigated to Step ${stepId} of 6: ${targetStep.title}. ${
-            prog?.completedSections || 0
-          } of ${targetStep.sections.length} sections done.`
+          `Navigated to Step ${stepId} of 6: ${targetStep.title}. ${prog?.completedSections || 0} of ${targetStep.sections.length} sections done.`
         );
       }
 
@@ -516,44 +516,54 @@ export function EmployeeFormShell({
               </div>
             </div>
 
-            {/* Step Section Placeholders */}
+            {/* Step Section Content */}
             <div className="space-y-4">
-              {activeStepDef.sections.map((section) => (
-                <SectionCardPlaceholder
-                  key={section.id}
-                  section={section}
-                  state={sectionStates[section.id] || "not_started"}
-                  isNone={!!state.ui.noneFlags[section.id]}
-                  onToggleNone={toggleNoneFlag}
-                  onSimulateAdd={(secId) => {
-                    // Demonstration helper: quick fill key field to verify live reaction
-                    if (secId === "identity") {
-                      setEmployeeField("employeeId", "EMP-2026-001");
-                      setEmployeeField("fullName", "Aisha Rahman");
-                    } else if (secId === "personal") {
-                      setExtrasField("nationality", "United Arab Emirates");
-                      setExtrasField("gender", "Female");
-                      setEmployeeField("dateOfBirth", "1994-05-12");
-                    } else if (secId === "contact") {
-                      setExtrasField("workEmail", "aisha.rahman@diez.ae");
-                    } else if (secId === "employment") {
-                      setEmployeeField("dateOfJoin", "2026-01-01");
-                      setEmployeeField("employmentType", "PERMANENT");
-                      setEmployeeField("status", "ACTIVE");
-                      setEmployeeField("companyName", "DIEZ Authority");
-                      setExtrasField("offerLetter", "REF-2026-089");
-                    } else if (secId === "placement") {
-                      setEmployeeField("businessUnit", "Digital Services");
-                      setEmployeeField("position", "Senior Specialist");
-                      setEmployeeField("reportingManager", "Layla Hassan");
-                    } else if (secId === "workSetup") {
-                      setEmployeeField("location", "Dubai HQ");
-                      setEmployeeField("shift", "General Shift");
-                      setEmployeeField("workArrangement", "HYBRID");
-                    }
-                  }}
-                />
-              ))}
+              {activeStepDef.sections.map((section) => {
+                // Render specialized step components for steps 2 and 3
+                if (state.ui.activeStep === 2) {
+                  return <Step2 key={section.id} state={state} sectionStates={sectionStates} stepProgress={stepProgress} />;
+                }
+                if (state.ui.activeStep === 3) {
+                  return <Step3 key={section.id} state={state} sectionStates={sectionStates} stepProgress={stepProgress} />;
+                }
+                // Default: SectionCardPlaceholder for other steps
+                return (
+                  <SectionCardPlaceholder
+                    key={section.id}
+                    section={section}
+                    state={sectionStates[section.id] || "not_started"}
+                    isNone={!!state.ui.noneFlags[section.id]}
+                    onToggleNone={toggleNoneFlag}
+                    onSimulateAdd={(secId) => {
+                      // Demonstration helper: quick fill key field to verify live reaction
+                      if (secId === "identity") {
+                        setEmployeeField("employeeId", "EMP-2026-001");
+                        setEmployeeField("fullName", "Aisha Rahman");
+                      } else if (secId === "personal") {
+                        setExtrasField("nationality", "United Arab Emirates");
+                        setExtrasField("gender", "Female");
+                        setEmployeeField("dateOfBirth", "1994-05-12");
+                      } else if (secId === "contact") {
+                        setExtrasField("workEmail", "aisha.rahman@diez.ae");
+                      } else if (secId === "employment") {
+                        setEmployeeField("dateOfJoin", "2026-01-01");
+                        setEmployeeField("employmentType", "PERMANENT");
+                        setEmployeeField("status", "ACTIVE");
+                        setEmployeeField("companyName", "DIEZ Authority");
+                        setExtrasField("offerLetter", "REF-2026-089");
+                      } else if (secId === "placement") {
+                        setEmployeeField("businessUnit", "Digital Services");
+                        setEmployeeField("position", "Senior Specialist");
+                        setEmployeeField("reportingManager", "Layla Hassan");
+                      } else if (secId === "workSetup") {
+                        setEmployeeField("location", "Dubai HQ");
+                        setEmployeeField("shift", "General Shift");
+                        setEmployeeField("workArrangement", "HYBRID");
+                      }
+                    }}
+                  />
+                );
+              })}
             </div>
           </div>
 

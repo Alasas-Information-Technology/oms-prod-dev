@@ -111,10 +111,7 @@ export function formReducer(
       };
 
       // Automatic mirror of present address to permanent address if sameAsPresent === "Yes"
-      if (
-        key.startsWith("present_") &&
-        updatedFields.sameAsPresent === "Yes"
-      ) {
+      if (key.startsWith("present_") && updatedFields.sameAsPresent === "Yes") {
         const permKey = `permanent_${key.slice("present_".length)}`;
         updatedFields[permKey] = value;
       }
@@ -333,6 +330,7 @@ export function formReducer(
         data: {
           employee: action.employee,
           extras: action.extras || emptyHrmsExtras(),
+          documents: [], // documents handled separately
         },
       };
     }
@@ -350,8 +348,8 @@ export function formReducer(
 
     default:
       return state;
+    }
   }
-}
 
 export function createInitialState(
   initial?: Partial<EmployeeFormData>
@@ -368,6 +366,10 @@ export function createInitialState(
 
 /**
  * Custom hook wrapping the employee form state reducer.
+ * Holds the unchanged EmployeeRecord and extras shapes plus UI-only state:
+ * - entryEditors: inline editors for repeating sections
+ * - noneFlags: "None" / not-applicable flags per section
+ * - touched: which fields/sections have been touched
  */
 export function useEmployeeFormState(
   initialData?: Partial<EmployeeFormData>

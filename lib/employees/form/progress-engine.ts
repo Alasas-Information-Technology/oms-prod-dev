@@ -94,8 +94,7 @@ export function hasUnsavedEntry(
 // REQUIRED TO CREATE VALIDATOR
 // ============================================================================
 
-/**
- * Computes all missing required fields strictly needed to save/create an employee.
+/** Computes all missing required fields strictly needed to save/create an employee.
  * Per docs/EMPLOYEE-CREATE-REDESIGN.md Section 4 column "Required to create".
  */
 export function requiredToCreate(
@@ -441,8 +440,7 @@ export interface RequiredProgressResult {
   percentage: number;
 }
 
-/**
- * Calculates current progress toward satisfying minimum creation criteria.
+/** Calculates current progress toward satisfying minimum creation criteria.
  * Returns { totalRequired, completedRequired, missingList, percentage }.
  */
 export function getRequiredProgress(
@@ -494,9 +492,8 @@ export function getRequiredProgress(
 // SECTION STATUS ENGINE
 // ============================================================================
 
-/**
- * Calculates the granular state for a section card.
- * Respects table in Section 4 of docs/EMPLOYEE-CREATE-REDESIGN.md.
+/** Calculates the granular state for a section card.
+ * Respects the table in docs/EMPLOYEE-CREATE-REDESIGN.md Section 4.
  */
 export function sectionStatus(
   sectionDefOrId: FormSectionDef | string,
@@ -509,6 +506,7 @@ export function sectionStatus(
       : sectionDefOrId;
 
   if (!sectionDef) return "not_started";
+
   const { id } = sectionDef;
 
   // 1. Locked by permission
@@ -563,7 +561,13 @@ export function sectionStatus(
         (!employee.dateOfJoin || employee.dateOfBirth < employee.dateOfJoin);
 
       if (natOk && genOk && validDob) return "complete";
-      if (natOk || genOk || dobOk || isFilled(extras.fields.maritalStatus) || isFilled(extras.fields.bloodGroup)) {
+      if (
+        natOk ||
+        genOk ||
+        dobOk ||
+        isFilled(extras.fields.maritalStatus) ||
+        isFilled(extras.fields.bloodGroup)
+      ) {
         return "in_progress";
       }
       return "not_started";
@@ -781,8 +785,7 @@ export function sectionStatus(
       const attAnswered = employee.attendanceRequired !== undefined && employee.attendanceRequired !== null;
       const outAnswered = employee.outsourced !== undefined && employee.outsourced !== null;
 
-      const vendorOk =
-        !employee.outsourced || isFilled(employee.outsourceVendor);
+      const vendorOk = !employee.outsourced || isFilled(employee.outsourceVendor);
 
       if (
         locOk &&
@@ -834,8 +837,7 @@ export function sectionStatus(
 // STEP STATUS ENGINE
 // ============================================================================
 
-/**
- * Calculates step-level status, ring percentage, and blocker indicators.
+/** Calculates step-level status, ring percentage, and blocker indicators.
  * Per docs/EMPLOYEE-CREATE-REDESIGN.md Section 3:
  * - ring percentage: (complete + not_applicable sections) / total sections
  *   (optional sections count once touched/completed so a step is not stuck at 0%)
@@ -962,8 +964,7 @@ export interface CompletenessResult {
   legacyStates: Record<string, SectionState>;
 }
 
-/**
- * Calculates global profile completeness across all 18 legacy sections.
+/** Calculates global profile completeness across all 18 legacy sections.
  * Per docs/EMPLOYEE-CREATE-REDESIGN.md Section 3:
  * "A separate 'Profile completeness' bar counts all 18 sections."
  */
@@ -999,7 +1000,11 @@ export function completeness(
       isCodeComplete =
         (idSt === "complete" || idSt === "not_applicable") &&
         (empSt === "complete" || empSt === "not_applicable");
-      legacyStates[code] = isCodeComplete ? "complete" : idSt === "in_progress" || empSt === "in_progress" ? "in_progress" : "not_started";
+      legacyStates[code] = isCodeComplete
+        ? "complete"
+        : idSt === "in_progress" || empSt === "in_progress"
+        ? "in_progress"
+        : "not_started";
     } else if (code === "assign") {
       const pSt = cardStates["placement"];
       const wSt = cardStates["workSetup"];
@@ -1045,9 +1050,10 @@ export function completeness(
     cardCompletedCount,
     cardTotalCount,
     cardPercentage:
-      cardTotalCount > 0 ? Math.round((cardCompletedCount / cardTotalCount) * 100) : 0,
+      cardTotalCount > 0
+        ? Math.round((cardCompletedCount / cardTotalCount) * 100)
+        : 0,
     sectionStates: cardStates,
     legacyStates,
   };
 }
-
