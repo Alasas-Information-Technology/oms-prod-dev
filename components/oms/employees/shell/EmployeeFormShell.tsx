@@ -44,6 +44,10 @@ import { SummaryPanel } from "./SummaryPanel";
 import { StickyFooter } from "./StickyFooter";
 import { SectionCardPlaceholder } from "./SectionCardPlaceholder";
 import {
+  getEmployeeLookups,
+  type EmployeeLookups,
+} from "@/lib/api/employees";
+import {
   TabletSummaryBar,
   MobileRailControl,
   MobileSummarySheet,
@@ -100,6 +104,41 @@ export function EmployeeFormShell({
   // Success dialog after creation
   const [showCreatedModal, setShowCreatedModal] = useState(false);
 
+  // EM9_CREATE_INTEGRATION
+  const [lookups, setLookups] =
+    useState<EmployeeLookups | null>(null);
+
+  const [lookupError, setLookupError] =
+    useState("");
+
+  const [saveError, setSaveError] =
+    useState("");
+
+  const [savingEmployee, setSavingEmployee] =
+    useState(false);
+
+  useEffect(() => {
+    let alive = true;
+
+    getEmployeeLookups()
+      .then((result) => {
+        if (alive) setLookups(result);
+      })
+      .catch((error: unknown) => {
+        if (alive) {
+          setLookupError(
+            error instanceof Error
+              ? error.message
+              : "Cannot load Employee lookups."
+          );
+        }
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   // Auto-save debounce timer ref
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isFirstRender = useRef(true);
@@ -148,98 +187,20 @@ export function EmployeeFormShell({
   }, [stepProgress, state.ui.activeStep]);
 
   // --------------------------------------------------------------------------
-  // Draft Save Implementation
+  // Browser draft storage disabled for live Employee PII.
   // --------------------------------------------------------------------------
+
   const handleSaveDraft = useCallback(async () => {
-    if (mode === "view") return;
-
-    try {
-      setDraftStatus("saving");
-      const draftPayload: EmployeeDraft = {
-        id: activeDraftId,
-        userId: "current-user",
-        name: state.data.employee.fullName || "Untitled Draft",
-        employeeNumber: state.data.employee.employeeId,
-        position: state.data.employee.position,
-        department: state.data.employee.businessUnit,
-        activeStep: state.ui.activeStep,
-        data: state.data,
-        ui: {
-          noneFlags: state.ui.noneFlags,
-          touched: state.ui.touched,
-        },
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      await draftStore.save(draftPayload);
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(
-        now.getMinutes()
-      ).padStart(2, "0")}`;
-
-      setLastSavedTime(timeStr);
-      setDraftStatus("saved");
-    } catch {
-      setDraftStatus("error");
-    }
-  }, [activeDraftId, mode, state.data, state.ui]);
-
-  // Auto-save on form state change (debounced 2s)
-  useEffect(() => {
-    if (mode === "view") return;
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-
     setDraftStatus("unsaved");
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
 
-    saveTimeoutRef.current = setTimeout(() => {
-      handleSaveDraft();
-    }, 2000);
+    setLiveAnnouncement(
+      "Browser draft saving is disabled for live Employee data."
+    );
+  }, []);
 
-    return () => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    };
-  }, [state.data, state.ui.noneFlags, handleSaveDraft, mode]);
-
-  // Check for existing drafts on initial mount in create mode
   useEffect(() => {
-    if (mode !== "create") return;
-    async function checkDrafts() {
-      try {
-        const drafts = await draftStore.list();
-        if (drafts.length > 0) {
-          const latest = drafts[0];
-          // Only prompt if draft is not empty
-          if (
-            latest.data?.employee?.fullName ||
-            latest.data?.employee?.employeeId ||
-            latest.data?.employee?.dateOfJoin
-          ) {
-            setPendingDraftToResume(latest);
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
-    checkDrafts();
-  }, [mode]);
-
-  // Keyboard shortcut listener (Cmd+S / Ctrl+S)
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        handleSaveDraft();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleSaveDraft]);
+    setDraftStatus("unsaved");
+  }, [state.data]);
 
   // --------------------------------------------------------------------------
   // Navigation & Focus Management
@@ -340,42 +301,46 @@ export function EmployeeFormShell({
   // Primary Create / Submit Handling
   // --------------------------------------------------------------------------
   const handleCreate = useCallback(async () => {
-    const missing = requiredProgress.missingList;
+    if (savingEmployee) return;
 
-    if (missing.length > 0) {
-      // Trigger attempted create to highlight errors in rail and cards
-      setAttemptedCreate(true);
-      setLiveAnnouncement(
-        `Cannot create employee yet. ${missing.length} mandatory item${
-          missing.length > 1 ? "s are" : " is"
-        } still required. Focus moved to the first missing item.`
+    if (!onSave) {
+      setSaveError(
+        "Employee creation needs a backend save handler."
       );
-
-      // Jump to the first missing field
-      const first = missing[0];
-      handleJumpToField(first.stepId, first.sectionId, first.fieldKey);
       return;
     }
 
-    // All requirements satisfied!
-    if (onSave) {
+    setSaveError("");
+    setSavingEmployee(true);
+
+    try {
       await onSave(state.data);
-    }
 
-    // Clear saved draft on successful submission
-    if (activeDraftId) {
-      await draftStore.clear(activeDraftId);
-    }
+      if (activeDraftId) {
+        await draftStore.clear(activeDraftId);
+      }
 
-    setShowCreatedModal(true);
-    setLiveAnnouncement("Employee onboarding completed successfully!");
+      setShowCreatedModal(true);
+
+      setLiveAnnouncement(
+        "Employee created successfully in OMS."
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not create Employee.";
+
+      setSaveError(message);
+      setLiveAnnouncement(message);
+    } finally {
+      setSavingEmployee(false);
+    }
   }, [
-    requiredProgress.missingList,
-    setAttemptedCreate,
-    handleJumpToField,
     onSave,
     state.data,
     activeDraftId,
+    savingEmployee,
   ]);
 
   return (
@@ -431,6 +396,33 @@ export function EmployeeFormShell({
             </div>
           </div>
         </div>
+      )}
+
+      {lookupError && (
+        <p
+          role="alert"
+          className="mx-auto max-w-[1600px] rounded-lg bg-amber-50 px-6 py-3 text-sm text-amber-800"
+        >
+          Cannot load master data: {lookupError}
+        </p>
+      )}
+
+      {saveError && (
+        <p
+          role="alert"
+          className="mx-auto max-w-[1600px] rounded-lg bg-red-50 px-6 py-3 text-sm text-red-700"
+        >
+          {saveError}
+        </p>
+      )}
+
+      {savingEmployee && (
+        <p
+          role="status"
+          className="mx-auto max-w-[1600px] px-6 py-2 text-sm text-slate-600"
+        >
+          Creating employee in OMS...
+        </p>
       )}
 
       {/* 3. Responsive Controls */}
@@ -522,36 +514,18 @@ export function EmployeeFormShell({
                 <SectionCardPlaceholder
                   key={section.id}
                   section={section}
-                  state={sectionStates[section.id] || "not_started"}
-                  isNone={!!state.ui.noneFlags[section.id]}
+                  state={
+                    sectionStates[section.id] ||
+                    "not_started"
+                  }
+                  isNone={
+                    !!state.ui.noneFlags[section.id]
+                  }
                   onToggleNone={toggleNoneFlag}
-                  onSimulateAdd={(secId) => {
-                    // Demonstration helper: quick fill key field to verify live reaction
-                    if (secId === "identity") {
-                      setEmployeeField("employeeId", "EMP-2026-001");
-                      setEmployeeField("fullName", "Aisha Rahman");
-                    } else if (secId === "personal") {
-                      setExtrasField("nationality", "United Arab Emirates");
-                      setExtrasField("gender", "Female");
-                      setEmployeeField("dateOfBirth", "1994-05-12");
-                    } else if (secId === "contact") {
-                      setExtrasField("workEmail", "aisha.rahman@diez.ae");
-                    } else if (secId === "employment") {
-                      setEmployeeField("dateOfJoin", "2026-01-01");
-                      setEmployeeField("employmentType", "PERMANENT");
-                      setEmployeeField("status", "ACTIVE");
-                      setEmployeeField("companyName", "DIEZ Authority");
-                      setExtrasField("offerLetter", "REF-2026-089");
-                    } else if (secId === "placement") {
-                      setEmployeeField("businessUnit", "Digital Services");
-                      setEmployeeField("position", "Senior Specialist");
-                      setEmployeeField("reportingManager", "Layla Hassan");
-                    } else if (secId === "workSetup") {
-                      setEmployeeField("location", "Dubai HQ");
-                      setEmployeeField("shift", "General Shift");
-                      setEmployeeField("workArrangement", "HYBRID");
-                    }
-                  }}
+                  data={state.data}
+                  lookups={lookups}
+                  onEmployeeField={setEmployeeField}
+                  onExtrasField={setExtrasField}
                 />
               ))}
             </div>

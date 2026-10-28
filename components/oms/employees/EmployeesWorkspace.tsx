@@ -28,13 +28,21 @@ import {
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
-import {
-  readEmployees,
-  type EmployeeRecord,
-  type EmployeeStatus,
+import type {
+  EmployeeRecord,
+  EmployeeStatus,
 } from "./employee-store";
+
+import {
+  asEmployeeRecord,
+  downloadEmployeeExcel,
+  getEmployees,
+  getEmployeeKpis,
+  getEmployeeFilterOptions,
+  type EmployeeKpis,
+  type EmployeeFilters,
+} from "@/lib/api/employees";
 import { Avatar, AvatarFallback, AvatarImage, AvatarBadge } from "@/components/ui/avatar";
-import { faker } from "@faker-js/faker";
 import { Button } from "@/components/ui/button";
 
 type ViewMode = "cards" | "table";
@@ -103,15 +111,6 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() || "")
     .join("");
-}
-
-// Prevent spreadsheet formula execution in exports.
-function safe(value?: string | null): string {
-  const text = value?.trim() || "";
-
-  return /^[=+\-@\t\r]/.test(text)
-    ? `'${text}`
-    : text;
 }
 
 function getStatusStyle(
@@ -380,7 +379,7 @@ function EmployeeCard({
                 shadow-[0_3px_10px_rgba(22,34,74,.12)]
                 transition-transform duration-300
                 group-hover:scale-105">
-              <AvatarImage src={faker.image.personPortrait()} alt="@shadcn" />
+              
               <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
               <AvatarBadge className={`${styles.dot}`} />
             </Avatar>
@@ -664,7 +663,7 @@ function EmployeeTable({
                         justify-center rounded-full
                         bg-[#e5ecff] text-[11px]
                         font-bold text-[#38518b]">
-                      <AvatarImage src={faker.image.personPortrait()} alt="@shadcn" />
+                      
                       <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
 
                     </Avatar>
@@ -773,10 +772,7 @@ function EmployeeTable({
 export function EmployeesWorkspace() {
   const router = useRouter();
 
-  // ==========================================
-  // STATE
-  // ==========================================
-
+  // EM9_LIVE_DIRECTORY
   const [employees, setEmployees] =
     React.useState<EmployeeRecord[]>([]);
 
@@ -786,7 +782,8 @@ export function EmployeesWorkspace() {
   const [kpiFilter, setKpiFilter] =
     React.useState<KpiFilter>("ALL");
 
-  const [search, setSearch] =
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] =
     React.useState("");
 
   const [showFilters, setShowFilters] =
@@ -801,8 +798,26 @@ export function EmployeesWorkspace() {
   const [sortAscending, setSortAscending] =
     React.useState(true);
 
-  const [page, setPage] =
-    React.useState(1);
+  const [page, setPage] = React.useState(1);
+  const [total, setTotal] = React.useState(0);
+  const [totalPages, setTotalPages] = React.useState(1);
+
+  const [kpiCounts, setKpiCounts] =
+    React.useState<EmployeeKpis>({
+      ALL: 0,
+      ACTIVE: 0,
+      ON_LEAVE: 0,
+      INACTIVE: 0,
+    });
+
+  const [jobTitles, setJobTitles] =
+    React.useState<string[]>([]);
+
+  const [departments, setDepartments] =
+    React.useState<string[]>([]);
+
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState("");
 
   const [exportError, setExportError] =
     React.useState("");
@@ -810,176 +825,141 @@ export function EmployeesWorkspace() {
   const [exporting, setExporting] =
     React.useState(false);
 
-  // ==========================================
-  // LOAD EMPLOYEES
-  // ==========================================
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
 
   React.useEffect(() => {
-    setEmployees(readEmployees());
+    let alive = true;
+
+    getEmployeeFilterOptions()
+      .then((options) => {
+        if (!alive) return;
+
+        setJobTitles(options.jobTitles);
+        setDepartments(options.departments);
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  // ==========================================
-  // KPI COUNTS
-  // ==========================================
-
-  const kpiCounts = React.useMemo(
-    () => ({
-      ALL: employees.length,
-
-      ACTIVE: employees.filter(
-        (employee) =>
-          employee.status === "ACTIVE"
-      ).length,
-
-      ON_LEAVE: employees.filter(
-        (employee) =>
-          employee.status === "ON_LEAVE"
-      ).length,
-
-      INACTIVE: employees.filter(
-        (employee) =>
-          employee.status === "INACTIVE"
-      ).length,
-    }),
-    [employees]
-  );
-
-  // ==========================================
-  // JOB TITLES
-  // ==========================================
-
-  const jobTitles = React.useMemo(
-    () =>
+  const requestFilters =
+    React.useMemo<EmployeeFilters>(
+      () => ({
+        page,
+        pageSize: PAGE_SIZE,
+        search: debouncedSearch || undefined,
+        status:
+          kpiFilter === "ALL"
+            ? undefined
+            : kpiFilter,
+        jobTitle:
+          jobTitle === "ALL"
+            ? undefined
+            : jobTitle,
+        department:
+          department === "ALL"
+            ? undefined
+            : department,
+        sortBy: "employeeId",
+        sortOrder:
+          sortAscending ? "ASC" : "DESC",
+      }),
       [
-        ...new Set(
-          employees
-            .map((employee) => employee.position)
-            .filter(Boolean)
-        ),
-      ].sort(),
-    [employees]
-  );
-
-  // ==========================================
-  // DEPARTMENTS
-  // ==========================================
-
-  const departments = React.useMemo(
-    () =>
-      [
-        ...new Set(
-          employees
-            .map((employee) => employee.department)
-            .filter(Boolean)
-        ),
-      ].sort(),
-    [employees]
-  );
-
-  // ==========================================
-  // FILTER AND SORT
-  // ==========================================
-
-  const filtered = React.useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    const result = employees.filter((employee) => {
-      // KPI status filter
-
-      if (
-        kpiFilter !== "ALL" &&
-        employee.status !== kpiFilter
-      ) {
-        return false;
-      }
-
-      // Job title filter
-
-      if (
-        jobTitle !== "ALL" &&
-        employee.position !== jobTitle
-      ) {
-        return false;
-      }
-
-      // Department filter
-
-      if (
-        department !== "ALL" &&
-        employee.department !== department
-      ) {
-        return false;
-      }
-
-      // Search
-
-      if (!term) {
-        return true;
-      }
-
-      return [
-        employee.employeeId,
-        employee.fullName,
-        employee.position,
-        employee.department,
-        employee.location,
-        employee.businessUnit,
-        employee.companyName,
-        employee.reportingManager,
-        employee.plantManager,
-        employee.email,
-        employee.phone,
+        page,
+        debouncedSearch,
+        kpiFilter,
+        jobTitle,
+        department,
+        sortAscending,
       ]
-        .join(" ")
-        .toLowerCase()
-        .includes(term);
-    });
+    );
 
-    result.sort((a, b) => {
-      const comparison = a.employeeId.localeCompare(
-        b.employeeId,
-        undefined,
-        { numeric: true }
-      );
+  React.useEffect(() => {
+    let alive = true;
 
-      return sortAscending
-        ? comparison
-        : -comparison;
-    });
+    setLoading(true);
+    setLoadError("");
 
-    return result;
-  }, [
-    employees,
-    search,
-    kpiFilter,
-    jobTitle,
-    department,
-    sortAscending,
-  ]);
+    const {
+      status: _status,
+      page: _page,
+      pageSize: _pageSize,
+      sortBy: _sortBy,
+      sortOrder: _sortOrder,
+      ...kpiFilters
+    } = requestFilters;
 
-  // ==========================================
-  // PAGINATION
-  // ==========================================
+    Promise.all([
+      getEmployees(requestFilters),
+      getEmployeeKpis(kpiFilters),
+    ])
+      .then(([directory, kpis]) => {
+        if (!alive) return;
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filtered.length / PAGE_SIZE)
-  );
+        setEmployees(
+          directory.items.map(asEmployeeRecord)
+        );
 
-  const currentPage = Math.min(page, totalPages);
+        setTotal(directory.pagination.total);
 
-  const visible = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
+        setTotalPages(
+          Math.max(
+            1,
+            directory.pagination.totalPages
+          )
+        );
 
-  const start = filtered.length
-    ? (currentPage - 1) * PAGE_SIZE + 1
+        setKpiCounts(kpis);
+      })
+      .catch((error: unknown) => {
+        if (!alive) return;
+
+        setEmployees([]);
+        setTotal(0);
+        setTotalPages(1);
+
+        setKpiCounts({
+          ALL: 0,
+          ACTIVE: 0,
+          ON_LEAVE: 0,
+          INACTIVE: 0,
+        });
+
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "Cannot load employees."
+        );
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [requestFilters]);
+
+  const filtered = employees;
+  const visible = employees;
+
+  const currentPage = page;
+
+  const start = total
+    ? (page - 1) * PAGE_SIZE + 1
     : 0;
 
   const end = Math.min(
-    currentPage * PAGE_SIZE,
-    filtered.length
+    page * PAGE_SIZE,
+    total
   );
 
   // ==========================================
@@ -1013,140 +993,20 @@ export function EmployeesWorkspace() {
   async function exportExcel() {
     if (exporting) return;
 
-    setExportError("");
     setExporting(true);
+    setExportError("");
 
     try {
-      const XLSX = await import("xlsx");
-
-      // Export all employees, not just
-      // the currently filtered page.
-
-      const rows = employees.map((employee) => ({
-        "Employee ID": safe(employee.employeeId),
-        "Legal Full Name": safe(employee.fullName),
-        "Date of Birth": employee.dateOfBirth,
-        "Work Email": safe(employee.email),
-        "Mobile / Contact": safe(employee.phone),
-
-        Company: safe(employee.companyName),
-        "Business Unit": safe(employee.businessUnit),
-        Department: safe(employee.department),
-        Section: safe(employee.section),
-
-        "Position / Designation": safe(employee.position),
-        "Work Location": safe(employee.location),
-        "Site / Plant Code": safe(employee.siteCode),
-        "Cost Center": safe(employee.costCenter),
-
-        "Reporting Manager": safe(employee.reportingManager),
-        "Plant Admin": safe(employee.plantAdmin),
-        "Plant Manager": safe(employee.plantManager),
-        "Branch Head": safe(employee.branchHead),
-
-        "Grade Number": safe(employee.gradeNumber),
-        "Grade Name": safe(employee.gradeName),
-
-        "Date of Joining": employee.dateOfJoin,
-        "Employment Type": safe(employee.employmentType),
-        "Contract End Date": employee.contractEndDate || "",
-
-        "Work Arrangement": safe(employee.workArrangement),
-        Shift: safe(employee.shift),
-        "Vehicle Number": safe(employee.vehicleNumber),
-
-        "Employment Status": statusLabel(employee.status),
-
-        Outsourced: employee.outsourced
-          ? "Yes"
-          : "No",
-
-        "Outsourcing Vendor": safe(employee.outsourceVendor),
-
-        "OT Eligible": employee.otEligible
-          ? "Yes"
-          : "No",
-
-        "Attendance Tracking":
-          employee.attendanceRequired === false
-            ? "No"
-            : "Yes",
-
-        "Portal Access Requested":
-          employee.systemAccessEnabled
-            ? "Yes"
-            : "No",
-      }));
-
-      const worksheet =
-        XLSX.utils.json_to_sheet(rows);
-
-      worksheet["!cols"] = Object.keys(
-        rows[0] ?? {}
-      ).map((key) => ({
-        wch: Math.min(
-          38,
-          Math.max(18, key.length + 5)
-        ),
-      }));
-
-      if (worksheet["!ref"]) {
-        worksheet["!autofilter"] = {
-          ref: worksheet["!ref"],
-        };
-      }
-
-      const workbook = XLSX.utils.book_new();
-
-      XLSX.utils.book_append_sheet(
-        workbook,
-        worksheet,
-        "Employees"
-      );
-
-      // Excel overview worksheet
-
-      const overview = XLSX.utils.aoa_to_sheet([
-        ["DIEZ OMS | EMPLOYEE DIRECTORY"],
-
-        [
-          "Exported",
-          new Date().toLocaleString("en-GB"),
-        ],
-
-        ["Total Employees", kpiCounts.ALL],
-        ["Active Employees", kpiCounts.ACTIVE],
-        ["On Leave", kpiCounts.ON_LEAVE],
-        ["Inactive Employees", kpiCounts.INACTIVE],
-
-        [
-          "Data Source",
-          "Browser-only demo; not connected to HRMS or OMS database",
-        ],
-      ]);
-
-      overview["!cols"] = [
-        { wch: 28 },
-        { wch: 70 },
-      ];
-
-      XLSX.utils.book_append_sheet(
-        workbook,
-        overview,
-        "Overview"
-      );
-
-      XLSX.writeFile(
-        workbook,
-        `DIEZ_Employees_${new Date()
-          .toISOString()
-          .slice(0, 10)}.xlsx`
-      );
+      await downloadEmployeeExcel({
+        ...requestFilters,
+        page: undefined,
+        pageSize: undefined,
+      });
     } catch (error) {
-      console.error(error);
-
       setExportError(
-        "Unable to export employee data. Please try again."
+        error instanceof Error
+          ? error.message
+          : "Could not export employees."
       );
     } finally {
       setExporting(false);
@@ -1171,6 +1031,24 @@ export function EmployeesWorkspace() {
       />
 
       <div className="w-full min-w-0 space-y-5 px-4 py-6 sm:px-6">
+        {loadError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {loadError}
+          </p>
+        )}
+
+        {loading && (
+          <p
+            role="status"
+            className="text-sm text-slate-500"
+          >
+            Loading employee records...
+          </p>
+        )}
+
         {/* PAGE HEADER */}
 
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1489,7 +1367,7 @@ export function EmployeesWorkspace() {
           </div>
 
           <p className="text-xs font-medium text-slate-500">
-            {filtered.length} employees found
+            {total} employees found
           </p>
         </div>
 
@@ -1563,7 +1441,7 @@ export function EmployeesWorkspace() {
             PAGINATION
             ================================== */}
 
-        {filtered.length > 0 && (
+        {total > 0 && (
           <div
             className="
               flex flex-wrap items-center
@@ -1574,7 +1452,7 @@ export function EmployeesWorkspace() {
           >
             <span className="text-xs text-slate-500">
               Showing {start}–{end} of{" "}
-              {filtered.length} employees
+              {total} employees
             </span>
 
             <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -1624,9 +1502,8 @@ export function EmployeesWorkspace() {
         {/* DEMO NOTE */}
 
         <p className="text-xs text-slate-400">
-          UI demonstration only. Employee records are
-          stored in this browser and are not connected
-          to HRMS or the OMS database.
+          Employee records are loaded from DIEZ OMS
+          according to your authorized access.
         </p>
       </div>
     </div>
