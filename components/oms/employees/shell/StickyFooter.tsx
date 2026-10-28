@@ -82,6 +82,7 @@ export function StickyFooter({
             <button
               type="button"
               onClick={onContinue}
+              data-testid="continue-btn"
               className="min-h-[44px] px-3 sm:px-5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-[#252d55] shadow-xs hover:bg-slate-50 transition-colors flex items-center gap-1.5 sm:gap-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             >
               <span className="truncate max-w-[80px] sm:max-w-[200px]">
@@ -95,6 +96,7 @@ export function StickyFooter({
             <button
               type="button"
               onClick={onCreate}
+              data-testid="create-btn"
               className="min-h-[44px] px-3.5 sm:px-6 rounded-xl bg-[#252d55] text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-[#1a1e38] active:bg-[#131628] transition-colors flex items-center gap-1.5 sm:gap-2 focus:outline-none focus:ring-2 focus:ring-blue-400 shrink-0"
               title={
                 isReadyToCreate

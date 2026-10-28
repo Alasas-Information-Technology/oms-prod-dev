@@ -1,6 +1,7 @@
-import { render, screen, fireEvent, userEvent } from "@testing-library/react";
+// @vitest-environment jsdom
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SegmentedChoice } from "../form-kit";
+import { SegmentedChoice } from "..";
 
 describe("SegmentedChoice Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -20,22 +21,22 @@ describe("SegmentedChoice Keyboard Behavior", () => {
   it("should navigate options with ArrowDown/ArrowUp keys", async () => {
     const user = userEvent.setup();
     const container = renderComponent();
-    const buttons = container.getAllByRole("button");
+    const buttons = container.getAllByRole("radio");
 
     // Focus first button
     await user.tab();
-    expect(screen.getByRole("button", { name: "Option 1" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Option 1" })).toHaveFocus();
 
     // Arrow down should move to next option
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("button", { name: "Option 2" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Option 2" })).toHaveFocus();
 
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("button", { name: "Option 3" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Option 3" })).toHaveFocus();
 
     // Arrow up should move to previous option
     await user.keyboard("{ArrowUp}");
-    expect(screen.getByRole("button", { name: "Option 2" })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Option 2" })).toHaveFocus();
   });
 
   it("should select option with Enter key", async () => {
@@ -60,7 +61,7 @@ describe("SegmentedChoice Keyboard Behavior", () => {
   it("should be disabled and not respond to keyboard", async () => {
     const user = userEvent.setup();
     const container = renderComponent({ disabled: true });
-    const buttons = container.getAllByRole("button");
+    const buttons = container.getAllByRole("radio");
 
     await user.tab();
     
@@ -77,7 +78,7 @@ describe("SegmentedChoice Keyboard Behavior", () => {
 
   it("should have proper role group", () => {
     const { container } = renderComponent();
-    const group = container.querySelector("[role=\"group\"]");
+    const group = container.querySelector("[role=\"radiogroup\"]");
     expect(group).toBeTruthy();
   });
 });

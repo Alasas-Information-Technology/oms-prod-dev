@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { OrgUnitPicker } from "../form-kit";
+import { OrgUnitPicker } from "..";
 
 describe("OrgUnitPicker Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>

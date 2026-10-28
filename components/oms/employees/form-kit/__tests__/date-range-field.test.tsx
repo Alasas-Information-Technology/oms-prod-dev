@@ -1,15 +1,17 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DateRangeField } from "../form-kit";
+import { DateRangeField } from "..";
 
 describe("DateRangeField Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
     render(
       <DateRangeField
         label="Date range"
+        value={{ start: "2026-01-01", end: "2026-01-15" }}
         presets={[
           { label: "Today", start: new Date().toISOString(), end: new Date().toISOString() },
-          { label: "This Week", start: new Date().setDate(1).toISOString(), end: new Date().toISOString() },
+          { label: "This Week", start: new Date(new Date().setDate(1)).toISOString(), end: new Date().toISOString() },
         ]}
         onChange={() => {}}
         {...props}

@@ -305,12 +305,59 @@ complete, and error states in docs/evidence/employee-form/. Report defects found
 ```
 🛑 ✅ `test(employee-form): accessibility and visual QA`
 
-## 12. Open items
+## 12. Decisions (27 Oct 2026)
 
-1. Is my reading of your sketch right (section 1), especially where **Overview** and **Asset** go?
-2. Keep **Job & approval last** (as sketched), or move it to step 2 because it holds most required fields?
-3. **Disciplinary** next to Awards in step 2 (as sketched): hidden entirely in create mode for users without the sensitive permission (my default), or shown locked?
-4. **Sponsored persons** must be family members (default, one set of names), or can a sponsored person exist without being a family member?
-5. **Minimum working age** at joining (for the age warning). 18?
-6. **Drafts:** browser-only for now (default). Do you want server-side drafts shared across devices once the employee backend is live?
-7. Should **Create** also offer "Create and invite to portal" when portal access is requested?
+| # | Question | Decision |
+| :--- | :--- | :--- |
+| 1 | Reading of the sketch (Overview, Asset) | Confirmed. Prompts UX0 to UX8 have been run. |
+| 2 | Job & approval position | **Last**, as sketched. The "Before you create" panel covers the required fields. |
+| 3 | Disciplinary without the sensitive permission | **Shown locked** (padlock, explanation, no data), not hidden. Same for Religious leave and date of death. |
+| 4 | Sponsored persons | Must be **family members**; one set of names. |
+| 5 | Minimum working age at joining | **18**. Warning shown when the age at joining is under 18. |
+| 6 | Drafts | **Browser-only** for now; `DraftStore` interface stays so a server version can replace it. |
+| 7 | Portal | Create offers two actions when portal access is requested: **Create without portal access** and **Create and invite to portal**. If portal access is not requested, only Create. |
+
+Follow-ups from these decisions:
+- Locked sections (3) show the lock state in the rail and in the "Before you create" panel as "Restricted", never as a missing item, and never block Create.
+- Under-18 (5) is a warning with an explicit "Continue anyway" acknowledgement, not a block, unless you say otherwise.
+- "Create and invite to portal" (7) calls the existing create path, then the user link/create step from `EMPLOYEE-BACKEND-BUILD.md` (`POST /:id/user/create` or the equivalent you built). If the invite fails, the employee still exists; the success screen shows "Employee created, invitation failed" with a Retry button.
+
+## 13. Review of the built page (27 Oct 2026, from screenshots of steps 1 to 5)
+
+**Verdict.** The shell (rail, summary, footer, draft status, jump links, locked Disciplinary) is in place. **The actual data entry is not built:** steps 1, 4 and 5 still show the text "Card controls and input fields for X will render here in upcoming UX sprints (UX3-UX6)" and a stub "+ Add / Quick configure" button; steps 2 and 3 show empty entry lists with an Add Entry button and no editor. Step 6 was not shown. So UX3 to UX6 have not been delivered, only scaffolded.
+
+| # | Defect | Fix |
+| :--- | :--- | :--- |
+| 1 | Placeholder text and stub buttons in place of controls (steps 1, 4, 5) | UX3 to UX6 must be re-run; acceptance below |
+| 2 | Steps 2 and 3: three narrow cards per row, so editors will not fit; section title repeated as its own subtitle ("Skills / Skills") | Single column, full width, description line |
+| 3 | "STEP n OF 6 · x of y done" appears twice; step 3 renders a row of empty ghost cards below | Remove the repeat and the ghosts |
+| 4 | "0%" shown twice in the step header | One percentage |
+| 5 | Warning triangles and "7 required missing" shown on an untouched form | Neutral until touched or Create is pressed |
+| 6 | "Draft saved 16:54" on a form nothing was typed in | "No changes yet" |
+| 7 | Step 3 still shows the old Sponsorship (Name, Visa, Active) and Religious leave (Leave Type, Duration) fragments in yellow and green; the Duration select overflows onto the summary panel | Replace per 5.3: sponsorship inside each family card (decision 4), religious leave as text + "Not applicable" |
+| 8 | Rail has number circles but no progress ring; step 5 shows the "Family & sponsorship" item clipped under the header; "1 sections" | Rings, sticky rail with own scroll, singular |
+| 9 | "Still needed" is one flat list of 17 and is clipped at the bottom | Group by step, internal scroll |
+| 10 | Locked Disciplinary has a lock but no reason | One line saying which permission is needed; never counted as missing |
+| 11 | Duplicate breadcrumb ("Employees / New" in the top bar and again in the page) | Keep one |
+| 12 | "Ready to create 1 of 18" with nothing entered: one item counts as done | Find out which and explain or fix |
+| 13 | Create is a single button; the two-button portal choice is not there | Expected until step 6 exists; checked in UX7 |
+
+### UXF1: fix the shell (run first)
+```
+Read docs/EMPLOYEE-CREATE-REDESIGN.md sections 3, 5, 6, 12 and 13. Fix the shell defects in section 13 (items 2 to 12). Do not change field keys or data shapes.
+- Section cards: one column, full width up to 860px, in spec order; card title once, description under it; remove the 3-column grid.
+- Show "STEP n OF 6 · x of y done" once; delete the ghost empty cards in step 3; show one percentage in the step header.
+- Pristine form: no warning triangles or "n required missing"; show "n required" in neutral colour; switch to the alert state for a step after it was touched or after Create was pressed. Draft status reads "No changes yet" until the first edit.
+- Rail: progress ring per step (fills with %, check when complete), sticky below the header with its own scroll and no clipped item, singular "1 section".
+- Summary: "Still needed" grouped by step with counts, internal scroll with a max height; explain or fix the one item that is already counted as done.
+- Step 3: delete the legacy Sponsorship and Religious leave fragments; render religious leave as a textarea plus "Not applicable"; do not render a standalone sponsorship card (it lives in family cards).
+- Locked Disciplinary: keep the lock, add "Restricted. You need <permission name> to view or add entries.", exclude from Still needed.
+- One breadcrumb only.
+Screenshots at 1440 and 390 px of steps 1 to 6 in docs/evidence/employee-form/.
+```
+✅ `fix(employee-form): shell defects`
+
+### Acceptance for UX3 to UX6 (add to each of those prompts)
+```
+Done means: (1) no step shows placeholder text or stub buttons; a test greps the codebase and fails on "will render here" and "Quick configure"; (2) every section in section 4's table has its real controls and its status changes as the user types; (3) a Playwright test completes the required items using only the UI and reaches "Ready to create n of n"; (4) screenshots of each step in empty, partly filled and complete states.
+```

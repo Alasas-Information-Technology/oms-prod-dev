@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FileDropZone } from "../form-kit";
+import { FileDropZone } from "..";
 
 describe("FileDropZone Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -16,7 +17,7 @@ describe("FileDropZone Keyboard Behavior", () => {
 
   it("should have browse button accessible via keyboard", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     
     // The drop zone should be focusable
     await user.tab();

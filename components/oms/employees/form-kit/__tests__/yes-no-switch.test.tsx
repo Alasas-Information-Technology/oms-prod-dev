@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
-import userEvent from "@testing-library/user-user-event";
-import { YesNoSwitch } from "../form-kit";
+import userEvent from "@testing-library/user-event";
+import { YesNoSwitch } from "..";
 
 describe("YesNoSwitch Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>

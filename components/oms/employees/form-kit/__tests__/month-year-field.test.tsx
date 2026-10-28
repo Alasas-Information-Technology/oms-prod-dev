@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MonthYearField } from "../form-kit";
+import { MonthYearField } from "..";
 
 describe("MonthYearField Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -16,7 +17,7 @@ describe("MonthYearField Keyboard Behavior", () => {
 
   it("should open on click", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     
     // Focus and open
     const label = container.querySelector("label");
@@ -32,7 +33,7 @@ describe("MonthYearField Keyboard Behavior", () => {
 
   it("should be disabled and have proper aria-disabled", () => {
     const { container } = renderComponent({ disabled: true });
-    const wrapper = container.closest("[role=\"button\"]");
+    const wrapper = container.querySelector("[role=\"button\"]");
     expect(wrapper).toHaveAttribute("aria-disabled", "true");
   });
 });

@@ -62,7 +62,10 @@ export interface FormFullState {
 
 export type FormAction =
   | { type: "SET_EMPLOYEE_FIELD"; key: keyof EmployeeRecord; value: unknown }
-  | { type: "SET_EXTRAS_FIELD"; key: string; value: string }
+  | { type: "SET_EXTRAS_FIELD"; key: string; value: unknown }
+  | { type: "SET_EXTRAS"; extras: HrmsExtras }
+  | { type: "SET_LIST"; section: string; rows: HrmsRow[] }
+  | { type: "SET_DOCUMENTS"; documents: NonNullable<EmployeeFormData["documents"]> }
   | { type: "SET_MULTIPLE_EXTRAS_FIELDS"; fields: Record<string, string> }
   | { type: "ADD_REPEATING_ROW"; section: string; row: HrmsRow }
   | { type: "UPDATE_REPEATING_ROW"; section: string; rowId: string; row: Partial<HrmsRow> }
@@ -107,7 +110,7 @@ export function formReducer(
       const { key, value } = action;
       const updatedFields: Record<string, string> = {
         ...state.data.extras.fields,
-        [key]: value,
+        [key]: value == null ? "" : String(value),
       };
 
       // Automatic mirror of present address to permanent address if sameAsPresent === "Yes"
@@ -132,6 +135,41 @@ export function formReducer(
             [key]: true,
           },
         },
+      };
+    }
+
+    case "SET_EXTRAS": {
+      return {
+        ...state,
+        data: { ...state.data, extras: action.extras },
+        ui: { ...state.ui, touched: { ...state.ui.touched, extras: true } },
+      };
+    }
+
+    case "SET_LIST": {
+      return {
+        ...state,
+        data: {
+          ...state.data,
+          extras: {
+            ...state.data.extras,
+            lists: { ...state.data.extras.lists, [action.section]: action.rows },
+          },
+        },
+        ui: {
+          ...state.ui,
+          noneFlags: { ...state.ui.noneFlags, [action.section]: false },
+          touched: { ...state.ui.touched, [action.section]: true },
+          entryEditors: { ...state.ui.entryEditors, [action.section]: null },
+        },
+      };
+    }
+
+    case "SET_DOCUMENTS": {
+      return {
+        ...state,
+        data: { ...state.data, documents: action.documents },
+        ui: { ...state.ui, touched: { ...state.ui.touched, documents: true } },
       };
     }
 
@@ -387,8 +425,21 @@ export function useEmployeeFormState(
     []
   );
 
-  const setExtrasField = useCallback((key: string, value: string) => {
-    dispatch({ type: "SET_EXTRAS_FIELD", key, value });
+  const setExtrasField = useCallback((key: string | HrmsExtras, value?: unknown) => {
+    if (typeof key === "string") {
+      dispatch({ type: "SET_EXTRAS_FIELD", key, value });
+    } else {
+      // Compatibility for older callers that replace the extras object at once.
+      dispatch({ type: "SET_EXTRAS", extras: key });
+    }
+  }, []);
+
+  const setList = useCallback((section: string, rows: HrmsRow[]) => {
+    dispatch({ type: "SET_LIST", section, rows });
+  }, []);
+
+  const setDocuments = useCallback((documents: NonNullable<EmployeeFormData["documents"]>) => {
+    dispatch({ type: "SET_DOCUMENTS", documents });
   }, []);
 
   const setMultipleExtrasFields = useCallback(
@@ -474,6 +525,8 @@ export function useEmployeeFormState(
     dispatch,
     setEmployeeField,
     setExtrasField,
+    setList,
+    setDocuments,
     setMultipleExtrasFields,
     addRepeatingRow,
     updateRepeatingRow,

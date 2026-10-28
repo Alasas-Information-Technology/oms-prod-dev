@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MoneyNumberField } from "../form-kit";
+import { MoneyNumberField } from "..";
 
 describe("MoneyNumberField Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -16,12 +17,12 @@ describe("MoneyNumberField Keyboard Behavior", () => {
 
   it("should accept number input", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     
     // Focus the input
     const input = container.querySelector("input[type=\"number\"]");
     await user.tab();
-    await user.type("1000");
+    if (input) await user.type(input, "1000");
     
     // Input should update
     expect(input).toBeTruthy();

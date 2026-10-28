@@ -147,6 +147,25 @@ export const draftStore: DraftStore = {
   }
 };
 
+export class BrowserDraftStore implements DraftStore {
+  async load(id: string): Promise<EmployeeDraft | null> {
+    return draftStore.load(id);
+  }
+
+  async save(draft: EmployeeDraft): Promise<void> {
+    return draftStore.save(draft);
+  }
+
+  async clear(id: string): Promise<void> {
+    return draftStore.clear(id);
+  }
+
+  async list(userId?: string): Promise<EmployeeDraft[]> {
+    return draftStore.list(userId);
+  }
+}
+
+
 // ---------------------------------------------------------------------------
 // "Current" draft helper (convenience)
 // ---------------------------------------------------------------------------

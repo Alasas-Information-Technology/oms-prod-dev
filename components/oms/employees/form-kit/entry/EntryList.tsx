@@ -2,7 +2,20 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { Plus, Check, Trash, Clock, Edit, Copy, ArrowUpDown, X } from "lucide-react";
+import { Plus, Check, Trash2, Clock, Edit, Copy, X } from "lucide-react";
+import { EntryCard } from "./EntryCard";
+import { InlineEntryEditor } from "./InlineEntryEditor";
+import { YesNoSwitch } from "../YesNoSwitch";
+import { ShieldCheck } from "lucide-react";
+
+interface FieldConfig {
+  key: string;
+  label: string;
+  type?: "text" | "date" | "select" | "textarea" | "number" | "email" | "tel";
+  options?: string[];
+  required?: boolean;
+  placeholder?: string;
+}
 
 interface HrmsRow {
   id: string;
@@ -10,351 +23,372 @@ interface HrmsRow {
 }
 
 interface EntryListProps {
-  /** Section ID (e.g. "family", "qualification") */
   sectionId: string;
-  /** Current entries list */
   entries: HrmsRow[];
-  /** On entry change */
   onChange: (entries: HrmsRow[]) => void;
-  /** On entry add */
-  onAdd: () => void;
-  /** On entry edit (row ID) */
-  onEdit: (rowId: string) => void;
-  /** On entry save */
-  onSave: (rowId: string, updates: HrmsRow) => void;
-  /** On entry duplicate */
-  onDuplicate: (rowId: string) => void;
-  /** On entry remove */
-  onRemove: (rowId: string) => void;
-  /** Whether "None" option is shown */
+  onAdd?: () => void;
+  onEdit?: (rowId: string) => void;
+  onSave?: (rowId: string, updates: HrmsRow) => void;
+  onDuplicate?: (rowId: string) => void;
+  onRemove?: (rowId: string) => void;
   showNone?: boolean;
-  /** Whether entries are locked (restricted permission) */
   locked?: boolean;
-  /** Section label for display */
   label?: string;
-  /** Whether to show the required marker */
   showRequired?: boolean;
-  /** Whether the field is required */
   required?: boolean;
+  fields?: FieldConfig[];
+  summaryFields?: string[];
+  noneOptionLabel?: string;
+  onNoneChange?: (isNone: boolean) => void;
+  isNone?: boolean;
+  onUnsavedChange?: (hasUnsaved: boolean) => void;
 }
 
-interface EntryEditorState {
-  id: string;
-  dirty: boolean;
-  original: HrmsRow;
-  updates: HrmsRow;
+interface UndoState {
+  entry: HrmsRow;
+  timeoutId: NodeJS.Timeout;
 }
 
 export function EntryList({
   sectionId,
-  entries,
+  entries = [],
   onChange,
   onAdd,
   onEdit,
   onSave,
   onDuplicate,
   onRemove,
-  showNone,
+  showNone = false,
   locked = false,
   label,
-  showRequired = true,
+  showRequired = false,
   required = false,
+  fields = [],
+  summaryFields = [],
+  noneOptionLabel = "None",
+  onNoneChange,
+  isNone = false,
+  onUnsavedChange,
 }: EntryListProps) {
-  const [editing, setEditing] = React.useState<string | null>(null);
-  const [pendingRemove, setPendingRemove] = React.useState<string | null>(null);
-  const [removeTimeout, setRemoveTimeout] = React.useState<NodeJS.Timeout | null>(null);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [isAdding, setIsAdding] = React.useState(false);
+  const [pendingUndo, setPendingUndo] = React.useState<UndoState | null>(null);
+  const [hasUnsaved, setHasUnsaved] = React.useState(false);
 
-  // Start 8-second undo timer after removal
-  const scheduleRemove = (rowId: string) => {
-    // Clear any existing timeout
-    if (removeTimeout) {
-      clearTimeout(removeTimeout);
-    }
-    setPendingRemove(rowId);
-    const timeout = setTimeout(() => {
-      setPendingRemove(null);
-    }, 8000);
-    setRemoveTimeout(timeout);
-  };
-
-  // Undo removal within 8 seconds
-  const undoRemove = () => {
-    if (pendingRemove && removeTimeout) {
-      clearTimeout(removeTimeout);
-      setRemoveTimeout(setTimeout(() => {}, 0)); // reset
-      // Re-add the entry at the end
-      const newEntries = [...entries, { id: pendingRemove }];
-      onChange(newEntries);
-      setPendingRemove(null);
-    }
-  };
-
-  const handleAdd = () => {
-    onAdd();
-    setEditing(generateNewRowId());
-  };
-
-  const handleEdit = (rowId: string) => {
-    if (locked) return;
-    onEdit(rowId);
-    setEditing(rowId);
-  };
-
-  const handleSave = (rowId: string, updates: HrmsRow) => {
-    onSave(rowId, updates);
-    setEditing(null);
-  };
-
-  const handleDuplicate = (rowId: string) => {
-    if (locked) return;
-    onDuplicate(rowId);
-    // Create a copy with a new ID
-    const original = entries.find((e) => e.id === rowId);
-    if (original) {
-      const copy: HrmsRow = {
-        ...original,
-        id: generateNewRowId(),
-      };
-      onSave(copy.id, copy);
-    }
-  };
-
-  const handleRemove = (rowId: string) => {
-    if (locked) return;
-    scheduleRemove(rowId);
-    onRemove(rowId);
-  };
+  React.useEffect(() => {
+    onUnsavedChange?.(hasUnsaved || isAdding || editingId !== null);
+  }, [hasUnsaved, isAdding, editingId, onUnsavedChange]);
 
   const generateNewRowId = () => {
     return `new-${sectionId}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   };
 
-  // Build className for entry div - avoid template literal with escaped newlines
-  // @ts-ignore
-  const entryClassName = cn(
-    "rounded-md border border-slate-200 bg-white p-3 shadow-sm transition-colors",
-// @ts-ignore
-    editing === entry.id ? "border-blue-500 bg-blue-50" : locked ? "opacity-50 border-slate-300 cursor-not-allowed" : "hover:border-slate-300",
-    "space-y-1.5 min-h-[60px]"
-  );
+  const handleAdd = () => {
+    if (locked) return;
+    setIsAdding(true);
+    setEditingId(null);
+    setHasUnsaved(true);
+    onAdd?.();
+  };
+
+  const handleSaveNew = (values: Record<string, string>) => {
+    const newEntry: HrmsRow = {
+      id: generateNewRowId(),
+      ...values,
+    };
+    onChange([...entries, newEntry]);
+    onSave?.(newEntry.id, newEntry);
+    setIsAdding(false);
+    setHasUnsaved(false);
+  };
+
+  const handleSaveAndAddAnother = (values: Record<string, string>) => {
+    const newEntry: HrmsRow = {
+      id: generateNewRowId(),
+      ...values,
+    };
+    onChange([...entries, newEntry]);
+    onSave?.(newEntry.id, newEntry);
+    // Keep editor open for another entry
+    setHasUnsaved(true);
+  };
+
+  const handleCancelAdd = () => {
+    if (hasUnsaved) {
+      if (!confirm("Discard this unsaved entry?")) {
+        return;
+      }
+    }
+    setIsAdding(false);
+    setHasUnsaved(false);
+  };
+
+  const handleEdit = (rowId: string) => {
+    if (locked) return;
+    setEditingId(rowId);
+    setIsAdding(false);
+    setHasUnsaved(true);
+    onEdit?.(rowId);
+  };
+
+  const handleSaveEdit = (rowId: string, values: Record<string, string>) => {
+    const updatedEntry: HrmsRow = { ...entries.find((e) => e.id === rowId), ...values };
+    const updatedEntries = entries.map((e) => (e.id === rowId ? updatedEntry : e));
+    onChange(updatedEntries);
+    onSave?.(rowId, updatedEntry);
+    setEditingId(null);
+    setHasUnsaved(false);
+  };
+
+  const handleCancelEdit = () => {
+    if (hasUnsaved) {
+      if (!confirm("Discard changes to this entry?")) {
+        return;
+      }
+    }
+    setEditingId(null);
+    setHasUnsaved(false);
+  };
+
+  const handleDuplicate = (rowId: string) => {
+    if (locked) return;
+    const original = entries.find((e) => e.id === rowId);
+    if (original) {
+      const duplicate: HrmsRow = {
+        ...original,
+        id: generateNewRowId(),
+      };
+      onChange([...entries, duplicate]);
+      onDuplicate?.(rowId);
+    }
+  };
+
+  const handleRemove = (rowId: string) => {
+    if (locked) return;
+    const entryToRemove = entries.find((e) => e.id === rowId);
+    if (!entryToRemove) return;
+
+    // Remove from list
+    const updatedEntries = entries.filter((e) => e.id !== rowId);
+    onChange(updatedEntries);
+    onRemove?.(rowId);
+
+    // Start 8-second undo timer
+    const timeoutId = setTimeout(() => {
+      setPendingUndo(null);
+    }, 8000);
+
+    setPendingUndo({
+      entry: entryToRemove,
+      timeoutId,
+    });
+  };
+
+  const handleUndoRemove = () => {
+    if (!pendingUndo) return;
+    clearTimeout(pendingUndo.timeoutId);
+    // Re-add the entry
+    onChange([...entries, pendingUndo.entry]);
+    setPendingUndo(null);
+  };
+
+  const handleNoneToggle = () => {
+    if (onNoneChange) {
+      onNoneChange(!isNone);
+    }
+  };
+
+  const getStatusChips = (entry: HrmsRow) => {
+    const chips = [];
+    if (entry.attested === "Yes") {
+      chips.push({ label: "Attested", variant: "success" as const });
+    }
+    if (entry.expired === "true" || entry.expired === "Yes") {
+      chips.push({ label: "Expired", variant: "error" as const });
+    }
+    if (entry.primary === "true" || entry.primary === "Yes") {
+      chips.push({ label: "Primary", variant: "default" as const });
+    }
+    return chips;
+  };
 
   return (
     <div className="space-y-3">
       {/* Section header */}
-      {label && (
-        <div className="flex items-center justify-between text-sm font-medium text-slate-600">
-          <span>{label}</span>
-          {showRequired && required && (
-            <span className="ml-1 text-xs font-semibold text-rose-600">
-              *
-            </span>
+      {(label || showRequired) && (
+        <div className="flex items-center justify-between">
+          {label && (
+            <div className="flex items-center gap-2">
+              <h4 className="text-sm font-semibold text-slate-900">{label}</h4>
+              {showRequired && required && (
+                <span className="text-xs font-semibold text-rose-600">*</span>
+              )}
+            </div>
           )}
+          <div className="text-xs text-slate-500">
+            {entries.length} {entries.length === 1 ? "entry" : "entries"}
+          </div>
         </div>
+      )}
+
+      {/* None option */}
+      {showNone && !locked && (
+        <button
+          type="button"
+          onClick={handleNoneToggle}
+          className={cn(
+            "w-full text-left px-3 py-2 rounded-md border transition-colors text-sm",
+            isNone
+              ? "border-slate-400 bg-slate-100 text-slate-700"
+              : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+          )}
+          aria-pressed={isNone}
+        >
+          {isNone ? `✓ ${noneOptionLabel}` : noneOptionLabel}
+        </button>
+      )}
+
+      {/* Unsaved entry amber state */}
+      {(hasUnsaved || isAdding || editingId !== null) && (
+        <div className="px-3 py-2 rounded-md bg-amber-50 border border-amber-300 text-amber-800 text-xs font-medium">
+          ⚠ Unsaved entry
+        </div>
+      )}
+
+      {/* Add button */}
+      {!locked && !isAdding && !isNone && (
+        <button
+          type="button"
+          onClick={handleAdd}
+          className="w-full flex items-center justify-center gap-2 min-h-11 px-4 rounded-md border-2 border-dashed border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 transition-colors text-sm font-medium"
+        >
+          <Plus className="h-4 w-4" />
+          Add {label?.toLowerCase() || "entry"}
+        </button>
+      )}
+
+      {/* Inline editor for new entry */}
+      {isAdding && !locked && (
+        <InlineEntryEditor
+          fields={fields}
+          initialValues={{}}
+          onSave={handleSaveNew}
+          onSaveAndAddAnother={handleSaveAndAddAnother}
+          onCancel={handleCancelAdd}
+          mode="add"
+        />
       )}
 
       {/* Entries list */}
-      {entries.length === 0 && showNone && (
-        <div
-          className="rounded-md border border-slate-300 bg-slate-50 p-4 text-slate-500 text-center"
-        >
-          <p>No entries yet. Click + to add.</p>
+      {!isNone && (
+        <div className="space-y-2">
+          {entries.map((entry) => (
+            <div key={entry.id}>
+              {editingId === entry.id ? (
+                <InlineEntryEditor
+                  fields={fields}
+                  initialValues={entry}
+                  onSave={(values) => handleSaveEdit(entry.id, values)}
+                  onSaveAndAddAnother={(values) => {
+                    handleSaveEdit(entry.id, values);
+                    handleAdd();
+                  }}
+                  onCancel={handleCancelEdit}
+                  mode="edit"
+                />
+              ) : (
+                <div>
+                  <EntryCard
+                    entry={entry}
+                    onEdit={() => handleEdit(entry.id)}
+                    onDuplicate={() => handleDuplicate(entry.id)}
+                    onRemove={() => handleRemove(entry.id)}
+                    disabled={locked}
+                    summaryFields={summaryFields}
+                    statusChips={getStatusChips(entry)}
+                  />
+                  {/* Sponsorship panel inside family card */}
+                  {sectionId === "family" && (
+                    <div className="mt-2 p-3 bg-white border border-blue-200 rounded-lg space-y-3">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-blue-600" />
+                        <span className="text-sm font-medium text-blue-900">Sponsorship</span>
+                      </div>
+                      <YesNoSwitch
+                        label="Sponsored by the company"
+                        value={entry.sponsored === "Yes"}
+                        onChange={(val) => {
+                          const updatedEntries = entries.map((e) =>
+                            e.id === entry.id ? { ...e, sponsored: val ? "Yes" : "No" } : e
+                          );
+                          onChange(updatedEntries);
+                        }}
+                      />
+                      {entry.sponsored === "Yes" && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+                          <div>
+                            <label className="text-xs text-slate-600">Name</label>
+                            <input
+                              type="text"
+                              value={entry.name || ""}
+                              readOnly
+                              className="w-full min-h-9 rounded-md border border-slate-200 px-2 py-1 text-sm bg-slate-50"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-600">Relation</label>
+                            <input
+                              type="text"
+                              value={entry.relation || ""}
+                              readOnly
+                              className="w-full min-h-9 rounded-md border border-slate-200 px-2 py-1 text-sm bg-slate-50"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-600">Mobile</label>
+                            <input
+                              type="text"
+                              value={entry.mobile || ""}
+                              readOnly
+                              className="w-full min-h-9 rounded-md border border-slate-200 px-2 py-1 text-sm bg-slate-50"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-slate-600">Email</label>
+                            <input
+                              type="email"
+                              value={entry.email || ""}
+                              readOnly
+                              className="w-full min-h-9 rounded-md border border-slate-200 px-2 py-1 text-sm bg-slate-50"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
 
-      {entries.map((entry) => (
-        <div
-          key={entry.id}
-          className={entryClassName}
-        >
-          {/* Entry content area */}
-          <div className="flex items-start gap-3">
-            {/* Entry ID (internal, hidden) */}
-            <span className="hidden">{entry.id}</span>
-
-            {/* Entry content */}
-            <div className="flex-1 min-w-0">
-              {/* Field values */}
-              <div className="grid grid-cols-2 gap-2 text-xs text-slate-700">
-                {Object.entries(entry).map(([key, value]) => {
-                  // Skip the id field
-                  if (key === "id") return null;
-
-                  // Map common field labels
-                  const fieldLabels: Record<string, string> = {
-                                    name: "Name",
-                                    relation: "Relation",
-                                    title: "Title",
-                                    gender: "Gender",
-                                    dob: "DOB",
-                                    nationality: "Nationality",
-                                    placeOfBirth: "Place of Birth",
-                                    resPhone: "Residence Phone",
-                                    mobile: "Mobile",
-                                    email: "Email",
-                                    working: "Working",
-                                    airTicket: "Air Ticket",
-                                    insurance: "Insurance",
-                                    otherEligibility: "Other Eligibility",
-                                    beneficiary: "Beneficiary",
-                                    benefit: "Benefit Type",
-                                    frequency: "Frequency",
-                                    start: "Start Date",
-                                    end: "End Date",
-                                    sector: "Sector",
-                                    amount: "Amount",
-                                    qualification: "Qualification",
-                                    university: "University",
-                                    specialization: "Specialization",
-                                    description: "Description",
-                                    country: "Country",
-                                    city: "City",
-                                    marks: "Marks",
-                                    attested: "Attested",
-                                    attestedDetail: "Attested Detail",
-                                    employer: "Employer",
-                                    designation: "Designation",
-                                    contactPerson: "Contact Person",
-                                    contactDetails: "Contact Details",
-                                    jobProfile: "Job Profile",
-                                    responsibility: "Responsibility",
-                                    category: "Category",
-                                    rating: "Rating",
-                                    remarks: "Remarks",
-                                    type: "Type",
-                                    year: "Year",
-                                    VerbalWarning: "Type",
-                                    WrittenWarning: "Type",
-                                    FinalWarning: "Type",
-                                    Counselling: "Type",
-                                    Other: "Type",
-                                    StaffAppreciation: "Type",
-                                    Appreciation: "Type",
-                                    Recognition: "Type",
-                                    Certificate: "Type",
-                                    OtherAward: "Type",
-                                    title2: "Title",
-                                    name2: "Name",
-                                    relation2: "Relation",
-                                    mobile2: "Mobile",
-                                    email2: "Email",
-                                    visaStart: "Visa Start",
-                                    visaEnd: "Visa End",
-                                    passportNo: "Passport No",
-                                    origin: "Place of Origin",
-                                    passportExpiry: "Passport Expiry",
-                                    active: "Active",
-                                    language: "Language",
-                                    read: "Read",
-                                    write: "Write",
-                                    speak: "Speak",
-                                  };
-
-                  const label = fieldLabels[key] || key;
-                  return (
-                    <div key={key} className="flex flex-col">
-                      <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
-                        {label}
-                      </span>
-                      <span className="text-slate-900 truncate">
-                        {value || ""}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Action buttons on hover */}
-              <div className="absolute right-2 top-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                {!locked && (
-                  <>
-                    <button
-                      title="Edit"
-                      onClick={() => handleEdit(entry.id)}
-                      className="p-1 rounded bg-white/80 text-slate-400 hover:text-slate-700"
-                    >
-                      <Edit className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      title="Duplicate"
-                      onClick={() => handleDuplicate(entry.id)}
-                      className="p-1 rounded bg-white/80 text-slate-400 hover:text-slate-700"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      title="Remove"
-                      onClick={() => handleRemove(entry.id)}
-                      className="p-1 rounded bg-white/80 text-slate-400 hover:text-slate-700"
-                    >
-                      <Trash className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                )}
-// @ts-ignore
-                {editing === entry.id && (
-                  <>
-                    <button
-                      title="Save"
-                      onClick={() => handleSave(entry.id, entry)}
-                      className="p-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      title="Cancel"
-                      onClick={() => setEditing(null)}
-                      className="p-1 rounded bg-white text-slate-500 hover:bg-slate-100"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
+      {/* Undo remove notification */}
+      {pendingUndo && (
+        <div className="flex items-center justify-between px-3 py-2 rounded-md bg-amber-50 border border-amber-300 text-amber-800 text-sm">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4" />
+            <span>Entry removed</span>
           </div>
-
-          {/* Remove pending indicator */}
-          {pendingRemove === entry.id && (
-            <div className="absolute bottom-1 right-1 text-xs text-amber-600">
-              {t("Removed. Ctrl+Z to undo within 8s")}
-            </div>
-          )}
-
-          {/* Editing state */}
-// @ts-ignore
-          {editing === entry.id && (
-            <div className="mt-2 space-y-1">
-              <textarea
-                className="w-full rounded border border-slate-300 px-2 py-1 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                defaultValue={JSON.stringify(entry, null, 2)}
-                onChange={(e) => {
-                  const values = JSON.parse(e.target.value);
-                  onSave(entry.id, values as HrmsRow);
-                  setEditing(null);
-                }}
-                disabled={locked}
-              />
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={handleUndoRemove}
+            className="font-medium hover:underline"
+          >
+            Undo
+          </button>
         </div>
-      ))}
-
-      {/* Add new entry */}
-      <div
-        onClick={handleAdd}
-        className={cn(
-          "rounded-md border border-slate-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 cursor-pointer hover:bg-slate-50 transition-colors",
-          "mt-2",
-          !locked && "opacity-100",
-          locked && "opacity-50 cursor-not-allowed",
-        )}
-        title={t("Add new entry")}
-      >
-        <Plus className="h-3.5 w-3.5" /> {t("Add Entry")}
-      </div>
+      )}
     </div>
   );
 }
-
-/** Helper for i18n-like labels (kept simple for demo) */
-const t = (key: string) => key;

@@ -51,7 +51,19 @@ export function OrgUnitPicker({
   const [open, setOpen] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [selectedNode, setSelectedNode] = React.useState<OrgUnitNode | null>(null);
+  const [selectedNode, setSelectedNode] = React.useState<OrgUnitNode | null>(() => {
+    if (value) return units.find((u) => u.id === value || u.name === value) || null;
+    return null;
+  });
+
+  React.useEffect(() => {
+    if (value) {
+      const found = units.find((u) => u.id === value || u.name === value);
+      setSelectedNode(found || null);
+    } else {
+      setSelectedNode(null);
+    }
+  }, [value, units]);
 
   // Find root units (no parent)
   const rootUnits = units.filter((u) => !u.parentId);
@@ -75,9 +87,11 @@ export function OrgUnitPicker({
   const getPath = (node: OrgUnitNode): string => {
     const path: string[] = [];
     let current: OrgUnitNode | null = node;
-    while (current) {
+    let count = 0;
+    while (current && count < 10) {
       path.unshift(current.name);
-      current = units.find((u) => u.id === current.parentId) ?? null;
+      current = units.find((u) => u.id === current?.parentId) ?? null;
+      count++;
     }
     return path.join(" > ");
   };
@@ -95,80 +109,94 @@ export function OrgUnitPicker({
       return false;
     };
     return units.filter((u) => matchNode(u) || u.name.toLowerCase().includes(term));
-  }, [searchTerm]);
+  }, [searchTerm, units]);
 
   const [expandedNodes, setExpandedNodes] = React.useState<Set<string>>(
-    new Set(rootUnits.map((u) => u.id))
+    new Set(units.map((u) => u.id))
   );
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 min-w-0">
       {/* Label */}
-      <label className="block text-sm font-medium text-[#1a1f3d] mb-1">
+      <label className="block text-sm font-medium text-slate-800">
         {label}
         {showRequired && req ? (
-          <span className="ml-1 text-xs font-semibold text-rose-600">*</span>
+          <>
+            <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+            <span className="sr-only"> required</span>
+          </>
         ) : null}
       </label>
 
       {/* Org unit picker wrapper */}
       <div
         role="button"
-        onClick={() => setOpen(!open)}
+        aria-label={selectedNode ? getPath(selectedNode) : "Search and select an organisation unit"}
+        tabIndex={isDisabled ? -1 : 0}
+        aria-disabled={isDisabled ? "true" : undefined}
+        aria-readonly={!!readOnly}
+        onClick={() => !isDisabled && setOpen(!open)}
+        onKeyDown={(e) => {
+          if ((e.key === "Enter" || e.key === " ") && !isDisabled) {
+            e.preventDefault();
+            setOpen(!open);
+          }
+        }}
         className={cn(
-          "relative w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm cursor-pointer disabled:opacity-50 disabled:pointer-events-none",
-          "h-9",
+          "relative flex items-center justify-between w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#252d55] shadow-sm cursor-pointer min-h-11 h-11",
+          isDisabled && "opacity-50 cursor-not-allowed pointer-events-none",
         )}
       >
-        <div className="flex items-center justify-between">
-          <span>{selectedNode ? getPath(selectedNode) : "Select org unit"}</span>
-          <ChevronDown
-            className={cn("h-3.5 w-3.5 text-slate-400 shrink-0", open && "rotate-180")}
-          />
-        </div>
+        <span className="truncate">{selectedNode ? getPath(selectedNode) : "Search and select an organisation unit"}</span>
+        <ChevronDown
+          className={cn("h-4 w-4 text-slate-400 shrink-0 transition-transform", open && "rotate-180")}
+        />
       </div>
 
       {/* Tree view */}
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Org unit picker"
-          className={cn(
-            "absolute top-full w-full max-w-md rounded-md border border-slate-300 bg-white shadow-lg z-10 mt-1 max-h-80 overflow-y-auto",
-            "focus:outline-none",
-            disabled && "pointer-events-none opacity-50",
-          )}
-        >
-          <div className="p-4 border-b border-slate-200">
-            <h3 className="text-sm font-medium text-slate-600">
-              Select Organizational Unit
-            </h3>
-          </div>
-          <div className="p-4 space-y-1 max-h-72 overflow-y-auto">
-            {filteredUnits.map((unit) => {
-              const isExpanded = expandedNodes.has(unit.id);
-              const isSelected = selectedNode?.id === unit.id;
-              const path = getPath(unit);
-              const hasChildren = unit.children && unit.children.length > 0;
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Org unit picker"
+        className={cn(
+          "absolute top-full w-full max-w-md rounded-md border border-slate-300 bg-white shadow-lg z-10 mt-1 max-h-80 overflow-y-auto",
+          "focus:outline-none",
+          !open && "hidden",
+          disabled && "pointer-events-none opacity-50",
+        )}
+      >
+        <div className="p-4 border-b border-slate-200">
+          <h3 className="text-sm font-medium text-slate-600">
+            Select Organizational Unit
+          </h3>
+        </div>
+        <div className="p-4 space-y-1 max-h-72 overflow-y-auto">
+          {filteredUnits.map((unit) => {
+            const isExpanded = expandedNodes.has(unit.id);
+            const isSelected = selectedNode?.id === unit.id;
+            const path = getPath(unit);
+            const hasChildren = unit.children && unit.children.length > 0;
 
-              return (
-                <div
-                  key={unit.id}
-                  className={cn(
-                    "flex items-center rounded-sm px-2 py-1.5 select-none cursor-pointer focus:outline-none focus:bg-slate-50 focus:text-slate-900 group",
-                    isSelected
-                      ? "bg-blue-50 text-blue-700 font-medium"
-                      : "",
-                    focused && "focus-bg-slate-50 focus:text-slate-900",
-                  )}
-                  onMouseOver={() => setFocused(true)}
-                  onClick={() => {
-                    setOpen(false);
-                    onChange(unit.id);
-                    setSelectedNode(unit);
-                  }}
-                >
+            return (
+              <div
+                key={unit.id}
+                role="option"
+                aria-selected={isSelected}
+                aria-label={unit.name}
+                className={cn(
+                  "flex items-center rounded-sm px-2 py-1.5 select-none cursor-pointer focus:outline-none focus:bg-slate-50 focus:text-slate-900 group",
+                  isSelected
+                    ? "bg-blue-50 text-blue-700 font-medium"
+                    : "",
+                  focused && "focus-bg-slate-50 focus:text-slate-900",
+                )}
+                onMouseOver={() => setFocused(true)}
+                onClick={() => {
+                  setOpen(false);
+                  onChange(unit.id, unit as any);
+                  setSelectedNode(unit);
+                }}
+              >
                   <div className="flex items-center gap-2 min-w-0">
                     {/* Icon based on children */}
                     <svg
@@ -201,7 +229,8 @@ export function OrgUnitPicker({
                     </svg>
 
                     <span className="flex-1 truncate">
-                      {unit.name}
+                      <span className="font-medium text-slate-900">{unit.name}</span>
+                      {path && <span className="text-xs text-slate-500 block truncate">{path}</span>}
                       {searchTerm && unit.name.toLowerCase().includes(searchTerm.toLowerCase()) && (
                         <span className="bg-blue-500 text-white text-xs px-1 rounded ml-1">
                           matched
@@ -281,7 +310,6 @@ export function OrgUnitPicker({
             </button>
           </div>
         </div>
-      )}
     </div>
   );
 }

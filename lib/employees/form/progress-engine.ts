@@ -582,7 +582,7 @@ export function sectionStatus(
         isFilled(extras.fields.present_city) &&
         isFilled(extras.fields.present_mobile);
 
-      const hasEmergency = (extras.lists.emergency?.length || 0) > 0;
+      const hasEmergency = (extras.lists.emergencyContacts?.length || extras.lists.emergency?.length || 0) > 0;
       const emailOk = isFilled(getFieldValue(data, "workEmail"));
 
       if (presentAddressOk && hasEmergency && emailOk) return "complete";
@@ -823,7 +823,7 @@ export function sectionStatus(
     }
 
     case "approvalRights": {
-      const count = extras.lists.approval?.length || 0;
+      const count = extras.lists.approvalRights?.length || extras.lists.approval?.length || 0;
       if (count > 0) return "complete";
       return "optional";
     }

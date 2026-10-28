@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SearchableCombobox } from "../form-kit";
+import { SearchableCombobox } from "..";
 
 describe("SearchableCombobox Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -55,11 +56,11 @@ describe("SearchableCombobox Keyboard Behavior", () => {
 
   it("should filter options on input", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     await user.tab();
     
     // Type to filter
-    await user.type("{a}");
+    await user.keyboard("a");
     const options = container.querySelectorAll("[role=\"option\"]");
     // Should show filtered options
     expect(options.length).toBeGreaterThan(0);
@@ -73,7 +74,7 @@ describe("SearchableCombobox Keyboard Behavior", () => {
 
   it("should be disabled and not respond to keyboard", async () => {
     const user = userEvent.setup();
-    const container = renderComponent({ disabled: true });
+    const { container } = renderComponent({ disabled: true });
     
     await user.tab();
     

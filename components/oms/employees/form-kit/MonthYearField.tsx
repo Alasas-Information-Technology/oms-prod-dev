@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
+import { ChevronDown } from "lucide-react";
 
 interface MonthYearFieldProps {
   /** Label displayed next to the control */
@@ -59,38 +60,39 @@ export function MonthYearField({
     : placeholder;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 min-w-0 relative">
       {/* Label */}
-      <label className="block text-sm font-medium text-[#1a1f3d] mb-1">
+      <label className="block text-sm font-medium text-slate-800">
         {label}
         {showRequired && req ? (
-          <span className="ml-1 text-xs font-semibold text-rose-600">*</span>
+          <>
+            <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+            <span className="sr-only"> required</span>
+          </>
         ) : null}
       </label>
 
       {/* Month/Year wrapper */}
       <div
         role="button"
-        onClick={() => setOpen(!open)}
+        aria-label={label}
+        aria-disabled={isDisabled ? "true" : undefined}
+        onClick={() => !isDisabled && setOpen(!open)}
         className={cn(
-          "relative w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm cursor-pointer disabled:opacity-50 disabled:pointer-events-none",
-          "h-9",
+          "relative flex items-center justify-between w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#252d55]/30 focus:border-[#252d55] hover:border-slate-400 cursor-pointer min-h-11 h-11",
+          isDisabled && "opacity-50 cursor-not-allowed pointer-events-none",
         )}
       >
-        <div className="flex items-center justify-between">
-          <span>{displayValue}</span>
-          <svg
-            aria-hidden="true"
-            className={cn("h-3.5 w-3.5 text-slate-400 shrink-0", open && "rotate-180")}
-            viewBox="0 0 16 16"
-          >
-            <path
-              fillRule="evenodd"
-              d="M5.293 5.293a1 1 0 011.414 0L10.5 10.907a1 1 0 01-1.414 1.414L5.293 6.707a1 1 0 010-1.414z"
-              clipRule="evenodd"
-            />
-          </svg>
-        </div>
+        <span className={cn("truncate", !displayValue && "text-slate-400")}>
+          {displayValue || placeholder}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "text-slate-400 shrink-0 size-4 transition-transform duration-200",
+            open && "rotate-180",
+          )}
+        />
       </div>
 
       {/* Month/Year selector */}

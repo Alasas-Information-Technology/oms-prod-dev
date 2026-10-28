@@ -52,48 +52,46 @@ export function AutoGrowTextarea({
       return;
     }
     const textarea = document.getElementById("auto-grow-textarea") as HTMLTextAreaElement;
-    if (textarea) {
-      const scrollHeight = textarea.scrollHeight;
-      let newHeight = Math.max(minRows, Math.min(maxRows, Math.ceil(scrollHeight / 20)));
-      setHeight(newHeight);
-    }
+    const lines = (value || "").split("\n").length;
+    const scrollRows = textarea && textarea.scrollHeight > 0 ? Math.ceil(textarea.scrollHeight / 24) : 0;
+    const calculatedRows = Math.max(lines, scrollRows);
+    const newHeight = Math.max(minRows, Math.min(maxRows, calculatedRows));
+    setHeight(newHeight);
   }, [value, isDisabled, minRows, maxRows]);
 
-  // @ts-ignore
-const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newValue = e.target.value;
     setValue(newValue);
     onChange(newValue);
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 min-w-0">
       {/* Label */}
-      <label className="block text-sm font-medium text-[#1a1f3d] mb-1">
+      <label className="block text-sm font-medium text-slate-800">
         {label}
         {showRequired && req ? (
-          <span className="ml-1 text-xs font-semibold text-rose-600">*</span>
+          <>
+            <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+            <span className="sr-only"> required</span>
+          </>
         ) : null}
       </label>
 
       {/* Textarea */}
-      // @ts-ignore
       <textarea
         id="auto-grow-textarea"
         rows={height}
-        // @ts-ignore
-        maxRows={maxRows}
-        minRows={minRows}
         value={value}
         onChange={handleChange}
         disabled={isDisabled}
         className={cn(
-          "w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none disabled:opacity-50 disabled:pointer-events-none",
-          "h-9",
+          "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#252d55] resize-none min-h-11",
+          isDisabled && "opacity-50 disabled:opacity-50 cursor-not-allowed",
         )}
-        aria-disabled={!!isDisabled}
+        aria-disabled={isDisabled ? "true" : undefined}
         aria-readonly={!!readOnly}
-      /> // type: ignore
+      />
 
       {/* Helper text */}
       {helperText && (

@@ -1,979 +1,369 @@
 "use client";
 
-import React, { useState, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
-import {
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  Clock,
-  User,
-  Image,
-  Flag,
-  MapPin,
-  Mail,
-  Phone,
-  Plus,
-  Trash,
-  Edit,
-  Lock,
-  ChevronDown,
-} from "lucide-react";
+import React, { useState } from "react";
+import { Lock } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 import { useEmployeeFormState } from "@/lib/employees/form/use-employee-form-state";
 import { FORM_STEPS, STEP_BY_ID } from "@/lib/employees/form/steps";
-import { EntryList } from "@/components/oms/employees/form-kit/entry/EntryList";
-import { SearchableCombobox } from "@/components/oms/employees/form-kit/SearchableCombobox";
-import { CountryBox } from "@/components/oms/employees/form-kit/CountryBox";
-import { PhoneField } from "@/components/oms/employees/form-kit/PhoneField";
 import { DateField } from "@/components/oms/employees/form-kit/DateField";
-import { DateRangeField } from "@/components/oms/employees/form-kit/DateRangeField";
-import { MonthYearField } from "@/components/oms/employees/form-kit/MonthYearField";
 import { SegmentedChoice } from "@/components/oms/employees/form-kit/SegmentedChoice";
-import { ChipGroup } from "@/components/oms/employees/form-kit/ChipGroup";
 import { YesNoSwitch } from "@/components/oms/employees/form-kit/YesNoSwitch";
 import { MoneyNumberField } from "@/components/oms/employees/form-kit/MoneyNumberField";
-import { AutoGrowTextarea } from "@/components/oms/employees/form-kit/AutoGrowTextarea";
+import { SearchableCombobox } from "@/components/oms/employees/form-kit/SearchableCombobox";
 import { OrgUnitPicker } from "@/components/oms/employees/form-kit/OrgUnitPicker";
 import { EntityPicker } from "@/components/oms/employees/form-kit/EntityPicker";
-import { SectionCardPlaceholder } from "./SectionCardPlaceholder";
+import { EntryList } from "@/components/oms/employees/form-kit/entry/EntryList";
+import { mapOrgUnitToFields } from "@/components/oms/employees/form-kit/org-unit-adapter";
+import type { SectionState } from "@/lib/employees/form/types";
 
 export interface Step6Props {
   state: ReturnType<typeof useEmployeeFormState>;
-  sectionStates: Record<string, string>;
+  sectionStates: Record<string, SectionState>;
   stepProgress: Record<number, any>;
 }
 
+const approvalFields = [
+  { key: "applicationType", label: "Application type", type: "select" as const, options: ["Leave", "Purchase", "Travel", "Other"], required: true },
+  { key: "approverRole", label: "Approver role", type: "select" as const, options: ["Manager", "Department head", "HR"], required: true },
+  { key: "priority", label: "Priority", type: "text" as const, placeholder: "1-10", required: false },
+];
+
+const unitOptions = [
+  { id: "diez", name: "DIEZ Authority" },
+  { id: "digital", name: "Digital Services", parentId: "diez" },
+  { id: "hr", name: "Human Resources", parentId: "diez" },
+  { id: "finance", name: "Finance", parentId: "diez" },
+];
+
+const entityOptionsMap: Record<string, Array<{ value: string; label: string; context?: string }>> = {
+  designation: [
+    { value: "Senior Specialist", label: "Senior Specialist", context: "DIEZ Authority" },
+    { value: "Specialist", label: "Specialist", context: "DIEZ Authority" },
+    { value: "Manager", label: "Manager", context: "DIEZ Authority" },
+    { value: "Director", label: "Director", context: "DIEZ Authority" },
+  ],
+  grade: [
+    { value: "G5", label: "G5", context: "Grade 5" },
+    { value: "G6", label: "G6", context: "Grade 6" },
+    { value: "G7", label: "G7", context: "Grade 7" },
+    { value: "G8", label: "G8", context: "Grade 8" },
+  ],
+  manager: [
+    { value: "Layla Hassan", label: "Layla Hassan", context: "Unit head / reporting manager" },
+    { value: "Aisha Rahman", label: "Aisha Rahman", context: "Unit head / reporting manager" },
+    { value: "Omar Mahmoud", label: "Omar Mahmoud", context: "Unit head / reporting manager" },
+  ],
+  vendor: [
+    { value: "Falcon Services", label: "Falcon Services", context: "Approved vendor" },
+    { value: "Global HR", label: "Global HR", context: "Approved vendor" },
+    { value: "Other", label: "Other", context: "Other vendor" },
+  ],
+};
+
 export function Step6({ state, sectionStates, stepProgress }: Step6Props) {
-  const activeStepDef = STEP_BY_ID.get(state.ui.activeStep);
+  const activeStepDef = STEP_BY_ID.get(state.state.ui.activeStep);
   if (!activeStepDef || activeStepDef.id !== 6) return null;
 
-  const router = useRouter();
-  const [liveAnnouncement, setLiveAnnouncement] = useState<string>("");
+  const fullState = state.state;
+  const employee = fullState.data.employee;
+  const extras = fullState.data.extras;
 
-  // Compute full name
-  const fullName = `${state.data.employee.title || ""} ${state.data.employee.firstName || ""} ${
-    state.data.employee.middleName || ""
-  } ${state.data.employee.lastName || ""}`.trim();
+  const [isOvertimeEligible, setIsOvertimeEligible] = useState(employee.otEligible || false);
+  const [isOutsourced, setIsOutsourced] = useState(employee.outsourced || false);
+  const [isOnProbation, setIsOnProbation] = useState(extras?.fields?.probationApplicable === "Yes");
+  const [probationMonths, setProbationMonths] = useState(Number(extras?.fields?.probationMonths) || 3);
 
-  // Employment type chips
-  const handleEmploymentTypeChange = useCallback((val: string) =>
-    setEmployeeField("employmentType", val)
-  , [setEmployeeField]);
+  const today = new Date();
+  const joiningDate = employee.dateOfJoin ? new Date(employee.dateOfJoin) : null;
+  const probationEndDate = joiningDate && isOnProbation
+    ? new Date(joiningDate.setMonth(joiningDate.getMonth() + probationMonths)).toISOString().split("T")[0]
+    : "";
 
-  // Status chips
-  const handleStatusChange = useCallback((val: string) =>
-    setEmployeeField("status", val)
-  , [setEmployeeField]);
-
-  // Offer letter reference
-  const handleOfferLetterChange = useCallback((val: string) =>
-    setExtrasField("offerLetter", val)
-  , [setExtrasField]);
-
-  // End of service
-  const handleEndOfServiceChange = useCallback((val: string) =>
-    setExtrasField("endOfService", val)
-  , [setExtrasField]);
-
-  // Work location
-  const handleWorkLocationChange = useCallback((val: string) =>
-    setExtrasField("workLocation", val)
-  , [setExtrasField]);
-
-  // Site code
-  const handleSiteCodeChange = useCallback((val: string) =>
-    setExtrasField("siteCode", val)
-  , [setExtrasField]);
-
-  // Overtime eligible toggle and rate reveal
-  const [isOvertimeEligible, setIsOvertimeEligible] = useState<
-    boolean | undefined
-  >(state.data.extras?.overtimeEligible === true);
-
-  const handleOvertimeEligibleChange = useCallback((val: boolean) => {
-    setIsOvertimeEligible(val);
-    setExtrasField("overtimeEligible", val);
-  }, [setExtrasField]);
-
-  // Overtime rate (revealed when overtime eligible)
-  const [overtimeRate, setOvertimeRate] = useState<string | undefined>(
-    state.data.extras.overtimeRate
-  );
-
-  const handleOvertimeRateChange = useCallback((val: string) => {
-    setOvertimeRate(val);
-    setExtrasField("overtimeRate", val);
-  }, [setExtrasField]);
-
-  // Outsourced toggle and vendor reveal
-  const [isOutsourced, setIsOutsourced] = useState<
-    boolean | undefined
-  >(state.data.extras?.outsourced === true);
-
-  const handleOutsourcedChange = useCallback((val: boolean) => {
-    setIsOutsourced(val);
-    setExtrasField("outsourced", val);
-  }, [setExtrasField]);
-
-  // Vendor (revealed when outsourced)
-  const [vendor, setVendor] = useState<string | undefined>(
-    state.data.extras.vendor
-  );
-
-  const handleVendorChange = useCallback((val: string) => {
-    setVendor(val);
-    setExtrasField("vendor", val);
-  }, [setExtrasField]);
-
-  // Attendance tracking
-  const [attendanceRequired, setAttendanceRequired] = useState<
-    boolean | undefined
-  >(state.data.extras?.attendanceRequired === true);
-
-  const handleAttendanceChange = useCallback((val: boolean) => {
-    setAttendanceRequired(val);
-    setExtrasField("attendanceRequired", val);
-  }, [setExtrasField]);
-
-  // Contract end date with shortcuts
-  const [contractEndDate, setContractEndDate] = useState<string | undefined>(
-    state.data.employee.contractEndDate
-  );
-
-  const handleContractEndDateChange = useCallback((val: string) => {
-    setContractEndDate(val);
-    setEmployeeField("contractEndDate", val);
-  }, [setEmployeeField]);
-
-  // Shortcut buttons for contract end
-  const addSixMonths = useCallback(() => {
-    if (contractEndDate) {
-      const date = new Date(contractEndDate);
-      date.setMonth(date.getMonth() + 6);
-      setContractEndDate(date.toISOString().split("T")[0]);
+  const addMonthsToContract = (months: number) => {
+    if (joiningDate) {
+      const end = new Date(joiningDate);
+      end.setMonth(end.getMonth() + months);
+      state.setEmployeeField("contractEndDate", end.toISOString().split("T")[0]);
     }
-  }, [contractEndDate]);
+  };
 
-  const addOneYear = useCallback(() => {
-    if (contractEndDate) {
-      const date = new Date(contractEndDate);
-      date.setMonth(date.getMonth() + 12);
-      setContractEndDate(date.toISOString().split("T")[0]);
-    }
-  }, [contractEndDate]);
-
-  const addTwoYears = useCallback(() => {
-    if (contractEndDate) {
-      const date = new Date(contractEndDate);
-      date.setMonth(date.getMonth() + 24);
-      setContractEndDate(date.toISOString().split("T")[0]);
-    }
-  }, [contractEndDate]);
-
-  // Probation switch
-  const [isOnProbation, setIsOnProbation] = useState<
-    boolean | undefined
-  >(state.data.extras?.onProbation === true);
-
-  const handleProbationChange = useCallback((val: boolean) => {
-    setIsOnProbation(val);
-    setExtrasField("onProbation", val);
-  }, [setExtrasField]);
-
-  // Probation months
-  const [probationMonths, setProbationMonths] = useState<number | undefined>(
-    state.data.extras.probationMonths
-  );
-
-  const handleProbationMonthsChange = useCallback((val: number) => {
-    setProbationMonths(val);
-    setExtrasField("probationMonths", val);
-  }, [setExtrasField]);
-
-  // Probation end date (computed)
-  const probationEndDate = probationMonths
-    ? new Date(
-        new Date(state.data.employee.joiningDate).setMonth(
-          new Date(state.data.employee.joiningDate).getMonth() + probationMonths
-        )
-      ).toISOString().split("T")[0]
-    : undefined;
-
-  // Offer date
-  const [offerDate, setOfferDate] = useState<string | undefined>(
-    state.data.employee.offerDate
-  );
-
-  const handleOfferDateChange = useCallback((val: string) => {
-    setOfferDate(val);
-    setEmployeeField("offerDate", val);
-  }, [setEmployeeField]);
-
-  // Confirmation date
-  const [confirmationDate, setConfirmationDate] = useState<string | undefined>(
-    state.data.employee.confirmationDate
-  );
-
-  const handleConfirmationDateChange = useCallback((val: string) => {
-    setConfirmationDate(val);
-    setEmployeeField("confirmationDate", val);
-  }, [setEmployeeField]);
-
-  // Approval entries management
-  const [showAddApproval, setShowAddApproval] = useState(false);
-  const [editingApproval, setEditingApproval] = useState<string | null>(null);
-
-  const handleAddApproval = useCallback(() => {
-    setShowAddApproval(true);
-  }, []);
-
-  const handleSaveApproval = useCallback((approval: any) => {
-    const newExtras = { ...state.data.extras, lists: { ...state.data.extras.lists } };
-    newExtras.lists.approvalRights = [
-      ...(state.data.extras.lists.approvalRights || []),
-      { ...approval, id: `approval-${Date.now()}` },
-    ];
-    setExtrasField(newExtras);
-    setShowAddApproval(false);
-  }, [setExtrasField, state.data.extras]);
-
-  const handleRemoveApproval = useCallback((id: string) => {
-    if (window.confirm("Remove this approval right?")) {
-      const newExtras = { ...state.data.extras, lists: { ...state.data.extras.lists } };
-      newExtras.lists.approvalRights = (
-        state.data.extras.lists.approvalRights || []
-      ).filter((a: any) => a.id !== id);
-      setExtrasField(newExtras);
-    }
-  }, [setExtrasField]);
-
-  // Live announcement
-  useEffect(() => {
-    const announce = () => {
-      const targetStep = STEP_BY_ID.get(state.ui.activeStep);
-      if (targetStep) {
-        const sectionsDone = stepProgress[state.ui.activeStep]?.completedSections || 0;
-        const totalSections = targetStep.sections.length;
-        setLiveAnnouncement(
-          `Step 6 of 6: Job & approval. ${sectionsDone} of ${totalSections} sections done.`
-        );
-      }
-    };
-    announce();
-  }, [state.ui.activeStep, stepProgress]);
+  const handleOrgUnitChange = (value: string, unit?: any) => {
+    state.setExtrasField("orgUnit", value);
+    state.setEmployeeField("businessUnit", unit?.name || value);
+    const mapped = mapOrgUnitToFields(value, unit);
+    state.setEmployeeField("department", mapped.department);
+    state.setExtrasField("section", mapped.section);
+    state.setEmployeeField("costCenter", mapped.costCenter);
+  };
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#1a1f3d] font-sans">
-      {/* Live region for screen readers */}
-      <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {liveAnnouncement}
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-bold uppercase tracking-wider text-blue-700">Step 6 of 6</span>
+          <span className="text-slate-300">•</span>
+          <span className="text-sm font-medium text-slate-600">
+            Job & approval · {stepProgress[6]?.completedSections || 0} of {activeStepDef?.sections?.length || 0} done
+          </span>
+        </div>
+        <p className="text-sm text-slate-600">Employment terms, organizational placement, shift setup and approvals.</p>
       </div>
 
-      {/* Page Header */}
-      <header className="border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-        <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-blue-600" />
-            <span className="text-sm font-medium text-slate-700">
-              Step 6 of 6: Job & approval
-            </span>
+      <div className="space-y-4">
+        {/* Employment */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold text-[#252d55]">Employment</h3>
+            <p className="text-sm text-slate-600 mt-1">Joining date, employee type, status and legal employer.</p>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
-              Step 6 of {FORM_STEPS.length}
-            </span>
-            <span className="text-slate-300">•</span>
-            <span className="text-xs font-medium text-slate-500">
-              {stepProgress[6]?.completedSections || 0} of {activeStepDef?.sections?.length || 0} done
-            </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Joining date *</label>
+              <DateField value={employee.dateOfJoin || ""} onChange={(val) => state.setEmployeeField("dateOfJoin", val)} />
+            </div>
+            <SegmentedChoice
+              label="Employment type *"
+              options={["PERMANENT", "FIXED_TERM", "TEMPORARY", "PART_TIME", "INTERN"]}
+              value={employee.employmentType || ""}
+              onChange={(val) => state.setEmployeeField("employmentType", val)}
+            />
+            <SegmentedChoice
+              label="Status *"
+              options={["ACTIVE", "ON_LEAVE", "INACTIVE"]}
+              value={employee.status || ""}
+              onChange={(val) => state.setEmployeeField("status", val)}
+            />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Legal employer *</label>
+              <input
+                type="text"
+                value={employee.companyName || ""}
+                onChange={(e) => state.setEmployeeField("companyName", e.target.value)}
+                className="w-full min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Offer letter reference *</label>
+              <input
+                type="text"
+                value={extras?.fields?.offerLetter || ""}
+                onChange={(e) => state.setExtrasField("offerLetter", e.target.value)}
+                className="w-full min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <SegmentedChoice
+              label="End of service"
+              options={["None", "End of service benefit", "Gratuity"]}
+              value={extras?.fields?.endOfService || "None"}
+              onChange={(val) => state.setExtrasField("endOfService", String(val))}
+            />
           </div>
-        </div>
-      </header>
+        </section>
 
-      {/* Main Content Area */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Placement */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold text-[#252d55]">Placement</h3>
+            <p className="text-sm text-slate-600 mt-1">Organisation unit, designation, grade and reporting manager.</p>
+          </div>
+          <div className="space-y-4">
+            <OrgUnitPicker
+              label="Organisation unit *"
+              units={unitOptions}
+              value={extras?.fields?.orgUnit || employee.businessUnit || ""}
+              onChange={handleOrgUnitChange}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <EntityPicker
+                label="Designation *"
+                entities={entityOptionsMap.designation}
+                value={employee.position || ""}
+                onChange={(val) => state.setEmployeeField("position", val || "")}
+              />
+              <EntityPicker
+                label="Grade"
+                entities={entityOptionsMap.grade}
+                value={employee.gradeNumber || ""}
+                onChange={(val) => {
+                  state.setEmployeeField("gradeNumber", val || "");
+                  const grade = entityOptionsMap.grade.find((g) => g.value === val);
+                  state.setEmployeeField("gradeName", grade?.label || "");
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Reporting manager *</label>
+              <EntityPicker
+                entities={entityOptionsMap.manager}
+                value={employee.reportingManager || ""}
+                onChange={(val) => state.setEmployeeField("reportingManager", val || "")}
+              />
+              <p className="text-xs text-blue-600 mt-1">Suggested: Layla Hassan (head of selected unit)</p>
+            </div>
+          </div>
+        </section>
 
-          {/* LEFT: Vertical Rail (Desktop) */}
-          <div className="hidden lg:block space-y-2">
-            <VerticalRail
-              steps={FORM_STEPS}
-              activeStep={state.ui.activeStep}
-              onSelectStep={(stepId) => setActiveStep(stepId)}
-              stepProgress={stepProgress}
-              sectionStates={sectionStates}
+        {/* Work setup */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold text-[#252d55]">Work setup</h3>
+            <p className="text-sm text-slate-600 mt-1">Location, shift, arrangement, overtime and attendance rules.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Work location *</label>
+              <input
+                type="text"
+                value={employee.location || ""}
+                onChange={(e) => state.setEmployeeField("location", e.target.value)}
+                className="w-full min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Site code</label>
+              <input
+                type="text"
+                value={employee.siteCode || ""}
+                onChange={(e) => state.setEmployeeField("siteCode", e.target.value)}
+                className="w-full min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <SegmentedChoice
+              label="Shift *"
+              options={["General Shift", "Morning Shift", "Night Shift", "Rotating Shift"]}
+              value={employee.shift || ""}
+              onChange={(val) => state.setEmployeeField("shift", val)}
+            />
+            <SegmentedChoice
+              label="Work arrangement *"
+              options={["ONSITE", "HYBRID", "REMOTE"]}
+              value={employee.workArrangement || ""}
+              onChange={(val) => state.setEmployeeField("workArrangement", val)}
+            />
+            <YesNoSwitch
+              label="Overtime eligible *"
+              value={isOvertimeEligible}
+              onChange={(val) => {
+                setIsOvertimeEligible(val);
+                state.setEmployeeField("otEligible", val);
+              }}
+            />
+            <YesNoSwitch
+              label="Attendance tracking *"
+              value={employee.attendanceRequired !== false}
+              onChange={(val) => state.setEmployeeField("attendanceRequired", val)}
+            />
+            <YesNoSwitch
+              label="Outsourced *"
+              value={isOutsourced}
+              onChange={(val) => {
+                setIsOutsourced(val);
+                state.setEmployeeField("outsourced", val);
+              }}
             />
           </div>
 
-          {/* MIDDLE: Content Workspace */}
-          <div className="lg:block flex-1 min-w-0 space-y-6">
-
-            {/* Step 6 Header */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 className="text-xl font-bold text-[#252d55] mb-2">
-                Job & approval
-              </h2>
-              <p className="text-sm text-slate-500">
-                Employment terms, organizational placement, shift setup and approvals.
-              </p>
-            </div>
-
-            {/* Employment Card (1 of 5) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs mb-4">
-              <h3 className="text-base font-bold text-[#1a1f3d] mb-3">Employment</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Joining date
-                  </label>
-                  <DateField
-                    label="Joining date"
-                    placeholder="Select date"
-                    value={state.data.employee.joiningDate}
-                    onChange={(val) => setEmployeeField("joiningDate", val)}
-                    minDate={new Date(1900, 0, 1)}
-                    maxDate={today}
-                    showRelativeHint
-                    referenceDate={today}
-                  />
-                  <p className="mt-1 text-xs text-slate-500/80">
-                    Relative hint: {computeRelativeDate(
-                      state.data.employee.joiningDate,
-                      today
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Employment type
-                  </label>
-                  <SegmentedChoice
-                    options=["PERMANENT", "FIXED_TERM", "CONTRACT"]
-                    selected={state.data.employee.employmentType || "PERMANENT"}
-                    onChange={handleEmploymentTypeChange}
-                    showRequired={false}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Status
-                  </label>
-                  <SegmentedChoice
-                    options=["Active", "On leave", "Inactive"]
-                    selected={state.data.employee.status || "Active"}
-                    onChange={handleStatusChange}
-                    showRequired={false}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Legal employer
-                  </label>
-                  <input
-                    value={state.data.employee.legalEmployer || ""}
-                    onChange={(e) =>
-                      setEmployeeField("legalEmployer", e.target.value)
-                    }
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder "Legal employer name"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-salte-600 mb-1">
-                    Organisation type
-                  </label>
-                  <SegmentedChoice
-                    options=["Government", "Government-owned", "Private", "Other"]
-                    selected={state.data.employee.organisationType || "Private"}
-                    onChange={(val) =>
-                      setEmployeeField("organisationType", val as string)
-                    }
-                    showRequired={false}
-                  />
-                </div>
-              </div>
-
-              {/* Offer letter and end of service */}
-              <div className="grid grid-cols-2 gap-3 mt-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Offer letter reference
-                  </label>
-                  <input
-                    value={state.data.extras.offerLetter || ""}
-                    onChange={(e) =>
-                      setExtrasField("offerLetter", e.target.value)
-                    }
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder "REF-2026-089"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    End of service
-                  </label>
-                  <SegmentedChoice
-                    options=["None", "End of service benefit", "Gratuity"]
-                    selected={state.data.extras.endOfService || "None"}
-                    onChange={handleEndOfServiceChange}
-                    showRequired={false}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Placement Card (2 of 5) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs mb-4">
-              <h3 className="text-base font-bold text-[#1a1f3d] mb-3">
-                Placement
-              </h3>
-              <OrgUnitPicker
-                value={state.data.employee.businessUnit || ""}
-                onChange={(val) => {
-                  setEmployeeField("businessUnit", val);
-                  // When unit changes, suggest designation and reporting manager
-                  setExtrasField("position", val);
-                }}
-                showRequired={false}
+          {isOvertimeEligible && (
+            <div className="mt-4">
+              <MoneyNumberField
+                label="Overtime rate (AED/hour)"
+                value={extras?.fields?.overtimeRate || ""}
+                onChange={(val) => state.setExtrasField("overtimeRate", val === null ? "" : String(val))}
               />
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Designation
-                  </label>
-                  <EntityPicker
-                    entityType="designation"
-                    value={state.data.employee.designation || ""}
-                    onChange={(val) => setEmployeeField("designation", val)}
-                    showRequired={false}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Grade
-                  </label>
-                  <EntityPicker
-                    entityType="grade"
-                    value={state.data.employee.grade || ""}
-                    onChange={(val) => setEmployeeField("grade", val)}
-                    showRequired={false}
-                  />
-                </div>
-              </div>
-
-              {/* Reporting manager suggestion */}
-              <div className="mt-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-500 mb-2">Reporting manager</p>
-                <div className="flex items-center gap-2">
-                  <EntityPicker
-                    entityType="manager"
-                    value={state.data.employee.reportingManager || ""}
-                    onChange={(val) => setEmployeeField("reportingManager", val)}
-                    showRequired={false}
-                  />
-                  <span className="text-xs text-blue-600">
-                    Suggested: Layla Hassan
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500/80">
-                  Head of the chosen organisation unit
-                </p>
-              </div>
             </div>
+          )}
 
-            {/* Work Setup Card (3 of 5) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs mb-4">
-              <h3 className="text-base font-bold text-[#1a1f3d] mb-3">
-                Work setup
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Work location
-                  </label>
-                  <Input
-                    value={state.data.extras.workLocation || ""}
-                    onChange={(e) => setExtrasField("workLocation", e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder "Dubai HQ"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Site code
-                  </label>
-                  <Input
-                    value={state.data.extras.siteCode || ""}
-                    onChange={(e) => setExtrasField("siteCode", e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder "DXB-01"
-                  />
-                </div>
-              </div>
-
-              {/* Work arrangement chips */}
-              <div className="grid grid-cols-3 gap-2 mt-3">
-                <SegmentedChoice
-                  options=["On-site", "Hybrid", "Remote"]
-                  selected={state.data.extras.workArrangement || "On-site"}
-                  onChange={(val) => setExtrasField("workArrangement", val as string)}
-                  showRequired={false}
-                />
-              </div>
-
-              {/* Shift */}
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Shift
-                  </label>
-                  <SegmentedChoice
-                    options=["General Shift", "Night Shift", "Rotating Shift"]
-                    selected={state.data.extras.shift || "General Shift"}
-                    onChange={(val) => setExtrasField("shift", val as string)}
-                    showRequired={false}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Machine code
-                  </label>
-                  <Input
-                    value={state.data.extras.machineCode || ""}
-                    onChange={(e) => setExtrasField("machineCode", e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder "MACH-001"
-                  />
-                </div>
-              </div>
-
-              {/* Overtime eligible switch */}
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <YesNoSwitch
-                  checked={isOvertimeEligible !== false}
-                  onCheckedChange={handleOvertimeEligibleChange}
-                  size="sm"
-                >
-                  <span className="flex items-center gap-1">
-                    <span>Overtime eligible</span>
-                  </span>
-                </YesNoSwitch>
-              </div>
-
-              {/* Overtime rate (revealed when eligible) */}
-              {isOvertimeEligible && (
-                <div className="mt-2 grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-600 mb-1">
-                      Overtime rate
-                    </label>
-                    <MoneyNumberField
-                      label="AED/hour"
-                      defaultValue={overtimeRate || ""}
-                      onChange={handleOvertimeRateChange}
-                      showRequired={false}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-600 mb-1">
-                      Maximum hours/week
-                    </label>
-                    <Input
-                      value={state.data.extras.maxOvertimeHours || ""}
-                      onChange={(e) =>
-                        setExtrasField("maxOvertimeHours", e.target.value)
-                      }
-                      className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      placeholder "Max 50"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Outsourced toggle */}
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <YesNoSwitch
-                  checked={isOutsourced !== false}
-                  onCheckedChange={handleOutsourcedChange}
-                  size="sm"
-                >
-                  <span className="flex items-center gap-1">
-                    <span>Outsourced</span>
-                  </span>
-                </YesNoSwitch>
-              </div>
-
-              {/* Vendor (revealed when outsourced) */}
-              {isOutsourced && (
-                <div className="mt-2 grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-600 mb-1">
-                      Vendor
-                    </label>
-                    <SearchableCombobox
-                      options=["ABC Consulting", "XYZ Services", "Global HR", "Other"]
-                      value={vendor || "Other"}
-                      onChange={handleVendorChange}
-                      showRequired={false}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-600 mb-1">
-                      Portal access requested
-                    </label>
-                    <YesNoSwitch
-                      checked={state.data.extras?.portalAccess === true}
-                      onCheckedChange={() =>
-                        setExtrasField("portalAccess", true)
-                      }
-                      size="sm"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Attendance tracking */}
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <YesNoSwitch
-                  checked={attendanceRequired !== false}
-                  onCheckedChange={handleAttendanceChange}
-                  size="sm"
-                >
-                  <span className="flex items-center gap-1">
-                    <span>Attendance tracking</span>
-                  </span>
-                </YesNoSwitch>
-              </div>
+          {isOutsourced && (
+            <div className="mt-4">
+              <EntityPicker
+                label="Vendor *"
+                entities={entityOptionsMap.vendor}
+                value={employee.outsourceVendor || ""}
+                onChange={(val) => state.setEmployeeField("outsourceVendor", val || "")}
+              />
             </div>
+          )}
+        </section>
 
-            {/* Contract and Probation Card (4 of 5) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs mb-4">
-              <h3 className="text-base font-bold text-[#1a1f3d] mb-3">
-                Contract and probation
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Contract end date
-                  </label>
-                  <Input
-                    value={contractEndDate || ""}
-                    onChange={handleContractEndDateChange}
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder "Contract end date"
-                    disabled={isOnProbation}
-                  />
-                  <div className="mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={addSixMonths}
-                      className="flex-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100 transition-colors"
-                    >
-                      +6 months
-                    </button>
-                    <button
-                      type="button"
-                      onClick={addOneYear}
-                      className="ml-2 flex-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100 transition-colors"
-                    >
-                      +1 year
-                    </button>
-                    <button
-                      type="button"
-                      onClick={addTwoYears}
-                      className="ml-2 flex-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100 transition-colors"
-                    >
-                      +2 years
-                    </button>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500/80">
-                    Computed from joining date + probation months
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Probation
-                  </label>
-                  <YesNoSwitch
-                    checked={isOnProbation !== false}
-                    onCheckedChange={handleProbationChange}
-                    size="sm"
-                  >
-                    <span className="flex items-center gap-1">
-                      <span>On probation</span>
-                    </span>
-                  </YesNoSwitch>
-                </div>
-              </div>
-
-              {/* Probation months */}
-              {isOnProbation && (
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-600 mb-1">
-                      Probation months
-                    </label>
-                    <Input
-                      type="number"
-                      value={probationMonths || ""}
-                      onChange={(e) =>
-                        handleProbationMonthsChange(
-                          Number(e.target.value) || undefined
-                        )
-                      }
-                      className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      min="1"
-                      placeholder "3"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-600 mb-1">
-                      Probation end date
-                    </label>
-                    {probationEndDate && (
-                      <Input
-                        value={probationEndDate}
-                        className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        disabled
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Offer and confirmation dates */}
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Offer date
-                  </label>
-                  <DateField
-                    label="Offer date"
-                    placeholder="Select date"
-                    value={offerDate}
-                    onChange={handleOfferDateChange}
-                    minDate={new Date(1900, 0, 1)}
-                    maxDate={today}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-600 mb-1">
-                    Confirmation date
-                  </label>
-                  <DateField
-                    label="Confirmation date"
-                    placeholder="Select date"
-                    value={confirmationDate}
-                    onChange={handleConfirmationDateChange}
-                    minDate={new Date(1900, 0, 1)}
-                    maxDate={today}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Approval Rights Card (5 of 5) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h3 className="text-base font-bold text-[#1a1f3d] mb-3">
-                Approval rights
-              </h3>
-              <p className="text-xs text-slate-500 mb-2">
-                These are reference data and do not run live workflows.
-              </p>
-
-              {/* Add approval right */}
-              {showAddApproval && (
-                <div className="mt-2 p-2 border rounded bg-blue-50">
-                  <p className="text-xs text-blue-700">Add approval right</p>
-                  <select
-                    className="w-full rounded border border-slate-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="applicationType1">Application Type 1</option>
-                    <option value="applicationType2">Application Type 2</option>
-                    <option value="applicationType3">Application Type 3</option>
-                  </select>
-                  <div className="mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddApproval(false)}
-                      className="flex-1 px-2 py-1 rounded bg-white text-slate-600 hover:bg-slate-50 transition-colors"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveApproval}
-                      className="px-3 py-1 rounded bg-blue-700 text-white font-semibold hover:bg-blue-800 transition-colors"
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Approval entries list */}
-              {state.data.extras.lists.approvalRights?.length > 0 && (
-                <div className="mt-3">
-                  <p className="text-xs text-slate-500">Approval rights ({state.data.extras.lists.approvalRights.length})</p>
-                  {state.data.extras.lists.approvalRights.map(
-                    (approval: any, index: number) => (
-                      <div
-                        key={approval.id}
-                        className="flex items-center gap-2 py-1 border-b border-slate-100 last:border-0"
-                      >
-                        <span className="text-sm font-medium text-slate-700">
-                          {approval.applicationType || "—"}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          {approval.approverRole || "—"}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          Priority {approval.priority || "—"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveApproval(approval.id)}
-                          className="ml-auto text-xs text-rose-500 hover:text-rose-700"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    )
-                  )}
-                </div>
-              )}
-
-              {/* Legacy default approval role */}
-              <div className="mt-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-500">Legacy default approval role</p>
-                <SegmentedChoice
-                  options=["Default rights only", "Custom rights", "Manager approval"]
-                  selected={state.data.extras?.legacyDefaultApprovalRole || "Default rights only"}
-                  onChange={(val) =>
-                    setExtrasField("legacyDefaultApprovalRole", val as string)
-                  }
-                  showRequired={false}
-                />
-              </div>
-            </div>
+        {/* Contract and probation */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold text-[#252d55]">Contract and probation</h3>
+            <p className="text-sm text-slate-600 mt-1">Contract end date, probation months and confirmation timelines.</p>
           </div>
-
-          {/* RIGHT: Summary Panel (Desktop >= 1280px) */}
-          <div className="lg:block hidden xl:block shrink-0">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sticky top-64">
-              <h3 className="text-lg font-bold text-[#1a1f3d] mb-4">
-                Ready to create 6 of 9
-              </h3>
-              <p className="text-sm text-slate-500 mb-3">
-                Required items for employee creation
-              </p>
-
-              {/* Employment summary */}
-              <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-600">Employment</p>
-                <p className="text-sm font-medium text-slate-700">
-                  {state.data.employee.employmentType || "—"} · {state.data.employee.status || "—"}
-                </p>
-              </div>
-
-              {/* Placement summary */}
-              <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-600">Placement</p>
-                <p className="text-sm font-medium text-slate-700">
-                  {state.data.employee.businessUnit || "—"} · {state.data.employee.designation || "—"}
-                </p>
-              </div>
-
-              {/* Work setup summary */}
-              <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-600">Work setup</p>
-                <p className="text-sm font-medium text-slate-700">
-                  {state.data.extras.workArrangement || "—"} · OT: {${
-                    isOvertimeEligible ? "Yes" : "No"
-                  }}
-                </p>
-              </div>
-
-              {/* Contract summary */}
-              <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-600">Contract</p>
-                <p className="text-sm font-medium text-slate-700">
-                  {contractEndDate || "—"} · Probation: {isOnProbation ? "Yes" : "No"}
-                </p>
-              </div>
-
-              {/* Approval summary */}
-              <div className="mb-3 p-3 bg-slate-50 rounded border border-slate-200">
-                <p className="text-xs text-slate-600">Approval rights</p>
-                <p className="text-sm font-medium text-slate-700">
-                  {state.data.extras.lists.approvalRights?.length || 0} entries
-                </p>
-              </div>
-
-              {/* Progress */}
-              <div className="pt-3 border-t border-slate-100">
-                <p className="text-xs text-slate-500">Progress</p>
-                <p className="text-sm font-bold text-blue-700">
-                  {stepProgress[6]?.completedSections || 0} of {activeStepDef?.sections?.length || 0} sections
-                </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contract end date</label>
+              <DateField value={employee.contractEndDate || ""} onChange={(val) => state.setEmployeeField("contractEndDate", val)} />
+              <div className="flex flex-wrap gap-2 mt-2">
+                <button type="button" onClick={() => addMonthsToContract(6)} className="px-2 py-1 text-xs rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">+6 months</button>
+                <button type="button" onClick={() => addMonthsToContract(12)} className="px-2 py-1 text-xs rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">+1 year</button>
+                <button type="button" onClick={() => addMonthsToContract(24)} className="px-2 py-1 text-xs rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">+2 years</button>
               </div>
             </div>
+            <YesNoSwitch
+              label="Probation applies"
+              value={isOnProbation}
+              onChange={(val) => {
+                setIsOnProbation(val);
+                state.setExtrasField("probationApplicable", val ? "Yes" : "No");
+              }}
+            />
+            {isOnProbation && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Probation months</label>
+                  <input
+                    type="number"
+                    value={probationMonths}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setProbationMonths(val);
+                      state.setExtrasField("probationMonths", String(val));
+                    }}
+                    className="w-full min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Probation end date (computed)</label>
+                  <input
+                    type="text"
+                    value={probationEndDate}
+                    disabled
+                    className="w-full min-h-11 rounded-md border border-slate-200 px-3 py-2 text-sm bg-slate-50"
+                  />
+                </div>
+              </>
+            )}
+            <DateField label="Offer date" value={employee.offerDate || ""} onChange={(val) => state.setEmployeeField("offerDate", val)} />
+            <DateField label="Confirmation date" value={employee.confirmationDate || ""} onChange={(val) => state.setEmployeeField("confirmationDate", val)} />
           </div>
+        </section>
 
-        </div>
-      </main>
-
-      {/* Sticky Footer */}
-      <footer className="border-t border-slate-200 bg-white px-4 py-3 sm:px-6 lg:px-8">
-        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row justify-between items-start gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/app/employees")}
-            className="flex-1 sm:min-w-[140px] px-4 py-2 rounded-lg bg-slate-50 text-slate-600 font-medium hover:bg-slate-100 transition-colors"
-          >
-            Back to employees
-          </button>
-
-          {/* Skip for now */}
-          <button
-            type="button"
-            onClick={() => setActiveStep(5)}
-            className="sm:ml-2 flex-1 sm:min-w-[140px] px-4 py-2 rounded-lg bg-amber-50 text-amber-700 font-medium hover:bg-amber-100 transition-colors"
-          >
-            Skip for now
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push("/app/employees/" + state.data.employee.employeeId + "/overview")}
-            className="sm:ml-2 flex-1 sm:min-w-[140px] px-4 py-2 rounded-lg bg-[#252d55] text-white font-medium hover:bg-[#1a1e38] transition-colors"
-          >
-            Create employee →
-          </button>
-        </div>
-      </footer>
+        {/* Approval rights */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-lg font-semibold text-[#252d55]">Approval rights</h3>
+            <p className="text-sm text-slate-600 mt-1">Application types and workflow delegation rights.</p>
+            <p className="text-xs text-slate-500 mt-1">Reference only; these entries do not run live workflows.</p>
+          </div>
+          <EntryList
+            sectionId="approvalRights"
+            entries={extras?.lists?.approvalRights || []}
+            onChange={(entries) => state.setList("approvalRights", entries)}
+            fields={approvalFields}
+            summaryFields={["applicationType", "approverRole"]}
+            label="Approval right"
+            showNone
+            noneOptionLabel="Default rights only"
+            isNone={!!fullState.ui.noneFlags?.approvalRights}
+            onNoneChange={(isNone) => {
+              state.setNoneFlag("approvalRights", isNone);
+              if (isNone) state.setList("approvalRights", []);
+            }}
+          />
+        </section>
+      </div>
     </div>
   );
-}
-
-/** Helper: compute relative date string */
-function computeRelativeDate(dateString: string, reference: Date): string {
-  const date = new Date(dateString);
-  const diffMs = reference.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Tomorrow";
-  if (diffDays === -1) return "Yesterday";
-  if (diffDays > 0) return `in ${diffDays} days`;
-  if (diffDays > -7) return `${Math.abs(diffDays)} days ago`;
-  if (diffDays > -30) {
-    const weeks = Math.floor(diffDays / 7);
-    return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
-  }
-  const months = Math.floor(diffDays / 30);
-  return `${months} ${months === 1 ? "month" : "months"} ago`;
 }

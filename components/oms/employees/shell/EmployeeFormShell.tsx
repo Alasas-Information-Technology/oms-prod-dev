@@ -42,14 +42,14 @@ import { ShellHeader } from "./ShellHeader";
 import { VerticalRail } from "./VerticalRail";
 import { SummaryPanel } from "./SummaryPanel";
 import { StickyFooter } from "./StickyFooter";
-import { SectionCardPlaceholder } from "./SectionCardPlaceholder";
 import {
   TabletSummaryBar,
   MobileRailControl,
   MobileSummarySheet,
 } from "./ResponsiveControls";
-import { Step2 } from "./Step2";
-import { Step3 } from "./Step3";
+import { EmployeeStepContent } from "./EmployeeStepContent";
+import { createEmployee, updateEmployee } from "@/components/oms/employees/employee-store";
+import { saveHrmsExtras, addSessionDocument } from "@/components/oms/employees/employee-hrms";
 
 export interface EmployeeFormShellProps {
   mode?: FormMode;
@@ -67,6 +67,7 @@ export function EmployeeFormShell({
   onSave,
 }: EmployeeFormShellProps) {
   const router = useRouter();
+  const formState = useEmployeeFormState(initialData);
   const {
     state,
     setEmployeeField,
@@ -77,7 +78,7 @@ export function EmployeeFormShell({
     setAttemptedCreate,
     loadData,
     reset,
-  } = useEmployeeFormState(initialData);
+  } = formState;
 
   // Active step reference for accessible focus management
   const activeStepHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -89,6 +90,7 @@ export function EmployeeFormShell({
   const [draftStatus, setDraftStatus] = useState<
     "saved" | "saving" | "unsaved" | "error"
   >("saved");
+  const [hasEdited, setHasEdited] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [activeDraftId, setActiveDraftId] = useState<string>(() => {
     return employeeId || "draft-" + (typeof window !== "undefined" ? Date.now() : "new");
@@ -101,6 +103,7 @@ export function EmployeeFormShell({
 
   // Success dialog after creation
   const [showCreatedModal, setShowCreatedModal] = useState(false);
+  const [createError, setCreateError] = useState("");
 
   // Auto-save debounce timer ref
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -195,6 +198,7 @@ export function EmployeeFormShell({
       return;
     }
 
+    setHasEdited(true);
     setDraftStatus("unsaved");
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
 
@@ -242,6 +246,30 @@ export function EmployeeFormShell({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleSaveDraft]);
+
+  // Leave-page guard - warn if there are unsaved changes
+  useEffect(() => {
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      if (state.ui.attemptedCreate) return;
+      if (state.ui.activeStep > 1 && isFormUnsaved()) {
+        e.preventDefault();
+        e.returnValue = "You have unsaved changes. Are you sure you want to leave?";
+      }
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [state.ui.attemptedCreate, isFormUnsaved]);
+
+  function isFormUnsaved(): boolean {
+    // Check if any section has noneFlags or has active entry editors with unsaved data
+    const hasNoneFlags = Object.values(state.ui.noneFlags).some((v) => v);
+    const hasUnsavedEditors = Object.values(state.ui.entryEditors).some(
+      (editor) => editor != null
+    );
+    // Also check if touched fields differ from initial (simplified check)
+    const touchedCount = Object.values(state.ui.touched).filter((v) => v).length;
+    return hasEdited || hasNoneFlags || hasUnsavedEditors || touchedCount > 0;
+  }
 
   // --------------------------------------------------------------------------
   // Navigation & Focus Management
@@ -341,6 +369,7 @@ export function EmployeeFormShell({
   // --------------------------------------------------------------------------
   const handleCreate = useCallback(async () => {
     const missing = requiredProgress.missingList;
+    setCreateError("");
 
     if (missing.length > 0) {
       // Trigger attempted create to highlight errors in rail and cards
@@ -357,9 +386,27 @@ export function EmployeeFormShell({
       return;
     }
 
-    // All requirements satisfied!
-    if (onSave) {
-      await onSave(state.data);
+    // All requirements satisfied: use the existing employee storage path.
+    try {
+      const record = {
+        ...state.data.employee,
+        id: state.data.employee.id || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `employee-${Date.now()}`),
+        employeeId: state.data.employee.employeeId.trim(),
+        fullName: [state.data.extras.fields.firstName, state.data.extras.fields.middleName, state.data.extras.fields.lastName].filter(Boolean).join(" ").trim(),
+      };
+      if (onSave) {
+        await onSave({ ...state.data, employee: record });
+      } else if (mode === "edit") {
+        updateEmployee(record);
+      } else {
+        createEmployee(record);
+      }
+      saveHrmsExtras(record.id, state.data.extras);
+      for (const document of state.data.documents || []) addSessionDocument(record.id, document);
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : "Unable to save employee.");
+      setLiveAnnouncement(error instanceof Error ? error.message : "Unable to save employee.");
+      return;
     }
 
     // Clear saved draft on successful submission
@@ -376,6 +423,7 @@ export function EmployeeFormShell({
     onSave,
     state.data,
     activeDraftId,
+    mode,
   ]);
 
   return (
@@ -480,7 +528,7 @@ export function EmployeeFormShell({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                      Step {activeStepDef.id} of {FORM_STEPS.length}
+                      STEP {activeStepDef.id} OF {FORM_STEPS.length}
                     </span>
                     <span className="text-slate-300">•</span>
                     <span className="text-xs font-medium text-slate-500">
@@ -492,6 +540,7 @@ export function EmployeeFormShell({
                   <h2
                     ref={activeStepHeadingRef}
                     tabIndex={-1}
+                    data-testid={`step-${activeStepDef.id}-heading`}
                     className="text-xl sm:text-2xl font-bold text-[#252d55] mt-1 focus:outline-none"
                   >
                     {activeStepDef.title}
@@ -518,52 +567,13 @@ export function EmployeeFormShell({
 
             {/* Step Section Content */}
             <div className="space-y-4">
-              {activeStepDef.sections.map((section) => {
-                // Render specialized step components for steps 2 and 3
-                if (state.ui.activeStep === 2) {
-                  return <Step2 key={section.id} state={state} sectionStates={sectionStates} stepProgress={stepProgress} />;
-                }
-                if (state.ui.activeStep === 3) {
-                  return <Step3 key={section.id} state={state} sectionStates={sectionStates} stepProgress={stepProgress} />;
-                }
-                // Default: SectionCardPlaceholder for other steps
-                return (
-                  <SectionCardPlaceholder
-                    key={section.id}
-                    section={section}
-                    state={sectionStates[section.id] || "not_started"}
-                    isNone={!!state.ui.noneFlags[section.id]}
-                    onToggleNone={toggleNoneFlag}
-                    onSimulateAdd={(secId) => {
-                      // Demonstration helper: quick fill key field to verify live reaction
-                      if (secId === "identity") {
-                        setEmployeeField("employeeId", "EMP-2026-001");
-                        setEmployeeField("fullName", "Aisha Rahman");
-                      } else if (secId === "personal") {
-                        setExtrasField("nationality", "United Arab Emirates");
-                        setExtrasField("gender", "Female");
-                        setEmployeeField("dateOfBirth", "1994-05-12");
-                      } else if (secId === "contact") {
-                        setExtrasField("workEmail", "aisha.rahman@diez.ae");
-                      } else if (secId === "employment") {
-                        setEmployeeField("dateOfJoin", "2026-01-01");
-                        setEmployeeField("employmentType", "PERMANENT");
-                        setEmployeeField("status", "ACTIVE");
-                        setEmployeeField("companyName", "DIEZ Authority");
-                        setExtrasField("offerLetter", "REF-2026-089");
-                      } else if (secId === "placement") {
-                        setEmployeeField("businessUnit", "Digital Services");
-                        setEmployeeField("position", "Senior Specialist");
-                        setEmployeeField("reportingManager", "Layla Hassan");
-                      } else if (secId === "workSetup") {
-                        setEmployeeField("location", "Dubai HQ");
-                        setEmployeeField("shift", "General Shift");
-                        setEmployeeField("workArrangement", "HYBRID");
-                      }
-                    }}
-                  />
-                );
-              })}
+              {createError && <div data-testid="duplicate-employee-error" role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900">{createError}</div>}
+              <EmployeeStepContent
+                state={formState}
+                sectionStates={sectionStates}
+                requiredMissing={requiredProgress.missingList}
+                mode={mode}
+              />
             </div>
           </div>
 
@@ -606,6 +616,7 @@ export function EmployeeFormShell({
       {/* 7. Creation Success Modal */}
       {showCreatedModal && (
         <div
+          data-testid="success-modal"
           role="dialog"
           aria-modal="true"
           aria-labelledby="success-title"
@@ -636,9 +647,8 @@ export function EmployeeFormShell({
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-left mb-6 text-xs space-y-1.5">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Required Items</span>
-                <span className="font-bold text-emerald-700">
-                  {requiredProgress.completedRequired} of{" "}
-                  {requiredProgress.totalRequired} (100%)
+                <span className="font-bold text-emerald-700" data-testid="required-ready-count">
+                  Ready to create {requiredProgress.completedRequired} of {requiredProgress.totalRequired}
                 </span>
               </div>
               <div className="flex items-center justify-between text-slate-600">

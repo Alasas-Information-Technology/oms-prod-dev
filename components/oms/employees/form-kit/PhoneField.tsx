@@ -39,46 +39,57 @@ export function PhoneField({
   showRequired = true,
 }: PhoneFieldProps) {
   const isDisabled = disabled || readOnly;
+  const [innerValue, setInnerValue] = React.useState(
+    value ? (value.startsWith("+") ? value : `${defaultDialCode}${value}`) : defaultDialCode
+  );
+
+  React.useEffect(() => {
+    if (value !== undefined && value !== "") {
+      setInnerValue(value.startsWith("+") ? value : `${defaultDialCode}${value}`);
+    }
+  }, [value, defaultDialCode]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let raw = e.target.value.replace(/[^0-9+]/g, "").slice(0, 20);
+    if (!raw.startsWith("+") && defaultDialCode) {
+      raw = `${defaultDialCode}${raw}`;
+    }
+    setInnerValue(raw);
+    onChange(raw);
+  };
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 min-w-0">
       {/* Label */}
-      <label className="block text-sm font-medium text-[#1a1f3d] mb-1">
+      <label className="block text-sm font-medium text-slate-800">
         {label}
         {showRequired && req ? (
-          <span className="ml-1 text-xs font-semibold text-rose-600">*</span>
+          <>
+            <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+            <span className="sr-only"> required</span>
+          </>
         ) : null}
       </label>
 
       {/* Phone input wrapper */}
       <div
-        role="textbox"
-        aria-invalid={!!errorText}
-        aria-disabled={!!isDisabled}
-        aria-readonly={!!readOnly}
         className={cn(
-          "relative w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-right disabled:opacity-50 disabled:pointer-events-none",
-          "h-9",
+          "relative flex items-center w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus-within:ring-2 focus-within:ring-[#252d55] min-h-11 h-11",
+          isDisabled && "opacity-50 cursor-not-allowed",
         )}
       >
-        <span
-          className={cn(
-            "absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none",
-            disabled && "text-slate-500/50",
-          )}
-        >
-          {defaultDialCode}
-        </span>
         <input
           type="tel"
-          value={value || ""}
-          onChange={(e) =>
-            onChange(e.target.value.replace(/[^0-9+]/g, "").slice(0, 20))
-          }
+          value={innerValue}
+          onChange={handleInputChange}
+          disabled={isDisabled}
+          aria-disabled={isDisabled ? "true" : undefined}
+          aria-invalid={!!errorText}
+          aria-readonly={!!readOnly}
           placeholder="Phone number"
           className={cn(
-            "w-full pl-10 pr-2 bg-transparent outline-none",
-            disabled && "disabled:cursor-not-allowed disabled:opacity-40",
+            "w-full bg-transparent outline-none text-sm font-medium text-slate-900",
+            isDisabled && "opacity-50 disabled:opacity-50 cursor-not-allowed",
           )}
         />
       </div>

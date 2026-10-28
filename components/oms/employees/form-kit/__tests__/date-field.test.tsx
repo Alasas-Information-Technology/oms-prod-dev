@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DateField } from "../form-kit";
+import { DateField } from "..";
 
 describe("DateField Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -18,12 +19,12 @@ describe("DateField Keyboard Behavior", () => {
 
   it("should open calendar on focus", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     
     // Focus the input
     const input = container.querySelector("input");
     await user.tab();
-    await user.click(input);
+    if (input) await user.click(input);
   });
 
   it("should have relative hint displayed", () => {

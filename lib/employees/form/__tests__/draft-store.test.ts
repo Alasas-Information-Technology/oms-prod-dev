@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
 import { BrowserDraftStore, type EmployeeDraft } from "../draft-store";
 import { INITIAL_EMPLOYEE_RECORD } from "../use-employee-form-state";
@@ -9,12 +10,7 @@ describe("BrowserDraftStore", () => {
   beforeEach(() => {
     // Clean up sessionStorage before each test
     if (typeof window !== "undefined") {
-      for (let i = 0; i < window.sessionStorage.length; i++) {
-        const key = window.sessionStorage.key(i);
-        if (key && key.startsWith("diez-oms-employee-draft-v4:")) {
-          window.sessionStorage.removeItem(key);
-        }
-      }
+      window.sessionStorage.clear();
     }
     store = new BrowserDraftStore();
   });
@@ -36,7 +32,7 @@ describe("BrowserDraftStore", () => {
       extras: emptyHrmsExtras(),
     },
     ui: {
-      noneFlags: {},
+      noneFlags: { languages: true },
       touched: {},
     },
     createdAt: "2026-10-24T10:00:00.000Z",
@@ -65,11 +61,13 @@ describe("BrowserDraftStore", () => {
       ...mockDraft,
       id: "draft-a",
       name: "Draft A",
+      updatedAt: "2026-10-24T10:00:00.000Z",
     };
     const draftB: EmployeeDraft = {
       ...mockDraft,
       id: "draft-b",
       name: "Draft B",
+      updatedAt: "2026-10-24T11:00:00.000Z",
     };
 
     await store.save(draftA);

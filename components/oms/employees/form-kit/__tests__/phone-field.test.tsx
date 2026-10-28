@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { PhoneField } from "../form-kit";
+import { PhoneField } from "..";
 
 describe("PhoneField Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -15,12 +16,12 @@ describe("PhoneField Keyboard Behavior", () => {
 
   it("should accept number input", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     
     // Focus the input
     const input = container.querySelector("input[type=\"tel\"]");
     await user.tab();
-    await user.type("501234567");
+    if (input) await user.type(input, "501234567");
     
     // Input should have the value
     expect(input).toHaveValue("+971501234567");

@@ -272,7 +272,7 @@ export const MoneyNumberFieldDemo: Story = {
     <MoneyNumberField
       label="Salary"
       {...args}
-      value=="{month: 1, year: 2026}"
+      value={50000}
       onChange={(val) => console.log("Selected:", val)}
     />
   ),

@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
+import { Rating } from "@/components/ui/rating";
+import { Star } from "lucide-react";
 
 interface RatingDotsProps {
   /** Label displayed next to the control */
@@ -24,7 +26,11 @@ interface RatingDotsProps {
   maxRating?: number;
   /** Whether to show the required marker */
   showRequired?: boolean;
+  /** Custom level labels, e.g. ["Novice", "Beginner", "Competent", "Proficient", "Expert"] */
+  levelLabels?: string[];
 }
+
+const DEFAULT_LEVEL_LABELS = ["Novice", "Beginner", "Competent", "Proficient", "Expert"];
 
 export function RatingDots({
   label,
@@ -37,61 +43,61 @@ export function RatingDots({
   onChange,
   maxRating = 5,
   showRequired = true,
+  levelLabels = DEFAULT_LEVEL_LABELS,
 }: RatingDotsProps) {
   const isDisabled = disabled || readOnly;
-  const rating = value ?? 3; // Default to 3 stars
-  const halfStar = rating !== Math.floor(rating);
+  const rating = value ?? 3;
+
+  const activeLevel = rating >= 1 && rating <= levelLabels.length
+    ? levelLabels[rating - 1]
+    : "";
 
   return (
-    <div className="space-y-1.5">
-      {/* Label */}
-      <label className="block text-sm font-medium text-[#1a1f3d] mb-1">
-        {label}
-        {showRequired && req ? (
-          <span className="ml-1 text-xs font-semibold text-rose-600">*</span>
-        ) : null}
-      </label>
+    <div className="space-y-1.5 min-w-0">
+      {/* Label and Level Badge */}
+      <div className="flex items-center gap-2">
+        <label className="block text-sm font-medium text-slate-800">
+          {label}
+          {showRequired && req ? (
+            <>
+              <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+              <span className="sr-only"> required</span>
+            </>
+          ) : null}
+        </label>
+        {activeLevel && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2 py-0.5 text-[11px] font-semibold text-amber-800 transition-all duration-200 select-none">
+            <Star className="size-3 fill-amber-500 text-amber-500" />
+            {activeLevel} ({rating}/{maxRating})
+          </span>
+        )}
+      </div>
 
-      {/* Rating dots */}
-      <div
-        role="radiogroup"
-        aria-label={`Rating from 1 to ${maxRating}`}
-        aria-disabled={!!isDisabled}
-        className={cn("flex gap-1.5", isDisabled && "opacity-50 pointer-events-none")}
-      >
-        {Array.from({ length: maxRating }, (_, i) => i + 1).map((star) => (
-          <button
-            key={star}
-            type="button"
-            onClick={() => onChange(star)}
-            className={cn(
-              "rounded-full bg-slate-200 p-2 flex items-center justify-center text-slate-400 hover:bg-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500",
-              isDisabled
-                ? "disabled:cursor-not-allowed disabled:opacity-40"
-                : "",
-              star <= rating
-                ? star === Math.floor(rating) && !halfStar
-                  ? "text-emerald-600"
-                  : "text-emerald-400"
-                : "text-slate-200"
-            )}
-            aria-checked={star <= rating}
-            aria-disabled={!!isDisabled}
-          >
-            <span className="text-2xl">★</span>
-          </button>
-        ))}
+      {/* Stars control at 44px height */}
+      <div className="flex items-center min-h-11 h-11">
+        <Rating
+          max={maxRating}
+          value={rating}
+          onValueChange={onChange}
+          disabled={isDisabled}
+          readOnly={readOnly}
+          aria-label={`Rating: ${rating} of ${maxRating}`}
+          size="default"
+        />
       </div>
 
       {/* Helper text */}
-      {helperText && (
-        <p className="text-xs text-slate-500">{helperText}</p>
-      )}
+      {helperText && <p className="text-xs text-slate-500">{helperText}</p>}
 
       {/* Error text */}
       {errorText && (
-        <p className="text-xs text-rose-600">{errorText}</p>
+        <p role="alert" className="text-xs text-rose-600">
+          {errorText}
+        </p>
       )}
     </div>
   );
 }
+
+// Also export Rating as standalone component
+export { Rating };

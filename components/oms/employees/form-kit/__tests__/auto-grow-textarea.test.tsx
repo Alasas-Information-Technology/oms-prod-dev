@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { AutoGrowTextarea } from "../form-kit";
+import { AutoGrowTextarea } from "..";
 
 describe("AutoGrowTextarea Keyboard Behavior", () => {
   const renderComponent = (props = {}) =>
@@ -17,14 +18,14 @@ describe("AutoGrowTextarea Keyboard Behavior", () => {
 
   it("should grow as text is typed", async () => {
     const user = userEvent.setup();
-    const container = renderComponent();
+    const { container } = renderComponent();
     
     // Focus the textarea
     const textarea = container.querySelector("textarea");
     await user.tab();
     
     // Type multiple lines
-    await user.type("Line 1\nLine 2\nLine 3");
+    await user.type(textarea!, "{Enter}Line 1{Enter}Line 2{Enter}Line 3");
     
     // Textarea should have grown
     expect(textarea).toBeTruthy();
