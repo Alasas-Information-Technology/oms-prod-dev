@@ -19,12 +19,15 @@ import {
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
-import {
-  createEmployee,
-  readEmployees,
-  updateEmployee,
-  type EmployeeRecord,
+import type {
+  EmployeeRecord,
 } from "./employee-store";
+
+import {
+  getEmployeeProfile,
+  updateOmsEmployee,
+  type EmployeeProfile as BackendProfile,
+} from "@/lib/api/employees";
 
 import {
   addSessionDocument,
@@ -241,42 +244,200 @@ export function EmployeeForm({
   const [openedRow, setOpenedRow] =
     React.useState<string | null>(null);
 
-  // ---------------------------------------
-  // LOAD EMPLOYEE
-  // ---------------------------------------
+  // EM9_PROFILE_EDIT
+
+  const [backendProfile, setBackendProfile] =
+    React.useState<BackendProfile | null>(null);
+
+  const [profileError, setProfileError] =
+    React.useState("");
 
   React.useEffect(() => {
-    if (employeeId) {
-      const record = readEmployees().find(
-        (item) => item.id === employeeId
+    let active = true;
+
+    if (!employeeId) {
+      setProfileError(
+        "Use New Employee to create records."
       );
+      setLoaded(true);
 
-      if (!record) {
-        setNotFound(true);
-      } else {
-        setEmployee({
-          ...EMPTY,
-          ...record,
-        });
-
-        setExtras(
-          readHrmsExtras(record.id)
-        );
-
-        setDocs(
-          getSessionDocuments(record.id)
-        );
-
-        setAnswered([...BOOL]);
-      }
-    } else {
-      setEmployee({
-        ...EMPTY,
-        id: crypto.randomUUID(),
-      });
+      return () => {
+        active = false;
+      };
     }
 
-    setLoaded(true);
+    setLoaded(false);
+    setNotFound(false);
+    setProfileError("");
+
+    getEmployeeProfile(employeeId)
+      .then((profile) => {
+        if (!active) return;
+
+        const root = profile.employee;
+        const fields = profile.extras.fields;
+
+        const text = (value: unknown) =>
+          typeof value === "string" ||
+          typeof value === "number"
+            ? String(value)
+            : "";
+
+        const value = (key: string) =>
+          text(fields[key]);
+
+        const record: EmployeeRecord = {
+          ...EMPTY,
+
+          id: employeeId,
+          employeeId: text(root.employeeId),
+
+          fullName:
+            text(root.fullName) ||
+            [
+              root.firstName,
+              root.middleName,
+              root.lastName,
+            ]
+              .filter(Boolean)
+              .join(" "),
+
+          dateOfJoin: text(root.dateOfJoin),
+          dateOfBirth: value("dateOfBirth"),
+
+          position: value("position"),
+          department: value("department"),
+          businessUnit: value("businessUnit"),
+          companyName: text(root.companyName),
+
+          status: (
+            root.status === "INACTIVE" ||
+            root.status === "ON_LEAVE"
+              ? root.status
+              : "ACTIVE"
+          ) as EmployeeRecord["status"],
+
+          employmentType:
+            text(root.employmentType) as
+              EmployeeRecord["employmentType"],
+
+          location: value("location"),
+          shift: value("shift"),
+          phone: value("mobile"),
+          email: value("workEmail"),
+
+          outsourced: fields.outsourced === true,
+          otEligible: fields.otEligible === true,
+
+          siteCode: value("siteCode"),
+          reportingManager:
+            value("reportingManager"),
+
+          plantAdmin: value("plantAdmin"),
+          plantManager: value("plantManager"),
+          branchHead: value("branchHead"),
+
+          gradeNumber: value("gradeId"),
+
+          workArrangement:
+            text(fields.workArrangement) as
+              EmployeeRecord["workArrangement"],
+
+          contractEndDate:
+            value("contractEndDate"),
+
+          vehicleNumber:
+            value("vehicleNumber"),
+
+          attendanceRequired:
+            fields.attendanceRequired === true,
+
+          systemAccessEnabled:
+            fields.systemAccessEnabled === true,
+        };
+
+        const formFields: Record<string, string> = {};
+
+        for (const [key, entry] of Object.entries(fields)) {
+          if (
+            ["string", "number", "boolean"].includes(
+              typeof entry
+            )
+          ) {
+            formFields[key] = String(entry);
+          }
+        }
+
+        formFields.firstName = text(root.firstName);
+        formFields.middleName = text(root.middleName);
+        formFields.lastName = text(root.lastName);
+        formFields.offerLetter = text(root.offerLetter);
+
+        const lists: HrmsExtras["lists"] = {};
+
+        for (
+          const [key, rows] of
+          Object.entries(profile.extras.lists)
+        ) {
+          lists[key] = rows
+            .filter((row) => row.restricted !== true)
+            .map((row, index) => {
+              const item: HrmsRow = {
+                id:
+                  typeof row.id === "string"
+                    ? row.id
+                    : "row-" + index,
+              };
+
+              for (
+                const [column, entry] of
+                Object.entries(row)
+              ) {
+                if (
+                  ["string", "number", "boolean"].includes(
+                    typeof entry
+                  )
+                ) {
+                  item[column] = String(entry);
+                }
+              }
+
+              return item;
+            });
+        }
+
+        setBackendProfile(profile);
+        setEmployee(record);
+
+        setExtras({
+          fields: formFields,
+          lists,
+          reviewed: {},
+        });
+
+        // EM5 document integration remains paused.
+        setDocs([]);
+
+        setAnswered([...BOOL]);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+
+        setNotFound(true);
+
+        setProfileError(
+          error instanceof Error
+            ? error.message
+            : "Could not load employee."
+        );
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [employeeId]);
 
   // ---------------------------------------
@@ -2072,80 +2233,149 @@ export function EmployeeForm({
   // SAVE EMPLOYEE
   // ---------------------------------------
 
-  function save(
+  async function save(
     e: React.FormEvent<HTMLFormElement>
   ) {
     e.preventDefault();
 
-    if (readonly) return;
+    if (readonly || saving) return;
 
-    const issue = validate();
-
-    if (issue) {
-      setActiveTab(issue.tab);
-      setError(issue.message);
-      return;
-    }
-
-    if (
-      Object.values(drafts).some(
-        (row) =>
-          Object.values(row).some(filled)
-      )
-    ) {
+    if (!employeeId || !backendProfile?.version) {
       setError(
-        "Finish adding the record currently being edited, or clear its fields."
-      );
-      return;
-    }
-
-    if (docFile) {
-      setActiveTab("documents");
-      setError(
-        "Click Add Document before saving the employee."
+        "Employee profile or version not available."
       );
       return;
     }
 
     setSaving(true);
+    setError("");
 
     try {
-      const fullName = [
-        valueOf("firstName"),
-        valueOf("middleName"),
-        valueOf("lastName"),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-
-      const record: EmployeeRecord = {
-        ...employee,
-        employeeId: employee.employeeId.trim(),
-        fullName,
-      };
-
-      if (mode === "create") {
-        createEmployee(record);
-      } else {
-        updateEmployee(record);
+      if (docFile || docs.length) {
+        throw new Error(
+          "EM5 document uploads are paused."
+        );
       }
 
-      saveHrmsExtras(
-        record.id,
-        extras
+      if (
+        employee.employeeId !==
+        String(backendProfile.employee.employeeId ?? "")
+      ) {
+        throw new Error(
+          "Employee ID cannot be changed."
+        );
+      }
+
+      const changes: Record<string, unknown> = {};
+      const fields: Record<string, unknown> = {};
+
+      const original = backendProfile.employee;
+      const oldFields = backendProfile.extras.fields;
+
+      const string = (value: unknown) =>
+        value == null ? "" : String(value);
+
+      const root = (key: string, current: string) => {
+        if (string(original[key]) !== current) {
+          changes[key] = current || null;
+        }
+      };
+
+      const field = (
+        key: string,
+        current: unknown
+      ) => {
+        const previous = oldFields[key];
+
+        if (
+          previous === current ||
+          (previous == null && current === "")
+        ) {
+          return;
+        }
+
+        fields[key] =
+          current === "" ? null : current;
+      };
+
+      root("firstName", valueOf("firstName"));
+      root("middleName", valueOf("middleName"));
+      root("lastName", valueOf("lastName"));
+      root("offerLetter", valueOf("offerLetter"));
+
+      root("dateOfJoin", employee.dateOfJoin);
+
+      root(
+        "employmentType",
+        employee.employmentType || ""
       );
 
-      router.push(
-        `/app/employees/${encodeURIComponent(
-          record.id
-        )}`
+      root("status", employee.status);
+
+      field("dateOfBirth", employee.dateOfBirth);
+      field("workEmail", employee.email);
+      field("mobile", employee.phone);
+      field("location", employee.location);
+      field("shift", employee.shift);
+      field("siteCode", employee.siteCode || "");
+
+      field(
+        "workArrangement",
+        employee.workArrangement || ""
       );
-    } catch (err) {
+
+      field(
+        "contractEndDate",
+        employee.contractEndDate || ""
+      );
+
+      field("outsourced", employee.outsourced);
+      field("otEligible", employee.otEligible);
+
+      for (
+        const key of [
+          "nationality",
+          "gender",
+          "personalEmail",
+          "alternateMobile",
+          "residencePhone",
+          "orgUnitId",
+          "designationId",
+          "gradeId",
+          "vendorId",
+        ]
+      ) {
+        if (key in extras.fields) {
+          field(key, extras.fields[key]);
+        }
+      }
+
+      if (
+        !Object.keys(changes).length &&
+        !Object.keys(fields).length
+      ) {
+        throw new Error(
+          "No supported Employee changes detected."
+        );
+      }
+
+      await updateOmsEmployee(employeeId, {
+        version: backendProfile.version,
+        employee: changes,
+        extras: { fields },
+      });
+
+      router.push(
+        "/app/employees/" +
+          encodeURIComponent(employeeId)
+      );
+
+      router.refresh();
+    } catch (error) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to save employee."
+        error instanceof Error
+          ? error.message
+          : "Could not save employee changes."
       );
 
       setSaving(false);
@@ -2167,7 +2397,7 @@ export function EmployeeForm({
   if (notFound) {
     return (
       <p className="p-8 text-sm text-rose-600">
-        Employee not found.{" "}
+        {profileError || "Employee not found."}{" "}
 
         <Link
           className="underline"

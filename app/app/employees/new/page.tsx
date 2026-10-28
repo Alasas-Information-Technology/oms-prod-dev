@@ -1,5 +1,5 @@
-import { EmployeeFormShell } from "@/components/oms/employees/shell";
+import { EmployeeCreateConnector } from "@/components/oms/employees/EmployeeCreateConnector";
 
 export default function NewEmployeePage() {
-  return <EmployeeFormShell mode="create" />;
+  return <EmployeeCreateConnector />;
 }
