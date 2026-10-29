@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { SignJWT } from 'jose';
 
+const SCREENSHOT_DIR = '/Users/aait/.gemini/antigravity-ide/brain/a2cd9c6a-a3ae-4541-8b47-c4c6e08056fe/screenshots';
+
 test.describe('Employee History & Versioning (HV10)', () => {
   const MOCK_EMPLOYEE_ID = 'EMP-001';
 
@@ -201,6 +203,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
       await positionInput.fill('Lead Engineer');
     }
 
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_1_change_effective_date.png`, fullPage: true });
+
     // Submit form
     await page.locator('button[type="submit"]').click();
 
@@ -228,6 +232,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
     // Verify explanatory text contains "The record is kept in history from"
     const explanation = page.locator('text=/The record is kept in history from/');
     await expect(explanation.first()).toBeVisible();
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_2_remove_list_item.png`, fullPage: true });
   });
 
   // ---------------------------------------------------------------------------
@@ -245,6 +251,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
     const scheduledChip = page.locator('[data-testid="scheduled-chip"]');
     await expect(scheduledChip).toBeVisible();
     await expect(scheduledChip).toContainText('Scheduled for');
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_3_scheduled_change_chip.png`, fullPage: true });
 
     // Click Cancel button on the chip
     const cancelBtn = page.locator('[data-testid="cancel-scheduled-btn"]');
@@ -307,6 +315,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
     await expect(diffRows).toHaveCount(2);
     await expect(diffRows.first()).toContainText('personal');
     await expect(diffRows.first()).toContainText('Senior Engineer');
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_4_version_diff_compare.png`, fullPage: true });
   });
 
   // ---------------------------------------------------------------------------
@@ -365,6 +375,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
     await page.locator('[data-testid="rollback-reason-input"]').fill('Reverting inaccurate promotion');
     await expect(confirmBtn).toBeEnabled();
 
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_5_rollback_preview_modal.png`, fullPage: true });
+
     // Execute rollback
     await confirmBtn.click();
     expect(rollbackExecuted).toBe(true);
@@ -422,6 +434,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
     await expect(archivedBanner).toBeVisible();
     await expect(archivedBanner).toContainText('Archived Employee Record');
 
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_6_archived_banner_reinstate.png`, fullPage: true });
+
     // Click Reinstate
     const reinstateBtn = page.locator('[data-testid="reinstate-button"]');
     await reinstateBtn.click();
@@ -472,6 +486,8 @@ test.describe('Employee History & Versioning (HV10)', () => {
     const conflictAlert = page.locator('[data-testid="conflict-alert"]');
     await expect(conflictAlert).toBeVisible();
     await expect(conflictAlert).toContainText('Changed by someone else, reload');
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_7_conflict_409_reload.png`, fullPage: true });
 
     // Click Reload button
     reloaded = false;
