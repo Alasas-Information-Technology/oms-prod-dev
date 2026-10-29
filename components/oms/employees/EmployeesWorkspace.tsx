@@ -44,6 +44,7 @@ import {
 } from "@/lib/api/employees";
 import { Avatar, AvatarFallback, AvatarImage, AvatarBadge } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type ViewMode = "cards" | "table";
 
@@ -249,6 +250,30 @@ function EmployeeKpiCard({
         </p>
       </div>
     </button>
+  );
+}
+
+function EmployeeKpiCardSkeleton() {
+  return (
+    <div
+      className="
+        group relative flex min-h-[142px]
+        w-full min-w-0 flex-col
+        overflow-hidden rounded-2xl
+        border border-slate-200 bg-white p-4 text-left
+        shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_25px_rgba(30,41,75,.07)]
+      "
+    >
+      <div className="relative flex w-full items-start justify-between gap-3">
+        <Skeleton className="h-11 w-11 rounded-xl" />
+      </div>
+
+      <div className="relative mt-3 space-y-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-16" />
+        <Skeleton className="h-2.5 w-32" />
+      </div>
+    </div>
   );
 }
 
@@ -537,6 +562,72 @@ function EmployeeCard({
           >
             View Profile
           </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function EmployeeCardSkeleton() {
+  return (
+    <article
+      className="
+        group flex h-full min-w-0 flex-col
+        overflow-hidden rounded-2xl
+        border border-slate-200 bg-white
+        shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.08)]
+      "
+    >
+      {/* BLUE CARD HEADER */}
+      <div
+        className="
+          relative overflow-hidden
+          bg-gradient-to-br
+          from-[#dfe8ff] via-[#eef3ff] to-[#d8e3ff]
+          px-4 pb-4 pt-4
+        "
+      >
+        <div className="relative flex items-start justify-between gap-3">
+          <Skeleton className="size-15 rounded-full" />
+          <Skeleton className="h-6 w-16 rounded-lg" />
+        </div>
+
+        <div className="relative mt-3 min-w-0 space-y-2">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+      </div>
+
+      {/* CARD CONTENT */}
+      <div className="flex flex-1 flex-col p-4">
+        <div className="mb-4 flex flex-wrap gap-1.5">
+          <Skeleton className="h-6 w-16 rounded-full" />
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="min-w-0 space-y-1.5">
+              <Skeleton className="h-2.5 w-16" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+          ))}
+        </div>
+
+        <div
+          className="
+            mt-auto flex items-center
+            justify-between gap-2
+            border-t border-slate-100
+            pt-3 [margin-top:18px]
+          "
+        >
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-3.5 w-3.5 rounded" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+          <Skeleton className="h-7 w-20 rounded-lg" />
         </div>
       </div>
     </article>
@@ -1040,15 +1131,6 @@ export function EmployeesWorkspace() {
           </p>
         )}
 
-        {loading && (
-          <p
-            role="status"
-            className="text-sm text-slate-500"
-          >
-            Loading employee records...
-          </p>
-        )}
-
         {/* PAGE HEADER */}
 
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1088,18 +1170,22 @@ export function EmployeesWorkspace() {
               @[900px]:grid-cols-4
             "
           >
-            {KPI_CONFIG.map((kpi) => (
-              <EmployeeKpiCard
-                key={kpi.key}
-                title={kpi.title}
-                value={kpiCounts[kpi.key]}
-                Icon={kpi.Icon}
-                color={kpi.color}
-                subtitle={kpi.subtitle}
-                isActive={kpiFilter === kpi.key}
-                onClick={() => selectKpi(kpi.key)}
-              />
-            ))}
+            {loading
+              ? KPI_CONFIG.map((kpi) => (
+                  <EmployeeKpiCardSkeleton key={`skeleton-${kpi.key}`} />
+                ))
+              : KPI_CONFIG.map((kpi) => (
+                  <EmployeeKpiCard
+                    key={kpi.key}
+                    title={kpi.title}
+                    value={kpiCounts[kpi.key]}
+                    Icon={kpi.Icon}
+                    color={kpi.color}
+                    subtitle={kpi.subtitle}
+                    isActive={kpiFilter === kpi.key}
+                    onClick={() => selectKpi(kpi.key)}
+                  />
+                ))}
           </div>
         </section>
 
@@ -1118,140 +1204,156 @@ export function EmployeesWorkspace() {
             {/* SEARCH INPUT */}
 
             <div className="relative min-w-0 flex-1 sm:max-w-sm">
-              <Search
-                className="
-                  absolute left-3 top-1/2
-                  size-4 -translate-y-1/2
-                  text-slate-400
-                "
-              />
+              {loading ? (
+                <Skeleton className="h-10 w-full rounded-xl" />
+              ) : (
+                <>
+                  <Search
+                    className="
+                      absolute left-3 top-1/2
+                      size-4 -translate-y-1/2
+                      text-slate-400
+                    "
+                  />
 
-              <input
-                aria-label="Search Employees"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search employees..."
-                className="
-                  h-10 w-full rounded-xl
-                  border border-slate-200
-                  bg-slate-50 pl-9 pr-9 text-sm
-                  outline-none focus:border-blue-400
-                  focus:bg-white
-                  focus:ring-2 focus:ring-blue-100
-                "
-              />
+                  <input
+                    aria-label="Search Employees"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Search employees..."
+                    className="
+                      h-10 w-full rounded-xl
+                      border border-slate-200
+                      bg-slate-50 pl-9 pr-9 text-sm
+                      outline-none focus:border-blue-400
+                      focus:bg-white
+                      focus:ring-2 focus:ring-blue-100
+                    "
+                  />
 
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setSearch("");
-                    setPage(1);
-                  }}
-                  className="
-                    absolute right-3 top-1/2
-                    -translate-y-1/2
-                    text-slate-400
-                  "
-                >
-                  <X className="size-4" />
-                </button>
+                  {search && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setSearch("");
+                        setPage(1);
+                      }}
+                      className="
+                        absolute right-3 top-1/2
+                        -translate-y-1/2
+                        text-slate-400
+                      "
+                    >
+                      <X className="size-4" />
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
             {/* FILTERS AND EXPORT */}
 
             <div className="flex flex-wrap items-center gap-2">
-              {/* JOB TITLE FILTER */}
+              {loading ? (
+                <>
+                  <Skeleton className="h-10 w-36 rounded-xl" />
+                  <Skeleton className="h-10 w-24 rounded-xl" />
+                  <Skeleton className="h-10 w-32 rounded-xl" />
+                </>
+              ) : (
+                <>
+                  {/* JOB TITLE FILTER */}
 
-              <div
-                className="
-                  flex items-center gap-2
-                  rounded-xl border border-slate-200
-                  bg-white px-3 py-2
-                "
-              >
-                <BriefcaseBusiness className="size-4 text-slate-400" />
+                  <div
+                    className="
+                      flex items-center gap-2
+                      rounded-xl border border-slate-200
+                      bg-white px-3 py-2
+                    "
+                  >
+                    <BriefcaseBusiness className="size-4 text-slate-400" />
 
-                <select
-                  aria-label="Filter by job title"
-                  value={jobTitle}
-                  onChange={(event) => {
-                    setJobTitle(event.target.value);
-                    setPage(1);
-                  }}
-                  className="
-                    max-w-[160px] bg-transparent
-                    text-xs font-medium text-[#252d55]
-                    outline-none
-                  "
-                >
-                  <option value="ALL">
-                    All Job Titles
-                  </option>
-
-                  {jobTitles.map((title) => (
-                    <option
-                      key={title}
-                      value={title}
+                    <select
+                      aria-label="Filter by job title"
+                      value={jobTitle}
+                      onChange={(event) => {
+                        setJobTitle(event.target.value);
+                        setPage(1);
+                      }}
+                      className="
+                        max-w-[160px] bg-transparent
+                        text-xs font-medium text-[#252d55]
+                        outline-none
+                      "
                     >
-                      {title}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                      <option value="ALL">
+                        All Job Titles
+                      </option>
 
-              {/* ADVANCED FILTER BUTTON */}
+                      {jobTitles.map((title) => (
+                        <option
+                          key={title}
+                          value={title}
+                        >
+                          {title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <button
-                type="button"
-                aria-expanded={showFilters}
-                onClick={() =>
-                  setShowFilters((current) => !current)
-                }
-                className="
-                  inline-flex h-10 items-center gap-2
-                  rounded-xl border border-slate-200
-                  bg-white px-3 text-xs font-semibold
-                  text-[#252d55] hover:bg-slate-50
-                "
-              >
-                <Filter className="size-4" />
+                  {/* ADVANCED FILTER BUTTON */}
 
-                Filters
-              </button>
+                  <button
+                    type="button"
+                    aria-expanded={showFilters}
+                    onClick={() =>
+                      setShowFilters((current) => !current)
+                    }
+                    className="
+                      inline-flex h-10 items-center gap-2
+                      rounded-xl border border-slate-200
+                      bg-white px-3 text-xs font-semibold
+                      text-[#252d55] hover:bg-slate-50
+                    "
+                  >
+                    <Filter className="size-4" />
 
-              {/* EXPORT TO EXCEL */}
+                    Filters
+                  </button>
 
-              <button
-                type="button"
-                disabled={exporting}
-                onClick={exportExcel}
-                className="
-                  inline-flex h-10 items-center gap-2
-                  rounded-xl border border-emerald-200
-                  bg-emerald-50 px-3 text-xs
-                  font-semibold text-emerald-700
-                  hover:bg-emerald-100
-                  disabled:opacity-60
-                "
-              >
-                <Download className="size-4" />
+                  {/* EXPORT TO EXCEL */}
 
-                {exporting
-                  ? "Exporting..."
-                  : "Export to Excel"}
-              </button>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={exportExcel}
+                    className="
+                      inline-flex h-10 items-center gap-2
+                      rounded-xl border border-emerald-200
+                      bg-emerald-50 px-3 text-xs
+                      font-semibold text-emerald-700
+                      hover:bg-emerald-100
+                      disabled:opacity-60
+                    "
+                  >
+                    <Download className="size-4" />
+
+                    {exporting
+                      ? "Exporting..."
+                      : "Export to Excel"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
           {/* ADVANCED FILTER CONTENT */}
 
-          {showFilters && (
+          {showFilters && !loading && (
             <div
               className="
                 mt-4 grid gap-3
@@ -1366,9 +1468,13 @@ export function EmployeesWorkspace() {
             </button>
           </div>
 
-          <p className="text-xs font-medium text-slate-500">
-            {total} employees found
-          </p>
+          {loading ? (
+            <Skeleton className="h-4 w-28" />
+          ) : (
+            <p className="text-xs font-medium text-slate-500">
+              {total} employees found
+            </p>
+          )}
         </div>
 
         {/* ==================================
@@ -1377,7 +1483,23 @@ export function EmployeesWorkspace() {
 
         {viewMode === "cards" && (
           <>
-            {visible.length > 0 ? (
+            {loading ? (
+              <section className="w-full min-w-0 [container-type:inline-size]">
+                <div
+                  className="
+                    grid grid-cols-1
+                    items-stretch gap-4
+                    @[580px]:grid-cols-2
+                    @[790px]:grid-cols-3
+                    @[1030px]:grid-cols-4
+                  "
+                >
+                  {[...Array(8)].map((_, i) => (
+                    <EmployeeCardSkeleton key={`card-skeleton-${i}`} />
+                  ))}
+                </div>
+              </section>
+            ) : visible.length > 0 ? (
               <section className="w-full min-w-0 [container-type:inline-size]">
                 <div
                   className="
@@ -1426,22 +1548,94 @@ export function EmployeesWorkspace() {
             ================================== */}
 
         {viewMode === "table" && (
-          <EmployeeTable
-            employees={visible}
-            onOpen={openEmployee}
-            sortAscending={sortAscending}
-            onSortToggle={() => {
-              setSortAscending((current) => !current);
-              setPage(1);
-            }}
-          />
+          <>
+            {loading ? (
+              <div
+                className="
+                  min-w-0 overflow-hidden
+                  rounded-2xl border
+                  border-slate-200 bg-white
+                  shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)]
+                "
+              >
+                <div className="w-full min-w-0 overflow-x-auto">
+                  <table className="w-full min-w-[1300px] border-collapse text-left">
+                    <thead className="bg-[#e9effb]">
+                      <tr>
+                        <th className="whitespace-nowrap px-4 py-3">
+                          <Skeleton className="h-3 w-24" />
+                        </th>
+                        {[...Array(9)].map((_, i) => (
+                          <th key={i} className="whitespace-nowrap px-4 py-3">
+                            <Skeleton className="h-3 w-20" />
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...Array(8)].map((_, i) => (
+                        <tr key={i} className="border-b border-slate-100">
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <Skeleton className="h-4 w-16" />
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <Skeleton className="size-9 rounded-full" />
+                              <Skeleton className="h-4 w-32" />
+                            </div>
+                          </td>
+                          {[...Array(7)].map((_, j) => (
+                            <td key={j} className="px-4 py-3">
+                              <Skeleton className="h-3 w-20" />
+                            </td>
+                          ))}
+                          <td className="px-4 py-3">
+                            <Skeleton className="h-6 w-16 rounded-full" />
+                          </td>
+                          <td className="px-4 py-3">
+                            <Skeleton className="h-7 w-20 rounded-lg" />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <EmployeeTable
+                employees={visible}
+                onOpen={openEmployee}
+                sortAscending={sortAscending}
+                onSortToggle={() => {
+                  setSortAscending((current) => !current);
+                  setPage(1);
+                }}
+              />
+            )}
+          </>
         )}
 
         {/* ==================================
             PAGINATION
             ================================== */}
 
-        {total > 0 && (
+        {loading ? (
+          <div
+            className="
+              flex flex-wrap items-center
+              justify-between gap-3
+              rounded-2xl border border-slate-200
+              bg-white px-4 py-3 shadow-sm
+            "
+          >
+            <Skeleton className="h-3 w-32" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-8 w-8 rounded-lg" />
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-8 w-8 rounded-lg" />
+            </div>
+          </div>
+        ) : total > 0 ? (
           <div
             className="
               flex flex-wrap items-center
@@ -1497,7 +1691,7 @@ export function EmployeesWorkspace() {
               </button>
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* DEMO NOTE */}
 

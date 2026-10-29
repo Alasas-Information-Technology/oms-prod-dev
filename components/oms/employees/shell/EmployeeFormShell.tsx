@@ -327,19 +327,12 @@ export function EmployeeFormShell({
 
   // --------------------------------------------------------------------------
   // Primary Create / Submit Handling
-  // --------------------------------------------------------------------------
   const handleCreate = useCallback(async () => {
     if (savingEmployee) return;
     setCreateError("");
+    setSaveError("");
 
-    if (!onSave) {
-      setSaveError(
-        "Employee creation needs a backend save handler."
-      );
-      return;
-    }
-
-    // All requirements satisfied: use the existing employee storage path.
+    setSavingEmployee(true);
     try {
       const record = {
         ...state.data.employee,
@@ -356,39 +349,34 @@ export function EmployeeFormShell({
       }
       saveHrmsExtras(record.id, state.data.extras);
       for (const document of state.data.documents || []) addSessionDocument(record.id, document);
+
+      if (activeDraftId) {
+        await draftStore.clear(activeDraftId);
+      }
+
+      setShowCreatedModal(true);
+      setLiveAnnouncement(
+        "Employee created successfully in OMS."
+      );
     } catch (error) {
-      setCreateError(error instanceof Error ? error.message : "Unable to save employee.");
-      setLiveAnnouncement(error instanceof Error ? error.message : "Unable to save employee.");
-      return;
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not create Employee.";
+
+      setSaveError(message);
+      setCreateError(message);
+      setLiveAnnouncement(message);
+    } finally {
+      setSavingEmployee(false);
     }
-
-    if (activeDraftId) {
-      await draftStore.clear(activeDraftId);
-    }
-
-    setShowCreatedModal(true);
-
-    setLiveAnnouncement(
-      "Employee created successfully in OMS."
-    );
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Could not create Employee.";
-
-    setSaveError(message);
-    setLiveAnnouncement(message);
-  } finally {
-    setSavingEmployee(false);
-  }
-}, [
-  onSave,
-  state.data,
-  activeDraftId,
-  mode,
-  savingEmployee,
-]);
+  }, [
+    onSave,
+    state.data,
+    activeDraftId,
+    mode,
+    savingEmployee,
+  ]);
 
 return (
   <div className="min-h-screen bg-[#fafaf8] text-[#1a1f3d] flex flex-col font-sans">
@@ -558,24 +546,13 @@ return (
 
           {/* Step Section Content */}
           <div className="space-y-4">
-            {activeStepDef.sections.map((section) => (
-              <SectionCardPlaceholder
-                key={section.id}
-                section={section}
-                state={
-                  sectionStates[section.id] ||
-                  "not_started"
-                }
-                isNone={
-                  !!state.ui.noneFlags[section.id]
-                }
-                onToggleNone={toggleNoneFlag}
-                data={state.data}
-                lookups={lookups}
-                onEmployeeField={setEmployeeField}
-                onExtrasField={setExtrasField}
-              />
-            ))}
+            {createError && <div data-testid="duplicate-employee-error" role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900">{createError}</div>}
+            <EmployeeStepContent
+              state={formState}
+              sectionStates={sectionStates}
+              requiredMissing={requiredProgress.missingList}
+              mode={mode}
+            />
           </div>
         </div>
 

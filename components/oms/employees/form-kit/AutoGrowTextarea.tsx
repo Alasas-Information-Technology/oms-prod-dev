@@ -16,6 +16,8 @@ interface AutoGrowTextareaProps {
   disabled?: boolean;
   /** Whether the field is read-only */
   readOnly?: boolean;
+  /** Controlled value */
+  value?: string;
   /** Initial value */
   defaultValue?: string;
   /** On value change */
@@ -35,6 +37,7 @@ export function AutoGrowTextarea({
   errorText,
   disabled,
   readOnly,
+  value: controlledValue,
   defaultValue = "",
   onChange,
   maxRows = 10,
@@ -42,8 +45,11 @@ export function AutoGrowTextarea({
   showRequired = true,
 }: AutoGrowTextareaProps) {
   const isDisabled = disabled || readOnly;
-  const [value, setValue] = React.useState<string>(defaultValue);
+  const isControlled = controlledValue !== undefined;
+  const [internalValue, setInternalValue] = React.useState<string>(defaultValue);
+  const currentValue = isControlled ? controlledValue : internalValue;
   const [height, setHeight] = React.useState<number>(minRows);
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   // Update height based on content
   React.useEffect(() => {
@@ -51,17 +57,19 @@ export function AutoGrowTextarea({
       setHeight(minRows);
       return;
     }
-    const textarea = document.getElementById("auto-grow-textarea") as HTMLTextAreaElement;
-    const lines = (value || "").split("\n").length;
+    const lines = (currentValue || "").split("\n").length;
+    const textarea = textareaRef.current;
     const scrollRows = textarea && textarea.scrollHeight > 0 ? Math.ceil(textarea.scrollHeight / 24) : 0;
     const calculatedRows = Math.max(lines, scrollRows);
     const newHeight = Math.max(minRows, Math.min(maxRows, calculatedRows));
     setHeight(newHeight);
-  }, [value, isDisabled, minRows, maxRows]);
+  }, [currentValue, isDisabled, minRows, maxRows]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newValue = e.target.value;
-    setValue(newValue);
+    if (!isControlled) {
+      setInternalValue(newValue);
+    }
     onChange(newValue);
   };
 
@@ -80,9 +88,9 @@ export function AutoGrowTextarea({
 
       {/* Textarea */}
       <textarea
-        id="auto-grow-textarea"
+        ref={textareaRef}
         rows={height}
-        value={value}
+        value={currentValue}
         onChange={handleChange}
         disabled={isDisabled}
         className={cn(

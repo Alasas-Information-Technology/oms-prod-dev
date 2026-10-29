@@ -4,11 +4,12 @@ import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { User, Shield, Briefcase, Award, ChevronDown, ChevronRight } from "lucide-react";
 
-interface EntityOption {
+export interface EntityOption {
   id: string;
   label: string;
   type: "designation" | "grade" | "vendor" | "manager";
   context?: string; // Additional context line
+  value?: string;
 }
 
 interface EntityPickerProps {

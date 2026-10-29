@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { ChevronDown } from "lucide-react";
 
-interface CountryOption {
+export interface CountryOption {
   value: string;
   label: string;
   flag: string;

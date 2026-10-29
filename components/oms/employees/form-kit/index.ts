@@ -18,3 +18,5 @@ export { EntryList } from "./entry/EntryList";
 export { EntryCard } from "./entry/EntryCard";
 export { InlineEntryEditor } from "./entry/InlineEntryEditor";
 export type { Option, RangeValue, OrgUnit } from "./controls";
+export type { CountryOption } from "./CountryBox";
+export type { EntityOption } from "./EntityPicker";

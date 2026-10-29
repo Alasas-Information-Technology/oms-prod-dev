@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { FormSectionDef, FormSectionDef as SectionDef, SectionState } from "@/lib/employees/form/types";
+import type { FormSectionDef, FormSectionDef as SectionDef, SectionState, RequiredFieldMissing } from "@/lib/employees/form/types";
 import { FORM_STEPS } from "@/lib/employees/form/steps";
 import {
   AutoGrowTextarea,
@@ -20,20 +20,30 @@ import {
   SegmentedChoice,
   SliderField,
   YesNoSwitch,
+  type CountryOption,
+  type EntityOption,
 } from "@/components/oms/employees/form-kit";
-import type { useEmployeeFormState } from "@/lib/employees/form/use-employee-form-state";
 import { Lock, Plus, Trash2, Pencil, Star } from "lucide-react";
 import { getFieldValue } from "@/lib/employees/form/progress-engine";
 
-type FormState = ReturnType<typeof useEmployeeFormState>;
-type Missing = { fieldKey: string; message: string };
+type Missing = RequiredFieldMissing;
 
-const COUNTRY_OPTIONS = [
+const toIsoDate = (val: string | Date | null) => (val instanceof Date ? val.toISOString().slice(0, 10) : (val || ""));
+
+const TENANCY_PRESETS = [
+  { label: "1 year", start: "2025-01-01", end: "2025-12-31" },
+  { label: "2 years", start: "2025-01-01", end: "2026-12-31" },
+];
+
+const COUNTRY_OPTIONS: CountryOption[] = [
   { value: "United Arab Emirates", label: "United Arab Emirates", flag: "🇦🇪" },
-  { value: "India", label: "India", flag: "🇮🇳" }, { value: "Pakistan", label: "Pakistan", flag: "🇵🇰" },
-  { value: "Philippines", label: "Philippines", flag: "🇵🇭" }, { value: "Egypt", label: "Egypt", flag: "🇪🇬" },
-  { value: "United Kingdom", label: "United Kingdom", flag: "🇬🇧" }, { value: "United States", label: "United States", flag: "🇺🇸" },
-  { value: "Other", label: "Other" },
+  { value: "India", label: "India", flag: "🇮🇳" },
+  { value: "Pakistan", label: "Pakistan", flag: "🇵🇰" },
+  { value: "Philippines", label: "Philippines", flag: "🇵🇭" },
+  { value: "Egypt", label: "Egypt", flag: "🇪🇬" },
+  { value: "United Kingdom", label: "United Kingdom", flag: "🇬🇧" },
+  { value: "United States", label: "United States", flag: "🇺🇸" },
+  { value: "Other", label: "Other", flag: "🌐" },
 ];
 const UNIT_OPTIONS = [
   { id: "diez", name: "DIEZ Authority" },
@@ -41,12 +51,12 @@ const UNIT_OPTIONS = [
   { id: "hr", name: "Human Resources", parentId: "diez" },
   { id: "finance", name: "Finance", parentId: "diez" },
 ];
-const entityOptions = (type: string) => {
-  const rows: Record<string, { value: string; label: string; context?: string }[]> = {
-    designation: ["Senior Specialist", "Specialist", "Manager", "Director"].map(value => ({ value, label: value, context: "DIEZ Authority" })),
-    grade: ["G5", "G6", "G7", "G8", "G9"].map(value => ({ value, label: value, context: `Grade ${value.slice(1)}` })),
-    manager: ["Layla Hassan", "Aisha Rahman", "Omar Mahmoud"].map(value => ({ value, label: value, context: "Unit head / reporting manager" })),
-    vendor: ["Falcon Services", "Global HR", "Other"].map(value => ({ value, label: value, context: "Approved vendor" })),
+const entityOptions = (type: "designation" | "grade" | "vendor" | "manager"): (EntityOption & { value: string })[] => {
+  const rows: Record<"designation" | "grade" | "vendor" | "manager", (EntityOption & { value: string })[]> = {
+    designation: ["Senior Specialist", "Specialist", "Manager", "Director"].map(value => ({ id: value, value, label: value, type: "designation", context: "DIEZ Authority" })),
+    grade: ["G5", "G6", "G7", "G8", "G9"].map(value => ({ id: value, value, label: value, type: "grade", context: `Grade ${value.slice(1)}` })),
+    manager: ["Layla Hassan", "Aisha Rahman", "Omar Mahmoud"].map(value => ({ id: value, value, label: value, type: "manager", context: "Unit head / reporting manager" })),
+    vendor: ["Falcon Services", "Global HR", "Other"].map(value => ({ id: value, value, label: value, type: "vendor", context: "Approved vendor" })),
   };
   return rows[type] || [];
 };
@@ -80,7 +90,8 @@ function TextField({ label, value, onChange, required, type = "text", errorText,
 }
 
 function SelectField({ label, value, onChange, values, required, fieldKey, disabled }: { label: string; value?: string; onChange: (value: string) => void; values: string[]; required?: boolean; fieldKey?: string; disabled?: boolean }) {
-  const id = fieldKey ? `field-${fieldKey}` : React.useId();
+  const generatedId = React.useId();
+  const id = fieldKey ? `field-${fieldKey}` : generatedId;
   return (
     <div className="min-w-0 space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium text-slate-800">
@@ -103,7 +114,7 @@ function SelectField({ label, value, onChange, values, required, fieldKey, disab
 }
 
 function ToggleField({ label, value, onChange, required, disabled }: { label: string; value: boolean; onChange: (value: boolean) => void; required?: boolean; disabled?: boolean }) {
-  return <YesNoSwitch label={label} value={value} onChange={next => onChange(next === true || next === "yes")} required={required} disabled={disabled} />;
+  return <YesNoSwitch label={label} value={value ? "yes" : "no"} onChange={next => onChange(next === "yes")} required={required} disabled={disabled} />;
 }
 
 function Card({ section, status, children, locked }: { section: SectionDef; status: SectionState; children: React.ReactNode; locked?: boolean }) {
@@ -119,8 +130,15 @@ function EntrySection({ state, listKey, title, fields, locked = false }: { state
   const entries = fullState?.data?.extras?.lists?.[listKey] || [];
   const [draft, setDraft] = React.useState<Record<string, string> | null>(null);
   const [editId, setEditId] = React.useState<string | null>(null);
-  const [undo, setUndo] = React.useState<{ at: number; row: typeof entries[number] } | null>(null);
+  const [undo, setUndo] = React.useState<typeof entries[number] | null>(null);
+  const undoTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSkills = listKey === "skills";
+
+  React.useEffect(() => {
+    return () => {
+      if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
+    };
+  }, []);
 
   const updateRow = (rowId: string, patch: Record<string, string>) => state.setList(listKey, entries.map((row: any) => row.id === rowId ? { ...row, ...patch } : row));
   const save = () => {
@@ -132,8 +150,10 @@ function EntrySection({ state, listKey, title, fields, locked = false }: { state
   };
   const remove = (rowId: string) => {
     const row = entries.find((item: any) => item.id === rowId); if (!row) return;
-    setUndo({ at: Date.now(), row }); state.setList(listKey, entries.filter((item: any) => item.id !== rowId));
-    window.setTimeout(() => setUndo(current => current?.row.id === rowId ? null : current), 8000);
+    setUndo(row);
+    state.setList(listKey, entries.filter((item: any) => item.id !== rowId));
+    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
+    undoTimeoutRef.current = setTimeout(() => setUndo(null), 8000);
   };
 
   return (
@@ -277,13 +297,13 @@ function EntrySection({ state, listKey, title, fields, locked = false }: { state
         </ul>
       )}
 
-      {undo && Date.now() - undo.at < 8000 && (
+      {undo && (
         <button
           type="button"
           className="min-h-11 rounded-lg border border-amber-400 bg-amber-50 px-3 text-sm font-medium text-amber-950 hover:bg-amber-100 active:scale-[0.98] transition-all"
-          onClick={() => { state.setList(listKey, [...(fullState?.data?.extras?.lists?.[listKey] || []), undo.row]); setUndo(null); }}
+          onClick={() => { state.setList(listKey, [...(fullState?.data?.extras?.lists?.[listKey] || []), undo]); setUndo(null); }}
         >
-          Undo remove {undo.row.name ? `of ${undo.row.name}` : ""}
+          Undo remove {undo.name ? `of ${undo.name}` : ""}
         </button>
       )}
 
@@ -303,7 +323,7 @@ function EntrySection({ state, listKey, title, fields, locked = false }: { state
 }
 
 function EntryControl({ field, value, onChange, disabled }: { field: { key: string; label: string; type?: "text" | "date" | "month" | "rating" | "country"; options?: string[] }; value: string; onChange: (value: string) => void; disabled?: boolean }) {
-  if (field.type === "date") return <DateField label={field.label} value={value} onChange={onChange} disabled={disabled} />;
+  if (field.type === "date") return <DateField label={field.label} value={value} onChange={next => onChange(toIsoDate(next))} disabled={disabled} />;
   if (field.type === "month") return <MonthYearField label={field.label} value={value && /^\d{4}-\d{2}$/.test(value) ? { year: Number(value.slice(0, 4)), month: Number(value.slice(5)) } : null} onChange={next => onChange(next ? `${next.year}-${String(next.month).padStart(2, "0")}` : "")} disabled={disabled} />;
   if (field.type === "rating") return <RatingDots label={field.label} value={Number(value) || 0} onChange={next => onChange(String(next))} disabled={disabled} />;
   if (field.type === "country") return <CountryBox label={field.label} countries={COUNTRY_OPTIONS} value={value} onChange={next => onChange(next || "")} disabled={disabled} />;
@@ -320,7 +340,7 @@ function NoneOption({ state, section }: { state: any; section: SectionDef }) {
 
 function Fields({ children }: { children: React.ReactNode }) { return <div className="grid gap-4 sm:grid-cols-2">{children}</div>; }
 
-function SectionFields({ section, state, status, missing, mode }: { section: FormSectionDef; state: any; status: SectionState; missing: Missing[]; mode: "create" | "edit" | "view" }) {
+function SectionFields({ section, state, missing, mode }: { section: FormSectionDef; state: any; missing: Missing[]; mode: "create" | "edit" | "view" }) {
   const fullState = state?.state || state;
   const { employee, extras } = fullState.data;
   const get = (key: string) => extras.fields[key] || "";
@@ -353,6 +373,7 @@ function SectionFields({ section, state, status, missing, mode }: { section: For
         <p className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-sm text-slate-700 shadow-2xs" aria-live="polite">
           <strong>Name preview:</strong> {[get("title"), namePart("firstName"), namePart("middleName"), namePart("lastName")].filter(Boolean).join(" ") || "Enter a name above"}
         </p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         {profileFile && <img className="size-20 rounded-full object-cover border-2 border-[#252d55] shadow-xs" src={URL.createObjectURL(profileFile)} alt="Selected profile preview" />}
       </div>
     );
@@ -361,7 +382,7 @@ function SectionFields({ section, state, status, missing, mode }: { section: For
         <CountryBox label="Nationality" required countries={COUNTRY_OPTIONS} value={get("nationality")} onChange={value => set("nationality", value || "")} readOnly={readOnly} />
         <SegmentedChoice label="Gender" required value={get("gender")} options={options(["Male", "Female", "Other"])} onChange={value => set("gender", value)} readOnly={readOnly} />
         <div>
-          <DateField label="Date of birth" readOnly={readOnly} required value={emp("dateOfBirth")} errorText={error("dateOfBirth")} onChange={value => setEmp("dateOfBirth", value)} />
+          <DateField label="Date of birth" readOnly={readOnly} required value={emp("dateOfBirth")} errorText={error("dateOfBirth")} onChange={value => setEmp("dateOfBirth", toIsoDate(value))} />
           {emp("dateOfBirth") && (
             <p className="mt-1 text-sm font-medium text-slate-700" aria-live="polite">
               Age: {(() => { const birthDate = new Date(`${emp("dateOfBirth")}T00:00:00`); const now = new Date(); return Math.max(0, now.getFullYear() - birthDate.getFullYear() - (now < new Date(now.getFullYear(), birthDate.getMonth(), birthDate.getDate()) ? 1 : 0)); })()} years
@@ -397,14 +418,14 @@ function SectionFields({ section, state, status, missing, mode }: { section: For
       </div>
     );
     case "languages": return <div className="space-y-4"><EntrySection state={state} listKey="languages" title="Language" fields={[{ key: "language", label: "Language", options: ["Arabic", "English", "Hindi", "Urdu", "Malayalam", "Tamil", "Telugu", "French", "Other"] }, { key: "read", label: "Read", options: ["Yes", "No"] }, { key: "write", label: "Write", options: ["Yes", "No"] }, { key: "speak", label: "Speak", options: ["Yes", "No"] }]} />{commonNone}</div>;
-    case "additional": return <div className="space-y-4"><Fields><CountryBox label="Previous nationality" countries={COUNTRY_OPTIONS} value={get("previousNationality")} onChange={value => set("previousNationality", value || "")} /><TextField label="Region of birth" value={get("regionOfBirth")} onChange={value => set("regionOfBirth", value)} /><TextField label="First point of entry" value={get("firstPointOfEntry")} onChange={value => set("firstPointOfEntry", value)} /><DateField label="Date of death" value={get("dateOfDeath")} onChange={value => set("dateOfDeath", value)} disabled /><AutoGrowTextarea label="Notes" value={get("notes")} onChange={value => set("notes", value)} /></Fields>{commonNone}</div>;
+    case "additional": return <div className="space-y-4"><Fields><CountryBox label="Previous nationality" countries={COUNTRY_OPTIONS} value={get("previousNationality")} onChange={value => set("previousNationality", value || "")} /><TextField label="Region of birth" value={get("regionOfBirth")} onChange={value => set("regionOfBirth", value)} /><TextField label="First point of entry" value={get("firstPointOfEntry")} onChange={value => set("firstPointOfEntry", value)} /><DateField label="Date of death" value={get("dateOfDeath")} onChange={value => set("dateOfDeath", toIsoDate(value))} disabled /><AutoGrowTextarea label="Notes" value={get("notes")} onChange={value => set("notes", value)} /></Fields>{commonNone}</div>;
     case "qualification": return <EntrySection state={state} listKey="qualification" title="qualification" fields={[{ key: "qualification", label: "Qualification", options: ["10th", "12th", "Diploma", "Bachelor", "Master", "PhD", "Certification", "Other"] }, { key: "university", label: "Institution" }, { key: "country", label: "Country", type: "country" }, { key: "city", label: "City" }, { key: "year", label: "Month and year", type: "month" }, { key: "attested", label: "Attested", options: ["Yes", "No"] }, { key: "attestedDetail", label: "Attestation details" }]} />;
     case "experience": return <EntrySection state={state} listKey="experience" title="experience" fields={[{ key: "employer", label: "Employer" }, { key: "designation", label: "Designation" }, { key: "country", label: "Country", type: "country" }, { key: "city", label: "City" }, { key: "start", label: "Start date", type: "date" }, { key: "end", label: "End date", type: "date" }, { key: "responsibility", label: "Responsibilities" }]} />;
     case "skills": return <EntrySection state={state} listKey="skills" title="skill" fields={[{ key: "category", label: "Skill category", options: ["Technical", "Communication", "Leadership", "Language", "Other"] }, { key: "name", label: "Skill" }, { key: "rating", label: "Rating", type: "rating" }, { key: "remarks", label: "Remarks" }]} />;
     case "awards": return <EntrySection state={state} listKey="awards" title="award" fields={[{ key: "type", label: "Award type", options: ["Appreciation", "Recognition", "Certificate", "Other"] }, { key: "year", label: "Year" }, { key: "remarks", label: "Remarks" }]} />;
     case "disciplinary": return <EntrySection state={state} listKey="disciplinary" title="disciplinary record" locked fields={[{ key: "type", label: "Record type" }, { key: "year", label: "Year" }, { key: "remarks", label: "Remarks" }]} />;
     case "family": return <EntrySection state={state} listKey="family" title="family member" fields={[{ key: "name", label: "Name" }, { key: "relation", label: "Relation", options: ["Spouse", "Child", "Parent", "Sibling", "Other"] }, { key: "gender", label: "Gender", options: ["Female", "Male", "Other"] }, { key: "dob", label: "Date of birth", type: "date" }, { key: "nationality", label: "Nationality", type: "country" }, { key: "mobile", label: "Mobile" }, { key: "email", label: "Email" }, { key: "working", label: "Working", options: ["Yes", "No"] }, { key: "airTicket", label: "Air ticket eligible", options: ["Yes", "No"] }, { key: "insurance", label: "Insurance eligible", options: ["Yes", "No"] }, { key: "otherEligibility", label: "Other eligibility" }, { key: "sponsored", label: "Sponsored by company", options: ["Yes", "No"] }, { key: "visaStart", label: "Visa start", type: "date" }, { key: "visaEnd", label: "Visa end", type: "date" }, { key: "passportNo", label: "Passport number" }, { key: "origin", label: "Place of origin" }, { key: "passportExpiry", label: "Passport expiry", type: "date" }]} />;
-    case "sponsorship": return <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-sm text-slate-700 shadow-2xs"><p>Sponsorship details are captured within each sponsored family member card.</p><p className="mt-2">{(extras.lists.family || []).filter(row => row.sponsored === "Yes").length} family members marked as sponsored.</p></div>;
+    case "sponsorship": return <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-sm text-slate-700 shadow-2xs"><p>Sponsorship details are captured within each sponsored family member card.</p><p className="mt-2">{(extras.lists.family || []).filter((row: any) => row.sponsored === "Yes").length} family members marked as sponsored.</p></div>;
     case "religiousLeave": return <div className="space-y-4"><AutoGrowTextarea label="Religious leave details" helperText="For example, pilgrimage leave or other religious observances." value={get("religiousLeaveDetails")} onChange={value => set("religiousLeaveDetails", value)} readOnly={readOnly} /><button type="button" aria-pressed={!!fullState?.ui?.noneFlags?.[section.id]} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium hover:bg-slate-50 active:scale-[0.98] transition-all" onClick={() => state.toggleNoneFlag(section.id)}>Not applicable</button></div>;
     case "documents": return (
       <div className="space-y-4">
@@ -434,28 +455,28 @@ function SectionFields({ section, state, status, missing, mode }: { section: For
         <p className="text-sm text-slate-600">Files stay in memory until you create the employee.</p>
         {docFiles.map((file, index) => {
           const doc = fullState?.data?.documents?.[index];
-          const patch = (values: Record<string, string>) => state.setDocuments((fullState?.data?.documents || []).map((item, itemIndex) => itemIndex === index ? { ...item, ...values } : item));
+          const patch = (values: Record<string, string>) => state.setDocuments((fullState?.data?.documents || []).map((item: any, itemIndex: number) => itemIndex === index ? { ...item, ...values } : item));
           return (
             <div key={`${file.name}-${index}`} className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 shadow-2xs hover:border-slate-300 transition-all">
               <strong className="sm:col-span-2 text-slate-800">To classify: {file.name}</strong>
               <SearchableCombobox label="Document type" required options={options(["Passport", "Emirates ID", "Visa", "Labour card", "Declaration", "Health insurance"])} value={doc?.documentType} onChange={value => patch({ documentType: value || "" })} readOnly={readOnly} />
-              <SearchableCombobox label="Linked person" options={[{ value: "Employee", label: "Employee" }, ...(extras.lists.family || []).map(row => ({ value: row.id, label: row.name || "Family member" }))]} value={doc?.linkedPerson || "Employee"} onChange={value => patch({ linkedPerson: value || "Employee" })} readOnly={readOnly} />
+              <SearchableCombobox label="Linked person" options={[{ value: "Employee", label: "Employee" }, ...(extras.lists.family || []).map((row: any) => ({ value: row.id, label: row.name || "Family member" }))]} value={doc?.linkedPerson || "Employee"} onChange={value => patch({ linkedPerson: value || "Employee" })} readOnly={readOnly} />
               <TextField label="Document number" value={doc?.documentNumber} onChange={value => patch({ documentNumber: value })} disabled={readOnly} />
-              <DateField label="Issue date" value={doc?.issueDate} onChange={value => patch({ issueDate: value })} readOnly={readOnly} />
-              <DateField label="Expiry date" value={doc?.expiryDate} onChange={value => patch({ expiryDate: value })} readOnly={readOnly} />
+              <DateField label="Issue date" value={doc?.issueDate} onChange={value => patch({ issueDate: toIsoDate(value) })} readOnly={readOnly} />
+              <DateField label="Expiry date" value={doc?.expiryDate} onChange={value => patch({ expiryDate: toIsoDate(value) })} readOnly={readOnly} />
               <TextField label="Place issued" value={doc?.placeIssued} onChange={value => patch({ placeIssued: value })} disabled={readOnly} />
             </div>
           );
         })}
       </div>
     );
-    case "benefits": return <div className="space-y-5"><ChipGroup label="Quick add benefit" mode="multi" options={options(["Accommodation allowance", "Air ticket", "Medical", "Insurance", "Transport", "Bonus"])} value={(extras.lists.benefits || []).map(row => row.benefit || "").filter(Boolean)} onChange={value => { const chosen = value as string[]; state.setList("benefits", chosen.map(benefit => extras.lists.benefits?.find(row => row.benefit === benefit) || { id: `benefit-${benefit}`, benefit, beneficiary: "Employee", start: "", end: "", sector: "", amount: "" })); }} /><EntrySection state={state} listKey="benefits" title="benefit" fields={[{ key: "beneficiary", label: "Beneficiary", options: ["Employee", ...(extras.lists.family || []).map(row => row.name || "Family member")] }, { key: "benefit", label: "Benefit" }, { key: "start", label: "Start date", type: "date" }, { key: "end", label: "End date", type: "date" }, { key: "sector", label: "Air ticket sector" }, { key: "amount", label: "Air ticket amount" }]} /></div>;
-    case "tenancy": return <div className="space-y-4"><SelectField label="Lease type" value={get("tenancyType")} values={["Company lease", "Employee lease", "Other"]} onChange={value => set("tenancyType", value)} /><Fields><TextField label="Name in contract" value={get("tenancyName")} onChange={value => set("tenancyName", value)} /><TextField label="Address" value={get("tenancyAddress")} onChange={value => set("tenancyAddress", value)} /></Fields><DateRangeField label="Tenancy period" value={{ start: get("tenancyStart"), end: get("tenancyEnd") }} presets={[{ label: "1 year", months: 12 }, { label: "2 years", months: 24 }]} onChange={value => { set("tenancyStart", value.start); set("tenancyEnd", value.end); }} />{commonNone}</div>;
+    case "benefits": return <div className="space-y-5"><ChipGroup label="Quick add benefit" mode="multi" options={options(["Accommodation allowance", "Air ticket", "Medical", "Insurance", "Transport", "Bonus"])} value={(extras.lists.benefits || []).map((row: any) => row.benefit || "").filter(Boolean)} onChange={value => { const chosen = value as string[]; state.setList("benefits", chosen.map(benefit => (extras.lists.benefits as any[] || []).find((row: any) => row.benefit === benefit) || { id: `benefit-${benefit}`, benefit, beneficiary: "Employee", start: "", end: "", sector: "", amount: "" })); }} /><EntrySection state={state} listKey="benefits" title="benefit" fields={[{ key: "beneficiary", label: "Beneficiary", options: ["Employee", ...(extras.lists.family || []).map((row: any) => row.name || "Family member")] }, { key: "benefit", label: "Benefit" }, { key: "start", label: "Start date", type: "date" }, { key: "end", label: "End date", type: "date" }, { key: "sector", label: "Air ticket sector" }, { key: "amount", label: "Air ticket amount" }]} /></div>;
+    case "tenancy": return <div className="space-y-4"><SelectField label="Lease type" value={get("tenancyType")} values={["Company lease", "Employee lease", "Other"]} onChange={value => set("tenancyType", value)} /><Fields><TextField label="Name in contract" value={get("tenancyName")} onChange={value => set("tenancyName", value)} /><TextField label="Address" value={get("tenancyAddress")} onChange={value => set("tenancyAddress", value)} /></Fields><DateRangeField label="Tenancy period" value={{ start: get("tenancyStart"), end: get("tenancyEnd") }} presets={TENANCY_PRESETS} onChange={value => { set("tenancyStart", toIsoDate(value.start)); set("tenancyEnd", toIsoDate(value.end)); }} />{commonNone}</div>;
     case "assets": return <div className="space-y-4"><Fields><TextField label="Vehicle number" value={emp("vehicleNumber")} onChange={value => setEmp("vehicleNumber", value)} /><TextField label="Plate number 1" value={get("plateNumber1")} onChange={value => set("plateNumber1", value)} /><TextField label="Plate number 2" value={get("plateNumber2")} onChange={value => set("plateNumber2", value)} /><TextField label="Tag number 1" value={get("tagNumber1")} onChange={value => set("tagNumber1", value)} /><TextField label="Tag number 2" value={get("tagNumber2")} onChange={value => set("tagNumber2", value)} /></Fields><ToggleField label="Company accommodation" value={get("companyAccommodation") === "Yes"} onChange={value => set("companyAccommodation", value ? "Yes" : "No")} />{get("companyAccommodation") === "Yes" && <TextField label="Accommodation details" value={get("accommodationDetails")} onChange={value => set("accommodationDetails", value)} />}</div>;
-    case "employment": return <Fields><DateField label="Joining date" required value={emp("dateOfJoin")} errorText={error("dateOfJoin")} onChange={value => setEmp("dateOfJoin", value)} readOnly={readOnly} /><SegmentedChoice label="Employment type" required value={emp("employmentType")} options={options(["PERMANENT", "FIXED_TERM", "TEMPORARY", "PART_TIME", "INTERN"])} errorText={error("employmentType")} onChange={value => setEmp("employmentType", value)} readOnly={readOnly} /><SegmentedChoice label="Status" required value={emp("status")} options={options(["ACTIVE", "ON_LEAVE", "INACTIVE"])} errorText={error("status")} onChange={value => setEmp("status", value)} readOnly={readOnly} /><TextField label="Legal employer" fieldKey="companyName" required value={emp("companyName")} errorText={error("companyName")} onChange={value => setEmp("companyName", value)} disabled={readOnly} /><TextField label="Offer letter reference" fieldKey="offerLetter" required value={get("offerLetter")} errorText={error("offerLetter")} onChange={value => set("offerLetter", value)} disabled={readOnly} /><SelectField label="Organisation type" value={get("organisationType")} values={["Government", "Government-owned", "Private", "Other"]} onChange={value => set("organisationType", value)} /><SelectField label="End of service" value={get("endOfService")} values={["None", "End of service benefit", "Gratuity"]} onChange={value => set("endOfService", value)} /></Fields>;
-    case "placement": return <Fields><OrgUnitPicker label="Organisation unit" units={UNIT_OPTIONS} value={get("orgUnit") || emp("businessUnit")} required errorText={error("businessUnit")} onChange={(value, unit) => { const selected = unit?.name || value || ""; const unitPath = unit ? ["DIEZ Authority", unit.name].filter((name, index, values) => values.indexOf(name) === index).join(" > ") : selected; set("orgUnit", selected); setEmp("businessUnit", selected); setEmp("department", selected); setEmp("section", unitPath); setEmp("costCenter", get("costCenter") || ""); }} readOnly={readOnly} /><EntityPicker label="Designation" entities={entityOptions("designation")} value={emp("position")} required errorText={error("position")} onChange={value => setEmp("position", value || "")} readOnly={readOnly} /><EntityPicker label="Grade" entities={entityOptions("grade")} value={emp("gradeNumber")} onChange={value => { const grade = entityOptions("grade").find(option => option.value === value); setEmp("gradeNumber", value || ""); setEmp("gradeName", grade?.label || ""); }} readOnly={readOnly} /><TextField label="Grade name" value={emp("gradeName")} onChange={value => setEmp("gradeName", value)} disabled={readOnly} /><EntityPicker label="Reporting manager" entities={entityOptions("manager")} value={emp("reportingManager")} required errorText={error("reportingManager")} onChange={value => setEmp("reportingManager", value || "")} readOnly={readOnly} /><TextField label="Plant manager" value={emp("plantManager")} onChange={value => setEmp("plantManager", value)} disabled={readOnly} /><TextField label="Plant administrator" value={emp("plantAdmin")} onChange={value => setEmp("plantAdmin", value)} disabled={readOnly} /><TextField label="Branch head" value={emp("branchHead")} onChange={value => setEmp("branchHead", value)} disabled={readOnly} /><TextField label="Cost centre" value={emp("costCenter")} onChange={value => setEmp("costCenter", value)} disabled={readOnly} /></Fields>;
-    case "workSetup": return <Fields><TextField label="Work location" disabled={readOnly} required value={emp("location")} errorText={error("location")} onChange={value => setEmp("location", value)} /><TextField label="Site code" disabled={readOnly} value={emp("siteCode")} onChange={value => setEmp("siteCode", value || "")} /><SegmentedChoice label="Shift" readOnly={readOnly} required value={emp("shift")} options={options(["General Shift", "Morning Shift", "Night Shift", "Rotating Shift"])} errorText={error("shift")} onChange={value => setEmp("shift", value)} /><SegmentedChoice label="Work arrangement" readOnly={readOnly} required value={emp("workArrangement")} options={options(["ONSITE", "HYBRID", "REMOTE"])} errorText={error("workArrangement")} onChange={value => setEmp("workArrangement", value)} /><ToggleField label="Overtime eligible" required value={employee.otEligible} disabled={readOnly} onChange={value => setEmp("otEligible", value)} /><ToggleField label="Attendance tracking" required value={employee.attendanceRequired ?? false} disabled={readOnly} onChange={value => setEmp("attendanceRequired", value)} /><ToggleField label="Outsourced" required value={employee.outsourced} disabled={readOnly} onChange={value => setEmp("outsourced", value)} />{employee.otEligible && <MoneyNumberField label="Overtime rate" readOnly={readOnly} value={get("overtimeRate")} onChange={value => set("overtimeRate", value == null ? "" : String(value))} currency="AED/hour" />}{employee.outsourced && <EntityPicker label="Vendor" required entities={entityOptions("vendor")} value={emp("outsourceVendor")} errorText={error("outsourceVendor")} onChange={value => setEmp("outsourceVendor", value || "")} />}<TextField label="Machine code" disabled={readOnly} value={get("machineCode")} onChange={value => set("machineCode", value)} /><ToggleField label="Full-time availability" value={get("fullTimeAvailability") === "Yes"} onChange={value => set("fullTimeAvailability", value ? "Yes" : "No")} /><ToggleField label="Portal access requested" value={get("portalAccess") === "Yes"} onChange={value => set("portalAccess", value ? "Yes" : "No")} /></Fields>;
-    case "contractProbation": return <div className="space-y-4"><Fields><DateField label="Contract end date" value={emp("contractEndDate")} errorText={error("contractEndDate")} onChange={value => setEmp("contractEndDate", value)} /><DateField label="Offer date" value={get("offerDate")} errorText={error("offerDate")} onChange={value => set("offerDate", value)} /><DateField label="Confirmation date" value={get("confirmationDate")} errorText={error("confirmationDate")} onChange={value => set("confirmationDate", value)} /><ToggleField label="Probation applies" value={get("probationApplicable") === "Yes"} onChange={value => { set("probationApplicable", value ? "Yes" : "No"); if (value && emp("dateOfJoin")) { const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + Number(get("probationMonths") || 3)); set("probationEndDate", end.toISOString().slice(0, 10)); } }} />{get("probationApplicable") === "Yes" && <><TextField label="Probation months" type="number" value={get("probationMonths")} onChange={value => { set("probationMonths", value); if (emp("dateOfJoin") && Number(value) > 0) { const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + Number(value)); set("probationEndDate", end.toISOString().slice(0, 10)); } }} /><DateField label="Probation end date" value={get("probationEndDate")} errorText={error("probationEndDate")} onChange={value => set("probationEndDate", value)} /></>}</Fields><div className="flex flex-wrap gap-2">{[6, 12, 24].map(months => <button key={months} type="button" disabled={readOnly} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium disabled:opacity-50 hover:bg-slate-50 active:scale-[0.98] transition-all" onClick={() => { if (!emp("dateOfJoin")) return; const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + months); setEmp("contractEndDate", end.toISOString().slice(0, 10)); }}>+{months === 12 ? "1 year" : months === 24 ? "2 years" : "6 months"}</button>)}</div>{mode === "edit" && <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer text-sm font-semibold">HR record</summary><Fields><DateField label="Last date verified" value={get("lastDateVerified")} onChange={value => set("lastDateVerified", value)} /><TextField label="Change reason" value={get("changeReason")} onChange={value => set("changeReason", value)} /><TextField label="AD path" value={get("adPath")} onChange={value => set("adPath", value)} /><TextField label="Organisation reference" value={get("organisationReference")} onChange={value => set("organisationReference", value)} /><TextField label="Location reference" value={get("locationReference")} onChange={value => set("locationReference", value)} /><TextField label="Area reference" value={get("areaReference")} onChange={value => set("areaReference", value)} /></Fields></details>}</div>;
+    case "employment": return <Fields><DateField label="Joining date" required value={emp("dateOfJoin")} errorText={error("dateOfJoin")} onChange={value => setEmp("dateOfJoin", toIsoDate(value))} readOnly={readOnly} /><SegmentedChoice label="Employment type" required value={emp("employmentType")} options={options(["PERMANENT", "FIXED_TERM", "TEMPORARY", "PART_TIME", "INTERN"])} errorText={error("employmentType")} onChange={value => setEmp("employmentType", value)} readOnly={readOnly} /><SegmentedChoice label="Status" required value={emp("status")} options={options(["ACTIVE", "ON_LEAVE", "INACTIVE"])} errorText={error("status")} onChange={value => setEmp("status", value)} readOnly={readOnly} /><TextField label="Legal employer" fieldKey="companyName" required value={emp("companyName")} errorText={error("companyName")} onChange={value => setEmp("companyName", value)} disabled={readOnly} /><TextField label="Offer letter reference" fieldKey="offerLetter" required value={get("offerLetter")} errorText={error("offerLetter")} onChange={value => set("offerLetter", value)} disabled={readOnly} /><SelectField label="Organisation type" value={get("organisationType")} values={["Government", "Government-owned", "Private", "Other"]} onChange={value => set("organisationType", value)} /><SelectField label="End of service" value={get("endOfService")} values={["None", "End of service benefit", "Gratuity"]} onChange={value => set("endOfService", value)} /></Fields>;
+    case "placement": return <Fields><OrgUnitPicker label="Organisation unit" units={UNIT_OPTIONS} value={get("orgUnitId") || get("orgUnit") || emp("businessUnit")} required errorText={error("businessUnit")} onChange={value => { const unit = UNIT_OPTIONS.find(item => item.id === value); const selected = unit?.name || value || ""; const unitId = value || selected; const unitPath = unit ? ["DIEZ Authority", unit.name].filter((name, index, values) => values.indexOf(name) === index).join(" > ") : selected; set("orgUnit", selected); set("orgUnitId", unitId); setEmp("businessUnit", selected); setEmp("department", selected); setEmp("section", unitPath); setEmp("costCenter", get("costCenter") || ""); }} readOnly={readOnly} /><EntityPicker label="Designation" entities={entityOptions("designation")} value={get("designationId") || emp("position")} required errorText={error("position")} onChange={value => { set("designationId", value || ""); setEmp("position", value || ""); }} readOnly={readOnly} /><EntityPicker label="Grade" entities={entityOptions("grade")} value={get("gradeId") || emp("gradeNumber")} onChange={value => { const grade = entityOptions("grade").find(option => option.value === value || option.id === value); set("gradeId", value || ""); setEmp("gradeNumber", value || ""); setEmp("gradeName", grade?.label || ""); }} readOnly={readOnly} /><TextField label="Grade name" value={emp("gradeName")} onChange={value => setEmp("gradeName", value)} disabled={readOnly} /><EntityPicker label="Reporting manager" entities={entityOptions("manager")} value={get("reportingManagerId") || emp("reportingManager")} required errorText={error("reportingManager")} onChange={value => { set("reportingManagerId", value || ""); setEmp("reportingManager", value || ""); }} readOnly={readOnly} /><TextField label="Plant manager" value={emp("plantManager")} onChange={value => setEmp("plantManager", value)} disabled={readOnly} /><TextField label="Plant administrator" value={emp("plantAdmin")} onChange={value => setEmp("plantAdmin", value)} disabled={readOnly} /><TextField label="Branch head" value={emp("branchHead")} onChange={value => setEmp("branchHead", value)} disabled={readOnly} /><TextField label="Cost centre" value={emp("costCenter")} onChange={value => setEmp("costCenter", value)} disabled={readOnly} /></Fields>;
+    case "workSetup": return <Fields><TextField label="Work location" disabled={readOnly} required value={emp("location")} errorText={error("location")} onChange={value => setEmp("location", value)} /><TextField label="Site code" disabled={readOnly} value={emp("siteCode")} onChange={value => setEmp("siteCode", value || "")} /><SegmentedChoice label="Shift" readOnly={readOnly} required value={emp("shift")} options={options(["General Shift", "Morning Shift", "Night Shift", "Rotating Shift"])} errorText={error("shift")} onChange={value => setEmp("shift", value)} /><SegmentedChoice label="Work arrangement" readOnly={readOnly} required value={emp("workArrangement")} options={options(["ONSITE", "HYBRID", "REMOTE"])} errorText={error("workArrangement")} onChange={value => setEmp("workArrangement", value)} /><ToggleField label="Overtime eligible" required value={employee.otEligible} disabled={readOnly} onChange={value => setEmp("otEligible", value)} /><ToggleField label="Attendance tracking" required value={employee.attendanceRequired ?? false} disabled={readOnly} onChange={value => setEmp("attendanceRequired", value)} /><ToggleField label="Outsourced" required value={employee.outsourced} disabled={readOnly} onChange={value => setEmp("outsourced", value)} />{employee.otEligible && <MoneyNumberField label="Overtime rate" readOnly={readOnly} value={get("overtimeRate")} onChange={value => set("overtimeRate", value == null ? "" : String(value))} currency="AED/hour" />}{employee.outsourced && <EntityPicker label="Vendor" required entities={entityOptions("vendor")} value={emp("outsourceVendor")} errorText={error("outsourceVendor")} onChange={value => { set("vendorId", value || ""); setEmp("outsourceVendor", value || ""); }} />}<TextField label="Machine code" disabled={readOnly} value={get("machineCode")} onChange={value => set("machineCode", value)} /><ToggleField label="Full-time availability" value={get("fullTimeAvailability") === "Yes"} onChange={value => set("fullTimeAvailability", value ? "Yes" : "No")} /><ToggleField label="Portal access requested" value={get("portalAccess") === "Yes"} onChange={value => set("portalAccess", value ? "Yes" : "No")} /></Fields>;
+    case "contractProbation": return <div className="space-y-4"><Fields><DateField label="Contract end date" value={emp("contractEndDate")} errorText={error("contractEndDate")} onChange={value => setEmp("contractEndDate", toIsoDate(value))} /><DateField label="Offer date" value={get("offerDate")} errorText={error("offerDate")} onChange={value => set("offerDate", toIsoDate(value))} /><DateField label="Confirmation date" value={get("confirmationDate")} errorText={error("confirmationDate")} onChange={value => set("confirmationDate", toIsoDate(value))} /><ToggleField label="Probation applies" value={get("probationApplicable") === "Yes"} onChange={value => { set("probationApplicable", value ? "Yes" : "No"); if (value && emp("dateOfJoin")) { const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + Number(get("probationMonths") || 3)); set("probationEndDate", end.toISOString().slice(0, 10)); } }} />{get("probationApplicable") === "Yes" && <><TextField label="Probation months" type="number" value={get("probationMonths")} onChange={value => { set("probationMonths", value); if (emp("dateOfJoin") && Number(value) > 0) { const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + Number(value)); set("probationEndDate", end.toISOString().slice(0, 10)); } }} /><DateField label="Probation end date" value={get("probationEndDate")} errorText={error("probationEndDate")} onChange={value => set("probationEndDate", toIsoDate(value))} /></>}</Fields><div className="flex flex-wrap gap-2">{[6, 12, 24].map(months => <button key={months} type="button" disabled={readOnly} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium disabled:opacity-50 hover:bg-slate-50 active:scale-[0.98] transition-all" onClick={() => { if (!emp("dateOfJoin")) return; const end = new Date(`${emp("dateOfJoin")}T00:00:00`); end.setMonth(end.getMonth() + months); setEmp("contractEndDate", end.toISOString().slice(0, 10)); }}>+{months === 12 ? "1 year" : months === 24 ? "2 years" : "6 months"}</button>)}</div>{mode === "edit" && <details className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer text-sm font-semibold">HR record</summary><Fields><DateField label="Last date verified" value={get("lastDateVerified")} onChange={value => set("lastDateVerified", toIsoDate(value))} /><TextField label="Change reason" value={get("changeReason")} onChange={value => set("changeReason", value)} /><TextField label="AD path" value={get("adPath")} onChange={value => set("adPath", value)} /><TextField label="Organisation reference" value={get("organisationReference")} onChange={value => set("organisationReference", value)} /><TextField label="Location reference" value={get("locationReference")} onChange={value => set("locationReference", value)} /><TextField label="Area reference" value={get("areaReference")} onChange={value => set("areaReference", value)} /></Fields></details>}</div>;
     case "approvalRights": return <div className="space-y-4"><p className="text-sm text-slate-600">Reference only; these entries do not run live workflows.</p><EntrySection state={state} listKey="approvalRights" title="approval right" fields={[{ key: "applicationType", label: "Application type", options: ["Leave", "Purchase", "Travel", "Other"] }, { key: "approverRole", label: "Approver role", options: ["Manager", "Department head", "HR"] }, { key: "priority", label: "Priority", type: "rating" }]} /><SelectField label="Default approval role" value={get("approvalRole")} values={["Manager", "Department head", "HR"]} onChange={value => set("approvalRole", value)} /></div>;
     default: return <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">This section has no additional fields defined in the form specification.</p>;
   }
@@ -465,5 +486,5 @@ export function EmployeeStepContent({ state, sectionStates, requiredMissing, mod
   const fullState = state?.state || state;
   const ui = fullState?.ui || { activeStep: 1, noneFlags: {}, lockedSections: {}, attemptedCreate: false };
   const step = FORM_STEPS.find(item => item.id === ui.activeStep) || FORM_STEPS[0];
-  return <div className="mx-auto w-full max-w-[860px] space-y-4">{step.sections.filter(section => section.id !== "sponsorship").map(section => <Card key={section.id} section={section} status={sectionStates[section.id] || "not_started"} locked={!!ui.lockedSections?.[section.id]}><SectionFields section={section} state={state} status={sectionStates[section.id] || "not_started"} missing={requiredMissing.filter(item => item.sectionId === section.id)} mode={mode} /></Card>)}</div>;
+  return <div className="mx-auto w-full max-w-[860px] space-y-4">{step.sections.filter(section => section.id !== "sponsorship").map(section => <Card key={section.id} section={section} status={sectionStates[section.id] || "not_started"} locked={!!ui.lockedSections?.[section.id]}><SectionFields section={section} state={state} missing={requiredMissing.filter(item => item.sectionId === section.id)} mode={mode} /></Card>)}</div>;
 }
