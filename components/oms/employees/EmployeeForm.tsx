@@ -6,28 +6,39 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import {
+  AlertTriangle,
+  Archive,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Clock,
   Download,
   FileText,
   Plus,
+  RotateCcw,
   Save,
+  ShieldCheck,
   Trash2,
   UserRound,
+  X,
 } from "lucide-react";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { usePermission } from "@/hooks/usePermission";
 
 import type {
   EmployeeRecord,
 } from "./employee-store";
 
 import {
+  cancelScheduledChange,
   getEmployeeProfile,
+  reinstateEmployee,
   updateOmsEmployee,
   type EmployeeProfile as BackendProfile,
 } from "@/lib/api/employees";
+
+import { EmployeeHistoryTab } from "./history/EmployeeHistoryTab";
 
 import {
   addSessionDocument,
@@ -244,6 +255,28 @@ export function EmployeeForm({
   const [openedRow, setOpenedRow] =
     React.useState<string | null>(null);
 
+  const [conflictError, setConflictError] =
+    React.useState("");
+
+  const [changeEffectiveDate, setChangeEffectiveDate] =
+    React.useState(today());
+
+  const [changeReason, setChangeReason] =
+    React.useState("");
+
+  const [changeDetailsOpen, setChangeDetailsOpen] =
+    React.useState(true);
+
+  const [reloadTrigger, setReloadTrigger] =
+    React.useState(0);
+
+  const reloadProfile = React.useCallback(() => {
+    setReloadTrigger((prev) => prev + 1);
+  }, []);
+
+  const { can } = usePermission();
+  const canViewHistory = can("EMPLOYEE_HISTORY_VIEW");
+
   // EM9_PROFILE_EDIT
 
   const [backendProfile, setBackendProfile] =
@@ -266,9 +299,9 @@ export function EmployeeForm({
       };
     }
 
-    setLoaded(false);
     setNotFound(false);
     setProfileError("");
+    setConflictError("");
 
     getEmployeeProfile(employeeId)
       .then((profile) => {
@@ -438,7 +471,7 @@ export function EmployeeForm({
     return () => {
       active = false;
     };
-  }, [employeeId]);
+  }, [employeeId, reloadTrigger]);
 
   // ---------------------------------------
   // READ FIELD VALUE
@@ -703,6 +736,10 @@ export function EmployeeForm({
   function isComplete(
     section: TabId
   ): boolean {
+    if (section === "history") {
+      return false;
+    }
+
     if (section === "documents") {
       return docs.length > 0;
     }
@@ -747,8 +784,15 @@ export function EmployeeForm({
     return extras.reviewed[section] === true;
   }
 
-  const completeCount = TABS.filter(
-    (item) => isComplete(item.id)
+  const visibleTabs = TABS.filter((item) => {
+    if (item.id === "history") {
+      return mode !== "create" && Boolean(employee.id) && canViewHistory;
+    }
+    return true;
+  });
+
+  const completeCount = visibleTabs.filter(
+    (item) => item.id !== "history" && isComplete(item.id)
   ).length;
 
   function switchTab(tab: TabId) {
@@ -1441,24 +1485,29 @@ export function EmployeeForm({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-xs"
               >
                 <span>
-                  <strong>{row.name}</strong>
-                  {" "}· {row.relation}
-                  {" "}· {row.mobile}
+                  <strong>{row.name || row.contactName || "Contact"}</strong>
+                  {" "}· {row.relation || row.relationship || "Relation"}
+                  {" "}· {row.mobile || row.mobileNumber || "—"}
                 </span>
 
                 {!readonly && (
-                  <button
-                    type="button"
-                    className="text-rose-600"
-                    onClick={() =>
-                      removeRow(
-                        key,
-                        row.id
-                      )
-                    }
-                  >
-                    Remove
-                  </button>
+                  <div className="flex flex-col items-end">
+                    <button
+                      type="button"
+                      className="text-rose-600 font-medium hover:underline text-xs"
+                      onClick={() =>
+                        removeRow(
+                          key,
+                          row.id
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                    <span className="text-[10px] text-slate-400 mt-0.5">
+                      The record is kept in history from {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                  </div>
                 )}
               </div>
             ))
@@ -1851,24 +1900,29 @@ export function EmployeeForm({
 
                       {!readonly && (
                         <td className="px-3 py-3">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              removeSessionDocument(
-                                employee.id,
-                                doc.id
-                              );
+                          <div className="flex flex-col">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                removeSessionDocument(
+                                  employee.id,
+                                  doc.id
+                                );
 
-                              setDocs(
-                                getSessionDocuments(
-                                  employee.id
-                                )
-                              );
-                            }}
-                            className="text-rose-600"
-                          >
-                            Delete
-                          </button>
+                                setDocs(
+                                  getSessionDocuments(
+                                    employee.id
+                                  )
+                                );
+                              }}
+                              className="font-medium text-rose-600 hover:underline text-xs"
+                            >
+                              Remove
+                            </button>
+                            <span className="text-[10px] text-slate-400 mt-0.5">
+                              The record is kept in history from {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                            </span>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -2008,6 +2062,17 @@ export function EmployeeForm({
   // ---------------------------------------
 
   function renderSection() {
+    if (activeTab === "history") {
+      return (
+        <EmployeeHistoryTab
+          employeeId={employee.id}
+          currentVersion={Number(backendProfile?.version || 1)}
+          archivedOn={backendProfile?.archivedOn}
+          onReload={reloadProfile}
+        />
+      );
+    }
+
     if (activeTab === "assign") {
       return assignTab();
     }
@@ -2359,8 +2424,17 @@ export function EmployeeForm({
         );
       }
 
+      if (changeEffectiveDate && changeEffectiveDate < today()) {
+        setError("Effective date cannot be in the past.");
+        setSaving(false);
+        return;
+      }
+
       await updateOmsEmployee(employeeId, {
         version: backendProfile.version,
+        expectedVersion: Number(backendProfile.version),
+        effectiveDate: changeEffectiveDate,
+        reason: changeReason || undefined,
         employee: changes,
         extras: { fields },
       });
@@ -2371,12 +2445,17 @@ export function EmployeeForm({
       );
 
       router.refresh();
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Could not save employee changes."
-      );
+    } catch (error: unknown) {
+      const err = error as { status?: number; code?: string; message?: string };
+      if (err?.status === 409 || err?.code === "VERSION_CONFLICT") {
+        setConflictError("Changed by someone else, reload");
+      } else {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Could not save employee changes."
+        );
+      }
 
       setSaving(false);
     }
@@ -2504,7 +2583,7 @@ export function EmployeeForm({
 
             <div className="text-right">
               <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
-                {completeCount} of {TABS.length}
+                {completeCount} of {visibleTabs.filter((t) => t.id !== "history").length}
                 {" "}sections complete
               </span>
 
@@ -2523,7 +2602,7 @@ export function EmployeeForm({
             className="border-b border-slate-100 bg-slate-50 p-4 sm:p-5"
           >
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6 2xl:grid-cols-9">
-              {TABS.map((item) => {
+              {visibleTabs.map((item) => {
                 const done = isComplete(item.id);
                 const active = activeTab === item.id;
 
@@ -2563,6 +2642,195 @@ export function EmployeeForm({
           {/* SELECTED TAB ONLY */}
 
           <main className="px-5 py-6 sm:px-8">
+            {/* ARCHIVED BANNER */}
+            {backendProfile?.archivedOn && (
+              <div
+                data-testid="archived-banner-top"
+                className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rose-300 bg-rose-50 p-4 shadow-sm"
+              >
+                <div className="flex items-center gap-3">
+                  <Archive className="size-5 text-rose-600" />
+                  <div>
+                    <p className="text-xs font-bold text-rose-900">
+                      Archived Employee Record
+                    </p>
+                    <p className="text-[11px] text-rose-700">
+                      This record was archived on {backendProfile.archivedOn}.
+                    </p>
+                  </div>
+                </div>
+
+                {(can("EMPLOYEE_ARCHIVE") || can("EMPLOYEE_DELETE") || can("EMPLOYEE_ROLLBACK")) && (
+                  <button
+                    type="button"
+                    data-testid="reinstate-top-btn"
+                    onClick={async () => {
+                      try {
+                        await reinstateEmployee(employee.id, {
+                          reason: "Reinstated from profile banner",
+                          expectedVersion: Number(backendProfile.version),
+                        });
+                        reloadProfile();
+                      } catch (err: unknown) {
+                        setError(err instanceof Error ? err.message : "Failed to reinstate employee.");
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Reinstate
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* VERSION CONFLICT ALERT */}
+            {conflictError && (
+              <div
+                role="alert"
+                data-testid="conflict-alert"
+                className="mb-5 flex items-center justify-between rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm"
+              >
+                <div className="flex items-center gap-2 font-medium text-sm">
+                  <AlertTriangle className="size-5 text-amber-600 shrink-0" />
+                  <span>Changed by someone else, reload</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="reload-btn"
+                  onClick={() => {
+                    setConflictError("");
+                    reloadProfile();
+                  }}
+                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                >
+                  Reload
+                </button>
+              </div>
+            )}
+
+            {/* EXISTING SCHEDULED CHANGES ON PROFILE */}
+            {backendProfile?.scheduledChanges && backendProfile.scheduledChanges.length > 0 && (
+              <div className="mb-4 space-y-2">
+                {backendProfile.scheduledChanges.map((sc, i) => (
+                  <div
+                    key={i}
+                    data-testid="backend-scheduled-change"
+                    className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs text-blue-900"
+                  >
+                    <span className="font-semibold">
+                      Scheduled change in {sc.section} for {new Date(sc.effectiveFrom).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="cancel-backend-scheduled-btn"
+                      onClick={async () => {
+                        try {
+                          await cancelScheduledChange(
+                            employee.id,
+                            sc.section,
+                            sc.itemKey,
+                            Number(backendProfile.version)
+                          );
+                          reloadProfile();
+                        } catch (err: unknown) {
+                          setError(err instanceof Error ? err.message : "Failed to cancel scheduled change.");
+                        }
+                      }}
+                      className="rounded-lg bg-blue-200 px-2.5 py-1 text-[11px] font-semibold text-blue-800 hover:bg-blue-300"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* CHANGE DETAILS (EFFECTIVE FROM, REASON, SCHEDULED CHIP) */}
+            {mode === "edit" && activeTab !== "history" && (
+              <div
+                data-testid="change-details-panel"
+                className="mb-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock className="size-4 text-blue-600" />
+                    <span className="text-xs font-bold text-[#252d55]">
+                      Change Details
+                    </span>
+                    {changeEffectiveDate > today() && (
+                      <span
+                        data-testid="scheduled-chip"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800"
+                      >
+                        Scheduled for {new Date(changeEffectiveDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                        <button
+                          type="button"
+                          data-testid="cancel-scheduled-btn"
+                          onClick={() => setChangeEffectiveDate(today())}
+                          className="ml-1 rounded-full p-0.5 hover:bg-blue-200 text-blue-700"
+                          title="Cancel scheduled change date"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setChangeDetailsOpen(!changeDetailsOpen)}
+                    className="text-[11px] font-semibold text-blue-600 hover:underline"
+                  >
+                    {changeDetailsOpen ? "Collapse" : "Edit Change Details"}
+                  </button>
+                </div>
+
+                {changeDetailsOpen && (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2 pt-2 border-t border-slate-200/60">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Effective From
+                      </label>
+                      <input
+                        type="date"
+                        data-testid="change-effective-date-input"
+                        value={changeEffectiveDate}
+                        min={today()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val && val < today()) {
+                            setError("Effective date cannot be in the past.");
+                            return;
+                          }
+                          setError("");
+                          setChangeEffectiveDate(val);
+                        }}
+                        className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#252d55] outline-none focus:border-blue-400"
+                      />
+                      <p className="mt-1 text-[10px] text-slate-400">
+                        Past dates are blocked. Future dates will be scheduled.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Reason for Change
+                      </label>
+                      <input
+                        type="text"
+                        data-testid="change-reason-input"
+                        value={changeReason}
+                        onChange={(e) => setChangeReason(e.target.value)}
+                        placeholder="e.g. Promotion, Annual salary review, Role transfer..."
+                        className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#252d55] outline-none focus:border-blue-400"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {error && (
               <p
                 role="alert"

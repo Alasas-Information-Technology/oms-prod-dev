@@ -17,7 +17,8 @@ export type TabId =
   | "sponsorship"
   | "languages"
   | "tenancy"
-  | "religiousLeave";
+  | "religiousLeave"
+  | "history";
 
 export type FieldType =
   | "text"
@@ -60,6 +61,7 @@ export const TABS: Array<{
   { id: "languages", title: "Languages Known" },
   { id: "tenancy", title: "Tenancy Contract" },
   { id: "religiousLeave", title: "Religious Leave" },
+  { id: "history", title: "History" },
 ];
 
 const yesNo = ["Yes", "No"];

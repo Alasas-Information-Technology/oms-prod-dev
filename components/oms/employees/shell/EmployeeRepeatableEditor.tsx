@@ -403,13 +403,18 @@ export function EmployeeRepeatableEditor({
               Record {index + 1}
             </span>
 
-            <button
-              type="button"
-              onClick={() => removeRow(index)}
-              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-            >
-              Remove
-            </button>
+            <div className="flex flex-col items-end">
+              <button
+                type="button"
+                onClick={() => removeRow(index)}
+                className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+              >
+                Remove
+              </button>
+              <span className="mt-1 text-[11px] text-slate-500">
+                The record is kept in history from {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+              </span>
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
