@@ -386,7 +386,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       },
       {
         id: "nav-employees",
-        title: "Employees",
+        title: "Workforce",
         url: "/app/employees",
         icon: Users,
         // Employee register: HR and authorized operational managers.
@@ -410,42 +410,42 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           return hasPerm && hasEligibleRole;
         },
       },
-      {
-        id: "nav-workforce",
-        title: "Workforce",
-        url: "/app/workforce",
-        icon: UserPlus,
-        // Workforce view permission: HR, Line Manager, HOD (Part 2.1 & 2.2)
-        // Hidden for now per user request
-        isPermitted: (_ctx) => false,
-        /*
-        isPermitted: (ctx) => {
-          if (isSuperAdmin(ctx)) return true;
-          if (isPureSystemAdmin(ctx)) return false;
-          const hasPerm =
-            userHasPermission(ctx.permissions, "WORKFORCE.VIEW") ||
-            userHasPermission(ctx.permissions, "WORKFORCE.MANAGE") ||
-            userHasPermission(ctx.permissions, "ONBOARDING.VIEW");
-          const hasEligibleRole = userHasRole(ctx.roles, [
-            "HR_SPECIALIST",
-            "HR_REVIEWER",
-            "HR_MANAGER",
-            "HR",
-            "LINE_MANAGER",
-            "SECTION_HEAD",
-            "HEAD_OF_DEPARTMENT",
-            "HOD",
-          ]);
-          return hasPerm && hasEligibleRole;
-        },
-        */
-        items: [
-          { id: "sub-workforce-directory", title: "Directory", url: "/app/workforce" },
-          { id: "sub-resource-pool", title: "Resource Pool", url: "/app/workforce/resource-pool" },
-          { id: "sub-allocations", title: "Allocations", url: "/app/workforce/allocations" },
-          { id: "sub-onboarding", title: "Onboarding", url: "/app/workforce/onboarding" },
-        ],
-      },
+      // {
+      //   id: "nav-workforce",
+      //   title: "Workforce",
+      //   url: "/app/workforce",
+      //   icon: UserPlus,
+      //   // Workforce view permission: HR, Line Manager, HOD (Part 2.1 & 2.2)
+      //   // Hidden for now per user request
+      //   isPermitted: (_ctx) => false,
+      //   /*
+      //   isPermitted: (ctx) => {
+      //     if (isSuperAdmin(ctx)) return true;
+      //     if (isPureSystemAdmin(ctx)) return false;
+      //     const hasPerm =
+      //       userHasPermission(ctx.permissions, "WORKFORCE.VIEW") ||
+      //       userHasPermission(ctx.permissions, "WORKFORCE.MANAGE") ||
+      //       userHasPermission(ctx.permissions, "ONBOARDING.VIEW");
+      //     const hasEligibleRole = userHasRole(ctx.roles, [
+      //       "HR_SPECIALIST",
+      //       "HR_REVIEWER",
+      //       "HR_MANAGER",
+      //       "HR",
+      //       "LINE_MANAGER",
+      //       "SECTION_HEAD",
+      //       "HEAD_OF_DEPARTMENT",
+      //       "HOD",
+      //     ]);
+      //     return hasPerm && hasEligibleRole;
+      //   },
+      //   */
+      //   items: [
+      //     { id: "sub-workforce-directory", title: "Directory", url: "/app/workforce" },
+      //     { id: "sub-resource-pool", title: "Resource Pool", url: "/app/workforce/resource-pool" },
+      //     { id: "sub-allocations", title: "Allocations", url: "/app/workforce/allocations" },
+      //     { id: "sub-onboarding", title: "Onboarding", url: "/app/workforce/onboarding" },
+      //   ],
+      // },
       {
         id: "nav-vendors",
         title: "Vendors",

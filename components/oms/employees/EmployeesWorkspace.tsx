@@ -184,10 +184,9 @@ function EmployeeKpiCard({
         focus-visible:outline-none
         focus-visible:ring-2 focus-visible:ring-blue-400
         motion-reduce:transform-none
-        ${
-          isActive
-            ? "border-slate-300 ring-2 ring-blue-100"
-            : "border-slate-200"
+        ${isActive
+          ? "border-slate-300 ring-2 ring-blue-100"
+          : "border-slate-200"
         }
       `}
       style={{
@@ -404,7 +403,7 @@ function EmployeeCard({
                 shadow-[0_3px_10px_rgba(22,34,74,.12)]
                 transition-transform duration-300
                 group-hover:scale-105">
-              
+
               <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
               <AvatarBadge className={`${styles.dot}`} />
             </Avatar>
@@ -754,7 +753,7 @@ function EmployeeTable({
                         justify-center rounded-full
                         bg-[#e5ecff] text-[11px]
                         font-bold text-[#38518b]">
-                      
+
                       <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
 
                     </Avatar>
@@ -934,7 +933,7 @@ export function EmployeesWorkspace() {
         setJobTitles(options.jobTitles);
         setDepartments(options.departments);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       alive = false;
@@ -1136,7 +1135,7 @@ export function EmployeesWorkspace() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-[#252d55]">
-              Employee Directory
+              Workforce Directory
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
@@ -1172,20 +1171,20 @@ export function EmployeesWorkspace() {
           >
             {loading
               ? KPI_CONFIG.map((kpi) => (
-                  <EmployeeKpiCardSkeleton key={`skeleton-${kpi.key}`} />
-                ))
+                <EmployeeKpiCardSkeleton key={`skeleton-${kpi.key}`} />
+              ))
               : KPI_CONFIG.map((kpi) => (
-                  <EmployeeKpiCard
-                    key={kpi.key}
-                    title={kpi.title}
-                    value={kpiCounts[kpi.key]}
-                    Icon={kpi.Icon}
-                    color={kpi.color}
-                    subtitle={kpi.subtitle}
-                    isActive={kpiFilter === kpi.key}
-                    onClick={() => selectKpi(kpi.key)}
-                  />
-                ))}
+                <EmployeeKpiCard
+                  key={kpi.key}
+                  title={kpi.title}
+                  value={kpiCounts[kpi.key]}
+                  Icon={kpi.Icon}
+                  color={kpi.color}
+                  subtitle={kpi.subtitle}
+                  isActive={kpiFilter === kpi.key}
+                  onClick={() => selectKpi(kpi.key)}
+                />
+              ))}
           </div>
         </section>
 
