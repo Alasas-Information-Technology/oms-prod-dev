@@ -25,56 +25,98 @@ import {
   WidgetId,
   WidgetPlacement,
 } from "@/types/dashboard";
-import { Layers, RefreshCw } from "lucide-react";
+import {
+  Layers,
+  RefreshCw,
+  User,
+  Building2,
+  Users,
+  Landmark,
+  ShieldCheck,
+} from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 
+// ---------------------------------------------------------------------------
+// Persona metadata for the selector UI
+// ---------------------------------------------------------------------------
 
-/**
- * Derives the active dashboard persona dynamically from the logged-in user's roles.
- */
-function resolvePersonaFromRoles(roles?: string[]): DashboardPersona {
-  if (!roles || !Array.isArray(roles) || roles.length === 0) return "requestor";
-  const upper = roles.map((r) => r.toUpperCase());
-  if (upper.some((r) => r.includes("ADMIN") || r.includes("SECURITY_ADMIN"))) {
-    return "systemAdmin";
-  }
-  if (upper.some((r) => r.includes("FINANCE"))) {
-    return "finance";
-  }
-  if (upper.some((r) => r.includes("HR") || r.includes("PEOPLE"))) {
-    return "hr";
-  }
-  if (upper.some((r) => r.includes("HOD") || r.includes("DEPARTMENT_HEAD") || r.includes("HEAD"))) {
-    return "hod";
-  }
-  return "requestor";
+interface PersonaMeta {
+  id: DashboardPersona;
+  label: string;
+  shortLabel: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
 }
+
+const PERSONA_OPTIONS: PersonaMeta[] = [
+  {
+    id: "requestor",
+    label: "Requisitor",
+    shortLabel: "Requisitor",
+    description: "View your submitted requests & tasks",
+    icon: User,
+  },
+  {
+    id: "hod",
+    label: "Head of Department",
+    shortLabel: "HoD",
+    description: "Departmental approvals & oversight",
+    icon: Building2,
+  },
+  {
+    id: "hr",
+    label: "Human Resources",
+    shortLabel: "HR",
+    description: "Workforce & onboarding metrics",
+    icon: Users,
+  },
+  {
+    id: "finance",
+    label: "Finance",
+    shortLabel: "Finance",
+    description: "Budget, spend & financial controls",
+    icon: Landmark,
+  },
+  {
+    id: "systemAdmin",
+    label: "System Administrator",
+    shortLabel: "Admin",
+    description: "Full system oversight & configuration",
+    icon: ShieldCheck,
+  },
+];
+
+const PERSONA_MAP = Object.fromEntries(
+  PERSONA_OPTIONS.map((p) => [p.id, p])
+) as Record<DashboardPersona, PersonaMeta>;
 
 function DashboardPageContent() {
   const { user } = useAuth();
   const { can } = usePermission();
   const searchParams = useSearchParams();
 
-  // Determine default persona based on current logged in user's profile
-  const defaultPersona = React.useMemo(() => {
-    return resolvePersonaFromRoles(user?.roles);
-  }, [user?.roles]);
-
   const queryPersona = searchParams?.get("persona") as DashboardPersona | null;
   const initialDegraded = searchParams?.get("degraded") === "true";
   const [isDegraded, setIsDegraded] = React.useState<boolean>(initialDegraded);
 
-  // Allow developer/demo override if selected, otherwise defaults to logged-in user's persona
-  const [selectedPersona, setSelectedPersona] = React.useState<DashboardPersona | null>(() => {
-    if (queryPersona && ["requestor", "hod", "hr", "finance", "systemAdmin"].includes(queryPersona)) {
+  // Default to "requestor" persona; allow override via query param
+  const [selectedPersona, setSelectedPersona] = React.useState<DashboardPersona>(() => {
+    if (queryPersona && PERSONA_MAP[queryPersona]) {
       return queryPersona;
     }
-    return null;
+    return "requestor";
   });
-  const persona = selectedPersona ?? defaultPersona;
+  const persona = selectedPersona;
+
+  // Handle persona change from the selector
+  const handlePersonaChange = React.useCallback((value: string) => {
+    const next = value as DashboardPersona;
+    if (!PERSONA_MAP[next]) return;
+    setSelectedPersona(next);
+  }, []);
 
   // Resolve current logged-in user's preferred first name
   const loggedInFirstName = React.useMemo(() => {
@@ -166,11 +208,15 @@ function DashboardPageContent() {
 
   // Resolved scope label reflecting logged in user's department when available
   const displayScopeLabel = React.useMemo(() => {
-    if (user?.department && selectedPersona === null) {
+    if (user?.department && selectedPersona === "requestor") {
       return user.department;
     }
     return layout?.scope?.label || "Digital Security";
   }, [user, selectedPersona, layout]);
+
+  // Active persona metadata for display
+  const activePersonaMeta = PERSONA_MAP[persona];
+  const ActivePersonaIcon = activePersonaMeta?.icon || User;
 
   if (isLayoutLoading) {
     return (
@@ -225,14 +271,66 @@ function DashboardPageContent() {
     );
   }
 
-
-  console.log(layout);
-
   return (
     <div className="flex flex-1 flex-col gap-6 p-6 max-w-[1600px] mx-auto pb-16 w-full relative z-0">
 
+      {/* ── Persona Selector injected into header Page Bar actions slot ── */}
+      <PageBarActions>
+        <Select value={persona} onValueChange={handlePersonaChange}>
+          <SelectTrigger
+            id="persona-selector"
+            className="h-9 min-w-[180px] max-w-[220px] gap-2 border-border bg-card hover:bg-muted/80 text-foreground shadow-xs transition-all text-xs font-medium cursor-pointer"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary shrink-0">
+                <ActivePersonaIcon className="h-3 w-3" />
+              </div>
+              <SelectValue placeholder="Select persona" />
+            </div>
+          </SelectTrigger>
+          <SelectContent align="end" className="w-72 shadow-lg">
+            {PERSONA_OPTIONS.map((p) => {
+              const PIcon = p.icon;
+              const isActive = p.id === persona;
+              return (
+                <SelectItem
+                  key={p.id}
+                  value={p.id}
+                  className="cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={cn(
+                        "flex items-center justify-center w-6 h-6 rounded-full shrink-0",
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      <PIcon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span
+                        className={cn(
+                          "text-xs font-medium truncate",
+                          isActive && "text-primary font-semibold"
+                        )}
+                      >
+                        {p.label}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground leading-tight">
+                        {p.description}
+                      </span>
+                    </div>
+                  </div>
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+      </PageBarActions>
 
-      {/* Inject Persona Switcher into the sticky Breadcrumb / Page Bar */}
+      {/* ── Dashboard controls strip ── */}
       <div>
         <div className="flex items-center gap-2">
           {persona === "systemAdmin" && (
@@ -313,3 +411,4 @@ export default function DashboardPage() {
     </React.Suspense>
   );
 }
+

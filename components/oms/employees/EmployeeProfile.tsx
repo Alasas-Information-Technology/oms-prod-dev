@@ -600,17 +600,20 @@ function DetailPreview({
   const items = card.records;
 
   return (
-    <section className="flex h-[276px] min-w-0 flex-col overflow-hidden rounded-lg border border-border/70 bg-card shadow-sm">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-5 sm:px-6">
-        <h3 className="truncate text-[15px] font-semibold text-foreground">
+    <section
+      onClick={onOpen}
+      className="group flex h-[276px] min-w-0 flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm hover:shadow-md hover:border-border transition-all duration-200 cursor-pointer"
+    >
+      <div className="flex h-13 shrink-0 items-center justify-between border-b border-border/50 px-5 sm:px-6">
+        <h3 className="truncate text-[13.5px] font-semibold text-foreground tracking-tight">
           {card.title}
         </h3>
 
-        {items && (
-          <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-            {items.length} records
+        {items ? (
+          <span className="rounded-full border border-border/60 bg-muted/60 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            {items.length}
           </span>
-        )}
+        ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden px-5 py-3 sm:px-6">
@@ -620,7 +623,7 @@ function DetailPreview({
           </p>
         ) : items ? (
           items.length ? (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {items.slice(0, 2).map((item, index) => {
                 const first = card.columns?.find(
                   c => employeeValue(item[c.key]) !== "Not provided"
@@ -629,12 +632,12 @@ function DetailPreview({
                 return (
                   <div
                     key={index}
-                    className="flex items-center justify-between gap-3 border-b border-border/40 py-2 text-sm"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2 text-sm"
                   >
-                    <span className="text-muted-foreground">
+                    <span className="text-[11px] font-medium text-muted-foreground/70 uppercase tracking-wide">
                       Record {index + 1}
                     </span>
-                    <span className="max-w-[65%] truncate font-medium text-foreground">
+                    <span className="max-w-[65%] truncate text-[13px] font-semibold text-foreground">
                       {first
                         ? employeeValue(item[first.key])
                         : "No details"}
@@ -644,13 +647,13 @@ function DetailPreview({
               })}
 
               {items.length > 2 && (
-                <p className="text-xs text-muted-foreground">
-                  + {items.length - 2} more records
+                <p className="pl-1 text-[11px] text-muted-foreground">
+                  +{items.length - 2} more
                 </p>
               )}
             </div>
           ) : (
-            <p className="py-5 text-sm text-muted-foreground">
+            <p className="flex h-full items-center justify-center py-5 text-sm text-muted-foreground/60 italic">
               No records available.
             </p>
           )
@@ -659,12 +662,12 @@ function DetailPreview({
             {(card.rows ?? []).slice(0, 3).map(r => (
               <div
                 key={r.label}
-                className="flex min-h-12 items-center gap-3 py-2 text-sm"
+                className="flex min-h-[44px] items-center gap-3 py-2 text-sm"
               >
-                <dt className="w-[42%] shrink-0 truncate text-muted-foreground">
+                <dt className="w-[42%] shrink-0 truncate text-[12px] text-muted-foreground/80">
                   {r.label}
                 </dt>
-                <dd className="min-w-0 flex-1 truncate font-medium text-foreground">
+                <dd className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-foreground">
                   {employeeValue(r.value)}
                 </dd>
               </div>
@@ -673,14 +676,17 @@ function DetailPreview({
         )}
       </div>
 
-      <div className="flex h-12 shrink-0 items-center justify-end border-t border-border/60 px-5 sm:px-6">
+      <div className="flex h-11 shrink-0 items-center justify-between border-t border-border/50 px-5 sm:px-6">
+        <span className="text-[11px] text-muted-foreground/50">
+          {items ? `${items.length} record${items.length !== 1 ? 's' : ''}` : `${(card.rows ?? []).length} fields`}
+        </span>
         <button
           type="button"
-          onClick={onOpen}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-[#252d55] hover:underline"
+          onClick={(e) => { e.stopPropagation(); onOpen(); }}
+          className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary/80 group-hover:text-primary transition-colors"
         >
-          View
-          <ChevronRight className="size-4" aria-hidden="true" />
+          Open
+          <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </button>
       </div>
     </section>
@@ -1200,38 +1206,41 @@ function EmployeeDetailsDialog({
       >
         {/* POPUP HEADER */}
 
-        <DialogHeader className="shrink-0 border-b border-border/60 px-6 py-5 pr-14 text-left">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <DialogTitle>
-                {card?.title ?? "Employee Details"}
-              </DialogTitle>
-
-              <DialogDescription>
-                {editing
-                  ? "Make your changes, then save."
-                  : "View full employee details."}
-              </DialogDescription>
+        <DialogHeader className="shrink-0 border-b border-border/60 px-6 py-4 pr-14 text-left">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex items-center gap-3">
+              {editing && (
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 shadow-sm">
+                  <Pencil className="size-4 text-white" aria-hidden="true" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <DialogTitle className="text-base font-bold tracking-tight">
+                  {card?.title ?? "Employee Details"}
+                </DialogTitle>
+                <DialogDescription className="text-xs mt-0.5">
+                  {editing
+                    ? "Make your changes below, then save."
+                    : "View full employee record details."}
+                </DialogDescription>
+              </div>
             </div>
 
             {/* EDIT BUTTON: VIEW MODE ONLY */}
-
             {!editing && hasEditableFields && (
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-md border border-[#252d55]/20 px-3 py-1.5 text-sm font-semibold text-[#252d55] hover:bg-[#252d55]/5"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted/70 shadow-xs transition-colors"
               >
-                <Pencil
-                  className="size-4"
-                  aria-hidden="true"
-                />
+                <Pencil className="size-3.5 text-muted-foreground" aria-hidden="true" />
                 Edit
               </button>
             )}
 
             {editing && (
-              <span className="shrink-0 rounded-md bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">
+                <span className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
                 Editing
               </span>
             )}
@@ -1245,9 +1254,10 @@ function EmployeeDetailsDialog({
             <div
               role="alert"
               data-testid="conflict-alert"
-              className="mb-4 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+              className="mb-4 flex items-start gap-3 rounded-xl border border-rose-200/80 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:border-rose-800/50 dark:text-rose-300"
             >
-              <span>{saveError}</span>
+              <span className="mt-0.5 text-rose-500 shrink-0 text-base leading-none">⚠</span>
+              <span className="flex-1 text-[13px] font-medium">{saveError}</span>
               {saveError.includes("reload") && (
                 <button
                   type="button"
@@ -1256,7 +1266,7 @@ function EmployeeDetailsDialog({
                     const fresh = await getEmployeeProfile(employeeUuid);
                     onSaved(fresh);
                   }}
-                  className="rounded border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 shadow-sm"
+                  className="shrink-0 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[12px] font-bold text-rose-800 hover:bg-rose-100 shadow-xs transition-colors"
                 >
                   Reload
                 </button>
@@ -1414,13 +1424,13 @@ function EmployeeDetailsDialog({
 
         {/* FOOTER: DIFFERENT FOR EACH MODE */}
 
-        <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border/60 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-border/60 bg-muted/20 px-6 py-3.5">
           {!editing ? (
             // VIEW MODE — CLOSE ONLY
             <button
               type="button"
               onClick={close}
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted/50"
+              className="rounded-lg border border-border bg-card px-4 py-2 text-[13px] font-semibold text-foreground hover:bg-muted/60 shadow-xs transition-colors"
             >
               Close
             </button>
@@ -1431,7 +1441,7 @@ function EmployeeDetailsDialog({
                 type="button"
                 onClick={cancelEdit}
                 disabled={saving}
-                className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted/50 disabled:opacity-50"
+                className="rounded-lg border border-border bg-card px-4 py-2 text-[13px] font-semibold text-foreground hover:bg-muted/60 shadow-xs transition-colors disabled:opacity-40"
               >
                 Cancel
               </button>
@@ -1440,10 +1450,19 @@ function EmployeeDetailsDialog({
                 type="button"
                 onClick={save}
                 disabled={!canSave}
-                className="inline-flex items-center gap-2 rounded-md bg-[#252d55] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1b2143] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#252d55] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1b2143] disabled:cursor-not-allowed disabled:opacity-40 shadow-sm transition-colors"
               >
-                <Save className="size-4" />
-                {saving ? "Saving..." : "Save Changes"}
+                {saving ? (
+                  <>
+                    <span className="size-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                    Saving…
+                  </>
+                ) : (
+                  <>
+                    <Save className="size-4" />
+                    Save Changes
+                  </>
+                )}
               </button>
             </>
           )}
@@ -1601,49 +1620,49 @@ export function EmployeeProfile({ id }: { id: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/app/employees"
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors group"
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
           Back to Employees
         </Link>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/app/employees/${encodeURIComponent(id)}/edit`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm"
-          >
-            <Pencil className="size-3.5" />
-            Edit Full Form
-          </Link>
-
+        <div className="flex items-center gap-2.5">
           {profile && activeTab !== "history" && (
-            <span className="hidden text-xs text-muted-foreground sm:inline">
-              Choose <strong>View</strong> on any card, then
-              select <strong>Edit</strong> in the popup to
-              make changes.
+            <span className="hidden items-center gap-1.5 text-[11.5px] text-muted-foreground/70 sm:inline-flex">
+              <span className="inline-flex size-4 items-center justify-center rounded bg-muted text-[10px] font-bold">i</span>
+              Click a card to view or edit
             </span>
           )}
+          <Link
+            href={`/app/employees/${encodeURIComponent(id)}/edit`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted/60 shadow-xs transition-colors"
+          >
+            <Pencil className="size-3.5 text-muted-foreground" />
+            Edit Full Form
+          </Link>
         </div>
       </div>
 
       {isArchived && activeTab !== "history" && (
         <div
           data-testid="archived-banner-top"
-          className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900"
+          className="flex items-center justify-between gap-4 rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-amber-50/60 px-5 py-4 text-amber-900 shadow-xs dark:from-amber-950/30 dark:to-amber-950/10 dark:border-amber-800/40 dark:text-amber-300"
         >
-          <div className="flex items-center gap-3">
-            <Archive className="size-5 text-amber-600" />
+          <div className="flex items-center gap-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 border border-amber-200/60 dark:bg-amber-900/40">
+              <Archive className="size-4.5 text-amber-600 dark:text-amber-400" />
+            </div>
             <div>
-              <p className="font-semibold">Archived Employee Record</p>
-              <p className="text-xs text-amber-700">
-                This employee record is archived. Switch to the History tab to view details or reinstate.
+              <p className="text-sm font-bold">Archived Employee Record</p>
+              <p className="text-[12px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">
+                This record is archived. View history or reinstate from the History tab.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setActiveTab("history")}
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 shadow-sm"
+            className="shrink-0 rounded-lg border border-amber-300 bg-white px-3.5 py-1.5 text-[12px] font-bold text-amber-800 hover:bg-amber-50 shadow-xs transition-colors"
           >
             View History
           </button>
@@ -1653,36 +1672,43 @@ export function EmployeeProfile({ id }: { id: string }) {
       {savedNotice && !loading && (
         <div
           role="status"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-center gap-3 rounded-xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 to-emerald-50/40 px-4 py-3 text-sm text-emerald-800 shadow-xs dark:from-emerald-950/30 dark:border-emerald-800/40 dark:text-emerald-300"
         >
-          {savedNotice}
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-xs font-bold">✓</span>
+          <span className="font-medium text-[13px]">{savedNotice}</span>
         </div>
       )}
 
       {loading && (
         <div
           role="status"
-          className="rounded-md border bg-card p-10 text-center text-muted-foreground"
+          className="flex items-center justify-center gap-3 rounded-xl border border-border/60 bg-card px-6 py-10 text-sm text-muted-foreground shadow-xs"
         >
-          Loading employee profile...
+          <span className="size-5 rounded-full border-2 border-border border-t-foreground/60 animate-spin" />
+          Loading employee profile…
         </div>
       )}
 
       {!loading && error && (
         <div
           role="alert"
-          className="rounded-md border border-rose-200 bg-rose-50 p-5 text-rose-700"
+          className="flex items-start gap-4 rounded-xl border border-rose-200/80 bg-rose-50 p-5 text-rose-800 shadow-xs dark:bg-rose-950/30 dark:border-rose-800/40 dark:text-rose-300"
         >
-          {error}
-
-          <button
-            type="button"
-            onClick={() => setReloadKey(n => n + 1)}
-            className="mt-3 flex items-center gap-2 text-sm font-semibold underline"
-          >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 border border-rose-200/60 dark:bg-rose-900/40 text-rose-600">
             <RefreshCw className="size-4" />
-            Retry
-          </button>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Failed to load profile</p>
+            <p className="mt-0.5 text-[13px] text-rose-700/80 dark:text-rose-400/80">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey(n => n + 1)}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-[12px] font-bold text-rose-800 hover:bg-rose-50 shadow-xs transition-colors"
+            >
+              <RefreshCw className="size-3.5" />
+              Try Again
+            </button>
+          </div>
         </div>
       )}
 
@@ -1721,13 +1747,14 @@ export function EmployeeProfile({ id }: { id: string }) {
               aria-label="Employee profile details"
               className="min-w-0 min-[1100px]:h-[760px] min-[1100px]:overflow-y-auto min-[1100px]:pr-1"
             >
-              <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-[#252d55]">
+              <div className="mb-5 flex min-h-10 items-center justify-between gap-3">
+                <h2 className="text-[17px] font-bold tracking-tight text-foreground">
                   {TITLES[activeTab]}
                 </h2>
 
-                <span className="text-xs text-muted-foreground">
-                  View full details in a popup
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground/60">
+                  <span className="inline-flex size-4 items-center justify-center rounded bg-muted text-[10px] font-bold">↗</span>
+                  Click any card to view or edit
                 </span>
               </div>
 
