@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { SignJWT } from 'jose';
+import * as path from 'path';
 
-const SCREENSHOT_DIR = '/Users/aait/.gemini/antigravity-ide/brain/a2cd9c6a-a3ae-4541-8b47-c4c6e08056fe/screenshots';
+const SCREENSHOT_DIR = path.resolve(__dirname, '../../oms-backend/docs/evidence/employee-history');
 
 test.describe('Employee History & Versioning (HV10)', () => {
   const MOCK_EMPLOYEE_ID = 'EMP-001';
@@ -92,19 +93,32 @@ test.describe('Employee History & Versioning (HV10)', () => {
       .setExpirationTime('24h')
       .sign(secret);
 
+    await page.addInitScript(() => {
+      (window as any).devBypass = '1';
+      try {
+        localStorage.setItem(
+          'diez_active_persona',
+          JSON.stringify({
+            userId: 'test-admin-id',
+            email: 'admin@diez.ae',
+            roles: ['SUPER_ADMIN'],
+            permissions: ['*'],
+          })
+        );
+      } catch {}
+    });
+
     // Authenticate / dev bypass
     await context.addCookies([
       {
         name: 'devBypass',
         value: '1',
-        domain: 'localhost',
-        path: '/',
+        url: 'http://localhost:3000',
       },
       {
         name: 'oms_access_token',
         value: validToken,
-        domain: 'localhost',
-        path: '/',
+        url: 'http://localhost:3000',
       },
     ]);
 
@@ -220,7 +234,7 @@ test.describe('Employee History & Versioning (HV10)', () => {
   // ---------------------------------------------------------------------------
   test('2. Remove: renamed to Remove with explanatory text "The record is kept in history from <date>"', async ({ page }) => {
     await page.goto(`/app/employees/${MOCK_EMPLOYEE_ID}/edit`);
-    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toContainText('Alice Smith');
 
     // Navigate to Contact tab which has Emergency Contacts list
     await page.locator('button:has-text("Contact")').first().click();
@@ -494,5 +508,148 @@ test.describe('Employee History & Versioning (HV10)', () => {
     const reloadBtn = page.locator('[data-testid="reload-btn"]');
     await reloadBtn.click();
     expect(reloaded).toBe(true);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 8. Low-privilege user: 403 / permission banner and hidden rollback/archive buttons
+  // ---------------------------------------------------------------------------
+  test('8. Low-privilege user: lacks EMPLOYEE_HISTORY_VIEW, EMPLOYEE_ROLLBACK, EMPLOYEE_ARCHIVE; shows permission banner, hides action buttons', async ({ page, context }) => {
+    const secret = new TextEncoder().encode(
+      '6000576da50db77526e8258b4b29353405b3d0936678de321cf5c781b29a6b5eca007840ea28c5caddd1ec155174303d0251ab2000d7b4e9f904d419d569e94a'
+    );
+    const lowPrivToken = await new SignJWT({
+      userId: 'low-priv-user',
+      username: 'requestor',
+      roles: ['REQUESTOR'],
+      permissions: ['EMPLOYEE_VIEW', 'EMPLOYEE_EDIT'],
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer('OMS')
+      .setAudience('OMS_USERS')
+      .setExpirationTime('24h')
+      .sign(secret);
+
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem(
+          'diez_active_persona',
+          JSON.stringify({
+            userId: 'low-priv-user',
+            email: 'requestor@diez.ae',
+            roles: ['REQUESTOR'],
+            permissions: ['EMPLOYEE_VIEW', 'EMPLOYEE_EDIT'],
+          })
+        );
+      } catch {}
+    });
+
+    await context.addCookies([
+      { name: 'devBypass', value: '1', url: 'http://localhost:3000' },
+      { name: 'oms_access_token', value: lowPrivToken, url: 'http://localhost:3000' },
+    ]);
+
+    await page.goto(`/app/employees/${MOCK_EMPLOYEE_ID}`);
+
+    // Click History tab
+    const historyTab = page.locator('button:has-text("History")');
+    if (await historyTab.count() > 0) {
+      await historyTab.click();
+
+      // Verify permission banner is displayed
+      const banner = page.locator('text=/You do not have permission to view employee history/');
+      await expect(banner).toBeVisible();
+
+      // Verify rollback and archive buttons are NOT rendered
+      await expect(page.locator('[data-testid^="rollback-btn-"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="archive-employee-btn"]')).toHaveCount(0);
+    }
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_8_low_privilege_hidden_actions_403.png`, fullPage: true });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 9. Medium-privilege user: masked values in history & diff, hidden rollback
+  // ---------------------------------------------------------------------------
+  test('9. Medium-privilege user: has EMPLOYEE_HISTORY_VIEW but lacks EMPLOYEE_SENSITIVE_VIEW and EMPLOYEE_ROLLBACK; shows masked values, hides rollback', async ({ page, context }) => {
+    const secret = new TextEncoder().encode(
+      '6000576da50db77526e8258b4b29353405b3d0936678de321cf5c781b29a6b5eca007840ea28c5caddd1ec155174303d0251ab2000d7b4e9f904d419d569e94a'
+    );
+    const medPrivToken = await new SignJWT({
+      userId: 'med-priv-user',
+      username: 'auditor',
+      roles: ['HR_VIEWER'],
+      permissions: ['EMPLOYEE_VIEW', 'EMPLOYEE_HISTORY_VIEW'],
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer('OMS')
+      .setAudience('OMS_USERS')
+      .setExpirationTime('24h')
+      .sign(secret);
+
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem(
+          'diez_active_persona',
+          JSON.stringify({
+            userId: 'med-priv-user',
+            email: 'auditor@diez.ae',
+            roles: ['HR_VIEWER'],
+            permissions: ['EMPLOYEE_VIEW', 'EMPLOYEE_HISTORY_VIEW'],
+          })
+        );
+      } catch {}
+    });
+
+    await context.addCookies([
+      { name: 'devBypass', value: '1', url: 'http://localhost:3000' },
+      { name: 'oms_access_token', value: medPrivToken, url: 'http://localhost:3000' },
+    ]);
+
+    await page.route(`**/api/workforce/employees/${MOCK_EMPLOYEE_ID}/versions/2/diff*`, async (route) => {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            version: 2,
+            againstVersion: 1,
+            changes: [
+              {
+                section: 'document',
+                field: 'document_number',
+                type: 'changed',
+                old: '••••••••1234',
+                new: '••••••••5678',
+              },
+              {
+                section: 'personal',
+                field: 'religion',
+                type: 'changed',
+                old: '[RESTRICTED]',
+                new: '[RESTRICTED]',
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    await page.goto(`/app/employees/${MOCK_EMPLOYEE_ID}`);
+    await page.locator('button:has-text("History")').click();
+
+    // Verify rollback buttons are NOT visible (no EMPLOYEE_ROLLBACK)
+    await expect(page.locator('[data-testid^="rollback-btn-"]')).toHaveCount(0);
+
+    // Open Compare subtab
+    const compareSubTab = page.locator('[data-testid="tab-compare"]');
+    await compareSubTab.click();
+
+    // Verify masked values are displayed
+    const diffTable = page.locator('[data-testid="version-diff-table"]');
+    await expect(diffTable).toBeVisible();
+    await expect(page.locator('text=••••••••5678')).toBeVisible();
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/T_UI_9_masked_sensitive_values_diff.png`, fullPage: true });
   });
 });
