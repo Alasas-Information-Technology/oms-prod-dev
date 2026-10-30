@@ -555,6 +555,15 @@ export function updateOmsEmployee(
       (body.version !== undefined ? Number(body.version) : undefined),
   };
 
+  // The backend accepts either `version` (Base64 row_version) or
+  // `expectedVersion` (integer). Remove `version` when expectedVersion
+  // is set to avoid the Base64 validation error on numeric values.
+  if (payload.expectedVersion !== undefined) {
+    delete payload.version;
+  }
+  // Also strip aliased field names the backend doesn't accept
+  delete (payload as Record<string, unknown>).effectiveFrom;
+
   return json<{
     id: string;
     employeeId: string;
