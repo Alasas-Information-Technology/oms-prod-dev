@@ -1705,6 +1705,7 @@ export function EmployeeProfile({ id }: { id: string }) {
                 currentVersion={Number(
                   profile.version ??
                   (profile.employee as Record<string, unknown>)?.currentVersionNo ??
+                  (profile.employee as Record<string, unknown>)?.versionNo ??
                   1
                 )}
                 archivedOn={

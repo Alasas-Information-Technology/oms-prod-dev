@@ -49,6 +49,30 @@ const SECTIONS = [
   { id: "languages", label: "Languages" },
 ];
 
+function formatSectionName(name: string): string {
+  const clean = name.replace(/^tbl_Employee_?/, "").toLowerCase();
+  const match = SECTIONS.find((s) => s.id.toLowerCase() === clean);
+  if (match) return match.label;
+  if (clean === "core" || clean === "") return "Core Details";
+  return name.replace(/^tbl_Employee_?/, "").replace(/_/g, " ");
+}
+
+function formatFieldName(name: string): string {
+  if (!name || name === "—") return "—";
+  return name
+    .replace(/_/g, " ")
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (str) => str.toUpperCase())
+    .trim();
+}
+
+function formatDiffValue(val: unknown): string {
+  if (val === undefined || val === null || val === "") return "—";
+  if (typeof val === "string") return val;
+  if (typeof val === "object") return JSON.stringify(val);
+  return String(val);
+}
+
 interface EmployeeHistoryTabProps {
   employeeId: string;
   currentVersion: number;
@@ -76,6 +100,17 @@ export function EmployeeHistoryTab({
     "versions" | "timeline" | "compare"
   >("versions");
 
+  // Active / Current version tracking
+  const [activeVersion, setActiveVersion] = React.useState<number>(
+    currentVersion || 1
+  );
+
+  React.useEffect(() => {
+    if (currentVersion) {
+      setActiveVersion(currentVersion);
+    }
+  }, [currentVersion]);
+
   // Versions list state
   const [versions, setVersions] = React.useState<EmployeeVersionItem[]>([]);
   const [loadingVersions, setLoadingVersions] = React.useState(false);
@@ -99,10 +134,10 @@ export function EmployeeHistoryTab({
 
   // Compare state
   const [compareVersionA, setCompareVersionA] = React.useState<number>(
-    currentVersion
+    currentVersion || 1
   );
   const [compareVersionB, setCompareVersionB] = React.useState<number>(
-    Math.max(1, currentVersion - 1)
+    Math.max(0, (currentVersion || 1) - 1)
   );
   const [diffChanges, setDiffChanges] = React.useState<
     EmployeeVersionDiffItem[]
@@ -137,7 +172,21 @@ export function EmployeeHistoryTab({
     setVersionError("");
     try {
       const data = await getEmployeeVersions(employeeId, 1, 50);
-      setVersions(data.items || []);
+      const items = data.items || [];
+      setVersions(items);
+
+      const resolvedActive =
+        data.version !== undefined && data.version > 0
+          ? data.version
+          : currentVersion && currentVersion > 0
+            ? currentVersion
+            : items.length > 0
+              ? Math.max(...items.map((i) => i.version))
+              : 1;
+
+      setActiveVersion(resolvedActive);
+      setCompareVersionA(resolvedActive);
+      setCompareVersionB(Math.max(0, resolvedActive - 1));
     } catch (err: unknown) {
       setVersionError(
         err instanceof Error ? err.message : "Failed to load versions."
@@ -145,7 +194,7 @@ export function EmployeeHistoryTab({
     } finally {
       setLoadingVersions(false);
     }
-  }, [employeeId, canViewHistory]);
+  }, [employeeId, canViewHistory, currentVersion]);
 
   React.useEffect(() => {
     fetchVersions();
@@ -490,7 +539,7 @@ export function EmployeeHistoryTab({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {versions.map((ver) => {
-                    const isCurrent = ver.version === currentVersion;
+                    const isCurrent = ver.version === activeVersion;
                     const vCheck = verifications[ver.version];
                     const isVerifying = verifyingVersion === ver.version;
 
@@ -503,10 +552,13 @@ export function EmployeeHistoryTab({
                         }`}
                       >
                         <td className="px-4 py-3 font-bold">
-                          <span className="inline-flex items-center gap-1.5">
-                            v{ver.version}
+                          <span className="inline-flex items-center gap-2">
+                            <span className="font-mono text-xs text-[#252d55]">
+                              v{ver.version}
+                            </span>
                             {isCurrent && (
-                              <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                 Current
                               </span>
                             )}
@@ -587,7 +639,7 @@ export function EmployeeHistoryTab({
                         {/* ACTIONS */}
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-2">
-                            {ver.version < currentVersion && canRollback && (
+                            {ver.version < activeVersion && canRollback && (
                               <button
                                 type="button"
                                 data-testid={`rollback-btn-${ver.version}`}
@@ -602,8 +654,10 @@ export function EmployeeHistoryTab({
                             <button
                               type="button"
                               onClick={() => {
-                                setCompareVersionA(currentVersion);
-                                setCompareVersionB(ver.version);
+                                const targetVer = ver.version;
+                                const baseVer = targetVer > 1 ? targetVer - 1 : 0;
+                                setCompareVersionA(targetVer);
+                                setCompareVersionB(baseVer);
                                 setSubTab("compare");
                               }}
                               className="text-[11px] font-medium text-blue-600 hover:underline"
@@ -729,6 +783,7 @@ export function EmployeeHistoryTab({
                 onChange={(e) => setCompareVersionB(Number(e.target.value))}
                 className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#252d55] outline-none"
               >
+                <option value={0}>v0 (Initial / Empty)</option>
                 {versions.map((v) => (
                   <option key={v.version} value={v.version}>
                     v{v.version} ({v.changeType})
@@ -744,7 +799,7 @@ export function EmployeeHistoryTab({
             </p>
           ) : diffChanges.length === 0 ? (
             <p className="p-8 text-center text-xs text-slate-400">
-              No differences detected between these two versions.
+              No differences detected between v{compareVersionA} and v{compareVersionB}.
             </p>
           ) : (
             <div
@@ -758,7 +813,7 @@ export function EmployeeHistoryTab({
                     <th className="px-4 py-3">Field / Item</th>
                     <th className="px-4 py-3">Change Type</th>
                     <th className="px-4 py-3">Previous (v{compareVersionB})</th>
-                    <th className="px-4 py-3">Current (v{compareVersionA})</th>
+                    <th className="px-4 py-3">Selected (v{compareVersionA})</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -788,14 +843,10 @@ export function EmployeeHistoryTab({
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
-                        {change.old !== undefined
-                          ? JSON.stringify(change.old)
-                          : "—"}
+                        {formatDiffValue(change.old)}
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-800">
-                        {change.new !== undefined
-                          ? JSON.stringify(change.new)
-                          : "—"}
+                        {formatDiffValue(change.new)}
                       </td>
                     </tr>
                   ))}
