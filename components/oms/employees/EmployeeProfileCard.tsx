@@ -136,6 +136,11 @@ export function EmployeeProfileCard({
     Array<HTMLButtonElement | null>
   >([]);
 
+  const isArchived = Boolean(
+    profile.archivedOn ||
+      (e as Record<string, unknown>).archivedOn
+  );
+
   return (
     <aside className="min-w-0 overflow-hidden rounded-md border border-border/70 bg-card shadow-sm min-[1100px]:sticky min-[1100px]:top-6">
       {/* PROFILE HEADER */}
@@ -181,12 +186,15 @@ export function EmployeeProfileCard({
             />
             {statusLabel}
           </span>
-          {(profile.version !== undefined || (e as Record<string, unknown>).currentVersionNo !== undefined) && (
+
+          {(profile.version !== undefined ||
+            (e as Record<string, unknown>).currentVersionNo !== undefined) && (
             <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
               v{String(profile.version ?? (e as Record<string, unknown>).currentVersionNo ?? 1)}
             </span>
           )}
-          {(profile.archivedOn || (e as Record<string, unknown>).archivedOn) && (
+
+          {isArchived && (
             <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
               Archived
             </span>
