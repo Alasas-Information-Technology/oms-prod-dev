@@ -136,6 +136,11 @@ export function EmployeeProfileCard({
     Array<HTMLButtonElement | null>
   >([]);
 
+  const isArchived = Boolean(
+    profile.archivedOn ||
+      (e as Record<string, unknown>).archivedOn
+  );
+
   return (
     <aside className="min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-md min-[1100px]:sticky min-[1100px]:top-6">
       {/* PROFILE HERO */}
