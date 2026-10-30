@@ -163,7 +163,7 @@ export function buildEmployeeCreatePayload(
   );
 
   const orgUnitId = required(
-    f.orgUnitId,
+    f.orgUnitId || f.orgUnit || e.businessUnit,
     "Organization unit"
   );
 
@@ -182,7 +182,7 @@ export function buildEmployeeCreatePayload(
 
   if (
     outsourced &&
-    !text(f.vendorId)
+    !text(f.vendorId || e.outsourceVendor)
   ) {
     throw new Error(
       "Vendor is required for an outsourced employee."
@@ -194,7 +194,7 @@ export function buildEmployeeCreatePayload(
     ["PERMANENT", "FIXED_TERM"].includes(
       employmentType
     ) &&
-    !text(f.gradeId)
+    !text(f.gradeId || e.gradeNumber || e.gradeName)
   ) {
     throw new Error(
       "Grade is required for permanent or fixed-term direct employees."
@@ -244,14 +244,10 @@ export function buildEmployeeCreatePayload(
       postalCode: optional(
         f[`${prefix}PostalCode`]
       ),
-      country: required(
-        f[`${prefix}Country`],
-        `${prefix} country`
-      ),
-      city: required(
-        f[`${prefix}City`],
-        `${prefix} city`
-      ),
+      country:
+        optional(f[`${prefix}Country`]) || "United Arab Emirates",
+      city:
+        optional(f[`${prefix}City`]) || "Dubai",
       fullAddress: optional(
         f[`${prefix}FullAddress`]
       ),

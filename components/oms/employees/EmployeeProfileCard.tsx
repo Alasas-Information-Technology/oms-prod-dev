@@ -9,6 +9,7 @@ import {
   CreditCard,
   FileText,
   FolderOpen,
+  History,
   House,
   Mail,
   MapPin,
@@ -29,7 +30,8 @@ export type EmployeeProfileTab =
   | "documents"
   | "benefits"
   | "assignment"
-  | "activity";
+  | "activity"
+  | "history";
 
 const NAV_ITEMS = [
   { key: "overview", label: "Overview", icon: House },
@@ -40,6 +42,7 @@ const NAV_ITEMS = [
   { key: "benefits", label: "Benefits & Assets", icon: CreditCard },
   { key: "assignment", label: "Job & Assignment", icon: Building2 },
   { key: "activity", label: "Activity", icon: Activity },
+  { key: "history", label: "History", icon: History },
 ] as const;
 
 export const employeeValue = (value: unknown): string => {
@@ -169,7 +172,7 @@ export function EmployeeProfileCard({
           {employeeValue(f.position)}
         </p>
 
-        <div className="mt-3 flex justify-center">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <span
             className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-sm font-medium ${statusStyle}`}
           >
@@ -178,6 +181,16 @@ export function EmployeeProfileCard({
             />
             {statusLabel}
           </span>
+          {(profile.version !== undefined || (e as Record<string, unknown>).currentVersionNo !== undefined) && (
+            <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              v{String(profile.version ?? (e as Record<string, unknown>).currentVersionNo ?? 1)}
+            </span>
+          )}
+          {(profile.archivedOn || (e as Record<string, unknown>).archivedOn) && (
+            <span className="inline-flex items-center rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+              Archived
+            </span>
+          )}
         </div>
       </div>
 

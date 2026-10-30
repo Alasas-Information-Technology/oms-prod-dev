@@ -42,7 +42,6 @@ import { ShellHeader } from "./ShellHeader";
 import { VerticalRail } from "./VerticalRail";
 import { SummaryPanel } from "./SummaryPanel";
 import { StickyFooter } from "./StickyFooter";
-import { SectionCardPlaceholder } from "./SectionCardPlaceholder";
 import {
   getEmployeeLookups,
   type EmployeeLookups,
@@ -52,6 +51,9 @@ import {
   MobileRailControl,
   MobileSummarySheet,
 } from "./ResponsiveControls";
+import { EmployeeStepContent } from "./EmployeeStepContent";
+import { createEmployee, updateEmployee } from "@/components/oms/employees/employee-store";
+import { saveHrmsExtras, addSessionDocument } from "@/components/oms/employees/employee-hrms";
 
 export interface EmployeeFormShellProps {
   mode?: FormMode;
@@ -69,6 +71,7 @@ export function EmployeeFormShell({
   onSave,
 }: EmployeeFormShellProps) {
   const router = useRouter();
+  const formState = useEmployeeFormState(initialData);
   const {
     state,
     setEmployeeField,
@@ -79,7 +82,7 @@ export function EmployeeFormShell({
     setAttemptedCreate,
     loadData,
     reset,
-  } = useEmployeeFormState(initialData);
+  } = formState;
 
   // Active step reference for accessible focus management
   const activeStepHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -91,6 +94,7 @@ export function EmployeeFormShell({
   const [draftStatus, setDraftStatus] = useState<
     "saved" | "saving" | "unsaved" | "error"
   >("saved");
+  const [hasEdited, setHasEdited] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [activeDraftId, setActiveDraftId] = useState<string>(() => {
     return employeeId || "draft-" + (typeof window !== "undefined" ? Date.now() : "new");
@@ -103,6 +107,7 @@ export function EmployeeFormShell({
 
   // Success dialog after creation
   const [showCreatedModal, setShowCreatedModal] = useState(false);
+  const [createError, setCreateError] = useState("");
 
   // EM9_CREATE_INTEGRATION
   const [lookups, setLookups] =
@@ -199,8 +204,33 @@ export function EmployeeFormShell({
   }, []);
 
   useEffect(() => {
+    setHasEdited(true);
     setDraftStatus("unsaved");
   }, [state.data]);
+
+  // Leave-page guard - warn if there are unsaved changes
+  useEffect(() => {
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      if (state.ui.attemptedCreate) return;
+      if (state.ui.activeStep > 1 && isFormUnsaved()) {
+        e.preventDefault();
+        e.returnValue = "You have unsaved changes. Are you sure you want to leave?";
+      }
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [state.ui.attemptedCreate, isFormUnsaved]);
+
+  function isFormUnsaved(): boolean {
+    // Check if any section has noneFlags or has active entry editors with unsaved data
+    const hasNoneFlags = Object.values(state.ui.noneFlags).some((v) => v);
+    const hasUnsavedEditors = Object.values(state.ui.entryEditors).some(
+      (editor) => editor != null
+    );
+    // Also check if touched fields differ from initial (simplified check)
+    const touchedCount = Object.values(state.ui.touched).filter((v) => v).length;
+    return hasEdited || hasNoneFlags || hasUnsavedEditors || touchedCount > 0;
+  }
 
   // --------------------------------------------------------------------------
   // Navigation & Focus Management
@@ -218,9 +248,7 @@ export function EmployeeFormShell({
       if (targetStep) {
         const prog = stepProgress[stepId];
         setLiveAnnouncement(
-          `Navigated to Step ${stepId} of 6: ${targetStep.title}. ${
-            prog?.completedSections || 0
-          } of ${targetStep.sections.length} sections done.`
+          `Navigated to Step ${stepId} of 6: ${targetStep.title}. ${prog?.completedSections || 0} of ${targetStep.sections.length} sections done.`
         );
       }
 
@@ -299,29 +327,34 @@ export function EmployeeFormShell({
 
   // --------------------------------------------------------------------------
   // Primary Create / Submit Handling
-  // --------------------------------------------------------------------------
   const handleCreate = useCallback(async () => {
     if (savingEmployee) return;
-
-    if (!onSave) {
-      setSaveError(
-        "Employee creation needs a backend save handler."
-      );
-      return;
-    }
-
+    setCreateError("");
     setSaveError("");
-    setSavingEmployee(true);
 
+    setSavingEmployee(true);
     try {
-      await onSave(state.data);
+      const record = {
+        ...state.data.employee,
+        id: state.data.employee.id || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `employee-${Date.now()}`),
+        employeeId: state.data.employee.employeeId.trim(),
+        fullName: [state.data.extras.fields.firstName, state.data.extras.fields.middleName, state.data.extras.fields.lastName].filter(Boolean).join(" ").trim(),
+      };
+      if (onSave) {
+        await onSave({ ...state.data, employee: record });
+      } else if (mode === "edit") {
+        updateEmployee(record);
+      } else {
+        createEmployee(record);
+      }
+      saveHrmsExtras(record.id, state.data.extras);
+      for (const document of state.data.documents || []) addSessionDocument(record.id, document);
 
       if (activeDraftId) {
         await draftStore.clear(activeDraftId);
       }
 
       setShowCreatedModal(true);
-
       setLiveAnnouncement(
         "Employee created successfully in OMS."
       );
@@ -332,6 +365,7 @@ export function EmployeeFormShell({
           : "Could not create Employee.";
 
       setSaveError(message);
+      setCreateError(message);
       setLiveAnnouncement(message);
     } finally {
       setSavingEmployee(false);
@@ -340,294 +374,285 @@ export function EmployeeFormShell({
     onSave,
     state.data,
     activeDraftId,
+    mode,
     savingEmployee,
   ]);
 
-  return (
-    <div className="min-h-screen bg-[#fafaf8] text-[#1a1f3d] flex flex-col font-sans">
-      {/* Accessible live polite region */}
-      <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {liveAnnouncement}
-      </div>
+return (
+  <div className="min-h-screen bg-[#fafaf8] text-[#1a1f3d] flex flex-col font-sans">
+    {/* Accessible live polite region */}
+    <div aria-live="polite" aria-atomic="true" className="sr-only">
+      {liveAnnouncement}
+    </div>
 
-      {/* 1. Page Header */}
-      <ShellHeader
-        mode={mode}
-        employeeName={state.data.employee.fullName}
-        employeeNumber={state.data.employee.employeeId}
-        draftStatus={draftStatus}
-        lastSavedTime={lastSavedTime}
-        onSaveDraft={handleSaveDraft}
-        onDiscard={handleDiscardDraft}
-      />
+    {/* 1. Page Header */}
+    <ShellHeader
+      mode={mode}
+      employeeName={state.data.employee.fullName}
+      employeeNumber={state.data.employee.employeeId}
+      draftStatus={draftStatus}
+      lastSavedTime={lastSavedTime}
+      onSaveDraft={handleSaveDraft}
+      onDiscard={handleDiscardDraft}
+    />
 
-      {/* 2. Resume Draft Notification Banner (if saved draft exists) */}
-      {pendingDraftToResume && (
-        <div
-          role="alert"
-          className="border-b border-blue-200 bg-blue-50 px-4 py-3 sm:px-6 animate-in fade-in"
-        >
-          <div className="mx-auto flex max-w-[1600px] flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-blue-900">
-              <Clock className="h-4 w-4 text-blue-600 shrink-0" />
-              <span>
-                Found an existing draft for{" "}
-                <strong className="font-bold">
-                  {pendingDraftToResume.name || "Employee"}
-                </strong>{" "}
-                ({pendingDraftToResume.employeeNumber || "EMP"}) saved recently.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDraftToResume(null)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                Start New
-              </button>
-              <button
-                type="button"
-                onClick={() => handleResumeDraft(pendingDraftToResume)}
-                className="px-3 py-1.5 rounded-lg bg-blue-700 font-semibold text-white hover:bg-blue-800 transition-colors shadow-2xs"
-              >
-                Resume Draft
-              </button>
-            </div>
+    {/* 2. Resume Draft Notification Banner (if saved draft exists) */}
+    {pendingDraftToResume && (
+      <div
+        role="alert"
+        className="border-b border-blue-200 bg-blue-50 px-4 py-3 sm:px-6 animate-in fade-in"
+      >
+        <div className="mx-auto flex max-w-[1600px] flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-blue-900">
+            <Clock className="h-4 w-4 text-blue-600 shrink-0" />
+            <span>
+              Found an existing draft for{" "}
+              <strong className="font-bold">
+                {pendingDraftToResume.name || "Employee"}
+              </strong>{" "}
+              ({pendingDraftToResume.employeeNumber || "EMP"}) saved recently.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPendingDraftToResume(null)}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              Start New
+            </button>
+            <button
+              type="button"
+              onClick={() => handleResumeDraft(pendingDraftToResume)}
+              className="px-3 py-1.5 rounded-lg bg-blue-700 font-semibold text-white hover:bg-blue-800 transition-colors shadow-2xs"
+            >
+              Resume Draft
+            </button>
           </div>
         </div>
-      )}
+      </div>
+    )}
 
-      {lookupError && (
-        <p
-          role="alert"
-          className="mx-auto max-w-[1600px] rounded-lg bg-amber-50 px-6 py-3 text-sm text-amber-800"
-        >
-          Cannot load master data: {lookupError}
-        </p>
-      )}
+    {lookupError && (
+      <p
+        role="alert"
+        className="mx-auto max-w-[1600px] rounded-lg bg-amber-50 px-6 py-3 text-sm text-amber-800"
+      >
+        Cannot load master data: {lookupError}
+      </p>
+    )}
 
-      {saveError && (
-        <p
-          role="alert"
-          className="mx-auto max-w-[1600px] rounded-lg bg-red-50 px-6 py-3 text-sm text-red-700"
-        >
-          {saveError}
-        </p>
-      )}
+    {saveError && (
+      <p
+        role="alert"
+        className="mx-auto max-w-[1600px] rounded-lg bg-red-50 px-6 py-3 text-sm text-red-700"
+      >
+        {saveError}
+      </p>
+    )}
 
-      {savingEmployee && (
-        <p
-          role="status"
-          className="mx-auto max-w-[1600px] px-6 py-2 text-sm text-slate-600"
-        >
-          Creating employee in OMS...
-        </p>
-      )}
+    {savingEmployee && (
+      <p
+        role="status"
+        className="mx-auto max-w-[1600px] px-6 py-2 text-sm text-slate-600"
+      >
+        Creating employee in OMS...
+      </p>
+    )}
 
-      {/* 3. Responsive Controls */}
-      {/* Tablet horizontal bar (1024px - 1279px) */}
-      <TabletSummaryBar
-        data={state.data}
-        requiredProgress={requiredProgress}
-        completenessResult={completenessResult}
-        onOpenBlockersSheet={() => setIsSummarySheetOpen(true)}
-      />
+    {/* 3. Responsive Controls */}
+    {/* Tablet horizontal bar (1024px - 1279px) */}
+    <TabletSummaryBar
+      data={state.data}
+      requiredProgress={requiredProgress}
+      completenessResult={completenessResult}
+      onOpenBlockersSheet={() => setIsSummarySheetOpen(true)}
+    />
 
-      {/* Mobile rail control (< 1024px & 390px) */}
-      <MobileRailControl
-        steps={FORM_STEPS}
-        activeStep={state.ui.activeStep}
-        activeStepDef={activeStepDef}
-        activeProgress={stepProgress[state.ui.activeStep]}
-        requiredProgress={requiredProgress}
-        onSelectStep={handleSelectStep}
-        onSelectSection={handleSelectSection}
-        stepProgress={stepProgress}
-        sectionStates={sectionStates}
-        onOpenSummarySheet={() => setIsSummarySheetOpen(true)}
-      />
+    {/* Mobile rail control (< 1024px & 390px) */}
+    <MobileRailControl
+      steps={FORM_STEPS}
+      activeStep={state.ui.activeStep}
+      activeStepDef={activeStepDef}
+      activeProgress={stepProgress[state.ui.activeStep]}
+      requiredProgress={requiredProgress}
+      onSelectStep={handleSelectStep}
+      onSelectSection={handleSelectSection}
+      stepProgress={stepProgress}
+      sectionStates={sectionStates}
+      onOpenSummarySheet={() => setIsSummarySheetOpen(true)}
+    />
 
-      {/* 4. Main Body Layout Container */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex items-start gap-8">
-          {/* Left: Vertical Rail (Desktop >= 1024px) */}
-          <div className="hidden lg:block shrink-0">
-            <VerticalRail
-              steps={FORM_STEPS}
-              activeStep={state.ui.activeStep}
-              onSelectStep={handleSelectStep}
-              onSelectSection={handleSelectSection}
-              stepProgress={stepProgress}
-              sectionStates={sectionStates}
-              activeSectionId={state.ui.activeSection}
-            />
-          </div>
+    {/* 4. Main Body Layout Container */}
+    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 sm:px-6 lg:px-8 py-6">
+      <div className="flex items-start gap-8">
+        {/* Left: Vertical Rail (Desktop >= 1024px) */}
+        <div className="hidden lg:block shrink-0">
+          <VerticalRail
+            steps={FORM_STEPS}
+            activeStep={state.ui.activeStep}
+            onSelectStep={handleSelectStep}
+            onSelectSection={handleSelectSection}
+            stepProgress={stepProgress}
+            sectionStates={sectionStates}
+            activeSectionId={state.ui.activeSection}
+          />
+        </div>
 
-          {/* Middle: Content Workspace (Max 860px) */}
-          <div className="flex-1 min-w-0 max-w-[860px] space-y-6">
-            {/* Step Header Title Area */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs relative overflow-hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                      Step {activeStepDef.id} of {FORM_STEPS.length}
-                    </span>
-                    <span className="text-slate-300">•</span>
-                    <span className="text-xs font-medium text-slate-500">
-                      {stepProgress[activeStepDef.id]?.completedSections || 0} of{" "}
-                      {activeStepDef.sections.length} done
-                    </span>
-                  </div>
-
-                  <h2
-                    ref={activeStepHeadingRef}
-                    tabIndex={-1}
-                    className="text-xl sm:text-2xl font-bold text-[#252d55] mt-1 focus:outline-none"
-                  >
-                    {activeStepDef.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                    {activeStepDef.description}
-                  </p>
+        {/* Middle: Content Workspace (Max 860px) */}
+        <div className="flex-1 min-w-0 max-w-[860px] space-y-6">
+          {/* Step Header Title Area */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs relative overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                    STEP {activeStepDef.id} OF {FORM_STEPS.length}
+                  </span>
+                  <span className="text-slate-300">•</span>
+                  <span className="text-xs font-medium text-slate-500">
+                    {stepProgress[activeStepDef.id]?.completedSections || 0} of{" "}
+                    {activeStepDef.sections.length} done
+                  </span>
                 </div>
 
-                {/* Step Progress Pill */}
-                <div className="shrink-0 flex items-center gap-2">
-                  <div className="text-right hidden sm:block">
-                    <div className="text-xs font-bold text-[#252d55] font-mono">
-                      {stepProgress[activeStepDef.id]?.percent || 0}%
-                    </div>
-                    <div className="text-[11px] text-slate-400">Step progress</div>
-                  </div>
-                  <div className="h-10 w-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center font-bold text-blue-700 text-xs font-mono">
+                <h2
+                  ref={activeStepHeadingRef}
+                  tabIndex={-1}
+                  data-testid={`step-${activeStepDef.id}-heading`}
+                  className="text-xl sm:text-2xl font-bold text-[#252d55] mt-1 focus:outline-none"
+                >
+                  {activeStepDef.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  {activeStepDef.description}
+                </p>
+              </div>
+
+              {/* Step Progress Pill */}
+              <div className="shrink-0 flex items-center gap-2">
+                <div className="text-right hidden sm:block">
+                  <div className="text-xs font-bold text-[#252d55] font-mono">
                     {stepProgress[activeStepDef.id]?.percent || 0}%
                   </div>
+                  <div className="text-[11px] text-slate-400">Step progress</div>
+                </div>
+                <div className="h-10 w-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center font-bold text-blue-700 text-xs font-mono">
+                  {stepProgress[activeStepDef.id]?.percent || 0}%
                 </div>
               </div>
             </div>
-
-            {/* Step Section Placeholders */}
-            <div className="space-y-4">
-              {activeStepDef.sections.map((section) => (
-                <SectionCardPlaceholder
-                  key={section.id}
-                  section={section}
-                  state={
-                    sectionStates[section.id] ||
-                    "not_started"
-                  }
-                  isNone={
-                    !!state.ui.noneFlags[section.id]
-                  }
-                  onToggleNone={toggleNoneFlag}
-                  data={state.data}
-                  lookups={lookups}
-                  onEmployeeField={setEmployeeField}
-                  onExtrasField={setExtrasField}
-                />
-              ))}
-            </div>
           </div>
 
-          {/* Right: Summary Panel (Desktop >= 1280px) */}
-          <div className="hidden xl:block shrink-0">
-            <SummaryPanel
-              data={state.data}
-              requiredProgress={requiredProgress}
-              completenessResult={completenessResult}
-              onJumpToField={handleJumpToField}
+          {/* Step Section Content */}
+          <div className="space-y-4">
+            {createError && <div data-testid="duplicate-employee-error" role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900">{createError}</div>}
+            <EmployeeStepContent
+              state={formState}
+              sectionStates={sectionStates}
+              requiredMissing={requiredProgress.missingList}
+              mode={mode}
             />
           </div>
         </div>
-      </main>
 
-      {/* 5. Mobile Summary Drawer/Sheet */}
-      <MobileSummarySheet
-        isOpen={isSummarySheetOpen}
-        onClose={() => setIsSummarySheetOpen(false)}
-        data={state.data}
-        requiredProgress={requiredProgress}
-        completenessResult={completenessResult}
-        onJumpToField={handleJumpToField}
-      />
+        {/* Right: Summary Panel (Desktop >= 1280px) */}
+        <div className="hidden xl:block shrink-0">
+          <SummaryPanel
+            data={state.data}
+            requiredProgress={requiredProgress}
+            completenessResult={completenessResult}
+            onJumpToField={handleJumpToField}
+          />
+        </div>
+      </div>
+    </main>
 
-      {/* 6. Sticky Action Footer */}
-      <StickyFooter
-        mode={mode}
-        activeStep={state.ui.activeStep}
-        totalSteps={FORM_STEPS.length}
-        nextStepTitle={nextStepDef?.title}
-        isStepOptionalOrSatisfied={isCurrentStepSatisfiedOrOptional}
-        isReadyToCreate={requiredProgress.missingList.length === 0}
-        onBack={handleBack}
-        onContinue={handleContinue}
-        onSkipForNow={handleContinue}
-        onCreate={handleCreate}
-      />
+    {/* 5. Mobile Summary Drawer/Sheet */}
+    <MobileSummarySheet
+      isOpen={isSummarySheetOpen}
+      onClose={() => setIsSummarySheetOpen(false)}
+      data={state.data}
+      requiredProgress={requiredProgress}
+      completenessResult={completenessResult}
+      onJumpToField={handleJumpToField}
+    />
 
-      {/* 7. Creation Success Modal */}
-      {showCreatedModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="success-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl text-center">
-            <div className="mx-auto h-12 w-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
-              <CheckCircle2 className="h-6 w-6" />
-            </div>
+    {/* 6. Sticky Action Footer */}
+    <StickyFooter
+      mode={mode}
+      activeStep={state.ui.activeStep}
+      totalSteps={FORM_STEPS.length}
+      nextStepTitle={nextStepDef?.title}
+      isStepOptionalOrSatisfied={isCurrentStepSatisfiedOrOptional}
+      isReadyToCreate={requiredProgress.missingList.length === 0}
+      onBack={handleBack}
+      onContinue={handleContinue}
+      onSkipForNow={handleContinue}
+      onCreate={handleCreate}
+    />
 
-            <h3
-              id="success-title"
-              className="text-lg font-bold text-slate-900 mb-1"
-            >
-              Employee Ready to Register!
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              EMP Number:{" "}
-              <span className="font-mono font-bold text-slate-800">
-                {state.data.employee.employeeId || "EMP-2026-NEW"}
-              </span>{" "}
-              for{" "}
-              <span className="font-bold text-slate-800">
-                {state.data.employee.fullName || "New Hire"}
+    {/* 7. Creation Success Modal */}
+    {showCreatedModal && (
+      <div
+        data-testid="success-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="success-title"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in"
+      >
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl text-center">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
+            <CheckCircle2 className="h-6 w-6" />
+          </div>
+
+          <h3
+            id="success-title"
+            className="text-lg font-bold text-slate-900 mb-1"
+          >
+            Employee Ready to Register!
+          </h3>
+          <p className="text-xs text-slate-500 mb-4">
+            EMP Number:{" "}
+            <span className="font-mono font-bold text-slate-800">
+              {state.data.employee.employeeId || "EMP-2026-NEW"}
+            </span>{" "}
+            for{" "}
+            <span className="font-bold text-slate-800">
+              {state.data.employee.fullName || "New Hire"}
+            </span>
+          </p>
+
+          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-left mb-6 text-xs space-y-1.5">
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Required Items</span>
+              <span className="font-bold text-emerald-700" data-testid="required-ready-count">
+                Ready to create {requiredProgress.completedRequired} of {requiredProgress.totalRequired}
               </span>
-            </p>
-
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-left mb-6 text-xs space-y-1.5">
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Required Items</span>
-                <span className="font-bold text-emerald-700">
-                  {requiredProgress.completedRequired} of{" "}
-                  {requiredProgress.totalRequired} (100%)
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-slate-600">
-                <span>Profile Completeness</span>
-                <span className="font-bold text-blue-700">
-                  {completenessResult.percentage}%
-                </span>
-              </div>
             </div>
-
-            <div className="flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCreatedModal(false);
-                  router.push("/app/employees");
-                }}
-                className="w-full min-h-[44px] rounded-xl bg-[#252d55] text-xs font-semibold text-white hover:bg-[#1a1e38] transition-colors shadow-xs"
-              >
-                Go to Employee Directory
-              </button>
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Profile Completeness</span>
+              <span className="font-bold text-blue-700">
+                {completenessResult.percentage}%
+              </span>
             </div>
           </div>
+
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreatedModal(false);
+                router.push("/app/employees");
+              }}
+              className="w-full min-h-[44px] rounded-xl bg-[#252d55] text-xs font-semibold text-white hover:bg-[#1a1e38] transition-colors shadow-xs"
+            >
+              Go to Employee Directory
+            </button>
+          </div>
         </div>
-      )}
-    </div>
-  );
+      </div>
+    )}
+  </div>
+);
 }

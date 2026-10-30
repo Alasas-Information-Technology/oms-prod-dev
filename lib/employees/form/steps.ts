@@ -3,8 +3,8 @@ import type { TabId } from "@/components/oms/employees/employee-sections";
 
 /**
  * 6-Step Layout & Section Model
+ * Mapped from docs/EMPLOYEE-CREATE-REDESIGN.md Sections 1 and 4:
  *
- * Mapped from docs/EMPLOYEE-CREATE-REDESIGN.md Section 1, 3, 4:
  * Step 1: Identity & contact (personal, contact, languages, additional + identity from overview)
  * Step 2: Career & records (qualification, experience, skills, awards, disciplinary)
  * Step 3: Family & sponsorship (family, sponsorship, religiousLeave)
@@ -12,26 +12,25 @@ import type { TabId } from "@/components/oms/employees/employee-sections";
  * Step 5: Benefits, housing & assets (benefits, tenancy, assets)
  * Step 6: Job & approval (assign, approval, + employment fields of overview)
  *
- * The 18 legacy section codes:
- * 1. overview (split: identity -> step 1, employment -> step 6)
- * 2. personal (step 1)
- * 3. contact (step 1)
- * 4. languages (step 1)
- * 5. additional (step 1)
- * 6. qualification (step 2)
- * 7. experience (step 2)
- * 8. skills (step 2)
- * 9. awards (step 2)
- * 10. disciplinary (step 2)
- * 11. family (step 3)
- * 12. sponsorship (step 3)
- * 13. religiousLeave (step 3)
- * 14. documents (step 4)
- * 15. benefits (step 5)
- * 16. tenancy (step 5)
- * 17. assign (split: placement, workSetup, contractProbation -> step 6)
- * 18. approval (step 6)
- * (assets card in step 5 covers vehicle, company accommodation, RFID tags)
+ * The 18 legacy section codes and their step ownership (from Section 4 table):
+ *  1. overview  -> step 6 (employment fields)
+ *  2. personal  -> step 1
+ *  3. contact   -> step 1
+ *  4. languages -> step 1
+ *  5. additional -> step 1
+ *  6. qualification -> step 2
+ *  7. experience -> step 2
+ *  8. skills -> step 2
+ *  9. awards -> step 2
+ *  10. disciplinary -> step 2
+ *  11. family -> step 3
+ *  12. sponsorship -> step 3
+ *  13. religiousLeave -> step 3
+ *  14. documents -> step 4
+ *  15. benefits -> step 5
+ *  16. tenancy -> step 5
+ *  17. assign -> step 6 (placement, workSetup, contractProbation)
+ *  18. approval -> step 6
  */
 
 export const FORM_STEPS: FormStepDef[] = [
@@ -105,6 +104,7 @@ export const FORM_STEPS: FormStepDef[] = [
         requiredToCreate: [],
         hasNoneOption: true,
         noneOptionLabel: "No formal qualifications",
+        isOptionalByDefault: true,
       },
       {
         id: "experience",
@@ -314,9 +314,7 @@ export const FORM_STEPS: FormStepDef[] = [
   },
 ];
 
-export const ALL_SECTIONS: FormSectionDef[] = FORM_STEPS.flatMap(
-  (s) => s.sections
-);
+export const ALL_SECTIONS: FormSectionDef[] = FORM_STEPS.flatMap((s) => s.sections);
 
 export const SECTION_BY_ID = new Map<string, FormSectionDef>(
   ALL_SECTIONS.map((s) => [s.id, s])
@@ -326,6 +324,10 @@ export const STEP_BY_ID = new Map<number, FormStepDef>(
   FORM_STEPS.map((s) => [s.id, s])
 );
 
+/**
+ * Maps legacy section codes (1-18) to their corresponding section IDs.
+ * Used by the progress engine and UI to look up section defs by code.
+ */
 export const LEGACY_CODE_TO_SECTIONS: Record<string, string[]> = {
   overview: ["identity", "employment"],
   personal: ["personal"],

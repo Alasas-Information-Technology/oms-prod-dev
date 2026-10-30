@@ -1,16 +1,6 @@
 
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  ChevronRight,
-  Pencil,
-  RefreshCw,
-  Save,
-} from "lucide-react";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import {
   Dialog,
   DialogContent,
@@ -18,18 +8,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import {
-  getEmployeeProfile,
   getEmployeeLookups,
+  getEmployeeProfile,
   updateOmsEmployee,
   type EmployeeLookups,
   type EmployeeProfile as ProfileData,
 } from "@/lib/api/employees";
 import {
+  Archive,
+  ArrowLeft,
+  ChevronRight,
+  Pencil,
+  RefreshCw,
+  Save,
+} from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
+import {
   EmployeeProfileCard,
   employeeValue,
   type EmployeeProfileTab,
 } from "./EmployeeProfileCard";
+import { EmployeeHistoryTab } from "./history/EmployeeHistoryTab";
 
 type Scalar = string | number | boolean | null | undefined;
 type Kind =
@@ -71,6 +73,7 @@ const TITLES: Record<EmployeeProfileTab, string> = {
   benefits: "Benefits & Assets",
   assignment: "Job & Assignment",
   activity: "Activity",
+  history: "History",
 };
 
 const ACTIVITY_MESSAGE =
@@ -159,10 +162,10 @@ function asDate(value: unknown): string {
   return Number.isNaN(date.getTime())
     ? employeeValue(value)
     : date.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 }
 
 function friendly(value: unknown): string {
@@ -181,11 +184,11 @@ function friendly(value: unknown): string {
 function list(value: unknown): RecordData[] {
   return Array.isArray(value)
     ? value.filter(
-        (x): x is RecordData =>
-          x !== null &&
-          typeof x === "object" &&
-          !Array.isArray(x)
-      )
+      (x): x is RecordData =>
+        x !== null &&
+        typeof x === "object" &&
+        !Array.isArray(x)
+    )
     : [];
 }
 
@@ -205,8 +208,8 @@ function buildCards(
     employeeValue(e.fullName) !== "Not provided"
       ? employeeValue(e.fullName)
       : [e.firstName, e.middleName, e.lastName]
-          .filter(Boolean)
-          .join(" ");
+        .filter(Boolean)
+        .join(" ");
 
   const recordCard = (
     id: string,
@@ -912,7 +915,10 @@ function EmployeeDetailsDialog({
   const [editing, setEditing] = React.useState(false);
   const [saveError, setSaveError] = React.useState("");
 
-  const version = profile?.version;
+  const version =
+    profile?.version ??
+    (profile?.employee as Record<string, unknown>)?.currentVersionNo ??
+    (profile?.employee as Record<string, unknown>)?.versionNo;
 
   // Opening a different card always starts in VIEW mode.
   React.useEffect(() => {
@@ -1138,26 +1144,34 @@ function EmployeeDetailsDialog({
           : {}),
         ...(Object.keys(fields).length || Object.keys(lists).length
           ? {
-              extras: {
-                ...(Object.keys(fields).length
-                  ? { fields }
-                  : {}),
-                ...(Object.keys(lists).length
-                  ? { lists }
-                  : {}),
-              },
-            }
+            extras: {
+              ...(Object.keys(fields).length
+                ? { fields }
+                : {}),
+              ...(Object.keys(lists).length
+                ? { lists }
+                : {}),
+            },
+          }
           : {}),
       });
 
       const fresh = await getEmployeeProfile(employeeUuid);
       onSaved(fresh);
-    } catch (error) {
-      setSaveError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save changes."
-      );
+    } catch (error: unknown) {
+      const err = error as Record<string, unknown> | undefined;
+      if (
+        err?.code === "VERSION_CONFLICT" ||
+        (error instanceof Error && error.message.includes("someone else"))
+      ) {
+        setSaveError("Changed by someone else, reload");
+      } else {
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : "Unable to save changes."
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -1230,9 +1244,23 @@ function EmployeeDetailsDialog({
           {saveError && (
             <div
               role="alert"
-              className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
+              data-testid="conflict-alert"
+              className="mb-4 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
             >
-              {saveError}
+              <span>{saveError}</span>
+              {saveError.includes("reload") && (
+                <button
+                  type="button"
+                  data-testid="reload-btn"
+                  onClick={async () => {
+                    const fresh = await getEmployeeProfile(employeeUuid);
+                    onSaved(fresh);
+                  }}
+                  className="rounded border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 shadow-sm"
+                >
+                  Reload
+                </button>
+              )}
             </div>
           )}
 
@@ -1298,9 +1326,9 @@ function EmployeeDetailsDialog({
                                         prev.map((entry, i) =>
                                           i === index
                                             ? {
-                                                ...entry,
-                                                [c.key]: next,
-                                              }
+                                              ...entry,
+                                              [c.key]: next,
+                                            }
                                             : entry
                                         )
                                       )
@@ -1453,9 +1481,10 @@ export function EmployeeProfile({ id }: { id: string }) {
   React.useEffect(() => {
     let alive = true;
 
-    setLoading(true);
+    if (!profile) {
+      setLoading(true);
+    }
     setError("");
-    setProfile(null);
 
     getEmployeeProfile(id)
       .then(result => {
@@ -1507,12 +1536,12 @@ export function EmployeeProfile({ id }: { id: string }) {
     ? employeeValue(profile.employee.fullName) !== "Not provided"
       ? employeeValue(profile.employee.fullName)
       : [
-          profile.employee.firstName,
-          profile.employee.middleName,
-          profile.employee.lastName,
-        ]
-          .filter(Boolean)
-          .join(" ")
+        profile.employee.firstName,
+        profile.employee.middleName,
+        profile.employee.lastName,
+      ]
+        .filter(Boolean)
+        .join(" ")
     : "Employee Profile";
 
   const crumbs = React.useMemo(
@@ -1523,7 +1552,7 @@ export function EmployeeProfile({ id }: { id: string }) {
       },
       {
         label: "Employee Directory",
-        href: "/app/employees",
+        href: "/app/employees?tab=directory",
       },
       {
         label: name || "Employee Profile",
@@ -1560,6 +1589,11 @@ export function EmployeeProfile({ id }: { id: string }) {
     setSavedNotice("Employee details saved successfully.");
   };
 
+  const isArchived = Boolean(
+    profile?.archivedOn ||
+    (profile?.employee as Record<string, unknown>)?.archivedOn
+  );
+
   return (
     <div className="min-h-full space-y-5 px-4 py-5 sm:px-6">
       <PageBarBreadcrumbs crumbs={crumbs} />
@@ -1573,14 +1607,48 @@ export function EmployeeProfile({ id }: { id: string }) {
           Back to Employees
         </Link>
 
-        {profile && (
-          <span className="text-xs text-muted-foreground">
-            Choose <strong>View</strong> on any card, then
-            select <strong> Edit</strong> in the popup to
-            make changes.
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/app/employees/${encodeURIComponent(id)}/edit`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm"
+          >
+            <Pencil className="size-3.5" />
+            Edit Full Form
+          </Link>
+
+          {profile && activeTab !== "history" && (
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              Choose <strong>View</strong> on any card, then
+              select <strong>Edit</strong> in the popup to
+              make changes.
+            </span>
+          )}
+        </div>
       </div>
+
+      {isArchived && activeTab !== "history" && (
+        <div
+          data-testid="archived-banner-top"
+          className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900"
+        >
+          <div className="flex items-center gap-3">
+            <Archive className="size-5 text-amber-600" />
+            <div>
+              <p className="font-semibold">Archived Employee Record</p>
+              <p className="text-xs text-amber-700">
+                This employee record is archived. Switch to the History tab to view details or reinstate.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 shadow-sm"
+          >
+            View History
+          </button>
+        </div>
+      )}
 
       {savedNotice && !loading && (
         <div
@@ -1626,34 +1694,57 @@ export function EmployeeProfile({ id }: { id: string }) {
             onTabChange={changeTab}
           />
 
-          <main
-            ref={contentRef}
-            aria-label="Employee profile details"
-            className="min-w-0 min-[1100px]:h-[760px] min-[1100px]:overflow-y-auto min-[1100px]:pr-1"
-          >
-            <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-[#252d55]">
-                {TITLES[activeTab]}
-              </h2>
+          {activeTab === "history" ? (
+            <main
+              ref={contentRef}
+              aria-label="Employee history and versions"
+              className="min-w-0 min-[1100px]:h-[760px] min-[1100px]:overflow-y-auto min-[1100px]:pr-1"
+            >
+              <EmployeeHistoryTab
+                employeeId={id}
+                currentVersion={Number(
+                  profile.version ??
+                  (profile.employee as Record<string, unknown>)?.currentVersionNo ??
+                  (profile.employee as Record<string, unknown>)?.versionNo ??
+                  1
+                )}
+                archivedOn={
+                  (profile.archivedOn ??
+                    (profile.employee as Record<string, unknown>)?.archivedOn) as string | null
+                }
+                onReload={() => setReloadKey(n => n + 1)}
+              />
+            </main>
+          ) : (
+            <main
+              ref={contentRef}
+              aria-label="Employee profile details"
+              className="min-w-0 min-[1100px]:h-[760px] min-[1100px]:overflow-y-auto min-[1100px]:pr-1"
+            >
+              <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-[#252d55]">
+                  {TITLES[activeTab]}
+                </h2>
 
-              <span className="text-xs text-muted-foreground">
-                View full details in a popup
-              </span>
-            </div>
+                <span className="text-xs text-muted-foreground">
+                  View full details in a popup
+                </span>
+              </div>
 
-            <div className="grid auto-rows-[276px] grid-cols-1 gap-5 lg:grid-cols-2">
-              {cards.map(card => (
-                <DetailPreview
-                  key={card.id}
-                  card={card}
-                  onOpen={() => {
-                    setSavedNotice("");
-                    setSelectedCardId(card.id);
-                  }}
-                />
-              ))}
-            </div>
-          </main>
+              <div className="grid auto-rows-[276px] grid-cols-1 gap-5 lg:grid-cols-2">
+                {cards.map(card => (
+                  <DetailPreview
+                    key={card.id}
+                    card={card}
+                    onOpen={() => {
+                      setSavedNotice("");
+                      setSelectedCardId(card.id);
+                    }}
+                  />
+                ))}
+              </div>
+            </main>
+          )}
         </div>
       )}
 

@@ -115,7 +115,87 @@ export type EmployeeProfile = {
     documentNumber?: string;
     restricted?: boolean;
   }>;
-  version?: string;
+  version?: string | number;
+  archivedOn?: string | null;
+  scheduledChanges?: Array<{
+    section: string;
+    itemKey?: string;
+    effectiveFrom: string;
+    data: Record<string, unknown>;
+  }>;
+};
+
+export type EmployeeVersionItem = {
+  version: number;
+  changeType: string;
+  reason: string | null;
+  effectiveFrom: string;
+  recordedAt: string;
+  actor: {
+    userId: string;
+    email?: string;
+    fullName?: string;
+  };
+  stateHash: string;
+  changeCount: number;
+};
+
+export type EmployeeVersionsResponse = {
+  version?: number;
+  items: EmployeeVersionItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages?: number;
+};
+
+export type EmployeeVersionDiffItem = {
+  section: string;
+  field?: string;
+  itemKey?: string;
+  type: "added" | "changed" | "removed";
+  old?: unknown;
+  new?: unknown;
+};
+
+export type EmployeeVersionDiffResponse = {
+  version: number;
+  againstVersion: number;
+  changes: EmployeeVersionDiffItem[];
+};
+
+export type EmployeeVerifyResponse = {
+  version: number;
+  valid: boolean;
+  stateHash: string;
+  calculatedHash: string;
+  error?: string;
+};
+
+export type EmployeeSectionTimelineEntry = {
+  version: number;
+  effectiveFrom: string;
+  recordedAt: string;
+  changeType: string;
+  reason: string | null;
+  actor: {
+    userId: string;
+    email?: string;
+    fullName?: string;
+  };
+  snapshot: unknown;
+};
+
+export type EmployeeSectionHistoryResponse = {
+  section: string;
+  timeline: EmployeeSectionTimelineEntry[];
+};
+
+export type EmployeeRollbackPreviewResponse = {
+  targetVersion: number;
+  currentVersion: number;
+  diff: EmployeeVersionDiffItem[];
+  nonUndoneEffects: string[];
 };
 
 // ============================================
@@ -219,12 +299,17 @@ async function requestRaw(
     .catch(() => null);
 
   if (!response.ok) {
-    throw new Error(
+    const root = asRecord(result);
+    const err = new Error(
       errorMessage(
         result,
         response.status
       )
-    );
+    ) as Error & { status?: number; code?: string; data?: unknown };
+    err.status = response.status;
+    err.code = (root?.code || (root?.error as Record<string, unknown> | undefined)?.code) as string | undefined;
+    err.data = result;
+    throw err;
   }
 
   return result;
@@ -438,13 +523,17 @@ export function createOmsEmployee(
 }
 
 // ============================================
-// UPDATE EMPLOYEE — EM4
+// UPDATE EMPLOYEE — EM4 & HV10
 // ============================================
 
 export function updateOmsEmployee(
   id: string,
   body: {
-    version: string;
+    version?: string | number;
+    expectedVersion?: number;
+    effectiveDate?: string;
+    effectiveFrom?: string;
+    reason?: string;
     employee?: Record<
       string,
       unknown
@@ -461,15 +550,294 @@ export function updateOmsEmployee(
     };
   }
 ) {
+  const payload = {
+    ...body,
+    expectedVersion:
+      body.expectedVersion ??
+      (body.version !== undefined ? Number(body.version) : undefined),
+  };
+
+  // The backend accepts either `version` (Base64 row_version) or
+  // `expectedVersion` (integer). Remove `version` when expectedVersion
+  // is set to avoid the Base64 validation error on numeric values.
+  if (payload.expectedVersion !== undefined) {
+    delete payload.version;
+  }
+  // Also strip aliased field names the backend doesn't accept
+  delete (payload as Record<string, unknown>).effectiveFrom;
+
   return json<{
     id: string;
     employeeId: string;
-    version: string;
+    version: number | string;
   }>(
     `/${encodeURIComponent(id)}`,
     {
       method: "PUT",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+// ============================================
+// HISTORY & VERSIONING — HV10
+// ============================================
+
+export async function getEmployeeVersions(
+  id: string,
+  page = 1,
+  pageSize = 20
+): Promise<EmployeeVersionsResponse> {
+  const res = await json<Record<string, unknown>>(
+    `/${encodeURIComponent(id)}/versions?page=${page}&pageSize=${pageSize}`
+  );
+
+  const rawItems = Array.isArray(res.items) ? (res.items as Record<string, unknown>[]) : [];
+  const normalizedItems: EmployeeVersionItem[] = rawItems.map((item) => {
+    const vNum = Number(item.version ?? item.versionNo ?? 1);
+    const actorObj =
+      item.actor && typeof item.actor === "object"
+        ? (item.actor as Record<string, unknown>)
+        : null;
+
+    return {
+      version: vNum,
+      changeType: String(item.changeType || "CHANGE"),
+      reason: item.reason ? String(item.reason) : null,
+      effectiveFrom: String(item.effectiveFrom ?? item.effectiveDate ?? ""),
+      recordedAt: String(item.recordedAt ?? item.changedAt ?? ""),
+      actor: {
+        userId: String(actorObj?.userId ?? item.changedBy ?? "system"),
+        email: actorObj?.email ? String(actorObj.email) : undefined,
+        fullName: String(actorObj?.fullName ?? item.changedBy ?? "System"),
+      },
+      stateHash: String(item.stateHash || ""),
+      changeCount: Number(
+        item.changeCount ??
+          (Array.isArray(item.changedSections) ? item.changedSections.length : 1)
+      ),
+    };
+  });
+
+  return {
+    version: res.version !== undefined ? Number(res.version) : undefined,
+    items: normalizedItems,
+    total: Number(res.total ?? normalizedItems.length),
+    page: Number(res.page ?? page),
+    pageSize: Number(res.pageSize ?? pageSize),
+    totalPages: res.totalPages !== undefined ? Number(res.totalPages) : undefined,
+  };
+}
+
+export function getEmployeeVersionProfile(
+  id: string,
+  version: number
+): Promise<EmployeeProfile> {
+  return json<EmployeeProfile>(
+    `/${encodeURIComponent(id)}/versions/${version}`
+  );
+}
+
+export async function getEmployeeVersionDiff(
+  id: string,
+  version: number,
+  against?: number
+): Promise<EmployeeVersionDiffResponse> {
+  const query = against !== undefined ? `?against=${against}` : "";
+  const res = await json<Record<string, unknown>>(
+    `/${encodeURIComponent(id)}/versions/${version}/diff${query}`
+  );
+
+  const rawChanges = Array.isArray(res.changes)
+    ? (res.changes as Record<string, unknown>[])
+    : Array.isArray(res.diffs)
+      ? (res.diffs as Record<string, unknown>[])
+      : [];
+
+  const changes: EmployeeVersionDiffItem[] = rawChanges.map((d) => {
+    const rawType = String(d.type || d.changeType || "changed").toLowerCase();
+    const normalizedType: "added" | "changed" | "removed" =
+      rawType === "added" ? "added" : rawType === "removed" ? "removed" : "changed";
+
+    return {
+      section: String(d.section || ""),
+      field: String(d.field || d.itemKey || ""),
+      itemKey: d.itemKey ? String(d.itemKey) : undefined,
+      type: normalizedType,
+      old: d.old !== undefined ? d.old : d.oldValue,
+      new: d.new !== undefined ? d.new : d.newValue,
+    };
+  });
+
+  return {
+    version: Number(res.version ?? version),
+    againstVersion: Number(
+      res.againstVersion ?? (against !== undefined ? against : Math.max(0, version - 1))
+    ),
+    changes,
+  };
+}
+
+export async function verifyEmployeeVersion(
+  id: string,
+  version: number
+): Promise<EmployeeVerifyResponse> {
+  const res = await json<Record<string, unknown>>(
+    `/${encodeURIComponent(id)}/versions/${version}/verify`
+  );
+
+  const valid =
+    res.valid !== undefined
+      ? Boolean(res.valid)
+      : res.verified !== undefined
+        ? Boolean(res.verified)
+        : res.matches !== undefined
+          ? Boolean(res.matches)
+          : false;
+
+  return {
+    version: Number(res.version ?? version),
+    valid,
+    stateHash: String(res.stateHash || ""),
+    calculatedHash: String(res.calculatedHash || res.computedHash || ""),
+    error: res.error ? String(res.error) : undefined,
+  };
+}
+
+export async function getEmployeeSectionHistory(
+  id: string,
+  section: string
+): Promise<EmployeeSectionHistoryResponse> {
+  const res = await json<Record<string, unknown>>(
+    `/${encodeURIComponent(id)}/history/${encodeURIComponent(section)}`
+  );
+
+  let timeline: EmployeeSectionTimelineEntry[] = [];
+  if (Array.isArray(res.timeline)) {
+    timeline = res.timeline as EmployeeSectionTimelineEntry[];
+  } else if (Array.isArray(res.rows)) {
+    timeline = (res.rows as Record<string, unknown>[]).map((r) => ({
+      version: Number(r.created_version ?? r.version ?? 1),
+      effectiveFrom: String(r.effective_from ?? r.effectiveDate ?? ""),
+      recordedAt: String(r.created_at ?? r.changedAt ?? ""),
+      changeType: String(r.operation_type ?? r.changeType ?? "CHANGE"),
+      reason: r.change_reason ? String(r.change_reason) : r.reason ? String(r.reason) : null,
+      actor: {
+        userId: String(r.created_by ?? r.changedBy ?? "system"),
+        fullName: String(r.created_by ?? r.changedBy ?? "System"),
+      },
+      snapshot: r,
+    }));
+  }
+
+  return {
+    section: String(res.section || section),
+    timeline,
+  };
+}
+
+export async function previewEmployeeRollback(
+  id: string,
+  body: { targetVersion: number }
+): Promise<EmployeeRollbackPreviewResponse> {
+  const res = await json<Record<string, unknown>>(
+    `/${encodeURIComponent(id)}/rollback/preview`,
+    {
+      method: "POST",
       body: JSON.stringify(body),
+    }
+  );
+
+  const rawDiff = Array.isArray(res.diff) ? (res.diff as Record<string, unknown>[]) : [];
+  const diff: EmployeeVersionDiffItem[] = rawDiff.map((d) => {
+    const rawType = String(d.type || d.changeType || "changed").toLowerCase();
+    const normalizedType: "added" | "changed" | "removed" =
+      rawType === "added" ? "added" : rawType === "removed" ? "removed" : "changed";
+
+    return {
+      section: String(d.section || ""),
+      field: String(d.field || d.itemKey || ""),
+      itemKey: d.itemKey ? String(d.itemKey) : undefined,
+      type: normalizedType,
+      old: d.old !== undefined ? d.old : d.oldValue,
+      new: d.new !== undefined ? d.new : d.newValue,
+    };
+  });
+
+  return {
+    targetVersion: Number(res.targetVersion ?? body.targetVersion),
+    currentVersion: Number(res.currentVersion ?? 1),
+    diff,
+    nonUndoneEffects: Array.isArray(res.effects)
+      ? (res.effects as string[])
+      : Array.isArray(res.nonUndoneEffects)
+        ? (res.nonUndoneEffects as string[])
+        : [],
+  };
+}
+
+export function rollbackEmployee(
+  id: string,
+  body: {
+    targetVersion: number;
+    reason: string;
+    expectedVersion: number;
+  }
+): Promise<{ success: boolean; version: number }> {
+  return json<{ success: boolean; version: number }>(
+    `/${encodeURIComponent(id)}/rollback`,
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+    }
+  );
+}
+
+export function reinstateEmployee(
+  id: string,
+  body?: {
+    reason?: string;
+    expectedVersion?: number;
+  }
+): Promise<{ success: boolean; version: number }> {
+  return json<{ success: boolean; version: number }>(
+    `/${encodeURIComponent(id)}/reinstate`,
+    {
+      method: "POST",
+      body: JSON.stringify(body || {}),
+    }
+  );
+}
+
+export function archiveEmployee(
+  id: string,
+  expectedVersion: number,
+  reason?: string
+): Promise<{ success: boolean }> {
+  return json<{ success: boolean }>(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      body: JSON.stringify({ expectedVersion, reason }),
+    }
+  );
+}
+
+export function cancelScheduledChange(
+  id: string,
+  sectionOrCollection: string,
+  itemKey?: string,
+  expectedVersion?: number
+): Promise<{ success: boolean }> {
+  const subPath = itemKey
+    ? `/${encodeURIComponent(sectionOrCollection)}/${encodeURIComponent(itemKey)}/scheduled`
+    : `/sections/${encodeURIComponent(sectionOrCollection)}/scheduled`;
+
+  return json<{ success: boolean }>(
+    `/${encodeURIComponent(id)}${subPath}`,
+    {
+      method: "DELETE",
+      body: JSON.stringify({ expectedVersion }),
     }
   );
 }

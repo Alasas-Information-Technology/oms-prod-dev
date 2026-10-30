@@ -34,19 +34,59 @@ function allowed(path: string[], method: string): boolean {
     return ["GET", "PUT", "DELETE"].includes(method);
   }
 
-  if (
-    path.length === 2 &&
-    ["assignments", "org-context"].includes(path[1])
-  ) {
-    return method === "GET";
+  if (path.length === 2) {
+    if (["assignments", "org-context", "versions"].includes(path[1])) {
+      return method === "GET";
+    }
+    if (["rollback", "reinstate"].includes(path[1])) {
+      return method === "POST";
+    }
+    if (method === "POST") {
+      return true;
+    }
   }
 
-  if (
-    path.length === 4 &&
-    path[1] === "sections" &&
-    path[3] === "complete"
-  ) {
-    return method === "PUT";
+  if (path.length === 3) {
+    if (path[1] === "versions") {
+      return method === "GET";
+    }
+    if (path[1] === "history") {
+      return method === "GET";
+    }
+    if (path[1] === "rollback" && path[2] === "preview") {
+      return method === "POST";
+    }
+    if (path[1] === "sections") {
+      return method === "PUT";
+    }
+    return ["PUT", "DELETE"].includes(method);
+  }
+
+  if (path.length === 4) {
+    if (path[1] === "versions" && ["diff", "verify"].includes(path[3])) {
+      return method === "GET";
+    }
+    if (path[1] === "sections" && path[3] === "complete") {
+      return method === "PUT";
+    }
+    if (path[1] === "sections" && path[3] === "items") {
+      return method === "POST";
+    }
+    if (path[1] === "sections" && path[3] === "scheduled") {
+      return method === "DELETE";
+    }
+    if (path[3] === "scheduled") {
+      return method === "DELETE";
+    }
+    if (path[1] === "sections") {
+      return ["PUT", "DELETE"].includes(method);
+    }
+  }
+
+  if (path.length === 5) {
+    if (path[1] === "sections" && path[4] === "scheduled") {
+      return method === "DELETE";
+    }
   }
 
   return false;
