@@ -1,8 +1,21 @@
 
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import {
+  getEmployeeLookups,
+  getEmployeeProfile,
+  updateOmsEmployee,
+  type EmployeeLookups,
+  type EmployeeProfile as ProfileData,
+} from "@/lib/api/employees";
 import {
   Archive,
   ArrowLeft,
@@ -11,21 +24,8 @@ import {
   RefreshCw,
   Save,
 } from "lucide-react";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  getEmployeeProfile,
-  getEmployeeLookups,
-  updateOmsEmployee,
-  type EmployeeLookups,
-  type EmployeeProfile as ProfileData,
-} from "@/lib/api/employees";
+import Link from "next/link";
+import * as React from "react";
 import {
   EmployeeProfileCard,
   employeeValue,
@@ -162,10 +162,10 @@ function asDate(value: unknown): string {
   return Number.isNaN(date.getTime())
     ? employeeValue(value)
     : date.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 }
 
 function friendly(value: unknown): string {
@@ -184,11 +184,11 @@ function friendly(value: unknown): string {
 function list(value: unknown): RecordData[] {
   return Array.isArray(value)
     ? value.filter(
-        (x): x is RecordData =>
-          x !== null &&
-          typeof x === "object" &&
-          !Array.isArray(x)
-      )
+      (x): x is RecordData =>
+        x !== null &&
+        typeof x === "object" &&
+        !Array.isArray(x)
+    )
     : [];
 }
 
@@ -208,8 +208,8 @@ function buildCards(
     employeeValue(e.fullName) !== "Not provided"
       ? employeeValue(e.fullName)
       : [e.firstName, e.middleName, e.lastName]
-          .filter(Boolean)
-          .join(" ");
+        .filter(Boolean)
+        .join(" ");
 
   const recordCard = (
     id: string,
@@ -1144,15 +1144,15 @@ function EmployeeDetailsDialog({
           : {}),
         ...(Object.keys(fields).length || Object.keys(lists).length
           ? {
-              extras: {
-                ...(Object.keys(fields).length
-                  ? { fields }
-                  : {}),
-                ...(Object.keys(lists).length
-                  ? { lists }
-                  : {}),
-              },
-            }
+            extras: {
+              ...(Object.keys(fields).length
+                ? { fields }
+                : {}),
+              ...(Object.keys(lists).length
+                ? { lists }
+                : {}),
+            },
+          }
           : {}),
       });
 
@@ -1326,9 +1326,9 @@ function EmployeeDetailsDialog({
                                         prev.map((entry, i) =>
                                           i === index
                                             ? {
-                                                ...entry,
-                                                [c.key]: next,
-                                              }
+                                              ...entry,
+                                              [c.key]: next,
+                                            }
                                             : entry
                                         )
                                       )
@@ -1536,12 +1536,12 @@ export function EmployeeProfile({ id }: { id: string }) {
     ? employeeValue(profile.employee.fullName) !== "Not provided"
       ? employeeValue(profile.employee.fullName)
       : [
-          profile.employee.firstName,
-          profile.employee.middleName,
-          profile.employee.lastName,
-        ]
-          .filter(Boolean)
-          .join(" ")
+        profile.employee.firstName,
+        profile.employee.middleName,
+        profile.employee.lastName,
+      ]
+        .filter(Boolean)
+        .join(" ")
     : "Employee Profile";
 
   const crumbs = React.useMemo(
