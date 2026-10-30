@@ -1,3 +1,4 @@
+
 /**
  * RBAC-Filtered Internal Navigation Map
  *
@@ -160,9 +161,44 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       },
       {
         id: "nav-leave",
-        title: "Leave",
-        url: "/app/leave",
+        title: "Leave Management",
         icon: CalendarDays,
+        // The existing sidebar renders `items` as a collapsible submenu.
+        items: [
+          {
+            id: "sub-leave-main",
+            title: "Leave",
+            url: "/app/leave",
+          },
+          {
+            id: "sub-leave-approval",
+            title: "Leave Approval",
+            url: "/app/leave/approvals",
+            // Only users authorized to see their approval inbox.
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              (!isPureSystemAdmin(ctx) &&
+                (userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN") ||
+                  userHasPermission(ctx.permissions, "APPROVAL_VIEW_ALL"))),
+          },
+          {
+            id: "sub-leave-setup",
+            title: "Leave Setup",
+            url: "/app/leave/setup",
+            // HR / admin role AND actual Leave Plan viewing permission.
+            // Super Admin retains unrestricted navigation.
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              (userHasRole(ctx.roles, [
+                "HR_MANAGER",
+                "HR_SPECIALIST",
+                "HR_REVIEWER",
+                "HR",
+                "SYSTEM_ADMIN",
+                "ADMIN",
+              ]) && userHasPermission(ctx.permissions, "LEAVE_PLAN_VIEW")),
+          },
+        ],
       },
       {
         id: "nav-requisitions",

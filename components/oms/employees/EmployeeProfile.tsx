@@ -921,10 +921,15 @@ function EmployeeDetailsDialog({
   const [editing, setEditing] = React.useState(false);
   const [saveError, setSaveError] = React.useState("");
 
-  const version =
+  const rawVersion =
     profile?.version ??
     (profile?.employee as Record<string, unknown>)?.currentVersionNo ??
     (profile?.employee as Record<string, unknown>)?.versionNo;
+
+  const version: string | number | undefined =
+    typeof rawVersion === "string" || typeof rawVersion === "number"
+      ? rawVersion
+      : undefined;
 
   // Opening a different card always starts in VIEW mode.
   React.useEffect(() => {
@@ -1734,10 +1739,12 @@ export function EmployeeProfile({ id }: { id: string }) {
                   (profile.employee as Record<string, unknown>)?.versionNo ??
                   1
                 )}
-                archivedOn={
-                  (profile.archivedOn ??
-                    (profile.employee as Record<string, unknown>)?.archivedOn) as string | null
-                }
+                archivedOn={(() => {
+                  const rawArchivedOn =
+                    profile.archivedOn ??
+                    (profile.employee as Record<string, unknown>)?.archivedOn;
+                  return typeof rawArchivedOn === "string" ? rawArchivedOn : null;
+                })()}
                 onReload={() => setReloadKey(n => n + 1)}
               />
             </main>
