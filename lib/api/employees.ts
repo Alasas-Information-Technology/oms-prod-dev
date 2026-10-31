@@ -507,17 +507,36 @@ export function getEmployeeProfile(
   );
 }
 
+import type { Person, EmployeeOverviewResponse } from "@/components/oms/employees/detail/types";
+
+export type OrgChartNode = Person & {
+  parentId: string | null;
+};
+
 export function getEmployeeOverview(
   id: string,
   asOfVersion?: number | string | null,
-): Promise<import("@/components/oms/employees/detail/types").EmployeeOverviewResponse> {
+): Promise<EmployeeOverviewResponse> {
   const query =
     asOfVersion !== undefined && asOfVersion !== null && asOfVersion !== ""
       ? `?asOfVersion=${encodeURIComponent(asOfVersion)}`
       : "";
-  return json<import("@/components/oms/employees/detail/types").EmployeeOverviewResponse>(
+  return json<EmployeeOverviewResponse>(
     `/${encodeURIComponent(id)}/overview${query}`
   );
+}
+
+export function getEmployeeOrgChart(
+  id: string,
+  options?: { up?: number; down?: number; limit?: number }
+): Promise<OrgChartNode[]> {
+  const params = new URLSearchParams();
+  if (options?.up !== undefined) params.set("up", String(options.up));
+  if (options?.down !== undefined) params.set("down", String(options.down));
+  if (options?.limit !== undefined) params.set("limit", String(options.limit));
+
+  const qs = params.toString() ? `?${params.toString()}` : "?up=3&down=2&limit=40";
+  return json<OrgChartNode[]>(`/${encodeURIComponent(id)}/org-chart${qs}`);
 }
 
 // ============================================

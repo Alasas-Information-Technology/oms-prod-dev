@@ -473,6 +473,37 @@ export function EmployeeForm({
     };
   }, [employeeId, reloadTrigger]);
 
+  // Deep-linking support for employeeFixLink: ?tab=<section>#<fieldKey>
+  React.useEffect(() => {
+    if (typeof window === "undefined" || !loaded) return;
+
+    const searchParams = new URLSearchParams(window.location.search);
+    const tabParam = searchParams.get("tab") as TabId | null;
+    const fieldParam =
+      searchParams.get("field") ||
+      (window.location.hash ? window.location.hash.replace("#", "") : null);
+
+    if (tabParam && TABS.some((t) => t.id === tabParam)) {
+      setActiveTab(tabParam);
+    }
+
+    if (fieldParam) {
+      const timer = setTimeout(() => {
+        const target =
+          document.getElementById(`emp-${fieldParam}`) ||
+          document.getElementById(fieldParam) ||
+          document.querySelector(`[name="${fieldParam}"]`);
+
+        if (target) {
+          (target as HTMLElement).focus?.();
+          target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }
+      }, 350);
+
+      return () => clearTimeout(timer);
+    }
+  }, [loaded]);
+
   // ---------------------------------------
   // READ FIELD VALUE
   // ---------------------------------------

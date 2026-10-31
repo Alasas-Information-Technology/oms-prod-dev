@@ -16,6 +16,9 @@ import {
   EmployeeDetailContentSkeleton,
 } from './EmployeeDetailSkeletons';
 import { EmployeeHistoryTab } from '../history/EmployeeHistoryTab';
+import { OrganizationCard } from './OrganizationCard';
+import { ApprovalRouteCard } from './ApprovalRouteCard';
+import { GeneralDetailsCard } from './GeneralDetailsCard';
 import type { DetailTabKey } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, RefreshCw } from 'lucide-react';
@@ -265,10 +268,48 @@ export function EmployeeDetailShell({
                 </div>
               </div>
 
-              {/* Overview placeholder zone ready for DV4 (Left zone) and DV5 (Right zone) */}
-              <div className="mt-6">
-                <EmployeeDetailContentSkeleton />
-              </div>
+              {/* Overview Tab Left Zone (DV4) & Center General Details */}
+              {activeTab === 'overview' && profile ? (
+                <div className="mt-6 space-y-6">
+                  {overviewLoading && !overview ? (
+                    <EmployeeDetailContentSkeleton />
+                  ) : (
+                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 2xl:grid-cols-3">
+                      {/* Left Zone: Organization & Approval Route */}
+                      <div className="flex flex-col gap-6">
+                        <OrganizationCard
+                          envelope={overview?.organization}
+                          employeeId={id}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <ApprovalRouteCard
+                          envelope={overview?.approvalRoute}
+                          employeeId={id}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                      </div>
+
+                      {/* Center Zone: General Details (4 Cards) */}
+                      <div className="xl:col-span-1 2xl:col-span-2">
+                        <GeneralDetailsCard
+                          profile={profile}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-6">
+                  <EmployeeDetailContentSkeleton />
+                </div>
+              )}
             </div>
           )}
         </main>
