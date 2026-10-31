@@ -247,35 +247,35 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
               {/* Quick-add chips */}
               <div className="grid grid-cols-4 gap-1 mb-4">
                 <SegmentedChoice
-                  options=["Health", "Dental", "Vision", "Life", "Travel"]
+                  options={["Health", "Dental", "Vision", "Life", "Travel"]}
                   selected={benefitsSelected.includes("Health") ? "Health" : ""}
                   onChange={(val) => handleBenefitToggle(val as "Health" | "Dental" | "Vision" | "Life" | "Travel")}
                   showRequired={false}
                   multiple
                 />
                 <SegmentedChoice
-                  options=["Health", "Dental", "Vision", "Life", "Travel"]
+                  options={["Health", "Dental", "Vision", "Life", "Travel"]}
                   selected={benefitsSelected.includes("Dental") ? "Dental" : ""}
                   onChange={(val) => handleBenefitToggle(val as "Health" | "Dental" | "Vision" | "Life" | "Travel")}
                   showRequired={false}
                   multiple
                 />
                 <SegmentedChoice
-                  options=["Health", "Dental", "Vision", "Life", "Travel"]
+                  options={["Health", "Dental", "Vision", "Life", "Travel"]}
                   selected={benefitsSelected.includes("Vision") ? "Vision" : ""}
                   onChange={(val) => handleBenefitToggle(val as "Health" | "Dental" | "Vision" | "Life" | "Travel")}
                   showRequired={false}
                   multiple
                 />
                 <SegmentedChoice
-                  options=["Health", "Dental", "Vision", "Life", "Travel"]
+                  options={["Health", "Dental", "Vision", "Life", "Travel"]}
                   selected={benefitsSelected.includes("Life") ? "Life" : ""}
                   onChange={(val) => handleBenefitToggle(val as "Health" | "Dental" | "Vision" | "Life" | "Travel")}
                   showRequired={false}
                   multiple
                 />
                 <SegmentedChoice
-                  options=["Health", "Dental", "Vision", "Life", "Travel"]
+                  options={["Health", "Dental", "Vision", "Life", "Travel"]}
                   selected={benefitsSelected.includes("Travel") ? "Travel" : ""}
                   onChange={(val) => handleBenefitToggle(val as "Health" | "Dental" | "Vision" | "Life" | "Travel")}
                   showRequired={false}
@@ -319,7 +319,7 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
                       placeholder="Beneficiary name"
                     />
                     <SearchableCombobox
-                      options=["Spouse", "Child", "Parent", "Sibling", "Other"]
+                      options={["Spouse", "Child", "Parent", "Sibling", "Other"]}
                       value={beneficiaryRelation}
                       onChange={(val) => setBeneficiaryRelation(val)}
                       showRequired={false}
@@ -387,7 +387,8 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
                                   (state.data.extras.lists.beneficiaries || []).filter(
                                     (bb: any) => bb.id !== b.id
                                   ),
-                            }}
+                              },
+                            })
                           }
                           className="ml-1 text-xs text-rose-500 hover:text-rose-700"
                         >
@@ -405,13 +406,13 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
                   <p className="text-xs text-blue-700">Add air ticket</p>
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     <SearchableCombobox
-                      options=["Dubai", "Abu Dhabi", "Al Ain", "Other"]
+                      options={["Dubai", "Abu Dhabi", "Al Ain", "Other"]}
                       value={ticketDestination}
                       onChange={(val) => setTicketDestination(val)}
                       showRequired={false}
                     />
                     <SegmentedChoice
-                      options=["Economy", "Business", "First"]
+                      options={["Economy", "Business", "First"]}
                       selected={ticketClass}
                       onChange={(val) => setTicketClass(val as "Economy" | "Business" | "First")}
                       showRequired={false}
@@ -461,7 +462,8 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
                                   (state.data.extras.lists.airTickets || []).filter(
                                     (aa: any) => aa.id !== t.id
                                   ),
-                            }}
+                              },
+                            })
                           }
                           className="ml-auto text-xs text-rose-500 hover:text-rose-700"
                         >
@@ -476,7 +478,7 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
               {/* Preset chips for quick add */}
               <div className="mt-3 grid grid-cols-3 gap-1">
                 <SegmentedChoice
-                  options=["Health insurance", "Dental plan", "Vision care", "Life insurance", "Travel allowance"]
+                  options={["Health insurance", "Dental plan", "Vision care", "Life insurance", "Travel allowance"]}
                   selected={benefitsSelected.includes("Health insurance") ? "Health insurance" : ""}
                   onChange={(val) => handleBenefitToggle(val as "Health insurance" | "Dental plan" | "Vision care" | "Life insurance" | "Travel allowance")}
                   showRequired={false}
@@ -508,7 +510,7 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
               {!tenancyNone && tenancyType && (
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <SearchableCombobox
-                    options=["Villa", "Apartment", "Townhouse", "Compound housing"]
+                    options={["Villa", "Apartment", "Townhouse", "Compound housing"]}
                     value={tenancyType}
                     onChange={handleTenancyTypeChange}
                     showRequired={false}
@@ -539,7 +541,7 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
               {/* Vehicle */}
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <SearchableCombobox
-                  options=["Sedan", "SUV", "Truck", "Van", "Motorcycle"]
+                  options={["Sedan", "SUV", "Truck", "Van", "Motorcycle"]}
                   value={vehicle || "Sedan"}
                   onChange={(val) => setVehicle(val)}
                   showRequired={false}
@@ -548,14 +550,14 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
                   value={licensePlate || ""}
                   onChange={(e) => setLicensePlate(e.target.value)}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder "License plate"
+                  placeholder="License plate"
                 />
               </div>
 
               {/* Tags */}
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <SearchableCombobox
-                  options=["Personal", "Company", "Pool", "Export"]
+                  options={["Personal", "Company", "Pool", "Export"]}
                   value={vehicleTags.includes("Personal") ? "Personal" : ""}
                   onChange={(val) => addVehicleTag(val as string)}
                   showRequired={false}
@@ -602,7 +604,7 @@ export function Step5({ state, sectionStates, stepProgress }: Step5Props) {
               <div className="mt-3 p-3 bg-slate-50 rounded border border-slate-200">
                 <p className="text-xs text-slate-500">Accommodation provided</p>
                 <SegmentedChoice
-                  options=["Provided", "Allowance", "None"]
+                  options={["Provided", "Allowance", "None"]}
                   selected={state.data.extras.accommodationType || "Provided"}
                   onChange={(val) => setExtrasField("accommodationType", val as string)}
                   showRequired={false}

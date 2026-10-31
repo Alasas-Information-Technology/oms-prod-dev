@@ -230,7 +230,7 @@ export function Step4({ state, sectionStates, stepProgress }: Step4Props) {
               {draftFiles.length > 0 && (
                 <div className="mt-4 p-3 bg-slate-50 rounded border border-slate-200">
                   <p className="text-sm font-medium text-slate-700">
-                    {draftFiles.length} file{s draftFiles.length !== 1 ? "s" : ""} uploaded
+                    {draftFiles.length} file{draftFiles.length !== 1 ? "s" : ""} uploaded
                   </p>
                   {draftFiles.map((file) => (
                     <div
@@ -339,8 +339,8 @@ export function Step4({ state, sectionStates, stepProgress }: Step4Props) {
 
                           <div className="flex items-center gap-1 text-xs">
                             <span className="text-slate-500">•</span>
-                            <span className="text-slate-500/700">
-                              {file.size / 1024 / 1024 : 1} KB
+                            <span className="text-slate-500">
+                              {(file.size / 1024).toFixed(1)} KB
                             </span>
                           </div>
                         </div>
@@ -504,8 +504,10 @@ export function Step4({ state, sectionStates, stepProgress }: Step4Props) {
                   </p>
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* RIGHT: Summary Panel (Desktop >= 1280px) */}
+          {/* RIGHT: Summary Panel (Desktop >= 1280px) */}
               <div className="lg:block hidden xl:block shrink-0">
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sticky top-64">
                   <h3 className="text-lg font-bold text-[#1a1f3d] mb-4">
@@ -520,7 +522,7 @@ export function Step4({ state, sectionStates, stepProgress }: Step4Props) {
                     <div className="mb-3 p-2 bg-slate-50 rounded border border-slate-200">
                       <p className="text-xs text-slate-600">Uploaded files</p>
                       <p className="text-sm font-medium text-slate-700">
-                        {draftFiles.length} file{s draftFiles.length !== 1 ? "s" : ""}
+                        {draftFiles.length} file{draftFiles.length !== 1 ? "s" : ""}
                       </p>
                     </div>
                   )}
@@ -568,11 +570,7 @@ export function Step4({ state, sectionStates, stepProgress }: Step4Props) {
                 </div>
               </div>
             </div>
-
-            {/* RIGHT: Summary Panel (Desktop >= 1280px) - end */}
-          </div>
-        </div>
-      </main>
+          </main>
 
       {/* Sticky Footer */}
       <footer className="border-t border-slate-200 bg-white px-4 py-3 sm:px-6 lg:px-8">

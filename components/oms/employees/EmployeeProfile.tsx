@@ -8,7 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import {
+  PageBarActions,
+  PageBarBreadcrumbs,
+} from "@/components/ui/layouts/page-bar-context";
 import {
   getEmployeeLookups,
   getEmployeeProfile,
@@ -17,9 +20,12 @@ import {
   type EmployeeProfile as ProfileData,
 } from "@/lib/api/employees";
 import {
+  AlertCircle,
   Archive,
-  ArrowLeft,
+  CheckCircle2,
   ChevronRight,
+  Info,
+  Loader2,
   Pencil,
   RefreshCw,
   Save,
@@ -29,9 +35,34 @@ import * as React from "react";
 import {
   EmployeeProfileCard,
   employeeValue,
+  PROFILE_TAB_SECTIONS,
   type EmployeeProfileTab,
 } from "./EmployeeProfileCard";
 import { EmployeeHistoryTab } from "./history/EmployeeHistoryTab";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/components/ui/utils";
+import { StatusBadge, type OMSStatus } from "@/components/shared/StatusBadge";
 
 type Scalar = string | number | boolean | null | undefined;
 type Kind =
@@ -168,6 +199,25 @@ function asDate(value: unknown): string {
     });
 }
 
+/**
+ * Section markers that are not user-facing fields.
+ * The API reports them alongside real field keys.
+ */
+const NON_FIELD_MISSING = new Set([
+  "reviewed",
+  "records",
+  "record",
+]);
+
+function missingLabel(raw: string): string {
+  return raw
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, ch => ch.toUpperCase());
+}
+
 function friendly(value: unknown): string {
   const text = employeeValue(value);
 
@@ -302,15 +352,15 @@ function buildCards(
   switch (tab) {
     case "overview":
       return [
+        employment,
+        personal,
+        contact,
+        location,
         {
           id: "activity-preview",
           title: "Recent Activity",
           message: ACTIVITY_MESSAGE,
         },
-        employment,
-        personal,
-        contact,
-        location,
       ];
 
     case "personal":
@@ -587,7 +637,7 @@ function buildCards(
 }
 
 // =====================================================
-// FIXED-SIZE CARD: VIEW ONLY
+// SECTION PREVIEW CARD
 // =====================================================
 
 function DetailPreview({
@@ -598,98 +648,182 @@ function DetailPreview({
   onOpen: () => void;
 }) {
   const items = card.records;
+  const rows = card.rows ?? [];
+
+  const interactive = !card.message;
+
+  const previewRows = rows.slice(0, 4);
+  const hiddenRows = rows.length - previewRows.length;
+
+  const previewItems = (items ?? []).slice(0, 3);
+  const hiddenItems = (items?.length ?? 0) - previewItems.length;
+
+  const unitCount = items
+    ? `${items.length} record${items.length === 1 ? "" : "s"}`
+    : `${rows.length} field${rows.length === 1 ? "" : "s"}`;
 
   return (
-    <section
-      onClick={onOpen}
-      className="group flex h-[276px] min-w-0 flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm hover:shadow-md hover:border-border transition-all duration-200 cursor-pointer"
+    <Card
+      padding="none"
+      surface="default"
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive ? `Open ${card.title}` : undefined}
+      onClick={interactive ? onOpen : undefined}
+      onKeyDown={
+        interactive
+          ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onOpen();
+              }
+            }
+          : undefined
+      }
+      className={cn(
+        "group min-w-0 gap-0 overflow-hidden rounded-lg",
+        interactive &&
+          "cursor-pointer hover:border-primary/30 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      )}
     >
-      <div className="flex h-13 shrink-0 items-center justify-between border-b border-border/50 px-5 sm:px-6">
-        <h3 className="truncate text-[13.5px] font-semibold text-foreground tracking-tight">
+      <CardHeader className="flex h-11 flex-row items-center justify-between gap-3 px-5 py-0">
+        <CardTitle className="min-w-0 truncate text-sm font-semibold tracking-tight">
           {card.title}
-        </h3>
+        </CardTitle>
 
-        {items ? (
-          <span className="rounded-full border border-border/60 bg-muted/60 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
-            {items.length}
-          </span>
-        ) : null}
-      </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {items ? (
+            <Badge
+              tone="neutral"
+              className="tabular-nums"
+            >
+              {items.length}
+            </Badge>
+          ) : null}
 
-      <div className="min-h-0 flex-1 overflow-hidden px-5 py-3 sm:px-6">
+          {interactive && (
+            <ChevronRight
+              className="size-3.5 -translate-x-1 text-muted-foreground/50 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:text-primary group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="flex-1 px-5 py-2.5">
         {card.message ? (
-          <p className="line-clamp-4 text-sm leading-6 text-muted-foreground">
-            {card.message}
-          </p>
+          <div className="flex items-start gap-2.5 rounded-lg bg-muted/40 px-3 py-2.5">
+            <Info
+              className="mt-px size-3.5 shrink-0 text-muted-foreground/60"
+              aria-hidden="true"
+            />
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              {card.message}
+            </p>
+          </div>
         ) : items ? (
           items.length ? (
-            <div className="space-y-2">
-              {items.slice(0, 2).map((item, index) => {
-                const first = card.columns?.find(
-                  c => employeeValue(item[c.key]) !== "Not provided"
+            <ul className="space-y-0.5">
+              {previewItems.map((item, index) => {
+                const present = (card.columns ?? []).filter(
+                  column =>
+                    employeeValue(item[column.key]) !==
+                    "Not provided"
                 );
+
+                const [lead, next] = present;
 
                 return (
-                  <div
+                  <li
                     key={index}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2 text-sm"
+                    className="flex items-baseline justify-between gap-3 py-[7px]"
                   >
-                    <span className="text-[11px] font-medium text-muted-foreground/70 uppercase tracking-wide">
-                      Record {index + 1}
+                    <span className="min-w-0 truncate text-[13px] font-medium text-foreground">
+                      {lead
+                        ? employeeValue(item[lead.key])
+                        : `Record ${index + 1}`}
                     </span>
-                    <span className="max-w-[65%] truncate text-[13px] font-semibold text-foreground">
-                      {first
-                        ? employeeValue(item[first.key])
-                        : "No details"}
-                    </span>
-                  </div>
+
+                    {next && (
+                      <span className="max-w-[45%] shrink-0 truncate text-[11.5px] text-muted-foreground">
+                        {employeeValue(item[next.key])}
+                      </span>
+                    )}
+                  </li>
                 );
               })}
-
-              {items.length > 2 && (
-                <p className="pl-1 text-[11px] text-muted-foreground">
-                  +{items.length - 2} more
-                </p>
-              )}
-            </div>
+            </ul>
           ) : (
-            <p className="flex h-full items-center justify-center py-5 text-sm text-muted-foreground/60 italic">
-              No records available.
+            <p className="py-5 text-center text-[12.5px] text-muted-foreground/60">
+              No records yet.
             </p>
           )
         ) : (
           <dl className="divide-y divide-border/40">
-            {(card.rows ?? []).slice(0, 3).map(r => (
-              <div
-                key={r.label}
-                className="flex min-h-[44px] items-center gap-3 py-2 text-sm"
-              >
-                <dt className="w-[42%] shrink-0 truncate text-[12px] text-muted-foreground/80">
-                  {r.label}
-                </dt>
-                <dd className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-foreground">
-                  {employeeValue(r.value)}
-                </dd>
-              </div>
-            ))}
+            {previewRows.map(row => {
+              const text = employeeValue(row.value);
+              const absent =
+                text === "Not provided" || text === "Restricted";
+
+              return (
+                <div
+                  key={row.label}
+                  className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] items-baseline gap-3 py-[7px]"
+                >
+                  <dt className="truncate text-[11.5px] text-muted-foreground/80">
+                    {row.label}
+                  </dt>
+
+                  <dd
+                    title={text}
+                    className={cn(
+                      "truncate text-[13px]",
+                      absent
+                        ? "font-normal text-muted-foreground/50"
+                        : "font-medium text-foreground"
+                    )}
+                  >
+                    {text}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         )}
-      </div>
 
-      <div className="flex h-11 shrink-0 items-center justify-between border-t border-border/50 px-5 sm:px-6">
-        <span className="text-[11px] text-muted-foreground/50">
-          {items ? `${items.length} record${items.length !== 1 ? 's' : ''}` : `${(card.rows ?? []).length} fields`}
+        {hiddenRows > 0 && (
+          <p className="pt-1.5 text-[11px] font-medium text-muted-foreground/55">
+            +{hiddenRows} more field{hiddenRows === 1 ? "" : "s"}
+          </p>
+        )}
+
+        {hiddenItems > 0 && (
+          <p className="pt-1.5 text-[11px] font-medium text-muted-foreground/55">
+            +{hiddenItems} more record{hiddenItems === 1 ? "" : "s"}
+          </p>
+        )}
+      </CardContent>
+
+      <CardFooter className="mt-auto h-10 shrink-0 items-center justify-between border-t border-border/60 px-5 pt-0">
+        <span className="text-[11px] text-muted-foreground/55">
+          {card.message ? "No data source" : unitCount}
         </span>
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onOpen(); }}
-          className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary/80 group-hover:text-primary transition-colors"
-        >
-          Open
-          <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-        </button>
-      </div>
-    </section>
+
+        {interactive ? (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary transition-colors group-hover:underline group-hover:underline-offset-4">
+            Open
+            <ChevronRight
+              className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
+        ) : (
+          <span className="text-[11px] font-medium text-muted-foreground/55">
+            Unavailable
+          </span>
+        )}
+      </CardFooter>
+    </Card>
   );
 }
 
@@ -920,6 +1054,9 @@ function EmployeeDetailsDialog({
   const [saving, setSaving] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
   const [saveError, setSaveError] = React.useState("");
+  const [discardAction, setDiscardAction] = React.useState<
+    "cancel" | "close" | null
+  >(null);
 
   const rawVersion =
     profile?.version ??
@@ -958,6 +1095,7 @@ function EmployeeDetailsDialog({
     setSaving(false);
     setEditing(false);
     setSaveError("");
+    setDiscardAction(null);
   }, [card?.id, version]);
 
   const canEditRecords = Boolean(
@@ -1049,10 +1187,8 @@ function EmployeeDetailsDialog({
   function cancelEdit() {
     if (saving) return;
 
-    if (
-      hasChanges &&
-      !window.confirm("Discard unsaved changes?")
-    ) {
+    if (hasChanges) {
+      setDiscardAction("cancel");
       return;
     }
 
@@ -1063,15 +1199,26 @@ function EmployeeDetailsDialog({
   function close() {
     if (saving) return;
 
-    if (
-      editing &&
-      hasChanges &&
-      !window.confirm("Discard unsaved changes?")
-    ) {
+    if (editing && hasChanges) {
+      setDiscardAction("close");
       return;
     }
 
     onClose();
+  }
+
+  function confirmDiscard() {
+    const action = discardAction;
+
+    setDiscardAction(null);
+
+    if (action === "close") {
+      onClose();
+      return;
+    }
+
+    resetDraft();
+    setEditing(false);
   }
 
   // =============================================
@@ -1188,7 +1335,7 @@ function EmployeeDetailsDialog({
     }
   }
 
-  return (
+  const dialog = (
     <Dialog
       open={card !== null}
       onOpenChange={open => {
@@ -1215,8 +1362,11 @@ function EmployeeDetailsDialog({
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0 flex items-center gap-3">
               {editing && (
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 shadow-sm">
-                  <Pencil className="size-4 text-white" aria-hidden="true" />
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary shadow-sm">
+                  <Pencil
+                    className="size-4 text-primary-foreground"
+                    aria-hidden="true"
+                  />
                 </div>
               )}
               <div className="min-w-0">
@@ -1233,21 +1383,26 @@ function EmployeeDetailsDialog({
 
             {/* EDIT BUTTON: VIEW MODE ONLY */}
             {!editing && hasEditableFields && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
                 onClick={() => setEditing(true)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted/70 shadow-xs transition-colors"
+                icon={Pencil}
+                iconPlacement="left"
               >
-                <Pencil className="size-3.5 text-muted-foreground" aria-hidden="true" />
                 Edit
-              </button>
+              </Button>
             )}
 
             {editing && (
-              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700 dark:bg-blue-950/40 dark:text-blue-400">
-                <span className="size-1.5 rounded-full bg-blue-500 animate-pulse" />
+              <Badge tone="accent" className="shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 animate-pulse rounded-full bg-primary"
+                />
                 Editing
-              </span>
+              </Badge>
             )}
           </div>
         </DialogHeader>
@@ -1256,27 +1411,35 @@ function EmployeeDetailsDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
           {saveError && (
-            <div
-              role="alert"
+            <Alert
+              variant="destructive"
               data-testid="conflict-alert"
-              className="mb-4 flex items-start gap-3 rounded-xl border border-rose-200/80 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:border-rose-800/50 dark:text-rose-300"
+              className="mb-4"
             >
-              <span className="mt-0.5 text-rose-500 shrink-0 text-base leading-none">⚠</span>
-              <span className="flex-1 text-[13px] font-medium">{saveError}</span>
-              {saveError.includes("reload") && (
-                <button
-                  type="button"
-                  data-testid="reload-btn"
-                  onClick={async () => {
-                    const fresh = await getEmployeeProfile(employeeUuid);
-                    onSaved(fresh);
-                  }}
-                  className="shrink-0 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-[12px] font-bold text-rose-800 hover:bg-rose-100 shadow-xs transition-colors"
-                >
-                  Reload
-                </button>
-              )}
-            </div>
+              <AlertCircle aria-hidden="true" />
+              <AlertTitle>Could not save changes</AlertTitle>
+
+              <AlertDescription>
+                {saveError}
+
+                {saveError.includes("reload") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    data-testid="reload-btn"
+                    icon={RefreshCw}
+                    iconPlacement="left"
+                    onClick={async () => {
+                      const fresh = await getEmployeeProfile(employeeUuid);
+                      onSaved(fresh);
+                    }}
+                  >
+                    Reload
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
           )}
 
           {card?.message ? (
@@ -1291,16 +1454,28 @@ function EmployeeDetailsDialog({
                     !canEditRecords || r.restricted === true;
 
                   return (
-                    <section
+                    <Card
                       key={
                         typeof r.id === "string"
                           ? r.id
                           : index
                       }
-                      className="rounded-lg border border-border/70 bg-muted/10 p-4"
+                      padding="sm"
+                      surface="bordered"
+                      className="gap-0 bg-muted/10"
                     >
-                      <h3 className="mb-3 text-sm font-semibold">
-                        Record {index + 1}
+                      <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-tight text-foreground">
+                        <span className="flex size-5 items-center justify-center rounded bg-primary/8 text-[10px] font-bold tabular-nums text-primary">
+                          {index + 1}
+                        </span>
+                        {(card.columns ?? [])
+                          .map(column =>
+                            employeeValue(r[column.key])
+                          )
+                          .find(value =>
+                            value !== "Not provided" &&
+                            value !== "Restricted"
+                          ) ?? "Record"}
                       </h3>
 
                       {r.restricted === true ? (
@@ -1359,7 +1534,7 @@ function EmployeeDetailsDialog({
                           })}
                         </div>
                       )}
-                    </section>
+                    </Card>
                   );
                 })}
               </div>
@@ -1432,56 +1607,87 @@ function EmployeeDetailsDialog({
         <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-border/60 bg-muted/20 px-6 py-3.5">
           {!editing ? (
             // VIEW MODE — CLOSE ONLY
-            <button
-              type="button"
-              onClick={close}
-              className="rounded-lg border border-border bg-card px-4 py-2 text-[13px] font-semibold text-foreground hover:bg-muted/60 shadow-xs transition-colors"
-            >
+            <Button variant="outline" onClick={close}>
               Close
-            </button>
+            </Button>
           ) : (
             // EDIT MODE — CANCEL AND SAVE
             <>
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={cancelEdit}
                 disabled={saving}
-                className="rounded-lg border border-border bg-card px-4 py-2 text-[13px] font-semibold text-foreground hover:bg-muted/60 shadow-xs transition-colors disabled:opacity-40"
               >
                 Cancel
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={save}
-                disabled={!canSave}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#252d55] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#1b2143] disabled:cursor-not-allowed disabled:opacity-40 shadow-sm transition-colors"
-              >
+              <Button onClick={save} disabled={!canSave}>
                 {saving ? (
-                  <>
-                    <span className="size-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                    Saving…
-                  </>
+                  <Loader2
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <>
-                    <Save className="size-4" />
-                    Save Changes
-                  </>
+                  <Save aria-hidden="true" />
                 )}
-              </button>
+                {saving ? "Saving…" : "Save Changes"}
+              </Button>
             </>
           )}
         </div>
       </DialogContent>
     </Dialog>
   );
+
+  return (
+    <>
+      {dialog}
+
+      <AlertDialog
+        open={discardAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setDiscardAction(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+
+            <AlertDialogDescription>
+              Your edits in this section have not been saved yet. Leaving now
+              will discard them.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+
+            <AlertDialogAction
+              onClick={confirmDiscard}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Discard changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 
 // =====================================================
 // MAIN PROFILE PAGE
+import { EmployeeDetailShell } from "./detail/EmployeeDetailShell";
+
+// =====================================================
+// DETAIL SHELL (REDESIGN DV3)
 // =====================================================
 
 export function EmployeeProfile({ id }: { id: string }) {
+  return <EmployeeDetailShell id={id} />;
+}
+
+export function LegacyEmployeeProfile({ id }: { id: string }) {
   const [profile, setProfile] =
     React.useState<ProfileData | null>(null);
 
@@ -1594,6 +1800,38 @@ export function EmployeeProfile({ id }: { id: string }) {
     [profile, activeTab]
   );
 
+  /** Honest, server-reported gaps for the section on screen. */
+  const sectionStatus = React.useMemo(() => {
+    if (!profile) {
+      return { missing: [] as string[], restricted: false };
+    }
+
+    const ids = PROFILE_TAB_SECTIONS[activeTab];
+
+    if (!ids.length) {
+      return { missing: [] as string[], restricted: false };
+    }
+
+    const scoped = (profile.sections ?? []).filter(
+      section => ids.includes(section.id)
+    );
+
+    const missing = Array.from(
+      new Set(
+        scoped.flatMap(section =>
+          section.restricted ? [] : section.missing ?? []
+        )
+      )
+    ).filter(
+      name => !NON_FIELD_MISSING.has(name.toLowerCase())
+    );
+
+    return {
+      missing,
+      restricted: scoped.some(section => section.restricted),
+    };
+  }, [profile, activeTab]);
+
   const selected =
     cards.find(c => c.id === selectedCardId) ?? null;
 
@@ -1618,103 +1856,203 @@ export function EmployeeProfile({ id }: { id: string }) {
     (profile?.employee as Record<string, unknown>)?.archivedOn
   );
 
+  const initials =
+    [profile?.employee.firstName, profile?.employee.lastName]
+      .map(part => String(part ?? "").trim().slice(0, 1))
+      .join("")
+      .toUpperCase() || "EM";
+
+  const employeeNo = profile
+    ? employeeValue(profile.employee.employeeId)
+    : "";
+
+  const roleTitle = profile
+    ? employeeValue(profile.extras.fields.position)
+    : "";
+
+  const departmentName = profile
+    ? employeeValue(profile.extras.fields.department)
+    : "";
+
+  const rawStatus = String(
+    profile?.employee.status ?? ""
+  ).toUpperCase();
+
+  const statusTone: { status: OMSStatus; label: string } =
+    rawStatus === "ACTIVE"
+      ? { status: "active", label: "Active" }
+      : rawStatus === "ON_LEAVE"
+        ? { status: "pending", label: "On leave" }
+        : { status: "cancelled", label: "Inactive" };
+
+  const versionLabel = profile
+    ? String(
+        profile.version ??
+          (profile.employee as Record<string, unknown>)
+            .currentVersionNo ??
+          1
+      )
+    : "";
+
+  const metaLine = [
+    employeeNo && employeeNo !== "Not provided" ? employeeNo : null,
+    roleTitle && roleTitle !== "Not provided" ? roleTitle : null,
+    departmentName && departmentName !== "Not provided"
+      ? departmentName
+      : null,
+  ].filter(Boolean) as string[];
+
   return (
     <div className="min-h-full space-y-5 px-4 py-5 sm:px-6">
       <PageBarBreadcrumbs crumbs={crumbs} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/app/employees"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors group"
-        >
-          <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-          Back to Employees
-        </Link>
+      {/* Page-level actions live in the 56px page bar (design standard §3.2). */}
+      <PageBarActions>
+        {profile && (
+          <>
+            <StatusBadge
+              status={statusTone.status}
+              label={statusTone.label}
+              size="sm"
+            />
 
-        <div className="flex items-center gap-2.5">
-          {profile && activeTab !== "history" && (
-            <span className="hidden items-center gap-1.5 text-[11.5px] text-muted-foreground/70 sm:inline-flex">
-              <span className="inline-flex size-4 items-center justify-center rounded bg-muted text-[10px] font-bold">i</span>
-              Click a card to view or edit
-            </span>
-          )}
-          <Link
-            href={`/app/employees/${encodeURIComponent(id)}/edit`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[13px] font-semibold text-foreground hover:bg-muted/60 shadow-xs transition-colors"
-          >
-            <Pencil className="size-3.5 text-muted-foreground" />
-            Edit Full Form
+            {(profile.version !== undefined ||
+              (profile.employee as Record<string, unknown>)
+                .currentVersionNo !== undefined) && (
+              <Badge
+                tone="neutral"
+                className="hidden font-mono tabular-nums sm:inline-flex"
+              >
+                v{versionLabel}
+              </Badge>
+            )}
+
+            {isArchived && (
+              <Badge tone="danger" className="hidden sm:inline-flex">
+                <Archive aria-hidden="true" />
+                Archived
+              </Badge>
+            )}
+          </>
+        )}
+
+        <Button asChild className="h-9">
+          <Link href={`/app/employees/${encodeURIComponent(id)}/edit`}>
+            <Pencil aria-hidden="true" />
+            Edit employee
           </Link>
+        </Button>
+      </PageBarActions>
+
+      {/* Record subject line — the page title itself is the breadcrumb (§3.2). */}
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar className="size-12 shrink-0">
+          <AvatarFallback className="bg-primary/10 font-display text-base font-semibold text-primary">
+            {initials}
+          </AvatarFallback>
+        </Avatar>
+
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-xl font-semibold leading-tight tracking-tight text-foreground">
+            {name}
+          </h1>
+
+          {metaLine.length > 0 && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              {metaLine.map((item, index) => (
+                <span key={item} className="flex items-center gap-2">
+                  {index > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="size-1 rounded-full bg-border"
+                    />
+                  )}
+
+                  <span
+                    className={
+                      index === 0
+                        ? "font-mono tabular-nums"
+                        : "font-medium text-foreground/70"
+                    }
+                  >
+                    {item}
+                  </span>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
       </div>
 
       {isArchived && activeTab !== "history" && (
-        <div
-          data-testid="archived-banner-top"
-          className="flex items-center justify-between gap-4 rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-amber-50/60 px-5 py-4 text-amber-900 shadow-xs dark:from-amber-950/30 dark:to-amber-950/10 dark:border-amber-800/40 dark:text-amber-300"
-        >
-          <div className="flex items-center gap-4">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 border border-amber-200/60 dark:bg-amber-900/40">
-              <Archive className="size-4.5 text-amber-600 dark:text-amber-400" />
-            </div>
+        <Alert variant="warning" data-testid="archived-banner-top">
+          <Archive aria-hidden="true" />
+
+          <div className="col-start-2 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-bold">Archived Employee Record</p>
-              <p className="text-[12px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">
-                This record is archived. View history or reinstate from the History tab.
-              </p>
+              <AlertTitle>Archived employee record</AlertTitle>
+              <AlertDescription>
+                This record is archived. View history or reinstate it from
+                the History tab.
+              </AlertDescription>
             </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveTab("history")}
+            >
+              View history
+            </Button>
           </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab("history")}
-            className="shrink-0 rounded-lg border border-amber-300 bg-white px-3.5 py-1.5 text-[12px] font-bold text-amber-800 hover:bg-amber-50 shadow-xs transition-colors"
-          >
-            View History
-          </button>
-        </div>
+        </Alert>
       )}
 
       {savedNotice && !loading && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 to-emerald-50/40 px-4 py-3 text-sm text-emerald-800 shadow-xs dark:from-emerald-950/30 dark:border-emerald-800/40 dark:text-emerald-300"
-        >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-xs font-bold">✓</span>
-          <span className="font-medium text-[13px]">{savedNotice}</span>
-        </div>
+        <Alert variant="success" role="status">
+          <CheckCircle2 aria-hidden="true" />
+          <AlertTitle>{savedNotice}</AlertTitle>
+        </Alert>
       )}
 
       {loading && (
         <div
           role="status"
-          className="flex items-center justify-center gap-3 rounded-xl border border-border/60 bg-card px-6 py-10 text-sm text-muted-foreground shadow-xs"
+          aria-label="Loading employee profile"
+          className="grid gap-5 min-[1100px]:grid-cols-[340px_minmax(0,1fr)]"
         >
-          <span className="size-5 rounded-full border-2 border-border border-t-foreground/60 animate-spin" />
-          Loading employee profile…
+          <Skeleton className="h-[420px] w-full" />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[0, 1, 2, 3].map(index => (
+              <Skeleton key={index} className="h-[188px] w-full" />
+            ))}
+          </div>
+
+          <span className="sr-only">Loading employee profile…</span>
         </div>
       )}
 
       {!loading && error && (
-        <div
-          role="alert"
-          className="flex items-start gap-4 rounded-xl border border-rose-200/80 bg-rose-50 p-5 text-rose-800 shadow-xs dark:bg-rose-950/30 dark:border-rose-800/40 dark:text-rose-300"
-        >
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 border border-rose-200/60 dark:bg-rose-900/40 text-rose-600">
-            <RefreshCw className="size-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Failed to load profile</p>
-            <p className="mt-0.5 text-[13px] text-rose-700/80 dark:text-rose-400/80">{error}</p>
-            <button
-              type="button"
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden="true" />
+          <AlertTitle>Failed to load profile</AlertTitle>
+
+          <AlertDescription>
+            {error}
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-2"
               onClick={() => setReloadKey(n => n + 1)}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-[12px] font-bold text-rose-800 hover:bg-rose-50 shadow-xs transition-colors"
+              icon={RefreshCw}
+              iconPlacement="left"
             >
-              <RefreshCw className="size-3.5" />
-              Try Again
-            </button>
-          </div>
-        </div>
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       {!loading && !error && profile && (
@@ -1754,18 +2092,62 @@ export function EmployeeProfile({ id }: { id: string }) {
               aria-label="Employee profile details"
               className="min-w-0 min-[1100px]:h-[760px] min-[1100px]:overflow-y-auto min-[1100px]:pr-1"
             >
-              <div className="mb-5 flex min-h-10 items-center justify-between gap-3">
-                <h2 className="text-[17px] font-bold tracking-tight text-foreground">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
                   {TITLES[activeTab]}
                 </h2>
 
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground/60">
-                  <span className="inline-flex size-4 items-center justify-center rounded bg-muted text-[10px] font-bold">↗</span>
-                  Click any card to view or edit
-                </span>
+                <Badge tone="neutral">
+                  {cards.length}{" "}
+                  {cards.length === 1 ? "section" : "sections"}
+                </Badge>
               </div>
 
-              <div className="grid auto-rows-[276px] grid-cols-1 gap-5 lg:grid-cols-2">
+              {(sectionStatus.missing.length > 0 ||
+                sectionStatus.restricted) && (
+                <Alert variant="warning" className="mb-4">
+                  <AlertCircle aria-hidden="true" />
+
+                  <AlertTitle>
+                    {sectionStatus.missing.length > 0
+                      ? `${sectionStatus.missing.length} detail${sectionStatus.missing.length === 1 ? "" : "s"} still needed in this section`
+                      : "Some details are restricted"}
+                  </AlertTitle>
+
+                  <AlertDescription>
+                    {sectionStatus.missing.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {sectionStatus.missing
+                          .slice(0, 6)
+                          .map(fieldName => (
+                            <Badge
+                              key={fieldName}
+                              tone="warning"
+                              className="text-[10px] font-medium"
+                            >
+                              {missingLabel(fieldName)}
+                            </Badge>
+                          ))}
+
+                        {sectionStatus.missing.length > 6 && (
+                          <span className="self-center px-1 text-[11px] text-muted-foreground">
+                            +{sectionStatus.missing.length - 6} more
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {sectionStatus.restricted && (
+                      <p className="text-xs">
+                        Some fields are hidden for your role and cannot
+                        be reviewed here.
+                      </p>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 pb-2 lg:grid-cols-2">
                 {cards.map(card => (
                   <DetailPreview
                     key={card.id}

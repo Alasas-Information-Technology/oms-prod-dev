@@ -491,14 +491,32 @@ export async function getEmployeeLookups():
 }
 
 // ============================================
-// EMPLOYEE PROFILE
+// EMPLOYEE PROFILE & OVERVIEW
 // ============================================
 
 export function getEmployeeProfile(
-  id: string
+  id: string,
+  asOfVersion?: number | string | null,
 ): Promise<EmployeeProfile> {
+  const query =
+    asOfVersion !== undefined && asOfVersion !== null && asOfVersion !== ""
+      ? `?asOfVersion=${encodeURIComponent(asOfVersion)}`
+      : "";
   return json<EmployeeProfile>(
-    `/${encodeURIComponent(id)}`
+    `/${encodeURIComponent(id)}${query}`
+  );
+}
+
+export function getEmployeeOverview(
+  id: string,
+  asOfVersion?: number | string | null,
+): Promise<import("@/components/oms/employees/detail/types").EmployeeOverviewResponse> {
+  const query =
+    asOfVersion !== undefined && asOfVersion !== null && asOfVersion !== ""
+      ? `?asOfVersion=${encodeURIComponent(asOfVersion)}`
+      : "";
+  return json<import("@/components/oms/employees/detail/types").EmployeeOverviewResponse>(
+    `/${encodeURIComponent(id)}/overview${query}`
   );
 }
 

@@ -35,7 +35,15 @@ function allowed(path: string[], method: string): boolean {
   }
 
   if (path.length === 2) {
-    if (["assignments", "org-context", "versions"].includes(path[1])) {
+    if (
+      [
+        "assignments",
+        "org-context",
+        "versions",
+        "overview",
+        "org-chart",
+      ].includes(path[1])
+    ) {
       return method === "GET";
     }
     if (["rollback", "reinstate"].includes(path[1])) {

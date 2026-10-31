@@ -1,5 +1,5 @@
 
-import { EmployeeProfile } from "@/components/oms/employees/EmployeeProfile";
+import { EmployeeDetailShell } from "@/components/oms/employees/detail/EmployeeDetailShell";
 
 type Props = {
   params: Promise<{
@@ -12,5 +12,5 @@ export default async function EmployeePage({
 }: Props) {
   const { employeeId } = await params;
 
-  return <EmployeeProfile id={employeeId} />;
+  return <EmployeeDetailShell id={employeeId} />;
 }
