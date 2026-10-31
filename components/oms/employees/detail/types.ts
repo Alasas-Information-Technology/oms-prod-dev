@@ -141,18 +141,21 @@ export interface TabProgress {
   status: 'complete' | 'in_progress' | 'not_started' | 'locked';
 }
 
+export interface MissingGapItem {
+  fieldKey: string;
+  label: string;
+  sectionKey: string;
+  sectionTitle: string;
+  tabKey: DetailTabKey;
+  actionWord: 'Add' | 'Upload' | 'Choose';
+}
+
 export interface ProfileCompletenessSummary {
   completedCount: number;
   totalCount: number;
   percentage: number;
   remainingCount: number;
   tabs: Record<DetailTabKey, TabProgress>;
-  missingItems: Array<{
-    fieldKey: string;
-    label: string;
-    sectionKey: string;
-    sectionTitle: string;
-    tabKey: DetailTabKey;
-  }>;
+  missingItems: MissingGapItem[];
 }
 

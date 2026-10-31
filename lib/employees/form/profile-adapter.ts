@@ -2,8 +2,8 @@ import type { EmployeeProfile } from '@/lib/api/employees';
 import type { EmployeeRecord } from '@/components/oms/employees/employee-store';
 import type { HrmsExtras, HrmsRow } from '@/components/oms/employees/employee-hrms';
 import type { EmployeeFormData, SessionDocument } from './types';
-import { completeness, type CompletenessResult } from './progress-engine';
-import type { DetailTabKey, ProfileCompletenessSummary, TabProgress } from '@/components/oms/employees/detail/types';
+import { completeness, requiredToCreate, type CompletenessResult } from './progress-engine';
+import type { DetailTabKey, ProfileCompletenessSummary, TabProgress, MissingGapItem } from '@/components/oms/employees/detail/types';
 
 /** Canonical mapping of Record tabs to their member legacy sections */
 export const TAB_SECTIONS: Record<DetailTabKey, readonly string[]> = {
@@ -300,11 +300,36 @@ export function calculateProfileCompleteness(
             sectionKey: sec.id,
             sectionTitle: formatMissingLabel(sec.id),
             tabKey: matchingTab,
+            actionWord: getGapActionWord(missingField),
           });
         }
       }
     }
   }
+
+  // Fallback: derive missing items from requiredToCreate if profile.sections was not provided
+  if (missingItems.length === 0 && completedCount < totalCount) {
+    const reqMissing = requiredToCreate(formData);
+    for (const item of reqMissing) {
+      let tabKey: DetailTabKey = 'overview';
+      for (const [tk, scs] of Object.entries(TAB_SECTIONS)) {
+        if (scs.includes(item.sectionId)) {
+          tabKey = tk as DetailTabKey;
+          break;
+        }
+      }
+      missingItems.push({
+        fieldKey: item.fieldKey,
+        label: item.label,
+        sectionKey: item.sectionId,
+        sectionTitle: formatMissingLabel(item.sectionId),
+        tabKey,
+        actionWord: getGapActionWord(item.fieldKey),
+      });
+    }
+  }
+
+  const sortedMissing = sortMissingGaps(missingItems);
 
   return {
     completedCount,
@@ -312,8 +337,109 @@ export function calculateProfileCompleteness(
     percentage,
     remainingCount,
     tabs,
-    missingItems,
+    missingItems: sortedMissing,
   };
+}
+
+export function getGapActionWord(fieldKey: string): 'Add' | 'Upload' | 'Choose' {
+  const lower = fieldKey.toLowerCase();
+  if (
+    lower.includes('document') ||
+    lower.includes('passport') ||
+    lower.includes('visa') ||
+    lower.includes('emiratesid') ||
+    lower.includes('nationalid') ||
+    lower.includes('file') ||
+    lower.includes('photo') ||
+    lower.includes('certificate') ||
+    lower.includes('resume') ||
+    lower.includes('cv') ||
+    lower.includes('attachment')
+  ) {
+    return 'Upload';
+  }
+  if (
+    lower.includes('gender') ||
+    lower.includes('maritalstatus') ||
+    lower.includes('religion') ||
+    lower.includes('bloodgroup') ||
+    lower.includes('shift') ||
+    lower.includes('arrangement') ||
+    lower.includes('type') ||
+    lower.includes('grade') ||
+    lower.includes('department') ||
+    lower.includes('status')
+  ) {
+    return 'Choose';
+  }
+  return 'Add';
+}
+
+const REQUIRED_TO_CREATE_KEYS = new Set([
+  'employeeId',
+  'firstName',
+  'lastName',
+  'nationality',
+  'gender',
+  'dateOfBirth',
+  'workEmail',
+  'dateOfJoin',
+  'joiningDate',
+  'employmentType',
+  'status',
+  'companyName',
+  'offerLetter',
+  'contractEndDate',
+]);
+
+const IDENTITY_DOCUMENT_KEYS = new Set([
+  'passport',
+  'passportCopy',
+  'passportNumber',
+  'visa',
+  'visaCopy',
+  'visaNumber',
+  'nationalId',
+  'emiratesId',
+  'photo',
+  'documents',
+]);
+
+const TAB_ORDER_RANK: Record<DetailTabKey, number> = {
+  overview: 0,
+  personal: 1,
+  career: 2,
+  family: 3,
+  documents: 4,
+  benefits: 5,
+  assignment: 6,
+  activity: 7,
+  history: 8,
+};
+
+export function sortMissingGaps(items: MissingGapItem[]): MissingGapItem[] {
+  return [...items].sort((a, b) => {
+    // 1. required-to-create items first
+    const aIsReq = REQUIRED_TO_CREATE_KEYS.has(a.fieldKey);
+    const bIsReq = REQUIRED_TO_CREATE_KEYS.has(b.fieldKey);
+    if (aIsReq && !bIsReq) return -1;
+    if (!aIsReq && bIsReq) return 1;
+
+    // 2. identity documents second
+    const aIsDoc =
+      IDENTITY_DOCUMENT_KEYS.has(a.fieldKey) || a.sectionKey === 'documents';
+    const bIsDoc =
+      IDENTITY_DOCUMENT_KEYS.has(b.fieldKey) || b.sectionKey === 'documents';
+    if (aIsDoc && !bIsDoc) return -1;
+    if (!aIsDoc && bIsDoc) return 1;
+
+    // 3. tab order third
+    const aTabRank = TAB_ORDER_RANK[a.tabKey] ?? 99;
+    const bTabRank = TAB_ORDER_RANK[b.tabKey] ?? 99;
+    if (aTabRank !== bTabRank) return aTabRank - bTabRank;
+
+    return a.label.localeCompare(b.label);
+  });
 }
 
 function formatMissingLabel(key: string): string {

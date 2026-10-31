@@ -19,6 +19,12 @@ import { EmployeeHistoryTab } from '../history/EmployeeHistoryTab';
 import { OrganizationCard } from './OrganizationCard';
 import { ApprovalRouteCard } from './ApprovalRouteCard';
 import { GeneralDetailsCard } from './GeneralDetailsCard';
+import { ToDoCard } from './ToDoCard';
+import { LeaveBalanceCard } from './LeaveBalanceCard';
+import { AttendanceCard } from './AttendanceCard';
+import { EfficiencyCard } from './EfficiencyCard';
+import { RecentActivityCard } from './RecentActivityCard';
+import { cn } from '@/components/ui/utils';
 import type { DetailTabKey } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, RefreshCw } from 'lucide-react';
@@ -268,15 +274,22 @@ export function EmployeeDetailShell({
                 </div>
               </div>
 
-              {/* Overview Tab Left Zone (DV4) & Center General Details */}
+              {/* Overview Tab Content (Zones 1, 2, 3) */}
               {activeTab === 'overview' && profile ? (
                 <div className="mt-6 space-y-6">
                   {overviewLoading && !overview ? (
                     <EmployeeDetailContentSkeleton />
                   ) : (
-                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 2xl:grid-cols-3">
-                      {/* Left Zone: Organization & Approval Route */}
-                      <div className="flex flex-col gap-6">
+                    <div
+                      className={cn(
+                        "flex flex-col gap-6 items-start",
+                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo''general_operations']",
+                        "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations''general_hierarchy_operations']"
+                      )}
+                      data-testid="overview-zone-container"
+                    >
+                      {/* Hierarchy Block (Zone 2 at 1680+, Col 1 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:hierarchy] order-1 min-[1280px]:order-none">
                         <OrganizationCard
                           envelope={overview?.organization}
                           employeeId={id}
@@ -293,13 +306,47 @@ export function EmployeeDetailShell({
                         />
                       </div>
 
-                      {/* Center Zone: General Details (4 Cards) */}
-                      <div className="xl:col-span-1 2xl:col-span-2">
+                      {/* To Do Block (Zone 1 at 1680+, Col 2 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:todo] order-2 min-[1280px]:order-none">
+                        <ToDoCard
+                          completeness={completeness}
+                          employeeId={id}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                        />
+                      </div>
+
+                      {/* General Details Block (Zone 1 at 1680+, Col 1 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:general] order-3 min-[1280px]:order-none">
                         <GeneralDetailsCard
                           profile={profile}
                           canEdit={canEdit && !asOfVersion}
                           isAsOf={Boolean(asOfVersion)}
                           onNavigateTab={(tab) => setActiveTab(tab)}
+                        />
+                      </div>
+
+                      {/* Operations Block (Zone 3 at 1680+, Col 2 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:operations] order-4 min-[1280px]:order-none">
+                        <LeaveBalanceCard
+                          envelope={overview?.leave}
+                          employeeId={id}
+                          onRetry={reloadOverview}
+                        />
+                        <AttendanceCard
+                          envelope={overview?.attendance}
+                          onRetry={reloadOverview}
+                        />
+                        <EfficiencyCard
+                          envelope={overview?.efficiency}
+                          onRetry={reloadOverview}
+                        />
+                        <RecentActivityCard
+                          envelope={overview?.activity}
+                          canViewHistory={canViewHistory}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                          onRetry={reloadOverview}
                         />
                       </div>
                     </div>
