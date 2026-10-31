@@ -53,20 +53,24 @@ type KpiFilter = "ALL" | EmployeeStatus;
 const PAGE_SIZE = 16;
 
 const KPI_CONFIG = [
+
   {
     key: "ALL" as KpiFilter,
-    title: "Total Employees",
+    title: "Active Employees",
     Icon: UsersRound,
     color: "#2b7fff",
     subtitle: "All employee records",
   },
+
+
   {
     key: "ACTIVE" as KpiFilter,
-    title: "Active Employees",
+    title: "Employees on Duty",
     Icon: CheckCircle2,
     color: "#00b98b",
     subtitle: "Currently active",
   },
+
   {
     key: "ON_LEAVE" as KpiFilter,
     title: "On Leave",
@@ -74,6 +78,9 @@ const KPI_CONFIG = [
     color: "#e6a500",
     subtitle: "Employees on leave",
   },
+
+
+
   {
     key: "INACTIVE" as KpiFilter,
     title: "Inactive Employees",

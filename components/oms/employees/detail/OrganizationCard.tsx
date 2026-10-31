@@ -511,3 +511,4 @@ export function OrganizationCard({
     </section>
   );
 }
+
