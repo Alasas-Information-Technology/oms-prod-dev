@@ -16,6 +16,7 @@ import {
   EmployeeDetailContentSkeleton,
 } from './EmployeeDetailSkeletons';
 import { EmployeeHistoryTab } from '../history/EmployeeHistoryTab';
+import { RecordTabContent } from './record/RecordTabContent';
 import { OrganizationCard } from './OrganizationCard';
 import { ApprovalRouteCard } from './ApprovalRouteCard';
 import { GeneralDetailsCard } from './GeneralDetailsCard';
@@ -156,6 +157,15 @@ export function EmployeeDetailShell({
     ((profile?.employee as Record<string, unknown>)?.currentVersionNo as number) ??
     1;
 
+  const isRecordTab = [
+    'personal',
+    'career',
+    'family',
+    'documents',
+    'benefits',
+    'assignment',
+  ].includes(activeTab);
+
   return (
     <div className="min-h-full space-y-5 px-4 py-5 sm:px-6">
       {/* App bar gets ONLY breadcrumb on this route (Active, version, and Edit moved out per TASK 2) */}
@@ -253,6 +263,24 @@ export function EmployeeDetailShell({
                 reloadOverview();
               }}
             />
+          ) : isRecordTab && profile ? (
+            <div
+              id="employee-detail-content-zone"
+              data-testid="employee-detail-content"
+              className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+            >
+              <RecordTabContent
+                tabKey={activeTab}
+                profile={profile}
+                completeness={completeness}
+                employeeId={id}
+                canEdit={canEdit}
+                asOfVersion={asOfVersion}
+                hasVersions={hasVersions}
+                onSelectVersion={handleSelectVersion}
+                onOpenHistoryTab={() => setActiveTab('history')}
+              />
+            </div>
           ) : (
             <div
               id="employee-detail-content-zone"
