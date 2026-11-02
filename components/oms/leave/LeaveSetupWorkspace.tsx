@@ -2,19 +2,57 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
-  CalendarDays,
+  AlertCircle,
+  Check,
+  ChevronRight,
+  Copy,
+  Eye,
+  FileText,
+  Loader2,
+  Pencil,
   Plus,
   RefreshCw,
-  Settings2,
   Trash2,
-  Pencil,
 } from "lucide-react";
+import { toast } from "sonner";
 
-import { PageBarBreadcrumbs } from
-  "@/components/ui/layouts/page-bar-context";
+import {
+  DataTable,
+  type ColumnDef,
+  type RowAction,
+} from "@/components/shared/DataTable";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  usePageBarDispatch,
+} from "@/components/ui/layouts/page-bar-context";
 
 import {
   createLeavePlan,
@@ -27,22 +65,45 @@ import {
   type LeaveType,
 } from "@/lib/api/leave-management";
 
-type Tab =
+// =====================================================
+// TYPES
+// =====================================================
+
+type SetupTab =
   | "types"
   | "plans"
   | "eligibility"
-  | "schedules"
   | "holidays";
 
-const tabs: Array<{ id: Tab; label: string }> = [
-  { id: "types", label: "Leave Types" },
-  { id: "plans", label: "Leave Plans" },
-  { id: "eligibility", label: "Eligibility & Enrollment" },
-  { id: "schedules", label: "Work Schedules" },
-  { id: "holidays", label: "Holiday Calendars" },
+const MASTER_TABS: Array<{
+  value: SetupTab;
+  label: string;
+  table: string;
+}> = [
+  {
+    value: "types",
+    label: "Leave Types",
+    table: "masters.tbl_Leave_Type",
+  },
+  {
+    value: "plans",
+    label: "Leave Config",
+    table: "leave.tbl_Leave_Plan",
+  },
+  {
+    value: "eligibility",
+    label: "Plan Eligibility",
+    table: "leave.tbl_Leave_Plan_Eligibility",
+  },
+  {
+    value: "holidays",
+    label: "Holiday Calendars",
+    table: "leave.tbl_Holiday_Calendar",
+  },
 ];
 
 type PlanForm = {
+  fiscalYearId: string;
   leaveTypeId: string;
   planType: string;
   entitlementUnit: "DAYS" | "HOURS";
@@ -50,7 +111,10 @@ type PlanForm = {
   accrualFrequency: string;
   accrualRate: string;
   carryforwardLimit: string;
+  carryforwardExpiryMonths: string;
   waitingPeriodDays: string;
+  minRequestUnits: string;
+  maxRequestUnits: string;
   advanceNoticeDays: string;
   allowHalfDay: boolean;
   excludeNonWorkingDays: boolean;
@@ -58,7 +122,16 @@ type PlanForm = {
   requiresDocument: boolean;
 };
 
-const initialForm: PlanForm = {
+type PlanRow = LeavePlan & {
+  leaveTypeName: string;
+};
+
+// =====================================================
+// DEFAULT FORM
+// =====================================================
+
+const emptyForm = (): PlanForm => ({
+  fiscalYearId: "",
   leaveTypeId: "",
   planType: "GRADE",
   entitlementUnit: "DAYS",
@@ -66,32 +139,42 @@ const initialForm: PlanForm = {
   accrualFrequency: "MONTHLY",
   accrualRate: "",
   carryforwardLimit: "",
+  carryforwardExpiryMonths: "",
   waitingPeriodDays: "0",
+  minRequestUnits: "",
+  maxRequestUnits: "",
   advanceNoticeDays: "0",
   allowHalfDay: true,
   excludeNonWorkingDays: true,
   excludePublicHolidays: true,
   requiresDocument: false,
-};
+});
 
-const inputClass =
-  "h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#252d55]";
+// =====================================================
+// HELPERS
+// =====================================================
 
-function toForm(plan: LeavePlan): PlanForm {
+const asText = (
+  value: number | null | undefined
+) => value == null ? "" : String(value);
+
+function formFromPlan(plan: LeavePlan): PlanForm {
   return {
+    fiscalYearId: plan.fiscalYearId ?? "",
     leaveTypeId: plan.leaveTypeId,
     planType: plan.planType,
     entitlementUnit: plan.entitlementUnit,
-    annualEntitlement: String(
-      plan.annualEntitlement ?? ""
-    ),
+    annualEntitlement: asText(plan.annualEntitlement),
     accrualFrequency: plan.accrualFrequency ?? "",
-    accrualRate: String(plan.accrualRate ?? ""),
-    carryforwardLimit: String(
-      plan.carryforwardLimit ?? ""
+    accrualRate: asText(plan.accrualRate),
+    carryforwardLimit: asText(plan.carryforwardLimit),
+    carryforwardExpiryMonths: asText(
+      plan.carryforwardExpiryMonths
     ),
-    waitingPeriodDays: String(plan.waitingPeriodDays),
-    advanceNoticeDays: String(plan.advanceNoticeDays),
+    waitingPeriodDays: asText(plan.waitingPeriodDays),
+    minRequestUnits: asText(plan.minRequestUnits),
+    maxRequestUnits: asText(plan.maxRequestUnits),
+    advanceNoticeDays: asText(plan.advanceNoticeDays),
     allowHalfDay: plan.allowHalfDay,
     excludeNonWorkingDays: plan.excludeNonWorkingDays,
     excludePublicHolidays: plan.excludePublicHolidays,
@@ -99,48 +182,147 @@ function toForm(plan: LeavePlan): PlanForm {
   };
 }
 
-function toPayload(form: PlanForm): LeavePlanInput {
-  const decimal = (value: string) =>
-    value.trim() === "" ? null : Number(value);
+function payloadFromForm(
+  form: PlanForm
+): LeavePlanInput {
+  const numberValue = (
+    value: string,
+    label: string
+  ): number | null => {
+    if (!value.trim()) return null;
 
-  const result: LeavePlanInput = {
+    const result = Number(value);
+
+    if (!Number.isFinite(result) || result < 0) {
+      throw new Error(
+        `${label} must be a non-negative number.`
+      );
+    }
+
+    return result;
+  };
+
+  const integerValue = (
+    value: string,
+    label: string
+  ): number | null => {
+    const result = numberValue(value, label);
+
+    if (
+      result !== null &&
+      !Number.isInteger(result)
+    ) {
+      throw new Error(
+        `${label} must be a whole number.`
+      );
+    }
+
+    return result;
+  };
+
+  if (!form.leaveTypeId) {
+    throw new Error("Please select a Leave Type.");
+  }
+
+  if (!form.planType.trim()) {
+    throw new Error("Plan Type is required.");
+  }
+
+  if (form.planType.trim().length > 30) {
+    throw new Error(
+      "Plan Type must be 30 characters or fewer."
+    );
+  }
+
+  if (form.accrualFrequency.trim().length > 20) {
+    throw new Error(
+      "Accrual Frequency must be 20 characters or fewer."
+    );
+  }
+
+  if (
+    form.fiscalYearId.trim() &&
+    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
+      form.fiscalYearId.trim()
+    )
+  ) {
+    throw new Error(
+      "Fiscal Year ID must be a valid UUID."
+    );
+  }
+
+  const minRequestUnits = numberValue(
+    form.minRequestUnits,
+    "Minimum request units"
+  );
+
+  const maxRequestUnits = numberValue(
+    form.maxRequestUnits,
+    "Maximum request units"
+  );
+
+  if (
+    minRequestUnits !== null &&
+    maxRequestUnits !== null &&
+    minRequestUnits > maxRequestUnits
+  ) {
+    throw new Error(
+      "Minimum request units cannot exceed maximum request units."
+    );
+  }
+
+  return {
+    fiscalYearId: form.fiscalYearId.trim() || null,
     leaveTypeId: form.leaveTypeId,
     planType: form.planType.trim(),
     entitlementUnit: form.entitlementUnit,
-    annualEntitlement: decimal(form.annualEntitlement),
-    accrualFrequency: form.accrualFrequency.trim() || null,
-    accrualRate: decimal(form.accrualRate),
-    carryforwardLimit: decimal(form.carryforwardLimit),
-    waitingPeriodDays: Number(form.waitingPeriodDays),
-    advanceNoticeDays: Number(form.advanceNoticeDays),
+    annualEntitlement: numberValue(
+      form.annualEntitlement,
+      "Annual entitlement"
+    ),
+    accrualFrequency:
+      form.accrualFrequency.trim() || null,
+    accrualRate: numberValue(
+      form.accrualRate,
+      "Accrual rate"
+    ),
+    carryforwardLimit: numberValue(
+      form.carryforwardLimit,
+      "Carryforward limit"
+    ),
+    carryforwardExpiryMonths: integerValue(
+      form.carryforwardExpiryMonths,
+      "Carryforward expiry"
+    ),
+    waitingPeriodDays:
+      integerValue(
+        form.waitingPeriodDays,
+        "Waiting period"
+      ) ?? 0,
+    minRequestUnits,
+    maxRequestUnits,
+    advanceNoticeDays:
+      integerValue(
+        form.advanceNoticeDays,
+        "Advance notice"
+      ) ?? 0,
     allowHalfDay: form.allowHalfDay,
     excludeNonWorkingDays: form.excludeNonWorkingDays,
     excludePublicHolidays: form.excludePublicHolidays,
     requiresDocument: form.requiresDocument,
   };
-
-  for (const [key, value] of Object.entries(result)) {
-    if (typeof value === "number" && !Number.isFinite(value)) {
-      throw new Error(`${key} must be a valid number.`);
-    }
-  }
-
-  if (!result.leaveTypeId || !result.planType) {
-    throw new Error("Leave Type and Plan Type are required.");
-  }
-
-  if (
-    result.annualEntitlement !== null &&
-    result.annualEntitlement !== undefined &&
-    result.annualEntitlement < 0
-  ) {
-    throw new Error("Annual entitlement cannot be negative.");
-  }
-
-  return result;
 }
 
-function Field({
+const displayNumber = (
+  value: number | null | undefined
+) =>
+  value == null
+    ? "—"
+    : Number(value).toLocaleString("en-AE", {
+        maximumFractionDigits: 2,
+      });
+
+function FormField({
   label,
   children,
 }: {
@@ -148,38 +330,101 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-xs font-medium text-slate-600">
-        {label}
-      </span>
+    <div className="space-y-2">
+      <Label>{label}</Label>
       {children}
-    </label>
+    </div>
   );
 }
 
-export function LeaveSetupWorkspace() {
-  const [tab, setTab] = React.useState<Tab>("types");
-  const [types, setTypes] = React.useState<LeaveType[]>([]);
-  const [plans, setPlans] = React.useState<LeavePlan[]>([]);
-  const [typesError, setTypesError] = React.useState("");
-  const [plansError, setPlansError] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-  const [editing, setEditing] = React.useState<string | null>(null);
-  const [form, setForm] = React.useState<PlanForm>(initialForm);
-  const [formOpen, setFormOpen] = React.useState(false);
-  const [formError, setFormError] = React.useState("");
-  const [notice, setNotice] = React.useState("");
+// =====================================================
+// LEAVE SETUP WORKSPACE
+// =====================================================
 
-  const load = React.useCallback(async () => {
-    setBusy(true);
+export function LeaveSetupWorkspace() {
+  const { setCustomCrumbs } = usePageBarDispatch();
+
+  const [tab, setTab] =
+    React.useState<SetupTab>("types");
+
+  const [types, setTypes] =
+    React.useState<LeaveType[]>([]);
+
+  const [plans, setPlans] =
+    React.useState<LeavePlan[]>([]);
+
+  const [typesError, setTypesError] =
+    React.useState("");
+
+  const [plansError, setPlansError] =
+    React.useState("");
+
+  const [loading, setLoading] =
+    React.useState(true);
+
+  const [saving, setSaving] =
+    React.useState(false);
+
+  const [dialogOpen, setDialogOpen] =
+    React.useState(false);
+
+  const [editingId, setEditingId] =
+    React.useState<string | null>(null);
+
+  const [form, setForm] =
+    React.useState<PlanForm>(emptyForm);
+
+  const [formError, setFormError] =
+    React.useState("");
+
+  const [deleteTarget, setDeleteTarget] =
+    React.useState<LeavePlan | null>(null);
+
+  const [selectedType, setSelectedType] =
+    React.useState<LeaveType | null>(null);
+
+  const activeTab =
+    MASTER_TABS.find(
+      (item) => item.value === tab
+    )!;
+
+  // =====================================================
+  // BREADCRUMBS
+  // =====================================================
+
+  React.useEffect(() => {
+    setCustomCrumbs([
+      {
+        label: "Leave Management",
+        href: "/app/leave",
+      },
+      {
+        label: "Leave Setup",
+        href: "/app/leave/setup",
+      },
+      {
+        label: activeTab.label,
+        isCurrent: true,
+      },
+    ]);
+
+    return () => setCustomCrumbs(null);
+  }, [activeTab.label, setCustomCrumbs]);
+
+  // =====================================================
+  // LOAD API DATA
+  // =====================================================
+
+  const reload = React.useCallback(async () => {
+    setLoading(true);
     setTypesError("");
     setPlansError("");
 
-    const [typeResult, planResult] = await Promise.allSettled([
-      getLeaveTypes(),
-      getLeavePlans(),
-    ]);
+    const [typeResult, planResult] =
+      await Promise.allSettled([
+        getLeaveTypes(),
+        getLeavePlans(),
+      ]);
 
     if (typeResult.status === "fulfilled") {
       setTypes(typeResult.value);
@@ -199,494 +444,1026 @@ export function LeaveSetupWorkspace() {
       setPlansError(
         planResult.reason instanceof Error
           ? planResult.reason.message
-          : "Leave Plans could not be loaded."
+          : "Leave Config could not be loaded."
       );
     }
 
-    setBusy(false);
+    setLoading(false);
   }, []);
 
   React.useEffect(() => {
-    void load();
-  }, [load]);
+    void reload();
+  }, [reload]);
 
-  const update = <K extends keyof PlanForm>(
+  // =====================================================
+  // LEAVE TYPE LOOKUP
+  // =====================================================
+
+  const names = React.useMemo(
+    () =>
+      new Map(
+        types.map((type) => [
+          type.leaveTypeId,
+          type.leaveTypeName,
+        ])
+      ),
+    [types]
+  );
+
+  const planRows = React.useMemo<PlanRow[]>(
+    () =>
+      plans.map((plan) => ({
+        ...plan,
+        leaveTypeName:
+          names.get(plan.leaveTypeId) ??
+          plan.leaveTypeId,
+      })),
+    [plans, names]
+  );
+
+  // =====================================================
+  // LEAVE TYPES COLUMNS
+  // =====================================================
+
+  const typeColumns =
+    React.useMemo<ColumnDef<LeaveType>[]>(() => [
+      {
+        key: "leaveTypeCode",
+        header: "Leave Type Code",
+        sortable: true,
+        width: "190px",
+        render: (_, row) => (
+          <span className="font-mono text-[13px] font-semibold text-[#15244d]">
+            {row.leaveTypeCode}
+          </span>
+        ),
+      },
+      {
+        key: "leaveTypeName",
+        header: "Leave Type",
+        sortable: true,
+        width: "320px",
+        render: (_, row) => (
+          <div className="flex min-w-0 items-center gap-3 py-1">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[#35569b]">
+              <FileText
+                className="size-5"
+                aria-hidden="true"
+              />
+            </span>
+
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold text-[#122554]">
+                {row.leaveTypeName}
+              </p>
+
+              <p className="mt-1 truncate text-xs text-[#617ba2]">
+                {row.description || "Leave master"}
+              </p>
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: "description",
+        header: "Description",
+        render: (_, row) => (
+          <span
+            className="block max-w-[260px] truncate text-[13px] text-[#283756]"
+            title={row.description || ""}
+          >
+            {row.description || "—"}
+          </span>
+        ),
+      },
+      {
+        key: "isActive",
+        header: "Status",
+        sortable: true,
+        width: "150px",
+        render: (_, row) => {
+          const active = row.isActive === true;
+          const inactive = row.isActive === false;
+
+          return (
+            <span
+              className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                active
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : inactive
+                    ? "border-slate-200 bg-slate-50 text-slate-600"
+                    : "border-slate-200 bg-white text-slate-500"
+              }`}
+            >
+              <span
+                className={`size-2 rounded-full ${
+                  active
+                    ? "bg-emerald-500"
+                    : inactive
+                      ? "bg-slate-400"
+                      : "bg-slate-300"
+                }`}
+              />
+
+              {active
+                ? "Active"
+                : inactive
+                  ? "Inactive"
+                  : "Not specified"}
+            </span>
+          );
+        },
+      },
+      {
+        key: "action",
+        header: "Action",
+        width: "180px",
+        render: (_, row) => (
+          <button
+            type="button"
+            onClick={() => setSelectedType(row)}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#dfe5ef] bg-white px-4 text-[13px] font-semibold text-[#263c74] shadow-sm transition-colors hover:bg-[#f5f8ff]"
+          >
+            <Eye
+              className="size-4"
+              aria-hidden="true"
+            />
+
+            View details
+
+            <ChevronRight
+              className="ml-1 size-4 text-[#7085aa]"
+              aria-hidden="true"
+            />
+          </button>
+        ),
+      },
+    ], []);
+
+  // =====================================================
+  // LEAVE TYPES ROW ACTIONS
+  // =====================================================
+
+  const typeActions =
+    React.useMemo<RowAction<LeaveType>[]>(() => [
+      {
+        label: "View details",
+        icon: <Eye className="size-4" />,
+        onClick: (row) => setSelectedType(row),
+      },
+      {
+        label: "Copy leave type code",
+        icon: <Copy className="size-4" />,
+        onClick: (row) => {
+          if (!navigator.clipboard) {
+            toast.error("Clipboard is unavailable.");
+            return;
+          }
+
+          void navigator.clipboard
+            .writeText(row.leaveTypeCode)
+            .then(() =>
+              toast.success(
+                "Leave Type code copied."
+              )
+            )
+            .catch(() =>
+              toast.error(
+                "Could not copy Leave Type code."
+              )
+            );
+        },
+      },
+    ], []);
+
+  // =====================================================
+  // LEAVE CONFIG COLUMNS
+  // =====================================================
+
+  const planColumns =
+    React.useMemo<ColumnDef<PlanRow>[]>(() => [
+      {
+        key: "leaveTypeName",
+        header: "Leave Type",
+        sortable: true,
+        render: (_, row) => (
+          <span className="font-semibold text-foreground">
+            {row.leaveTypeName}
+          </span>
+        ),
+      },
+      {
+        key: "planType",
+        header: "Plan Type",
+        sortable: true,
+      },
+      {
+        key: "entitlementUnit",
+        header: "Unit",
+        sortable: true,
+      },
+      {
+        key: "annualEntitlement",
+        header: "Entitlement",
+        sortable: true,
+        render: (_, row) =>
+          displayNumber(row.annualEntitlement),
+      },
+      {
+        key: "accrualFrequency",
+        header: "Accrual",
+        sortable: true,
+        render: (_, row) =>
+          row.accrualFrequency || "—",
+      },
+      {
+        key: "accrualRate",
+        header: "Rate",
+        render: (_, row) =>
+          displayNumber(row.accrualRate),
+      },
+      {
+        key: "carryforwardLimit",
+        header: "Carryforward",
+        render: (_, row) =>
+          displayNumber(row.carryforwardLimit),
+      },
+      {
+        key: "requiresDocument",
+        header: "Document",
+        render: (_, row) =>
+          row.requiresDocument
+            ? "Required"
+            : "Optional",
+      },
+    ], []);
+
+  // =====================================================
+  // CREATE / EDIT LEAVE CONFIG
+  // =====================================================
+
+  const openCreate = React.useCallback(() => {
+    setEditingId(null);
+    setForm(emptyForm());
+    setFormError("");
+    setDialogOpen(true);
+  }, []);
+
+  const openEdit = React.useCallback(
+    (row: PlanRow) => {
+      setEditingId(row.leavePlanId);
+      setForm(formFromPlan(row));
+      setFormError("");
+      setDialogOpen(true);
+    },
+    []
+  );
+
+  const planActions =
+    React.useMemo<RowAction<PlanRow>[]>(() => [
+      {
+        label: "Edit Leave Config",
+        icon: <Pencil className="size-4" />,
+        onClick: openEdit,
+      },
+      {
+        label: "Delete Leave Config",
+        icon: <Trash2 className="size-4" />,
+        onClick: setDeleteTarget,
+        variant: "destructive",
+        separator: true,
+      },
+    ], [openEdit]);
+
+  function setValue<K extends keyof PlanForm>(
     key: K,
     value: PlanForm[K]
-  ) => {
-    setForm(current => ({ ...current, [key]: value }));
-  };
-
-  function openCreate() {
-    setEditing(null);
-    setForm(initialForm);
-    setFormError("");
-    setFormOpen(true);
+  ) {
+    setForm((current) => ({
+      ...current,
+      [key]: value,
+    }));
   }
 
-  function openEdit(plan: LeavePlan) {
-    setEditing(plan.leavePlanId);
-    setForm(toForm(plan));
-    setFormError("");
-    setFormOpen(true);
-  }
+  // =====================================================
+  // SAVE LEAVE CONFIG
+  // =====================================================
 
-  async function save(event: React.FormEvent) {
+  async function save(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
+    if (saving) return;
+
     try {
-      const payload = toPayload(form);
+      const payload = payloadFromForm(form);
 
       setSaving(true);
       setFormError("");
 
-      if (editing) {
-        await updateLeavePlan(editing, payload);
+      if (editingId) {
+        await updateLeavePlan(
+          editingId,
+          payload
+        );
       } else {
         await createLeavePlan(payload);
       }
 
-      setFormOpen(false);
-      setNotice(
-        editing
-          ? "Leave Plan updated successfully."
-          : "Leave Plan created successfully."
+      setDialogOpen(false);
+
+      toast.success(
+        editingId
+          ? "Leave Config updated."
+          : "Leave Config created."
       );
-      await load();
-    } catch (cause) {
+
+      await reload();
+    } catch (error) {
       setFormError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not save the Leave Plan."
+        error instanceof Error
+          ? error.message
+          : "Unable to save Leave Config."
       );
     } finally {
       setSaving(false);
     }
   }
 
-  async function remove(plan: LeavePlan) {
-    if (
-      !window.confirm(
-        "Soft-delete this Leave Plan? Check that it is not assigned to employees before continuing."
-      )
-    ) {
-      return;
-    }
+  // =====================================================
+  // DELETE LEAVE CONFIG
+  // =====================================================
+
+  async function confirmDelete() {
+    if (!deleteTarget || saving) return;
 
     setSaving(true);
-    setNotice("");
     setPlansError("");
 
     try {
-      await deleteLeavePlan(plan.leavePlanId);
-      setNotice("Leave Plan soft-deleted.");
-      await load();
-    } catch (cause) {
+      await deleteLeavePlan(
+        deleteTarget.leavePlanId
+      );
+
+      setDeleteTarget(null);
+
+      toast.success("Leave Config deleted.");
+
+      await reload();
+    } catch (error) {
       setPlansError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not delete Leave Plan."
+        error instanceof Error
+          ? error.message
+          : "Unable to delete Leave Config."
       );
     } finally {
       setSaving(false);
     }
   }
 
-  const typeName = (id: string) =>
-    types.find(t => t.leaveTypeId === id)?.leaveTypeName ??
-    id;
+  // =====================================================
+  // NUMERIC FORM FIELDS
+  // =====================================================
+
+  const numberFields: Array<{
+    key: keyof Pick<
+      PlanForm,
+      | "annualEntitlement"
+      | "accrualRate"
+      | "carryforwardLimit"
+      | "carryforwardExpiryMonths"
+      | "waitingPeriodDays"
+      | "minRequestUnits"
+      | "maxRequestUnits"
+      | "advanceNoticeDays"
+    >;
+    label: string;
+    integer?: boolean;
+  }> = [
+    {
+      key: "annualEntitlement",
+      label: "Annual Entitlement",
+    },
+    {
+      key: "accrualRate",
+      label: "Accrual Rate",
+    },
+    {
+      key: "carryforwardLimit",
+      label: "Carryforward Limit",
+    },
+    {
+      key: "carryforwardExpiryMonths",
+      label: "Carryforward Expiry (Months)",
+      integer: true,
+    },
+    {
+      key: "waitingPeriodDays",
+      label: "Waiting Period (Days)",
+      integer: true,
+    },
+    {
+      key: "advanceNoticeDays",
+      label: "Advance Notice (Days)",
+      integer: true,
+    },
+    {
+      key: "minRequestUnits",
+      label: "Minimum Request Units",
+    },
+    {
+      key: "maxRequestUnits",
+      label: "Maximum Request Units",
+    },
+  ];
+
+  // =====================================================
+  // RENDER
+  // =====================================================
 
   return (
-    <div className="min-h-full bg-[#fafafa] pb-10">
-      <PageBarBreadcrumbs
-        crumbs={[
-          { label: "Leave", href: "/app/leave" },
-          { label: "Leave Setup", isCurrent: true },
-        ]}
-      />
+    <div className="min-h-full w-full min-w-0 bg-card dark:bg-background">
+      <Tabs
+        value={tab}
+        onValueChange={(value) =>
+          setTab(value as SetupTab)
+        }
+        className="w-full min-w-0 gap-0"
+      >
+        {/* COMPACT HEADER - REQUISITION SETTINGS STYLE */}
 
-      <div className="mx-auto max-w-[1500px] space-y-6 px-5 py-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <Link
-              href="/app/leave"
-              className="mb-2 inline-flex items-center gap-2 text-sm text-slate-500"
+        <div className="flex min-h-[56px] items-center justify-between gap-3 border-b border-[#e2e5ea] border-l-[5px] border-l-[#252d55] bg-white px-5 md:px-8">
+          <h1 className="text-[19px] font-bold uppercase tracking-tight text-[#202944] sm:text-[20px]">
+            LEAVE SETUP
+          </h1>
+
+          {loading ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 sm:text-sm"
             >
-              <ArrowLeft className="size-4" />
-              Back to Leave
-            </Link>
-            <h1 className="flex items-center gap-3 text-2xl font-bold text-[#252d55]">
-              <Settings2 className="size-6" />
-              Leave Setup
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Configure master data and leave policies for DIEZ OMS.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={busy || saving}
-            onClick={() => void load()}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm"
-          >
-            <RefreshCw className="size-4" />
-            Refresh
-          </button>
-        </header>
-
-        {notice && (
-          <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-            {notice}
-          </p>
-        )}
-
-        <div className="flex flex-wrap gap-2 border-b pb-4">
-          {tabs.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium ${
-                tab === item.id
-                  ? "bg-[#252d55] text-white"
-                  : "border bg-white text-slate-600"
-              }`}
+              <Loader2
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
+              Loading masters
+            </span>
+          ) : typesError || plansError ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 sm:text-sm"
             >
-              {item.label}
-            </button>
-          ))}
+              <AlertCircle
+                className="size-4"
+                aria-hidden="true"
+              />
+              Masters unavailable
+            </span>
+          ) : (
+            <span
+              role="status"
+              className="inline-flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:text-sm"
+            >
+              <Check
+                className="size-4"
+                aria-hidden="true"
+              />
+              Masters connected
+            </span>
+          )}
         </div>
 
-        {tab === "types" && (
-          <section className="rounded-xl border bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-semibold">Leave Types</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Read-only master data from masters.tbl_Leave_Type.
-              Type creation and editing require the corrected master API.
-            </p>
+        {/* SHARED TABS BELOW HEADER */}
 
-            {typesError && (
-              <p role="alert" className="mt-4 text-sm text-red-600">
-                {typesError}
+        <div className="min-w-0 border-b border-[#e2e5ea] bg-white px-4 md:px-8">
+          <TabsList
+            aria-label="Leave Setup masters"
+            className="h-auto min-w-0 max-w-full justify-start gap-4 overflow-x-auto border-0 bg-transparent p-0 shadow-none sm:gap-6"
+          >
+            {MASTER_TABS.map((item) => (
+              <TabsTrigger
+                key={item.value}
+                value={item.value}
+                className="min-h-12 shrink-0 rounded-none border-0 bg-transparent px-1.5 py-3.5 text-sm font-medium text-[#526071] shadow-none hover:text-[#25364b] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#25364b] data-[state=active]:shadow-none data-[state=active]:after:bg-[#78afbf]"
+              >
+                {item.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+
+        {/* ============================================= */}
+        {/* LEAVE TYPES TAB */}
+        {/* ============================================= */}
+
+        <TabsContent
+          value="types"
+          className="mt-0 p-4 md:p-6"
+        >
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-foreground">
+                Leave Types
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                View and search master Leave Types.
               </p>
-            )}
-
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b bg-slate-50 text-slate-600">
-                  <tr>
-                    <th className="p-3">Code</th>
-                    <th className="p-3">Leave Type</th>
-                    <th className="p-3">Description</th>
-                    <th className="p-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {types.map(type => (
-                    <tr key={type.leaveTypeId} className="border-b">
-                      <td className="p-3 font-mono">{type.leaveTypeCode}</td>
-                      <td className="p-3 font-medium">{type.leaveTypeName}</td>
-                      <td className="p-3">{type.description ?? "—"}</td>
-                      <td className="p-3">
-                        {type.isActive === null
-                          ? "—"
-                          : type.isActive
-                            ? "Active"
-                            : "Inactive"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!busy && !typesError && types.length === 0 && (
-                <p className="p-6 text-center text-sm text-slate-500">
-                  No Leave Types found.
-                </p>
-              )}
             </div>
-          </section>
-        )}
 
-        {tab === "plans" && (
-          <section className="rounded-xl border bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                Read-only master
+              </span>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={loading || saving}
+                onClick={() => void reload()}
+              >
+                <RefreshCw className="mr-2 size-4" />
+                Refresh
+              </Button>
+            </div>
+          </div>
+
+          {typesError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {typesError}
+            </p>
+          )}
+
+          <DataTable<LeaveType>
+            columns={typeColumns}
+            data={types}
+            keyField="leaveTypeId"
+            loading={loading}
+            rowActions={typeActions}
+            className="[&_thead]:!bg-[#e8eefb] [&_thead_th]:!text-[12px] [&_tbody_td]:!text-[13px] [&_tbody_tr]:!h-[72px]"
+            enableSearch
+            searchPlaceholder="Search leave types..."
+            globalFilterFields={[
+              "leaveTypeCode",
+              "leaveTypeName",
+              "description",
+            ]}
+            enableExport
+            exportFilename="leave-types"
+            pageSize={10}
+            pageSizeOptions={[10, 20, 50]}
+            emptyMessage="No Leave Types found."
+          />
+        </TabsContent>
+
+        {/* ============================================= */}
+        {/* LEAVE CONFIG TAB */}
+        {/* ============================================= */}
+
+        <TabsContent
+          value="plans"
+          className="mt-0 p-4 md:p-6"
+        >
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-foreground">
+                Leave Config
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Create and maintain leave entitlement
+                and accrual policies.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={loading || saving}
+                onClick={() => void reload()}
+              >
+                <RefreshCw className="mr-2 size-4" />
+                Refresh
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={openCreate}
+                disabled={
+                  loading ||
+                  saving ||
+                  !!typesError ||
+                  types.length === 0
+                }
+              >
+                <Plus className="mr-2 size-4" />
+                Add Leave Config
+              </Button>
+            </div>
+          </div>
+
+          {plansError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {plansError}
+            </p>
+          )}
+
+          <DataTable<PlanRow>
+            columns={planColumns}
+            data={planRows}
+            keyField="leavePlanId"
+            loading={loading}
+            rowActions={planActions}
+            enableSearch
+            searchPlaceholder="Search leave config..."
+            globalFilterFields={[
+              "leaveTypeName",
+              "planType",
+              "entitlementUnit",
+              "accrualFrequency",
+            ]}
+            enableExport
+            exportFilename="leave-config"
+            pageSize={10}
+            pageSizeOptions={[10, 20, 50]}
+            emptyMessage="No leave configurations found."
+          />
+        </TabsContent>
+
+        {/* ============================================= */}
+        {/* OTHER SETUP TABS */}
+        {/* ============================================= */}
+
+        {MASTER_TABS.filter(
+          (item) =>
+            item.value !== "types" &&
+            item.value !== "plans"
+        ).map((item) => (
+          <TabsContent
+            key={item.value}
+            value={item.value}
+            className="mt-0 p-4 md:p-6"
+          >
+            <div className="mb-5">
+              <h2 className="text-lg font-bold text-foreground">
+                {item.label}
+              </h2>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                Configuration for {item.table}.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-sm text-muted-foreground">
+              The backend endpoints for this master
+              have not yet been connected.
+              No sample records or fake actions are displayed.
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
+
+      {/* ============================================= */}
+      {/* LEAVE TYPE DETAILS DIALOG */}
+      {/* ============================================= */}
+
+      <Dialog
+        open={selectedType !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedType(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Leave Type Details
+            </DialogTitle>
+
+            <DialogDescription>
+              Leave Type master data from the existing
+              backend API. This screen is read-only.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedType && (
+            <div className="space-y-4 py-2 text-sm">
               <div>
-                <h2 className="text-lg font-semibold">Leave Plans</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Create and manage plans through the live NestJS API.
+                <Label>Leave Type Code</Label>
+                <p className="mt-1 font-mono font-semibold text-[#252d55]">
+                  {selectedType.leaveTypeCode}
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={openCreate}
-                disabled={busy || saving || types.length === 0}
-                className="flex items-center gap-2 rounded-lg bg-[#252d55] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                <Plus className="size-4" />
-                Add Leave Plan
-              </button>
+              <div>
+                <Label>Leave Type</Label>
+                <p className="mt-1 font-semibold text-[#252d55]">
+                  {selectedType.leaveTypeName}
+                </p>
+              </div>
+
+              <div>
+                <Label>Description</Label>
+                <p className="mt-1 whitespace-pre-wrap text-slate-600">
+                  {selectedType.description || "—"}
+                </p>
+              </div>
+
+              <div>
+                <Label>Status</Label>
+                <p className="mt-1 text-slate-700">
+                  {selectedType.isActive === true
+                    ? "Active"
+                    : selectedType.isActive === false
+                      ? "Inactive"
+                      : "Not specified"}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedType(null)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ============================================= */}
+      {/* CREATE / EDIT LEAVE CONFIG DIALOG */}
+      {/* ============================================= */}
+
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!saving) setDialogOpen(open);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[720px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingId
+                ? "Edit Leave Config"
+                : "Add Leave Config"}
+            </DialogTitle>
+
+            <DialogDescription>
+              Complete the policy fields and save the record.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={(event) => void save(event)}
+            className="space-y-5"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Leave Type *">
+                <select
+                  required
+                  value={form.leaveTypeId}
+                  onChange={(event) =>
+                    setValue(
+                      "leaveTypeId",
+                      event.target.value
+                    )
+                  }
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">
+                    Select Leave Type
+                  </option>
+
+                  {types
+                    .filter(
+                      (type) =>
+                        type.isActive !== false ||
+                        type.leaveTypeId ===
+                          form.leaveTypeId
+                    )
+                    .map((type) => (
+                      <option
+                        key={type.leaveTypeId}
+                        value={type.leaveTypeId}
+                      >
+                        {type.leaveTypeName}
+                      </option>
+                    ))}
+                </select>
+              </FormField>
+
+              <FormField label="Plan Type *">
+                <Input
+                  required
+                  maxLength={30}
+                  value={form.planType}
+                  onChange={(event) =>
+                    setValue(
+                      "planType",
+                      event.target.value
+                    )
+                  }
+                />
+              </FormField>
+
+              <FormField label="Entitlement Unit">
+                <select
+                  value={form.entitlementUnit}
+                  onChange={(event) =>
+                    setValue(
+                      "entitlementUnit",
+                      event.target.value as
+                        | "DAYS"
+                        | "HOURS"
+                    )
+                  }
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="DAYS">
+                    Days
+                  </option>
+                  <option value="HOURS">
+                    Hours
+                  </option>
+                </select>
+              </FormField>
+
+              <FormField label="Accrual Frequency">
+                <Input
+                  maxLength={20}
+                  value={form.accrualFrequency}
+                  onChange={(event) =>
+                    setValue(
+                      "accrualFrequency",
+                      event.target.value
+                    )
+                  }
+                  placeholder="MONTHLY"
+                />
+              </FormField>
+
+              {numberFields.map((item) => (
+                <FormField
+                  key={item.key}
+                  label={item.label}
+                >
+                  <Input
+                    type="number"
+                    min={0}
+                    step={item.integer ? 1 : "any"}
+                    value={form[item.key]}
+                    onChange={(event) =>
+                      setValue(
+                        item.key,
+                        event.target.value
+                      )
+                    }
+                  />
+                </FormField>
+              ))}
+
+              <FormField label="Fiscal Year ID (optional UUID)">
+                <Input
+                  value={form.fiscalYearId}
+                  onChange={(event) =>
+                    setValue(
+                      "fiscalYearId",
+                      event.target.value
+                    )
+                  }
+                  placeholder="Fiscal Year UUID"
+                />
+              </FormField>
             </div>
 
-            {plansError && (
-              <p role="alert" className="mt-4 text-sm text-red-600">
-                {plansError}
-              </p>
-            )}
-
-            <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {plans.map(plan => (
-                <article key={plan.leavePlanId} className="rounded-xl border p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-slate-500">
-                        {plan.planType}
-                      </p>
-                      <h3 className="mt-1 font-semibold text-[#252d55]">
-                        {typeName(plan.leaveTypeId)}
-                      </h3>
-                    </div>
-                    <CalendarDays className="size-5 text-slate-400" />
-                  </div>
-
-                  <dl className="mt-4 space-y-2 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-slate-500">Entitlement</dt>
-                      <dd>{plan.annualEntitlement ?? "—"} {plan.entitlementUnit}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-slate-500">Accrual</dt>
-                      <dd>{plan.accrualFrequency ?? "—"}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-slate-500">Accrual rate</dt>
-                      <dd>{plan.accrualRate ?? "—"}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-slate-500">Carryforward</dt>
-                      <dd>{plan.carryforwardLimit ?? "—"}</dd>
-                    </div>
-                  </dl>
-
-                  <div className="mt-5 flex justify-end gap-2 border-t pt-4">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(plan)}
-                      className="flex items-center gap-1 rounded-md border px-3 py-2 text-sm"
-                    >
-                      <Pencil className="size-4" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => void remove(plan)}
-                      className="flex items-center gap-1 rounded-md border border-red-200 px-3 py-2 text-sm text-red-600"
-                    >
-                      <Trash2 className="size-4" />
-                      Delete
-                    </button>
-                  </div>
-                </article>
+            <div className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-2">
+              {([
+                [
+                  "allowHalfDay",
+                  "Allow Half-Day Leave",
+                ],
+                [
+                  "excludeNonWorkingDays",
+                  "Exclude Non-Working Days",
+                ],
+                [
+                  "excludePublicHolidays",
+                  "Exclude Public Holidays",
+                ],
+                [
+                  "requiresDocument",
+                  "Supporting Document Required",
+                ],
+              ] as const).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex items-center gap-3 text-sm"
+                >
+                  <Checkbox
+                    checked={form[key]}
+                    onCheckedChange={(checked) =>
+                      setValue(
+                        key,
+                        checked === true
+                      )
+                    }
+                    disabled={saving}
+                  />
+                  {label}
+                </label>
               ))}
             </div>
 
-            {!busy && !plansError && plans.length === 0 && (
-              <p className="py-10 text-center text-sm text-slate-500">
-                No Leave Plans configured.
+            {formError && (
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                {formError}
               </p>
             )}
-          </section>
-        )}
 
-        {["eligibility", "schedules", "holidays"].includes(tab) && (
-          <section className="rounded-xl border bg-white p-10 text-center">
-            <Settings2 className="mx-auto size-9 text-slate-400" />
-            <h2 className="mt-3 text-lg font-semibold">
-              {tabs.find(t => t.id === tab)?.label}
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">
-              The database tables already exist, but the uploaded backend does
-              not expose this configuration as a verified API. This screen
-              will be enabled after its NestJS service is implemented against
-              the existing schema.
-            </p>
-          </section>
-        )}
-      </div>
-
-      {formOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          role="presentation"
-        >
-          <form
-            onSubmit={event => void save(event)}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="leave-plan-title"
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
-          >
-            <header className="border-b px-6 py-5">
-              <h2 id="leave-plan-title" className="text-lg font-semibold text-[#252d55]">
-                {editing ? "Edit Leave Plan" : "Add Leave Plan"}
-              </h2>
-            </header>
-
-            <div className="grid gap-4 overflow-y-auto p-6 sm:grid-cols-2">
-              <Field label="Leave Type *">
-                <select
-                  required
-                  className={inputClass}
-                  value={form.leaveTypeId}
-                  onChange={e => update("leaveTypeId", e.target.value)}
-                >
-                  <option value="">Select Leave Type</option>
-                  {types.filter(t => t.isActive !== false).map(t => (
-                    <option key={t.leaveTypeId} value={t.leaveTypeId}>
-                      {t.leaveTypeName}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="Plan Type *">
-                <input
-                  required
-                  maxLength={30}
-                  className={inputClass}
-                  value={form.planType}
-                  onChange={e => update("planType", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Entitlement Unit">
-                <select
-                  className={inputClass}
-                  value={form.entitlementUnit}
-                  onChange={e =>
-                    update(
-                      "entitlementUnit",
-                      e.target.value as "DAYS" | "HOURS"
-                    )
-                  }
-                >
-                  <option value="DAYS">Days</option>
-                  <option value="HOURS">Hours</option>
-                </select>
-              </Field>
-
-              <Field label="Annual Entitlement">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className={inputClass}
-                  value={form.annualEntitlement}
-                  onChange={e => update("annualEntitlement", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Accrual Frequency">
-                <input
-                  maxLength={20}
-                  className={inputClass}
-                  value={form.accrualFrequency}
-                  onChange={e => update("accrualFrequency", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Accrual Rate">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className={inputClass}
-                  value={form.accrualRate}
-                  onChange={e => update("accrualRate", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Carryforward Limit">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className={inputClass}
-                  value={form.carryforwardLimit}
-                  onChange={e => update("carryforwardLimit", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Waiting Period (Days)">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  className={inputClass}
-                  value={form.waitingPeriodDays}
-                  onChange={e => update("waitingPeriodDays", e.target.value)}
-                />
-              </Field>
-
-              <Field label="Advance Notice (Days)">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  className={inputClass}
-                  value={form.advanceNoticeDays}
-                  onChange={e => update("advanceNoticeDays", e.target.value)}
-                />
-              </Field>
-
-              <div className="space-y-3 sm:col-span-2">
-                {([
-                  ["allowHalfDay", "Allow half-day leave"],
-                  ["excludeNonWorkingDays", "Exclude non-working days"],
-                  ["excludePublicHolidays", "Exclude public holidays"],
-                  ["requiresDocument", "Supporting document required"],
-                ] as const).map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-3 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form[key]}
-                      onChange={e => update(key, e.target.checked)}
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-
-              {formError && (
-                <p role="alert" className="text-sm text-red-600 sm:col-span-2">
-                  {formError}
-                </p>
-              )}
-            </div>
-
-            <footer className="flex justify-end gap-3 border-t px-6 py-4">
-              <button
+            <DialogFooter>
+              <Button
                 type="button"
+                variant="outline"
                 disabled={saving}
-                onClick={() => setFormOpen(false)}
-                className="rounded-md border px-4 py-2 text-sm"
+                onClick={() => setDialogOpen(false)}
               >
                 Cancel
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="submit"
                 disabled={saving}
-                className="rounded-md bg-[#252d55] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </footer>
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Save Changes"
+                    : "Add Leave Config"}
+              </Button>
+            </DialogFooter>
           </form>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ============================================= */}
+      {/* DELETE LEAVE CONFIG CONFIRMATION */}
+      {/* ============================================= */}
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !saving) {
+            setDeleteTarget(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete Leave Config?
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              The backend will soft-delete this configuration.
+              Confirm it is not assigned to employees
+              before continuing.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              disabled={saving}
+              onClick={(event) => {
+                event.preventDefault();
+                void confirmDelete();
+              }}
+            >
+              {saving
+                ? "Deleting..."
+                : "Delete Config"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
