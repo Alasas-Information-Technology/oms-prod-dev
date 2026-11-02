@@ -461,6 +461,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         url: "/app/workforce",
         icon: UserPlus,
         // Workforce view permission: HR, Line Manager, HOD (Part 2.1 & 2.2)
+        // Hidden for now per user request
+        isPermitted: (_ctx) => false,
+        /*
         isPermitted: (ctx) => {
           if (isSuperAdmin(ctx)) return true;
           if (isPureSystemAdmin(ctx)) return false;
@@ -480,6 +483,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           ]);
           return hasPerm && hasEligibleRole;
         },
+        */
         items: [
           { id: "sub-workforce-directory", title: "Directory", url: "/app/workforce" },
           { id: "sub-resource-pool", title: "Resource Pool", url: "/app/workforce/resource-pool" },
