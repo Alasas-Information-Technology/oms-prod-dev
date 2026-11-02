@@ -7,15 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/utils';
 import type { SectionEnvelope } from './types';
+import { TodayTag } from './TodayTag';
 
 export interface AttendanceCardProps {
   envelope?: SectionEnvelope | null;
+  isAsOf?: boolean;
   onRetry?: () => void;
   className?: string;
 }
 
 export function AttendanceCard({
   envelope,
+  isAsOf = false,
   onRetry,
   className,
 }: AttendanceCardProps) {
@@ -89,6 +92,7 @@ export function AttendanceCard({
           >
             Attendance
           </h3>
+          {isAsOf && <TodayTag />}
         </div>
         <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
           Not connected

@@ -22,6 +22,7 @@ import type {
   ApprovalStep,
 } from './types';
 import { employeeFixLink } from '@/lib/employees/detail/overview-fields';
+import { TodayTag } from './TodayTag';
 
 export interface ApprovalRouteCardProps {
   envelope?: SectionEnvelope<ApprovalRouteData> | null;
@@ -173,6 +174,7 @@ export function ApprovalRouteCard({
           >
             Approval route
           </h3>
+          {isAsOf && <TodayTag />}
           <span className="text-xs text-muted-foreground font-normal">
             ({activeRoute.scopeLabel || activeRoute.processLabel})
           </span>

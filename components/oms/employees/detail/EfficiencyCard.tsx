@@ -7,15 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/utils';
 import type { SectionEnvelope } from './types';
+import { TodayTag } from './TodayTag';
 
 export interface EfficiencyCardProps {
   envelope?: SectionEnvelope | null;
+  isAsOf?: boolean;
   onRetry?: () => void;
   className?: string;
 }
 
 export function EfficiencyCard({
   envelope,
+  isAsOf = false,
   onRetry,
   className,
 }: EfficiencyCardProps) {
@@ -89,6 +92,7 @@ export function EfficiencyCard({
           >
             Efficiency
           </h3>
+          {isAsOf && <TodayTag />}
         </div>
         <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
           Not connected

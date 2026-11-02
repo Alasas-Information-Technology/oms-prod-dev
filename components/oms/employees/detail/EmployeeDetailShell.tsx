@@ -26,10 +26,11 @@ import { AttendanceCard } from './AttendanceCard';
 import { EfficiencyCard } from './EfficiencyCard';
 import { RecentActivityCard } from './RecentActivityCard';
 import { cn } from '@/components/ui/utils';
-import type { DetailTabKey } from './types';
+import type { DetailTabKey, ScheduledChange } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { reinstateEmployee, cancelScheduledChange } from '@/lib/api/employees';
 
 export interface EmployeeDetailShellProps {
   id: string;
@@ -157,6 +158,30 @@ export function EmployeeDetailShell({
     ((profile?.employee as Record<string, unknown>)?.currentVersionNo as number) ??
     1;
 
+  // Reinstate handler (TASK 4)
+  const handleConfirmReinstate = React.useCallback(
+    async (reason?: string) => {
+      await reinstateEmployee(id, {
+        reason: reason || 'Reinstated by administrator',
+        expectedVersion: currentVersionNo,
+      });
+      reloadProfile();
+      reloadOverview();
+    },
+    [id, currentVersionNo, reloadProfile, reloadOverview]
+  );
+
+  // Cancel scheduled change handler (TASK 3)
+  const handleCancelScheduledChange = React.useCallback(
+    async (change: ScheduledChange) => {
+      const section = change.sectionCode || change.sectionLabel.toLowerCase();
+      await cancelScheduledChange(id, section, undefined, currentVersionNo);
+      reloadOverview();
+      reloadProfile();
+    },
+    [id, currentVersionNo, reloadOverview, reloadProfile]
+  );
+
   const isRecordTab = [
     'personal',
     'career',
@@ -175,22 +200,42 @@ export function EmployeeDetailShell({
       {profileLoading ? (
         <EmployeeDetailHeaderSkeleton />
       ) : profileError ? (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" aria-hidden="true" />
-          <AlertTitle>Failed to load employee</AlertTitle>
-          <AlertDescription className="mt-1 flex items-center justify-between">
-            <span>{profileError}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={reloadProfile}
-              className="gap-1.5"
-            >
-              <RefreshCw className="size-3.5" />
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        asOfVersion ? (
+          <Alert variant="destructive" data-testid="version-not-found-alert">
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <AlertTitle>Version {asOfVersion} not found</AlertTitle>
+            <AlertDescription className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <span>The requested historical version does not exist or may have been pruned.</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleReturnToCurrent}
+                className="gap-1.5 shrink-0 bg-background hover:bg-muted text-foreground font-semibold shadow-2xs"
+                data-testid="return-to-current-btn"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Return to current version
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertTitle>Failed to load employee</AlertTitle>
+            <AlertDescription className="mt-1 flex items-center justify-between">
+              <span>{profileError}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={reloadProfile}
+                className="gap-1.5"
+              >
+                <RefreshCw className="size-3.5" />
+                Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )
       ) : profile ? (
         <>
           <EmployeeDetailHeader
@@ -201,6 +246,8 @@ export function EmployeeDetailShell({
             canRollback={canRollback}
             canViewHistory={canViewHistory}
             onOpenVersions={() => setActiveTab('history')}
+            onSelectVersion={handleSelectVersion}
+            onReinstate={handleConfirmReinstate}
             onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
           />
 
@@ -213,7 +260,9 @@ export function EmployeeDetailShell({
             overview={overview}
             visible={isCompactVisible}
             canEdit={canEdit && !asOfVersion}
+            canViewHistory={canViewHistory}
             onOpenVersions={() => setActiveTab('history')}
+            onSelectVersion={handleSelectVersion}
           />
 
           {/* Banners (as-of, archived, scheduled changes) */}
@@ -221,8 +270,11 @@ export function EmployeeDetailShell({
             version={overview?.version}
             archived={overview?.archived}
             scheduledChanges={overview?.scheduledChanges}
+            canEdit={canEdit && !asOfVersion}
             canRollback={canRollback}
             onReturnToCurrent={handleReturnToCurrent}
+            onConfirmReinstate={handleConfirmReinstate}
+            onCancelScheduledChange={handleCancelScheduledChange}
           />
         </>
       ) : null}
@@ -360,14 +412,17 @@ export function EmployeeDetailShell({
                         <LeaveBalanceCard
                           envelope={overview?.leave}
                           employeeId={id}
+                          isAsOf={Boolean(asOfVersion)}
                           onRetry={reloadOverview}
                         />
                         <AttendanceCard
                           envelope={overview?.attendance}
+                          isAsOf={Boolean(asOfVersion)}
                           onRetry={reloadOverview}
                         />
                         <EfficiencyCard
                           envelope={overview?.efficiency}
+                          isAsOf={Boolean(asOfVersion)}
                           onRetry={reloadOverview}
                         />
                         <RecentActivityCard

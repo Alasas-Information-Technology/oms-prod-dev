@@ -22,10 +22,12 @@ import type {
   UpcomingLeaveBooking,
 } from './types';
 import { formatDate } from '@/lib/datetime';
+import { TodayTag } from './TodayTag';
 
 export interface LeaveBalanceCardProps {
   envelope?: SectionEnvelope<LeaveSummaryData> | null;
   employeeId: string;
+  isAsOf?: boolean;
   onRetry?: () => void;
   className?: string;
 }
@@ -33,6 +35,7 @@ export interface LeaveBalanceCardProps {
 export function LeaveBalanceCard({
   envelope,
   employeeId,
+  isAsOf = false,
   onRetry,
   className,
 }: LeaveBalanceCardProps) {
@@ -148,6 +151,7 @@ export function LeaveBalanceCard({
           >
             Leave balance
           </h3>
+          {isAsOf && <TodayTag />}
         </div>
 
         <Link

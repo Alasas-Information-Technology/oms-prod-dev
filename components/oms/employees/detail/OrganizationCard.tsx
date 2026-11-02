@@ -24,6 +24,7 @@ import type { SectionEnvelope, OrgPosition, Person } from './types';
 import { FullOrgChartDialog } from './FullOrgChartDialog';
 import { employeeFixLink } from '@/lib/employees/detail/overview-fields';
 import { getEmployees } from '@/lib/api/employees';
+import { TodayTag } from './TodayTag';
 
 export interface OrganizationCardProps {
   envelope?: SectionEnvelope<OrgPosition> | null;
@@ -288,12 +289,15 @@ export function OrganizationCard({
       {/* Header with Title and Unit Path */}
       <div className="border-b border-border/50 pb-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3
-            id="org-card-title"
-            className="text-sm font-bold tracking-tight text-foreground"
-          >
-            Organization
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3
+              id="org-card-title"
+              className="text-sm font-bold tracking-tight text-foreground"
+            >
+              Organization
+            </h3>
+            {isAsOf && <TodayTag />}
+          </div>
 
           <div className="flex items-center gap-2">
             <Button

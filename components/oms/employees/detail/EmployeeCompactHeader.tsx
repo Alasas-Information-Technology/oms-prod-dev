@@ -8,13 +8,16 @@ import type { EmployeeOverviewResponse } from './types';
 import { Button } from '@/components/ui/button';
 import { getInitials } from '@/lib/datetime';
 import { cn } from '@/components/ui/utils';
+import { VersionButtonMenu } from './VersionButtonMenu';
 
 export interface EmployeeCompactHeaderProps {
   profile: EmployeeProfile;
   overview?: EmployeeOverviewResponse | null;
   visible: boolean;
   canEdit?: boolean;
+  canViewHistory?: boolean;
   onOpenVersions?: () => void;
+  onSelectVersion?: (versionNo?: number) => void;
 }
 
 export function EmployeeCompactHeader({
@@ -22,7 +25,9 @@ export function EmployeeCompactHeader({
   overview,
   visible,
   canEdit = true,
+  canViewHistory = true,
   onOpenVersions,
+  onSelectVersion,
 }: EmployeeCompactHeaderProps) {
   const root = profile.employee || {};
   const fields = profile.extras?.fields || {};
@@ -120,16 +125,16 @@ export function EmployeeCompactHeader({
       {/* Right: Version + Edit */}
       <div className="flex shrink-0 items-center gap-2">
         {hasVersions && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onOpenVersions}
-            className="h-8 gap-1 font-mono text-xs tabular-nums px-2.5"
-          >
-            <History className="size-3 text-muted-foreground" aria-hidden="true" />
-            <span>v{currentVersionNo}</span>
-          </Button>
+          <VersionButtonMenu
+            employeeId={id}
+            currentVersionNo={currentVersionNo}
+            viewingVersionNo={versionData?.viewing}
+            isCurrentVersion={versionData ? versionData.isCurrent : true}
+            canViewHistory={canViewHistory}
+            onSelectVersion={onSelectVersion || ((_v) => {})}
+            onOpenAllVersions={onOpenVersions}
+            compact={true}
+          />
         )}
 
         {canEdit && !isArchived && (

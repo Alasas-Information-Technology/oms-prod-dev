@@ -30,6 +30,8 @@ import {
 } from '@/lib/datetime';
 import { cn } from '@/components/ui/utils';
 
+import { VersionButtonMenu } from './VersionButtonMenu';
+
 export interface EmployeeDetailHeaderProps {
   profile: EmployeeProfile;
   overview?: EmployeeOverviewResponse | null;
@@ -38,6 +40,7 @@ export interface EmployeeDetailHeaderProps {
   canRollback?: boolean;
   canViewHistory?: boolean;
   onOpenVersions?: () => void;
+  onSelectVersion?: (versionNo?: number) => void;
   onArchive?: () => void;
   onReinstate?: () => void;
   onNavigateTab?: (tabKey: string) => void;
@@ -51,6 +54,7 @@ export function EmployeeDetailHeader({
   canRollback = false,
   canViewHistory = true,
   onOpenVersions,
+  onSelectVersion,
   onArchive,
   onReinstate,
   onNavigateTab,
@@ -237,20 +241,15 @@ export function EmployeeDetailHeader({
         <div className="flex shrink-0 items-center gap-2.5 self-start pt-1 sm:self-auto">
           {/* Version Button (only if versioning exists) */}
           {hasVersions && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onOpenVersions}
-              className="h-9 gap-1.5 font-mono text-xs font-medium tabular-nums shadow-2xs"
-            >
-              <History className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              <span>Version {currentVersionNo}</span>
-              {isCurrentVersion && (
-                <span className="text-[10px] text-muted-foreground/80 font-sans">· Current</span>
-              )}
-              <ChevronDown className="size-3 text-muted-foreground ms-0.5" aria-hidden="true" />
-            </Button>
+            <VersionButtonMenu
+              employeeId={id}
+              currentVersionNo={currentVersionNo}
+              viewingVersionNo={versionData?.viewing}
+              isCurrentVersion={isCurrentVersion}
+              canViewHistory={canViewHistory}
+              onSelectVersion={onSelectVersion || ((_v) => {})}
+              onOpenAllVersions={onOpenVersions}
+            />
           )}
 
           {/* Edit employee (absent when not permitted) */}

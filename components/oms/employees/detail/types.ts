@@ -15,6 +15,7 @@ export interface HeaderVersion {
   current: number;
   viewing: number;
   isCurrent: boolean;
+  asOfDateTime?: string | null;
 }
 
 export interface HeaderArchived {
@@ -28,6 +29,9 @@ export interface ScheduledChange {
   sectionLabel: string;
   summary: string;
   effectiveFrom: string;
+  scheduledBy?: string;
+  scheduledAt?: string;
+  sectionCode?: string;
 }
 
 export interface ActivityEvent {
