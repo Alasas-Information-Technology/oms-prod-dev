@@ -191,7 +191,7 @@ export function DeleteUnitDialog({
                       onOpenChange(false);
                       onOpenMove();
                     }}
-                    className="gap-1.5 text-xs h-7 bg-background text-foreground"
+                    className="gap-1.5 text-xs h-7 bg-card dark:bg-background text-foreground"
                   >
                     <ArrowRightLeft className="h-3 w-3" />
                     Move {typeName.toLowerCase()}
@@ -206,7 +206,7 @@ export function DeleteUnitDialog({
                       onOpenChange(false);
                       onNavigateToTab("children");
                     }}
-                    className="text-xs h-7 bg-background text-foreground"
+                    className="text-xs h-7 bg-card dark:bg-background text-foreground"
                   >
                     View {childTypeWord}
                   </Button>
@@ -233,7 +233,7 @@ export function DeleteUnitDialog({
                     onOpenChange(false);
                     onNavigateToTab("people");
                   }}
-                  className="text-xs h-7 bg-background text-foreground"
+                  className="text-xs h-7 bg-card dark:bg-background text-foreground"
                 >
                   View people
                 </Button>
@@ -254,7 +254,7 @@ export function DeleteUnitDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleArchiveInstead}
-                  className="gap-1.5 text-xs bg-background text-foreground"
+                  className="gap-1.5 text-xs bg-card dark:bg-background text-foreground"
                 >
                   <Archive className="h-3 w-3 text-amber-600" />
                   Archive instead

@@ -88,10 +88,10 @@ function StatusPill({
         rescheduleCount === 1
           ? "Rescheduled once"
           : rescheduleCount === 2
-          ? "Rescheduled twice"
-          : rescheduleCount > 2
-          ? `Rescheduled ${rescheduleCount}x`
-          : "Rescheduling";
+            ? "Rescheduled twice"
+            : rescheduleCount > 2
+              ? `Rescheduled ${rescheduleCount}x`
+              : "Rescheduling";
 
       return (
         <Badge
@@ -227,7 +227,7 @@ export function CandidateRail({
               className={cn(
                 "w-full text-left p-3 rounded-lg border transition-all relative group cursor-pointer",
                 isSelected
-                  ? "bg-background border-primary shadow-xs ring-2 ring-primary/10"
+                  ? "bg-card dark:bg-background border-primary shadow-xs ring-2 ring-primary/10"
                   : "bg-card hover:bg-muted/40 border-border/80 text-foreground"
               )}
             >

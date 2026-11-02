@@ -20,7 +20,7 @@ export default function VendorPortalLayout({
         } as React.CSSProperties
       }
     >
-      <div className="min-h-screen bg-background text-foreground flex flex-col w-full">
+      <div className="min-h-screen bg-card dark:bg-background text-foreground flex flex-col w-full">
         {/* Global Vendor Bar: 52px fixed, z-30, with persistent teal accent stripe */}
         <VendorHeader />
 
@@ -30,7 +30,7 @@ export default function VendorPortalLayout({
           <div className="flex flex-1 min-h-0 overflow-hidden w-full print:overflow-visible">
             <VendorSidebar />
 
-            <SidebarInset className="flex flex-1 min-h-0 flex-col overflow-hidden min-w-0 bg-background print:overflow-visible">
+            <SidebarInset className="flex flex-1 min-h-0 flex-col overflow-hidden min-w-0 bg-card dark:bg-background print:overflow-visible">
               <main
                 id="vendor-main-content"
                 tabIndex={-1}

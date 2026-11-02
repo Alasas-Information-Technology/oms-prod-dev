@@ -245,7 +245,7 @@ export function WeekCalendar({
       {/* 1. Header Toolbar (Navigation, Week Range, Today, Active Candidate Context) */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-border bg-muted/20">
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-lg border border-border bg-background p-0.5 shadow-2xs">
+          <div className="flex items-center rounded-lg border border-border bg-card dark:bg-background p-0.5 shadow-2xs">
             <Button
               variant="ghost"
               size="sm"

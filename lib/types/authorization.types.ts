@@ -180,6 +180,7 @@ export interface UserListQueryDto {
   hasNoRole?: boolean;
   status?: 'ACTIVE' | 'INACTIVE' | 'INVITED' | 'LOCKED' | string;
   userType?: UserType | string;
+  vendorId?: string;
   isActive?: boolean;
   isLocked?: boolean;
   page?: number;

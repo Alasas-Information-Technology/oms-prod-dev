@@ -92,11 +92,10 @@ export function AddOverrideDialog({
               <button
                 type="button"
                 onClick={() => setIsGranted(true)}
-                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${
-                  isGranted
+                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${isGranted
                     ? "bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20"
                     : "bg-card border-border hover:bg-muted/50"
-                }`}
+                  }`}
               >
                 <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
                 <div>
@@ -108,11 +107,10 @@ export function AddOverrideDialog({
               <button
                 type="button"
                 onClick={() => setIsGranted(false)}
-                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${
-                  !isGranted
+                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${!isGranted
                     ? "bg-rose-500/10 border-rose-500 text-rose-700 dark:text-rose-300 ring-2 ring-rose-500/20"
                     : "bg-card border-border hover:bg-muted/50"
-                }`}
+                  }`}
               >
                 <XCircle className="size-4 text-rose-500 shrink-0" />
                 <div>
@@ -130,7 +128,7 @@ export function AddOverrideDialog({
               id="perm-select"
               value={selectedPermId}
               onChange={(e) => setSelectedPermId(e.target.value)}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 px-3 rounded-md border border-input bg-card dark:bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {COMMON_PERMISSIONS.map((p) => (
                 <option key={p.id} value={p.id}>

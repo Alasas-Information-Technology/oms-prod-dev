@@ -76,7 +76,7 @@ export function VendorProgressRail({
   return (
     <div
       className={cn(
-        "w-full px-4 sm:px-6 py-2 bg-background border-b border-border/60 transition-colors",
+        "w-full px-4 sm:px-6 py-2 bg-card dark:bg-background border-b border-border/60 transition-colors",
         className
       )}
     >
@@ -177,7 +177,7 @@ export function VendorProgressRail({
                         "size-5 rounded-md flex items-center justify-center text-[15px] font-bold shrink-0 mt-0.5 transition-colors",
                         isCompleted && "bg-primary text-primary-foreground",
                         isCurrent &&
-                          "bg-primary text-primary-foreground ring-4 ring-primary/20 animate-pulse",
+                        "bg-primary text-primary-foreground ring-4 ring-primary/20 animate-pulse",
                         isPending && "bg-muted text-muted-foreground border border-border"
                       )}
                     >
@@ -212,8 +212,8 @@ export function VendorProgressRail({
                           {isCompleted
                             ? "Done"
                             : isCurrent
-                            ? "Current"
-                            : "Upcoming"}
+                              ? "Current"
+                              : "Upcoming"}
                         </span>
                       </div>
                       <p className="text-[15px] text-muted-foreground leading-normal">

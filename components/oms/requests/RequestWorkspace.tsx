@@ -342,7 +342,7 @@ export function RequestWorkspace({ mode }: RequestWorkspaceProps) {
     );
 
   return (
-    <div className="min-h-full bg-background p-4 md:p-6">
+    <div className="min-h-full bg-card dark:bg-background p-4 md:p-6">
       <PageBarActions>{pageActions}</PageBarActions>
 
       <PageBarBreadcrumbs crumbs={breadcrumbs} />
@@ -350,7 +350,7 @@ export function RequestWorkspace({ mode }: RequestWorkspaceProps) {
       <NewRequisitionDialog
         open={newRequestOpen}
         onOpenChange={setNewRequestOpen}
-        onCreate={createDraft}
+        onCreate={createDraft as any}
       />
 
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">

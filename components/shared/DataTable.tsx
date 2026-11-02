@@ -1,32 +1,15 @@
 "use client";
 
-import { useState, ReactNode, useMemo, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  ChevronUp,
-  ChevronDown,
-  ChevronsUpDown,
-  ChevronLeft,
-  ChevronRight,
-  MoreHorizontal,
-  Search,
-  Download,
-  FileSpreadsheet,
-} from "lucide-react";
-import {
-  useReactTable,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  getFilteredRowModel,
-  getGroupedRowModel,
-  getExpandedRowModel,
-  ColumnDef as TanstackColumnDef,
-  flexRender,
-  SortingState,
-  GroupingState,
-  ExpandedState,
-  FilterFn,
-} from "@tanstack/react-table";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -36,16 +19,34 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+  ExpandedState,
+  FilterFn,
+  flexRender,
+  getCoreRowModel,
+  getExpandedRowModel,
+  getFilteredRowModel,
+  getGroupedRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  GroupingState,
+  SortingState,
+  ColumnDef as TanstackColumnDef,
+  useReactTable,
+} from "@tanstack/react-table";
+import {
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  ChevronUp,
+  Download,
+  FileSpreadsheet,
+  MoreHorizontal,
+  Search,
+} from "lucide-react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 
 export interface ColumnDef<T = any> {
   key: string;
@@ -57,7 +58,7 @@ export interface ColumnDef<T = any> {
 }
 
 export interface RowAction<T = any> {
-  label: string;
+  label: string | ((row: T) => string);
   icon?: ReactNode;
   onClick: (row: T) => void;
   variant?: "default" | "destructive";
@@ -224,13 +225,13 @@ export function DataTable<T = any>({
           <div className={cn("flex justify-end pr-6")}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8 rounded-md cursor-pointer hover:bg-muted">
+                <Button variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-slate-700 shadow-2xs transition-colors cursor-pointer">
                   <MoreHorizontal size={14} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 {rowActions.map((action, i) => (
-                  <div key={i}>
+                  <div key={typeof action.label === "string" ? action.label : i}>
                     {action.separator && i > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                       onClick={() => action.onClick(row.original)}
@@ -240,7 +241,7 @@ export function DataTable<T = any>({
                       )}
                     >
                       {action.icon}
-                      {action.label}
+                      {typeof action.label === "function" ? action.label(row.original) : action.label}
                     </DropdownMenuItem>
                   </div>
                 ))}
@@ -322,51 +323,48 @@ export function DataTable<T = any>({
 
       {/* Top Toolbar */}
       {hasToolbar && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)]">
           {enableSearch ? (
             <div className="relative w-full sm:max-w-md">
               <Input
                 placeholder={searchPlaceholder || "Search..."}
                 value={globalFilter ?? ""}
                 onChange={(e) => setGlobalFilter(e.target.value)}
-                startIcon={<Search className="h-4 w-4 text-muted-foreground" />}
-                className="h-10 min-h-[40px] text-sm bg-surface-2/60 border-border/80"
+                startIcon={<Search className="h-4 w-4 text-slate-400" />}
+                className="h-10 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs font-medium text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
           ) : <div />}
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             {enableExport && (
-              <Button
-                variant="outline"
-                className="h-10 min-h-[40px] px-4 gap-2 cursor-pointer rounded-md font-medium text-sm shadow-2xs"
+              <button
+                type="button"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors shadow-2xs cursor-pointer"
                 onClick={() => handleExport(table.getFilteredRowModel().rows.map(r => r.original))}
               >
                 <Download size={14} />
                 Export CSV
-              </Button>
+              </button>
             )}
           </div>
         </div>
       )}
 
-      {/* Table Container - matching Budget Master standard */}
-      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
-        <Table>
-          <TableHeader>
+      {/* Table Container - matching Employee Directory standard */}
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card">
+        <Table className="w-full border-collapse text-left">
+          <TableHeader className="bg-[#e9effb] dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/60 sticky top-0 z-10">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="border-b border-border/80 bg-muted/40 hover:bg-muted/40">
+              <TableRow key={headerGroup.id} className="border-b border-slate-200 dark:border-slate-700/60 hover:bg-transparent">
                 {headerGroup.headers.map((header, colIdx) => {
                   const meta = header.column.columnDef.meta as any;
-                  const isFirst = colIdx === 0;
-                  const isLast = colIdx === headerGroup.headers.length - 1;
                   return (
                     <TableHead
                       key={header.id}
                       style={{ width: meta?.width }}
                       className={cn(
-                        "text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5",
-                        isFirst ? "pl-6 pr-4" : isLast ? "pl-4 pr-6" : "px-4",
+                        "whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none",
                         compact && "py-2.5",
                         meta?.align === "right" && "text-right",
                         meta?.align === "center" && "text-center"
@@ -376,20 +374,13 @@ export function DataTable<T = any>({
                         <button
                           onClick={header.column.getToggleSortingHandler()}
                           className={cn(
-                            "group inline-flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer select-none",
+                            "group inline-flex items-center gap-1.5 hover:text-[#252d55] dark:hover:text-slate-100 transition-colors cursor-pointer select-none",
                             meta?.align === "right" && "justify-end w-full",
                             meta?.align === "center" && "justify-center w-full"
                           )}
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
-                          <span className="flex items-center">
-                            {{
-                              asc: <ChevronUp size={12} className="text-primary font-bold" />,
-                              desc: <ChevronDown size={12} className="text-primary font-bold" />,
-                            }[header.column.getIsSorted() as string] ?? (
-                                <ChevronsUpDown size={12} className="opacity-0 group-hover:opacity-60 transition-opacity" />
-                              )}
-                          </span>
+                          <ArrowUpDown className="size-3.5 text-slate-400 group-hover:text-[#252d55] dark:group-hover:text-slate-100 transition-colors shrink-0" />
                         </button>
                       ) : (
                         flexRender(header.column.columnDef.header, header.getContext())
@@ -404,7 +395,7 @@ export function DataTable<T = any>({
             {loading ? (
               <TableRow>
                 <TableCell colSpan={finalColumns.length} className="py-14 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2.5 text-muted-foreground text-sm">
+                  <div className="flex flex-col items-center justify-center gap-2.5 text-slate-500 text-sm">
                     <div className="size-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                     <span>Loading records...</span>
                   </div>
@@ -415,7 +406,7 @@ export function DataTable<T = any>({
                 if (row.getIsGrouped()) {
                   const colId = row.groupingColumnId || "";
                   return (
-                    <TableRow key={row.id} className="bg-muted/50 hover:bg-muted/70 cursor-pointer font-medium border-b border-border/60" onClick={row.getToggleExpandedHandler()}>
+                    <TableRow key={row.id} className="bg-slate-100/60 dark:bg-slate-800/50 hover:bg-slate-100 cursor-pointer font-medium border-b border-slate-200 dark:border-slate-800" onClick={row.getToggleExpandedHandler()}>
                       <TableCell colSpan={finalColumns.length} className="py-2.5 px-6">
                         <div className="flex items-center gap-2 text-foreground">
                           {row.getIsExpanded() ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -443,9 +434,11 @@ export function DataTable<T = any>({
                     } : undefined}
                     role={onRowClick ? "button" : undefined}
                     className={cn(
-                      "hover:bg-muted/30 transition-colors border-b border-border/60 select-none",
-                      onRowClick && "cursor-pointer",
-                      isSelected && "bg-primary/10 border-l-4 border-l-primary hover:bg-primary/15 font-medium"
+                      "cursor-pointer border-b border-slate-100 dark:border-slate-800/60 transition-colors select-none",
+                      "hover:bg-blue-50/75 dark:hover:bg-blue-950/30",
+                      "even:bg-slate-50/45 dark:even:bg-slate-900/20",
+                      "focus-visible:bg-blue-50 dark:focus-visible:bg-blue-950/40 focus-visible:outline-blue-400",
+                      isSelected && "bg-blue-50/90 dark:bg-blue-950/40 border-l-4 border-l-[#252d55] dark:border-l-blue-400 font-medium hover:bg-blue-50/95"
                     )}
                   >
                     {row.getVisibleCells().map((cell, colIdx) => {
@@ -454,14 +447,13 @@ export function DataTable<T = any>({
                         return <TableCell key={cell.id} />;
                       }
                       const meta = cell.column.columnDef.meta as any;
-                      const isFirst = colIdx === 0;
-                      const isLast = colIdx === row.getVisibleCells().length - 1;
+                      const isFirst = colIdx === 0 && !selectable;
                       return (
                         <TableCell
                           key={cell.id}
                           className={cn(
-                            "text-sm text-foreground py-3.5",
-                            isFirst ? "pl-6 pr-4" : isLast ? "pl-4 pr-6" : "px-4",
+                            "px-4 py-3 text-xs text-slate-600 dark:text-slate-300 align-middle",
+                            isFirst && "font-semibold text-[#252d55] dark:text-slate-200",
                             compact && "py-2.5",
                             meta?.align === "right" && "text-right",
                             meta?.align === "center" && "text-center"
@@ -478,11 +470,11 @@ export function DataTable<T = any>({
               <TableRow>
                 <TableCell colSpan={finalColumns.length} className="text-center py-14 text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2.5">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400">
                       <FileSpreadsheet className="h-6 w-6" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground">{emptyMessage}</p>
-                    <p className="text-xs text-muted-foreground max-w-sm">
+                    <p className="text-sm font-semibold text-[#252d55] dark:text-slate-100">{emptyMessage}</p>
+                    <p className="text-xs text-slate-500 max-w-sm">
                       {globalFilter
                         ? `No records matching "${globalFilter}". Try clearing your search.`
                         : "No records have been configured yet."}
@@ -494,10 +486,10 @@ export function DataTable<T = any>({
           </TableBody>
         </Table>
 
-        {/* Footer row with record count & pagination matching Budget Master standard */}
+        {/* Footer row with record count & pagination matching Employee Directory standard */}
         {!hidePagination && (
-          <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+          <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-3">
               {pageSizeOptions.length > 1 && (
                 <div className="flex items-center gap-2">
                   <span>Rows:</span>
@@ -512,7 +504,7 @@ export function DataTable<T = any>({
                         setInternalPagination(p => ({ ...p, pageSize: newSize, pageIndex: 0 }));
                       }
                     }}
-                    className="h-8 px-2.5 rounded-md border border-border/80 bg-card text-foreground text-xs shadow-2xs focus:outline-none cursor-pointer"
+                    className="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#252d55] dark:text-slate-200 shadow-sm focus:outline-none cursor-pointer"
                   >
                     {pageSizeOptions.map(size => (
                       <option key={size} value={size}>
@@ -522,7 +514,7 @@ export function DataTable<T = any>({
                   </select>
                 </div>
               )}
-              <div className="text-xs text-muted-foreground text-center sm:text-left">
+              <div className="text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
                 Showing {(() => {
                   const totalRows = manualPagination
                     ? (totalCount ?? data.length)
@@ -532,17 +524,17 @@ export function DataTable<T = any>({
                   const end = Math.min((activePageIndex + 1) * activePageSize, totalRows);
                   return (
                     <>
-                      <strong className="text-foreground font-semibold">{start}–{end}</strong> of{" "}
-                      <strong className="text-foreground font-semibold">{totalRows}</strong>
+                      <strong className="text-[#252d55] dark:text-slate-200 font-semibold">{start}–{end}</strong> of{" "}
+                      <strong className="text-[#252d55] dark:text-slate-200 font-semibold">{totalRows}</strong>
                     </>
                   );
                 })()} records
                 {Object.keys(rowSelection).length > 0 && (
-                  <span className="ml-2 text-primary font-medium">({Object.keys(rowSelection).length} selected)</span>
+                  <span className="ml-2 text-blue-600 dark:text-blue-400 font-medium">({Object.keys(rowSelection).length} selected)</span>
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-1.5 w-full sm:w-auto justify-center sm:justify-end">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-center sm:justify-end">
               {(() => {
                 const totalRows = manualPagination
                   ? (totalCount ?? data.length)
@@ -556,9 +548,10 @@ export function DataTable<T = any>({
 
                 return (
                   <>
-                    <Button
-                      variant="outline"
-                      size="sm"
+                    <button
+                      type="button"
+                      aria-label="Previous page"
+                      disabled={!canPrev}
                       onClick={() => {
                         if (manualPagination) {
                           onPageChange?.(Math.max(1, activePageIndex));
@@ -566,20 +559,19 @@ export function DataTable<T = any>({
                           table.previousPage();
                         }
                       }}
-                      disabled={!canPrev}
-                      className="h-8 px-2.5 text-xs font-medium rounded-md shadow-2xs cursor-pointer"
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-[#34416f] dark:text-slate-200 shadow-sm transition-colors hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <ChevronLeft size={14} className="mr-1" />
-                      Prev
-                    </Button>
+                      <ChevronLeft className="size-4" />
+                    </button>
 
-                    <span className="px-2 text-xs font-medium text-foreground">
+                    <span className="px-1 text-xs font-medium text-[#252d55] dark:text-slate-200">
                       Page {currentPage + 1} of {totalPgs}
                     </span>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
+                    <button
+                      type="button"
+                      aria-label="Next page"
+                      disabled={!canNext}
                       onClick={() => {
                         if (manualPagination) {
                           onPageChange?.(activePageIndex + 2);
@@ -587,12 +579,10 @@ export function DataTable<T = any>({
                           table.nextPage();
                         }
                       }}
-                      disabled={!canNext}
-                      className="h-8 px-2.5 text-xs font-medium rounded-md shadow-2xs cursor-pointer"
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-[#34416f] dark:text-slate-200 shadow-sm transition-colors hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      Next
-                      <ChevronRight size={14} className="ml-1" />
-                    </Button>
+                      <ChevronRight className="size-4" />
+                    </button>
                   </>
                 );
               })()}

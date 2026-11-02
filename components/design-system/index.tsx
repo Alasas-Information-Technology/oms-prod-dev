@@ -251,13 +251,13 @@ function FoundationSection() {
 
             <div className="grid grid-cols-2 gap-6">
                 <div>
-                    <SL>Border Radius Scale</SL>
+                    <SL>Border Radius Scale (Corporate Precision)</SL>
                     <div className="flex items-end gap-4">
-                        {[["none", "0", "rounded-none"], ["sm", "2px", "rounded-sm"], ["md", "4px", "rounded"], ["lg", "6px", "rounded-md"], ["xl", "8px", "rounded-lg"]].map(([name, val, cls]) => (
+                        {[["none", "0px", "rounded-none"], ["sm (chips)", "4px", "rounded-sm"], ["md (inputs/btns)", "6px", "rounded-md"], ["lg (cards)", "8px", "rounded-lg"], ["xl (dialogs)", "10px", "rounded-xl"]].map(([name, val, cls]) => (
                             <div key={name} className="flex flex-col items-center gap-2">
                                 <div className={cn("w-12 h-12 bg-primary/20 border-2 border-primary/40", cls)} />
-                                <div className="text-xs font-medium text-slate-600">{name}</div>
-                                <div className="text-[15px] text-muted-foreground">{val}</div>
+                                <div className="text-xs font-medium text-foreground">{name}</div>
+                                <div className="text-[12px] text-muted-foreground">{val}</div>
                             </div>
                         ))}
                     </div>

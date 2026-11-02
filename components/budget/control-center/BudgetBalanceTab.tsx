@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-import { Search, FileSpreadsheet, Layers, Calendar, DollarSign, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,6 +12,8 @@ import {
 } from "@/components/ui/table";
 import { formatAmount } from "@/lib/money";
 import { IBudgetBalanceItemDto } from "@/lib/types/budget-control-center.types";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, Search } from "lucide-react";
+import * as React from "react";
 
 // Seed dataset matching [budget].[tbl_Budget_Balance]
 // Note: monetary values are stored in Fils (or AED * 100 for exact integer math)
@@ -120,9 +120,9 @@ export function BudgetBalanceTab() {
   }, [filteredList, page, pageSize]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-[calc(100vh-280px)] space-y-4 animate-in fade-in-50 duration-200">
+    <div className="flex flex-col flex-1 min-h-[calc(100vh-320px)] space-y-4 animate-in fade-in-50 duration-200">
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3.5 rounded-lg border border-border/80 shadow-2xs shrink-0">
         <div className="relative w-full sm:max-w-md">
           <Input
             placeholder="Search balance records by line code, name, period..."
@@ -141,30 +141,33 @@ export function BudgetBalanceTab() {
       </div>
 
       {/* Main Table Container (Flexed to fill remaining height) */}
-      <div className="flex flex-col flex-1 justify-between rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
+      <div
+        className="flex flex-col flex-1 h-full min-h-[calc(100vh-320px)] justify-between rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs"
+        style={{ fontFamily: "var(--font-ui), 'Google Sans Flex', system-ui, sans-serif" }}
+      >
         <div className="flex-1 overflow-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 pl-6">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 pl-6">
                   Budget Line
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3">
                   Period
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 text-right">
                   Budget Amount
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 text-right">
                   Reserved Amount
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 text-right">
                   Locked Amount
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 text-right">
                   Consumed Amount
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3.5 text-right pr-6">
+                <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 text-right pr-6">
                   Available Amount
                 </TableHead>
               </TableRow>
@@ -193,47 +196,40 @@ export function BudgetBalanceTab() {
                     className="hover:bg-muted/30 transition-colors border-b border-border/60"
                   >
                     {/* Budget Line */}
-                    <TableCell className="pl-6 py-3.5">
+                    <TableCell className="pl-6 py-2.5 text-xs text-foreground font-normal">
                       <div className="flex flex-col">
-                        <span className="font-semibold text-foreground text-xs sm:text-sm">
-                          {item.budget_line_name || `Line #${item.budget_line_id}`}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground font-mono">
-                          {item.budget_line_code || `BL-${item.budget_line_id}`}
-                        </span>
+                        <span className="truncate">{item.budget_line_name || `Line #${item.budget_line_id}`}</span>
+                        <span className="text-[11px] text-muted-foreground">{item.budget_line_code || `BL-${item.budget_line_id}`}</span>
                       </div>
                     </TableCell>
 
-                    {/* Period */}
-                    <TableCell className="py-3.5 text-xs sm:text-sm">
-                      <div className="flex items-center gap-1.5 text-foreground">
-                        <Calendar className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
-                        <span>{item.period_name || `Period ${item.period_id}`}</span>
-                      </div>
+                    {/* Period (No icon) */}
+                    <TableCell className="py-2.5 text-xs text-foreground font-normal whitespace-nowrap">
+                      {item.period_name || `Period ${item.period_id}`}
                     </TableCell>
 
                     {/* Budget Amount */}
-                    <TableCell className="py-3.5 text-right text-xs sm:text-sm font-semibold tabular-nums text-foreground">
+                    <TableCell className="py-2.5 text-right text-xs text-foreground font-normal whitespace-nowrap">
                       {formatCurrencyFils(item.budget_amount)}
                     </TableCell>
 
                     {/* Reserved Amount */}
-                    <TableCell className="py-3.5 text-right text-xs sm:text-sm font-medium tabular-nums text-amber-600 dark:text-amber-400">
+                    <TableCell className="py-2.5 text-right text-xs text-foreground font-normal whitespace-nowrap">
                       {formatCurrencyFils(item.reserved_amount)}
                     </TableCell>
 
                     {/* Locked Amount */}
-                    <TableCell className="py-3.5 text-right text-xs sm:text-sm font-medium tabular-nums text-indigo-600 dark:text-indigo-400">
+                    <TableCell className="py-2.5 text-right text-xs text-foreground font-normal whitespace-nowrap">
                       {formatCurrencyFils(item.locked_amount)}
                     </TableCell>
 
                     {/* Consumed Amount */}
-                    <TableCell className="py-3.5 text-right text-xs sm:text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-400">
+                    <TableCell className="py-2.5 text-right text-xs text-foreground font-normal whitespace-nowrap">
                       {formatCurrencyFils(item.consumed_amount)}
                     </TableCell>
 
                     {/* Available Amount */}
-                    <TableCell className="pr-6 py-3.5 text-right text-xs sm:text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <TableCell className="pr-6 py-2.5 text-right text-xs text-foreground font-normal whitespace-nowrap">
                       {formatCurrencyFils(item.available_amount)}
                     </TableCell>
                   </TableRow>
@@ -244,7 +240,7 @@ export function BudgetBalanceTab() {
         </div>
 
         {/* Footer row with record count & pagination */}
-        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0 mt-auto">
           <div className="flex items-center gap-4">
             <span>
               Showing{" "}

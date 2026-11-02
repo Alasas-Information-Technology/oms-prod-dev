@@ -36,6 +36,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 import { useState } from "react";
+import { faker } from "@faker-js/faker";
 
 // ─── Theme Configurations ──────────────────────────────────────────────────
 
@@ -163,23 +164,32 @@ export function AccountHeader({
     isVendor = false,
     companyName,
 }: AccountHeaderProps) {
+
+    const image = faker.image.personPortrait();
+
     return (
         <div
             className={cn(
-                "p-2.5 mb-1 rounded-md border flex items-center gap-3 transition-colors",
+                "relative overflow-hidden p-2.5 mb-1 rounded-tl-[12px] rounded-tr-[12px] border flex items-center gap-3 transition-colors",
+                `bg-cover bg-center bg-no-repeat h-80`,
                 isVendor
                     ? "bg-teal-500/10 border-teal-500/25 dark:bg-teal-950/30 dark:border-teal-500/30"
-                    : "bg-primary/20 border-border/40"
+                    : "bg-primary/20 border-none"
             )}
+            style={{
+                backgroundImage: `url('${image}')`,
+            }}
         >
-            <div className="relative shrink-0">
+            <div className="absolute inset-0 bg-gradient-to-t from-card  via-transparent! to-transparent pointer-events-none" />
+
+            {/* <div className="relative shrink-0 z-10">
                 <Avatar
                     className={cn(
                         "size-10 border shadow-xs",
                         isVendor ? "border-teal-500/40" : "border-border/60"
                     )}
                 >
-                    <AvatarImage src="" alt={displayName} />
+                    <AvatarImage src={image} alt={displayName} />
                     <AvatarFallback
                         className={cn(
                             "font-bold text-sm",
@@ -192,19 +202,15 @@ export function AccountHeader({
                     </AvatarFallback>
                 </Avatar>
                 <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-emerald-500 ring-2 ring-muted" />
-            </div>
+            </div> */}
 
-            <div className="flex flex-col min-w-0 flex-1">
-
-                <span
-                    className="text-xs font-semibold text-foreground truncate"
+            <div className=" z-10 flex flex-col min-w-0 flex-1 absolute bottom-4 left-4">
+                <h3
+                    className="text-2xl font-semibold"
                     title={displayName}
                 >
-                    {displayName}
-                </span>
-
-
-
+                    {displayName?.split(" ")?.length > 2 ? displayName.split(" ")[0] + " " + displayName.split(" ")[1] + "..." : displayName}
+                </h3>
                 <span
                     className={cn(
                         "shrink-0 text-[10px] font-semibold uppercase tracking-wide",
@@ -473,7 +479,7 @@ export function AccountDropdown({
                 align={align}
                 sideOffset={8}
                 className={cn(
-                    "w-80 p-1.5 bg-popover border border-border/70 shadow-xl",
+                    "w-80 p-1.5 bg-card border border-border/70 shadow-xl",
                     "origin-top-right transition-all duration-200 ease-out"
                 )}
             >
@@ -534,6 +540,16 @@ export function AccountDropdown({
                             iconTheme="purple"
                             onClick={() => handleNavigate("/vendor/support")}
                         />
+
+                        <DropdownMenuSeparator className="my-1 bg-border/50" />
+
+                        <AccountMenuItem
+                            icon={Palette}
+                            title="Design System"
+                            subtitle="Tokens & component gallery"
+                            iconTheme="purple"
+                            onClick={() => handleNavigate("/design-system")}
+                        />
                     </DropdownMenuGroup>
                 ) : (
                     /* ── Main Navigation Group for Internal Portal ── */
@@ -569,6 +585,27 @@ export function AccountDropdown({
                                     onClick={() => handleNavigate("/app/administration")}
                                 />
                             )}
+
+                            <AccountMenuItem
+                                icon={Palette}
+                                title="Design System"
+                                subtitle="Tokens, typography & UI library"
+                                iconTheme="purple"
+                                onClick={() => handleNavigate("/design-system")}
+                            />
+
+                            <AccountMenuItem
+                                icon={Sparkles}
+                                title="Requisition UI Kit"
+                                subtitle="Living component test harness"
+                                iconTheme="primary"
+                                onClick={() => handleNavigate("/design-system/requisition-kit")}
+                                badge={
+                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                                        Kit
+                                    </span>
+                                }
+                            />
                         </DropdownMenuGroup>
 
                         <DropdownMenuSeparator className="my-1.5 bg-border/50" />
@@ -644,6 +681,19 @@ export function AccountDropdown({
                                         iconTheme="purple"
                                         onClick={() => handleNavigate("/design-system")}
                                     />
+
+                                    <AccountMenuItem
+                                        icon={Sparkles}
+                                        title="Requisition UI Kit"
+                                        subtitle="Living rebuild component showcase"
+                                        iconTheme="primary"
+                                        onClick={() => handleNavigate("/design-system/requisition-kit")}
+                                        badge={
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/15 text-primary border border-primary/30">
+                                                New
+                                            </span>
+                                        }
+                                    />
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
                         </DropdownMenuGroup>
@@ -662,4 +712,5 @@ export function AccountDropdown({
     );
 }
 
+export { AccountDropdown as AccountPopover };
 export default AccountDropdown;

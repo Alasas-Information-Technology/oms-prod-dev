@@ -216,11 +216,10 @@ export default function UserImportPage() {
       {/* Step 2: Validation Results & Commit */}
       {validationResult && (
         <Card
-          className={`border shadow-xs ${
-            validationResult.invalidRows === 0
+          className={`border shadow-xs ${validationResult.invalidRows === 0
               ? "border-emerald-500/40 bg-emerald-500/5"
               : "border-rose-500/40 bg-rose-500/5"
-          }`}
+            }`}
         >
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -248,7 +247,7 @@ export default function UserImportPage() {
                   {validationResult.errors.map((err, idx) => (
                     <div
                       key={idx}
-                      className="p-2 rounded-lg bg-background border border-rose-200 dark:border-rose-900/50 text-xs flex items-center justify-between text-rose-700 dark:text-rose-300"
+                      className="p-2 rounded-lg bg-card dark:bg-background border border-rose-200 dark:border-rose-900/50 text-xs flex items-center justify-between text-rose-700 dark:text-rose-300"
                     >
                       <span>
                         <strong>Row {err.rowNumber}:</strong> [{err.field}] {err.message}

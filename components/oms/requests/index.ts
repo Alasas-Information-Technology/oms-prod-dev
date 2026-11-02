@@ -1,6 +1,6 @@
 export {
-  CreateRequisitionWorkspace,
-} from "./CreateRequisitionWorkspace";
+  RequestBuilder as CreateRequisitionWorkspace,
+} from "./ui/RequestBuilder";
 
 export {
   NewRequisitionDialog,

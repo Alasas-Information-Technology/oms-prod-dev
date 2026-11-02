@@ -850,7 +850,7 @@ export function InterviewPlanningWorkspace({
   const proposedSlotsCount = currentSlots.length;
 
   return (
-    <div className="flex flex-col min-h-full flex-1 bg-background text-foreground">
+    <div className="flex flex-col min-h-full flex-1 bg-card dark:bg-background text-foreground">
       {/* 1. Page Bar Breadcrumbs (Acts as page title per APP-SHELL-SPEC.md) */}
       <PageBarBreadcrumbs crumbs={breadcrumbs} />
 
@@ -1055,8 +1055,8 @@ export function InterviewPlanningWorkspace({
                           {activeCandidate.rescheduleCount === 1
                             ? "Rescheduled once"
                             : activeCandidate.rescheduleCount === 2
-                            ? "Rescheduled twice"
-                            : `Rescheduled ${activeCandidate.rescheduleCount} times`}
+                              ? "Rescheduled twice"
+                              : `Rescheduled ${activeCandidate.rescheduleCount} times`}
                         </span>
                       )}
                     </div>

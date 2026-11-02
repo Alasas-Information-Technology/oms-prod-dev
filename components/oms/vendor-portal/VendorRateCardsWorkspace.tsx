@@ -1,37 +1,16 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import {
-  Coins,
-  Upload,
-  Download,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  FileText,
-  Sparkles,
-  Trash2,
-  Plus,
-  Edit2,
-  Send,
-  Eye,
-  ArrowRight,
-  ShieldCheck,
-  Building2,
-  MapPin,
-  Calendar,
-  Layers,
-  ChevronDown,
-  ChevronUp,
-  Search,
-  Filter,
-  Check,
-  Zap,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,30 +20,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { formatAmount } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
-  getVendorRateCards,
   createOrUpdateVendorRateCard,
-  submitVendorRateCardForApproval,
-  publishVendorRateCard,
   exportRateCardTemplateCsv,
+  getVendorRateCards,
   parseRateCardCsv,
+  publishVendorRateCard,
+  submitVendorRateCardForApproval,
 } from "@/src/lib/demo-data";
 import {
   RateCard,
   RateCardGrade,
-  RateCardTemplate,
-  RateCardStatus,
+  RateCardTemplate
 } from "@/src/lib/demo-data/entities";
-import { cn } from "@/lib/utils";
+import {
+  AlertCircle,
+  ArrowRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Coins,
+  Download,
+  Edit2,
+  Layers,
+  MapPin,
+  Plus,
+  Search,
+  Send,
+  Sparkles,
+  Trash2,
+  Upload,
+  Zap
+} from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
 
 interface VendorRateCardsWorkspaceProps {
   vendorId?: string;
@@ -599,7 +593,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "ALL"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -613,7 +607,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "PUBLISHED"
-                ? "bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
+                ? "bg-card dark:bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -627,7 +621,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "SUBMITTED"
-                ? "bg-background text-amber-600 dark:text-amber-400 shadow-xs"
+                ? "bg-card dark:bg-background text-amber-600 dark:text-amber-400 shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -641,7 +635,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "DRAFT"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -712,8 +706,8 @@ export function VendorRateCardsWorkspace({
                   isPublished
                     ? "border-teal-500/30 shadow-xs"
                     : isSubmitted
-                    ? "border-amber-500/30"
-                    : "border-border/60"
+                      ? "border-amber-500/30"
+                      : "border-border/60"
                 )}
               >
                 {/* Card Summary Header (Click to toggle expansion) */}

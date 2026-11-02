@@ -40,7 +40,7 @@ export default function RootLayout({
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="min-h-full bg-card dark:bg-background text-foreground">
         <Providers>
           {children}
         </Providers>

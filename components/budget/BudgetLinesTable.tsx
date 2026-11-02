@@ -123,7 +123,7 @@ export function BudgetLinesTable({
                   "size-4 rounded-full border flex items-center justify-center transition-all",
                   isSelected
                     ? "border-primary bg-primary text-primary-foreground shadow-2xs"
-                    : "border-muted-foreground/40 bg-background hover:border-primary/60"
+                    : "border-muted-foreground/40 bg-card dark:bg-background hover:border-primary/60"
                 )}
                 aria-hidden="true"
               >
@@ -341,7 +341,7 @@ export function BudgetLinesTable({
         </div>
 
         {/* ── Main DataTable ── */}
-        <div 
+        <div
           className="rounded-md border border-border/40 bg-card overflow-hidden h-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-shadow"
           tabIndex={0}
           onKeyDown={handleKeyDown}

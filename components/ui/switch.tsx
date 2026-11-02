@@ -9,29 +9,27 @@ function Switch({
   ...props
 }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
-    <div className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center p-1">
-      <SwitchPrimitive.Root
-        data-slot="switch"
+    <SwitchPrimitive.Root
+      data-slot="switch"
+      className={cn(
+        "peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-out outline-none select-none",
+        "border border-border/60 shadow-2xs",
+        "data-[state=checked]:bg-primary data-[state=checked]:border-primary/40",
+        "data-[state=unchecked]:bg-muted/80 dark:data-[state=unchecked]:bg-muted/40",
+        "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "disabled:cursor-not-allowed disabled:opacity-40",
+        className,
+      )}
+      {...props}
+    >
+      <SwitchPrimitive.Thumb
+        data-slot="switch-thumb"
         className={cn(
-          "peer relative inline-flex h-7 w-12 shrink-0 items-center rounded-md transition-all outline-none",
-          "border-[1.5px] border-border/80",
-          "data-[state=checked]:bg-primary data-[state=unchecked]:bg-surface-2",
-          "focus:outline-none focus-visible:outline-none",
-          "disabled:cursor-not-allowed disabled:opacity-40",
-          className,
+          "pointer-events-none block size-3.5 rounded-full bg-white shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "data-[state=checked]:translate-x-[17px] data-[state=unchecked]:translate-x-[2px]"
         )}
-        {...props}
-      >
-        <SwitchPrimitive.Thumb
-          data-slot="switch-thumb"
-          className={cn(
-            "pointer-events-none block size-5 rounded-sm bg-white transition-transform",
-            "shadow-xs",
-            "data-[state=checked]:translate-x-[24px] data-[state=unchecked]:translate-x-[2px]"
-          )}
-        />
-      </SwitchPrimitive.Root>
-    </div>
+      />
+    </SwitchPrimitive.Root>
   );
 }
 

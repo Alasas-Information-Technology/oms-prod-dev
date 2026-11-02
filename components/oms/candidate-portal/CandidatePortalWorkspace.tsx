@@ -150,7 +150,7 @@ export function CandidatePortalWorkspace({
   return (
     <div
       id="candidate-portal-root"
-      className="min-h-screen flex flex-col bg-background text-foreground transition-colors selection:bg-[var(--secondary,#4AB7B6)]/20 selection:text-secondary-dark dark:selection:text-secondary-light"
+      className="min-h-screen flex flex-col bg-card dark:bg-background text-foreground transition-colors selection:bg-[var(--secondary,#4AB7B6)]/20 selection:text-secondary-dark dark:selection:text-secondary-light"
       style={
         {
           "--primary": "var(--secondary, #4AB7B6)",

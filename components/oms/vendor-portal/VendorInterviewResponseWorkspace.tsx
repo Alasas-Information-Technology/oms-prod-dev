@@ -207,9 +207,9 @@ export function VendorInterviewResponseWorkspace({
   const isAlternativeRequested = proposal.status === "ALTERNATIVE_REQUESTED";
 
   return (
-    <div className={cn("w-full flex flex-col bg-background pb-16 space-y-6", className)}>
+    <div className={cn("w-full flex flex-col bg-card dark:bg-background pb-16 space-y-6", className)}>
       {/* 1. Top Breadcrumb and Header */}
-      <div className="w-full bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
+      <div className="w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
@@ -288,8 +288,8 @@ export function VendorInterviewResponseWorkspace({
               proposal.urgencySeverity === "red"
                 ? "border-rose-500/40 bg-rose-50/70 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200"
                 : proposal.urgencySeverity === "amber"
-                ? "border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200"
-                : "border-teal-500/30 bg-teal-50/40 dark:bg-teal-950/20 text-teal-900 dark:text-teal-200"
+                  ? "border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200"
+                  : "border-teal-500/30 bg-teal-50/40 dark:bg-teal-950/20 text-teal-900 dark:text-teal-200"
             )}
           >
             {proposal.urgencySeverity === "red" ? (
@@ -304,8 +304,8 @@ export function VendorInterviewResponseWorkspace({
                 {proposal.urgencySeverity === "red"
                   ? "Urgent: Interview Response Deadline Closing Soon"
                   : proposal.urgencySeverity === "amber"
-                  ? "Time-Sensitive: Response Deadline Approaching"
-                  : "Interview Time Slots Awaiting Response"}
+                    ? "Time-Sensitive: Response Deadline Approaching"
+                    : "Interview Time Slots Awaiting Response"}
               </div>
               <p className="text-[15px] opacity-90">
                 Please confirm candidate availability for one of the proposed slots by{" "}

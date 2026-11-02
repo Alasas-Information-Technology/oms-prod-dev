@@ -117,7 +117,7 @@ export function CandidateMinimalHeader({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border/50 text-xs">
                   <a
                     href={`mailto:${coordinator?.email || "layla.hassan@example.com"}`}
-                    className="flex items-center gap-2 p-2 rounded-md bg-background border border-border/60 hover:border-[var(--secondary,#4AB7B6)]/50 hover:bg-[var(--secondary,#4AB7B6)]/5 transition-colors text-foreground"
+                    className="flex items-center gap-2 p-2 rounded-md bg-card dark:bg-background border border-border/60 hover:border-[var(--secondary,#4AB7B6)]/50 hover:bg-[var(--secondary,#4AB7B6)]/5 transition-colors text-foreground"
                   >
                     <Mail className="size-3.5 text-[var(--secondary,#4AB7B6)] shrink-0" />
                     <span className="truncate">{coordinator?.email || "layla.hassan@example.com"}</span>
@@ -125,7 +125,7 @@ export function CandidateMinimalHeader({
 
                   <a
                     href={`tel:${coordinator?.phone || "+97141234567"}`}
-                    className="flex items-center gap-2 p-2 rounded-md bg-background border border-border/60 hover:border-[var(--secondary,#4AB7B6)]/50 hover:bg-[var(--secondary,#4AB7B6)]/5 transition-colors text-foreground"
+                    className="flex items-center gap-2 p-2 rounded-md bg-card dark:bg-background border border-border/60 hover:border-[var(--secondary,#4AB7B6)]/50 hover:bg-[var(--secondary,#4AB7B6)]/5 transition-colors text-foreground"
                   >
                     <Phone className="size-3.5 text-[var(--secondary,#4AB7B6)] shrink-0" />
                     <span>{coordinator?.phone || "+971 4 123 4567"}</span>

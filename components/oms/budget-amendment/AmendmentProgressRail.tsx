@@ -76,7 +76,7 @@ export function AmendmentProgressRail({
   return (
     <div
       className={cn(
-        "w-full px-4 sm:px-6 py-2 bg-background border-b border-border/60 transition-colors",
+        "w-full px-4 sm:px-6 py-2 bg-card dark:bg-background border-b border-border/60 transition-colors",
         className
       )}
     >
@@ -200,8 +200,8 @@ export function AmendmentProgressRail({
                           isCurrent
                             ? "text-foreground"
                             : isCompleted
-                            ? "text-foreground"
-                            : "text-muted-foreground"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
                         )}
                       >
                         {step.label}

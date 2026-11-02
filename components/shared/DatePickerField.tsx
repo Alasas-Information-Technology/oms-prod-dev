@@ -17,6 +17,7 @@ export interface DatePickerFieldProps {
   disabled?: boolean;
   className?: string;
   dateFormat?: string;
+  maxDate?: Date;
 }
 
 export function DatePickerField({
@@ -29,6 +30,7 @@ export function DatePickerField({
   disabled = false,
   className,
   dateFormat = "MMM d, yyyy",
+  maxDate,
 }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
 
@@ -43,16 +45,16 @@ export function DatePickerField({
             type="button"
             disabled={disabled}
             className={cn(
-              "flex h-9 w-full min-w-0 items-center justify-between rounded-sm border border-input bg-background dark:bg-card/30 px-3 py-1.5 text-sm text-left transition-[color,box-shadow,border-color] duration-200 ease-out outline-none hover:border-ring/50",
-              "focus:outline-none focus-visible:outline-none",
-              open && "border-primary",
-              !value ? "text-muted-foreground" : "text-foreground",
-              error && "border-destructive ring-destructive/20 focus-visible:ring-destructive/20 focus-visible:border-destructive",
+              "flex h-12 min-h-[48px] w-full min-w-0 items-center justify-between rounded-md border border-border/80 bg-surface-2 dark:bg-card/40 px-4 py-2.5 text-base text-left transition-all duration-150 ease-out outline-none shadow-2xs hover:border-border hover:bg-surface-2/80",
+              "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
+              open && "border-primary ring-2 ring-primary/25 bg-surface dark:bg-card",
+              !value ? "text-muted-foreground/70" : "text-foreground",
+              error && "border-destructive text-destructive ring-destructive/20 focus-visible:ring-destructive/20 focus-visible:border-destructive",
               disabled && "opacity-50 cursor-not-allowed pointer-events-none"
             )}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <CalendarIcon size={14} className="text-muted-foreground shrink-0" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CalendarIcon size={16} className="text-muted-foreground shrink-0" />
               <span className="flex-1 truncate">{value ? format(value, dateFormat) : placeholder}</span>
             </div>
             {value && !disabled && (
@@ -74,6 +76,7 @@ export function DatePickerField({
           <Calendar
             mode="single"
             selected={value}
+            disabled={maxDate ? (date) => date > maxDate : undefined}
             onSelect={(date) => {
               onChange?.(date);
               setOpen(false);

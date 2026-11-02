@@ -45,6 +45,7 @@ import { computeTreeLayout, LayoutOrientation } from "@/lib/org-chart/tree-layou
 import {
   useOrgUnits,
   useOrgUnitAncestors,
+  useOrgUnitTypes,
 } from "@/hooks/useOrganization";
 import {
   useOrgChartLayoutPersistence,
@@ -159,7 +160,37 @@ function OrgChartCanvasInner({
     Record<string, boolean>
   >({});
 
-  // 1. Load Root Organization Units (Max page size 100)
+  // 1. Load Unit Types & Units
+  const { data: typesList } = useOrgUnitTypes();
+
+  // Active type codes & IDs lookup
+  const activeTypeSet = React.useMemo(() => {
+    if (!typesList) return null;
+    const set = new Set<string>();
+    typesList.forEach((t) => {
+      if (t.isActive) {
+        set.add(String(t.orgUnitTypeId).toUpperCase());
+        if (t.code) set.add(String(t.code).toUpperCase());
+      }
+    });
+    return set;
+  }, [typesList]);
+
+  // Guard: checks if a unit belongs to an active org type
+  const isUnitTypeActive = React.useCallback(
+    (u: OrgUnitSummaryDto | OrgUnitEntity) => {
+      if (!activeTypeSet) return true;
+      if (u.type && (u.type as any).isActive === false) return false;
+      if (u.orgUnitType && (u.orgUnitType as any).isActive === false) return false;
+      const uTypeId = u.orgUnitTypeId || u.type?.orgUnitTypeId || (u as any).unitTypeId;
+      const uCode = u.type?.code || u.orgUnitType?.code;
+      if (uTypeId && activeTypeSet.has(String(uTypeId).toUpperCase())) return true;
+      if (uCode && activeTypeSet.has(String(uCode).toUpperCase())) return true;
+      return false;
+    },
+    [activeTypeSet]
+  );
+
   const {
     data: allUnitsData,
     isLoading: isLoadingRoots,
@@ -167,34 +198,38 @@ function OrgChartCanvasInner({
     refetch: refetchRoots,
   } = useOrgUnits({ page: 1, pageSize: 100, isActive: true });
 
+  // Filter out any units whose org unit type is not active
+  const activeUnitsList = React.useMemo(() => {
+    return (allUnitsData?.data || []).filter(isUnitTypeActive);
+  }, [allUnitsData, isUnitTypeActive]);
+
   // Identify root units (depth 0 or no parent) vs scoped fragment units
   const rootUnits = React.useMemo(() => {
-    const list = allUnitsData?.data || [];
-    return list.filter((u) => u.depth === 0 || !u.parentOrgUnitId);
-  }, [allUnitsData]);
+    return activeUnitsList.filter((u) => u.depth === 0 || !u.parentOrgUnitId);
+  }, [activeUnitsList]);
 
   const isScopedFragment =
     !isLoadingRoots &&
     rootUnits.length === 0 &&
-    Boolean(allUnitsData?.data && allUnitsData.data.length > 0);
+    Boolean(activeUnitsList.length > 0);
 
   const effectiveRoots: (OrgUnitSummaryDto | OrgUnitEntity)[] = React.useMemo(() => {
     if (rootUnits.length > 0) {
       return rootUnits;
     }
-    if (isScopedFragment && allUnitsData?.data) {
-      const allVisibleIds = new Set(allUnitsData.data.map((u) => u.orgUnitId));
-      const topLevelScoped = allUnitsData.data.filter(
+    if (isScopedFragment && activeUnitsList.length > 0) {
+      const allVisibleIds = new Set(activeUnitsList.map((u) => u.orgUnitId));
+      const topLevelScoped = activeUnitsList.filter(
         (u) => !u.parentOrgUnitId || !allVisibleIds.has(u.parentOrgUnitId)
       );
-      return topLevelScoped.length > 0 ? topLevelScoped : allUnitsData.data;
+      return topLevelScoped.length > 0 ? topLevelScoped : activeUnitsList;
     }
     return [];
-  }, [rootUnits, isScopedFragment, allUnitsData]);
+  }, [rootUnits, isScopedFragment, activeUnitsList]);
 
   const activeUnitIds = React.useMemo(
-    () => new Set(allUnitsData?.data?.map((u) => u.orgUnitId) || []),
-    [allUnitsData]
+    () => new Set(activeUnitsList.map((u) => u.orgUnitId)),
+    [activeUnitsList]
   );
 
   // 2. Personal Layout Persistence (Part 1.2 & Part 5)
@@ -283,13 +318,13 @@ function OrgChartCanvasInner({
     }
   }, [expandedIds]);
 
-  // 2. Populate children cache from allUnitsData
+  // 2. Populate children cache from active units only
   React.useEffect(() => {
-    if (allUnitsData?.data && allUnitsData.data.length > 0) {
+    if (activeUnitsList.length > 0) {
       setChildrenCache((prev) => {
         const next = new Map(prev);
         const parentMap = new Map<string, (OrgUnitSummaryDto | OrgUnitEntity)[]>();
-        for (const unit of allUnitsData.data) {
+        for (const unit of activeUnitsList) {
           if (unit.parentOrgUnitId) {
             const list = parentMap.get(unit.parentOrgUnitId) || [];
             list.push(unit);
@@ -297,41 +332,41 @@ function OrgChartCanvasInner({
           }
         }
         for (const [parentId, children] of parentMap.entries()) {
-          if (!next.has(parentId)) {
-            next.set(parentId, children);
-          }
+          next.set(parentId, children);
         }
         return next;
       });
     }
-  }, [allUnitsData?.data]);
+  }, [activeUnitsList]);
 
-  // 3. Default Expansion: Only Root Org is expanded so only Org and Business Units are visible by default
-  const hasInitializedExpansionRef = React.useRef(false);
-
+  // 3. Default Expansion: Expand ALL nodes by default across the tree
   React.useEffect(() => {
     if (
       effectiveRoots.length > 0 &&
-      !hasInitializedExpansionRef.current &&
-      allUnitsData?.data &&
-      allUnitsData.data.length > 0
+      activeUnitsList.length > 0
     ) {
-      hasInitializedExpansionRef.current = true;
-
-      // Expand strictly ONLY the root organization entities so Business Units are visible and Departments/Sections stay collapsed
+      // Expand ALL active nodes by default per requirement
       setExpandedIds(() => {
-        const next = new Set<string>();
-        effectiveRoots.forEach((root) => next.add(root.orgUnitId));
-        return next;
+        const allIds = new Set<string>();
+        activeUnitsList.forEach((unit) => allIds.add(unit.orgUnitId));
+        return allIds;
       });
 
-      // Pre-fetch children for the roots
-      effectiveRoots.forEach(async (root) => {
+      // Show all siblings without collapsing
+      setShowAllSiblingsForParents(() => {
+        const allParentIds = new Set<string>();
+        activeUnitsList.forEach((unit) => allParentIds.add(unit.orgUnitId));
+        return allParentIds;
+      });
+
+      // Pre-fetch children for all units
+      activeUnitsList.forEach(async (unit) => {
         try {
-          const children = await orgUnitsApi.getChildren(root.orgUnitId);
+          const children = await orgUnitsApi.getChildren(unit.orgUnitId);
+          const activeChildren = children.filter(isUnitTypeActive);
           setChildrenCache((prev) => {
             const next = new Map(prev);
-            next.set(root.orgUnitId, children);
+            next.set(unit.orgUnitId, activeChildren);
             return next;
           });
         } catch {
@@ -339,7 +374,7 @@ function OrgChartCanvasInner({
         }
       });
     }
-  }, [effectiveRoots, allUnitsData?.data]);
+  }, [effectiveRoots, activeUnitsList, isUnitTypeActive]);
 
   // 4. Lazy Expansion Toggle Handler
   const handleToggleExpand = React.useCallback(
@@ -433,15 +468,15 @@ function OrgChartCanvasInner({
       expandedIds,
       showAllSiblingsForParents,
       selectedUnitId,
-      siblingThreshold: 12,
-      nodeWidth: 240,
-      nodeHeight: 160,
-      spacingX: 48,
-      spacingY: 72,
+      siblingThreshold: 100,
+      nodeWidth: 280,
+      nodeHeight: 180,
+      spacingX: 64,
+      spacingY: 140, // Generous breathing room between parent and child levels
     });
 
-    const CARD_WIDTH = 240;
-    const CARD_HEIGHT = 160;
+    const CARD_WIDTH = 280;
+    const CARD_HEIGHT = 180;
     const GRID_STEP = 24;
 
     // Placed positions map

@@ -143,7 +143,7 @@ export function BudgetFilterRow({
   return (
     <TooltipProvider delayDuration={200}>
       <div className={`p-2 rounded-md border border-border/80 bg-card/60 backdrop-blur-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3 shadow-xs ${className || ""}`}>
-        
+
         {/* Filter Controls Row */}
         <div className="flex flex-1 items-center gap-3 w-full overflow-x-auto pb-1 xl:pb-0 hide-scrollbar">
           <div className="flex items-center gap-2 shrink-0 pl-1">
@@ -198,7 +198,7 @@ export function BudgetFilterRow({
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
                 placeholder="Search..."
-                className="pl-7 pr-7 text-xs h-9 rounded-lg border-border/80 bg-background shadow-xs focus-visible:ring-1"
+                className="pl-7 pr-7 text-xs h-9 rounded-lg border-border/80 bg-card dark:bg-background shadow-xs focus-visible:ring-1"
               />
               {localSearch && (
                 <button
@@ -233,22 +233,20 @@ export function BudgetFilterRow({
             <button
               type="button"
               onClick={() => setSimulatedScope("GLOBAL")}
-              className={`px-2 py-1 rounded-md text-[15px] font-medium transition-all cursor-pointer ${
-                simulatedScope === "GLOBAL"
-                  ? "bg-background text-foreground shadow-xs font-semibold"
+              className={`px-2 py-1 rounded-md text-[15px] font-medium transition-all cursor-pointer ${simulatedScope === "GLOBAL"
+                  ? "bg-card dark:bg-background text-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               Global Admin
             </button>
             <button
               type="button"
               onClick={() => setSimulatedScope("DEPT_LOCKED")}
-              className={`px-2 py-1 rounded-md text-[15px] font-medium transition-all flex items-center gap-1 cursor-pointer ${
-                simulatedScope === "DEPT_LOCKED"
+              className={`px-2 py-1 rounded-md text-[15px] font-medium transition-all flex items-center gap-1 cursor-pointer ${simulatedScope === "DEPT_LOCKED"
                   ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               <Lock className="size-2.5" />
               Dept Analyst

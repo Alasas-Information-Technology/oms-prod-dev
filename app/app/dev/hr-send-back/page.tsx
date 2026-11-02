@@ -98,10 +98,12 @@ export default function HrSendBackDevPage() {
         </div>
       </div>
 
-      <HrSendBackWorkspace
-        key={fixture.requestId}
-        options={fixture}
-      />
+      <React.Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Loading workspace...</div>}>
+        <HrSendBackWorkspace
+          key={fixture.requestId}
+          options={fixture}
+        />
+      </React.Suspense>
     </div>
   );
 }

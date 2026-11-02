@@ -150,7 +150,7 @@ export function WhyNeededPanel({
           rows={3}
           placeholder="State the market benchmark, specialized certifications, or project criticality that justifies this budget amendment..."
           className={cn(
-            "w-full text-xs p-3 rounded-md bg-background border text-foreground placeholder:text-muted-foreground/60 resize-none focus:outline-hidden focus-visible:ring-1 transition-colors leading-relaxed",
+            "w-full text-xs p-3 rounded-md bg-card dark:bg-background border text-foreground placeholder:text-muted-foreground/60 resize-none focus:outline-hidden focus-visible:ring-1 transition-colors leading-relaxed",
             isTooShort
               ? "border-amber-500/50 focus-visible:ring-amber-500/60"
               : "border-border focus-visible:ring-primary"

@@ -303,7 +303,7 @@ export function BudgetAmendmentWorkspace({
 
   if (isLoading || !data) {
     return (
-      <div className="flex flex-col min-h-screen bg-background text-foreground animate-pulse p-6 space-y-6 max-w-7xl mx-auto">
+      <div className="flex flex-col min-h-screen bg-card dark:bg-background text-foreground animate-pulse p-6 space-y-6 max-w-7xl mx-auto">
         <div className="h-6 w-80 bg-muted rounded" />
         <div className="h-1 bg-muted rounded" />
         <div className="h-10 bg-muted/60 rounded" />
@@ -317,7 +317,7 @@ export function BudgetAmendmentWorkspace({
   }
 
   return (
-    <div className={cn("flex flex-col min-h-full flex-1 bg-background text-foreground", className)}>
+    <div className={cn("flex flex-col min-h-full flex-1 bg-card dark:bg-background text-foreground", className)}>
       {/* ── TASK 1: Page Bar Breadcrumbs ── */}
       <PageBarBreadcrumbs crumbs={breadcrumbs} />
 
@@ -327,7 +327,7 @@ export function BudgetAmendmentWorkspace({
           activeFixtureKey={activeFixtureKey}
           onFixtureChange={handleFixtureChange}
           onCancel={() => setCancelDialogOpen(true)}
-          onSaveDraft={() => {}}
+          onSaveDraft={() => { }}
           onSubmit={handleOpenSubmitDialog}
           submitDisabled={isSubmitBlocked}
           cancelConsequence={data.cancelConsequence}
@@ -344,7 +344,7 @@ export function BudgetAmendmentWorkspace({
             activeFixtureKey={activeFixtureKey}
             onFixtureChange={handleFixtureChange}
             onCancel={() => setCancelDialogOpen(true)}
-            onSaveDraft={() => {}}
+            onSaveDraft={() => { }}
             onSubmit={handleOpenSubmitDialog}
             submitDisabled={isSubmitBlocked}
             cancelConsequence={data.cancelConsequence}

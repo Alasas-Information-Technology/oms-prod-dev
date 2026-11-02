@@ -3,16 +3,28 @@ import { cn } from "./utils";
 
 /* ─── Padding scale ───────────────────────────────────────────────── */
 const paddingMap = {
+  none: "p-0",
   sm: "p-4",
-  md: "p-6",
-  lg: "p-8",
-  default: "p-6", // 24px padding default
+  md: "p-5 sm:p-6",
+  lg: "p-6 sm:p-8",
+  default: "p-5 sm:p-6",
+} as const;
+
+const surfaceMap = {
+  default:
+    "bg-card text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs dark:border-white/[0.08] dark:shadow-none",
+  solid:
+    "bg-card text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs dark:border-white/[0.08]",
+  glass:
+    "bg-card/75 backdrop-blur-md text-card-foreground border border-border/60 shadow-xs hover:shadow-sm dark:bg-card/40 dark:border-white/[0.08]",
+  bordered:
+    "bg-transparent text-card-foreground border border-border/90 shadow-none hover:border-border",
 } as const;
 
 /* ─── Card ────────────────────────────────────────────────────────── */
 
 interface CardProps extends React.ComponentProps<"div"> {
-  padding?: "sm" | "md" | "lg" | "default";
+  padding?: "none" | "sm" | "md" | "lg" | "default";
   surface?: "default" | "solid" | "glass" | "bordered";
 }
 
@@ -26,7 +38,8 @@ function Card({
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-lg bg-surface text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs transition-all duration-200 ease-out",
+        "flex flex-col gap-4 rounded-lg transition-all duration-200 ease-out",
+        surfaceMap[surface] || surfaceMap.default,
         paddingMap[padding],
         className,
       )}
@@ -40,7 +53,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 has-data-[slot=card-action]:grid-cols-[1fr_auto]",
+        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 has-data-[slot=card-action]:grid-cols-[1fr_auto]",
         className,
       )}
       {...props}
@@ -52,7 +65,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <h4
       data-slot="card-title"
-      className={cn("leading-snug font-semibold text-base sm:text-lg text-heading", className)}
+      className={cn("leading-snug font-semibold text-base text-foreground tracking-tight", className)}
       {...props}
     />
   );
@@ -62,7 +75,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-xs sm:text-sm leading-relaxed", className)}
       {...props}
     />
   );

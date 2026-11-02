@@ -19,6 +19,8 @@ import {
   FIXTURE_HR_SEND_BACK_OMS_2026_0139,
   getHrSendBackOptionsFixture,
 } from "./fixtures";
+import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
+import { deriveRequestStatus } from "@/lib/requisition/mock-service";
 import { useDebounce } from "@/hooks/useDebounce";
 
 /**
@@ -165,15 +167,57 @@ export const hrSendBackApi = {
         };
       }
 
+      // Update unified demo store
+      const storeReqs = useRequisitionDemoStore.getState().requisitions;
+      const match = storeReqs.find(
+        (r) => r.id === requestId || r.requestId === requestId || r.requestNo === requestId
+      );
+      if (match) {
+        const cloned = JSON.parse(JSON.stringify(match));
+        const lineIdsToReturn =
+          payload.selectedLineIds && payload.selectedLineIds.length > 0
+            ? payload.selectedLineIds
+            : cloned.lines.map((l: any) => l.lineId);
+
+        const nowIso = new Date().toISOString();
+        for (const line of cloned.lines) {
+          if (lineIdsToReturn.includes(line.lineId)) {
+            line.status = "SENT_BACK";
+            line.waitingOn = { name: cloned.requestorName || "Requestor", role: "Requestor" };
+            line.sentBackReason = payload.message;
+            if (!line.history) line.history = [];
+            line.history.push({
+              id: `hist-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+              lineNo: line.lineNo,
+              from: "PENDING_HR",
+              to: "SENT_BACK",
+              actor: "Aisha Al Nuaimi",
+              role: "HR Reviewer",
+              comment: payload.message,
+              timestamp: nowIso,
+              at: nowIso,
+            });
+            if (line.route) {
+              line.route = line.route.map((s: any) => {
+                if (s.stage === "HR") return { ...s, state: "UPCOMING" };
+                return s;
+              });
+            }
+          }
+        }
+        cloned.status = deriveRequestStatus(cloned.lines);
+        useRequisitionDemoStore.getState().updateRequisition(cloned.id, cloned);
+      }
+
       return {
         success: true,
-        message: "Request sent back to Mariam Al Mansoori.",
+        message: `Request sent back to ${match?.requestorName || "Mariam Al Mansoori"}.`,
         requestId,
         cycleNumber: 2,
         nextStage: "REQUESTOR",
         recipient: {
-          name: "Mariam Al Mansoori",
-          email: "mariam.almansoori@diez.ae",
+          name: match?.requestorName || "Mariam Al Mansoori",
+          email: "requestor@diez.ae",
         },
       };
     }

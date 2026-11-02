@@ -1,34 +1,29 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import {
-  Users,
-  Search,
-  ChevronRight,
-  UserPlus,
-  Clock,
-  Calendar,
-  AlertCircle,
-  CheckCircle2,
-  CalendarCheck,
-  ArrowRight,
-  Building2,
-  FileText,
-  BadgeAlert,
-  ArrowUpRight,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Amount } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { listVendorSubmissions } from "@/src/lib/demo-data";
 import {
-  VendorSubmissionItem,
-  VendorSubmissionStatus,
+  VendorSubmissionItem
 } from "@/src/lib/demo-data/entities";
-import { cn } from "@/lib/utils";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileText,
+  Search,
+  UserPlus,
+  Users
+} from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
 
 interface VendorSubmissionHistoryWorkspaceProps {
   vendorId?: string;
@@ -194,9 +189,9 @@ export function VendorSubmissionHistoryWorkspace({
   };
 
   return (
-    <div className={cn("w-full flex flex-col bg-background pb-16 space-y-6", className)}>
+    <div className={cn("w-full flex flex-col bg-card dark:bg-background pb-16 space-y-6", className)}>
       {/* 1. Header Bar */}
-      <div className="w-full bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
+      <div className="w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -272,7 +267,7 @@ export function VendorSubmissionHistoryWorkspace({
                 ? "border-amber-400/80 dark:border-amber-700/80 bg-amber-50/40 dark:bg-amber-950/20"
                 : "",
               activeTab === "ACTION_REQUIRED" &&
-                "ring-2 ring-amber-500 border-amber-500/50 bg-amber-500/10"
+              "ring-2 ring-amber-500 border-amber-500/50 bg-amber-500/10"
             )}
           >
             <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1.5">
@@ -353,8 +348,8 @@ export function VendorSubmissionHistoryWorkspace({
                 activeTab === "ACTION_REQUIRED"
                   ? "bg-amber-600 hover:bg-amber-700 text-white"
                   : actionRequiredCount > 0
-                  ? "border-amber-400/80 text-amber-700 dark:text-amber-300 bg-amber-50/50 dark:bg-amber-950/20"
-                  : ""
+                    ? "border-amber-400/80 text-amber-700 dark:text-amber-300 bg-amber-50/50 dark:bg-amber-950/20"
+                    : ""
               )}
             >
               Action Needed ({actionRequiredCount})
@@ -446,7 +441,7 @@ export function VendorSubmissionHistoryWorkspace({
                         className={cn(
                           "group hover:bg-muted/30 transition-colors border-b border-border/60",
                           isProposed &&
-                            "bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-100/40 dark:hover:bg-amber-950/30 font-medium"
+                          "bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-100/40 dark:hover:bg-amber-950/30 font-medium"
                         )}
                       >
                         {/* 1. Candidate Reference & Name */}

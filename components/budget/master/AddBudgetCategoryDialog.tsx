@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ICreateBudgetCategoryDto } from "@/lib/types/budget-master.types";
+import { ICreateBudgetCategoryDto } from "@/lib/api/budget-categories";
 import { Tags, Loader2 } from "lucide-react";
 
 interface AddBudgetCategoryDialogProps {
@@ -72,9 +72,9 @@ export function AddBudgetCategoryDialog({
       await onSubmit({
         code: trimmedCode,
         name: trimmedName,
-        expense_type: expenseType,
-        oracle_account_code: oracleAccountCode.trim(),
-        is_active: isActive === "true",
+        expenseType,
+        oracleAccountCode: oracleAccountCode.trim() || undefined,
+        isActive: isActive === "true",
       });
       toast.success(`Category ${trimmedCode} created successfully.`);
       onOpenChange(false);
@@ -148,16 +148,16 @@ export function AddBudgetCategoryDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="CAPEX" className="cursor-pointer">
-                    <span className="font-medium text-sky-600 dark:text-sky-400">CAPEX</span> — Capital Expenditure
+                    CAPEX
                   </SelectItem>
                   <SelectItem value="OPEX" className="cursor-pointer">
-                    <span className="font-medium text-emerald-600 dark:text-emerald-400">OPEX</span> — Operating Expenditure
+                    OPEX
                   </SelectItem>
                   <SelectItem value="DIRECT" className="cursor-pointer">
-                    <span className="font-medium text-purple-600 dark:text-purple-400">DIRECT</span> — Direct Project Expense
+                    DIRECT
                   </SelectItem>
                   <SelectItem value="INDIRECT" className="cursor-pointer">
-                    <span className="font-medium text-amber-600 dark:text-amber-400">INDIRECT</span> — Indirect Overhead
+                    INDIRECT
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -177,10 +177,10 @@ export function AddBudgetCategoryDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="true" className="cursor-pointer">
-                    <span className="font-medium text-emerald-600 dark:text-emerald-400">Active</span>
+                    Active
                   </SelectItem>
                   <SelectItem value="false" className="cursor-pointer">
-                    <span className="font-medium text-muted-foreground">Inactive</span>
+                    Inactive
                   </SelectItem>
                 </SelectContent>
               </Select>

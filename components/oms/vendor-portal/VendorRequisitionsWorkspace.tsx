@@ -104,9 +104,9 @@ export function VendorRequisitionsWorkspace({
   };
 
   return (
-    <div className={cn("w-full flex flex-col bg-background pb-16 space-y-6", className)}>
+    <div className={cn("w-full flex flex-col bg-card dark:bg-background pb-16 space-y-6", className)}>
       {/* 1. Header Bar */}
-      <div className="w-full bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
+      <div className="w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -169,7 +169,7 @@ export function VendorRequisitionsWorkspace({
               className={cn(
                 "px-3 py-1 text-xs font-medium rounded-md transition-all",
                 activeTab === "ALL"
-                  ? "bg-background text-foreground shadow-2xs font-semibold"
+                  ? "bg-card dark:bg-background text-foreground shadow-2xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -180,7 +180,7 @@ export function VendorRequisitionsWorkspace({
               className={cn(
                 "px-3 py-1 text-xs font-medium rounded-md transition-all",
                 activeTab === "OPEN"
-                  ? "bg-background text-foreground shadow-2xs font-semibold text-teal-600 dark:text-teal-400"
+                  ? "bg-card dark:bg-background text-foreground shadow-2xs font-semibold text-teal-600 dark:text-teal-400"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -191,7 +191,7 @@ export function VendorRequisitionsWorkspace({
               className={cn(
                 "px-3 py-1 text-xs font-medium rounded-md transition-all",
                 activeTab === "CLOSED"
-                  ? "bg-background text-foreground shadow-2xs font-semibold"
+                  ? "bg-card dark:bg-background text-foreground shadow-2xs font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -317,8 +317,8 @@ export function VendorRequisitionsWorkspace({
                                   req.mySubmissionsCount >= 10
                                     ? "bg-rose-500"
                                     : req.mySubmissionsCount > 0
-                                    ? "bg-teal-500"
-                                    : "bg-transparent"
+                                      ? "bg-teal-500"
+                                      : "bg-transparent"
                                 )}
                                 style={{
                                   width: `${Math.min(
