@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { usePermission } from '@/hooks/usePermission';
 import { EmployeeDetailHeader } from '@/components/oms/employees/detail/EmployeeDetailHeader';
 import { EmployeeCompactHeader } from '@/components/oms/employees/detail/EmployeeCompactHeader';
 import { EmployeeDetailRail } from '@/components/oms/employees/detail/EmployeeDetailRail';
@@ -33,6 +34,17 @@ export default function TestDetailHarness() {
   const dirParam = searchParams.get('dir');
 
   const [activeTab, setActiveTab] = React.useState<DetailTabKey>('overview');
+  const [cancelledScheduledIds, setCancelledScheduledIds] = React.useState<string[]>([]);
+  const [isReinstated, setIsReinstated] = React.useState(false);
+
+  const router = useRouter();
+  const pathname = usePathname();
+  const { can } = usePermission();
+
+  const userCanEdit = can('EMPLOYEE_UPDATE') || can('EMPLOYEE_EDIT') || can('EMPLOYEES_MANAGE');
+  const userCanArchive = can('EMPLOYEE_ARCHIVE') || can('EMPLOYEE_DELETE');
+  const userCanRollback = can('EMPLOYEE_ROLLBACK');
+  const userCanViewHistory = can('EMPLOYEE_HISTORY_VIEW') || can('EMPLOYEE_VERSION_VIEW');
 
   // Dynamic RTL support
   React.useEffect(() => {
@@ -183,7 +195,7 @@ export default function TestDetailHarness() {
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
@@ -521,7 +533,7 @@ export default function TestDetailHarness() {
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
@@ -748,7 +760,7 @@ export default function TestDetailHarness() {
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
@@ -845,7 +857,7 @@ export default function TestDetailHarness() {
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
@@ -955,7 +967,7 @@ export default function TestDetailHarness() {
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
@@ -1009,24 +1021,60 @@ export default function TestDetailHarness() {
               requestId: 'REQ-ORG-9981',
             },
             approvalRoute: {
-              status: 'ERROR',
-              requestId: 'REQ-APR-9982',
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-01',
+                          displayName: 'David Miller',
+                          designation: 'Director',
+                          initials: 'DM',
+                          canOpen: true,
+                        },
+                        conditionText: 'Standard approval',
+                      },
+                    ],
+                  },
+                ],
+              },
             },
             leave: {
-              status: 'ERROR',
-              requestId: 'REQ-LV-9983',
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 25, used: 10, pending: 2, available: 13, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
               reason: 'Efficiency score engine is pending HR policy calibration.',
             },
             activity: {
-              status: 'ERROR',
-              requestId: 'REQ-ACT-9984',
+              status: 'OK',
+              data: [
+                {
+                  id: 'act-1',
+                  at: '2026-10-22T08:00:00Z',
+                  actorName: 'System Administrator',
+                  summary: 'Updated profile details',
+                  versionNo: 5,
+                  tab: 'personal',
+                },
+              ],
             },
           } as EmployeeOverviewResponse,
           canEdit: true,
@@ -1246,7 +1294,7 @@ export default function TestDetailHarness() {
             },
             attendance: {
               status: 'NOT_CONNECTED',
-              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in the upcoming release.',
             },
             efficiency: {
               status: 'NOT_CONNECTED',
@@ -1311,8 +1359,8 @@ export default function TestDetailHarness() {
 
   const isAsOf = Boolean(asOfParam);
   const crumbs = [
+    { label: 'Workforce', href: '/app/workforce' },
     { label: 'Employees', href: '/app/employees' },
-    { label: 'Employee Directory', href: '/app/employees' },
     { label: String(profile.employee.fullName || 'Employee Details'), current: true },
   ];
 
@@ -1327,10 +1375,10 @@ export default function TestDetailHarness() {
       <EmployeeDetailHeader
         profile={profile}
         overview={overview}
-        canEdit={canEdit && !isAsOf}
-        canArchive={canArchive && !isAsOf}
-        canRollback={canRollback}
-        canViewHistory={true}
+        canEdit={canEdit && userCanEdit && !isAsOf}
+        canArchive={canArchive && userCanArchive && !isAsOf}
+        canRollback={canRollback && userCanRollback}
+        canViewHistory={userCanViewHistory}
         onOpenVersions={() => setActiveTab('history')}
         onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
       />
@@ -1339,15 +1387,25 @@ export default function TestDetailHarness() {
         profile={profile}
         overview={overview}
         visible={showCompact}
-        canEdit={canEdit && !isAsOf}
+        canEdit={canEdit && userCanEdit && !isAsOf}
       />
 
       <EmployeeDetailBanners
         version={overview?.version}
-        archived={overview?.archived}
-        scheduledChanges={overview?.scheduledChanges}
-        canRollback={canRollback}
-        canEdit={canEdit && !isAsOf}
+        archived={isReinstated ? null : overview?.archived}
+        scheduledChanges={(overview?.scheduledChanges || []).filter(
+          (sc) => !cancelledScheduledIds.includes(sc.id)
+        )}
+        canRollback={canRollback && userCanRollback}
+        canEdit={canEdit && userCanEdit && !isAsOf}
+        onReturnToCurrent={() => {
+          const next = new URLSearchParams(searchParams.toString());
+          next.delete('asOfVersion');
+          const qs = next.toString();
+          router.push(qs ? `${pathname}?${qs}` : pathname);
+        }}
+        onConfirmReinstate={() => setIsReinstated(true)}
+        onCancelScheduledChange={(change) => setCancelledScheduledIds((prev) => [...prev, change.id])}
       />
 
       <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
@@ -1357,7 +1415,7 @@ export default function TestDetailHarness() {
           completeness={completeness}
           hasVersions={true}
           versionNo={overview?.version?.current || 1}
-          canViewHistory={true}
+          canViewHistory={userCanViewHistory}
         />
 
         <main aria-label="Employee detail tab content" className="min-w-0 flex-1">
@@ -1396,13 +1454,14 @@ export default function TestDetailHarness() {
                     <OrganizationCard
                       envelope={overview?.organization}
                       employeeId={profile.employee.id || 'emp-id'}
-                      canEdit={canEdit && !isAsOf}
+                      canEdit={canEdit && userCanEdit && !isAsOf}
                       isAsOf={isAsOf}
+                      onRetry={() => {}}
                     />
                     <ApprovalRouteCard
                       envelope={overview?.approvalRoute}
                       employeeId={profile.employee.id || 'emp-id'}
-                      canEdit={canEdit && !isAsOf}
+                      canEdit={canEdit && userCanEdit && !isAsOf}
                       isAsOf={isAsOf}
                     />
                   </div>
@@ -1412,7 +1471,7 @@ export default function TestDetailHarness() {
                     <ToDoCard
                       completeness={completeness}
                       employeeId={profile.employee.id || 'emp-id'}
-                      canEdit={canEdit && !isAsOf}
+                      canEdit={canEdit && userCanEdit && !isAsOf}
                       isAsOf={isAsOf}
                       onNavigateTab={(tab) => setActiveTab(tab)}
                     />
@@ -1422,7 +1481,7 @@ export default function TestDetailHarness() {
                   <div className="flex flex-col gap-6 w-full [grid-area:general] order-3 min-[1280px]:order-none">
                     <GeneralDetailsCard
                       profile={profile}
-                      canEdit={canEdit && !isAsOf}
+                      canEdit={canEdit && userCanEdit && !isAsOf}
                       isAsOf={isAsOf}
                       onNavigateTab={(tab) => setActiveTab(tab)}
                     />
@@ -1445,7 +1504,7 @@ export default function TestDetailHarness() {
                     />
                     <RecentActivityCard
                       envelope={overview?.activity}
-                      canViewHistory={true}
+                      canViewHistory={userCanViewHistory}
                       onNavigateTab={(tab) => setActiveTab(tab)}
                     />
                   </div>

@@ -51,23 +51,6 @@ export function VersionButtonMenu({
   const [versions, setVersions] = React.useState<EmployeeVersionItem[]>([]);
   const [loaded, setLoaded] = React.useState(false);
 
-  // If low privilege user, NO version menu is rendered (TASK 1)
-  if (!canViewHistory) {
-    return (
-      <span
-        data-testid="version-badge-static"
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-mono font-medium tabular-nums text-muted-foreground',
-          compact && 'h-7 px-2 text-[11px]',
-          className
-        )}
-      >
-        <History className="size-3 text-muted-foreground" aria-hidden="true" />
-        <span>Version {viewingVersionNo ?? currentVersionNo}</span>
-      </span>
-    );
-  }
-
   // Fetch last 10 versions on demand or when opening
   const fetchRecentVersions = React.useCallback(async () => {
     if (!employeeId) return;
@@ -92,6 +75,23 @@ export function VersionButtonMenu({
       fetchRecentVersions();
     }
   }, [canViewHistory, employeeId, fetchRecentVersions]);
+
+  // If low privilege user, NO version menu is rendered (TASK 1)
+  if (!canViewHistory) {
+    return (
+      <span
+        data-testid="version-badge-static"
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-mono font-medium tabular-nums text-muted-foreground',
+          compact && 'h-7 px-2 text-[11px]',
+          className
+        )}
+      >
+        <History className="size-3 text-muted-foreground" aria-hidden="true" />
+        <span>Version {viewingVersionNo ?? currentVersionNo}</span>
+      </span>
+    );
+  }
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!isControlled) {

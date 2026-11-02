@@ -268,6 +268,7 @@ export function ToDoCard({
                   {group.items.map((gap) => (
                     <li
                       key={gap.fieldKey}
+                      data-testid="missing-gap-row"
                       className="flex items-center justify-between py-2 gap-2"
                     >
                       <span className="font-medium text-foreground">

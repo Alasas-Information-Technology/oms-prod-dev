@@ -129,7 +129,10 @@ export function EmployeeDetailHeader({
     canViewHistory;
 
   return (
-    <header className="relative w-full rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs">
+    <header
+      data-testid="employee-detail-header"
+      className="relative w-full rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs"
+    >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         {/* Left: Avatar + Identity + Chips */}
         <div className="flex min-w-0 items-start gap-4 sm:gap-5">

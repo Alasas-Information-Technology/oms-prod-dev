@@ -84,7 +84,7 @@ export function Breadcrumb({
           const isEllipsis = crumb.isEllipsis;
 
           return (
-            <React.Fragment key={crumb.href || crumb.label + index}>
+            <React.Fragment key={`${crumb.href || crumb.label}-${index}`}>
               {/* Separator */}
               {index > 0 && (
                 <li

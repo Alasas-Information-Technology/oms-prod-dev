@@ -407,6 +407,12 @@ export function FullOrgChartDialog({
       <DialogContent
         className="max-w-5xl h-[80vh] flex flex-col p-0 gap-0 overflow-hidden"
         data-testid="full-org-chart-dialog"
+        onCloseAutoFocus={(e) => {
+          if (triggerRef?.current) {
+            e.preventDefault();
+            triggerRef.current.focus();
+          }
+        }}
       >
         {/* Header */}
         <DialogHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-center justify-between shrink-0">

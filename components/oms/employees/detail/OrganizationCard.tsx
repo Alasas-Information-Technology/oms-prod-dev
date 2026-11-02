@@ -44,6 +44,7 @@ export function OrganizationCard({
   className,
 }: OrganizationCardProps) {
   // Dialog state
+  const fullChartButtonRef = React.useRef<HTMLButtonElement>(null);
   const [chartOpen, setChartOpen] = React.useState(false);
   const [targetChartEmployeeId, setTargetChartEmployeeId] = React.useState(employeeId);
   const [targetChartEmployeeName, setTargetChartEmployeeName] = React.useState<string | undefined>();
@@ -301,6 +302,7 @@ export function OrganizationCard({
 
           <div className="flex items-center gap-2">
             <Button
+              ref={fullChartButtonRef}
               type="button"
               variant="outline"
               size="sm"
@@ -511,6 +513,7 @@ export function OrganizationCard({
         onOpenChange={setChartOpen}
         employeeId={targetChartEmployeeId}
         employeeName={targetChartEmployeeName || self.displayName}
+        triggerRef={fullChartButtonRef}
       />
     </section>
   );
