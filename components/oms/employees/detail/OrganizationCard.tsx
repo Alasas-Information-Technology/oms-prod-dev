@@ -160,7 +160,7 @@ export function OrganizationCard({
         <div className="mt-3 text-xs text-muted-foreground space-y-1">
           <p>Unable to load organization hierarchy at this time.</p>
           {envelope.requestId && (
-            <p className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+            <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
               Reference: {envelope.requestId}
             </p>
           )}
@@ -192,7 +192,7 @@ export function OrganizationCard({
           </Badge>
         </div>
         <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground">
-          <Info className="size-4 text-muted-foreground/70 shrink-0 mt-0.5" aria-hidden="true" />
+          <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
             {envelope.reason ||
               'Organization hierarchy service is not currently connected.'}
@@ -266,7 +266,7 @@ export function OrganizationCard({
           )}
           {person.isOutsourced && (
             <Badge
-              variant="secondary"
+              variant="outline"
               className="px-1.5 py-0 text-[10px] text-muted-foreground"
             >
               {person.vendorName || 'Outsourced'}
@@ -306,7 +306,7 @@ export function OrganizationCard({
               size="sm"
               onClick={handleOpenSelfChart}
               className="h-8 min-h-[32px] px-2 text-xs font-semibold gap-1 inline-flex items-center"
-              aria-label="Open full organization chart"
+              aria-label="Full chart"
             >
               <Maximize2 className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Full chart</span>
@@ -320,10 +320,10 @@ export function OrganizationCard({
             aria-label="Organization unit path"
             className="flex items-center gap-1 text-[11px] text-muted-foreground flex-wrap"
           >
-            <Building2 className="size-3.5 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+            <Building2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
             {path.map((item, idx) => (
               <React.Fragment key={item.id || idx}>
-                {idx > 0 && <span className="text-muted-foreground/40 mx-0.5">›</span>}
+                {idx > 0 && <span className="text-muted-foreground mx-0.5">›</span>}
                 <span className={idx === path.length - 1 ? 'font-semibold text-foreground' : ''}>
                   {item.name}
                 </span>
@@ -335,7 +335,7 @@ export function OrganizationCard({
         {/* TASK 2: Find a Person Combobox */}
         <div ref={searchContainerRef} className="relative pt-1">
           <div className="relative">
-            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/60 pointer-events-none" />
+            <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               role="combobox"
@@ -349,7 +349,7 @@ export function OrganizationCard({
                 setSearchOpen(true);
               }}
               onFocus={() => setSearchOpen(true)}
-              className="h-8 w-full rounded-lg border border-border/70 bg-muted/30 ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground/60 outline-hidden focus:border-primary focus:ring-1 focus:ring-primary/40 transition-colors"
+              className="h-8 w-full rounded-lg border border-border/70 bg-muted/30 ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground outline-hidden focus:border-primary focus:ring-1 focus:ring-primary/40 transition-colors"
             />
             {searchLoading && (
               <Loader2 className="absolute end-2.5 top-1/2 -translate-y-1/2 size-3.5 animate-spin text-muted-foreground" />
@@ -383,7 +383,7 @@ export function OrganizationCard({
                       )}
                     </div>
                     {item.department && (
-                      <span className="text-[10px] text-muted-foreground/70 shrink-0 ms-2">
+                      <span className="text-[10px] text-muted-foreground shrink-0 ms-2">
                         {item.department}
                       </span>
                     )}
@@ -403,7 +403,7 @@ export function OrganizationCard({
         {/* LEVEL 1: Manager Node */}
         {manager ? (
           <li className="relative">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/70 mb-1 block">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1 block">
               Reporting Manager
             </span>
             {renderPersonNode(manager)}
@@ -439,7 +439,7 @@ export function OrganizationCard({
           {peers && (peers.total > 0 || peers.items.length > 0) && (
             <div className="ms-4 ps-3 border-s border-border/70 mt-2 space-y-1.5">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="font-semibold text-muted-foreground/80">
+                <span className="font-semibold text-muted-foreground">
                   Peers ({peers.total})
                 </span>
                 {peers.total > 2 && (
@@ -473,7 +473,7 @@ export function OrganizationCard({
 
         {/* LEVEL 3: Direct Reports */}
         <li className="relative">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/70 mb-1">
+          <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1">
             <span>Direct Reports ({directReports.total})</span>
             {directReports.total > 4 && (
               <button
@@ -488,7 +488,7 @@ export function OrganizationCard({
 
           {directReports.total === 0 || directReports.items.length === 0 ? (
             <div
-              className="rounded-xl border border-dashed border-border/80 p-3 text-center text-xs text-muted-foreground/70"
+              className="rounded-xl border border-dashed border-border/80 p-3 text-center text-xs text-muted-foreground"
               data-testid="no-direct-reports"
             >
               No direct reports

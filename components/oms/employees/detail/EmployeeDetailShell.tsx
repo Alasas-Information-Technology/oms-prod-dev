@@ -280,7 +280,7 @@ export function EmployeeDetailShell({
       ) : null}
 
       {/* Body: Rail + Content Area */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
         {/* Section Rail */}
         {profileLoading ? (
           <EmployeeDetailRailSkeleton />
@@ -292,6 +292,7 @@ export function EmployeeDetailShell({
             hasVersions={hasVersions}
             versionNo={currentVersionNo}
             canViewHistory={canViewHistory}
+            className="sticky top-[64px]"
           />
         ) : null}
 
@@ -363,8 +364,8 @@ export function EmployeeDetailShell({
                     <div
                       className={cn(
                         "flex flex-col gap-6 items-start",
-                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo''general_operations']",
-                        "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations''general_hierarchy_operations']"
+                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo'_'general_operations']",
+                        "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations'_'general_hierarchy_operations']"
                       )}
                       data-testid="overview-zone-container"
                     >

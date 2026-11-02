@@ -33,13 +33,13 @@ export function LockedSectionCard({
           className="inline-flex min-h-6 items-center gap-1 rounded-full border border-border/60 bg-muted/80 px-2.5 py-0.5 text-xs font-semibold text-muted-foreground"
           data-testid="section-status-chip"
         >
-          <Lock className="size-3 text-muted-foreground/80" aria-hidden="true" />
+          <Lock className="size-3 text-muted-foreground" aria-hidden="true" />
           Restricted
         </span>
       </div>
 
       <div className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/30 p-4 text-start">
-        <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+        <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p className="text-xs leading-relaxed text-muted-foreground">
           {reason}
         </p>

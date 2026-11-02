@@ -74,7 +74,7 @@ export function RecentActivityCard({
         <div className="mt-3 text-xs text-muted-foreground space-y-1">
           <p>Unable to load activity log at this time.</p>
           {envelope.requestId && (
-            <p className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+            <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
               Reference: {envelope.requestId}
             </p>
           )}
@@ -168,8 +168,8 @@ export function RecentActivityCard({
                 </div>
 
                 {/* Actor & Date in Asia/Dubai Timezone */}
-                <div className="flex items-center gap-2 text-[11px] text-muted-foreground/75">
-                  <span className="font-semibold text-muted-foreground/90">
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-muted-foreground">
                     {event.actorName}
                   </span>
                   <span aria-hidden="true">·</span>

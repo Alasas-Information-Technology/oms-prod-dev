@@ -163,10 +163,10 @@ export function EmployeeDetailHeader({
                   {employeeCode}
                 </span>
               )}
-              {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground/40">·</span>}
+              {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground">·</span>}
               {designation && <span className="font-medium text-foreground/85">{designation}</span>}
               {(employeeCode || designation) && department && (
-                <span aria-hidden="true" className="text-muted-foreground/40">·</span>
+                <span aria-hidden="true" className="text-muted-foreground">·</span>
               )}
               {department && <span>{department}</span>}
             </div>
@@ -200,7 +200,7 @@ export function EmployeeDetailHeader({
 
               {/* Joined + Tenure */}
               {formattedJoin && (
-                <Badge variant="secondary" className="font-normal text-xs text-muted-foreground tabular-nums">
+                <Badge variant="outline" className="font-normal text-xs text-foreground/80 tabular-nums">
                   Joined {formattedJoin}
                   {tenure ? ` · ${tenure}` : ''}
                 </Badge>
@@ -238,7 +238,7 @@ export function EmployeeDetailHeader({
         </div>
 
         {/* Right: Actions */}
-        <div className="flex shrink-0 items-center gap-2.5 self-start pt-1 sm:self-auto">
+        <div className="flex flex-wrap shrink-0 items-center gap-2.5 self-start pt-1 sm:self-auto">
           {/* Version Button (only if versioning exists) */}
           {hasVersions && (
             <VersionButtonMenu

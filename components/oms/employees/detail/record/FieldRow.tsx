@@ -82,15 +82,15 @@ export function FieldRow({
 
       <div className="text-start sm:text-end">
         {isRestricted ? (
-          <span className="text-xs font-medium text-muted-foreground/70">
+          <span className="text-xs font-medium text-muted-foreground">
             Restricted
           </span>
         ) : isMissing ? (
-          <span className="text-xs text-muted-foreground/60 italic">
+          <span className="text-xs text-muted-foreground italic">
             Not provided
             {showFixLink && (
               <>
-                <span className="mx-1 text-muted-foreground/40 not-italic">·</span>
+                <span className="mx-1 text-muted-foreground not-italic">·</span>
                 <Link
                   href={fixUrl}
                   className="font-semibold text-primary not-italic hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"

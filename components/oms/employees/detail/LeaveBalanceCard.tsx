@@ -81,7 +81,7 @@ export function LeaveBalanceCard({
         <div className="mt-3 text-xs text-muted-foreground space-y-1">
           <p>Unable to load leave balances at this time.</p>
           {envelope.requestId && (
-            <p className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+            <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
               Reference: {envelope.requestId}
             </p>
           )}
@@ -116,7 +116,7 @@ export function LeaveBalanceCard({
           </Badge>
         </div>
         <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground">
-          <Info className="size-4 text-muted-foreground/70 shrink-0 mt-0.5" aria-hidden="true" />
+          <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
             {envelope.reason ||
               'Leave balances are not connected. The leave requests service has not yet been enabled.'}
@@ -214,18 +214,18 @@ export function LeaveBalanceCard({
 
       {/* Upcoming Booking (next 30 days) */}
       <div className="mt-4 border-t border-border/40 pt-3 text-xs">
-        <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/75 mb-1.5">
+        <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">
           Upcoming leave (next 30 days)
         </p>
 
         {nextBooking ? (
           <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2">
             <div className="flex items-center gap-2">
-              <CalendarDays className="size-3.5 text-muted-foreground/70 shrink-0" aria-hidden="true" />
+              <CalendarDays className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <span className="font-medium text-foreground">
                 {formatDate(nextBooking.from)} – {formatDate(nextBooking.to)}
               </span>
-              <span className="text-muted-foreground/70 font-mono text-[11px] tabular-nums">
+              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
                 ({nextBooking.days} {nextBooking.days === 1 ? 'day' : 'days'})
               </span>
             </div>

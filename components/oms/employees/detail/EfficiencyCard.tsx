@@ -64,7 +64,7 @@ export function EfficiencyCard({
         <div className="mt-3 text-xs text-muted-foreground space-y-1">
           <p>Unable to load efficiency tracking at this time.</p>
           {envelope.requestId && (
-            <p className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+            <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
               Reference: {envelope.requestId}
             </p>
           )}
@@ -100,7 +100,7 @@ export function EfficiencyCard({
       </div>
 
       <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground">
-        <Info className="size-4 text-muted-foreground/70 shrink-0 mt-0.5" aria-hidden="true" />
+        <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
           {envelope.reason ||
             'Efficiency tracking is not connected to this tenant. Operational velocity and punctuality models must be configured before metrics appear here.'}

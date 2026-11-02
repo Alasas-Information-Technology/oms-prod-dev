@@ -49,7 +49,7 @@ const STATUS_CONFIG: Record<
   },
   optional: {
     label: 'Optional',
-    className: 'border-border/60 bg-muted/40 text-muted-foreground/70',
+    className: 'border-border/60 bg-muted/40 text-muted-foreground',
   },
   locked: {
     label: 'Restricted',

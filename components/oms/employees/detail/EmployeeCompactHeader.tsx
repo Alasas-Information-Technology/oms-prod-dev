@@ -116,7 +116,7 @@ export function EmployeeCompactHeader({
                 {employeeCode}
               </span>
             )}
-            {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground/40">·</span>}
+            {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground">·</span>}
             {designation && <span className="truncate max-w-[200px]">{designation}</span>}
           </div>
         </div>

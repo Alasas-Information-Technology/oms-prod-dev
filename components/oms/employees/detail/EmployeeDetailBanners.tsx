@@ -138,7 +138,7 @@ export function EmployeeDetailBanners({
                 Archived on {formatDate(archived.on)}. This record is read-only.
               </p>
               {archived.reason && (
-                <p className="mt-0.5 text-xs text-amber-800/80 dark:text-amber-300/80">
+                <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">
                   Reason: {archived.reason}
                 </p>
               )}
@@ -208,7 +208,7 @@ export function EmployeeDetailBanners({
                   </p>
 
                   {change.scheduledBy && (
-                    <p className="mt-2 text-[11px] text-muted-foreground/80">
+                    <p className="mt-2 text-[11px] text-muted-foreground">
                       Scheduled by: <span className="font-medium text-foreground">{change.scheduledBy}</span>
                     </p>
                   )}

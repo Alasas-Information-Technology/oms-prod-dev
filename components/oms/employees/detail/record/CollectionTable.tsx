@@ -54,7 +54,7 @@ export function CollectionTable({
           {emptyMessage}
           {showAddLink && (
             <>
-              <span className="mx-1.5 text-muted-foreground/40">·</span>
+              <span className="mx-1.5 text-muted-foreground">·</span>
               <Link
                 href={addUrl}
                 className="font-semibold text-primary hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
@@ -144,7 +144,7 @@ export function CollectionTable({
                       className="px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums"
                     >
                       {formatted ?? (
-                        <span className="text-muted-foreground/50 italic">—</span>
+                        <span className="text-muted-foreground italic">—</span>
                       )}
                     </td>
                   );
@@ -155,7 +155,7 @@ export function CollectionTable({
                     {fromRaw ? (
                       formatDate(fromRaw as string | number | Date)
                     ) : (
-                      <span className="text-muted-foreground/50 italic">—</span>
+                      <span className="text-muted-foreground italic">—</span>
                     )}
                   </td>
                 )}
@@ -172,7 +172,7 @@ export function CollectionTable({
                     ) : toRaw ? (
                       formatDate(toRaw as string | number | Date)
                     ) : (
-                      <span className="text-muted-foreground/50 italic">—</span>
+                      <span className="text-muted-foreground italic">—</span>
                     )}
                   </td>
                 )}

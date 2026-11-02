@@ -85,7 +85,7 @@ export function ApprovalRouteCard({
         <div className="mt-3 text-xs text-muted-foreground space-y-1">
           <p>Unable to load approval route at this time.</p>
           {envelope.requestId && (
-            <p className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+            <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
               Reference: {envelope.requestId}
             </p>
           )}
@@ -119,7 +119,7 @@ export function ApprovalRouteCard({
           </Badge>
         </div>
         <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground">
-          <Info className="size-4 text-muted-foreground/70 shrink-0 mt-0.5" aria-hidden="true" />
+          <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
             {envelope.reason ||
               'The approval route is not yet connected to this employee record.'}
@@ -252,7 +252,7 @@ export function ApprovalRouteCard({
                   {isNoApprover ? (
                     <div className="flex items-start justify-between gap-2 text-amber-900 dark:text-amber-200">
                       <div className="flex items-center gap-1.5 font-medium">
-                        <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                        <AlertTriangle className="size-3.5 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
                         <span>{step.note || 'No approver set'}</span>
                       </div>
                       {canEdit && !isAsOf && (
@@ -300,7 +300,7 @@ export function ApprovalRouteCard({
               {/* Connective arrow between steps: mirrors in RTL */}
               {!isLast && (
                 <div
-                  className="flex items-center justify-center py-0.5 text-muted-foreground/40"
+                  className="flex items-center justify-center py-0.5 text-muted-foreground"
                   aria-hidden="true"
                 >
                   <ArrowDown className="size-3.5 rtl:-scale-x-100" />
@@ -312,7 +312,7 @@ export function ApprovalRouteCard({
       </ol>
 
       {/* Footnote */}
-      <p className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground/75 leading-relaxed">
+      <p className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground leading-relaxed">
         Shown from today’s structure; the route is fixed when a request is submitted.
       </p>
     </section>

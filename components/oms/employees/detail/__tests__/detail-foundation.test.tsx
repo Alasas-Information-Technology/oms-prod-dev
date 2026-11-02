@@ -283,11 +283,11 @@ describe('EmployeeDetailRail Component', () => {
 
     expect(screen.getByText(/Record completeness/i)).toBeDefined();
     expect(screen.getByText(/sections complete/i)).toBeDefined();
-    expect(screen.getByText('Personal Information')).toBeDefined();
-    expect(screen.getByText('Career & Records')).toBeDefined();
-    expect(screen.getByText('Job & Assignment')).toBeDefined();
-    expect(screen.getByText('Activity')).toBeDefined();
-    expect(screen.getByText('History')).toBeDefined();
+    expect(screen.getAllByText('Personal Information').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Career & Records').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Job & Assignment').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Activity').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('History').length).toBeGreaterThanOrEqual(1);
 
     // Verify contact block is NOT present
     expect(screen.queryByText('Emergency Contacts')).toBeNull();

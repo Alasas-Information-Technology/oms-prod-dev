@@ -33,7 +33,7 @@
   --border: #DDD9D2;
   --text-primary: #1A1F3D;
   --text-secondary: #5B5F72;
-  --text-muted: #8A8D99;
+  --text-muted: #595D6B;
 
   /* Semantic Colors (Spec Section 3.4) */
   --success: #2E7D32;
@@ -48,7 +48,7 @@
   --popover: var(--surface);
   --popover-foreground: var(--text-primary);
   --primary-foreground: #FFFFFF;
-  --secondary-foreground: #FFFFFF;
+  --secondary-foreground: #0F172A;
   --accent-foreground: #FFFFFF;
   --destructive: var(--danger);
   --destructive-foreground: #FFFFFF;
@@ -140,7 +140,7 @@
   --border: #333347;
   --text-primary: #E8E8F0;
   --text-secondary: #A0A0B8;
-  --text-muted: #6E6E85;
+  --text-muted: #9E9EB2;
 
   /* Semantic Colors — brighter for dark bg contrast */
   --success: #4CAF50;

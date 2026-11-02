@@ -98,7 +98,7 @@ export function ToDoCard({
           </h3>
         </div>
 
-        <span className="text-[11px] font-mono tabular-nums text-muted-foreground/75">
+        <span className="text-[11px] font-mono tabular-nums text-muted-foreground font-medium">
           {percentage}% complete
         </span>
       </div>
@@ -170,7 +170,7 @@ export function ToDoCard({
 
           {/* Next 5 Gaps List */}
           <div className="mt-4 border-t border-border/40 pt-3">
-            <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/75 mb-2">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">
               Next to complete
             </p>
 
@@ -187,7 +187,7 @@ export function ToDoCard({
                     <span className="font-medium text-foreground block truncate">
                       {gap.label}
                     </span>
-                    <span className="text-[11px] text-muted-foreground/70 block truncate">
+                    <span className="text-[11px] text-muted-foreground block truncate">
                       {gap.sectionTitle}
                     </span>
                   </div>
@@ -204,7 +204,7 @@ export function ToDoCard({
                       {gap.actionWord}
                     </Link>
                   ) : (
-                    <span className="shrink-0 text-xs text-muted-foreground/50 italic">
+                    <span className="shrink-0 text-xs text-muted-foreground italic">
                       Pending
                     </span>
                   )}
@@ -287,7 +287,7 @@ export function ToDoCard({
                           {gap.actionWord}
                         </Link>
                       ) : (
-                        <span className="text-muted-foreground/50 italic">
+                        <span className="text-muted-foreground italic">
                           Missing
                         </span>
                       )}

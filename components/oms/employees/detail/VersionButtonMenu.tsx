@@ -118,12 +118,12 @@ export function VersionButtonMenu({
             className
           )}
           data-testid="version-button-menu-trigger"
-          aria-label={`Version menu, currently viewing version ${activeViewingNo}`}
+          aria-label={`Version ${activeViewingNo}${isCurrentVersion ? ' · Current' : ''}`}
         >
           <History className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
           <span>Version {activeViewingNo}</span>
           {isCurrentVersion && (
-            <span className="text-[10px] text-muted-foreground/80 font-sans">· Current</span>
+            <span className="text-[10px] text-muted-foreground font-sans">· Current</span>
           )}
           <ChevronDown className="size-3 text-muted-foreground ms-0.5 shrink-0" aria-hidden="true" />
         </Button>

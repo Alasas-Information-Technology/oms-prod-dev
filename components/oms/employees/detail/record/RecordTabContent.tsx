@@ -878,7 +878,7 @@ export function RecordTabContent({
               {/* Assets Notice */}
               <SectionCard id="assets" title="Assets" status="optional">
                 <div className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/30 p-4 text-start">
-                  <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+                  <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     Assets are not supplied by this Employee API and cannot be edited here.
                   </p>

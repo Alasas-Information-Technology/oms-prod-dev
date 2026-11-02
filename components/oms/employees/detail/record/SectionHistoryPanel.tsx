@@ -199,7 +199,7 @@ export function SectionHistoryPanel({
             className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 p-6 text-center"
             data-testid="section-history-empty"
           >
-            <Clock className="size-6 text-muted-foreground/40" aria-hidden="true" />
+            <Clock className="size-6 text-muted-foreground" aria-hidden="true" />
             <p className="mt-2 text-xs text-muted-foreground">
               No changes recorded for this section yet.
             </p>
@@ -262,10 +262,10 @@ export function SectionHistoryPanel({
                           className="flex flex-wrap items-center gap-1.5 text-[11px]"
                         >
                           <span className="text-muted-foreground font-medium">{c.field}:</span>
-                          <span className="line-through rounded bg-muted px-1.5 py-0.5 text-muted-foreground/70 tabular-nums">
+                          <span className="line-through rounded bg-muted px-1.5 py-0.5 text-muted-foreground tabular-nums">
                             {c.from}
                           </span>
-                          <ArrowRight className="size-3 text-muted-foreground/60 rtl:-scale-x-100" />
+                          <ArrowRight className="size-3 text-muted-foreground rtl:-scale-x-100" />
                           <span className="rounded bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                             {c.to}
                           </span>
@@ -293,7 +293,7 @@ export function SectionHistoryPanel({
 
       {/* Panel Footer */}
       <div className="mt-4 border-t border-border/60 pt-3 space-y-2">
-        <p className="text-[11px] text-muted-foreground/70 italic">
+        <p className="text-[11px] text-muted-foreground italic">
           Other sections are not listed in this history view.
         </p>
 

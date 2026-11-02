@@ -30,6 +30,7 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith('/app/approvals') ||
         pathname.startsWith('/app/settings') ||
         pathname.startsWith('/app/employees') ||
+        pathname.startsWith('/app/test-detail') ||
         pathname.startsWith('/api/approval')
     ) {
         return NextResponse.next();

@@ -14,6 +14,7 @@ const fontUI = Google_Sans_Flex({
   subsets: ["latin"],
   variable: "--font-ui",
   axes: ["wdth", "ROND", "GRAD"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

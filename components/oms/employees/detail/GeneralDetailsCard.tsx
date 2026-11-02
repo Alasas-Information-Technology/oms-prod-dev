@@ -107,20 +107,20 @@ export function GeneralDetailsCard({
                     key={field.key}
                     className="flex items-baseline justify-between py-2.5 gap-2"
                   >
-                    <dt className="text-muted-foreground/80 font-medium shrink-0">
+                    <dt className="text-muted-foreground font-medium shrink-0">
                       {field.label}
                     </dt>
 
                     <dd className="text-end font-normal text-foreground min-w-0 break-words">
                       {isMissing ? (
                         <span className="inline-flex items-center gap-1">
-                          <span className="italic text-muted-foreground/50">
+                          <span className="italic text-muted-foreground">
                             Not provided
                           </span>
                           {canEdit && !isAsOf && employeeId && (
                             <>
                               <span
-                                className="text-muted-foreground/40"
+                                className="text-muted-foreground"
                                 aria-hidden="true"
                               >
                                 ·
@@ -173,7 +173,7 @@ export function GeneralDetailsCard({
                   )}
                 </Button>
 
-                <span className="text-[11px] font-mono tabular-nums text-muted-foreground/60">
+                <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
                   {allowedFields.length} fields
                 </span>
               </div>

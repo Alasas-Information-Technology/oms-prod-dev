@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/components/ui/utils';
 
 export function EmployeeDetailHeaderSkeleton() {
   return (
@@ -40,12 +41,15 @@ export function EmployeeDetailHeaderSkeleton() {
   );
 }
 
-export function EmployeeDetailRailSkeleton() {
+export function EmployeeDetailRailSkeleton({ className }: { className?: string } = {}) {
   return (
     <div
       role="status"
       aria-label="Loading section navigation"
-      className="flex w-full flex-col gap-5 lg:w-[248px] lg:shrink-0"
+      className={cn(
+        'flex w-full flex-col gap-5 min-[1280px]:w-[248px] min-[1280px]:shrink-0 sticky top-[64px] z-20 self-start',
+        className,
+      )}
     >
       {/* Completeness Card Skeleton */}
       <div className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs space-y-3">
@@ -58,9 +62,9 @@ export function EmployeeDetailRailSkeleton() {
       </div>
 
       {/* Nav items list */}
-      <div className="flex flex-row gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+      <div className="flex flex-row gap-1.5 overflow-x-auto pb-2 min-[1280px]:flex-col min-[1280px]:overflow-visible min-[1280px]:pb-0">
         <Skeleton className="h-9 w-full rounded-lg" />
-        <div className="hidden lg:block pt-3 pb-1">
+        <div className="hidden min-[1280px]:block pt-3 pb-1">
           <Skeleton className="h-3 w-16 ms-3 rounded-sm" />
         </div>
         <Skeleton className="h-9 w-full rounded-lg" />
@@ -69,7 +73,7 @@ export function EmployeeDetailRailSkeleton() {
         <Skeleton className="h-9 w-full rounded-lg" />
         <Skeleton className="h-9 w-full rounded-lg" />
         <Skeleton className="h-9 w-full rounded-lg" />
-        <div className="hidden lg:block pt-3 pb-1">
+        <div className="hidden min-[1280px]:block pt-3 pb-1">
           <Skeleton className="h-3 w-14 ms-3 rounded-sm" />
         </div>
         <Skeleton className="h-9 w-full rounded-lg" />

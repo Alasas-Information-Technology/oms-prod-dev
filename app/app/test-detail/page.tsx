@@ -6,20 +6,63 @@ import { EmployeeDetailHeader } from '@/components/oms/employees/detail/Employee
 import { EmployeeCompactHeader } from '@/components/oms/employees/detail/EmployeeCompactHeader';
 import { EmployeeDetailRail } from '@/components/oms/employees/detail/EmployeeDetailRail';
 import { EmployeeDetailBanners } from '@/components/oms/employees/detail/EmployeeDetailBanners';
+import {
+  EmployeeDetailHeaderSkeleton,
+  EmployeeDetailRailSkeleton,
+  EmployeeDetailContentSkeleton,
+} from '@/components/oms/employees/detail/EmployeeDetailSkeletons';
+import { OrganizationCard } from '@/components/oms/employees/detail/OrganizationCard';
+import { ApprovalRouteCard } from '@/components/oms/employees/detail/ApprovalRouteCard';
+import { GeneralDetailsCard } from '@/components/oms/employees/detail/GeneralDetailsCard';
+import { ToDoCard } from '@/components/oms/employees/detail/ToDoCard';
+import { LeaveBalanceCard } from '@/components/oms/employees/detail/LeaveBalanceCard';
+import { AttendanceCard } from '@/components/oms/employees/detail/AttendanceCard';
+import { EfficiencyCard } from '@/components/oms/employees/detail/EfficiencyCard';
+import { RecentActivityCard } from '@/components/oms/employees/detail/RecentActivityCard';
 import { calculateProfileCompleteness } from '@/lib/employees/form/profile-adapter';
 import type { EmployeeProfile } from '@/lib/api/employees';
-import type { EmployeeOverviewResponse, DetailTabKey } from '@/components/oms/employees/detail/types';
+import type { EmployeeOverviewResponse, DetailTabKey, Person } from '@/components/oms/employees/detail/types';
 import { PageBarBreadcrumbs } from '@/components/ui/layouts/page-bar-context';
+import { cn } from '@/components/ui/utils';
 
 export default function TestDetailHarness() {
   const searchParams = useSearchParams();
   const scenario = searchParams.get('scenario') || 'complete';
   const showCompact = searchParams.get('compact') === '1';
+  const asOfParam = searchParams.get('asOfVersion');
+  const dirParam = searchParams.get('dir');
 
   const [activeTab, setActiveTab] = React.useState<DetailTabKey>('overview');
 
+  // Dynamic RTL support
+  React.useEffect(() => {
+    if (dirParam === 'rtl') {
+      document.documentElement.dir = 'rtl';
+      document.documentElement.setAttribute('lang', 'ar');
+    } else {
+      document.documentElement.dir = 'ltr';
+      document.documentElement.setAttribute('lang', 'en');
+    }
+    return () => {
+      document.documentElement.dir = 'ltr';
+      document.documentElement.setAttribute('lang', 'en');
+    };
+  }, [dirParam]);
+
   const { profile, overview, canEdit, canArchive, canRollback } = React.useMemo(() => {
+    const isAsOf = Boolean(asOfParam);
+    const viewingVer = isAsOf ? Number(asOfParam) : 5;
+
     switch (scenario) {
+      case 'loading':
+        return {
+          profile: null,
+          overview: null,
+          canEdit: false,
+          canArchive: false,
+          canRollback: false,
+        };
+
       case '17-percent':
         return {
           profile: {
@@ -31,17 +74,17 @@ export default function TestDetailHarness() {
               middleName: 'Pazhayapurayil',
               lastName: 'Sanjeevan',
               dateOfJoin: '2025-08-03',
-              status: 'ACTIVE',
-              companyName: 'DIEZ Corporation',
-              employmentType: 'PERMANENT',
+              status: 'Active',
+              companyName: 'DIEZ Authority',
+              employmentType: 'Permanent',
               currentVersionNo: 4,
             },
             extras: {
               fields: {
                 position: 'Software Engineer',
-                department: 'ZZ_E2E IT Department',
-                location: 'Dubai',
-                workEmail: 'demo.em9.002@example.invalid',
+                department: 'Information Technology Directorate',
+                location: 'Dubai Airport Freezone',
+                workEmail: 'suyog.sanjeevan@diez.ae',
                 outsourced: false,
               },
               lists: {},
@@ -69,17 +112,83 @@ export default function TestDetailHarness() {
             ],
             documents: [],
             version: 4,
-          } as EmployeeProfile,
+          } as unknown as EmployeeProfile,
           overview: {
             employeeId: 'emp-17',
-            version: { current: 4, viewing: 4, isCurrent: true },
+            version: { current: 4, viewing: viewingVer, isCurrent: !isAsOf },
             archived: null,
             scheduledChanges: [],
-            organization: { status: 'OK' },
-            approvalRoute: { status: 'OK' },
-            leave: { status: 'OK' },
-            attendance: { status: 'NOT_CONNECTED' },
-            efficiency: { status: 'NOT_CONNECTED' },
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'Information Technology' }],
+                manager: {
+                  employeeId: 'MGR-002',
+                  displayName: 'Tariq Mansoor',
+                  designation: 'VP of Technology',
+                  initials: 'TM',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-17',
+                  displayName: 'Suyog Pazhayapurayil Sanjeevan',
+                  designation: 'Software Engineer',
+                  initials: 'SS',
+                  canOpen: false,
+                },
+                peers: {
+                  total: 2,
+                  items: [
+                    { employeeId: 'P1', displayName: 'Ali Hassan', designation: 'QA Lead', initials: 'AH', canOpen: true },
+                    { employeeId: 'P2', displayName: 'Noura Salem', designation: 'DevOps Engineer', initials: 'NS', canOpen: true },
+                  ],
+                },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-002',
+                          displayName: 'Tariq Mansoor',
+                          designation: 'VP of Technology',
+                          initials: 'TM',
+                          canOpen: true,
+                        },
+                        conditionText: 'Always applies',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 30, used: 8, pending: 0, available: 22, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
             activity: { status: 'OK', data: [] },
           } as EmployeeOverviewResponse,
           canEdit: true,
@@ -95,8 +204,8 @@ export default function TestDetailHarness() {
               employeeId: 'OUT-2045',
               fullName: 'Rajesh Kumar Patel',
               dateOfJoin: '2024-03-15',
-              status: 'ACTIVE',
-              employmentType: 'FIXED_TERM',
+              status: 'Active',
+              employmentType: 'Fixed Term',
               companyName: 'DIEZ Vendor Partner',
               currentVersionNo: 2,
             },
@@ -124,17 +233,79 @@ export default function TestDetailHarness() {
             ],
             documents: [],
             version: 2,
-          } as EmployeeProfile,
+          } as unknown as EmployeeProfile,
           overview: {
             employeeId: 'emp-out',
             version: { current: 2, viewing: 2, isCurrent: true },
             archived: null,
             scheduledChanges: [],
-            organization: { status: 'OK' },
-            approvalRoute: { status: 'OK' },
-            leave: { status: 'OK' },
-            attendance: { status: 'NOT_CONNECTED' },
-            efficiency: { status: 'NOT_CONNECTED' },
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'Infrastructure Operations' }],
+                manager: {
+                  employeeId: 'MGR-OUT',
+                  displayName: 'David Miller',
+                  designation: 'Infrastructure Director',
+                  initials: 'DM',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-out',
+                  displayName: 'Rajesh Kumar Patel',
+                  designation: 'Senior Infrastructure Specialist',
+                  initials: 'RP',
+                  canOpen: false,
+                  isOutsourced: true,
+                  vendorName: 'Global Technology Solutions LLC',
+                },
+                peers: { total: 0, items: [] },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-OUT',
+                          displayName: 'David Miller',
+                          designation: 'Infrastructure Director',
+                          initials: 'DM',
+                          canOpen: true,
+                        },
+                        conditionText: 'Standard approval',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 22, used: 5, pending: 0, available: 17, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'External vendor personnel are tracked via partner portal attendance systems.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Service level agreement metrics apply in lieu of individual efficiency scoring.',
+            },
             activity: { status: 'OK', data: [] },
           } as EmployeeOverviewResponse,
           canEdit: true,
@@ -150,9 +321,9 @@ export default function TestDetailHarness() {
               employeeId: 'EXE-9001',
               fullName: 'His Excellency Dr. Mohammed Abdulrahman Al-Mansoori Al-Nuaimi Al-Hashemi',
               dateOfJoin: '2020-01-01',
-              status: 'ACTIVE',
-              employmentType: 'PERMANENT',
-              companyName: 'Dubai Integrated Economic Zones Authority (DIEZ)',
+              status: 'Active',
+              employmentType: 'Permanent',
+              companyName: 'Dubai Integrated Economic Zones Authority',
               currentVersionNo: 8,
             },
             extras: {
@@ -173,17 +344,81 @@ export default function TestDetailHarness() {
             ],
             documents: [],
             version: 8,
-          } as EmployeeProfile,
+          } as unknown as EmployeeProfile,
           overview: {
             employeeId: 'emp-long',
             version: { current: 8, viewing: 8, isCurrent: true },
             archived: null,
             scheduledChanges: [],
-            organization: { status: 'OK' },
-            approvalRoute: { status: 'OK' },
-            leave: { status: 'OK' },
-            attendance: { status: 'NOT_CONNECTED' },
-            efficiency: { status: 'NOT_CONNECTED' },
+            organization: {
+              status: 'OK',
+              data: {
+                path: [
+                  { id: 'u1', name: 'Executive Directorate' },
+                  { id: 'u2', name: 'Regional Infrastructure & Transformation' },
+                ],
+                manager: null,
+                self: {
+                  employeeId: 'emp-long',
+                  displayName: 'His Excellency Dr. Mohammed Abdulrahman Al-Mansoori Al-Nuaimi Al-Hashemi',
+                  designation: 'Executive Vice President of Regional Infrastructure & Digital Transformation Strategy',
+                  initials: 'MA',
+                  canOpen: false,
+                },
+                peers: { total: 0, items: [] },
+                directReports: {
+                  total: 3,
+                  items: [
+                    { employeeId: 'D1', displayName: 'Hamad Al-Ghaithi', designation: 'Director of PMO', initials: 'HG', canOpen: true },
+                    { employeeId: 'D2', displayName: 'Aisha Al-Falasi', designation: 'Director of Architecture', initials: 'AF', canOpen: true },
+                    { employeeId: 'D3', displayName: 'Salim Al-Suwaidi', designation: 'Operations Director', initials: 'SS', canOpen: true },
+                  ],
+                },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Executive approvals',
+                    scopeLabel: 'Executive approvals',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Director General',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'DG-01',
+                          displayName: 'Director General Office',
+                          designation: 'Director General',
+                          initials: 'DG',
+                          canOpen: true,
+                        },
+                        conditionText: 'Statutory approvals',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 35, used: 10, pending: 0, available: 25, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Executive leadership level is exempt from standard badge timestamping.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Performance evaluated through executive council strategic scorecards.',
+            },
             activity: { status: 'OK', data: [] },
           } as EmployeeOverviewResponse,
           canEdit: true,
@@ -197,10 +432,10 @@ export default function TestDetailHarness() {
             employee: {
               id: 'emp-nophoto',
               employeeId: 'EMP-7702',
-              fullName: 'سارة خليل المنصوري (Sara Khalil Al Mansoori)',
+              fullName: 'Sara Khalil Al Mansoori',
               dateOfJoin: '2023-09-01',
-              status: 'ACTIVE',
-              employmentType: 'PERMANENT',
+              status: 'Active',
+              employmentType: 'Permanent',
               companyName: 'DIEZ Authority',
               currentVersionNo: 3,
             },
@@ -208,7 +443,7 @@ export default function TestDetailHarness() {
               fields: {
                 position: 'Senior Financial Analyst',
                 department: 'Treasury & Investment Oversight',
-                location: 'Dubai',
+                location: 'Dubai Airport Freezone',
                 outsourced: false,
                 photoUrl: null,
               },
@@ -221,18 +456,578 @@ export default function TestDetailHarness() {
             ],
             documents: [],
             version: 3,
-          } as EmployeeProfile,
+          } as unknown as EmployeeProfile,
           overview: {
             employeeId: 'emp-nophoto',
             version: { current: 3, viewing: 3, isCurrent: true },
             archived: null,
             scheduledChanges: [],
-            organization: { status: 'OK' },
-            approvalRoute: { status: 'OK' },
-            leave: { status: 'OK' },
-            attendance: { status: 'NOT_CONNECTED' },
-            efficiency: { status: 'NOT_CONNECTED' },
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'Treasury & Investment' }],
+                manager: {
+                  employeeId: 'MGR-FIN',
+                  displayName: 'Rashid Al-Kaitoob',
+                  designation: 'Head of Treasury',
+                  initials: 'RK',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-nophoto',
+                  displayName: 'Sara Khalil Al Mansoori',
+                  designation: 'Senior Financial Analyst',
+                  initials: 'SM',
+                  canOpen: false,
+                },
+                peers: { total: 0, items: [] },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-FIN',
+                          displayName: 'Rashid Al-Kaitoob',
+                          designation: 'Head of Treasury',
+                          initials: 'RK',
+                          canOpen: true,
+                        },
+                        conditionText: 'Standard workflow',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 30, used: 12, pending: 0, available: 18, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
             activity: { status: 'OK', data: [] },
+          } as EmployeeOverviewResponse,
+          canEdit: true,
+          canArchive: true,
+          canRollback: false,
+        };
+
+      case 'arabic-name':
+        return {
+          profile: {
+            employee: {
+              id: 'emp-ar',
+              employeeId: 'EMP-7703',
+              fullName: 'سعيد بن حمد المنصوري',
+              dateOfJoin: '2022-05-10',
+              status: 'Active',
+              employmentType: 'Permanent',
+              companyName: 'سلطة دبي للمناطق الاقتصادية المتكاملة',
+              currentVersionNo: 3,
+            },
+            extras: {
+              fields: {
+                position: 'رئيس قسم تقنية المعلومات',
+                department: 'إدارة التطوير والتحول الرقمي',
+                location: 'دبي',
+                outsourced: false,
+                photoUrl: null,
+              },
+              lists: {},
+              reviewed: [],
+            },
+            sections: [
+              { id: 'overview', complete: true, status: 'APPROVED', missing: [] },
+              { id: 'personal', complete: true, status: 'APPROVED', missing: [] },
+            ],
+            documents: [],
+            version: 3,
+          } as unknown as EmployeeProfile,
+          overview: {
+            employeeId: 'emp-ar',
+            version: { current: 3, viewing: 3, isCurrent: true },
+            archived: null,
+            scheduledChanges: [],
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'إدارة تقنية المعلومات' }],
+                manager: {
+                  employeeId: 'MGR-AR',
+                  displayName: 'محمد راشد المزروعي',
+                  designation: 'مدير تنفيذي',
+                  initials: 'مم',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-ar',
+                  displayName: 'سعيد بن حمد المنصوري',
+                  designation: 'رئيس قسم تقنية المعلومات',
+                  initials: 'سم',
+                  canOpen: false,
+                },
+                peers: { total: 0, items: [] },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'طلبات الإجازة',
+                    scopeLabel: 'طلبات الإجازة',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'المدير المباشر',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-AR',
+                          displayName: 'محمد راشد المزروعي',
+                          designation: 'مدير تنفيذي',
+                          initials: 'مم',
+                          canOpen: true,
+                        },
+                        conditionText: 'مسار معتمد',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'الإجازة السنوية', entitled: 30, used: 10, pending: 0, available: 20, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'نظام الحضور البصري قيد التفعيل ضمن المرحلة الثانية.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'مؤشرات الكفاءة التشغيلية قيد الاعتماد من الموارد البشرية.',
+            },
+            activity: { status: 'OK', data: [] },
+          } as EmployeeOverviewResponse,
+          canEdit: true,
+          canArchive: true,
+          canRollback: false,
+        };
+
+      case '40-peers': {
+        const peersList: Person[] = Array.from({ length: 40 }, (_, i) => ({
+          employeeId: `P-${i + 1}`,
+          displayName: `Colleague Number ${i + 1}`,
+          designation: 'Operations Specialist',
+          initials: `C${i + 1}`,
+          canOpen: true,
+        }));
+
+        return {
+          profile: {
+            employee: {
+              id: 'emp-40p',
+              employeeId: 'EMP-4001',
+              fullName: 'Fatima Al Mansoori',
+              dateOfJoin: '2023-01-15',
+              status: 'Active',
+              companyName: 'DIEZ Authority',
+              employmentType: 'Permanent',
+              currentVersionNo: 5,
+            },
+            extras: {
+              fields: {
+                position: 'Senior Director of Strategic Development',
+                department: 'Corporate Strategy & Development',
+                location: 'Dubai Airport Freezone',
+                workEmail: 'fatima.almansoori@diez.ae',
+                outsourced: false,
+              },
+              lists: {},
+              reviewed: [],
+            },
+            sections: [
+              { id: 'overview', complete: true, status: 'APPROVED', missing: [] },
+              { id: 'personal', complete: true, status: 'APPROVED', missing: [] },
+            ],
+            documents: [],
+            version: 5,
+          } as unknown as EmployeeProfile,
+          overview: {
+            employeeId: 'emp-40p',
+            version: { current: 5, viewing: 5, isCurrent: true },
+            archived: null,
+            scheduledChanges: [],
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'Strategic Directorate' }],
+                manager: {
+                  employeeId: 'MGR-001',
+                  displayName: 'Hussain Al-Nuaimi',
+                  designation: 'Chief Operating Officer',
+                  initials: 'HN',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-40p',
+                  displayName: 'Fatima Al Mansoori',
+                  designation: 'Senior Director of Strategic Development',
+                  initials: 'FA',
+                  canOpen: false,
+                },
+                peers: {
+                  total: 40,
+                  items: peersList,
+                },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-001',
+                          displayName: 'Hussain Al-Nuaimi',
+                          designation: 'Chief Operating Officer',
+                          initials: 'HN',
+                          canOpen: true,
+                        },
+                        conditionText: 'Standard approval',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 30, used: 10, pending: 0, available: 20, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
+            activity: { status: 'OK', data: [] },
+          } as EmployeeOverviewResponse,
+          canEdit: true,
+          canArchive: true,
+          canRollback: false,
+        };
+      }
+
+      case '0-peers-no-manager':
+        return {
+          profile: {
+            employee: {
+              id: 'emp-nomgr',
+              employeeId: 'EMP-5002',
+              fullName: 'Fatima Al Mansoori',
+              dateOfJoin: '2023-01-15',
+              status: 'Active',
+              companyName: 'DIEZ Authority',
+              employmentType: 'Permanent',
+              currentVersionNo: 5,
+            },
+            extras: {
+              fields: {
+                position: 'Senior Director of Strategic Development',
+                department: 'Corporate Strategy & Development',
+                location: 'Dubai Airport Freezone',
+                workEmail: 'fatima.almansoori@diez.ae',
+                outsourced: false,
+              },
+              lists: {},
+              reviewed: [],
+            },
+            sections: [
+              { id: 'overview', complete: true, status: 'APPROVED', missing: [] },
+              { id: 'personal', complete: true, status: 'APPROVED', missing: [] },
+            ],
+            documents: [],
+            version: 5,
+          } as unknown as EmployeeProfile,
+          overview: {
+            employeeId: 'emp-nomgr',
+            version: { current: 5, viewing: 5, isCurrent: true },
+            archived: null,
+            scheduledChanges: [],
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'Strategic Directorate' }],
+                manager: null,
+                self: {
+                  employeeId: 'emp-nomgr',
+                  displayName: 'Fatima Al Mansoori',
+                  designation: 'Senior Director of Strategic Development',
+                  initials: 'FA',
+                  canOpen: false,
+                },
+                peers: { total: 0, items: [] },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'NO_APPROVER',
+                        note: 'No reporting manager is assigned to this employee.',
+                        conditionText: 'Requires line manager',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 30, used: 10, pending: 0, available: 20, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
+            activity: { status: 'OK', data: [] },
+          } as EmployeeOverviewResponse,
+          canEdit: true,
+          canArchive: true,
+          canRollback: false,
+        };
+
+      case 'empty-state':
+        return {
+          profile: {
+            employee: {
+              id: 'emp-empty',
+              employeeId: 'EMP-1001',
+              fullName: 'Fatima Al Mansoori',
+              dateOfJoin: '2023-01-15',
+              status: 'Active',
+              companyName: 'DIEZ Authority',
+              employmentType: 'Permanent',
+              currentVersionNo: 5,
+            },
+            extras: {
+              fields: {
+                position: 'Senior Director of Strategic Development',
+                department: 'Corporate Strategy & Development',
+                location: 'Dubai Airport Freezone',
+                workEmail: 'fatima.almansoori@diez.ae',
+                outsourced: false,
+              },
+              lists: {},
+              reviewed: [],
+            },
+            sections: [
+              'overview', 'personal', 'contact', 'languages', 'additional',
+              'qualification', 'experience', 'skills', 'awards', 'disciplinary',
+              'family', 'sponsorship', 'documents', 'benefits', 'tenancy',
+              'assign', 'approval', 'religiousLeave',
+            ].map((id) => ({ id, complete: true, status: 'APPROVED', missing: [] })),
+            documents: [{ id: 'doc-1', documentType: 'Passport' }],
+            version: 5,
+          } as unknown as EmployeeProfile,
+          overview: {
+            employeeId: 'emp-empty',
+            version: { current: 5, viewing: 5, isCurrent: true },
+            archived: null,
+            scheduledChanges: [],
+            organization: {
+              status: 'OK',
+              data: {
+                path: [{ id: 'u1', name: 'Strategic Directorate' }],
+                manager: {
+                  employeeId: 'MGR-001',
+                  displayName: 'Hussain Al-Nuaimi',
+                  designation: 'Chief Operating Officer',
+                  initials: 'HN',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-empty',
+                  displayName: 'Fatima Al Mansoori',
+                  designation: 'Senior Director of Strategic Development',
+                  initials: 'FA',
+                  canOpen: false,
+                },
+                peers: { total: 0, items: [] },
+                directReports: { total: 0, items: [] },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-001',
+                          displayName: 'Hussain Al-Nuaimi',
+                          designation: 'Chief Operating Officer',
+                          initials: 'HN',
+                          canOpen: true,
+                        },
+                        conditionText: 'Standard approval',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 30, used: 0, pending: 0, available: 30, unit: 'days' },
+                ],
+                nextBooking: null,
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
+            activity: { status: 'OK', data: [] },
+          } as EmployeeOverviewResponse,
+          canEdit: true,
+          canArchive: true,
+          canRollback: false,
+        };
+
+      case 'error-state':
+        return {
+          profile: {
+            employee: {
+              id: 'emp-err',
+              employeeId: 'EMP-9999',
+              fullName: 'Fatima Al Mansoori',
+              dateOfJoin: '2023-01-15',
+              status: 'Active',
+              companyName: 'DIEZ Authority',
+              employmentType: 'Permanent',
+              currentVersionNo: 5,
+            },
+            extras: {
+              fields: {
+                position: 'Senior Director of Strategic Development',
+                department: 'Corporate Strategy & Development',
+                location: 'Dubai Airport Freezone',
+                workEmail: 'fatima.almansoori@diez.ae',
+                outsourced: false,
+              },
+              lists: {},
+              reviewed: [],
+            },
+            sections: [
+              { id: 'overview', complete: true, status: 'APPROVED', missing: [] },
+              { id: 'personal', complete: true, status: 'APPROVED', missing: [] },
+            ],
+            documents: [],
+            version: 5,
+          } as unknown as EmployeeProfile,
+          overview: {
+            employeeId: 'emp-err',
+            version: { current: 5, viewing: 5, isCurrent: true },
+            archived: null,
+            scheduledChanges: [],
+            organization: {
+              status: 'ERROR',
+              requestId: 'REQ-ORG-9981',
+            },
+            approvalRoute: {
+              status: 'ERROR',
+              requestId: 'REQ-APR-9982',
+            },
+            leave: {
+              status: 'ERROR',
+              requestId: 'REQ-LV-9983',
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
+            activity: {
+              status: 'ERROR',
+              requestId: 'REQ-ACT-9984',
+            },
           } as EmployeeOverviewResponse,
           canEdit: true,
           canArchive: true,
@@ -247,8 +1042,8 @@ export default function TestDetailHarness() {
               employeeId: 'RET-019',
               fullName: 'Tariq Mansoor Al-Zahidi',
               dateOfJoin: '2021-04-10',
-              status: 'INACTIVE',
-              employmentType: 'PERMANENT',
+              status: 'Inactive',
+              employmentType: 'Permanent',
               companyName: 'DIEZ Operations',
               currentVersionNo: 6,
               archivedOn: '2026-10-12T09:30:00Z',
@@ -257,7 +1052,7 @@ export default function TestDetailHarness() {
               fields: {
                 position: 'Senior Operations Lead',
                 department: 'Logistics Operations',
-                location: 'Dubai',
+                location: 'Dubai Airport Freezone',
                 outsourced: false,
               },
               lists: {},
@@ -270,7 +1065,7 @@ export default function TestDetailHarness() {
             documents: [],
             version: 6,
             archivedOn: '2026-10-12T09:30:00Z',
-          } as EmployeeProfile,
+          } as unknown as EmployeeProfile,
           overview: {
             employeeId: 'emp-arch',
             version: { current: 6, viewing: 6, isCurrent: true },
@@ -303,16 +1098,16 @@ export default function TestDetailHarness() {
               firstName: 'Fatima',
               lastName: 'Al Mansoori',
               dateOfJoin: '2023-01-15',
-              status: 'ACTIVE',
+              status: 'Active',
               companyName: 'DIEZ Authority',
-              employmentType: 'PERMANENT',
+              employmentType: 'Permanent',
               currentVersionNo: 5,
             },
             extras: {
               fields: {
                 position: 'Senior Director of Strategic Development',
                 department: 'Corporate Strategy & Development',
-                location: 'Dubai',
+                location: 'Dubai Airport Freezone',
                 workEmail: 'fatima.almansoori@diez.ae',
                 outsourced: false,
               },
@@ -320,36 +1115,17 @@ export default function TestDetailHarness() {
               reviewed: [],
             },
             sections: [
-              'overview',
-              'personal',
-              'contact',
-              'languages',
-              'additional',
-              'qualification',
-              'experience',
-              'skills',
-              'awards',
-              'disciplinary',
-              'family',
-              'sponsorship',
-              'documents',
-              'benefits',
-              'tenancy',
-              'assign',
-              'approval',
-              'religiousLeave',
-            ].map((id) => ({
-              id,
-              complete: true,
-              status: 'APPROVED',
-              missing: [],
-            })),
-            documents: [{ id: 'doc-1', documentType: 'PASSPORT' }],
+              'overview', 'personal', 'contact', 'languages', 'additional',
+              'qualification', 'experience', 'skills', 'awards', 'disciplinary',
+              'family', 'sponsorship', 'documents', 'benefits', 'tenancy',
+              'assign', 'approval', 'religiousLeave',
+            ].map((id) => ({ id, complete: true, status: 'APPROVED', missing: [] })),
+            documents: [{ id: 'doc-1', documentType: 'Passport' }],
             version: 5,
-          } as EmployeeProfile,
+          } as unknown as EmployeeProfile,
           overview: {
             employeeId: 'emp-comp',
-            version: { current: 5, viewing: 5, isCurrent: true },
+            version: { current: 5, viewing: viewingVer, isCurrent: !isAsOf },
             archived: null,
             scheduledChanges: [
               {
@@ -359,24 +1135,181 @@ export default function TestDetailHarness() {
                 effectiveFrom: '2026-12-01',
               },
             ],
-            organization: { status: 'OK' },
-            approvalRoute: { status: 'OK' },
-            leave: { status: 'OK' },
-            attendance: { status: 'NOT_CONNECTED' },
-            efficiency: { status: 'NOT_CONNECTED' },
-            activity: { status: 'OK', data: [] },
+            organization: {
+              status: 'OK',
+              data: {
+                path: [
+                  { id: 'u1', name: 'Executive Directorate' },
+                  { id: 'u2', name: 'Strategic Planning' },
+                ],
+                manager: {
+                  employeeId: 'MGR-001',
+                  displayName: 'Hussain Al-Nuaimi',
+                  designation: 'Chief Operating Officer',
+                  initials: 'HN',
+                  canOpen: true,
+                },
+                self: {
+                  employeeId: 'emp-comp',
+                  displayName: 'Fatima Al Mansoori',
+                  designation: 'Senior Director of Strategic Development',
+                  initials: 'FA',
+                  canOpen: false,
+                },
+                peers: {
+                  total: 1,
+                  items: [
+                    {
+                      employeeId: 'PEER-001',
+                      displayName: 'Zaid Al-Marzouqi',
+                      designation: 'Director of Policy',
+                      initials: 'ZM',
+                      canOpen: true,
+                    },
+                  ],
+                },
+                directReports: {
+                  total: 2,
+                  items: [
+                    {
+                      employeeId: 'REP-001',
+                      displayName: 'Mariam Al-Kaabi',
+                      designation: 'Senior Analyst',
+                      initials: 'MK',
+                      canOpen: true,
+                    },
+                    {
+                      employeeId: 'REP-002',
+                      displayName: 'Sultan Al-Shamsi',
+                      designation: 'Strategy Associate',
+                      initials: 'SS',
+                      canOpen: true,
+                    },
+                  ],
+                },
+              },
+            },
+            approvalRoute: {
+              status: 'OK',
+              data: {
+                routes: [
+                  {
+                    processLabel: 'Leave requests',
+                    scopeLabel: 'Leave requests',
+                    steps: [
+                      {
+                        order: 1,
+                        roleLabel: 'Line Manager',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'MGR-001',
+                          displayName: 'Hussain Al-Nuaimi',
+                          designation: 'Chief Operating Officer',
+                          initials: 'HN',
+                          canOpen: true,
+                        },
+                        conditionText: 'Always applies',
+                      },
+                      {
+                        order: 2,
+                        roleLabel: 'Department Head',
+                        state: 'RESOLVED',
+                        approver: {
+                          employeeId: 'DH-001',
+                          displayName: 'Dr. Rashid Al-Falasi',
+                          designation: 'Managing Director',
+                          initials: 'RF',
+                          canOpen: true,
+                        },
+                        conditionText: 'When duration > 5 days',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            leave: {
+              status: 'OK',
+              data: {
+                balances: [
+                  { planName: 'Annual Leave', entitled: 30, used: 12, pending: 2, available: 16, unit: 'days' },
+                  { planName: 'Sick Leave', entitled: 15, used: 0, pending: 0, available: 15, unit: 'days' },
+                ],
+                nextBooking: {
+                  from: '2026-11-15',
+                  to: '2026-11-20',
+                  days: 5,
+                  planName: 'Annual Leave',
+                  statusLabel: 'Approved',
+                },
+              },
+            },
+            attendance: {
+              status: 'NOT_CONNECTED',
+              reason: 'Attendance biometric synchronization is scheduled for deployment in Phase 2.',
+            },
+            efficiency: {
+              status: 'NOT_CONNECTED',
+              reason: 'Efficiency score engine is pending HR policy calibration.',
+            },
+            activity: {
+              status: 'OK',
+              data: [
+                {
+                  id: 'evt-1',
+                  at: '2026-10-31T09:15:00Z',
+                  actorName: 'Hussain Al-Nuaimi',
+                  summary: 'Approved annual leave request for Nov 2026',
+                  versionNo: 5,
+                  tab: 'leave',
+                },
+                {
+                  id: 'evt-2',
+                  at: '2026-10-15T14:30:00Z',
+                  actorName: 'Fatima Al Mansoori',
+                  summary: 'Updated contact details and phone number',
+                  versionNo: 4,
+                  tab: 'contact',
+                },
+              ],
+            },
           } as EmployeeOverviewResponse,
           canEdit: true,
           canArchive: true,
           canRollback: false,
         };
     }
-  }, [scenario]);
+  }, [scenario, asOfParam]);
 
   const completeness = React.useMemo(() => {
+    if (!profile) {
+      return {
+        completedCount: 0,
+        totalCount: 18,
+        percentage: 0,
+        remainingCount: 18,
+        tabs: {} as any,
+        missingItems: [],
+      };
+    }
     return calculateProfileCompleteness(profile);
   }, [profile]);
 
+  if (scenario === 'loading' || !profile) {
+    return (
+      <div id="test-detail-root" className="min-h-screen bg-background space-y-5 px-4 py-5 sm:px-6">
+        <EmployeeDetailHeaderSkeleton />
+        <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
+          <EmployeeDetailRailSkeleton />
+          <main className="min-w-0 flex-1">
+            <EmployeeDetailContentSkeleton />
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  const isAsOf = Boolean(asOfParam);
   const crumbs = [
     { label: 'Employees', href: '/app/employees' },
     { label: 'Employee Directory', href: '/app/employees' },
@@ -384,14 +1317,18 @@ export default function TestDetailHarness() {
   ];
 
   return (
-    <div id="test-detail-root" className="min-h-screen bg-background space-y-5 px-4 py-5 sm:px-6">
+    <div
+      id="test-detail-root"
+      dir={dirParam === 'rtl' ? 'rtl' : 'ltr'}
+      className="min-h-screen bg-background space-y-5 px-4 py-5 sm:px-6"
+    >
       <PageBarBreadcrumbs crumbs={crumbs} />
 
       <EmployeeDetailHeader
         profile={profile}
         overview={overview}
-        canEdit={canEdit}
-        canArchive={canArchive}
+        canEdit={canEdit && !isAsOf}
+        canArchive={canArchive && !isAsOf}
         canRollback={canRollback}
         canViewHistory={true}
         onOpenVersions={() => setActiveTab('history')}
@@ -402,7 +1339,7 @@ export default function TestDetailHarness() {
         profile={profile}
         overview={overview}
         visible={showCompact}
-        canEdit={canEdit}
+        canEdit={canEdit && !isAsOf}
       />
 
       <EmployeeDetailBanners
@@ -410,9 +1347,10 @@ export default function TestDetailHarness() {
         archived={overview?.archived}
         scheduledChanges={overview?.scheduledChanges}
         canRollback={canRollback}
+        canEdit={canEdit && !isAsOf}
       />
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
         <EmployeeDetailRail
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -422,40 +1360,98 @@ export default function TestDetailHarness() {
           canViewHistory={true}
         />
 
-        <main className="min-w-0 flex-1">
-          <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-2xs">
-            <h2 className="text-xl font-bold text-foreground">
-              {activeTab === 'overview' ? 'Overview' : activeTab}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Enterprise Employee Details Redesign — Foundation Shell
-            </p>
-
-            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Completeness Status
-                </span>
-                <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-foreground">
-                  {completeness.percentage}%
-                </p>
+        <main aria-label="Employee detail tab content" className="min-w-0 flex-1">
+          <div
+            id="employee-detail-content-zone"
+            data-testid="employee-detail-content"
+            className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+          >
+            <div className="flex items-center justify-between border-b border-border/60 pb-4">
+              <div>
+                <h2 className="text-xl font-bold tracking-tight text-foreground">
+                  {activeTab === 'overview'
+                    ? 'Overview'
+                    : activeTab.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
+                </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {completeness.completedCount} of {completeness.totalCount} sections complete
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Active Scenario
-                </span>
-                <p className="mt-1 text-lg font-bold text-foreground capitalize">
-                  {scenario.replace('-', ' ')}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Responsive Test Viewport Target: 1920, 1440, 1024, 390 px
+                  {activeTab === 'overview'
+                    ? 'Key organization, approval, leave and operational facts for this employee.'
+                    : `Details and records for ${activeTab}.`}
                 </p>
               </div>
             </div>
+
+            {activeTab === 'overview' && (
+              <div className="mt-6 space-y-6">
+                <div
+                  className={cn(
+                    'flex flex-col gap-6 items-start',
+                    "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo'_'general_operations']",
+                    "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations'_'general_hierarchy_operations']"
+                  )}
+                  data-testid="overview-zone-container"
+                >
+                  {/* Hierarchy Block */}
+                  <div className="flex flex-col gap-6 w-full [grid-area:hierarchy] order-1 min-[1280px]:order-none">
+                    <OrganizationCard
+                      envelope={overview?.organization}
+                      employeeId={profile.employee.id || 'emp-id'}
+                      canEdit={canEdit && !isAsOf}
+                      isAsOf={isAsOf}
+                    />
+                    <ApprovalRouteCard
+                      envelope={overview?.approvalRoute}
+                      employeeId={profile.employee.id || 'emp-id'}
+                      canEdit={canEdit && !isAsOf}
+                      isAsOf={isAsOf}
+                    />
+                  </div>
+
+                  {/* To Do Block */}
+                  <div className="flex flex-col gap-6 w-full [grid-area:todo] order-2 min-[1280px]:order-none">
+                    <ToDoCard
+                      completeness={completeness}
+                      employeeId={profile.employee.id || 'emp-id'}
+                      canEdit={canEdit && !isAsOf}
+                      isAsOf={isAsOf}
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                    />
+                  </div>
+
+                  {/* General Details Block */}
+                  <div className="flex flex-col gap-6 w-full [grid-area:general] order-3 min-[1280px]:order-none">
+                    <GeneralDetailsCard
+                      profile={profile}
+                      canEdit={canEdit && !isAsOf}
+                      isAsOf={isAsOf}
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                    />
+                  </div>
+
+                  {/* Operations Block */}
+                  <div className="flex flex-col gap-6 w-full [grid-area:operations] order-4 min-[1280px]:order-none">
+                    <LeaveBalanceCard
+                      envelope={overview?.leave}
+                      employeeId={profile.employee.id || 'emp-id'}
+                      isAsOf={isAsOf}
+                    />
+                    <AttendanceCard
+                      envelope={overview?.attendance}
+                      isAsOf={isAsOf}
+                    />
+                    <EfficiencyCard
+                      envelope={overview?.efficiency}
+                      isAsOf={isAsOf}
+                    />
+                    <RecentActivityCard
+                      envelope={overview?.activity}
+                      canViewHistory={true}
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </main>
       </div>

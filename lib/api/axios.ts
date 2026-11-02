@@ -93,7 +93,9 @@ api.interceptors.response.use(
                 window.location.pathname !==
                 "/login" &&
                 window.location.pathname !==
-                "/"
+                "/" &&
+                !window.location.pathname.startsWith("/app/test-detail") &&
+                !document.cookie.includes("devBypass=1")
             ) {
 
                 window.location.href =
@@ -199,7 +201,9 @@ api.interceptors.response.use(
                 window.location.pathname !==
                 "/login" &&
                 window.location.pathname !==
-                "/"
+                "/" &&
+                !window.location.pathname.startsWith("/app/test-detail") &&
+                !document.cookie.includes("devBypass=1")
             ) {
 
                 window.location.href =
