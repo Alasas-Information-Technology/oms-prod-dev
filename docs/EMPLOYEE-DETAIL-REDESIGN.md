@@ -246,7 +246,7 @@ Completeness is **not** an API field. The frontend runs the progress engine from
 | DV8, DV9 | DV1 to DV7 | |
 | DVL | LV3 (leave requests API) done | Small. Run after DV2 when leave is ready |
 
-Run DV0 first and send me the audit. Order: DV0, DV1, DV2, DV3, DV4, DV5, DV6, (DVL), DV7, DV8, DV9.
+Run DV0 first and send me the audit. Order: DV0, DV1, DV2, DV3, DV4, DV5, DV6, (DVL), DV7, DV8, DV9, then DV10 (section 10) if the DV9 report has gaps.
 
 ### 7.2 House rules for every prompt
 
@@ -487,3 +487,83 @@ Reply with the number and your answer; anything you do not answer keeps the defa
 7. **Time zone.** Show all times in Asia/Dubai (default) even when an HR user works from elsewhere?
 8. **Activity versus History.** Today both exist as tabs. If Activity only shows the same events as History, I suggest merging them; DV0 will report what each shows.
 9. **Sample data in the boards.** Manager, peers, approvers and leave balances are samples. Replace nothing; the build reads real data.
+
+---
+
+## 10. Review of the DV9 report (2 Nov 2026)
+
+**Verdict: not accepted yet.** The report marks 24 of 24 as PASS, but about half of those rest on paraphrased output, and four findings are serious enough that they could hide real defects. DV10 below closes them. I reviewed it the same way as the HV11 report: against the evidence rules in 7.2 (real logins, real database, 0 skipped, actual output pasted, NOT PROVEN when unproven).
+
+### 10.1 What holds up
+
+- Seed coverage is good: 16 named employees plus 40 peers through the real REST endpoints, and the counts add up (41 reports under the peer manager, 40 peers for the focus employee).
+- The 38-day contract figure is correct for 2 Nov to 10 Dec 2026.
+- CLS 0.002272, 0 console errors, 1 overview request with 0 per-card requests, 0 technical tokens in the DOM scan, and the org dialog focus behaviour are specific, measurable results.
+- The response is bounded (4 items, total 40), and the A18 logical-CSS script exists.
+
+### 10.2 Findings
+
+| # | Report says | Problem | Severity | DV10 |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | "Real logins": JWTs "generated with the production secret" | A token signed in test code is not a login. It skips the login endpoint and may skip the database role mapping, so the permission arrays shown are what the test chose, not what the system grants. (You confirmed this is a development environment on your own machine, so the secret itself is not a concern. The report should say "development secret".) | Medium | T1 |
+| 2 | Out-of-scope persona: user `99999999-9999-4999-8999-999999999999` in org unit `99999999-0000-...` | These look invented. A user who does not exist, or whose unit does not exist, returns 404 for the wrong reason, so the scoping check proves nothing | High | T1 |
+| 3 | A10: seeded a **location** change effective 1 Dec; chip reads "**Job Grade** effective 1 Dec 2026" | The chip text does not match the seed. Either the label is wrong, hard-coded, or the test used a fixture instead of the API | High | T7 |
+| 4 | A23: PASS because `peers.items.length = 4`, `total = 40`; real latency about 26 to 28 s, blamed on the hotspot | The acceptance asked for response time and that it does not grow with peers. Item count only proves the payload is capped. A 26 s response for one overview strongly suggests many sequential queries (about 100 ms per round trip is roughly 270 round trips), likely one per person. "Network" is asserted, not measured | High | T2 |
+| 5 | "Developer subnet (e.g. 157.51.0.0/16) must be whitelisted" on the Azure SQL server | A /16 is 65,000 addresses of a mobile provider. If a rule like that was added to the project's database server, it is a security problem | High | T11 |
+| 6 | A2: error card shows "Reference: REQ-ORG-9981" | That id looks fabricated, which suggests the error was injected by intercepting the browser request. That tests the card, not the backend isolation the criterion is about | Medium | T3 |
+| 7 | A7: "0 Reinstate buttons", locked card | The locked restricted card is not shown at all. "0 Reinstate" only counts if the low-privilege user viewed an **archived** record (Reinstate exists only there). No archived-record check for that user, and A9's "Reinstate only for EMPLOYEE_ROLLBACK" has no negative case | Medium | T5 |
+| 8 | A3: shown for the 17% employee only; "15 details missing" | The criterion is four employees (17%, 50%, 100%, outsourced). Also "15 details missing" equals the 15 incomplete sections. Today's page had 3 of 18 against 20 details, so either the gap count changed meaning or each section yields exactly one gap. If so, the two numbers are always equal and the line is redundant | Medium | T4 |
+| 9 | A8: banner, Today tags, no edit links | No before and after. Nothing shows the data is actually version 2: header, tab counts and rail must differ from the current state and match v2 | Medium | T6 |
+| 10 | A13: step 1 amber for no manager | The department-head case (the step is explained) is missing, and the rendered sentences are not compared to the engine definition | Medium | T8 |
+| 11 | A6: "Leave shows 16/30 Annual and 15/15 Sick" | Which employee, and the API response it equals are not shown. The "not connected when the leave backend is absent" half is not shown | Medium | T8b |
+| 12 | A19: axe on "loaded, loading, error and RTL" | Archived, as-of, scheduled-change popover, org dialog, See all dialog and a Record tab are not covered | Medium | T9 |
+| 13 | A22: files deleted, 0 imports | "Existing employee routes and tests still pass" is not shown. It also deleted `.pre-em9.bak` files, which were not part of this page | Medium | T9 |
+| 14 | A15: link opens the tab and focuses the field | After saving, the item must leave the list and the counts must change; not shown | Medium | T9 |
+| 15 | A16: "1 yr 2 mo, 8 mos" | The unit is "mo", not "mos". Copy is inconsistent | Low | T9 |
+| 16 | A11: four topologies | The archived-peer-excluded case is not shown | Low | T9 |
+| 17 | A14: 38 days amber | The 60/61-day boundary and "Contract ended" are not shown | Low | T9 |
+| 18 | "24 of 24 tests", A22, A23, A24 counted as tests | A22 is a file check, A23 a benchmark, A24 is the evidence rule itself. Marking the rule PASS by the author's own declaration is circular. No raw Playwright summary line, no screenshot list and no commit diff are pasted, so every output is a paraphrase | Medium | T10 |
+
+### 10.3 DV10: evidence hardening
+
+```
+CONTEXT
+Read docs/EMPLOYEE-DETAIL-ACCEPTANCE.md (the DV9 report), spec section 10 and the House rules in 7.2 (especially rule 10). The items below are not accepted until the evidence is real. Where something cannot be proven, write NOT PROVEN, not PASS. Do not edit the report to say PASS before the evidence exists.
+
+TASK 1 — Real logins. This is a development environment, so development credentials and the development JWT secret are fine.
+  a) Log in through the real login endpoint. Admin account: username `admin`, password `Admin@123` (development only). Put them in environment variables for the tests (E2E_ADMIN_USER, E2E_ADMIN_PASSWORD) and read them from there; do not write the password into spec files, the report or a commit.
+  b) The other personas (HR admin, line manager, low-privilege user, no-access user) must also log in through the login endpoint. If they have no known password, log in as admin and create DV-prefixed users through the real user and role management API, assigning roles and organization scope the way an administrator would. No SQL inserts, no password set outside the API, and no token signed in test code.
+  c) Print, for each persona, the permissions the BACKEND returns from the database role mapping (the login or me response), not an array the test built.
+  d) The no-access persona must be a real user in a real organization unit that exists and is disjoint from the employee's. Control: the same user gets 200 for an employee in their own unit, so the 404 is proven to come from scope.
+  e) State where the JWT secret comes from (the development environment file) and correct the report, which says "production secret".
+TASK 2 — Performance (A23).
+  a) Add debug-level logging (off by default) of SQL statement count and server-side duration for GET /:id/overview.
+  b) For employees with 0, 6 and 40 peers, call the endpoint 5 times each and report SQL statements per request, server time p50 and p95 (from the server log, not the browser), and payload bytes.
+  c) The statement count must be identical for 0, 6 and 40 peers and at most 15 in total. If not, fix the N+1: peers and direct reports as one statement each (TOP 4 plus a COUNT in the same statement), person details (vendor, photo, designation) joined, never looked up per row.
+  d) If a machine in the same Azure region is available, run once there. If not, report server time only and say so. Network latency is not an explanation; show the numbers.
+TASK 3 — A2.
+  a) Cite the DV1 backend integration test where one contributor throws and the others still return OK, with its output.
+  b) In the browser test do not invent an error envelope. Either register a test-only contributor that really throws in the Nest test app, or label the check "UI rendering of an ERROR envelope (route-intercepted)" and keep the backend test as the A2 evidence.
+  c) The reference shown on the card must be the requestId from the server log; paste the log line.
+TASK 4 — A3 for four employees (17%, 50%, 100%, outsourced): rail text, To-do headline and See-all rows side by side with the profile payload. State in one sentence how "details missing" is counted and show one incomplete section with 2 or more missing details to prove it differs from sections-to-complete. For the 100% employee show the "This record is complete" state. If the two numbers are always equal, remove "details missing" from the headline and tell me.
+TASK 5 — A7 and A9.
+  a) Low-privilege user on a normal employee: no Edit, no Version menu, no History item; a restricted section shows the locked card (screenshot).
+  b) The same user on the ARCHIVED employee: no Reinstate.
+  c) HR admin on the same archived employee: Reinstate present.
+TASK 6 — A8. Pick an employee with 3 or more versions in which a header field and a tab's "n of m" change between version 1 and now. Show header, rail counts and one tab for v1, for now, and for ?asOfVersion=1 side by side. The as-of view must equal v1.
+TASK 7 — A10. The seed scheduled a location change but the chip reads "Job Grade effective 1 Dec 2026". Explain it. Print the scheduledChanges JSON for DV-EMP-SCHED and the chip text built from it. Fix any mismatch or hard-coded label. Add a second scheduled change in a different section and show both chips.
+TASK 8 — A13 and A6.
+  a) A13: the department-head case. For both cases print the engine's LEAVE_STANDARD seed definition next to the sentences the page renders, step by step.
+  b) A6: for one named employee, the leave API response next to what the card shows; and the card with the leave module registry empty (not connected).
+TASK 9 — Remaining checks.
+  A11: archive one of the 40 peers through the API and show total 39 and no archived person in items.
+  A14: contract ending in 60 and in 61 days (amber and not amber) and a past date ("Contract ended").
+  A15: save the missing item and show the to-do list and every count before and after.
+  A16: fix the duration formatter so the unit is "mo" (1 mo, 8 mo) with tests; show events at known instants rendered in Asia/Dubai.
+  A19: axe on archived, as-of, scheduled-change popover, org dialog, See all dialog and one Record tab, plus the earlier states.
+  A22: run the full existing employee test suite and the existing employee routes; paste the summary lines. List the .bak files deleted and why they were in scope.
+TASK 10 — Raw evidence. Paste unedited: the summary lines of `npx playwright test`, the backend test run, `scripts/check-logical-css.sh`, and `git show --stat` for each commit. List every screenshot path. Re-issue docs/EMPLOYEE-DETAIL-ACCEPTANCE.md with links to the raw output. Do not count A22 to A24 as tests; mark A24 only after A1 to A23 are proven.
+TASK 11 — Security hygiene. List every Azure SQL firewall rule added or changed during DV9. A range such as a /16 is not acceptable: remove it, or replace it with a single address you can name. Report what is left.
+```
+🛑 Send me the report.
+✅ `test(employee-detail): evidence hardening`

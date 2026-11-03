@@ -48,8 +48,8 @@ export function EmployeeCompactHeader({
     rawStatus === 'ACTIVE'
       ? { label: 'Active', dotClass: 'bg-emerald-500', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40' }
       : rawStatus === 'ON_LEAVE'
-      ? { label: 'On leave', dotClass: 'bg-amber-500', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40' }
-      : { label: 'Inactive', dotClass: 'bg-slate-400', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900/50 dark:text-slate-300 dark:border-slate-800' };
+        ? { label: 'On leave', dotClass: 'bg-amber-500', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40' }
+        : { label: 'Inactive', dotClass: 'bg-slate-400', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900/50 dark:text-slate-300 dark:border-slate-800' };
 
   // Versions
   const versionData = overview?.version;
@@ -57,7 +57,7 @@ export function EmployeeCompactHeader({
     versionData !== null && versionData !== undefined
       ? true
       : profile.version !== undefined ||
-        (profile.employee as Record<string, unknown>)?.currentVersionNo !== undefined;
+      (profile.employee as Record<string, unknown>)?.currentVersionNo !== undefined;
 
   const currentVersionNo =
     versionData?.viewing ??
@@ -72,81 +72,87 @@ export function EmployeeCompactHeader({
     (profile.employee as Record<string, unknown>)?.archivedOn,
   );
 
-  if (!visible) return null;
-
   return (
-    <aside
-      aria-label="Quick employee header"
-      className="sticky top-0 z-30 -mx-4 sm:-mx-6 mb-4 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 sm:px-6 py-2.5 backdrop-blur-md transition-all duration-150 animate-in fade-in slide-in-from-top-1"
+    <div
+      className="sticky top-0 z-30 h-0 w-full overflow-visible pointer-events-none"
+      data-testid="employee-compact-header-container"
     >
-      {/* Left: Avatar (40px) + Name + Code + Designation + Status */}
-      <div className="flex min-w-0 items-center gap-3">
-        {/* Photo / Initials (40px) */}
-        <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-border/70 bg-muted flex items-center justify-center">
-          {photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoUrl} alt={fullName} className="size-full object-cover" />
-          ) : (
-            <span className="font-display text-sm font-bold tracking-tight text-foreground/80 select-none">
-              {getInitials(fullName)}
-            </span>
-          )}
-        </div>
-
-        {/* Name and Meta */}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-bold text-foreground">
-              {fullName}
-            </span>
-            <span
-              className={cn(
-                'hidden xs:inline-flex items-center gap-1 rounded-full border px-2 py-0 text-[11px] font-medium leading-normal',
-                statusInfo.badgeClass,
+      {visible && (
+        <aside
+          aria-label="Quick employee header"
+          data-testid="employee-compact-header"
+          className="w-full flex items-center justify-between border-b border-border/80 bg-background/95 px-4 sm:px-6 py-2.5 backdrop-blur-md shadow-xs pointer-events-auto transition-all duration-200 ease-out animate-in fade-in slide-in-from-top-1"
+        >
+          {/* Left: Avatar (40px) + Name + Code + Designation + Status */}
+          <div className="flex min-w-0 items-center gap-3">
+            {/* Photo / Initials (40px) */}
+            <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-border/70 bg-muted flex items-center justify-center">
+              {photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photoUrl} alt={fullName} className="size-full object-cover" />
+              ) : (
+                <span className="font-display text-sm font-bold tracking-tight text-foreground/80 select-none">
+                  {getInitials(fullName)}
+                </span>
               )}
-            >
-              <span className={cn('size-1 rounded-full shrink-0', statusInfo.dotClass)} />
-              {statusInfo.label}
-            </span>
+            </div>
+
+            {/* Name and Meta */}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-bold text-foreground">
+                  {fullName}
+                </span>
+                <span
+                  className={cn(
+                    'hidden xs:inline-flex items-center gap-1 rounded-full border px-2 py-0 text-[11px] font-medium leading-normal',
+                    statusInfo.badgeClass,
+                  )}
+                >
+                  <span className={cn('size-1 rounded-full shrink-0', statusInfo.dotClass)} />
+                  {statusInfo.label}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {employeeCode && (
+                  <span className="font-mono tabular-nums text-foreground/75">
+                    {employeeCode}
+                  </span>
+                )}
+                {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground">·</span>}
+                {designation && <span className="truncate max-w-[200px]">{designation}</span>}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {employeeCode && (
-              <span className="font-mono tabular-nums text-foreground/75">
-                {employeeCode}
-              </span>
+          {/* Right: Version + Edit */}
+          <div className="flex shrink-0 items-center gap-2">
+            {hasVersions && (
+              <VersionButtonMenu
+                employeeId={id}
+                currentVersionNo={currentVersionNo}
+                viewingVersionNo={versionData?.viewing}
+                isCurrentVersion={versionData ? versionData.isCurrent : true}
+                canViewHistory={canViewHistory}
+                onSelectVersion={onSelectVersion || ((_v) => { })}
+                onOpenAllVersions={onOpenVersions}
+                compact={true}
+              />
             )}
-            {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground">·</span>}
-            {designation && <span className="truncate max-w-[200px]">{designation}</span>}
+
+            {canEdit && !isArchived && (
+              <Button asChild size="sm" className="h-8 gap-1.5 px-3">
+                <Link href={`/app/employees/${encodeURIComponent(id)}/edit`}>
+                  <Pencil className="size-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Edit</span>
+                </Link>
+              </Button>
+            )}
           </div>
-        </div>
-      </div>
-
-      {/* Right: Version + Edit */}
-      <div className="flex shrink-0 items-center gap-2">
-        {hasVersions && (
-          <VersionButtonMenu
-            employeeId={id}
-            currentVersionNo={currentVersionNo}
-            viewingVersionNo={versionData?.viewing}
-            isCurrentVersion={versionData ? versionData.isCurrent : true}
-            canViewHistory={canViewHistory}
-            onSelectVersion={onSelectVersion || ((_v) => {})}
-            onOpenAllVersions={onOpenVersions}
-            compact={true}
-          />
-        )}
-
-        {canEdit && !isArchived && (
-          <Button asChild size="sm" className="h-8 gap-1.5 px-3">
-            <Link href={`/app/employees/${encodeURIComponent(id)}/edit`}>
-              <Pencil className="size-3" aria-hidden="true" />
-              <span className="hidden sm:inline">Edit</span>
-            </Link>
-          </Button>
-        )}
-      </div>
-    </aside>
+        </aside>
+      )}
+    </div>
   );
 }
 

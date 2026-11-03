@@ -79,21 +79,44 @@ export function EmployeeDetailShell({
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
 
+    const scrollContainer = document.getElementById('main-content');
+
+    const updateVisibility = () => {
+      if (!sentinel) return;
+      const rect = sentinel.getBoundingClientRect();
+      const containerTop = scrollContainer
+        ? scrollContainer.getBoundingClientRect().top
+        : 56;
+      setIsCompactVisible(rect.top <= containerTop);
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // When sentinel scrolls above viewport top, show compact header
-        setIsCompactVisible(!entry.isIntersecting && entry.boundingClientRect.top <= 0);
+        const rootTop = entry.rootBounds
+          ? entry.rootBounds.top
+          : scrollContainer
+          ? scrollContainer.getBoundingClientRect().top
+          : 56;
+        setIsCompactVisible(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop);
       },
       {
-        root: null,
+        root: scrollContainer || null,
         threshold: 0,
-        rootMargin: '-56px 0px 0px 0px', // offset for top app bar (56px)
+        rootMargin: scrollContainer ? '0px' : '-56px 0px 0px 0px',
       },
     );
 
     observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [profileLoading]);
+    updateVisibility();
+
+    const scrollTarget = scrollContainer || window;
+    scrollTarget.addEventListener('scroll', updateVisibility, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      scrollTarget.removeEventListener('scroll', updateVisibility);
+    };
+  }, [profile]);
 
   // Handle version change: updates ?asOfVersion in URL
   const handleSelectVersion = React.useCallback(

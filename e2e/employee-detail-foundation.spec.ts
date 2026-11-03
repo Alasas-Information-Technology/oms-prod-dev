@@ -33,7 +33,7 @@ const SCENARIOS = [
   },
   {
     id: 'no-photo',
-    expectedText: 'سارة خليل المنصوري',
+    expectedText: 'Sara Khalil Al Mansoori',
     checkSelector: 'text=Senior Financial Analyst',
   },
   {
@@ -62,7 +62,7 @@ test.describe('Employee Detail Redesign Foundation (DV3)', () => {
         await page.goto(`/app/test-detail?scenario=${scenario.id}`);
 
         await expect(page.locator('#test-detail-root')).toBeVisible({ timeout: 15000 });
-        await expect(page.getByText(scenario.expectedText)).toBeVisible({ timeout: 10000 });
+        await expect(page.locator(`text=${scenario.expectedText}:visible`).first()).toBeVisible({ timeout: 10000 });
 
         // Save evidence screenshot
         const screenshotPath = path.join(
@@ -81,8 +81,8 @@ test.describe('Employee Detail Redesign Foundation (DV3)', () => {
           await expect(contractChip).toBeVisible();
         } else if (scenario.id === '17-percent') {
           // Verify 17% and 3 of 18 sections
-          await expect(page.getByText('17%')).toBeVisible();
-          await expect(page.getByText(/3 of 18 sections complete/)).toBeVisible();
+          await expect(page.locator('text=17%:visible').first()).toBeVisible();
+          await expect(page.getByText(/3 of 18 sections complete/).first()).toBeVisible();
         }
       });
     }

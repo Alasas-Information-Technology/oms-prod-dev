@@ -37,6 +37,10 @@ export default function TestDetailHarness() {
   const [cancelledScheduledIds, setCancelledScheduledIds] = React.useState<string[]>([]);
   const [isReinstated, setIsReinstated] = React.useState(false);
 
+  // Sentinel for sticky compact header
+  const sentinelRef = React.useRef<HTMLDivElement | null>(null);
+  const [isScrolledPastHeader, setIsScrolledPastHeader] = React.useState(false);
+
   const router = useRouter();
   const pathname = usePathname();
   const { can } = usePermission();
@@ -1343,6 +1347,49 @@ export default function TestDetailHarness() {
     return calculateProfileCompleteness(profile);
   }, [profile]);
 
+  React.useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const scrollContainer = document.getElementById('main-content');
+
+    const updateVisibility = () => {
+      if (!sentinel) return;
+      const rect = sentinel.getBoundingClientRect();
+      const containerTop = scrollContainer
+        ? scrollContainer.getBoundingClientRect().top
+        : 56;
+      setIsScrolledPastHeader(rect.top <= containerTop);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const rootTop = entry.rootBounds
+          ? entry.rootBounds.top
+          : scrollContainer
+          ? scrollContainer.getBoundingClientRect().top
+          : 56;
+        setIsScrolledPastHeader(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop);
+      },
+      {
+        root: scrollContainer || null,
+        threshold: 0,
+        rootMargin: scrollContainer ? '0px' : '-56px 0px 0px 0px',
+      },
+    );
+
+    observer.observe(sentinel);
+    updateVisibility();
+
+    const scrollTarget = scrollContainer || window;
+    scrollTarget.addEventListener('scroll', updateVisibility, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      scrollTarget.removeEventListener('scroll', updateVisibility);
+    };
+  }, [profile]);
+
   if (scenario === 'loading' || !profile) {
     return (
       <div id="test-detail-root" className="min-h-screen bg-background space-y-5 px-4 py-5 sm:px-6">
@@ -1383,11 +1430,15 @@ export default function TestDetailHarness() {
         onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
       />
 
+      {/* Sentinel for sticky header intersection detection */}
+      <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
+
       <EmployeeCompactHeader
         profile={profile}
         overview={overview}
-        visible={showCompact}
+        visible={showCompact || isScrolledPastHeader}
         canEdit={canEdit && userCanEdit && !isAsOf}
+        canViewHistory={userCanViewHistory}
       />
 
       <EmployeeDetailBanners
