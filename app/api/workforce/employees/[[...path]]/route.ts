@@ -4,8 +4,8 @@ export const dynamic = "force-dynamic";
 
 const BACKEND = (
   process.env.BACKEND_BASE_URL ||
-  "http://localhost:4000"
-).replace(/\/+$/, "");
+  "http://127.0.0.1:4000"
+).replace(/\/+$/, "").replace("://localhost:", "://127.0.0.1:");
 
 type RouteContext = {
   params: Promise<{ path?: string[] }>;

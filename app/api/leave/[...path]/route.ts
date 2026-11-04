@@ -12,8 +12,8 @@ type Context = {
 
 const BACKEND = (
   process.env.BACKEND_BASE_URL ??
-  "http://localhost:4000"
-).replace(/\/+$/, "");
+  "http://127.0.0.1:4000"
+).replace(/\/+$/, "").replace("://localhost:", "://127.0.0.1:");
 
 function targetPath(path: string[]): string | null {
   if (path.length === 1 && path[0] === "types") {
