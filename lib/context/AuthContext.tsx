@@ -253,12 +253,13 @@ export function AuthProvider({
           setUser(resolvedSession);
           return resolvedSession;
         } catch (error: any) {
-          if (error.response?.data?.code === "CONFIRM_REVOKE_OLDEST") {
+          const errCode = error.response?.data?.code || error.response?.data?.error?.code;
+          if (errCode === "CONFIRM_REVOKE_OLDEST") {
             const customError = new Error("CONFIRM_REVOKE_OLDEST");
             (customError as any).code = "CONFIRM_REVOKE_OLDEST";
             throw customError;
           }
-          throw new Error(error.response?.data?.message || error.message || "Login failed");
+          throw new Error(error.response?.data?.message || error.response?.data?.error?.message || error.message || "Login failed");
         }
       };
 

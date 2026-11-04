@@ -1,36 +1,35 @@
 'use client';
 
-import * as React from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { PageBarBreadcrumbs } from '@/components/ui/layouts/page-bar-context';
+import { cn } from '@/components/ui/utils';
 import { usePermission } from '@/hooks/usePermission';
-import { useEmployeeProfile, useEmployeeOverview } from './use-employee-detail';
+import { cancelScheduledChange, reinstateEmployee } from '@/lib/api/employees';
 import { calculateProfileCompleteness } from '@/lib/employees/form/profile-adapter';
-import { EmployeeDetailHeader } from './EmployeeDetailHeader';
-import { EmployeeCompactHeader } from './EmployeeCompactHeader';
-import { EmployeeDetailRail } from './EmployeeDetailRail';
-import { EmployeeDetailBanners } from './EmployeeDetailBanners';
-import {
-  EmployeeDetailHeaderSkeleton,
-  EmployeeDetailRailSkeleton,
-  EmployeeDetailContentSkeleton,
-} from './EmployeeDetailSkeletons';
+import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import * as React from 'react';
 import { EmployeeHistoryTab } from '../history/EmployeeHistoryTab';
-import { RecordTabContent } from './record/RecordTabContent';
-import { OrganizationCard } from './OrganizationCard';
 import { ApprovalRouteCard } from './ApprovalRouteCard';
-import { GeneralDetailsCard } from './GeneralDetailsCard';
-import { ToDoCard } from './ToDoCard';
-import { LeaveBalanceCard } from './LeaveBalanceCard';
 import { AttendanceCard } from './AttendanceCard';
 import { EfficiencyCard } from './EfficiencyCard';
+import { EmployeeDetailBanners } from './EmployeeDetailBanners';
+import { EmployeeDetailHeader } from './EmployeeDetailHeader';
+import { EmployeeDetailRail } from './EmployeeDetailRail';
+import {
+  EmployeeDetailContentSkeleton,
+  EmployeeDetailHeaderSkeleton,
+  EmployeeDetailRailSkeleton,
+} from './EmployeeDetailSkeletons';
+import { GeneralDetailsCard } from './GeneralDetailsCard';
+import { LeaveBalanceCard } from './LeaveBalanceCard';
+import { OrganizationCard } from './OrganizationCard';
 import { RecentActivityCard } from './RecentActivityCard';
-import { cn } from '@/components/ui/utils';
+import { RecordTabContent } from './record/RecordTabContent';
+import { ToDoCard } from './ToDoCard';
 import type { DetailTabKey, ScheduledChange } from './types';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { reinstateEmployee, cancelScheduledChange } from '@/lib/api/employees';
+import { useEmployeeOverview, useEmployeeProfile } from './use-employee-detail';
 
 export interface EmployeeDetailShellProps {
   id: string;
@@ -95,8 +94,8 @@ export function EmployeeDetailShell({
         const rootTop = entry.rootBounds
           ? entry.rootBounds.top
           : scrollContainer
-          ? scrollContainer.getBoundingClientRect().top
-          : 56;
+            ? scrollContainer.getBoundingClientRect().top
+            : 56;
         setIsCompactVisible(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop);
       },
       {
@@ -172,7 +171,7 @@ export function EmployeeDetailShell({
     overview?.version !== null && overview?.version !== undefined
       ? true
       : profile?.version !== undefined ||
-        (profile?.employee as Record<string, unknown>)?.currentVersionNo !== undefined;
+      (profile?.employee as Record<string, unknown>)?.currentVersionNo !== undefined;
 
   const currentVersionNo =
     overview?.version?.viewing ??
@@ -277,16 +276,6 @@ export function EmployeeDetailShell({
           {/* Sentinel for sticky header intersection detection */}
           <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
 
-          {/* Sticky Compact Header (sticks under app bar without layout jump) */}
-          <EmployeeCompactHeader
-            profile={profile}
-            overview={overview}
-            visible={isCompactVisible}
-            canEdit={canEdit && !asOfVersion}
-            canViewHistory={canViewHistory}
-            onOpenVersions={() => setActiveTab('history')}
-            onSelectVersion={handleSelectVersion}
-          />
 
           {/* Banners (as-of, archived, scheduled changes) */}
           <EmployeeDetailBanners
@@ -343,7 +332,7 @@ export function EmployeeDetailShell({
             <div
               id="employee-detail-content-zone"
               data-testid="employee-detail-content"
-              className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+            // className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
             >
               <RecordTabContent
                 tabKey={activeTab}
@@ -468,6 +457,9 @@ export function EmployeeDetailShell({
           )}
         </main>
       </div>
+
+
+
     </div>
   );
 }

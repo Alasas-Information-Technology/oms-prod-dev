@@ -52,6 +52,7 @@ export function LoginForm({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
+  const [isRevoking, setIsRevoking] = useState(false);
 
   const form = useForm<FormFields>({
     resolver: zodResolver(schema as any),
@@ -81,13 +82,17 @@ export function LoginForm({
   };
 
   const handleConfirmRevoke = async () => {
-    setShowRevokeConfirm(false);
+    setIsRevoking(true);
     setError(null);
     try {
       const session = await login(form.getValues().Username, form.getValues().Password, true);
+      setShowRevokeConfirm(false);
       window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
     } catch (err: any) {
+      setShowRevokeConfirm(false);
       setError(err.message || "An unexpected error occurred");
+    } finally {
+      setIsRevoking(false);
     }
   };
 
@@ -182,8 +187,15 @@ export function LoginForm({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmRevoke} className="bg-primary text-primary-foreground hover:bg-primary/90">
-              Yes, Sign Out Oldest
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmRevoke();
+              }}
+              disabled={isRevoking}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {isRevoking ? "Signing Out Oldest..." : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
