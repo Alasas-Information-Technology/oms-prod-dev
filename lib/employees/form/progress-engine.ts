@@ -14,6 +14,10 @@ import {
   SECTION_BY_ID,
   STEP_BY_ID,
 } from "./steps";
+import {
+  evaluateClientRequirements,
+  type StagedOrSavedDocument,
+} from "@/lib/employee-documents/evaluator";
 
 /** Helper to check if a value is non-empty */
 export function isFilled(value: unknown): boolean {
@@ -430,6 +434,73 @@ export function requiredToCreate(
     });
   }
 
+  // --- Step 4: Documents (Mandatory Emirates ID / National ID and Passport) ---
+  const docsList: StagedOrSavedDocument[] = [
+    ...(data.documents || []).map((d: any) => ({
+      id: d.id,
+      slotId: d.slotId || d.id,
+      stagingId: d.stagingId,
+      typeCode: d.typeCode || d.documentType,
+      documentType: d.documentType || d.typeCode,
+      documentNumber: d.documentNumber,
+      issueDate: d.issueDate,
+      expiryDate: d.expiryDate,
+      placeIssued: d.placeIssued,
+      status: d.status,
+      isCurrent: d.isCurrent,
+    })),
+    ...(data.extras.lists.documents || []).map((d: any) => ({
+      id: d.id,
+      slotId: d.slotId || d.id,
+      stagingId: d.stagingId,
+      typeCode: d.typeCode || d.documentType,
+      documentType: d.documentType || d.typeCode,
+      documentNumber: d.documentNumber,
+      issueDate: d.issueDate,
+      expiryDate: d.expiryDate,
+      placeIssued: d.placeIssued,
+      status: d.status,
+      isCurrent: d.isCurrent,
+    })),
+  ];
+
+  const evalResult = evaluateClientRequirements(docsList);
+  const identityReq = evalResult.requirements.find(
+    (r) => r.requirementCode === "IDENTITY_CARD"
+  );
+  if (!identityReq || (identityReq.state !== "VALID" && identityReq.state !== "EXPIRING")) {
+    missing.push({
+      sectionId: "documents",
+      stepId: 4,
+      fieldKey: "identityCard",
+      label: "Emirates ID or National ID",
+      message:
+        identityReq?.state === "EXPIRED"
+          ? "Emirates ID or National ID is expired."
+          : identityReq?.state === "INCOMPLETE_DATES"
+          ? "Emirates ID or National ID is missing required dates or number."
+          : "Emirates ID or National ID is required.",
+    });
+  }
+
+  const passportReq = evalResult.requirements.find(
+    (r) => r.requirementCode === "PASSPORT"
+  );
+  if (!passportReq || (passportReq.state !== "VALID" && passportReq.state !== "EXPIRING")) {
+    missing.push({
+      sectionId: "documents",
+      stepId: 4,
+      fieldKey: "passport",
+      label: "Passport",
+      message:
+        passportReq?.state === "EXPIRED"
+          ? "Passport is expired."
+          : passportReq?.state === "INCOMPLETE_DATES"
+          ? "Passport is missing required dates or number."
+          : "Passport is required.",
+    });
+  }
+
   return missing;
 }
 
@@ -456,7 +527,8 @@ export function getRequiredProgress(
   // employment: dateOfJoin, employmentType, status, companyName, offerLetter (5)
   // placement: businessUnit, position, reportingManager (3)
   // workSetup: location, shift, workArrangement (3)
-  let totalRequired = 18;
+  // documents: identityCard, passport (2)
+  let totalRequired = 20;
 
   const isFixedOrTemp =
     employee.employmentType === "FIXED_TERM" ||
@@ -670,10 +742,40 @@ export function sectionStatus(
     }
 
     case "documents": {
-      const count =
-        (documents?.length || 0) + (extras.lists.documents?.length || 0);
-      if (count > 0) return "complete";
-      return "not_started";
+      const docsList: StagedOrSavedDocument[] = [
+        ...(documents || []).map((d: any) => ({
+          id: d.id,
+          slotId: d.slotId || d.id,
+          stagingId: d.stagingId,
+          typeCode: d.typeCode || d.documentType,
+          documentType: d.documentType || d.typeCode,
+          documentNumber: d.documentNumber,
+          issueDate: d.issueDate,
+          expiryDate: d.expiryDate,
+          placeIssued: d.placeIssued,
+          status: d.status,
+          isCurrent: d.isCurrent,
+        })),
+        ...(extras.lists.documents || []).map((d: any) => ({
+          id: d.id,
+          slotId: d.slotId || d.id,
+          stagingId: d.stagingId,
+          typeCode: d.typeCode || d.documentType,
+          documentType: d.documentType || d.typeCode,
+          documentNumber: d.documentNumber,
+          issueDate: d.issueDate,
+          expiryDate: d.expiryDate,
+          placeIssued: d.placeIssued,
+          status: d.status,
+          isCurrent: d.isCurrent,
+        })),
+      ];
+
+      if (docsList.length === 0) return "not_started";
+
+      const evaluation = evaluateClientRequirements(docsList);
+      if (evaluation.satisfied) return "complete";
+      return "in_progress";
     }
 
     case "benefits": {

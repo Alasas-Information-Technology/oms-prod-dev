@@ -367,10 +367,15 @@ describe("Progress Engine - Section 4 Table & Validation Rules", () => {
   });
 
   // --------------------------------------------------------------------------
-  // Step 4: Documents
+  // Step 4: Documents (Section 5 Mandatory Rules)
   // --------------------------------------------------------------------------
   describe("Step 4: Documents", () => {
-    it("is complete when at least one document is present", () => {
+    it("is not_started when no documents exist", () => {
+      const data = createMockFormData();
+      expect(sectionStatus("documents", data, baseUi)).toBe("not_started");
+    });
+
+    it("is in_progress when only one mandatory requirement is satisfied", () => {
       const data = createMockFormData({
         documents: [
           {
@@ -388,16 +393,62 @@ describe("Progress Engine - Section 4 Table & Validation Rules", () => {
           },
         ],
       });
+      expect(sectionStatus("documents", data, baseUi)).toBe("in_progress");
+    });
+
+    it("is complete when both Emirates ID and Passport are satisfied with valid dates", () => {
+      const data = createMockFormData({
+        documents: [
+          {
+            id: "doc-1",
+            documentType: "PASSPORT",
+            linkedPerson: "Employee",
+            documentCode: "PASS-01",
+            documentNumber: "N12345678",
+            status: "ACTIVE",
+            issueDate: "2020-01-01",
+            expiryDate: "2030-01-01",
+            placeIssued: "Dubai",
+            filename: "passport.pdf",
+            file: new File([], "passport.pdf"),
+          },
+          {
+            id: "doc-2",
+            documentType: "EMIRATES_ID",
+            linkedPerson: "Employee",
+            documentCode: "EID-01",
+            documentNumber: "784-1990-1234567-1",
+            status: "ACTIVE",
+            issueDate: "2021-01-01",
+            expiryDate: "2031-01-01",
+            placeIssued: "Dubai",
+            filename: "eid.pdf",
+            file: new File([], "eid.pdf"),
+          },
+        ],
+      });
       expect(sectionStatus("documents", data, baseUi)).toBe("complete");
     });
 
-    it("supports None option (Add later)", () => {
+    it("flags missing documents in requiredToCreate", () => {
+      const data = createMockFormData();
+      const missing = requiredToCreate(data).filter(
+        (m) => m.sectionId === "documents"
+      );
+      expect(missing.map((m) => m.fieldKey)).toEqual([
+        "identityCard",
+        "passport",
+      ]);
+    });
+
+    it("does not allow None option to bypass mandatory documents (None removed in Spec 5)", () => {
       const data = createMockFormData();
       const ui: FormUiState = {
         ...baseUi,
         noneFlags: { documents: true },
       };
-      expect(sectionStatus("documents", data, ui)).toBe("not_applicable");
+      // Since hasNoneOption is false for documents, none flag is ignored
+      expect(sectionStatus("documents", data, ui)).toBe("not_started");
     });
   });
 

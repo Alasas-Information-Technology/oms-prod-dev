@@ -42,9 +42,14 @@ function allowed(path: string[], method: string): boolean {
         "versions",
         "overview",
         "org-chart",
+        "documents",
+        "photo",
       ].includes(path[1])
     ) {
-      return method === "GET";
+      if (path[1] === "photo") {
+        return ["GET", "PUT", "DELETE"].includes(method);
+      }
+      return method === "GET" || (path[1] === "documents" && method === "POST");
     }
     if (["rollback", "reinstate"].includes(path[1])) {
       return method === "POST";
@@ -55,6 +60,12 @@ function allowed(path: string[], method: string): boolean {
   }
 
   if (path.length === 3) {
+    if (path[1] === "documents") {
+      if (path[2] === "requirements") {
+        return method === "GET";
+      }
+      return ["PUT", "DELETE"].includes(method);
+    }
     if (path[1] === "versions") {
       return method === "GET";
     }
@@ -71,6 +82,9 @@ function allowed(path: string[], method: string): boolean {
   }
 
   if (path.length === 4) {
+    if (path[1] === "documents" && path[3] === "versions") {
+      return method === "GET";
+    }
     if (path[1] === "versions" && ["diff", "verify"].includes(path[3])) {
       return method === "GET";
     }
@@ -92,6 +106,13 @@ function allowed(path: string[], method: string): boolean {
   }
 
   if (path.length === 5) {
+    if (
+      path[1] === "documents" &&
+      path[2] === "files" &&
+      ["download", "preview"].includes(path[4])
+    ) {
+      return method === "GET";
+    }
     if (path[1] === "sections" && path[4] === "scheduled") {
       return method === "DELETE";
     }
@@ -124,7 +145,9 @@ async function forward(
 
   // Only use the real OMS login session.
   // Never create development JWTs or trust identity headers.
-  const token = request.cookies.get("oms_access_token")?.value;
+  const token =
+    request.cookies.get("oms_access_token")?.value ||
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
 
   if (!token) {
     return NextResponse.json(
@@ -172,9 +195,14 @@ async function forward(
     });
 
     const resultHeaders = new Headers({
-      "Cache-Control": "no-store",
+      "Cache-Control": response.headers.get("cache-control") || "no-store",
       "X-Content-Type-Options": "nosniff",
     });
+
+    const etag = response.headers.get("etag");
+    if (etag) {
+      resultHeaders.set("ETag", etag);
+    }
 
     const contentType = response.headers.get("content-type");
 
