@@ -21,6 +21,7 @@ import type {
 import { ExpiryChip } from "./shared/ExpiryChip";
 import { ReadingTag } from "./shared/ReadingTag";
 import { formatDate } from "@/lib/datetime";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -151,9 +152,11 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
             aria-label="Identity document type"
             className="flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg shrink-0"
           >
-            <button
+            <Button
               type="button"
               role="tab"
+              variant={activeIdentityType === "EMIRATES_ID" ? "secondary" : "ghost"}
+              size="sm"
               aria-selected={activeIdentityType === "EMIRATES_ID"}
               onClick={() => {
                 setIdentityCardType("EMIRATES_ID");
@@ -168,10 +171,12 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
               }`}
             >
               Emirates ID
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               role="tab"
+              variant={activeIdentityType === "NATIONAL_ID" ? "secondary" : "ghost"}
+              size="sm"
               aria-selected={activeIdentityType === "NATIONAL_ID"}
               onClick={() => {
                 setIdentityCardType("NATIONAL_ID");
@@ -186,7 +191,7 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
               }`}
             >
               National ID
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -258,44 +263,52 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
             {/* Actions Bar */}
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onView(identityDoc)}
                   className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>View</span>
-                </button>
+                </Button>
                 {canManage && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onReplace(identityDoc)}
                     className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Replace</span>
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onVersions(identityDoc)}
                   className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5"
                 >
                   <History className="w-3.5 h-3.5" />
                   <span>Versions</span>
-                </button>
+                </Button>
               </div>
 
               {canManage && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       aria-label="More options"
                       className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                       <MoreVertical className="w-4 h-4" />
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
@@ -333,14 +346,15 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
               </p>
             </div>
             {canManage && (
-              <button
+              <Button
                 type="button"
+                variant="default"
                 onClick={() => onUpload(activeIdentityType)}
                 className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2 mt-2"
               >
                 <Upload className="w-4 h-4" />
                 <span>Choose file</span>
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -441,44 +455,52 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
             {/* Actions Bar */}
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onView(passportDoc)}
                   className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>View</span>
-                </button>
+                </Button>
                 {canManage && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onReplace(passportDoc)}
                     className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Replace</span>
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onVersions(passportDoc)}
                   className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5"
                 >
                   <History className="w-3.5 h-3.5" />
                   <span>Versions</span>
-                </button>
+                </Button>
               </div>
 
               {canManage && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       aria-label="More options"
                       className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     >
                       <MoreVertical className="w-4 h-4" />
-                    </button>
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
@@ -516,14 +538,15 @@ export const RequiredDocumentCards: React.FC<RequiredDocumentCardsProps> = ({
               </p>
             </div>
             {canManage && (
-              <button
+              <Button
                 type="button"
+                variant="default"
                 onClick={() => onUpload("PASSPORT")}
                 className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2 mt-2"
               >
                 <Upload className="w-4 h-4" />
                 <span>Choose file</span>
-              </button>
+              </Button>
             )}
           </div>
         )}

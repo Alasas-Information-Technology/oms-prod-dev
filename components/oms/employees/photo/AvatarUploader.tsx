@@ -1,19 +1,16 @@
 "use client";
 
-import React, { useState, useRef, useCallback, useEffect } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import Cropper, { type Point, type Area } from "react-easy-crop";
 import {
   Camera,
-  Upload,
-  ZoomIn,
-  ZoomOut,
   Trash2,
   AlertCircle,
-  X,
   Check,
   RefreshCw,
   Plus,
   Minus,
+  Loader2,
 } from "lucide-react";
 import {
   Dialog,
@@ -30,9 +27,20 @@ import { stageEmployeeFile, uploadProfilePhoto, deleteProfilePhoto } from "@/lib
 import { photoUrl } from "@/lib/employee-documents/photo";
 import { getInitials } from "@/lib/datetime";
 import { cn } from "@/components/ui/utils";
+import {
+  UploadDropZone,
+  UploadFormatChips,
+  UploadProgressBar,
+  formatFileSize,
+} from "@/components/oms/employees/upload";
 
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB (Spec 8.4)
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ACCEPTED_FORMATS = [
+  { label: "JPG", kind: "photo" as const },
+  { label: "PNG", kind: "photo" as const },
+  { label: "WEBP", kind: "photo" as const },
+];
 
 export interface AvatarUploaderProps {
   employeeId?: string;
@@ -49,8 +57,8 @@ export interface AvatarUploaderProps {
 
 /**
  * AvatarUploader:
- * Handles avatar display, file drop/choose/camera, cropping with pan & zoom,
- * live 256/64 previews, keyboard operability, and removal with confirmation.
+ * Shows the photo, takes a new one (drop, choose or camera), lets the person
+ * frame it, and saves it. Every wait is visible and the wording stays plain.
  * Conforming to Spec Section 8.4 (DF10).
  */
 export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
@@ -87,7 +95,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState(false);
 
   // Inputs refs
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -104,13 +111,11 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
   const handleFile = useCallback((file: File) => {
     setErrorMessage(null);
 
-    // Size limit check
     if (file.size > MAX_PHOTO_SIZE_BYTES) {
       setErrorMessage("This file is larger than 5 MB. Please select a smaller photo.");
       return;
     }
 
-    // Type check
     if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
       setErrorMessage("Unsupported file format. Please upload a JPG, PNG, or WebP image.");
       return;
@@ -124,7 +129,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       setCrop({ x: 0, y: 0 });
       setZoom(1);
 
-      // Preload image element for canvas preview rendering
       const img = new Image();
       img.src = result;
       img.onload = () => {
@@ -149,7 +153,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     if (!imageElementRef.current) return;
     const img = imageElementRef.current;
 
-    // Draw 256x256 preview
     if (canvas256Ref.current) {
       const ctx = canvas256Ref.current.getContext("2d");
       if (ctx) {
@@ -168,7 +171,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       }
     }
 
-    // Draw 64x64 preview
     if (canvas64Ref.current) {
       const ctx = canvas64Ref.current.getContext("2d");
       if (ctx) {
@@ -189,7 +191,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
   }, []);
 
   // --------------------------------------------------------------------------
-  // Keyboard operability: Arrow keys pan, + and - zoom (Spec 8.4)
+  // Keyboard: arrow keys pan, + and - zoom (Spec 8.4)
   // --------------------------------------------------------------------------
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -231,7 +233,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
   );
 
   // --------------------------------------------------------------------------
-  // Save Photo (Commit or Stage)
+  // Save Photo (commit or stage)
   // --------------------------------------------------------------------------
   const handleSavePhoto = async () => {
     if (!selectedFile || !croppedAreaPixels) return;
@@ -241,7 +243,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     setUploadProgress(10);
 
     try {
-      // 1. Stage file to ClamAV scanning & staging storage
       const stagingRes = await stageEmployeeFile(
         selectedFile,
         "PHOTO",
@@ -252,7 +253,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       setUploadProgress(95);
 
       if (mode === "create") {
-        // Draft mode: Pass staged metadata to wizard draft
         const previewUrl = canvas256Ref.current
           ? canvas256Ref.current.toDataURL("image/webp")
           : URL.createObjectURL(selectedFile);
@@ -266,7 +266,6 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
         setIsModalOpen(false);
         resetCropState();
       } else if (employeeId) {
-        // Edit mode: Commit photo to employee Core through PUT endpoint
         const uploadRes = await uploadProfilePhoto(
           employeeId,
           stagingRes.stagingId,
@@ -277,11 +276,11 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
         setIsModalOpen(false);
         resetCropState();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       const msg =
-        err.response?.data?.message ||
-        err.message ||
-        "Failed to upload profile photo. Please try again.";
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err instanceof Error ? err.message : null) ||
+        "We could not save your photo. Please try again.";
       setErrorMessage(msg);
     } finally {
       setIsProcessing(false);
@@ -290,7 +289,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
   };
 
   // --------------------------------------------------------------------------
-  // Remove Photo Handler
+  // Remove photo
   // --------------------------------------------------------------------------
   const handleRemovePhoto = async () => {
     setIsProcessing(true);
@@ -307,9 +306,10 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
         setIsRemoveConfirmOpen(false);
         setIsModalOpen(false);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMessage(
-        err.response?.data?.message || "Failed to remove photo. Please try again."
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          "We could not remove the photo. Please try again."
       );
     } finally {
       setIsProcessing(false);
@@ -328,7 +328,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
   const hasPhoto = Boolean(activePhotoUrl);
 
   // --------------------------------------------------------------------------
-  // Render Trigger Avatar
+  // Trigger avatar
   // --------------------------------------------------------------------------
   return (
     <>
@@ -340,31 +340,23 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
               resetCropState();
               setIsModalOpen(true);
             }}
-            className={cn(
-              "relative flex items-center justify-center rounded-full overflow-hidden transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 min-h-[44px] min-w-[44px]",
-              typeof size === "number" ? `size-[${size}px]` : size
-            )}
+            className="relative flex min-h-[44px] min-w-[44px] items-center justify-center overflow-hidden rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             style={{ width: size, height: size }}
             aria-label={`${hasPhoto ? "Change" : "Add"} profile photo for ${fullName}`}
           >
             <Avatar className="size-full">
               {activePhotoUrl && (
-                <AvatarImage
-                  src={activePhotoUrl}
-                  alt={fullName}
-                  className="size-full object-cover"
-                />
+                <AvatarImage src={activePhotoUrl} alt={fullName} className="size-full object-cover" />
               )}
-              <AvatarFallback className="font-bold text-slate-700 bg-slate-100 dark:bg-slate-800 dark:text-slate-200">
+              <AvatarFallback className="bg-slate-100 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {getInitials(fullName)}
               </AvatarFallback>
             </Avatar>
 
-            {/* Hover overlay with Camera icon */}
-            <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity rounded-full">
-              <Camera className="w-5 h-5 mb-0.5" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <Camera className="mb-0.5 size-4" aria-hidden="true" />
               <span className="text-[10px] font-semibold leading-none">
-                {hasPhoto ? "Edit" : "Add"}
+                {hasPhoto ? "Change" : "Add"}
               </span>
             </div>
           </button>
@@ -374,13 +366,9 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
             style={{ width: size, height: size }}
           >
             {activePhotoUrl && (
-              <AvatarImage
-                src={activePhotoUrl}
-                alt={fullName}
-                className="size-full object-cover"
-              />
+              <AvatarImage src={activePhotoUrl} alt={fullName} className="size-full object-cover" />
             )}
-            <AvatarFallback className="font-bold text-slate-700 bg-slate-100 dark:bg-slate-800 dark:text-slate-200">
+            <AvatarFallback className="bg-slate-100 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
               {getInitials(fullName)}
             </AvatarFallback>
           </Avatar>
@@ -388,7 +376,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* 1. MAIN CROP & UPLOAD MODAL */}
+      {/* 1. UPLOAD / CROP MODAL                                               */}
       {/* ===================================================================== */}
       <Dialog
         open={isModalOpen}
@@ -400,14 +388,14 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
         }}
       >
         <DialogContent
-          className="sm:max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5"
+          className="flex max-h-[92vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border-border/80 p-0 shadow-2xl outline-none focus:outline-none sm:max-w-[620px] sm:p-0"
           onKeyDown={handleKeyDown}
         >
-          <DialogHeader className="space-y-1">
-            <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          <DialogHeader className="shrink-0 space-y-1 border-b border-border/70 px-7 pb-4 pt-5 text-center sm:text-center">
+            <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
               {imageSrc ? "Crop Profile Photo" : "Upload Profile Photo"}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 leading-relaxed">
+            <DialogDescription className="mx-auto max-w-[24rem] text-xs leading-relaxed text-muted-foreground">
               JPG, PNG or WebP, up to 5 MB. Location data (GPS EXIF) is removed automatically.
             </DialogDescription>
           </DialogHeader>
@@ -429,220 +417,220 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
             onChange={handleInputChange}
           />
 
-          {/* Error alert */}
-          {errorMessage && (
-            <div
-              role="alert"
-              className="p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200 text-xs flex items-start gap-2.5"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          {/* PHASE A: NO IMAGE CHOSEN YET */}
-          {!imageSrc && (
-            <div className="space-y-5 py-2">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-4">
+            {errorMessage && (
               <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOver(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleFile(file);
-                }}
-                className={cn(
-                  "p-8 border-2 border-dashed rounded-2xl text-center space-y-4 transition-colors",
-                  dragOver
-                    ? "border-primary bg-primary/5"
-                    : "border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/20"
-                )}
+                role="alert"
+                className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-300/80 bg-rose-50/70 p-3 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-200"
               >
-                <div className="w-16 h-16 mx-auto rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <Upload className="w-7 h-7" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Drag and drop your photo here, or browse
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Supports high-resolution photos. We crop to a square with a circular preview.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <Button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="min-h-[44px] px-5 text-xs font-semibold"
-                  >
-                    <Upload className="w-4 h-4 mr-1.5" />
-                    Choose photo
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => cameraInputRef.current?.click()}
-                    className="min-h-[44px] px-4 text-xs font-semibold"
-                  >
-                    <Camera className="w-4 h-4 mr-1.5" />
-                    Take photo
-                  </Button>
-                </div>
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400"
+                />
+                <span className="text-[12px] font-medium leading-relaxed">{errorMessage}</span>
               </div>
+            )}
 
-              {hasPhoto && (
-                <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="size-10">
+            {/* ── PHASE A: choose a photo ─────────────────────────────────── */}
+            {!imageSrc && (
+              <div className="space-y-4">
+                <UploadFormatChips formats={ACCEPTED_FORMATS} />
+
+                <UploadDropZone
+                  icon={<Camera className="size-5" aria-hidden="true" />}
+                  title="Drag and drop your photo here"
+                  hint="A clear, front-facing photo works best. Up to 5 MB."
+                  selectLabel="Choose photo"
+                  cameraLabel="Take photo"
+                  onSelect={() => fileInputRef.current?.click()}
+                  onCamera={() => cameraInputRef.current?.click()}
+                  onDropFile={handleFile}
+                />
+
+                <div className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-muted/40 p-2.5">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-accent">
+                    <Check className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    You can frame the photo in the next step. It is used on the
+                    profile, the directory and the organization chart.
+                  </p>
+                </div>
+
+                {hasPhoto && (
+                  <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-2xs">
+                    <Avatar className="size-10 shrink-0">
                       <AvatarImage src={activePhotoUrl!} alt={fullName} />
                       <AvatarFallback>{getInitials(fullName)}</AvatarFallback>
                     </Avatar>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-foreground">
                         Current profile photo
                       </p>
-                      <p className="text-[11px] text-slate-500">
-                        Active on profile and organization charts
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        Shown across the employee directory
                       </p>
                     </div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setIsRemoveConfirmOpen(true)}
-                    className="min-h-[44px] text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                  >
-                    <Trash2 className="w-4 h-4 mr-1.5" />
-                    Remove photo
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* PHASE B: CROP & LIVE PREVIEWS */}
-          {imageSrc && (
-            <div className="space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-[1fr_200px] gap-6 items-start">
-                {/* Left: Cropper Container */}
-                <div className="space-y-4">
-                  <div
-                    tabIndex={0}
-                    role="region"
-                    aria-label="Photo cropping area. Use arrow keys to pan and plus/minus keys to zoom."
-                    className="relative w-full h-[320px] bg-slate-950 rounded-xl overflow-hidden shadow-inner focus:outline-none focus:ring-2 focus:ring-primary"
-                  >
-                    <Cropper
-                      image={imageSrc}
-                      crop={crop}
-                      zoom={zoom}
-                      aspect={1}
-                      cropShape="round"
-                      showGrid={false}
-                      onCropChange={setCrop}
-                      onZoomChange={setZoom}
-                      onCropComplete={onCropComplete}
-                    />
-                  </div>
-
-                  {/* Zoom Controls */}
-                  <div className="flex items-center gap-3 px-2">
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
-                      onClick={() => setZoom((z) => Math.max(1, z - 0.1))}
-                      aria-label="Zoom out"
-                      className="min-h-[40px] min-w-[40px] shrink-0"
+                      onClick={() => setIsRemoveConfirmOpen(true)}
+                      className="min-h-[40px] shrink-0 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/30"
                     >
-                      <Minus className="w-4 h-4" />
-                    </Button>
-                    <Slider
-                      value={[zoom]}
-                      min={1}
-                      max={3}
-                      step={0.05}
-                      onValueChange={([val]) => setZoom(val)}
-                      aria-label="Zoom photo"
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setZoom((z) => Math.min(3, z + 0.1))}
-                      aria-label="Zoom in"
-                      className="min-h-[40px] min-w-[40px] shrink-0"
-                    >
-                      <Plus className="w-4 h-4" />
+                      <Trash2 className="mr-1.5 size-4" aria-hidden="true" />
+                      Remove photo
                     </Button>
                   </div>
-                  <p className="text-[11px] text-slate-500 text-center">
-                    Drag or use arrow keys to pan. Slider, mouse wheel, or + / - to zoom.
-                  </p>
-                </div>
-
-                {/* Right: Live Previews (256px and 64px) */}
-                <div className="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Live Previews
-                  </p>
-
-                  {/* 256px preview (scaled to 128px for dialog presentation) */}
-                  <div className="flex flex-col items-center space-y-1">
-                    <div className="size-24 rounded-full border-2 border-primary/40 overflow-hidden shadow-sm bg-white dark:bg-slate-900">
-                      <canvas
-                        ref={canvas256Ref}
-                        width={256}
-                        height={256}
-                        className="size-full object-cover"
-                        data-testid="crop-preview-256"
-                      />
-                    </div>
-                    <span className="text-[10px] text-slate-500 font-medium">256 px (Profile)</span>
-                  </div>
-
-                  {/* 64px preview (exact size) */}
-                  <div className="flex flex-col items-center space-y-1">
-                    <div className="size-16 rounded-full border border-slate-300 dark:border-slate-700 overflow-hidden shadow-xs bg-white dark:bg-slate-900">
-                      <canvas
-                        ref={canvas64Ref}
-                        width={64}
-                        height={64}
-                        className="size-full object-cover"
-                        data-testid="crop-preview-64"
-                      />
-                    </div>
-                    <span className="text-[10px] text-slate-500 font-medium">64 px (Directory)</span>
-                  </div>
-                </div>
+                )}
               </div>
+            )}
 
-              {/* Progress bar */}
-              {isProcessing && (
-                <div className="space-y-1.5 p-3 rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {uploadProgress < 90 ? "Scanning and encrypting..." : "Generating derivative sizes..."}
-                    </span>
-                    <span className="tabular-nums font-mono text-slate-500">{uploadProgress}%</span>
+            {/* ── PHASE B: frame the photo ────────────────────────────────── */}
+            {imageSrc && (
+              <div className="space-y-4">
+                {/* The chosen file */}
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-2xs">
+                  <img
+                    src={imageSrc}
+                    alt=""
+                    className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-foreground">
+                      {selectedFile?.name}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {formatFileSize(selectedFile?.size)} · Ready to frame
+                    </p>
                   </div>
-                  <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isProcessing}
+                    className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold text-primary transition-colors hover:bg-primary-tint/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50"
+                  >
+                    <RefreshCw className="size-3.5" aria-hidden="true" />
+                    Replace
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_132px]">
+                  {/* Cropper */}
+                  <div className="space-y-3">
                     <div
-                      className="h-full bg-primary transition-all duration-300"
-                      style={{ width: `${uploadProgress}%` }}
-                    />
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Photo framing area. Use arrow keys to move and plus or minus to zoom."
+                      className="relative h-[300px] w-full overflow-hidden rounded-xl bg-slate-950 shadow-inner focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <Cropper
+                        image={imageSrc}
+                        crop={crop}
+                        zoom={zoom}
+                        aspect={1}
+                        cropShape="round"
+                        showGrid={false}
+                        onCropChange={setCrop}
+                        onZoomChange={setZoom}
+                        onCropComplete={onCropComplete}
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 px-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setZoom((z) => Math.max(1, z - 0.1))}
+                        aria-label="Zoom out"
+                        className="shrink-0"
+                      >
+                        <Minus className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Slider
+                        value={[zoom]}
+                        min={1}
+                        max={3}
+                        step={0.05}
+                        onValueChange={([val]) => setZoom(val)}
+                        aria-label="Zoom photo"
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setZoom((z) => Math.min(3, z + 0.1))}
+                        aria-label="Zoom in"
+                        className="shrink-0"
+                      >
+                        <Plus className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    <p className="text-center text-[11px] text-muted-foreground">
+                      Drag the photo to move it. Use the slider or the arrow keys.
+                    </p>
+                  </div>
+
+                  {/* Live previews */}
+                  <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-muted/40 p-3">
+                    <p className="text-[11px] font-semibold text-foreground">
+                      How it will look
+                    </p>
+
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="size-20 overflow-hidden rounded-full border-2 border-primary/25 bg-card shadow-2xs">
+                        <canvas
+                          ref={canvas256Ref}
+                          width={256}
+                          height={256}
+                          className="size-full object-cover"
+                          data-testid="crop-preview-256"
+                        />
+                      </div>
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        256 px (Profile)
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="size-14 overflow-hidden rounded-full border border-border bg-card shadow-2xs">
+                        <canvas
+                          ref={canvas64Ref}
+                          width={64}
+                          height={64}
+                          className="size-full object-cover"
+                          data-testid="crop-preview-64"
+                        />
+                      </div>
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        64 px (Directory)
+                      </span>
+                    </div>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
 
-          <DialogFooter className="pt-2 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5">
+                {/* Saving indicator */}
+                {isProcessing && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-xl border border-border bg-muted/40 p-3"
+                  >
+                    <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-foreground">
+                      <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
+                      {uploadProgress < 95
+                        ? "Checking the file for safety"
+                        : "Saving your photo"}
+                    </div>
+                    <UploadProgressBar value={uploadProgress} />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="mt-0 shrink-0 flex-col-reverse items-stretch gap-2 border-t border-border/70 bg-card px-7 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             {imageSrc ? (
               <>
                 <Button
@@ -650,11 +638,11 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                   variant="outline"
                   onClick={resetCropState}
                   disabled={isProcessing}
-                  className="min-h-[44px] text-xs font-semibold w-full sm:w-auto"
+                  className="w-full text-xs font-semibold sm:w-auto"
                 >
                   Choose different photo
                 </Button>
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
                   <Button
                     type="button"
                     variant="ghost"
@@ -663,7 +651,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                       resetCropState();
                     }}
                     disabled={isProcessing}
-                    className="min-h-[44px] text-xs font-semibold"
+                    className="text-xs font-semibold"
                   >
                     Cancel
                   </Button>
@@ -671,29 +659,29 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                     type="button"
                     onClick={handleSavePhoto}
                     disabled={isProcessing || !croppedAreaPixels}
-                    className="min-h-[44px] px-5 text-xs font-semibold"
+                    className="min-w-[8.5rem] font-semibold"
                   >
                     {isProcessing ? (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                        Saving...
+                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        Saving…
                       </>
                     ) : (
-                      <>
-                        <Check className="w-3.5 h-3.5 mr-1.5" />
-                        Apply & Save
-                      </>
+                      "Apply & Save"
                     )}
                   </Button>
                 </div>
               </>
             ) : (
-              <div className="w-full flex justify-end">
+              <div className="flex w-full items-center justify-between gap-3">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Your photo is checked and stored securely.
+                </p>
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => setIsModalOpen(false)}
-                  className="min-h-[44px] text-xs font-semibold"
+                  className="shrink-0 text-xs font-semibold"
                 >
                   Close
                 </Button>
@@ -704,30 +692,31 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       </Dialog>
 
       {/* ===================================================================== */}
-      {/* 2. REMOVE PHOTO CONFIRMATION MODAL (Spec 8.4) */}
+      {/* 2. REMOVE PHOTO CONFIRMATION                                          */}
       {/* ===================================================================== */}
       <Dialog open={isRemoveConfirmOpen} onOpenChange={setIsRemoveConfirmOpen}>
-        <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-          <DialogHeader className="space-y-2">
-            <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-1">
-              <Trash2 className="w-6 h-6" />
+        <DialogContent className="gap-0 space-y-4 rounded-2xl border border-border p-6 sm:max-w-md">
+          <DialogHeader className="space-y-2 text-center sm:text-center">
+            <div className="mx-auto mb-1 flex size-12 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300">
+              <Trash2 className="size-5" aria-hidden="true" />
             </div>
-            <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            <DialogTitle className="text-lg font-semibold text-foreground">
               Remove Profile Photo?
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 leading-relaxed">
-              Are you sure you want to remove the profile photo for {fullName}?
-              The active avatar will revert to the employee initials. Past versions remain preserved in audit storage.
+            <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+              Are you sure you want to remove the profile photo for {fullName}? The
+              avatar will show their initials instead. Earlier versions stay in the
+              audit history.
             </DialogDescription>
           </DialogHeader>
 
-          <DialogFooter className="pt-4 flex items-center justify-end gap-2.5">
+          <DialogFooter className="flex items-center justify-end gap-2.5 pt-2">
             <Button
               type="button"
               variant="outline"
               disabled={isProcessing}
               onClick={() => setIsRemoveConfirmOpen(false)}
-              className="min-h-[44px] text-xs font-semibold"
+              className="text-xs font-semibold"
             >
               Keep photo
             </Button>
@@ -736,9 +725,16 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
               variant="destructive"
               disabled={isProcessing}
               onClick={handleRemovePhoto}
-              className="min-h-[44px] px-5 text-xs font-semibold bg-rose-600 hover:bg-rose-700"
+              className="min-w-[8rem] text-xs font-semibold"
             >
-              {isProcessing ? "Removing..." : "Remove photo"}
+              {isProcessing ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  Removing…
+                </>
+              ) : (
+                "Remove photo"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -746,4 +742,3 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     </>
   );
 };
-

@@ -16,7 +16,6 @@ import { AttendanceCard } from './AttendanceCard';
 import { EfficiencyCard } from './EfficiencyCard';
 import { EmployeeDetailBanners } from './EmployeeDetailBanners';
 import { EmployeeDetailHeader } from './EmployeeDetailHeader';
-import { EmployeeCompactHeader } from './EmployeeCompactHeader';
 import { EmployeeDetailRail } from './EmployeeDetailRail';
 import {
   EmployeeDetailContentSkeleton,
@@ -283,17 +282,6 @@ export function EmployeeDetailShell({
           {/* Sentinel for sticky header intersection detection */}
           <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
 
-          {profile && (
-            <EmployeeCompactHeader
-              profile={profile}
-              overview={overview}
-              visible={isCompactVisible}
-              canEdit={canEdit && !asOfVersion}
-              canViewHistory={canViewHistory}
-              onOpenVersions={() => setActiveTab('history')}
-            />
-          )}
-
 
           {/* Banners (as-of, archived, scheduled changes) */}
           <EmployeeDetailBanners
@@ -322,7 +310,7 @@ export function EmployeeDetailShell({
             hasVersions={hasVersions}
             versionNo={currentVersionNo}
             canViewHistory={canViewHistory}
-            className="sticky top-[64px]"
+            className="sticky top-[24px]"
           />
         ) : null}
 

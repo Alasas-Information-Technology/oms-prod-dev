@@ -1,39 +1,42 @@
 "use client";
 
-import React, { useState, useEffect, useId } from "react";
 import {
-  X,
-  Upload,
-  ShieldCheck,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  Calendar,
-} from "lucide-react";
+  UploadChecklist,
+  UploadDropZone,
+  UploadFileCard,
+  UploadProgressBar,
+  formatFileSize
+} from "@/components/oms/employees/upload";
+import { AiBlobWarpAvatar } from "@/components/ui/ai-blob-warp";
+import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-} from "@/components/ui/sheet";
-import { FileDropZone } from "./shared/FileDropZone";
-import { DocumentPreview } from "./shared/DocumentPreview";
-import { ReadingTag } from "./shared/ReadingTag";
-import { useUploadStateMachine } from "@/lib/employee-documents/upload-machine";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { cn } from "@/components/ui/utils";
+import { commitEmployeeDocument, getDocumentPreviewUrl } from "@/lib/employee-documents/api";
 import type {
+  DocumentCommitPayload,
   DocumentType,
   EmployeeDocumentItem,
-  DocumentCommitPayload,
-  ExtractedField,
   ReadingTagState,
 } from "@/lib/employee-documents/types";
-import { commitEmployeeDocument, getDocumentDownloadUrl } from "@/lib/employee-documents/api";
+import { useUploadStateMachine } from "@/lib/employee-documents/upload-machine";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
+import React, { useEffect, useId, useState } from "react";
+import { DocumentPreview } from "./shared/DocumentPreview";
+import { ReadingTag } from "./shared/ReadingTag";
 
 export interface AddDocumentSheetProps {
   isOpen: boolean;
@@ -46,9 +49,22 @@ export interface AddDocumentSheetProps {
   onSaved: (doc: any) => void;
 }
 
+const STAGE_LABELS = ["Upload", "Security check", "Reading", "Review"] as const;
+const ACCEPTED_FORMATS = [
+  { label: "PDF" },
+  { label: "JPG" },
+  { label: "PNG" },
+  { label: "WEBP" },
+];
+const FIELD_CLASS =
+  "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground/70 focus-visible:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-60";
+
 /**
- * Add / Replace Document Sheet
- * Conforming to Spec Sections 8.2 and 8.5.
+ * Add / replace an employee document.
+ *
+ * The flow mirrors what happens to the file: upload → security check → reading
+ * the dates → review. Every wait is visible, and the copy stays in plain
+ * language ("We read the dates for you") rather than system terms.
  */
 export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
   isOpen,
@@ -61,6 +77,13 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
   onSaved,
 }) => {
   const machine = useUploadStateMachine();
+  // A second, independent upload for the back of a two-sided document so the
+  // front side's reading is never overwritten.
+  const backSide = useUploadStateMachine();
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = React.useRef<HTMLInputElement | null>(null);
+  const backInputRef = React.useRef<HTMLInputElement | null>(null);
+  const fieldId = useId();
 
   // Selected document type
   const [selectedType, setSelectedType] = useState<string>(
@@ -85,7 +108,7 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
     expiry?: string;
   }>({});
 
-  // Additional metadata & Change details collapsible
+  // Additional metadata & change details
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [showChangeDetails, setShowChangeDetails] = useState(false);
   const [effectiveDate, setEffectiveDate] = useState<string>("");
@@ -95,29 +118,42 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [activeRegionField, setActiveRegionField] = useState<string | null>(null);
 
-  // Active side for two-sided uploads (front / back)
-  const [frontStagingId, setFrontStagingId] = useState<string | null>(null);
+  // Back side of a two-sided document (optional)
   const [backStagingId, setBackStagingId] = useState<string | null>(null);
-  const [frontFileMeta, setFrontFileMeta] = useState<{ name: string; size: number } | null>(null);
   const [backFileMeta, setBackFileMeta] = useState<{ name: string; size: number } | null>(null);
-  const [activeSide, setActiveSide] = useState<"front" | "back">("front");
+
+  // Local copy of the file being reviewed, so the preview is the real document
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+
+  const clearLocalPreview = () => {
+    setLocalPreviewUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return null;
+    });
+  };
 
   // Get active type metadata from registry
-  const typeDef =
+  const typeDef: DocumentType =
     registryTypes.find((t) => t.typeCode === selectedType) ||
-    registryTypes[0] || {
+    registryTypes[0] ||
+    ({
       typeCode: "PASSPORT",
       displayName: "Passport",
       sides: 1,
       numberRule: "REQUIRED",
       issueDateRule: "REQUIRED",
       expiryDateRule: "REQUIRED",
-    };
+      maxSizeBytes: 10 * 1024 * 1024,
+      requirementLevel: "MANDATORY",
+    } as DocumentType);
 
-  // Reset or initialize state when sheet opens
+  const maxSizeBytes = typeDef.maxSizeBytes || 10 * 1024 * 1024;
+
+  // Reset or initialize state when the modal opens
   useEffect(() => {
     if (isOpen) {
       machine.reset();
+      backSide.reset();
       const initialType =
         preselectedTypeCode || replacingDocument?.typeCode || "PASSPORT";
       setSelectedType(initialType);
@@ -129,20 +165,24 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
       setIssueTag("none");
       setExpiryTag("none");
       setExtractedValues({});
-      setFrontStagingId(null);
       setBackStagingId(null);
-      setFrontFileMeta(null);
       setBackFileMeta(null);
-      setActiveSide("front");
+      clearLocalPreview();
       setFormError(null);
       setShowMoreDetails(false);
       setShowChangeDetails(false);
       setEffectiveDate("");
       setReason("");
     }
-  }, [isOpen, preselectedTypeCode, replacingDocument]);
+  }, [
+    isOpen,
+    preselectedTypeCode,
+    replacingDocument,
+    machine.reset,
+    backSide.reset,
+  ]);
 
-  // When analysis completes in state machine, populate extracted fields
+  // When reading completes, fill the fields with what was found
   useEffect(() => {
     if (machine.step === "review" && machine.analysis) {
       const { fields } = machine.analysis;
@@ -166,7 +206,7 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
         expiry: fields.expiryDate?.value,
       });
 
-      // If document type suggestion has high confidence, pre-select it
+      // If the reading suggests a document type, pre-select it
       if (machine.analysis.documentTypeSuggestion?.code) {
         const suggested = machine.analysis.documentTypeSuggestion.code;
         const exists = registryTypes.some((t) => t.typeCode === suggested);
@@ -177,101 +217,149 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
     }
   }, [machine.step, machine.analysis, registryTypes, preselectedTypeCode, replacingDocument]);
 
-  // Field change handlers that update tag to "changed" when modified by user
+  const isBusy = machine.isUploading || machine.isScanning || machine.isReading;
+  const isReviewPhase = machine.isReview || machine.isSaving || machine.isSaved;
+
+  const machineStagingId = machine.stagingId;
+
+  // Field change handlers that mark a value as edited by the person
   const handleNumberChange = (val: string) => {
     setDocumentNumber(val);
     if (extractedValues.num !== undefined) {
-      setNumTag(val === extractedValues.num ? (machine.analysis?.fields.documentNumber?.verified ? "verified" : "read") : "changed");
+      setNumTag(
+        val === extractedValues.num
+          ? machine.analysis?.fields.documentNumber?.verified
+            ? "verified"
+            : "read"
+          : "changed"
+      );
     }
   };
 
   const handleIssueDateChange = (val: string) => {
     setIssueDate(val);
     if (extractedValues.issue !== undefined) {
-      setIssueTag(val === extractedValues.issue ? (machine.analysis?.fields.issueDate?.verified ? "verified" : "read") : "changed");
+      setIssueTag(
+        val === extractedValues.issue
+          ? machine.analysis?.fields.issueDate?.verified
+            ? "verified"
+            : "read"
+          : "changed"
+      );
     }
   };
 
   const handleExpiryDateChange = (val: string) => {
     setExpiryDate(val);
     if (extractedValues.expiry !== undefined) {
-      setExpiryTag(val === extractedValues.expiry ? (machine.analysis?.fields.expiryDate?.verified ? "verified" : "read") : "changed");
+      setExpiryTag(
+        val === extractedValues.expiry
+          ? machine.analysis?.fields.expiryDate?.verified
+            ? "verified"
+            : "read"
+          : "changed"
+      );
     }
   };
 
-  // Upload handler for FileDropZone
-  const handleFileSelect = async (file: File, side: "front" | "back" = "front") => {
+  const handleFileSelect = async (file: File) => {
     setFormError(null);
-    if (side === "front") {
-      setFrontFileMeta({ name: file.name, size: file.size });
-    } else {
-      setBackFileMeta({ name: file.name, size: file.size });
-    }
-
+    clearLocalPreview();
+    setLocalPreviewUrl(URL.createObjectURL(file));
     await machine.startUpload(file, {
       typeCode: selectedType,
       purpose: "DOCUMENT",
       autoAnalyze: true,
     });
+  };
 
-    if (side === "front") {
-      setFrontStagingId(machine.stagingId);
+  const handleBackSideSelect = async (file: File) => {
+    setFormError(null);
+    setBackFileMeta({ name: file.name, size: file.size });
+    const stagingId = await backSide.startUpload(file, {
+      typeCode: selectedType,
+      purpose: "DOCUMENT",
+      autoAnalyze: false,
+    });
+    if (stagingId) {
+      setBackStagingId(stagingId);
     } else {
-      setBackStagingId(machine.stagingId);
+      setBackFileMeta(null);
     }
   };
 
-  // Submission handler (Create draft vs Edit commit)
+  const handleRemoveBackSide = () => {
+    backSide.cancel();
+    setBackStagingId(null);
+    setBackFileMeta(null);
+  };
+
+  const handleChooseDifferentFile = () => {
+    clearLocalPreview();
+    machine.reset();
+    setDocumentNumber("");
+    setIssueDate("");
+    setExpiryDate("");
+    setNumTag("none");
+    setIssueTag("none");
+    setExpiryTag("none");
+    setExtractedValues({});
+    setFormError(null);
+  };
+
+  const handleCancelUpload = () => {
+    machine.cancel();
+    setFormError(null);
+  };
+
+  const handleClose = () => {
+    if (isBusy) machine.cancel();
+    clearLocalPreview();
+    onClose();
+  };
+
+  // Submission (attach to draft vs commit a new version)
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    // Validate required fields
     if (typeDef.numberRule === "REQUIRED" && !documentNumber.trim()) {
-      setFormError("Document number is required.");
+      setFormError("Please enter the document number.");
       return;
     }
     if (typeDef.issueDateRule === "REQUIRED" && !issueDate.trim()) {
-      setFormError("Valid from date is required.");
+      setFormError("Please choose the date this document was issued.");
       return;
     }
     if (typeDef.expiryDateRule === "REQUIRED" && !expiryDate.trim()) {
-      setFormError("Expiry date is required.");
+      setFormError("Please choose when this document expires.");
       return;
     }
-
-    // Expiry date must not be before issue date
     if (issueDate && expiryDate && expiryDate < issueDate) {
-      setFormError("Expiry date cannot be earlier than valid from date.");
+      setFormError("The expiry date cannot be earlier than the issue date.");
       return;
     }
-
-    // On create mode: cannot save with an expired document (Spec Section 5)
     if (mode === "create" && expiryDate) {
       const today = new Date().toISOString().split("T")[0];
       if (expiryDate < today) {
-        setFormError("This document is expired and cannot be used for a new employee.");
+        setFormError("This document has already expired. Please add a valid one.");
         return;
       }
     }
 
-    const effectiveStagingId = machine.stagingId || frontStagingId;
-    if (!effectiveStagingId) {
-      setFormError("Please upload the document file first.");
+    if (!machineStagingId) {
+      setFormError("Please add the document file first.");
       return;
     }
 
-    const stagingIds = [effectiveStagingId];
-    if (backStagingId) {
-      stagingIds.push(backStagingId);
-    }
+    const stagingIds = [machineStagingId];
+    if (backStagingId) stagingIds.push(backStagingId);
 
     if (mode === "create") {
-      // Create mode: attach to draft
       const draftDoc = {
         id: `draft-${Date.now()}`,
         slotId: replacingDocument?.slotId,
-        stagingId: effectiveStagingId,
+        stagingId: machineStagingId,
         stagingIds,
         typeCode: selectedType,
         displayName: typeDef.displayName,
@@ -281,439 +369,723 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
         issueDate: issueDate || null,
         expiryDate: expiryDate || null,
         placeIssued: placeIssued || null,
-        fileName: machine.fileName || frontFileMeta?.name || "document.pdf",
-        fileSize: machine.fileSize || frontFileMeta?.size || 0,
-        dateSource: numTag === "changed" || issueTag === "changed" || expiryTag === "changed" ? "EXTRACTED_EDITED" : numTag === "verified" || issueTag === "verified" || expiryTag === "verified" ? "EXTRACTED" : "MANUAL",
+        fileName: machine.fileName || "document.pdf",
+        fileSize: machine.fileSize || 0,
+        dateSource:
+          numTag === "changed" || issueTag === "changed" || expiryTag === "changed"
+            ? "EXTRACTED_EDITED"
+            : numTag === "verified" || issueTag === "verified" || expiryTag === "verified"
+              ? "EXTRACTED"
+              : "MANUAL",
         isCurrent: true,
         createdAt: new Date().toISOString(),
       };
 
       onSaved(draftDoc);
       onClose();
-    } else {
-      // Edit mode: Commit via API
-      if (!employeeId) return;
+      return;
+    }
 
-      const commitPayload: DocumentCommitPayload = {
-        stagingIds,
-        typeCode: selectedType,
-        subject: { kind: "EMPLOYEE" },
-        slotId: replacingDocument?.slotId,
-        documentNumber,
-        issueDate: issueDate || undefined,
-        expiryDate: expiryDate || undefined,
-        placeIssued: placeIssued || undefined,
-        expectedVersion: replacingDocument?.versionNo,
-        effectiveDate: effectiveDate || undefined,
-        reason: reason || undefined,
-      };
+    if (!employeeId) return;
 
-      const success = await machine.save(async () => {
-        const savedDoc = await commitEmployeeDocument(employeeId, commitPayload);
-        onSaved(savedDoc);
-      });
+    const commitPayload: DocumentCommitPayload = {
+      stagingIds,
+      typeCode: selectedType,
+      subject: { kind: "EMPLOYEE" },
+      slotId: replacingDocument?.slotId,
+      documentNumber,
+      issueDate: issueDate || undefined,
+      expiryDate: expiryDate || undefined,
+      placeIssued: placeIssued || undefined,
+      expectedVersion: replacingDocument?.versionNo,
+      effectiveDate: effectiveDate || undefined,
+      reason: reason || undefined,
+    };
 
-      if (success) {
-        onClose();
-      }
+    const success = await machine.save(async () => {
+      const savedDoc = await commitEmployeeDocument(employeeId, commitPayload);
+      onSaved(savedDoc);
+    });
+
+    if (success) {
+      onClose();
     }
   };
 
-  // Stage calculation for indicator
+  // Which stage of the four we are showing
   const stage =
-    machine.step === "idle" || machine.step === "uploading"
-      ? 1
-      : machine.step === "scanning"
-      ? 2
-      : machine.step === "reading"
-      ? 3
-      : 4; // review or saving/saved
+    isReviewPhase ? 4 : machine.isReading ? 3 : machine.isScanning ? 2 : 1;
+
+  const stepHelp = machine.isUploading
+    ? "Uploading your file"
+    : machine.isScanning
+      ? "Checking the file for safety"
+      : machine.isReading
+        ? "Reading the dates from your document"
+        : null;
+
+  const footerHint = machine.isSaving
+    ? "Saving to the employee record…"
+    : machine.isUploading || machine.isScanning || machine.isReading
+      ? "Hang on, we are getting your file ready."
+      : machine.isError
+        ? "Something needs your attention above."
+        : isReviewPhase
+          ? "Check the details, then save."
+          : "Choose a file to continue.";
+
+  const previewUrl =
+    localPreviewUrl ||
+    (employeeId && replacingDocument?.fileId
+      ? getDocumentPreviewUrl(employeeId, replacingDocument.fileId)
+      : "");
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-4xl p-0 flex flex-col h-full bg-white dark:bg-slate-900 border-s border-slate-200 dark:border-slate-800"
-      >
-        {/* Sheet Header */}
-        <div className="p-6 border-b border-slate-100 dark:border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <SheetTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {replacingDocument ? `Replace ${replacingDocument.displayName}` : "Add Document"}
-              </SheetTitle>
-              <SheetDescription className="text-xs text-slate-500 mt-0.5">
-                {mode === "create"
-                  ? "Saved with the employee when you create it."
-                  : "Commits a new verified version to the employee's permanent record."}
-              </SheetDescription>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close sheet"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+    >
+      <DialogContent className="flex max-h-[92vh] w-full flex-col gap-0 overflow-hidden rounded-2xl border-border/80 p-0 shadow-2xl outline-none focus:outline-none sm:max-w-[760px] sm:p-0">
+        {/* Hidden inputs */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/pdf,image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFileSelect(file);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFileSelect(file);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={backInputRef}
+          type="file"
+          accept="application/pdf,image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleBackSideSelect(file);
+            e.target.value = "";
+          }}
+        />
+
+        {/* ── Header: what this is, and where we are ─────────────────────── */}
+        <div className="shrink-0 border-b border-border/70 px-7 pb-4 pt-5">
+          <div className="text-center">
+            <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
+              {replacingDocument
+                ? `Replace ${replacingDocument.displayName}`
+                : `Add ${typeDef.displayName}`}
+            </DialogTitle>
+            <DialogDescription className="mx-auto mt-1.5 max-w-[26rem] text-balance text-xs leading-relaxed text-muted-foreground">
+              {isReviewPhase
+                ? "Here is what we read. Change anything that looks wrong, then save."
+                : "Add a photo or a scan. We check it and read the dates for you."}
+            </DialogDescription>
           </div>
 
-          {/* Stage Indicator (Spec 8.2: Upload -> Security check -> Reading -> Review) */}
-          <nav aria-label="Upload progress" className="pt-2">
-            <ol className="grid grid-cols-4 gap-2 text-xs">
-              <li
-                className={`flex items-center gap-2 pb-2 border-b-2 font-semibold ${
-                  stage >= 1
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-                    : "border-slate-200 text-slate-400 dark:border-slate-800"
-                }`}
-              >
-                <span className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-[11px] flex items-center justify-center shrink-0">
-                  1
-                </span>
-                <span className="truncate">Upload</span>
-              </li>
-              <li
-                className={`flex items-center gap-2 pb-2 border-b-2 font-semibold ${
-                  stage >= 2
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-                    : "border-slate-200 text-slate-400 dark:border-slate-800"
-                }`}
-              >
-                <span className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-[11px] flex items-center justify-center shrink-0">
-                  2
-                </span>
-                <span className="truncate">Security check</span>
-              </li>
-              <li
-                className={`flex items-center gap-2 pb-2 border-b-2 font-semibold ${
-                  stage >= 3
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-                    : "border-slate-200 text-slate-400 dark:border-slate-800"
-                }`}
-              >
-                <span className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-[11px] flex items-center justify-center shrink-0">
-                  3
-                </span>
-                <span className="truncate">Reading</span>
-              </li>
-              <li
-                className={`flex items-center gap-2 pb-2 border-b-2 font-semibold ${
-                  stage >= 4
-                    ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-                    : "border-slate-200 text-slate-400 dark:border-slate-800"
-                }`}
-              >
-                <span className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-[11px] flex items-center justify-center shrink-0">
-                  4
-                </span>
-                <span className="truncate">Review</span>
-              </li>
-            </ol>
-          </nav>
+          <ol
+            aria-label="Upload progress"
+            className="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-border/60 bg-muted/40 p-1"
+          >
+            {STAGE_LABELS.map((label, index) => {
+              const stepNumber = index + 1;
+              const isDone = stage > stepNumber;
+              const isActive = stage === stepNumber;
+
+              return (
+                <li
+                  key={label}
+                  aria-current={isActive ? "step" : undefined}
+                  className={cn(
+                    "flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition-colors sm:flex-row sm:gap-1.5 sm:px-2",
+                    isActive && "bg-card shadow-2xs ring-1 ring-border/70"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex size-[18px] shrink-0 items-center justify-center rounded-full text-[9px] font-bold transition-colors",
+                      isDone || isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-border/80 text-muted-foreground"
+                    )}
+                  >
+                    {isDone ? (
+                      <Check className="size-2.5" aria-hidden="true" />
+                    ) : (
+                      stepNumber
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "w-full text-center text-[10px] leading-[1.25] transition-colors sm:w-auto sm:whitespace-nowrap sm:text-left sm:text-[11px] sm:leading-4",
+                      isActive
+                        ? "font-semibold text-foreground"
+                        : isDone
+                          ? "font-medium text-foreground/80"
+                          : "font-medium text-muted-foreground"
+                    )}
+                  >
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
-        {/* Sheet Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {/* UPLOAD / READING PHASE */}
-          {machine.step !== "review" && machine.step !== "saving" && machine.step !== "saved" && (
-            <div className="max-w-xl mx-auto space-y-5">
-              {/* Document Type Picker (if not locked by replace) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Document Type
-                </label>
-                <select
-                  disabled={Boolean(replacingDocument)}
-                  value={selectedType}
-                  onChange={(e) => setSelectedType(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[44px]"
-                >
-                  {registryTypes.map((type) => (
-                    <option key={type.typeCode} value={type.typeCode}>
-                      {type.displayName} {type.requirementLevel === "MANDATORY" ? "(Required)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <form
+          id="add-document-form"
+          onSubmit={handleSave}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-4">
+            {/* ── Adding the file ───────────────────────────────────────── */}
+            {!isReviewPhase && (
+              <div className="space-y-3">
 
-              {/* File Drop Area */}
-              <FileDropZone
-                sides={typeDef.sides || 1}
-                activeSide={activeSide}
-                onSideChange={setActiveSide}
-                frontFile={frontFileMeta}
-                backFile={backFileMeta}
-                isUploading={machine.isUploading || machine.isScanning || machine.isReading}
-                uploadProgress={machine.progress}
-                errorMessage={machine.error?.message}
-                canRetry={machine.error?.canRetry}
-                onFileSelect={handleFileSelect}
-                onCancel={machine.cancel}
-                onRetry={machine.retry}
-              />
-            </div>
-          )}
 
-          {/* REVIEW PHASE (Left: Preview with Regions, Right: Form) */}
-          {(machine.step === "review" || machine.step === "saving" || machine.step === "saved") && (
-            <form onSubmit={handleSave} className="space-y-6">
-              {/* Unreadable document warning alert if extraction could not read fields */}
-              {machine.analysis && !machine.analysis.readable && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-3 p-4 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs"
-                >
-                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-sm">
-                      We couldn't read this document
-                    </p>
-                    <p className="mt-0.5">
-                      Please enter the details manually from the document preview.
-                    </p>
-                  </div>
-                </div>
-              )}
+                {/* Document type */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={`${fieldId}-type`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
+                    What are you adding?
+                  </label>
 
-              {/* Form level error */}
-              {(formError || machine.error) && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 text-xs flex items-center gap-2"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-                  <span>{formError || machine.error?.message}</span>
-                </div>
-              )}
 
-              {/* Two-column layout: Left preview, Right form */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                {/* Left: Document Preview */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Document Preview
-                    </span>
-                    {machine.analysis?.regions && machine.analysis.regions.length > 0 && (
-                      <span className="text-[11px] text-indigo-600 font-medium">
-                        Highlighting detected fields
-                      </span>
-                    )}
-                  </div>
-                  {/* File preview object / iframe */}
-                  <DocumentPreview
-                    url={
-                      employeeId && replacingDocument?.fileId
-                        ? getDocumentDownloadUrl(employeeId, replacingDocument.fileId)
-                        : URL.createObjectURL(new Blob([""], { type: "application/pdf" }))
-                    }
-                    fileName={machine.fileName || "document.pdf"}
-                    regions={machine.analysis?.regions || []}
-                    activeField={activeRegionField}
-                    className="min-h-[460px]"
-                  />
-                </div>
-
-                {/* Right: Review Form */}
-                <div className="space-y-4">
-                  {/* Document Type Field */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-                      Document Type
-                    </label>
+                  <div className="relative">
                     <select
+                      id={`${fieldId}-type`}
                       disabled={Boolean(replacingDocument)}
                       value={selectedType}
                       onChange={(e) => setSelectedType(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 min-h-[44px]"
+                      className={cn(FIELD_CLASS, "appearance-none pe-9")}
                     >
                       {registryTypes.map((type) => (
                         <option key={type.typeCode} value={type.typeCode}>
                           {type.displayName}
+                          {type.requirementLevel === "MANDATORY" ? " (required)" : ""}
                         </option>
                       ))}
                     </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {typeDef.requirementLevel === "MANDATORY"
+                      ? "This document is required for the employee's record."
+                      : "Saved to this employee's record."}
+                  </p>
+                </div>
+
+                {/* <UploadFormatChips formats={ACCEPTED_FORMATS} /> */}
+
+                {/* What we do with the file */}
+                <div className="flex items-center gap-2.5 rounded-xl border border-blue-500/70 bg-blue-200/40 p-2">
+
+                  {/* <Sparkles className="size-4" aria-hidden="true" /> */}
+                  <AiBlobWarpAvatar aria-label="Default warp avatar" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-blue-600">
+                      We read the dates for you
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-blue-400">
+                      A clear, flat photo of the whole page gives the best result.
+                    </p>
                   </div>
 
-                  {/* Document Number Field */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Document Number {typeDef.numberRule === "REQUIRED" && "*"}
-                      </label>
-                      <ReadingTag state={numTag} fieldLabel="Document number" />
+                </div>
+
+                {/* Live state: processing, error, or the drop target */}
+                {isBusy ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-2xs"
+                  >
+                    <UploadFileCard
+                      fileName={machine.fileName || "Your file"}
+                      meta={formatFileSize(machine.fileSize)}
+                      state="processing"
+                      progress={machine.isUploading ? machine.progress : 100}
+                      progressLabel={stepHelp || "Getting your file ready"}
+                      onCancel={handleCancelUpload}
+                    />
+                    <UploadChecklist
+                      current={
+                        machine.isScanning
+                          ? "scan"
+                          : machine.isReading
+                            ? "read"
+                            : "upload"
+                      }
+                    />
+                  </div>
+                ) : machine.isError && machine.error ? (
+                  <div
+                    role="alert"
+                    className="space-y-3 rounded-2xl border border-rose-300/80 bg-rose-50/70 p-4 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-200"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertCircle
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400"
+                      />
+                      <div className="space-y-1">
+                        <p className="text-[13px] font-semibold">
+                          {machine.error.message}
+                        </p>
+                        <p className="text-[11px] leading-relaxed text-rose-800/90 dark:text-rose-200/80">
+                          {machine.error.canRetry
+                            ? "You can try again, or choose a different file."
+                            : "Please choose a different file."}
+                        </p>
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      required={typeDef.numberRule === "REQUIRED"}
-                      value={documentNumber}
-                      onFocus={() => setActiveRegionField("documentNumber")}
-                      onChange={(e) => handleNumberChange(e.target.value)}
-                      placeholder="e.g. 784-1990-1234567-1 or N12345678"
-                      className="w-full px-3 py-2 text-xs font-mono font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[44px]"
+                    <div className="flex flex-wrap gap-2 ps-6">
+                      {machine.error.canRetry && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={machine.retry}
+                        >
+                          <RefreshCw className="size-3.5" aria-hidden="true" />
+                          Try again
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        Choose another file
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <UploadDropZone
+                    title="Drag and drop your file here"
+                    hint={`PDF, JPG, PNG or WebP · up to ${formatFileSize(maxSizeBytes)}`}
+                    selectLabel="Choose file"
+                    cameraLabel="Take a photo"
+                    onSelect={() => fileInputRef.current?.click()}
+                    onCamera={() => cameraInputRef.current?.click()}
+                    onDropFile={handleFileSelect}
+                  />
+                )}
+
+              </div>
+            )}
+
+            {/* ── Reviewing what we read ─────────────────────────────────── */}
+            {isReviewPhase && (
+              <div className="space-y-3.5">
+                {/* The accepted file */}
+                <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200/70 bg-emerald-50/60 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-emerald-200/70 bg-card text-emerald-600 dark:border-emerald-900/60 dark:text-emerald-300">
+                    <Check className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-foreground">
+                      {machine.fileName || "Your file"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {formatFileSize(machine.fileSize)} · Checked and ready
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleChooseDifferentFile}
+                    className="h-7 shrink-0 px-2 text-[11px] font-semibold text-primary hover:bg-primary-tint/60"
+                  >
+                    Choose different file
+                  </Button>
+                </div>
+
+                {/* Could not read the file */}
+                {machine.analysis && !machine.analysis.readable && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-3 rounded-xl border border-amber-300/80 bg-amber-50/70 p-3.5 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200"
+                  >
+                    <AlertTriangle
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                    />
+                    <div>
+                      <p className="text-[13px] font-semibold">
+                        We couldn&apos;t read this document
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed">
+                        Please type the details from the preview. You can check
+                        every field against the document.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {(formError || machine.error) && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-rose-300/80 bg-rose-50/70 p-3 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-200"
+                  >
+                    <AlertCircle
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400"
+                    />
+                    <span className="text-[12px] font-medium">
+                      {formError || machine.error?.message}
+                    </span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-[236px_minmax(0,1fr)]">
+                  {/* Preview */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">
+                        Preview
+                      </span>
+                      {machine.analysis?.regions &&
+                        machine.analysis.regions.length > 0 && (
+                          <span className="text-[11px] font-medium text-primary">
+                            We highlighted what we read
+                          </span>
+                        )}
+                    </div>
+                    <DocumentPreview
+                      url={previewUrl}
+                      fileName={machine.fileName || "Document preview"}
+                      regions={machine.analysis?.regions || []}
+                      activeField={activeRegionField}
+                      className="min-h-[300px]"
                     />
                   </div>
 
-                  {/* Valid From & Expiry Date Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Valid From */}
+                  {/* Details */}
+                  <div className="space-y-3.5">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Valid From {typeDef.issueDateRule === "REQUIRED" && "*"}
-                        </label>
-                        <ReadingTag state={issueTag} fieldLabel="Valid from" />
-                      </div>
-                      <input
-                        type="date"
-                        required={typeDef.issueDateRule === "REQUIRED"}
-                        value={issueDate}
-                        onFocus={() => setActiveRegionField("issueDate")}
-                        onChange={(e) => handleIssueDateChange(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[44px]"
-                      />
-                    </div>
-
-                    {/* Expiry Date */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Expiry Date {typeDef.expiryDateRule === "REQUIRED" && "*"}
-                        </label>
-                        <ReadingTag state={expiryTag} fieldLabel="Expiry date" />
-                      </div>
-                      <input
-                        type="date"
-                        required={typeDef.expiryDateRule === "REQUIRED"}
-                        value={expiryDate}
-                        onFocus={() => setActiveRegionField("expiryDate")}
-                        onChange={(e) => handleExpiryDateChange(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[44px]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Field Specific Warnings (from analysis) */}
-                  {machine.analysis?.warnings && machine.analysis.warnings.length > 0 && (
-                    <div className="space-y-1 pt-1">
-                      {machine.analysis.warnings.map((w, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-md"
+                      <label
+                        htmlFor={`${fieldId}-type-review`}
+                        className="block text-xs font-semibold text-foreground"
+                      >
+                        Document type
+                      </label>
+                      <div className="relative">
+                        <select
+                          id={`${fieldId}-type-review`}
+                          disabled={Boolean(replacingDocument)}
+                          value={selectedType}
+                          onChange={(e) => setSelectedType(e.target.value)}
+                          className={cn(FIELD_CLASS, "appearance-none pe-9")}
                         >
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
-                          <span>{w.message}</span>
-                        </div>
-                      ))}
+                          {registryTypes.map((type) => (
+                            <option key={type.typeCode} value={type.typeCode}>
+                              {type.displayName}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                      </div>
                     </div>
-                  )}
 
-                  {/* Collapsible: More Details (Place issued) */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowMoreDetails((prev) => !prev)}
-                      className="w-full px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                    >
-                      <span>More details</span>
-                      {showMoreDetails ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
-                    </button>
-                    {showMoreDetails && (
-                      <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/50 dark:bg-slate-900/40">
-                        <div className="space-y-1">
-                          <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                            Place of Issue
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <label
+                          htmlFor="doc-num-input"
+                          className="text-xs font-semibold text-foreground"
+                        >
+                          Document number{" "}
+                          {typeDef.numberRule === "REQUIRED" && "*"}
+                        </label>
+                        <ReadingTag state={numTag} fieldLabel="Document number" />
+                      </div>
+                      <input
+                        id="doc-num-input"
+                        type="text"
+                        required={typeDef.numberRule === "REQUIRED"}
+                        value={documentNumber}
+                        onFocus={() => setActiveRegionField("documentNumber")}
+                        onChange={(e) => handleNumberChange(e.target.value)}
+                        placeholder="For example 784-1990-1234567-1"
+                        className={cn(FIELD_CLASS, "font-medium")}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <label
+                            htmlFor="doc-issue-input"
+                            className="text-xs font-semibold text-foreground"
+                          >
+                            Valid from{" "}
+                            {typeDef.issueDateRule === "REQUIRED" && "*"}
+                          </label>
+                          <ReadingTag state={issueTag} fieldLabel="Valid from" />
+                        </div>
+                        <input
+                          id="doc-issue-input"
+                          type="date"
+                          required={typeDef.issueDateRule === "REQUIRED"}
+                          value={issueDate}
+                          onFocus={() => setActiveRegionField("issueDate")}
+                          onChange={(e) => handleIssueDateChange(e.target.value)}
+                          className={FIELD_CLASS}
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <label
+                            htmlFor="doc-expiry-input"
+                            className="text-xs font-semibold text-foreground"
+                          >
+                            Expiry date{" "}
+                            {typeDef.expiryDateRule === "REQUIRED" && "*"}
+                          </label>
+                          <ReadingTag state={expiryTag} fieldLabel="Expiry date" />
+                        </div>
+                        <input
+                          id="doc-expiry-input"
+                          type="date"
+                          required={typeDef.expiryDateRule === "REQUIRED"}
+                          value={expiryDate}
+                          onFocus={() => setActiveRegionField("expiryDate")}
+                          onChange={(e) => handleExpiryDateChange(e.target.value)}
+                          className={FIELD_CLASS}
+                        />
+                      </div>
+                    </div>
+
+                    {machine.analysis?.warnings && machine.analysis.warnings.length > 0 && (
+                      <div className="space-y-1.5">
+                        {machine.analysis.warnings.map((warning, index) => (
+                          <div
+                            key={index}
+                            className="flex items-start gap-2 rounded-lg border border-amber-200/80 bg-amber-50/70 p-2 text-[11px] leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200"
+                          >
+                            <AlertTriangle
+                              aria-hidden="true"
+                              className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                            />
+                            <span>{warning.message}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* More details */}
+                    <div className="overflow-hidden rounded-xl border border-border/80">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setShowMoreDetails((prev) => !prev)}
+                        aria-expanded={showMoreDetails}
+                        className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-none px-3.5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/50"
+                      >
+                        <span>More details</span>
+                        {showMoreDetails ? (
+                          <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+                        )}
+                      </Button>
+                      {showMoreDetails && (
+                        <div className="space-y-1 border-t border-border/70 bg-muted/30 p-3.5">
+                          <label
+                            htmlFor={`${fieldId}-place`}
+                            className="block text-[11px] font-semibold text-foreground"
+                          >
+                            Place of issue
                           </label>
                           <input
+                            id={`${fieldId}-place`}
                             type="text"
                             value={placeIssued}
                             onChange={(e) => setPlaceIssued(e.target.value)}
-                            placeholder="e.g. Dubai, UAE"
-                            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 min-h-[44px]"
+                            placeholder="For example Dubai, UAE"
+                            className={cn(FIELD_CLASS, "h-10 text-xs")}
                           />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Collapsible: Change details (Edit mode only - effective from, reason per HV) */}
-                  {mode === "edit" && (
-                    <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setShowChangeDetails((prev) => !prev)}
-                        className="w-full px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                      >
-                        <span>Change details (effective date & reason)</span>
-                        {showChangeDetails ? (
-                          <ChevronUp className="w-4 h-4" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" />
-                        )}
-                      </button>
-                      {showChangeDetails && (
-                        <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/50 dark:bg-slate-900/40">
-                          <div className="space-y-1">
-                            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                              Effective Date
-                            </label>
-                            <input
-                              type="date"
-                              value={effectiveDate}
-                              onChange={(e) => setEffectiveDate(e.target.value)}
-                              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 min-h-[44px]"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                              Reason for Change
-                            </label>
-                            <input
-                              type="text"
-                              value={reason}
-                              onChange={(e) => setReason(e.target.value)}
-                              placeholder="e.g. Document renewed / corrected"
-                              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 min-h-[44px]"
-                            />
-                          </div>
                         </div>
                       )}
                     </div>
-                  )}
 
-                  {/* Actions Footer */}
-                  <div className="pt-4 flex items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => machine.reset()}
-                      className="min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                    >
-                      Choose different file
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={machine.isSaving}
-                      className="min-h-[44px] px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white rounded-lg shadow-sm transition-all flex items-center gap-2"
-                    >
-                      {machine.isSaving ? (
-                        <span>Saving...</span>
-                      ) : (
-                        <span>Save document</span>
-                      )}
-                    </button>
+                    {/* Change details (edit mode) */}
+                    {mode === "edit" && (
+                      <div className="overflow-hidden rounded-xl border border-border/80">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => setShowChangeDetails((prev) => !prev)}
+                          aria-expanded={showChangeDetails}
+                          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-none px-3.5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted/50"
+                        >
+                          <span>When does this change apply?</span>
+                          {showChangeDetails ? (
+                            <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+                          )}
+                        </Button>
+                        {showChangeDetails && (
+                          <div className="space-y-3 border-t border-border/70 bg-muted/30 p-3.5">
+                            <div className="space-y-1">
+                              <label
+                                htmlFor={`${fieldId}-effective`}
+                                className="block text-[11px] font-semibold text-foreground"
+                              >
+                                Effective from
+                              </label>
+                              <input
+                                id={`${fieldId}-effective`}
+                                type="date"
+                                value={effectiveDate}
+                                onChange={(e) => setEffectiveDate(e.target.value)}
+                                className={cn(FIELD_CLASS, "h-10 text-xs")}
+                              />
+                              <p className="text-[11px] text-muted-foreground">
+                                Leave empty to apply the change today.
+                              </p>
+                            </div>
+                            <div className="space-y-1">
+                              <label
+                                htmlFor={`${fieldId}-reason`}
+                                className="block text-[11px] font-semibold text-foreground"
+                              >
+                                Why did it change?
+                              </label>
+                              <input
+                                id={`${fieldId}-reason`}
+                                type="text"
+                                value={reason}
+                                onChange={(e) => setReason(e.target.value)}
+                                placeholder="For example renewed, or a corrected number"
+                                className={cn(FIELD_CLASS, "h-10 text-xs")}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                {/* Back of a two-sided document */}
+                {typeDef.sides === 2 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-foreground">
+                      The other side{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (optional)
+                      </span>
+                    </p>
+
+                    {backStagingId && backFileMeta ? (
+                      <UploadFileCard
+                        fileName={backFileMeta.name}
+                        meta={`${formatFileSize(backFileMeta.size)} · Back side added`}
+                        state="ready"
+                        onRemove={handleRemoveBackSide}
+                      />
+                    ) : backSide.isUploading || backSide.isScanning ? (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-xl border border-border bg-card p-3 shadow-2xs"
+                      >
+                        <UploadProgressBar
+                          value={backSide.progress}
+                          label="Adding the back side"
+                        />
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => backInputRef.current?.click()}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-dashed border-primary/30 bg-primary-tint/30 px-4 py-3 text-xs font-semibold text-primary hover:bg-primary-tint/60"
+                      >
+                        <Sparkles className="size-4" aria-hidden="true" />
+                        Add the back of the document
+                      </Button>
+                    )}
+
+                    {backSide.error && (
+                      <p role="alert" className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                        {backSide.error.message}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
-            </form>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
+            )}
+          </div>
+
+          {/* ── Footer actions ─────────────────────────────────────────── */}
+          <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-border/70 bg-card px-7 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-[26rem] text-[11px] leading-relaxed text-muted-foreground">
+              {footerHint}
+            </p>
+            <div className="flex shrink-0 items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClose}
+                disabled={machine.isSaving}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={!isReviewPhase || machine.isSaving}
+                className="min-w-[8.5rem]"
+              >
+                {machine.isSaving ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    Saving…
+                  </>
+                ) : isReviewPhase ? (
+                  "Save document"
+                ) : machine.isUploading || machine.isScanning || machine.isReading ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    Working…
+                  </>
+                ) : (
+                  "Continue"
+                )}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 };
-

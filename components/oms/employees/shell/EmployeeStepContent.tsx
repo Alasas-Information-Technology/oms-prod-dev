@@ -3,6 +3,8 @@
 import * as React from "react";
 import type { FormSectionDef, FormSectionDef as SectionDef, SectionState, RequiredFieldMissing } from "@/lib/employees/form/types";
 import { FORM_STEPS } from "@/lib/employees/form/steps";
+import { EmployeeDocumentsSection } from "@/components/oms/employees/documents";
+import { AvatarUploader } from "@/components/oms/employees/photo";
 import {
   AutoGrowTextarea,
   ChipGroup,
@@ -368,13 +370,30 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
           <TextField label="Middle name" fieldKey="middleName" value={namePart("middleName")} onChange={value => setNamePart("middleName", value)} disabled={readOnly} />
           <TextField label="Last name" fieldKey="lastName" required value={namePart("lastName")} errorText={error("lastName")} onChange={value => setNamePart("lastName", value)} autoComplete="family-name" disabled={readOnly} />
           <TextField label="Employee number" fieldKey="employeeId" required value={emp("employeeId")} errorText={error("employeeId")} onChange={value => setEmp("employeeId", value)} disabled={readOnly} />
-          <FileDropZone label="Profile photo" value={profileFile} onChange={setProfileFile} acceptedTypes={["image/jpeg", "image/png"]} readOnly={readOnly} />
+          <div className="flex flex-col items-start gap-2 pt-1">
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Profile photo</span>
+            <AvatarUploader
+              mode="create"
+              fullName={[namePart("firstName"), namePart("lastName")].filter(Boolean).join(" ") || "Employee"}
+              size={80}
+              currentPhotoUrl={get("photoPreviewUrl") || ""}
+              onDraftPhotoChanged={(draft) => {
+                if (draft) {
+                  set("photoFileId", draft.stagingId);
+                  set("photoPreviewUrl", draft.previewUrl);
+                  set("photoCrop", draft.crop);
+                } else {
+                  set("photoFileId", "");
+                  set("photoPreviewUrl", "");
+                  set("photoCrop", null);
+                }
+              }}
+            />
+          </div>
         </Fields>
         <p className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-sm text-slate-700 shadow-2xs" aria-live="polite">
           <strong>Name preview:</strong> {[get("title"), namePart("firstName"), namePart("middleName"), namePart("lastName")].filter(Boolean).join(" ") || "Enter a name above"}
         </p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {profileFile && <img className="size-20 rounded-full object-cover border-2 border-[#252d55] shadow-xs" src={URL.createObjectURL(profileFile)} alt="Selected profile preview" />}
       </div>
     );
     case "personal": return (
@@ -429,45 +448,15 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
     case "religiousLeave": return <div className="space-y-4"><AutoGrowTextarea label="Religious leave details" helperText="For example, pilgrimage leave or other religious observances." value={get("religiousLeaveDetails")} onChange={value => set("religiousLeaveDetails", value)} readOnly={readOnly} /><button type="button" aria-pressed={!!fullState?.ui?.noneFlags?.[section.id]} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium hover:bg-slate-50 active:scale-[0.98] transition-all" onClick={() => state.toggleNoneFlag(section.id)}>Not applicable</button></div>;
     case "documents": return (
       <div className="space-y-4">
-        <FileDropZone
-          label="Upload employee or family documents"
-          onChange={() => undefined}
-          onFilesChange={files => {
-            setDocFiles(files);
-            const old = fullState?.data?.documents || [];
-            const docs = files.map((file, index) => old[index] || ({
-              id: `doc-${index}-${file.name}`,
-              documentType: "",
-              linkedPerson: "Employee",
-              documentCode: "",
-              documentNumber: "",
-              status: "ACTIVE" as const,
-              issueDate: "",
-              expiryDate: "",
-              placeIssued: "",
-              filename: file.name,
-              file,
-            }));
+        <EmployeeDocumentsSection
+          mode={mode === "view" ? "view" : mode === "edit" ? "edit" : "create"}
+          draftDocuments={fullState?.data?.documents || []}
+          onDraftDocumentsChange={(docs) => {
             state.setDocuments(docs);
           }}
-          readOnly={readOnly}
+          canManage={true}
+          canViewSensitive={true}
         />
-        <p className="text-sm text-slate-600">Files stay in memory until you create the employee.</p>
-        {docFiles.map((file, index) => {
-          const doc = fullState?.data?.documents?.[index];
-          const patch = (values: Record<string, string>) => state.setDocuments((fullState?.data?.documents || []).map((item: any, itemIndex: number) => itemIndex === index ? { ...item, ...values } : item));
-          return (
-            <div key={`${file.name}-${index}`} className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2 shadow-2xs hover:border-slate-300 transition-all">
-              <strong className="sm:col-span-2 text-slate-800">To classify: {file.name}</strong>
-              <SearchableCombobox label="Document type" required options={options(["Passport", "Emirates ID", "Visa", "Labour card", "Declaration", "Health insurance"])} value={doc?.documentType} onChange={value => patch({ documentType: value || "" })} readOnly={readOnly} />
-              <SearchableCombobox label="Linked person" options={[{ value: "Employee", label: "Employee" }, ...(extras.lists.family || []).map((row: any) => ({ value: row.id, label: row.name || "Family member" }))]} value={doc?.linkedPerson || "Employee"} onChange={value => patch({ linkedPerson: value || "Employee" })} readOnly={readOnly} />
-              <TextField label="Document number" value={doc?.documentNumber} onChange={value => patch({ documentNumber: value })} disabled={readOnly} />
-              <DateField label="Issue date" value={doc?.issueDate} onChange={value => patch({ issueDate: toIsoDate(value) })} readOnly={readOnly} />
-              <DateField label="Expiry date" value={doc?.expiryDate} onChange={value => patch({ expiryDate: toIsoDate(value) })} readOnly={readOnly} />
-              <TextField label="Place issued" value={doc?.placeIssued} onChange={value => patch({ placeIssued: value })} disabled={readOnly} />
-            </div>
-          );
-        })}
       </div>
     );
     case "benefits": return <div className="space-y-5"><ChipGroup label="Quick add benefit" mode="multi" options={options(["Accommodation allowance", "Air ticket", "Medical", "Insurance", "Transport", "Bonus"])} value={(extras.lists.benefits || []).map((row: any) => row.benefit || "").filter(Boolean)} onChange={value => { const chosen = value as string[]; state.setList("benefits", chosen.map(benefit => (extras.lists.benefits as any[] || []).find((row: any) => row.benefit === benefit) || { id: `benefit-${benefit}`, benefit, beneficiary: "Employee", start: "", end: "", sector: "", amount: "" })); }} /><EntrySection state={state} listKey="benefits" title="benefit" fields={[{ key: "beneficiary", label: "Beneficiary", options: ["Employee", ...(extras.lists.family || []).map((row: any) => row.name || "Family member")] }, { key: "benefit", label: "Benefit" }, { key: "start", label: "Start date", type: "date" }, { key: "end", label: "End date", type: "date" }, { key: "sector", label: "Air ticket sector" }, { key: "amount", label: "Air ticket amount" }]} /></div>;

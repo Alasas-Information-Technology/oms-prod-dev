@@ -8,6 +8,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 import {
   History,
   Eye,
@@ -80,14 +81,16 @@ export const VersionsDrawer: React.FC<VersionsDrawerProps> = ({
               {document.displayName} · {document.documentNumberMasked || "No number"}
             </SheetDescription>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
             aria-label="Close drawer"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="min-h-[44px] min-w-[44px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
-          </button>
+          </Button>
         </div>
 
         {/* Content list */}
@@ -100,13 +103,15 @@ export const VersionsDrawer: React.FC<VersionsDrawerProps> = ({
           ) : isError ? (
             <div className="text-center py-12 space-y-3">
               <p className="text-xs text-slate-500">Failed to load versions.</p>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => refetch()}
-                className="min-h-[44px] px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg"
+                className="min-h-[44px] px-3 py-1.5 text-xs font-semibold"
               >
                 Try again
-              </button>
+              </Button>
             </div>
           ) : versions.length === 0 ? (
             /* Fallback single version from document item if offline/draft */

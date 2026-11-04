@@ -24,7 +24,7 @@ export interface StartUploadOptions {
 }
 
 export interface UseUploadStateMachineReturn extends UploadMachineState {
-  startUpload: (file: File, options?: StartUploadOptions) => Promise<void>;
+  startUpload: (file: File, options?: StartUploadOptions) => Promise<string | null>;
   cancel: () => void;
   save: (commitFn: (stagingId: string) => Promise<unknown>) => Promise<boolean>;
   reset: () => void;
@@ -99,8 +99,8 @@ export function useUploadStateMachine(): UseUploadStateMachineReturn {
   }, [state.stagingId]);
 
   const startUpload = useCallback(
-    async (file: File, options: StartUploadOptions = {}) => {
-      if (!file) return;
+    async (file: File, options: StartUploadOptions = {}): Promise<string | null> => {
+      if (!file) return null;
 
       lastFileRef.current = { file, options };
 
@@ -156,7 +156,7 @@ export function useUploadStateMachine(): UseUploadStateMachineReturn {
           controller.signal
         );
 
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current) return null;
 
         const stagingId = uploadResult.stagingId;
 
@@ -181,7 +181,7 @@ export function useUploadStateMachine(): UseUploadStateMachineReturn {
             );
           } catch (analysisErr: any) {
             // If aborted, do nothing
-            if (controller.signal.aborted) return;
+            if (controller.signal.aborted) return null;
             // Analysis failure does not block review; it falls back to empty fields
             analysisResult = {
               stagingId,
@@ -204,7 +204,7 @@ export function useUploadStateMachine(): UseUploadStateMachineReturn {
             };
           }
 
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current) return null;
 
           setState((prev) => ({
             ...prev,
@@ -223,10 +223,12 @@ export function useUploadStateMachine(): UseUploadStateMachineReturn {
             error: null,
           }));
         }
+
+        return stagingId;
       } catch (err: any) {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current) return null;
         if (controller.signal.aborted) {
-          return;
+          return null;
         }
         const mappedError = mapErrorCodeToUserMessage(err);
         setState((prev) => ({
@@ -234,6 +236,7 @@ export function useUploadStateMachine(): UseUploadStateMachineReturn {
           step: "error",
           error: mappedError,
         }));
+        return null;
       } finally {
         if (abortControllerRef.current === controller) {
           abortControllerRef.current = null;
