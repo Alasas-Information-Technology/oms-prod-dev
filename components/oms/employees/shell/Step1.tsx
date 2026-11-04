@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Image, Lock } from "lucide-react";
+import { AvatarUploader } from "@/components/oms/employees/photo";
 import { cn } from "@/components/ui/utils";
 import { useEmployeeFormState } from "@/lib/employees/form/use-employee-form-state";
 import { FORM_STEPS, STEP_BY_ID } from "@/lib/employees/form/steps";
@@ -123,11 +124,27 @@ export function Step1({ state, sectionStates, stepProgress }: Step1Props) {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-shrink-0">
-              <div className="w-24 h-24 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors">
-                <Image className="h-8 w-8 text-slate-400" />
-              </div>
-              <p className="text-xs text-slate-500 text-center mt-1">Add photo</p>
+            <div className="flex-shrink-0 flex flex-col items-center">
+              <AvatarUploader
+                mode="create"
+                fullName={
+                  [employee?.firstName, employee?.lastName].filter(Boolean).join(" ") || "Employee"
+                }
+                currentPhotoUrl={(extras?.fields?.photoPreviewUrl as string) || ((employee as any)?.photoPreviewUrl as string)}
+                size={96}
+                onDraftPhotoChanged={(draft) => {
+                  if (draft) {
+                    state.setEmployeeField("photoFileId", draft.stagingId);
+                    state.setExtrasField("photoPreviewUrl", draft.previewUrl);
+                    state.setExtrasField("photoCrop", draft.crop);
+                  } else {
+                    state.setEmployeeField("photoFileId", "");
+                    state.setExtrasField("photoPreviewUrl", "");
+                    state.setExtrasField("photoCrop", null);
+                  }
+                }}
+              />
+              <p className="text-xs text-slate-500 text-center mt-1.5">Profile photo</p>
             </div>
 
             <div className="flex-1 space-y-3">

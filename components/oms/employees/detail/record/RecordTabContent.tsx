@@ -20,6 +20,7 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/utils';
 import { EmployeeDocumentsSection } from '@/components/oms/employees/documents';
+import { AvatarUploader } from '@/components/oms/employees/photo';
 
 export interface RecordTabContentProps {
   tabKey: DetailTabKey;
@@ -221,6 +222,29 @@ export function RecordTabContent({
                 inForceSince={inForceSince}
               >
                 <div className="divide-y divide-border/40">
+                  <div className="flex items-center justify-between py-3.5 px-1">
+                    <div className="space-y-0.5">
+                      <span className="text-xs font-semibold text-foreground">Profile Photo</span>
+                      <p className="text-[11px] text-muted-foreground">
+                        {canEdit && !asOfVersion
+                          ? "Click avatar to upload or change photo"
+                          : "Employee profile avatar"}
+                      </p>
+                    </div>
+                    <AvatarUploader
+                      employeeId={employeeId}
+                      fullName={
+                        root.fullName ||
+                        [root.firstName, root.middleName, root.lastName].filter(Boolean).join(' ') ||
+                        'Employee'
+                      }
+                      currentPhotoVersion={root.photoVersion || (root as any).photoFileId || f.photoVersion}
+                      currentPhotoUrl={(root.photoUrl as string) || (f.photoUrl as string)}
+                      canEdit={canEdit && !asOfVersion}
+                      mode="edit"
+                      size={56}
+                    />
+                  </div>
                   <FieldRow
                     label="Full Name"
                     value={

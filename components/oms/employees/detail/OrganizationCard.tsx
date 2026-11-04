@@ -25,6 +25,8 @@ import { FullOrgChartDialog } from './FullOrgChartDialog';
 import { employeeFixLink } from '@/lib/employees/detail/overview-fields';
 import { getEmployees } from '@/lib/api/employees';
 import { TodayTag } from './TodayTag';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { photoUrl } from '@/lib/employee-documents/photo';
 
 export interface OrganizationCardProps {
   envelope?: SectionEnvelope<OrgPosition> | null;
@@ -225,17 +227,29 @@ export function OrganizationCard({
         aria-current={isSelf ? 'true' : undefined}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className={cn(
-              'flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold',
-              isSelf
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground'
-            )}
-            aria-hidden="true"
-          >
-            {person.initials || 'EM'}
-          </div>
+          <Avatar className="size-7 shrink-0">
+            <AvatarImage
+              src={photoUrl(
+                {
+                  id: person.employeeId,
+                  photoVersion: (person as any).photoVersion,
+                },
+                64
+              )}
+              alt={person.displayName}
+              className="size-full object-cover"
+            />
+            <AvatarFallback
+              className={cn(
+                'text-[11px] font-bold font-mono',
+                isSelf
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground'
+              )}
+            >
+              {person.initials || 'EM'}
+            </AvatarFallback>
+          </Avatar>
 
           <div className="min-w-0">
             {person.canOpen ? (

@@ -13,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useRequirements } from '@/lib/employee-documents/hooks';
+import { AvatarUploader } from '@/components/oms/employees/photo';
 import type { EmployeeProfile } from '@/lib/api/employees';
 import type { EmployeeOverviewResponse } from './types';
 import { Button } from '@/components/ui/button';
@@ -147,21 +148,17 @@ export function EmployeeDetailHeader({
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         {/* Left: Avatar + Identity + Chips */}
         <div className="flex min-w-0 items-start gap-4 sm:gap-5">
-          {/* Avatar (64px) */}
-          <div className="relative size-16 shrink-0 overflow-hidden rounded-full border border-border/80 bg-muted/60 shadow-xs flex items-center justify-center">
-            {photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={photoUrl}
-                alt={fullName}
-                className="size-full object-cover"
-              />
-            ) : (
-              <span className="font-display text-xl font-bold tracking-tight text-foreground/80 select-none">
-                {getInitials(fullName)}
-              </span>
-            )}
-          </div>
+          {/* Avatar (64px) with AvatarUploader for editors (Spec 8.4) */}
+          <AvatarUploader
+            employeeId={id}
+            fullName={fullName}
+            currentPhotoVersion={root.photoVersion || (root as any).photoFileId || fields.photoVersion}
+            currentPhotoUrl={photoUrl}
+            canEdit={canEdit && !isArchived && isCurrentVersion}
+            mode="edit"
+            size={64}
+            className="shrink-0"
+          />
 
           {/* Details */}
           <div className="min-w-0 flex-1">

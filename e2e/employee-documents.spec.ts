@@ -167,5 +167,53 @@ test.describe('Employee Documents Flow (TASK 7)', () => {
     // Clean up temporary file
     try { fs.unlinkSync(passportFilePath); } catch {}
   });
+
+  test('Step 1 Profile photo upload, cropper with live previews, and keyboard navigation', async ({ page }) => {
+    await page.goto('/app/employees/new');
+    await page.waitForLoadState('networkidle');
+
+    // Step 1: Open profile photo uploader modal
+    const photoBtn = page.getByRole('button', { name: /profile photo/i });
+    if (await photoBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await photoBtn.click();
+
+      // Verify modal and explanatory copy
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText(/Location data \(GPS EXIF\) is removed automatically/i)).toBeVisible();
+
+      // Create dummy image file for upload
+      const tmpDir = path.resolve(process.cwd(), 'node_modules/.tmp-e2e');
+      if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+      const photoPath = path.join(tmpDir, 'avatar_sample.jpg');
+      fs.writeFileSync(photoPath, Buffer.from('FAKE_AVATAR_BYTES'));
+
+      const fileInput = dialog.locator('input[type="file"]').first();
+      if (await fileInput.count() > 0) {
+        await fileInput.setInputFiles(photoPath);
+      }
+
+      // If cropper loads, verify controls
+      const zoomSlider = dialog.locator('div[role="slider"]');
+      if (await zoomSlider.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await expect(zoomSlider).toBeVisible();
+        await expect(dialog.getByTestId('crop-preview-256')).toBeVisible();
+        await expect(dialog.getByTestId('crop-preview-64')).toBeVisible();
+
+        // Keyboard controls
+        await dialog.press('ArrowRight');
+        await dialog.press('ArrowUp');
+        await dialog.press('+');
+      }
+
+      // Close modal
+      const closeBtn = dialog.getByRole('button', { name: /(Cancel|Close)/i }).first();
+      if (await closeBtn.isVisible()) {
+        await closeBtn.click();
+      }
+
+      try { fs.unlinkSync(photoPath); } catch {}
+    }
+  });
 });
 

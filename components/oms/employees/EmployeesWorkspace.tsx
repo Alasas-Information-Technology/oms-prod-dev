@@ -43,6 +43,7 @@ import {
   type EmployeeFilters,
 } from "@/lib/api/employees";
 import { Avatar, AvatarFallback, AvatarImage, AvatarBadge } from "@/components/ui/avatar";
+import { photoUrl } from "@/lib/employee-documents/photo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -410,7 +411,11 @@ function EmployeeCard({
                 shadow-[0_3px_10px_rgba(22,34,74,.12)]
                 transition-transform duration-300
                 group-hover:scale-105">
-
+              <AvatarImage
+                src={photoUrl(employee, 256)}
+                alt={employee.fullName}
+                className="size-full object-cover"
+              />
               <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
               <AvatarBadge className={`${styles.dot}`} />
             </Avatar>
@@ -760,9 +765,12 @@ function EmployeeTable({
                         justify-center rounded-full
                         bg-[#e5ecff] text-[11px]
                         font-bold text-[#38518b]">
-
+                      <AvatarImage
+                        src={photoUrl(employee, 64)}
+                        alt={employee.fullName}
+                        className="size-full object-cover"
+                      />
                       <AvatarFallback>{initials(employee.fullName)}</AvatarFallback>
-
                     </Avatar>
 
                     <span

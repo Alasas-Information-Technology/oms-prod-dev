@@ -23,6 +23,8 @@ import type {
 } from './types';
 import { employeeFixLink } from '@/lib/employees/detail/overview-fields';
 import { TodayTag } from './TodayTag';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { photoUrl } from '@/lib/employee-documents/photo';
 
 export interface ApprovalRouteCardProps {
   envelope?: SectionEnvelope<ApprovalRouteData> | null;
@@ -267,9 +269,22 @@ export function ApprovalRouteCard({
                   ) : step.approver ? (
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <div className="flex size-6 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-semibold text-muted-foreground shrink-0">
-                          {step.approver.initials || 'EM'}
-                        </div>
+                        <Avatar className="size-6 shrink-0">
+                          <AvatarImage
+                            src={photoUrl(
+                              {
+                                id: step.approver.employeeId,
+                                photoVersion: (step.approver as any).photoVersion,
+                              },
+                              64
+                            )}
+                            alt={step.approver.displayName}
+                            className="size-full object-cover"
+                          />
+                          <AvatarFallback className="text-[10px] font-mono">
+                            {step.approver.initials || 'EM'}
+                          </AvatarFallback>
+                        </Avatar>
                         <div className="min-w-0">
                           {step.approver.canOpen ? (
                             <Link
