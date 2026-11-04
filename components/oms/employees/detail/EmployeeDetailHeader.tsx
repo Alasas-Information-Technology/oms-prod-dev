@@ -70,7 +70,13 @@ export function EmployeeDetailHeader({
   const { data: documentRequirements = [] } = useRequirements(id || undefined);
 
   // Mandatory document requirement warnings for header chip
-  const urgentDocReq = documentRequirements.find(
+  const reqList: any[] = Array.isArray(documentRequirements)
+    ? documentRequirements
+    : Array.isArray((documentRequirements as any)?.requirements)
+    ? (documentRequirements as any).requirements
+    : [];
+
+  const urgentDocReq = reqList.find(
     (r) =>
       r.requirementLevel === 'MANDATORY' &&
       (r.state === 'EXPIRED' || r.state === 'EXPIRING')

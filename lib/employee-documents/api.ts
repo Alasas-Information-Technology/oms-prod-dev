@@ -110,8 +110,10 @@ export async function fetchDocumentTypes(
   includeInactive = false
 ): Promise<DocumentType[]> {
   const query = includeInactive ? "?includeInactive=true" : "";
-  const response = await api.get<any[]>(`/workforce/document-types${query}`);
-  return (response.data || []).map(normalizeDocumentType);
+  const response = await api.get<any>(`/workforce/document-types${query}`);
+  const payload = response.data?.data ?? response.data;
+  const rawList = Array.isArray(payload) ? payload : [];
+  return rawList.map(normalizeDocumentType);
 }
 
 /**
@@ -124,7 +126,8 @@ export async function createDocumentType(
     "/workforce/document-types",
     toBackendPayload(input)
   );
-  return normalizeDocumentType(response.data);
+  const data = response.data?.data ?? response.data;
+  return normalizeDocumentType(data);
 }
 
 /**
@@ -138,7 +141,8 @@ export async function updateDocumentType(
     `/workforce/document-types/${encodeURIComponent(id)}`,
     toBackendPayload(input)
   );
-  return normalizeDocumentType(response.data);
+  const data = response.data?.data ?? response.data;
+  return normalizeDocumentType(data);
 }
 
 /**
@@ -186,7 +190,7 @@ export async function stageEmployeeFile(
     }
   );
 
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 
 /**
@@ -196,12 +200,12 @@ export async function analyzeStagedFile(
   stagingId: string,
   signal?: AbortSignal
 ): Promise<AnalyzeResponse> {
-  const response = await api.post<AnalyzeResponse>(
+  const response = await api.post<any>(
     `/workforce/employee-files/staging/${encodeURIComponent(stagingId)}/analyze`,
     {},
     { signal }
   );
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 
 /**
@@ -220,13 +224,38 @@ export async function fetchEmployeeDocuments(
   employeeId: string,
   includeHistory = false
 ): Promise<EmployeeDocumentItem[]> {
-  const response = await api.get<EmployeeDocumentItem[]>(
+  const response = await api.get<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents`,
     {
       params: { includeHistory: includeHistory ? "true" : undefined },
     }
   );
-  return response.data;
+  const payload = response.data?.data ?? response.data;
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (payload && typeof payload === "object") {
+    const employeeDocs = Array.isArray(payload.employee) ? payload.employee : [];
+    const familyDocs: any[] = [];
+    if (Array.isArray(payload.family)) {
+      for (const fam of payload.family) {
+        if (Array.isArray(fam.documents)) {
+          for (const doc of fam.documents) {
+            familyDocs.push({
+              ...doc,
+              subject: {
+                kind: "FAMILY",
+                familyItemKey: fam.familyMemberId,
+                name: fam.name,
+              },
+            });
+          }
+        }
+      }
+    }
+    return [...employeeDocs, ...familyDocs];
+  }
+  return [];
 }
 
 /**
@@ -235,10 +264,17 @@ export async function fetchEmployeeDocuments(
 export async function fetchEmployeeRequirements(
   employeeId: string
 ): Promise<EvaluatedRequirement[]> {
-  const response = await api.get<EvaluatedRequirement[]>(
+  const response = await api.get<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents/requirements`
   );
-  return response.data;
+  const payload = response.data?.data ?? response.data;
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (payload && Array.isArray(payload.requirements)) {
+    return payload.requirements;
+  }
+  return [];
 }
 
 /**
@@ -248,11 +284,11 @@ export async function commitEmployeeDocument(
   employeeId: string,
   payload: DocumentCommitPayload
 ): Promise<EmployeeDocumentItem> {
-  const response = await api.post<EmployeeDocumentItem>(
+  const response = await api.post<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents`,
     payload
   );
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 
 /**
@@ -263,11 +299,11 @@ export async function correctDocumentDetails(
   slotId: string,
   payload: CorrectDetailsPayload
 ): Promise<EmployeeDocumentItem> {
-  const response = await api.put<EmployeeDocumentItem>(
+  const response = await api.put<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents/${encodeURIComponent(slotId)}`,
     payload
   );
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 
 /**
@@ -277,10 +313,10 @@ export async function endEmployeeDocument(
   employeeId: string,
   slotId: string
 ): Promise<{ success: boolean }> {
-  const response = await api.delete<{ success: boolean }>(
+  const response = await api.delete<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents/${encodeURIComponent(slotId)}`
   );
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 
 /**
@@ -290,10 +326,14 @@ export async function fetchDocumentVersions(
   employeeId: string,
   slotId: string
 ): Promise<DocumentVersionItem[]> {
-  const response = await api.get<DocumentVersionItem[]>(
+  const response = await api.get<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents/${encodeURIComponent(slotId)}/versions`
   );
-  return response.data;
+  const payload = response.data?.data ?? response.data;
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  return [];
 }
 
 /**
@@ -324,14 +364,14 @@ export async function uploadProfilePhoto(
   stagingId: string,
   crop?: { x: number; y: number; width: number; height: number }
 ): Promise<{ photoVersion: string }> {
-  const response = await api.put<{ photoVersion: string }>(
+  const response = await api.put<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/photo`,
     {
       stagingId,
       crop,
     }
   );
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 
 /**
@@ -340,9 +380,9 @@ export async function uploadProfilePhoto(
 export async function deleteProfilePhoto(
   employeeId: string
 ): Promise<{ success: boolean }> {
-  const response = await api.delete<{ success: boolean }>(
+  const response = await api.delete<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/photo`
   );
-  return response.data;
+  return response.data?.data ?? response.data;
 }
 

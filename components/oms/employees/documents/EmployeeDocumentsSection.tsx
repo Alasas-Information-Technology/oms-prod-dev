@@ -141,7 +141,11 @@ export const EmployeeDocumentsSection: React.FC<EmployeeDocumentsSectionProps> =
         createdAt: d.createdAt,
       }));
     }
-    return serverDocuments;
+    return Array.isArray(serverDocuments)
+      ? serverDocuments
+      : Array.isArray((serverDocuments as any)?.employee)
+      ? [...(serverDocuments as any).employee]
+      : [];
   }, [mode, draftDocuments, serverDocuments]);
 
   // Compute requirement evaluations
@@ -153,7 +157,11 @@ export const EmployeeDocumentsSection: React.FC<EmployeeDocumentsSectionProps> =
       );
       return evalResult.requirements;
     }
-    return serverRequirements;
+    return Array.isArray(serverRequirements)
+      ? serverRequirements
+      : Array.isArray((serverRequirements as any)?.requirements)
+      ? (serverRequirements as any).requirements
+      : [];
   }, [mode, activeDocuments, registryTypes, serverRequirements]);
 
   // Check draft staging TTL (Spec 8.2: 7 days TTL)
