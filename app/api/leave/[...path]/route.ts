@@ -1,4 +1,3 @@
-
 import {
   NextRequest,
   NextResponse,
@@ -13,11 +12,24 @@ type Context = {
 const BACKEND = (
   process.env.BACKEND_BASE_URL ??
   "http://127.0.0.1:4000"
-).replace(/\/+$/, "").replace("://localhost:", "://127.0.0.1:");
+)
+  .replace(/\/+$/, "")
+  .replace("://localhost:", "://127.0.0.1:");
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function targetPath(path: string[]): string | null {
   if (path.length === 1 && path[0] === "types") {
-    return "/api/v1/leave-setup/types";
+    return "/api/v1/leave-types";
+  }
+
+  if (
+    path.length === 2 &&
+    path[0] === "types" &&
+    UUID_REGEX.test(path[1])
+  ) {
+    return `/api/v1/leave-types/${path[1]}`;
   }
 
   if (path[0] === "plans" && path.length === 1) {
@@ -27,7 +39,7 @@ function targetPath(path: string[]): string | null {
   if (
     path[0] === "plans" &&
     path.length === 2 &&
-    /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(path[1])
+    UUID_REGEX.test(path[1])
   ) {
     return `/api/v1/leave-plans/${path[1]}`;
   }
@@ -49,20 +61,13 @@ async function forward(
     );
   }
 
-  if (
-    path[0] === "types" &&
-    request.method !== "GET"
-  ) {
-    return NextResponse.json(
-      { message: "Leave Types are currently read-only" },
-      { status: 405 }
-    );
-  }
-
   const token =
-    request.cookies.get("oms_access_token")?.value;
+    request.cookies.get("oms_access_token")?.value ||
+    request.headers
+      .get("authorization")
+      ?.replace(/^Bearer\s+/i, "");
 
-  if (!token) {
+  if (!token && path[0] !== "types") {
     return NextResponse.json(
       { message: "Please sign in to OMS" },
       { status: 401 }
@@ -70,18 +75,30 @@ async function forward(
   }
 
   const headers = new Headers({
-    Authorization: `Bearer ${token}`,
     Accept: "application/json",
   });
 
-  if (request.method !== "GET") {
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  if (
+    request.method !== "GET" &&
+    request.method !== "HEAD"
+  ) {
     headers.set(
       "Content-Type",
       "application/json"
     );
   }
 
-  const query = request.nextUrl.search;
+  const searchParams = new URLSearchParams(
+    request.nextUrl.searchParams
+  );
+  searchParams.delete("devBypass");
+  const query = searchParams.size
+    ? `?${searchParams.toString()}`
+    : "";
 
   try {
     const response = await fetch(
@@ -90,7 +107,8 @@ async function forward(
         method: request.method,
         headers,
         cache: "no-store",
-        ...(request.method !== "GET"
+        ...(request.method !== "GET" &&
+        request.method !== "HEAD"
           ? { body: await request.text() }
           : {}),
       }

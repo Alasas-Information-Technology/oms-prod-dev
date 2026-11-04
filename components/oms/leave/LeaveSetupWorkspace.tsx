@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -7,12 +6,14 @@ import {
   Check,
   ChevronRight,
   Copy,
+  Download,
   Eye,
   FileText,
+  Filter,
   Loader2,
   Pencil,
   Plus,
-  RefreshCw,
+  Search,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ import {
 } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -45,6 +47,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Tabs,
   TabsContent,
   TabsList,
@@ -56,13 +63,19 @@ import {
 
 import {
   createLeavePlan,
+  createLeaveType,
   deleteLeavePlan,
+  deleteLeaveType,
   getLeavePlans,
+  getLeaveTypeById,
   getLeaveTypes,
   updateLeavePlan,
+  updateLeaveType,
   type LeavePlan,
   type LeavePlanInput,
   type LeaveType,
+  type LeaveTypeFilterOptions,
+  type LeaveTypeInput,
 } from "@/lib/api/leave-management";
 
 // =====================================================
@@ -102,6 +115,20 @@ const MASTER_TABS: Array<{
   },
 ];
 
+type TypeForm = {
+  leaveTypeCode: string;
+  leaveTypeName: string;
+  leaveTypeDescription: string;
+  displayOrder: string;
+  pastDay: boolean;
+  currentDay: boolean;
+  futureDay: boolean;
+  sameDate: boolean;
+  hoursEntry: boolean;
+  requiresDocument: boolean;
+  isActive: boolean;
+};
+
 type PlanForm = {
   fiscalYearId: string;
   leaveTypeId: string;
@@ -127,8 +154,22 @@ type PlanRow = LeavePlan & {
 };
 
 // =====================================================
-// DEFAULT FORM
+// DEFAULT FORMS
 // =====================================================
+
+const emptyTypeForm = (): TypeForm => ({
+  leaveTypeCode: "",
+  leaveTypeName: "",
+  leaveTypeDescription: "",
+  displayOrder: "0",
+  pastDay: true,
+  currentDay: true,
+  futureDay: true,
+  sameDate: true,
+  hoursEntry: false,
+  requiresDocument: false,
+  isActive: true,
+});
 
 const emptyForm = (): PlanForm => ({
   fiscalYearId: "",
@@ -156,7 +197,81 @@ const emptyForm = (): PlanForm => ({
 
 const asText = (
   value: number | null | undefined
-) => value == null ? "" : String(value);
+) => (value == null ? "" : String(value));
+
+function formFromType(type: LeaveType): TypeForm {
+  return {
+    leaveTypeCode: type.leaveTypeCode ?? "",
+    leaveTypeName: type.leaveTypeName ?? "",
+    leaveTypeDescription:
+      type.leaveTypeDescription ??
+      type.description ??
+      "",
+    displayOrder: asText(type.displayOrder ?? 0),
+    pastDay: type.pastDay ?? true,
+    currentDay: type.currentDay ?? true,
+    futureDay: type.futureDay ?? true,
+    sameDate: type.sameDate ?? true,
+    hoursEntry: type.hoursEntry ?? false,
+    requiresDocument: type.requiresDocument ?? false,
+    isActive: type.isActive ?? true,
+  };
+}
+
+function payloadFromTypeForm(
+  form: TypeForm
+): LeaveTypeInput {
+  const code = form.leaveTypeCode.trim().toUpperCase();
+  const name = form.leaveTypeName.trim();
+  const description = form.leaveTypeDescription.trim();
+
+  if (code.length < 2 || code.length > 50) {
+    throw new Error(
+      "Leave Type Code is required and must be between 2 and 50 characters."
+    );
+  }
+
+  if (name.length < 2 || name.length > 150) {
+    throw new Error(
+      "Leave Type Name is required and must be between 2 and 150 characters."
+    );
+  }
+
+  if (description.length > 500) {
+    throw new Error(
+      "Description must not exceed 500 characters."
+    );
+  }
+
+  let displayOrder = 0;
+  if (form.displayOrder.trim() !== "") {
+    const parsed = Number(form.displayOrder);
+    if (
+      !Number.isFinite(parsed) ||
+      !Number.isInteger(parsed) ||
+      parsed < 0
+    ) {
+      throw new Error(
+        "Display Order must be a whole number greater than or equal to 0."
+      );
+    }
+    displayOrder = parsed;
+  }
+
+  return {
+    leaveTypeCode: code,
+    leaveTypeName: name,
+    leaveTypeDescription: description || null,
+    displayOrder,
+    pastDay: form.pastDay,
+    currentDay: form.currentDay,
+    futureDay: form.futureDay,
+    sameDate: form.sameDate,
+    hoursEntry: form.hoursEntry,
+    requiresDocument: form.requiresDocument,
+    isActive: form.isActive,
+  };
+}
 
 function formFromPlan(plan: LeavePlan): PlanForm {
   return {
@@ -365,6 +480,37 @@ export function LeaveSetupWorkspace() {
   const [saving, setSaving] =
     React.useState(false);
 
+  // Leave Types filters
+  const [typeSearch, setTypeSearch] =
+    React.useState("");
+  const [planSearch, setPlanSearch] =
+    React.useState("");
+  const [statusFilter, setStatusFilter] =
+    React.useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [hoursFilter, setHoursFilter] =
+    React.useState<"ALL" | "HOURS" | "DAYS">("ALL");
+  const [docFilter, setDocFilter] =
+    React.useState<"ALL" | "REQUIRED" | "OPTIONAL">("ALL");
+  const [includeInactive, setIncludeInactive] =
+    React.useState(false);
+
+  // Leave Types CRUD state
+  const [typeDialogOpen, setTypeDialogOpen] =
+    React.useState(false);
+  const [editingTypeId, setEditingTypeId] =
+    React.useState<string | null>(null);
+  const [typeForm, setTypeForm] =
+    React.useState<TypeForm>(emptyTypeForm);
+  const [typeFormError, setTypeFormError] =
+    React.useState("");
+  const [deleteTypeTarget, setDeleteTypeTarget] =
+    React.useState<LeaveType | null>(null);
+  const [selectedType, setSelectedType] =
+    React.useState<LeaveType | null>(null);
+  const [loadingTypeDetails, setLoadingTypeDetails] =
+    React.useState(false);
+
+  // Leave Plans CRUD state
   const [dialogOpen, setDialogOpen] =
     React.useState(false);
 
@@ -379,9 +525,6 @@ export function LeaveSetupWorkspace() {
 
   const [deleteTarget, setDeleteTarget] =
     React.useState<LeavePlan | null>(null);
-
-  const [selectedType, setSelectedType] =
-    React.useState<LeaveType | null>(null);
 
   const activeTab =
     MASTER_TABS.find(
@@ -415,6 +558,35 @@ export function LeaveSetupWorkspace() {
   // LOAD API DATA
   // =====================================================
 
+  const buildTypeFilters =
+    React.useCallback((): LeaveTypeFilterOptions => {
+      const filters: LeaveTypeFilterOptions = {};
+      if (statusFilter === "ACTIVE") {
+        filters.isActive = true;
+      } else if (statusFilter === "INACTIVE") {
+        filters.isActive = false;
+      }
+      if (hoursFilter === "HOURS") {
+        filters.hoursEntry = true;
+      } else if (hoursFilter === "DAYS") {
+        filters.hoursEntry = false;
+      }
+      if (docFilter === "REQUIRED") {
+        filters.requiresDocument = true;
+      } else if (docFilter === "OPTIONAL") {
+        filters.requiresDocument = false;
+      }
+      if (includeInactive) {
+        filters.includeInactive = true;
+      }
+      return filters;
+    }, [
+      statusFilter,
+      hoursFilter,
+      docFilter,
+      includeInactive,
+    ]);
+
   const reload = React.useCallback(async () => {
     setLoading(true);
     setTypesError("");
@@ -422,7 +594,7 @@ export function LeaveSetupWorkspace() {
 
     const [typeResult, planResult] =
       await Promise.allSettled([
-        getLeaveTypes(),
+        getLeaveTypes(buildTypeFilters()),
         getLeavePlans(),
       ]);
 
@@ -449,7 +621,7 @@ export function LeaveSetupWorkspace() {
     }
 
     setLoading(false);
-  }, []);
+  }, [buildTypeFilters]);
 
   React.useEffect(() => {
     void reload();
@@ -481,95 +653,418 @@ export function LeaveSetupWorkspace() {
     [plans, names]
   );
 
+  const filteredTypes = React.useMemo<LeaveType[]>(() => {
+    const q = typeSearch.trim().toLowerCase();
+    if (!q) return types;
+    return types.filter((row) =>
+      [
+        row.leaveTypeCode,
+        row.leaveTypeName,
+        row.leaveTypeDescription,
+        row.description,
+      ].some((val) =>
+        String(val ?? "")
+          .toLowerCase()
+          .includes(q)
+      )
+    );
+  }, [types, typeSearch]);
+
+  const filteredPlanRows = React.useMemo<PlanRow[]>(() => {
+    const q = planSearch.trim().toLowerCase();
+    if (!q) return planRows;
+    return planRows.filter((row) =>
+      [
+        row.leaveTypeName,
+        row.planType,
+        row.entitlementUnit,
+        row.accrualFrequency,
+      ].some((val) =>
+        String(val ?? "")
+          .toLowerCase()
+          .includes(q)
+      )
+    );
+  }, [planRows, planSearch]);
+
+  const exportCsv = React.useCallback(
+    <T extends Record<string, any>>(
+      rows: T[],
+      cols: ColumnDef<T>[],
+      filename: string
+    ) => {
+      if (rows.length === 0) return;
+      const headers = cols
+        .map((c) => c.header)
+        .join(",");
+      const csvContent = [
+        headers,
+        ...rows.map((row) =>
+          cols
+            .map((col) => {
+              const val = row[col.key];
+              const str =
+                typeof val === "string"
+                  ? val
+                  : String(val ?? "");
+              return `"${str.replace(/"/g, '""')}"`;
+            })
+            .join(",")
+        ),
+      ].join("\n");
+
+      const blob = new Blob([csvContent], {
+        type: "text/csv;charset=utf-8;",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `${filename}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    },
+    []
+  );
+
+  // =====================================================
+  // LEAVE TYPES VIEW / CREATE / EDIT / DELETE
+  // =====================================================
+
+  const openViewType = React.useCallback(
+    async (row: LeaveType) => {
+      setSelectedType(row);
+      if (row.isDeleted) return;
+      setLoadingTypeDetails(true);
+      try {
+        const fresh = await getLeaveTypeById(
+          row.leaveTypeId
+        );
+        setSelectedType(fresh);
+      } catch {
+        // Keep row data if fetch by ID fails
+      } finally {
+        setLoadingTypeDetails(false);
+      }
+    },
+    []
+  );
+
+  const openCreateType = React.useCallback(() => {
+    setEditingTypeId(null);
+    setTypeForm(emptyTypeForm());
+    setTypeFormError("");
+    setTypeDialogOpen(true);
+  }, []);
+
+  const openEditType = React.useCallback(
+    (row: LeaveType) => {
+      setEditingTypeId(row.leaveTypeId);
+      setTypeForm(formFromType(row));
+      setTypeFormError("");
+      setTypeDialogOpen(true);
+    },
+    []
+  );
+
+  function setTypeValue<K extends keyof TypeForm>(
+    key: K,
+    value: TypeForm[K]
+  ) {
+    setTypeForm((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  }
+
+  async function saveType(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (saving) return;
+
+    try {
+      const payload = payloadFromTypeForm(typeForm);
+
+      setSaving(true);
+      setTypeFormError("");
+
+      if (editingTypeId) {
+        await updateLeaveType(
+          editingTypeId,
+          payload
+        );
+      } else {
+        await createLeaveType(payload);
+      }
+
+      setTypeDialogOpen(false);
+
+      toast.success(
+        editingTypeId
+          ? "Leave Type updated."
+          : "Leave Type created."
+      );
+
+      await reload();
+    } catch (error) {
+      setTypeFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save Leave Type."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmDeleteType() {
+    if (!deleteTypeTarget || saving) return;
+
+    setSaving(true);
+    setTypesError("");
+
+    try {
+      const res = await deleteLeaveType(
+        deleteTypeTarget.leaveTypeId
+      );
+
+      setDeleteTypeTarget(null);
+
+      toast.success(
+        res?.message || "Leave Type deleted."
+      );
+
+      await reload();
+    } catch (error) {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Unable to delete Leave Type.";
+      setTypesError(msg);
+      toast.error(msg);
+      setDeleteTypeTarget(null);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   // =====================================================
   // LEAVE TYPES COLUMNS
   // =====================================================
+
+  const skeletonTypes = React.useMemo<LeaveType[]>(
+    () =>
+      Array.from({ length: 5 }, (_, idx) => ({
+        leaveTypeId: `__skeleton_type_${idx}`,
+        leaveTypeCode: "",
+        leaveTypeName: "",
+        leaveTypeDescription: null,
+        pastDay: false,
+        currentDay: true,
+        futureDay: true,
+        sameDate: true,
+        hoursEntry: false,
+        displayOrder: idx + 1,
+        requiresDocument: false,
+        isActive: true,
+      })),
+    []
+  );
+
+  const skeletonPlans = React.useMemo<PlanRow[]>(
+    () =>
+      Array.from({ length: 5 }, (_, idx) => ({
+        leavePlanId: `__skeleton_plan_${idx}`,
+        fiscalYearId: null,
+        leaveTypeId: "",
+        leaveTypeName: "",
+        planType: "",
+        entitlementUnit: "DAYS",
+        annualEntitlement: null,
+        accrualFrequency: null,
+        accrualRate: null,
+        carryforwardLimit: null,
+        carryforwardExpiryMonths: null,
+        waitingPeriodDays: 0,
+        minRequestUnits: null,
+        maxRequestUnits: null,
+        advanceNoticeDays: 0,
+        allowHalfDay: false,
+        excludeNonWorkingDays: false,
+        excludePublicHolidays: false,
+        requiresDocument: false,
+      })),
+    []
+  );
 
   const typeColumns =
     React.useMemo<ColumnDef<LeaveType>[]>(() => [
       {
         key: "leaveTypeCode",
         header: "Leave Type Code",
-        sortable: true,
-        width: "190px",
-        render: (_, row) => (
-          <span className="font-mono text-[13px] font-semibold text-[#15244d]">
-            {row.leaveTypeCode}
-          </span>
-        ),
+        sortable: !loading,
+        width: "160px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-20 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.leaveTypeCode}
+            </span>
+          ),
       },
       {
         key: "leaveTypeName",
         header: "Leave Type",
-        sortable: true,
-        width: "320px",
-        render: (_, row) => (
-          <div className="flex min-w-0 items-center gap-3 py-1">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[#35569b]">
-              <FileText
-                className="size-5"
-                aria-hidden="true"
-              />
-            </span>
+        sortable: !loading,
+        width: "280px",
+        render: (_, row) => {
+          if (loading) {
+            return (
+              <div className="min-w-0 space-y-2 py-1">
+                <Skeleton className="h-4 w-32 rounded-md" />
+                <Skeleton className="h-3 w-44 rounded-md" />
+              </div>
+            );
+          }
 
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold text-[#122554]">
+          const desc =
+            row.leaveTypeDescription ??
+            row.description;
+          return (
+            <div className="min-w-0 py-1">
+              <p className="truncate text-foreground">
                 {row.leaveTypeName}
               </p>
 
-              <p className="mt-1 truncate text-xs text-[#617ba2]">
-                {row.description || "Leave master"}
+              <p className="mt-0.5 truncate text-muted-foreground">
+                {desc || "Leave master"}
               </p>
             </div>
-          </div>
-        ),
+          );
+        },
       },
       {
-        key: "description",
-        header: "Description",
-        render: (_, row) => (
-          <span
-            className="block max-w-[260px] truncate text-[13px] text-[#283756]"
-            title={row.description || ""}
-          >
-            {row.description || "—"}
-          </span>
-        ),
+        key: "bookingRules",
+        header: "Booking Rules",
+        width: "260px",
+        render: (_, row) => {
+          if (loading) {
+            return (
+              <div className="flex flex-wrap gap-1.5">
+                <Skeleton className="h-5 w-14 rounded" />
+                <Skeleton className="h-5 w-14 rounded" />
+                <Skeleton className="h-5 w-16 rounded" />
+              </div>
+            );
+          }
+
+          const tags: string[] = [];
+          if (row.pastDay) tags.push("Past");
+          if (row.currentDay) tags.push("Current");
+          if (row.futureDay) tags.push("Future");
+          if (row.sameDate) tags.push("Same-Day");
+          if (row.hoursEntry) tags.push("Hourly");
+
+          return (
+            <div className="flex flex-wrap gap-1">
+              {tags.length > 0 ? (
+                tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-700"
+                  >
+                    {tag}
+                  </span>
+                ))
+              ) : (
+                <span className="text-muted-foreground">
+                  Standard
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        key: "requiresDocument",
+        header: "Document",
+        sortable: !loading,
+        width: "130px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-6 w-20 rounded-full" />
+          ) : (
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 ${
+                row.requiresDocument
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-slate-200 bg-slate-50 text-slate-600"
+              }`}
+            >
+              {row.requiresDocument
+                ? "Required"
+                : "Optional"}
+            </span>
+          ),
+      },
+      {
+        key: "displayOrder",
+        header: "Order",
+        sortable: !loading,
+        width: "90px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-8 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.displayOrder ?? 0}
+            </span>
+          ),
       },
       {
         key: "isActive",
         header: "Status",
-        sortable: true,
-        width: "150px",
+        sortable: !loading,
+        width: "140px",
         render: (_, row) => {
-          const active = row.isActive === true;
-          const inactive = row.isActive === false;
+          if (loading) {
+            return (
+              <Skeleton className="h-6 w-20 rounded-full" />
+            );
+          }
+
+          const deleted = row.isDeleted === true;
+          const active =
+            !deleted && row.isActive === true;
 
           return (
             <span
-              className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium ${
-                active
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : inactive
-                    ? "border-slate-200 bg-slate-50 text-slate-600"
-                    : "border-slate-200 bg-white text-slate-500"
+              className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 ${
+                deleted
+                  ? "border-red-200 bg-red-50 text-red-700"
+                  : active
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-600"
               }`}
             >
               <span
                 className={`size-2 rounded-full ${
-                  active
-                    ? "bg-emerald-500"
-                    : inactive
-                      ? "bg-slate-400"
-                      : "bg-slate-300"
+                  deleted
+                    ? "bg-red-500"
+                    : active
+                      ? "bg-emerald-500"
+                      : "bg-slate-400"
                 }`}
               />
 
-              {active
-                ? "Active"
-                : inactive
-                  ? "Inactive"
-                  : "Not specified"}
+              {deleted
+                ? "Deleted"
+                : active
+                  ? "Active"
+                  : "Inactive"}
             </span>
           );
         },
@@ -578,27 +1073,30 @@ export function LeaveSetupWorkspace() {
         key: "action",
         header: "Action",
         width: "180px",
-        render: (_, row) => (
-          <button
-            type="button"
-            onClick={() => setSelectedType(row)}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#dfe5ef] bg-white px-4 text-[13px] font-semibold text-[#263c74] shadow-sm transition-colors hover:bg-[#f5f8ff]"
-          >
-            <Eye
-              className="size-4"
-              aria-hidden="true"
-            />
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-9 w-32 rounded-lg" />
+          ) : (
+            <button
+              type="button"
+              onClick={() => void openViewType(row)}
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+            >
+              <Eye
+                className="size-4"
+                aria-hidden="true"
+              />
 
-            View details
+              View details
 
-            <ChevronRight
-              className="ml-1 size-4 text-[#7085aa]"
-              aria-hidden="true"
-            />
-          </button>
-        ),
+              <ChevronRight
+                className="ml-1 size-4 text-slate-400"
+                aria-hidden="true"
+              />
+            </button>
+          ),
       },
-    ], []);
+    ], [loading, openViewType]);
 
   // =====================================================
   // LEAVE TYPES ROW ACTIONS
@@ -609,7 +1107,12 @@ export function LeaveSetupWorkspace() {
       {
         label: "View details",
         icon: <Eye className="size-4" />,
-        onClick: (row) => setSelectedType(row),
+        onClick: (row) => void openViewType(row),
+      },
+      {
+        label: "Edit Leave Type",
+        icon: <Pencil className="size-4" />,
+        onClick: openEditType,
       },
       {
         label: "Copy leave type code",
@@ -634,7 +1137,14 @@ export function LeaveSetupWorkspace() {
             );
         },
       },
-    ], []);
+      {
+        label: "Delete Leave Type",
+        icon: <Trash2 className="size-4" />,
+        onClick: setDeleteTypeTarget,
+        variant: "destructive",
+        separator: true,
+      },
+    ], [openEditType, openViewType]);
 
   // =====================================================
   // LEAVE CONFIG COLUMNS
@@ -645,58 +1155,93 @@ export function LeaveSetupWorkspace() {
       {
         key: "leaveTypeName",
         header: "Leave Type",
-        sortable: true,
-        render: (_, row) => (
-          <span className="font-semibold text-foreground">
-            {row.leaveTypeName}
-          </span>
-        ),
+        sortable: !loading,
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-32 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.leaveTypeName}
+            </span>
+          ),
       },
       {
         key: "planType",
         header: "Plan Type",
-        sortable: true,
+        sortable: !loading,
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-20 rounded-md" />
+          ) : (
+            row.planType
+          ),
       },
       {
         key: "entitlementUnit",
         header: "Unit",
-        sortable: true,
+        sortable: !loading,
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-14 rounded-md" />
+          ) : (
+            row.entitlementUnit
+          ),
       },
       {
         key: "annualEntitlement",
         header: "Entitlement",
-        sortable: true,
+        sortable: !loading,
         render: (_, row) =>
-          displayNumber(row.annualEntitlement),
+          loading ? (
+            <Skeleton className="h-4 w-12 rounded-md" />
+          ) : (
+            displayNumber(row.annualEntitlement)
+          ),
       },
       {
         key: "accrualFrequency",
         header: "Accrual",
-        sortable: true,
+        sortable: !loading,
         render: (_, row) =>
-          row.accrualFrequency || "—",
+          loading ? (
+            <Skeleton className="h-4 w-20 rounded-md" />
+          ) : (
+            row.accrualFrequency || "—"
+          ),
       },
       {
         key: "accrualRate",
         header: "Rate",
         render: (_, row) =>
-          displayNumber(row.accrualRate),
+          loading ? (
+            <Skeleton className="h-4 w-12 rounded-md" />
+          ) : (
+            displayNumber(row.accrualRate)
+          ),
       },
       {
         key: "carryforwardLimit",
         header: "Carryforward",
         render: (_, row) =>
-          displayNumber(row.carryforwardLimit),
+          loading ? (
+            <Skeleton className="h-4 w-12 rounded-md" />
+          ) : (
+            displayNumber(row.carryforwardLimit)
+          ),
       },
       {
         key: "requiresDocument",
         header: "Document",
         render: (_, row) =>
-          row.requiresDocument
-            ? "Required"
-            : "Optional",
+          loading ? (
+            <Skeleton className="h-5 w-16 rounded-full" />
+          ) : row.requiresDocument ? (
+            "Required"
+          ) : (
+            "Optional"
+          ),
       },
-    ], []);
+    ], [loading]);
 
   // =====================================================
   // CREATE / EDIT LEAVE CONFIG
@@ -883,58 +1428,15 @@ export function LeaveSetupWorkspace() {
   // =====================================================
 
   return (
-    <div className="min-h-full w-full min-w-0 bg-card dark:bg-background">
+    <div className="flex min-h-full w-full min-w-0 flex-col bg-card dark:bg-background">
       <Tabs
         value={tab}
         onValueChange={(value) =>
           setTab(value as SetupTab)
         }
-        className="w-full min-w-0 gap-0"
+        className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-0"
       >
-        {/* COMPACT HEADER - REQUISITION SETTINGS STYLE */}
-
-        <div className="flex min-h-[56px] items-center justify-between gap-3 border-b border-[#e2e5ea] border-l-[5px] border-l-[#252d55] bg-white px-5 md:px-8">
-          <h1 className="text-[19px] font-bold uppercase tracking-tight text-[#202944] sm:text-[20px]">
-            LEAVE SETUP
-          </h1>
-
-          {loading ? (
-            <span
-              role="status"
-              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 sm:text-sm"
-            >
-              <Loader2
-                className="size-4 animate-spin"
-                aria-hidden="true"
-              />
-              Loading masters
-            </span>
-          ) : typesError || plansError ? (
-            <span
-              role="status"
-              className="inline-flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 sm:text-sm"
-            >
-              <AlertCircle
-                className="size-4"
-                aria-hidden="true"
-              />
-              Masters unavailable
-            </span>
-          ) : (
-            <span
-              role="status"
-              className="inline-flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:text-sm"
-            >
-              <Check
-                className="size-4"
-                aria-hidden="true"
-              />
-              Masters connected
-            </span>
-          )}
-        </div>
-
-        {/* SHARED TABS BELOW HEADER */}
+        {/* SHARED TABS */}
 
         <div className="min-w-0 border-b border-[#e2e5ea] bg-white px-4 md:px-8">
           <TabsList
@@ -945,7 +1447,7 @@ export function LeaveSetupWorkspace() {
               <TabsTrigger
                 key={item.value}
                 value={item.value}
-                className="min-h-12 shrink-0 rounded-none border-0 bg-transparent px-1.5 py-3.5 text-sm font-medium text-[#526071] shadow-none hover:text-[#25364b] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#25364b] data-[state=active]:shadow-none data-[state=active]:after:bg-[#78afbf]"
+                className="min-h-12 shrink-0 cursor-pointer rounded-none border-0 bg-transparent px-1.5 py-3.5 text-sm font-medium text-[#526071] shadow-none hover:text-[#25364b] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-[#25364b] data-[state=active]:shadow-none data-[state=active]:after:bg-[#78afbf]"
               >
                 {item.label}
               </TabsTrigger>
@@ -959,32 +1461,192 @@ export function LeaveSetupWorkspace() {
 
         <TabsContent
           value="types"
-          className="mt-0 p-4 md:p-6"
+          className="mt-0 flex min-h-0 flex-1 flex-col p-4 md:p-6"
         >
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-foreground">
-                Leave Types
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                View and search master Leave Types.
-              </p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card">
+            <div className="relative w-full sm:max-w-sm">
+              <Input
+                placeholder="Search leave types..."
+                value={typeSearch}
+                onChange={(e) =>
+                  setTypeSearch(e.target.value)
+                }
+                startIcon={
+                  <Search className="h-4 w-4 text-slate-400" />
+                }
+                className="h-9 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs font-medium text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">
-                Read-only master
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 cursor-pointer gap-2 rounded-xl border-slate-200 px-3 text-xs font-semibold text-[#252d55]"
+                  >
+                    <Filter className="size-3.5" />
+                    Filters
+                    {(statusFilter !== "ALL" ||
+                      hoursFilter !== "ALL" ||
+                      docFilter !== "ALL") && (
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#252d55] text-[10px] font-bold text-white">
+                        {
+                          [
+                            statusFilter !== "ALL",
+                            hoursFilter !== "ALL",
+                            docFilter !== "ALL",
+                          ].filter(Boolean).length
+                        }
+                      </span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+
+                <PopoverContent
+                  align="end"
+                  className="w-72 space-y-4 rounded-xl p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Filter Leave Types
+                    </span>
+                    {(statusFilter !== "ALL" ||
+                      hoursFilter !== "ALL" ||
+                      docFilter !== "ALL") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter("ALL");
+                          setHoursFilter("ALL");
+                          setDocFilter("ALL");
+                        }}
+                        className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-600">
+                      Status
+                    </Label>
+                    <select
+                      aria-label="Filter by status"
+                      value={statusFilter}
+                      onChange={(e) =>
+                        setStatusFilter(
+                          e.target.value as
+                            | "ALL"
+                            | "ACTIVE"
+                            | "INACTIVE"
+                        )
+                      }
+                      className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="ALL">
+                        All Statuses
+                      </option>
+                      <option value="ACTIVE">
+                        Active
+                      </option>
+                      <option value="INACTIVE">
+                        Inactive
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-600">
+                      Time Tracking
+                    </Label>
+                    <select
+                      aria-label="Filter by entry mode"
+                      value={hoursFilter}
+                      onChange={(e) =>
+                        setHoursFilter(
+                          e.target.value as
+                            | "ALL"
+                            | "HOURS"
+                            | "DAYS"
+                        )
+                      }
+                      className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="ALL">
+                        All Tracking Modes
+                      </option>
+                      <option value="HOURS">
+                        Hourly
+                      </option>
+                      <option value="DAYS">
+                        Daily
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-600">
+                      Supporting Document
+                    </Label>
+                    <select
+                      aria-label="Filter by document requirement"
+                      value={docFilter}
+                      onChange={(e) =>
+                        setDocFilter(
+                          e.target.value as
+                            | "ALL"
+                            | "REQUIRED"
+                            | "OPTIONAL"
+                        )
+                      }
+                      className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="ALL">
+                        All Document Rules
+                      </option>
+                      <option value="REQUIRED">
+                        Required
+                      </option>
+                      <option value="OPTIONAL">
+                        Optional
+                      </option>
+                    </select>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <button
+                type="button"
+                disabled={
+                  loading ||
+                  filteredTypes.length === 0
+                }
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                onClick={() =>
+                  exportCsv(
+                    filteredTypes,
+                    typeColumns,
+                    "leave-types"
+                  )
+                }
+              >
+                <Download size={14} />
+                Export CSV
+              </button>
 
               <Button
                 type="button"
-                variant="outline"
                 size="sm"
+                className="cursor-pointer"
                 disabled={loading || saving}
-                onClick={() => void reload()}
+                onClick={openCreateType}
               >
-                <RefreshCw className="mr-2 size-4" />
-                Refresh
+                <Plus className="mr-2 size-4" />
+                Add Leave Type
               </Button>
             </div>
           </div>
@@ -1000,20 +1662,11 @@ export function LeaveSetupWorkspace() {
 
           <DataTable<LeaveType>
             columns={typeColumns}
-            data={types}
+            data={loading ? skeletonTypes : filteredTypes}
             keyField="leaveTypeId"
-            loading={loading}
-            rowActions={typeActions}
-            className="[&_thead]:!bg-[#e8eefb] [&_thead_th]:!text-[12px] [&_tbody_td]:!text-[13px] [&_tbody_tr]:!h-[72px]"
-            enableSearch
-            searchPlaceholder="Search leave types..."
-            globalFilterFields={[
-              "leaveTypeCode",
-              "leaveTypeName",
-              "description",
-            ]}
-            enableExport
-            exportFilename="leave-types"
+            loading={false}
+            rowActions={loading ? undefined : typeActions}
+            className="flex-1 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col [&_[data-slot=table-container]]:flex-1 [&_tbody_td]:!font-normal [&_tbody_tr]:!h-[64px]"
             pageSize={10}
             pageSizeOptions={[10, 20, 50]}
             emptyMessage="No Leave Types found."
@@ -1026,34 +1679,47 @@ export function LeaveSetupWorkspace() {
 
         <TabsContent
           value="plans"
-          className="mt-0 p-4 md:p-6"
+          className="mt-0 flex min-h-0 flex-1 flex-col p-4 md:p-6"
         >
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-foreground">
-                Leave Config
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Create and maintain leave entitlement
-                and accrual policies.
-              </p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card">
+            <div className="relative w-full sm:max-w-sm">
+              <Input
+                placeholder="Search leave config..."
+                value={planSearch}
+                onChange={(e) =>
+                  setPlanSearch(e.target.value)
+                }
+                startIcon={
+                  <Search className="h-4 w-4 text-slate-400" />
+                }
+                className="h-9 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs font-medium text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button
+            <div className="flex flex-wrap items-center gap-2">
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
-                disabled={loading || saving}
-                onClick={() => void reload()}
+                disabled={
+                  loading ||
+                  filteredPlanRows.length === 0
+                }
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                onClick={() =>
+                  exportCsv(
+                    filteredPlanRows,
+                    planColumns,
+                    "leave-config"
+                  )
+                }
               >
-                <RefreshCw className="mr-2 size-4" />
-                Refresh
-              </Button>
+                <Download size={14} />
+                Export CSV
+              </button>
 
               <Button
                 type="button"
                 size="sm"
+                className="cursor-pointer"
                 onClick={openCreate}
                 disabled={
                   loading ||
@@ -1079,20 +1745,11 @@ export function LeaveSetupWorkspace() {
 
           <DataTable<PlanRow>
             columns={planColumns}
-            data={planRows}
+            data={loading ? skeletonPlans : filteredPlanRows}
             keyField="leavePlanId"
-            loading={loading}
-            rowActions={planActions}
-            enableSearch
-            searchPlaceholder="Search leave config..."
-            globalFilterFields={[
-              "leaveTypeName",
-              "planType",
-              "entitlementUnit",
-              "accrualFrequency",
-            ]}
-            enableExport
-            exportFilename="leave-config"
+            loading={false}
+            rowActions={loading ? undefined : planActions}
+            className="flex-1 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col [&_[data-slot=table-container]]:flex-1 [&_tbody_td]:!font-normal"
             pageSize={10}
             pageSizeOptions={[10, 20, 50]}
             emptyMessage="No leave configurations found."
@@ -1113,16 +1770,6 @@ export function LeaveSetupWorkspace() {
             value={item.value}
             className="mt-0 p-4 md:p-6"
           >
-            <div className="mb-5">
-              <h2 className="text-lg font-bold text-foreground">
-                {item.label}
-              </h2>
-
-              <p className="mt-1 text-sm text-muted-foreground">
-                Configuration for {item.table}.
-              </p>
-            </div>
-
             <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-sm text-muted-foreground">
               The backend endpoints for this master
               have not yet been connected.
@@ -1149,23 +1796,38 @@ export function LeaveSetupWorkspace() {
             </DialogTitle>
 
             <DialogDescription>
-              Leave Type master data from the existing
-              backend API. This screen is read-only.
+              Authoritative record from masters.tbl_Leave_Type.
             </DialogDescription>
           </DialogHeader>
 
           {selectedType && (
             <div className="space-y-4 py-2 text-sm">
-              <div>
-                <Label>Leave Type Code</Label>
-                <p className="mt-1 font-mono font-semibold text-[#252d55]">
-                  {selectedType.leaveTypeCode}
-                </p>
+              {loadingTypeDetails && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Refreshing details...
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Leave Type Code</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedType.leaveTypeCode}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Display Order</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedType.displayOrder ?? 0}
+                  </p>
+                </div>
               </div>
 
               <div>
-                <Label>Leave Type</Label>
-                <p className="mt-1 font-semibold text-[#252d55]">
+                <Label>Leave Type Name</Label>
+                <p className="mt-1 text-foreground">
                   {selectedType.leaveTypeName}
                 </p>
               </div>
@@ -1173,27 +1835,122 @@ export function LeaveSetupWorkspace() {
               <div>
                 <Label>Description</Label>
                 <p className="mt-1 whitespace-pre-wrap text-slate-600">
-                  {selectedType.description || "—"}
+                  {selectedType.leaveTypeDescription ||
+                    selectedType.description ||
+                    "—"}
                 </p>
               </div>
 
-              <div>
-                <Label>Status</Label>
-                <p className="mt-1 text-slate-700">
-                  {selectedType.isActive === true
-                    ? "Active"
-                    : selectedType.isActive === false
-                      ? "Inactive"
-                      : "Not specified"}
-                </p>
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                <div>
+                  <span className="text-slate-500">
+                    Past Dates:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedType.pastDay
+                      ? "Allowed"
+                      : "Blocked"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Current Day:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedType.currentDay
+                      ? "Allowed"
+                      : "Blocked"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Future Dates:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedType.futureDay
+                      ? "Allowed"
+                      : "Blocked"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Same Start/End Date:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedType.sameDate
+                      ? "Allowed"
+                      : "Blocked"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Hourly Tracking:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedType.hoursEntry
+                      ? "Enabled"
+                      : "Disabled"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Supporting Document:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedType.requiresDocument
+                      ? "Required"
+                      : "Optional"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Status</Label>
+                  <p className="mt-1 text-slate-700">
+                    {selectedType.isDeleted
+                      ? "Deleted"
+                      : selectedType.isActive
+                        ? "Active"
+                        : "Inactive"}
+                  </p>
+                </div>
+
+                {selectedType.createdBy && (
+                  <div>
+                    <Label>Created By</Label>
+                    <p className="mt-1 text-slate-700">
+                      {selectedType.createdBy}
+                      {selectedType.createdDate
+                        ? ` (${selectedType.createdDate})`
+                        : ""}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}
 
           <DialogFooter>
+            {selectedType && !selectedType.isDeleted && (
+              <Button
+                type="button"
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => {
+                  const target = selectedType;
+                  setSelectedType(null);
+                  openEditType(target);
+                }}
+              >
+                <Pencil className="mr-2 size-4" />
+                Edit
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
+              className="cursor-pointer"
               onClick={() => setSelectedType(null)}
             >
               Close
@@ -1201,6 +1958,237 @@ export function LeaveSetupWorkspace() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ============================================= */}
+      {/* CREATE / EDIT LEAVE TYPE DIALOG */}
+      {/* ============================================= */}
+
+      <Dialog
+        open={typeDialogOpen}
+        onOpenChange={(open) => {
+          if (!saving) setTypeDialogOpen(open);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingTypeId
+                ? "Edit Leave Type"
+                : "Add Leave Type"}
+            </DialogTitle>
+
+            <DialogDescription>
+              Configure the Leave Type master details
+              and booking rules.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={(event) => void saveType(event)}
+            className="space-y-5"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Leave Type Code *">
+                <Input
+                  required
+                  minLength={2}
+                  maxLength={50}
+                  placeholder="e.g. ANNUAL"
+                  value={typeForm.leaveTypeCode}
+                  onChange={(event) =>
+                    setTypeValue(
+                      "leaveTypeCode",
+                      event.target.value.toUpperCase()
+                    )
+                  }
+                />
+              </FormField>
+
+              <FormField label="Leave Type Name *">
+                <Input
+                  required
+                  minLength={2}
+                  maxLength={150}
+                  placeholder="e.g. Annual Leave"
+                  value={typeForm.leaveTypeName}
+                  onChange={(event) =>
+                    setTypeValue(
+                      "leaveTypeName",
+                      event.target.value
+                    )
+                  }
+                />
+              </FormField>
+
+              <FormField label="Display Order">
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={typeForm.displayOrder}
+                  onChange={(event) =>
+                    setTypeValue(
+                      "displayOrder",
+                      event.target.value
+                    )
+                  }
+                />
+              </FormField>
+            </div>
+
+            <FormField label="Description">
+              <textarea
+                rows={3}
+                maxLength={500}
+                placeholder="Detailed description or policy notes (optional, max 500 characters)"
+                value={typeForm.leaveTypeDescription}
+                onChange={(event) =>
+                  setTypeValue(
+                    "leaveTypeDescription",
+                    event.target.value
+                  )
+                }
+                className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </FormField>
+
+            <div className="grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-2">
+              {(
+                [
+                  [
+                    "pastDay",
+                    "Allow Past Dates Application",
+                  ],
+                  [
+                    "currentDay",
+                    "Allow Current Day Application",
+                  ],
+                  [
+                    "futureDay",
+                    "Allow Future Dates Application",
+                  ],
+                  [
+                    "sameDate",
+                    "Allow Same Start/End Date",
+                  ],
+                  [
+                    "hoursEntry",
+                    "Enable Hourly Time-Tracking",
+                  ],
+                  [
+                    "requiresDocument",
+                    "Requires Supporting Document",
+                  ],
+                  ["isActive", "Active Status"],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex items-center gap-3 text-sm"
+                >
+                  <Checkbox
+                    checked={typeForm[key]}
+                    onCheckedChange={(checked) =>
+                      setTypeValue(
+                        key,
+                        checked === true
+                      )
+                    }
+                    disabled={saving}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            {typeFormError && (
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                {typeFormError}
+              </p>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                className="cursor-pointer"
+                disabled={saving}
+                onClick={() => setTypeDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="submit"
+                className="cursor-pointer"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : editingTypeId
+                    ? "Save Changes"
+                    : "Add Leave Type"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* ============================================= */}
+      {/* DELETE LEAVE TYPE CONFIRMATION */}
+      {/* ============================================= */}
+
+      <AlertDialog
+        open={deleteTypeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !saving) {
+            setDeleteTypeTarget(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete Leave Type?
+            </AlertDialogTitle>
+
+            <AlertDialogDescription>
+              This will soft-delete{" "}
+              <span className="font-semibold">
+                {deleteTypeTarget?.leaveTypeName} (
+                {deleteTypeTarget?.leaveTypeCode})
+              </span>
+              . Deletion is blocked if any active Leave
+              Config references this Leave Type.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              className="cursor-pointer"
+              disabled={saving}
+            >
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              className="cursor-pointer"
+              disabled={saving}
+              onClick={(event) => {
+                event.preventDefault();
+                void confirmDeleteType();
+              }}
+            >
+              {saving
+                ? "Deleting..."
+                : "Delete Leave Type"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ============================================= */}
       {/* CREATE / EDIT LEAVE CONFIG DIALOG */}
@@ -1249,7 +2237,8 @@ export function LeaveSetupWorkspace() {
                   {types
                     .filter(
                       (type) =>
-                        type.isActive !== false ||
+                        (type.isActive !== false &&
+                          !type.isDeleted) ||
                         type.leaveTypeId ===
                           form.leaveTypeId
                     )
@@ -1399,6 +2388,7 @@ export function LeaveSetupWorkspace() {
               <Button
                 type="button"
                 variant="outline"
+                className="cursor-pointer"
                 disabled={saving}
                 onClick={() => setDialogOpen(false)}
               >
@@ -1407,6 +2397,7 @@ export function LeaveSetupWorkspace() {
 
               <Button
                 type="submit"
+                className="cursor-pointer"
                 disabled={saving}
               >
                 {saving
