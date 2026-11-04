@@ -125,3 +125,4 @@ export const RemoveDocumentModal: React.FC<RemoveDocumentModalProps> = ({
     </Dialog>
   );
 };
+

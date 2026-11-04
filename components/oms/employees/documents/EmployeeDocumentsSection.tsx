@@ -425,3 +425,4 @@ export const EmployeeDocumentsSection: React.FC<EmployeeDocumentsSectionProps> =
     </div>
   );
 };
+
