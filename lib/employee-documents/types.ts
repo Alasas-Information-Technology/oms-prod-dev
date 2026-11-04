@@ -62,6 +62,31 @@ export interface DocumentType {
   isActive: boolean;
 }
 
+export interface CreateDocumentTypeInput {
+  typeCode: string;
+  displayName: string;
+  category: DocumentCategory;
+  folderSlug: string;
+  appliesTo: AppliesTo;
+  requirementCode?: string | null;
+  requirementLevel: RequirementLevel;
+  issueDateRule: DocumentRule;
+  expiryDateRule: DocumentRule;
+  numberRule: DocumentRule;
+  allowsMultiple?: boolean;
+  sides?: 1 | 2;
+  extractorCode?: string | null;
+  warnDays?: number;
+  sensitive?: boolean;
+  encryptNumber?: boolean;
+  allowedContentTypes?: string[];
+  maxSizeMb?: number;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateDocumentTypeInput extends Partial<CreateDocumentTypeInput> {}
+
 /** Staging upload response (Section 7.3) */
 export interface StagingUploadResponse {
   stagingId: string;

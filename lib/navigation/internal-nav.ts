@@ -632,7 +632,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
       userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
       userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
-      userHasPermission(ctx.permissions, "SECURITY.VIEW"),
+      userHasPermission(ctx.permissions, "SECURITY.VIEW") ||
+      userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
+      userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN"),
     items: [
       {
         id: "nav-settings-group",
@@ -660,6 +662,16 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
               userHasPermission(ctx.permissions, "APPROVAL.VIEW") ||
               userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN"),
+          },
+          {
+            id: "sub-document-types-settings",
+            title: "Document Types",
+            url: "/app/settings/document-types",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_MANAGER"]) ||
+              userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
+              userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN"),
           },
           {
             id: "sub-security-settings",

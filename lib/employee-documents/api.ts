@@ -6,6 +6,8 @@
 import api from "@/lib/api/axios";
 import type {
   DocumentType,
+  CreateDocumentTypeInput,
+  UpdateDocumentTypeInput,
   StagingUploadResponse,
   AnalyzeResponse,
   DocumentCommitPayload,
@@ -16,11 +18,134 @@ import type {
 } from "./types";
 
 /**
- * Fetch all active document types from the registry.
+ * Normalizes document type data from either camelCase or snake_case API representations.
  */
-export async function fetchDocumentTypes(): Promise<DocumentType[]> {
-  const response = await api.get<DocumentType[]>("/workforce/document-types");
-  return response.data;
+export function normalizeDocumentType(raw: any): DocumentType {
+  return {
+    id: raw.id || raw.type_id || "",
+    typeCode: raw.typeCode || raw.type_code || "",
+    displayName: raw.displayName || raw.display_name || "",
+    category: raw.category || "OTHER",
+    folderSlug: raw.folderSlug || raw.folder_slug || "",
+    appliesTo: raw.appliesTo || raw.applies_to || "EMPLOYEE",
+    requirementCode:
+      raw.requirementCode !== undefined
+        ? raw.requirementCode
+        : (raw.requirement_code ?? null),
+    requirementLevel:
+      raw.requirementLevel || raw.requirement_level || "OPTIONAL",
+    issueDateRule: raw.issueDateRule || raw.issue_date_rule || "OPTIONAL",
+    expiryDateRule: raw.expiryDateRule || raw.expiry_date_rule || "OPTIONAL",
+    numberRule: raw.numberRule || raw.number_rule || "OPTIONAL",
+    allowsMultiple: Boolean(raw.allowsMultiple ?? raw.allows_multiple),
+    sides: (raw.sides === 2 ? 2 : 1) as 1 | 2,
+    extractorCode:
+      raw.extractorCode !== undefined
+        ? raw.extractorCode
+        : (raw.extractor_code ?? null),
+    warnDays: Number(raw.warnDays ?? raw.warn_days ?? 30),
+    sensitive: Boolean(raw.sensitive),
+    encryptNumber: Boolean(raw.encryptNumber ?? raw.encrypt_number),
+    allowedContentTypes: Array.isArray(raw.allowedContentTypes)
+      ? raw.allowedContentTypes
+      : typeof raw.allowed_content_types === "string"
+      ? raw.allowed_content_types.split(",").map((s: string) => s.trim())
+      : ["application/pdf", "image/png", "image/jpeg"],
+    maxSizeBytes: Number(
+      raw.maxSizeBytes ??
+        (raw.max_size_mb
+          ? raw.max_size_mb * 1024 * 1024
+          : 10 * 1024 * 1024)
+    ),
+    sortOrder: Number(raw.sortOrder ?? raw.sort_order ?? 0),
+    isSystem: Boolean(raw.isSystem ?? raw.is_system),
+    isActive: Boolean(raw.isActive ?? raw.is_active ?? true),
+  };
+}
+
+/**
+ * Maps frontend camelCase input to backend class-validator snake_case DTO.
+ */
+function toBackendPayload(input: CreateDocumentTypeInput | UpdateDocumentTypeInput) {
+  const payload: Record<string, any> = {};
+  if (input.typeCode !== undefined) payload.type_code = input.typeCode;
+  if (input.displayName !== undefined) payload.display_name = input.displayName;
+  if (input.category !== undefined) payload.category = input.category;
+  if (input.folderSlug !== undefined) payload.folder_slug = input.folderSlug;
+  if (input.appliesTo !== undefined) payload.applies_to = input.appliesTo;
+  if (input.requirementCode !== undefined)
+    payload.requirement_code = input.requirementCode || undefined;
+  if (input.requirementLevel !== undefined)
+    payload.requirement_level = input.requirementLevel;
+  if (input.issueDateRule !== undefined)
+    payload.issue_date_rule = input.issueDateRule;
+  if (input.expiryDateRule !== undefined)
+    payload.expiry_date_rule = input.expiryDateRule;
+  if (input.numberRule !== undefined)
+    payload.number_rule = input.numberRule;
+  if (input.allowsMultiple !== undefined)
+    payload.allows_multiple = input.allowsMultiple;
+  if (input.sides !== undefined) payload.sides = input.sides;
+  if (input.extractorCode !== undefined)
+    payload.extractor_code = input.extractorCode || undefined;
+  if (input.warnDays !== undefined) payload.warn_days = input.warnDays;
+  if (input.sensitive !== undefined) payload.sensitive = input.sensitive;
+  if (input.encryptNumber !== undefined)
+    payload.encrypt_number = input.encryptNumber;
+  if (input.allowedContentTypes !== undefined) {
+    payload.allowed_content_types = Array.isArray(input.allowedContentTypes)
+      ? input.allowedContentTypes.join(",")
+      : input.allowedContentTypes;
+  }
+  if (input.maxSizeMb !== undefined) payload.max_size_mb = input.maxSizeMb;
+  if (input.sortOrder !== undefined) payload.sort_order = input.sortOrder;
+  if (input.isActive !== undefined) payload.is_active = input.isActive;
+  return payload;
+}
+
+/**
+ * Fetch all document types from the registry.
+ */
+export async function fetchDocumentTypes(
+  includeInactive = false
+): Promise<DocumentType[]> {
+  const query = includeInactive ? "?includeInactive=true" : "";
+  const response = await api.get<any[]>(`/workforce/document-types${query}`);
+  return (response.data || []).map(normalizeDocumentType);
+}
+
+/**
+ * Create a new document type in the registry.
+ */
+export async function createDocumentType(
+  input: CreateDocumentTypeInput
+): Promise<DocumentType> {
+  const response = await api.post<any>(
+    "/workforce/document-types",
+    toBackendPayload(input)
+  );
+  return normalizeDocumentType(response.data);
+}
+
+/**
+ * Update an existing document type in the registry.
+ */
+export async function updateDocumentType(
+  id: string,
+  input: UpdateDocumentTypeInput
+): Promise<DocumentType> {
+  const response = await api.put<any>(
+    `/workforce/document-types/${encodeURIComponent(id)}`,
+    toBackendPayload(input)
+  );
+  return normalizeDocumentType(response.data);
+}
+
+/**
+ * Delete a custom (non-system) document type from the registry.
+ */
+export async function deleteDocumentType(id: string): Promise<void> {
+  await api.delete(`/workforce/document-types/${encodeURIComponent(id)}`);
 }
 
 /**

@@ -3,22 +3,28 @@
  * Conforming to Spec Sections 7.3 and 8.
  */
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchDocumentTypes,
+  createDocumentType,
+  updateDocumentType,
+  deleteDocumentType,
   fetchEmployeeDocuments,
   fetchEmployeeRequirements,
   fetchDocumentVersions,
 } from "./api";
 import type {
   DocumentType,
+  CreateDocumentTypeInput,
+  UpdateDocumentTypeInput,
   EmployeeDocumentItem,
   EvaluatedRequirement,
   DocumentVersionItem,
 } from "./types";
 
 export const EMPLOYEE_DOCUMENT_QUERY_KEYS = {
-  types: ["employee-document-types"] as const,
+  types: (includeInactive = false) =>
+    ["employee-document-types", { includeInactive }] as const,
   documents: (employeeId: string, includeHistory = false) =>
     ["employee-documents", employeeId, { includeHistory }] as const,
   requirements: (employeeId: string) =>
@@ -28,14 +34,63 @@ export const EMPLOYEE_DOCUMENT_QUERY_KEYS = {
 };
 
 /**
- * Fetch all document types from registry.
- * Cached for 5 minutes as registry changes infrequently.
+ * Fetch document types from registry.
+ * @param includeInactive whether to include inactive types (default false)
  */
-export function useDocumentTypes() {
+export function useDocumentTypes(includeInactive = false) {
   return useQuery<DocumentType[], Error>({
-    queryKey: EMPLOYEE_DOCUMENT_QUERY_KEYS.types,
-    queryFn: fetchDocumentTypes,
+    queryKey: EMPLOYEE_DOCUMENT_QUERY_KEYS.types(includeInactive),
+    queryFn: () => fetchDocumentTypes(includeInactive),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * Mutation to create a new document type in the registry.
+ */
+export function useCreateDocumentTypeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<DocumentType, Error, CreateDocumentTypeInput>({
+    mutationFn: (input) => createDocumentType(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["employee-document-types"],
+      });
+    },
+  });
+}
+
+/**
+ * Mutation to update an existing document type.
+ */
+export function useUpdateDocumentTypeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    DocumentType,
+    Error,
+    { id: string; input: UpdateDocumentTypeInput }
+  >({
+    mutationFn: ({ id, input }) => updateDocumentType(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["employee-document-types"],
+      });
+    },
+  });
+}
+
+/**
+ * Mutation to delete a custom document type.
+ */
+export function useDeleteDocumentTypeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (id) => deleteDocumentType(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["employee-document-types"],
+      });
+    },
   });
 }
 

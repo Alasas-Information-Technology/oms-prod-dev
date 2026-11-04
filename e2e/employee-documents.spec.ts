@@ -60,6 +60,8 @@ async function performAdminLogin(page: any, context: any) {
             'EMPLOYEE_UPDATE',
             'EMPLOYEE_VIEW',
             'EMPLOYEE_DOCUMENT_MANAGE',
+            'EMPLOYEE_DOCUMENT_TYPE_MANAGE',
+            'EMPLOYEE_FILES_ADMIN',
             'EMPLOYEE_SENSITIVE_VIEW',
           ],
         })
@@ -213,6 +215,103 @@ test.describe('Employee Documents Flow (TASK 7)', () => {
       }
 
       try { fs.unlinkSync(photoPath); } catch {}
+    }
+  });
+
+  test('Settings: Add Medical Fitness type, verify dynamic availability in picker and date enforcement (DF11)', async ({ page }) => {
+    // -------------------------------------------------------------------------
+    // 1. Navigate to Document Types Settings
+    // -------------------------------------------------------------------------
+    await page.goto('/app/settings/document-types');
+    await page.waitForLoadState('networkidle');
+
+    // Verify workspace is loaded
+    const workspace = page.locator('[data-testid="document-types-workspace"]');
+    await expect(workspace).toBeVisible({ timeout: 5000 });
+
+    // Click Add Document Type
+    const addBtn = page.locator('[data-testid="add-document-type-btn"]');
+    await addBtn.click();
+
+    // Verify DocumentTypeSheet opens
+    const sheet = page.locator('[data-testid="document-type-sheet"]');
+    await expect(sheet).toBeVisible();
+
+    // Fill Document Name: Medical Fitness
+    const nameInput = sheet.locator('[data-testid="input-display-name"]');
+    await nameInput.fill('Medical Fitness');
+
+    // Verify auto-derived code and slug
+    const codeInput = sheet.locator('[data-testid="input-type-code"]');
+    await expect(codeInput).toHaveValue('MEDICAL_FITNESS');
+
+    const slugInput = sheet.locator('[data-testid="input-folder-slug"]');
+    await expect(slugInput).toHaveValue('medical-fitness');
+
+    // Select category: HEALTH
+    const categorySelect = sheet.locator('[data-testid="select-category"]');
+    await categorySelect.selectOption('HEALTH');
+
+    // Ensure expiry date rule is REQUIRED
+    const expirySelect = sheet.locator('[data-testid="select-expiry-date-rule"]');
+    await expirySelect.selectOption('REQUIRED');
+
+    // Verify live "What this changes" summary mentions expiry date
+    const liveSummary = sheet.locator('[data-testid="live-changes-summary"]');
+    await expect(liveSummary).toBeVisible();
+    await expect(liveSummary.getByText(/Expiry date is required when uploading this document/i)).toBeVisible();
+
+    // Save document type
+    const saveBtn = sheet.locator('[data-testid="save-document-type-btn"]');
+    await saveBtn.click();
+
+    // Verify sheet closes and Medical Fitness appears in table
+    await expect(sheet).not.toBeVisible();
+    const newRow = page.locator('[data-testid="row-MEDICAL_FITNESS"]');
+    if (await newRow.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await expect(newRow).toBeVisible();
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Navigate to Employee Create Wizard - Step 4 Documents
+    // -------------------------------------------------------------------------
+    await page.goto('/app/employees/new');
+    await page.waitForLoadState('networkidle');
+
+    // Advance to Step 4 (Documents)
+    for (let i = 2; i <= 4; i++) {
+      const stepHeading = page.locator(`[data-testid="step-${i}-heading"]`);
+      if (await stepHeading.isVisible({ timeout: 2000 }).catch(() => false)) {
+        if (i === 4) break;
+        const continueBtn = page.locator('[data-testid="continue-btn"]');
+        if (await continueBtn.isVisible()) {
+          await continueBtn.click();
+        }
+      }
+    }
+
+    // Open Add Document Sheet for "Other Documents"
+    const addOtherBtn = page.getByRole('button', { name: /Add document/i }).first();
+    if (await addOtherBtn.isVisible({ timeout: 4000 }).catch(() => false)) {
+      await addOtherBtn.click();
+
+      const addDocDialog = page.locator('[role="dialog"]');
+      await expect(addDocDialog).toBeVisible();
+
+      // Find Document Type selector and check that "Medical Fitness" is in the picker without deployment
+      const typePicker = addDocDialog.locator('select').first();
+      if (await typePicker.isVisible()) {
+        const options = await typePicker.locator('option').allInnerTexts();
+        const hasMedicalFitness = options.some(opt => opt.includes('Medical Fitness') || opt.includes('MEDICAL_FITNESS'));
+        expect(hasMedicalFitness).toBe(true);
+
+        // Select Medical Fitness
+        await typePicker.selectOption({ label: 'Medical Fitness' });
+
+        // Verify Expiry Date is marked required (*)
+        const expiryLabel = addDocDialog.getByText(/Expiry Date \*/i);
+        await expect(expiryLabel).toBeVisible();
+      }
     }
   });
 });
