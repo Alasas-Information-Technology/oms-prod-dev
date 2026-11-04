@@ -118,3 +118,4 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
     </aside>
   );
 };
+

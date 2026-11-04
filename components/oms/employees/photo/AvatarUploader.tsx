@@ -746,3 +746,4 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     </>
   );
 };
+

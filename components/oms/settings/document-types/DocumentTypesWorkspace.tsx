@@ -677,3 +677,4 @@ export function DocumentTypesWorkspace() {
     </div>
   );
 }
+
