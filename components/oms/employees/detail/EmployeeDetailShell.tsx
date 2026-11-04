@@ -54,6 +54,12 @@ export function EmployeeDetailShell({
 
   // Tab State
   const [activeTab, setActiveTab] = React.useState<DetailTabKey>(initialTab);
+  const [initialOpenDocType, setInitialOpenDocType] = React.useState<string | null>(null);
+
+  const handleOpenDocumentAdd = (typeCode: string) => {
+    setInitialOpenDocType(typeCode);
+    setActiveTab('documents');
+  };
 
   // Parallel Data Hooks
   const {
@@ -344,6 +350,8 @@ export function EmployeeDetailShell({
                 hasVersions={hasVersions}
                 onSelectVersion={handleSelectVersion}
                 onOpenHistoryTab={() => setActiveTab('history')}
+                initialOpenDocType={initialOpenDocType}
+                onInitialOpenHandled={() => setInitialOpenDocType(null)}
               />
             </div>
           ) : (
@@ -407,6 +415,7 @@ export function EmployeeDetailShell({
                           canEdit={canEdit && !asOfVersion}
                           isAsOf={Boolean(asOfVersion)}
                           onNavigateTab={(tab) => setActiveTab(tab)}
+                          onOpenDocumentAdd={handleOpenDocumentAdd}
                         />
                       </div>
 

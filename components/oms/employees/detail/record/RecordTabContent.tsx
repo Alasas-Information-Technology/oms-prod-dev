@@ -19,6 +19,7 @@ import { SectionHistoryPanel } from './SectionHistoryPanel';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/utils';
+import { EmployeeDocumentsSection } from '@/components/oms/employees/documents';
 
 export interface RecordTabContentProps {
   tabKey: DetailTabKey;
@@ -30,6 +31,8 @@ export interface RecordTabContentProps {
   hasVersions: boolean;
   onSelectVersion: (versionNo: number) => void;
   onOpenHistoryTab: () => void;
+  initialOpenDocType?: string | null;
+  onInitialOpenHandled?: () => void;
 }
 
 const TAB_TITLES: Partial<Record<DetailTabKey, string>> = {
@@ -82,6 +85,8 @@ export function RecordTabContent({
   hasVersions,
   onSelectVersion,
   onOpenHistoryTab,
+  initialOpenDocType,
+  onInitialOpenHandled,
 }: RecordTabContentProps) {
   const { can } = usePermission();
 
@@ -769,29 +774,14 @@ export function RecordTabContent({
           )}
 
           {tabKey === 'documents' && (
-            <SectionCard
-              id="documents"
-              title="Identity & Employee Documents"
-              status="complete"
-              inForceSince={inForceSince}
-            >
-              <CollectionTable
-                columns={[
-                  { key: 'documentType', label: 'Document Type', kind: 'friendly' },
-                  { key: 'documentNumber', label: 'Document Number' },
-                  { key: 'status', label: 'Status' },
-                  { key: 'filename', label: 'Filename' },
-                ]}
-                items={(profile.documents || []) as Array<Record<string, unknown>>}
-                fromDateKey="issueDate"
-                toDateKey="expiryDate"
-                emptyMessage="No identity documents recorded."
-                canEdit={canEdit}
-                isAsOf={Boolean(asOfVersion)}
-                employeeId={employeeId}
-                sectionKey="documents"
-              />
-            </SectionCard>
+            <EmployeeDocumentsSection
+              mode={canEdit && !asOfVersion ? "edit" : "view"}
+              employeeId={employeeId}
+              canManage={canEdit && !asOfVersion && can("EMPLOYEE_DOCUMENT_MANAGE")}
+              canViewSensitive={canViewSensitive}
+              initialOpenType={initialOpenDocType}
+              onInitialOpenHandled={onInitialOpenHandled}
+            />
           )}
 
           {tabKey === 'benefits' && (

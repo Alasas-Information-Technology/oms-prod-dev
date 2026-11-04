@@ -33,6 +33,7 @@ export interface ToDoCardProps {
   canEdit?: boolean;
   isAsOf?: boolean;
   onNavigateTab?: (tab: DetailTabKey) => void;
+  onOpenDocumentAdd?: (typeCode: string) => void;
   className?: string;
 }
 
@@ -42,6 +43,7 @@ export function ToDoCard({
   canEdit = false,
   isAsOf = false,
   onNavigateTab,
+  onOpenDocumentAdd,
   className,
 }: ToDoCardProps) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -193,16 +195,30 @@ export function ToDoCard({
                   </div>
 
                   {canEdit && !isAsOf && employeeId ? (
-                    <Link
-                      href={employeeFixLink(employeeId, {
-                        fieldKey: gap.fieldKey,
-                        sectionKey: gap.sectionKey,
-                      })}
-                      className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
-                      aria-label={`${gap.actionWord} ${gap.label}`}
-                    >
-                      {gap.actionWord}
-                    </Link>
+                    onOpenDocumentAdd && (gap.sectionKey === 'documents' || gap.fieldKey === 'identityCard' || gap.fieldKey === 'passport') ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetType = gap.fieldKey === 'passport' || gap.label.toLowerCase().includes('passport') ? 'PASSPORT' : 'EMIRATES_ID';
+                          onOpenDocumentAdd(targetType);
+                        }}
+                        className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        aria-label={`${gap.actionWord} ${gap.label}`}
+                      >
+                        {gap.actionWord}
+                      </button>
+                    ) : (
+                      <Link
+                        href={employeeFixLink(employeeId, {
+                          fieldKey: gap.fieldKey,
+                          sectionKey: gap.sectionKey,
+                        })}
+                        className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        aria-label={`${gap.actionWord} ${gap.label}`}
+                      >
+                        {gap.actionWord}
+                      </Link>
+                    )
                   ) : (
                     <span className="shrink-0 text-xs text-muted-foreground italic">
                       Pending
@@ -276,17 +292,32 @@ export function ToDoCard({
                       </span>
 
                       {canEdit && !isAsOf && employeeId ? (
-                        <Link
-                          href={employeeFixLink(employeeId, {
-                            fieldKey: gap.fieldKey,
-                            sectionKey: gap.sectionKey,
-                          })}
-                          onClick={() => setDialogOpen(false)}
-                          className="font-semibold text-primary hover:underline underline-offset-2 text-xs"
-                          aria-label={`${gap.actionWord} ${gap.label}`}
-                        >
-                          {gap.actionWord}
-                        </Link>
+                        onOpenDocumentAdd && (gap.sectionKey === 'documents' || gap.fieldKey === 'identityCard' || gap.fieldKey === 'passport') ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDialogOpen(false);
+                              const targetType = gap.fieldKey === 'passport' || gap.label.toLowerCase().includes('passport') ? 'PASSPORT' : 'EMIRATES_ID';
+                              onOpenDocumentAdd(targetType);
+                            }}
+                            className="font-semibold text-primary hover:underline underline-offset-2 text-xs"
+                            aria-label={`${gap.actionWord} ${gap.label}`}
+                          >
+                            {gap.actionWord}
+                          </button>
+                        ) : (
+                          <Link
+                            href={employeeFixLink(employeeId, {
+                              fieldKey: gap.fieldKey,
+                              sectionKey: gap.sectionKey,
+                            })}
+                            onClick={() => setDialogOpen(false)}
+                            className="font-semibold text-primary hover:underline underline-offset-2 text-xs"
+                            aria-label={`${gap.actionWord} ${gap.label}`}
+                          >
+                            {gap.actionWord}
+                          </Link>
+                        )
                       ) : (
                         <span className="text-muted-foreground italic">
                           Missing

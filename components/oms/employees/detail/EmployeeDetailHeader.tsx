@@ -9,7 +9,10 @@ import {
   MoreHorizontal,
   Pencil,
   RotateCcw,
+  AlertTriangle,
+  AlertCircle,
 } from 'lucide-react';
+import { useRequirements } from '@/lib/employee-documents/hooks';
 import type { EmployeeProfile } from '@/lib/api/employees';
 import type { EmployeeOverviewResponse } from './types';
 import { Button } from '@/components/ui/button';
@@ -63,6 +66,14 @@ export function EmployeeDetailHeader({
   const fields = profile.extras?.fields || {};
 
   const id = String(root.id || root.employeeId || '');
+  const { data: documentRequirements = [] } = useRequirements(id || undefined);
+
+  // Mandatory document requirement warnings for header chip
+  const urgentDocReq = documentRequirements.find(
+    (r) =>
+      r.requirementLevel === 'MANDATORY' &&
+      (r.state === 'EXPIRED' || r.state === 'EXPIRING')
+  );
   const employeeCode = String(root.employeeId || fields.employeeId || '');
   const fullName =
     String(root.fullName || '') ||
@@ -235,6 +246,32 @@ export function EmployeeDetailHeader({
                 <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-800 tabular-nums dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300">
                   {probationText}
                 </span>
+              )}
+
+              {/* Mandatory Document Expiry Header Chip (Spec 8.1 / DF9 TASK 5) */}
+              {urgentDocReq && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab?.('documents')}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-pointer transition-colors hover:opacity-90',
+                    urgentDocReq.state === 'EXPIRED'
+                      ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                  )}
+                >
+                  {urgentDocReq.state === 'EXPIRED' ? (
+                    <AlertCircle className="size-3 text-rose-600 dark:text-rose-400 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="size-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                  )}
+                  <span>
+                    {urgentDocReq.displayName}{' '}
+                    {urgentDocReq.state === 'EXPIRED'
+                      ? 'expired'
+                      : `expires in ${urgentDocReq.daysRemaining ?? ''}d`}
+                  </span>
+                </button>
               )}
             </div>
           </div>
