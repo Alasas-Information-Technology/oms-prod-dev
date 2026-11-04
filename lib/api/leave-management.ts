@@ -87,6 +87,62 @@ export type LeavePlanInput = {
   requiresDocument?: boolean;
 };
 
+export type LeavePlanFilterOptions = {
+  search?: string;
+  fiscalYearId?: string;
+  leaveTypeId?: string;
+  planType?: string;
+  entitlementUnit?: "DAYS" | "HOURS";
+  includeInactive?: boolean;
+};
+
+function normalizeNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function normalizeLeavePlan(raw: Record<string, unknown>): LeavePlan {
+  const unit = String(raw.entitlementUnit ?? "DAYS").toUpperCase();
+  return {
+    leavePlanId: String(raw.leavePlanId ?? ""),
+    fiscalYearId:
+      typeof raw.fiscalYearId === "string" && raw.fiscalYearId.trim()
+        ? raw.fiscalYearId
+        : null,
+    leaveTypeId: String(raw.leaveTypeId ?? ""),
+    planType: String(raw.planType ?? ""),
+    entitlementUnit: unit === "HOURS" ? "HOURS" : "DAYS",
+    annualEntitlement: normalizeNullableNumber(raw.annualEntitlement),
+    accrualFrequency:
+      typeof raw.accrualFrequency === "string" && raw.accrualFrequency.trim()
+        ? raw.accrualFrequency
+        : null,
+    accrualRate: normalizeNullableNumber(raw.accrualRate),
+    carryforwardLimit: normalizeNullableNumber(raw.carryforwardLimit),
+    carryforwardExpiryMonths: normalizeNullableNumber(
+      raw.carryforwardExpiryMonths
+    ),
+    waitingPeriodDays: Number(raw.waitingPeriodDays ?? 0),
+    minRequestUnits: normalizeNullableNumber(raw.minRequestUnits),
+    maxRequestUnits: normalizeNullableNumber(raw.maxRequestUnits),
+    advanceNoticeDays: Number(raw.advanceNoticeDays ?? 0),
+    allowHalfDay:
+      raw.allowHalfDay === undefined ? true : Boolean(raw.allowHalfDay),
+    excludeNonWorkingDays:
+      raw.excludeNonWorkingDays === undefined
+        ? true
+        : Boolean(raw.excludeNonWorkingDays),
+    excludePublicHolidays:
+      raw.excludePublicHolidays === undefined
+        ? true
+        : Boolean(raw.excludePublicHolidays),
+    requiresDocument: Boolean(raw.requiresDocument ?? false),
+  };
+}
+
 function normalizeLeaveType(raw: Record<string, unknown>): LeaveType {
   const desc =
     typeof raw.leaveTypeDescription === "string"
@@ -296,39 +352,83 @@ export function deleteLeaveType(id: string) {
   });
 }
 
-export async function getLeavePlans(): Promise<LeavePlan[]> {
-  const value = await request<unknown>("plans");
+export async function getLeavePlans(
+  filters?: LeavePlanFilterOptions
+): Promise<LeavePlan[]> {
+  const params = new URLSearchParams();
+
+  if (filters?.search?.trim()) {
+    params.set("search", filters.search.trim());
+  }
+  if (filters?.fiscalYearId?.trim()) {
+    params.set("fiscalYearId", filters.fiscalYearId.trim());
+  }
+  if (filters?.leaveTypeId?.trim()) {
+    params.set("leaveTypeId", filters.leaveTypeId.trim());
+  }
+  if (filters?.planType?.trim()) {
+    params.set("planType", filters.planType.trim());
+  }
+  if (filters?.entitlementUnit) {
+    params.set("entitlementUnit", filters.entitlementUnit);
+  }
+  if (filters?.includeInactive !== undefined) {
+    params.set("includeInactive", String(filters.includeInactive));
+  }
+
+  const query = params.toString();
+  const path = query ? `plans?${query}` : "plans";
+
+  const value = await request<unknown>(path);
 
   if (!Array.isArray(value)) {
     throw new Error("Unexpected Leave Plans API response.");
   }
 
-  return value as LeavePlan[];
+  return value.map((item) =>
+    normalizeLeavePlan((item ?? {}) as Record<string, unknown>)
+  );
 }
 
-export function createLeavePlan(payload: LeavePlanInput) {
-  return request<LeavePlan>("plans", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+export async function getLeavePlanById(
+  id: string
+): Promise<LeavePlan> {
+  const value = await request<Record<string, unknown>>(
+    `plans/${encodeURIComponent(id)}`
+  );
+  return normalizeLeavePlan(value ?? {});
 }
 
-export function updateLeavePlan(
+export async function createLeavePlan(
+  payload: LeavePlanInput
+): Promise<LeavePlan> {
+  const value = await request<Record<string, unknown>>(
+    "plans",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+  return normalizeLeavePlan(value ?? {});
+}
+
+export async function updateLeavePlan(
   id: string,
   payload: Partial<LeavePlanInput>
-) {
-  return request<LeavePlan>(
+): Promise<LeavePlan> {
+  const value = await request<Record<string, unknown>>(
     `plans/${encodeURIComponent(id)}`,
     {
       method: "PATCH",
       body: JSON.stringify(payload),
     }
   );
+  return normalizeLeavePlan(value ?? {});
 }
 
 export function deleteLeavePlan(id: string) {
   return request<{
-    success: boolean;
+    success?: boolean;
     message: string;
   }>(
     `plans/${encodeURIComponent(id)}`,

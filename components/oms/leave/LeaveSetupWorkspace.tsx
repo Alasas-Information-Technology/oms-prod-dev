@@ -66,12 +66,14 @@ import {
   createLeaveType,
   deleteLeavePlan,
   deleteLeaveType,
+  getLeavePlanById,
   getLeavePlans,
   getLeaveTypeById,
   getLeaveTypes,
   updateLeavePlan,
   updateLeaveType,
   type LeavePlan,
+  type LeavePlanFilterOptions,
   type LeavePlanInput,
   type LeaveType,
   type LeaveTypeFilterOptions,
@@ -510,6 +512,14 @@ export function LeaveSetupWorkspace() {
   const [loadingTypeDetails, setLoadingTypeDetails] =
     React.useState(false);
 
+  // Leave Plans filters
+  const [planLeaveTypeFilter, setPlanLeaveTypeFilter] =
+    React.useState<string>("ALL");
+  const [planUnitFilter, setPlanUnitFilter] =
+    React.useState<"ALL" | "DAYS" | "HOURS">("ALL");
+  const [planTypeFilter, setPlanTypeFilter] =
+    React.useState<string>("ALL");
+
   // Leave Plans CRUD state
   const [dialogOpen, setDialogOpen] =
     React.useState(false);
@@ -525,6 +535,12 @@ export function LeaveSetupWorkspace() {
 
   const [deleteTarget, setDeleteTarget] =
     React.useState<LeavePlan | null>(null);
+
+  const [selectedPlan, setSelectedPlan] =
+    React.useState<PlanRow | null>(null);
+
+  const [loadingPlanDetails, setLoadingPlanDetails] =
+    React.useState(false);
 
   const activeTab =
     MASTER_TABS.find(
@@ -587,6 +603,25 @@ export function LeaveSetupWorkspace() {
       includeInactive,
     ]);
 
+  const buildPlanFilters =
+    React.useCallback((): LeavePlanFilterOptions => {
+      const filters: LeavePlanFilterOptions = {};
+      if (planLeaveTypeFilter !== "ALL") {
+        filters.leaveTypeId = planLeaveTypeFilter;
+      }
+      if (planUnitFilter === "DAYS" || planUnitFilter === "HOURS") {
+        filters.entitlementUnit = planUnitFilter;
+      }
+      if (planTypeFilter !== "ALL") {
+        filters.planType = planTypeFilter;
+      }
+      return filters;
+    }, [
+      planLeaveTypeFilter,
+      planUnitFilter,
+      planTypeFilter,
+    ]);
+
   const reload = React.useCallback(async () => {
     setLoading(true);
     setTypesError("");
@@ -595,7 +630,7 @@ export function LeaveSetupWorkspace() {
     const [typeResult, planResult] =
       await Promise.allSettled([
         getLeaveTypes(buildTypeFilters()),
-        getLeavePlans(),
+        getLeavePlans(buildPlanFilters()),
       ]);
 
     if (typeResult.status === "fulfilled") {
@@ -621,7 +656,7 @@ export function LeaveSetupWorkspace() {
     }
 
     setLoading(false);
-  }, [buildTypeFilters]);
+  }, [buildTypeFilters, buildPlanFilters]);
 
   React.useEffect(() => {
     void reload();
@@ -1147,105 +1182,32 @@ export function LeaveSetupWorkspace() {
     ], [openEditType, openViewType]);
 
   // =====================================================
-  // LEAVE CONFIG COLUMNS
+  // VIEW / CREATE / EDIT LEAVE CONFIG
   // =====================================================
 
-  const planColumns =
-    React.useMemo<ColumnDef<PlanRow>[]>(() => [
-      {
-        key: "leaveTypeName",
-        header: "Leave Type",
-        sortable: !loading,
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-32 rounded-md" />
-          ) : (
-            <span className="text-foreground">
-              {row.leaveTypeName}
-            </span>
-          ),
-      },
-      {
-        key: "planType",
-        header: "Plan Type",
-        sortable: !loading,
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-20 rounded-md" />
-          ) : (
-            row.planType
-          ),
-      },
-      {
-        key: "entitlementUnit",
-        header: "Unit",
-        sortable: !loading,
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-14 rounded-md" />
-          ) : (
-            row.entitlementUnit
-          ),
-      },
-      {
-        key: "annualEntitlement",
-        header: "Entitlement",
-        sortable: !loading,
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-12 rounded-md" />
-          ) : (
-            displayNumber(row.annualEntitlement)
-          ),
-      },
-      {
-        key: "accrualFrequency",
-        header: "Accrual",
-        sortable: !loading,
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-20 rounded-md" />
-          ) : (
-            row.accrualFrequency || "—"
-          ),
-      },
-      {
-        key: "accrualRate",
-        header: "Rate",
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-12 rounded-md" />
-          ) : (
-            displayNumber(row.accrualRate)
-          ),
-      },
-      {
-        key: "carryforwardLimit",
-        header: "Carryforward",
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-4 w-12 rounded-md" />
-          ) : (
-            displayNumber(row.carryforwardLimit)
-          ),
-      },
-      {
-        key: "requiresDocument",
-        header: "Document",
-        render: (_, row) =>
-          loading ? (
-            <Skeleton className="h-5 w-16 rounded-full" />
-          ) : row.requiresDocument ? (
-            "Required"
-          ) : (
-            "Optional"
-          ),
-      },
-    ], [loading]);
-
-  // =====================================================
-  // CREATE / EDIT LEAVE CONFIG
-  // =====================================================
+  const openViewPlan = React.useCallback(
+    async (row: PlanRow) => {
+      setSelectedPlan(row);
+      setLoadingPlanDetails(true);
+      try {
+        const fresh = await getLeavePlanById(
+          row.leavePlanId
+        );
+        setSelectedPlan({
+          ...fresh,
+          leaveTypeName:
+            names.get(fresh.leaveTypeId) ??
+            row.leaveTypeName ??
+            fresh.leaveTypeId,
+        });
+      } catch {
+        // Keep row data if fetch by ID fails
+      } finally {
+        setLoadingPlanDetails(false);
+      }
+    },
+    [names]
+  );
 
   const openCreate = React.useCallback(() => {
     setEditingId(null);
@@ -1264,8 +1226,165 @@ export function LeaveSetupWorkspace() {
     []
   );
 
+  // =====================================================
+  // LEAVE CONFIG COLUMNS
+  // =====================================================
+
+  const planColumns =
+    React.useMemo<ColumnDef<PlanRow>[]>(() => [
+      {
+        key: "leaveTypeName",
+        header: "Leave Type",
+        sortable: !loading,
+        width: "200px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-32 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.leaveTypeName}
+            </span>
+          ),
+      },
+      {
+        key: "planType",
+        header: "Plan Type",
+        sortable: !loading,
+        width: "140px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-20 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.planType}
+            </span>
+          ),
+      },
+      {
+        key: "entitlementUnit",
+        header: "Unit",
+        sortable: !loading,
+        width: "100px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-14 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.entitlementUnit}
+            </span>
+          ),
+      },
+      {
+        key: "annualEntitlement",
+        header: "Entitlement",
+        sortable: !loading,
+        width: "120px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-12 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {displayNumber(row.annualEntitlement)}
+            </span>
+          ),
+      },
+      {
+        key: "accrualFrequency",
+        header: "Accrual",
+        sortable: !loading,
+        width: "120px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-20 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {row.accrualFrequency || "—"}
+            </span>
+          ),
+      },
+      {
+        key: "accrualRate",
+        header: "Rate",
+        width: "100px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-12 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {displayNumber(row.accrualRate)}
+            </span>
+          ),
+      },
+      {
+        key: "carryforwardLimit",
+        header: "Carryforward",
+        width: "120px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-4 w-12 rounded-md" />
+          ) : (
+            <span className="text-foreground">
+              {displayNumber(row.carryforwardLimit)}
+            </span>
+          ),
+      },
+      {
+        key: "requiresDocument",
+        header: "Document",
+        width: "120px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-6 w-20 rounded-full" />
+          ) : (
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 ${
+                row.requiresDocument
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-slate-200 bg-slate-50 text-slate-600"
+              }`}
+            >
+              {row.requiresDocument
+                ? "Required"
+                : "Optional"}
+            </span>
+          ),
+      },
+      {
+        key: "action",
+        header: "Action",
+        width: "180px",
+        render: (_, row) =>
+          loading ? (
+            <Skeleton className="h-9 w-32 rounded-lg" />
+          ) : (
+            <button
+              type="button"
+              onClick={() => void openViewPlan(row)}
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+            >
+              <Eye
+                className="size-4"
+                aria-hidden="true"
+              />
+
+              View details
+
+              <ChevronRight
+                className="ml-1 size-4 text-slate-400"
+                aria-hidden="true"
+              />
+            </button>
+          ),
+      },
+    ], [loading, openViewPlan]);
+
   const planActions =
     React.useMemo<RowAction<PlanRow>[]>(() => [
+      {
+        label: "View details",
+        icon: <Eye className="size-4" />,
+        onClick: (row) => void openViewPlan(row),
+      },
       {
         label: "Edit Leave Config",
         icon: <Pencil className="size-4" />,
@@ -1278,7 +1397,7 @@ export function LeaveSetupWorkspace() {
         variant: "destructive",
         separator: true,
       },
-    ], [openEdit]);
+    ], [openEdit, openViewPlan]);
 
   function setValue<K extends keyof PlanForm>(
     key: K,
@@ -1347,21 +1466,25 @@ export function LeaveSetupWorkspace() {
     setPlansError("");
 
     try {
-      await deleteLeavePlan(
+      const res = await deleteLeavePlan(
         deleteTarget.leavePlanId
       );
 
       setDeleteTarget(null);
 
-      toast.success("Leave Config deleted.");
+      toast.success(
+        res?.message || "Leave Config deleted."
+      );
 
       await reload();
     } catch (error) {
-      setPlansError(
+      const msg =
         error instanceof Error
           ? error.message
-          : "Unable to delete Leave Config."
-      );
+          : "Unable to delete Leave Config.";
+      setPlansError(msg);
+      toast.error(msg);
+      setDeleteTarget(null);
     } finally {
       setSaving(false);
     }
@@ -1697,6 +1820,143 @@ export function LeaveSetupWorkspace() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 cursor-pointer gap-2 rounded-xl border-slate-200 px-3 text-xs font-semibold text-[#252d55]"
+                  >
+                    <Filter className="size-3.5" />
+                    Filters
+                    {(planLeaveTypeFilter !== "ALL" ||
+                      planUnitFilter !== "ALL" ||
+                      planTypeFilter !== "ALL") && (
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#252d55] text-[10px] font-bold text-white">
+                        {
+                          [
+                            planLeaveTypeFilter !== "ALL",
+                            planUnitFilter !== "ALL",
+                            planTypeFilter !== "ALL",
+                          ].filter(Boolean).length
+                        }
+                      </span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+
+                <PopoverContent
+                  align="end"
+                  className="w-72 space-y-4 rounded-xl p-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Filter Leave Config
+                    </span>
+                    {(planLeaveTypeFilter !== "ALL" ||
+                      planUnitFilter !== "ALL" ||
+                      planTypeFilter !== "ALL") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlanLeaveTypeFilter("ALL");
+                          setPlanUnitFilter("ALL");
+                          setPlanTypeFilter("ALL");
+                        }}
+                        className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-600">
+                      Leave Type
+                    </Label>
+                    <select
+                      aria-label="Filter by leave type"
+                      value={planLeaveTypeFilter}
+                      onChange={(e) =>
+                        setPlanLeaveTypeFilter(
+                          e.target.value
+                        )
+                      }
+                      className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="ALL">
+                        All Leave Types
+                      </option>
+                      {types.map((type) => (
+                        <option
+                          key={type.leaveTypeId}
+                          value={type.leaveTypeId}
+                        >
+                          {type.leaveTypeName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-600">
+                      Plan Type
+                    </Label>
+                    <select
+                      aria-label="Filter by plan type"
+                      value={planTypeFilter}
+                      onChange={(e) =>
+                        setPlanTypeFilter(e.target.value)
+                      }
+                      className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="ALL">
+                        All Plan Types
+                      </option>
+                      <option value="ACCRUAL">
+                        ACCRUAL
+                      </option>
+                      <option value="GRADE">
+                        GRADE
+                      </option>
+                      <option value="DESIGNATION">
+                        DESIGNATION
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-600">
+                      Entitlement Unit
+                    </Label>
+                    <select
+                      aria-label="Filter by entitlement unit"
+                      value={planUnitFilter}
+                      onChange={(e) =>
+                        setPlanUnitFilter(
+                          e.target.value as
+                            | "ALL"
+                            | "DAYS"
+                            | "HOURS"
+                        )
+                      }
+                      className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="ALL">
+                        All Units
+                      </option>
+                      <option value="DAYS">
+                        Days
+                      </option>
+                      <option value="HOURS">
+                        Hours
+                      </option>
+                    </select>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               <button
                 type="button"
                 disabled={
@@ -1749,7 +2009,7 @@ export function LeaveSetupWorkspace() {
             keyField="leavePlanId"
             loading={false}
             rowActions={loading ? undefined : planActions}
-            className="flex-1 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col [&_[data-slot=table-container]]:flex-1 [&_tbody_td]:!font-normal"
+            className="flex-1 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col [&_[data-slot=table-container]]:flex-1 [&_tbody_td]:!font-normal [&_tbody_tr]:!h-[64px]"
             pageSize={10}
             pageSizeOptions={[10, 20, 50]}
             emptyMessage="No leave configurations found."
@@ -2191,6 +2451,220 @@ export function LeaveSetupWorkspace() {
       </AlertDialog>
 
       {/* ============================================= */}
+      {/* LEAVE CONFIG DETAILS DIALOG */}
+      {/* ============================================= */}
+
+      <Dialog
+        open={selectedPlan !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedPlan(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Leave Config Details
+            </DialogTitle>
+
+            <DialogDescription>
+              Authoritative record from leave.tbl_Leave_Plan.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedPlan && (
+            <div className="space-y-4 py-2 text-sm">
+              {loadingPlanDetails && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Refreshing details...
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Leave Type</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedPlan.leaveTypeName}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Plan Type</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedPlan.planType}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Entitlement Unit</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedPlan.entitlementUnit}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Annual Entitlement</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.annualEntitlement
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Accrual Frequency</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedPlan.accrualFrequency || "—"}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Accrual Rate</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.accrualRate
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Carryforward Limit</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.carryforwardLimit
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Carryforward Expiry (Months)</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.carryforwardExpiryMonths
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Waiting Period (Days)</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.waitingPeriodDays
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Advance Notice (Days)</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.advanceNoticeDays
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Min Request Units</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.minRequestUnits
+                    )}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Max Request Units</Label>
+                  <p className="mt-1 text-foreground">
+                    {displayNumber(
+                      selectedPlan.maxRequestUnits
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {selectedPlan.fiscalYearId && (
+                <div>
+                  <Label>Fiscal Year ID</Label>
+                  <p className="mt-1 text-foreground">
+                    {selectedPlan.fiscalYearId}
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                <div>
+                  <span className="text-slate-500">
+                    Half-Day Leave:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedPlan.allowHalfDay
+                      ? "Allowed"
+                      : "Blocked"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Non-Working Days:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedPlan.excludeNonWorkingDays
+                      ? "Excluded"
+                      : "Included"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Public Holidays:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedPlan.excludePublicHolidays
+                      ? "Excluded"
+                      : "Included"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">
+                    Supporting Document:
+                  </span>{" "}
+                  <span className="font-semibold text-slate-800">
+                    {selectedPlan.requiresDocument
+                      ? "Required"
+                      : "Optional"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            {selectedPlan && (
+              <Button
+                type="button"
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => {
+                  const target = selectedPlan;
+                  setSelectedPlan(null);
+                  openEdit(target);
+                }}
+              >
+                <Pencil className="mr-2 size-4" />
+                Edit
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              className="cursor-pointer"
+              onClick={() => setSelectedPlan(null)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ============================================= */}
       {/* CREATE / EDIT LEAVE CONFIG DIALOG */}
       {/* ============================================= */}
 
@@ -2437,11 +2911,15 @@ export function LeaveSetupWorkspace() {
           </AlertDialogHeader>
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={saving}>
+            <AlertDialogCancel
+              className="cursor-pointer"
+              disabled={saving}
+            >
               Cancel
             </AlertDialogCancel>
 
             <AlertDialogAction
+              className="cursor-pointer"
               disabled={saving}
               onClick={(event) => {
                 event.preventDefault();

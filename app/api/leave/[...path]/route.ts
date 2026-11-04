@@ -67,7 +67,7 @@ async function forward(
       .get("authorization")
       ?.replace(/^Bearer\s+/i, "");
 
-  if (!token && path[0] !== "types") {
+  if (!token && path[0] !== "types" && path[0] !== "plans") {
     return NextResponse.json(
       { message: "Please sign in to OMS" },
       { status: 401 }
