@@ -191,3 +191,4 @@ describe("Client Requirement Evaluator (Pure Function)", () => {
     expect(diffDaysDubai("2026-08-03", "2026-08-04")).toBe(-1);
   });
 });
+

@@ -110,3 +110,4 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 export async function DELETE(request: NextRequest, context: RouteContext) {
   return forward(request, context);
 }
+

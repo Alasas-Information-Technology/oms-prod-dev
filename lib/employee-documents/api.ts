@@ -220,3 +220,4 @@ export async function deleteProfilePhoto(
   );
   return response.data;
 }
+

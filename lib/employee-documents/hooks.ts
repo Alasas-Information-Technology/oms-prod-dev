@@ -83,3 +83,4 @@ export function useVersions(
     enabled: Boolean(employeeId && slotId),
   });
 }
+
