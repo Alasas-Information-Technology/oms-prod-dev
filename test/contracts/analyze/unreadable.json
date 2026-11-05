@@ -1,0 +1,34 @@
+{
+  "fixture": "passport_unreadable.png",
+  "typeCode": "PASSPORT",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "e18785b3-5ab1-450e-83a9-aa91d7b37974",
+  "capturedAt": "2026-11-05T05:04:13.897Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": false,
+      "documentTypeSuggestion": null,
+      "fields": {
+        "documentNumber": null,
+        "issueDate": null,
+        "expiryDate": null
+      },
+      "holder": {},
+      "warnings": [],
+      "regions": [],
+      "durationMs": 227,
+      "stagingId": "e18785b3-5ab1-450e-83a9-aa91d7b37974"
+    },
+    "meta": {
+      "correlationId": "73ce9a1f-fe99-4300-a9bf-27a3cd233baf",
+      "timestamp": "2026-11-05T05:04:13.896Z",
+      "durationMs": 9,
+      "path": "/api/v1/workforce/employee-files/staging/e18785b3-5ab1-450e-83a9-aa91d7b37974/analyze"
+    }
+  }
+}

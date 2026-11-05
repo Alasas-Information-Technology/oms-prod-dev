@@ -1,6 +1,15 @@
 'use client';
 
-import * as React from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Progress } from '@/components/ui/progress';
+import { cn } from '@/components/ui/utils';
+import { EmployeeProfile } from '@/lib/api/employees';
 import {
   Activity,
   BriefcaseBusiness,
@@ -18,16 +27,8 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import type { DetailTabKey, ProfileCompletenessSummary } from './types';
-import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import { cn } from '@/components/ui/utils';
+import { EmployeeDetailHeader } from './EmployeeDetailHeader';
+import type { DetailTabKey, EmployeeOverviewResponse, ProfileCompletenessSummary } from './types';
 
 export interface EmployeeDetailRailProps {
   activeTab: DetailTabKey;
@@ -37,6 +38,18 @@ export interface EmployeeDetailRailProps {
   versionNo?: number | null;
   canViewHistory?: boolean;
   className?: string;
+
+  profile: EmployeeProfile;
+  overview?: EmployeeOverviewResponse | null;
+  canEdit?: boolean;
+  canArchive?: boolean;
+  canRollback?: boolean;
+  onOpenVersions?: () => void;
+  onSelectVersion?: (versionNo?: number) => void;
+  onArchive?: () => void;
+  onReinstate?: () => void;
+  onNavigateTab?: (tabKey: string) => void;
+
 }
 
 interface NavItemDef {
@@ -58,7 +71,22 @@ const NAV_ITEMS: NavItemDef[] = [
   { key: 'history', label: 'History', icon: History, group: 'audit' },
 ];
 
+
+
+
 export function EmployeeDetailRail({
+  profile,
+  overview,
+  canEdit = true,
+  canArchive = false,
+  canRollback = false,
+
+  onOpenVersions,
+  onSelectVersion,
+  onArchive,
+  onReinstate,
+  onNavigateTab,
+
   activeTab,
   onTabChange,
   completeness,
@@ -96,6 +124,21 @@ export function EmployeeDetailRail({
         )}
         data-testid="employee-detail-rail-horizontal"
       >
+
+        <EmployeeDetailHeader
+          profile={profile}
+          overview={overview}
+          canEdit={canEdit}
+          canArchive={canArchive}
+          canRollback={canRollback}
+          canViewHistory={canViewHistory}
+
+          onOpenVersions={onOpenVersions}
+          onSelectVersion={onSelectVersion}
+          onReinstate={onReinstate}
+          onNavigateTab={onNavigateTab}
+        />
+
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {/* Completeness Popover Button */}
           <Popover>
@@ -207,11 +250,26 @@ export function EmployeeDetailRail({
       <aside
         aria-label="Employee sections navigation"
         className={cn(
-          'hidden min-[1280px]:flex min-[1280px]:w-[248px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar',
+          'hidden min-[1280px]:flex min-[1280px]:w-[330px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar',
           className,
         )}
         data-testid="employee-detail-rail-vertical"
       >
+
+        <EmployeeDetailHeader
+          profile={profile}
+          overview={overview}
+          canEdit={canEdit}
+          canArchive={canArchive}
+          canRollback={canRollback}
+          canViewHistory={canViewHistory}
+
+          onOpenVersions={onOpenVersions}
+          onSelectVersion={onSelectVersion}
+          onReinstate={onReinstate}
+          onNavigateTab={onNavigateTab}
+        />
+
         {/* Top Completeness Card */}
         <div className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs">

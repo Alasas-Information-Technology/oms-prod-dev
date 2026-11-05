@@ -38,7 +38,7 @@ function Card({
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-lg transition-all duration-200 ease-out",
+        "flex flex-col gap-4 rounded-2xl transition-all duration-200 ease-out",
         surfaceMap[surface] || surfaceMap.default,
         paddingMap[padding],
         className,

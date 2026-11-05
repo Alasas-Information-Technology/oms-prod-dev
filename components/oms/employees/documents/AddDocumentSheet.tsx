@@ -21,8 +21,17 @@ import type {
   DocumentCommitPayload,
   DocumentType,
   EmployeeDocumentItem,
-  ReadingTagState,
 } from "@/lib/employee-documents/types";
+import {
+  applyAnalysis,
+  canUseWhatWeRead,
+  dateSourceFor,
+  emptyReviewFill,
+  markTouched,
+  suggestTypeChange,
+  useWhatWeRead,
+  type ReviewFieldKey,
+} from "@/lib/employee-documents/review-fill";
 import { useUploadStateMachine } from "@/lib/employee-documents/upload-machine";
 import {
   AlertCircle,
@@ -90,23 +99,13 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
     preselectedTypeCode || replacingDocument?.typeCode || "PASSPORT"
   );
 
-  // Form field values
-  const [documentNumber, setDocumentNumber] = useState<string>("");
-  const [issueDate, setIssueDate] = useState<string>("");
-  const [expiryDate, setExpiryDate] = useState<string>("");
+  // Form field values, reading tags and what the card gave us.
+  // See lib/employee-documents/review-fill.ts for the rules.
+  const [fill, setFill] = useState(emptyReviewFill);
   const [placeIssued, setPlaceIssued] = useState<string>("");
 
-  // Reading tags for each field
-  const [numTag, setNumTag] = useState<ReadingTagState>("none");
-  const [issueTag, setIssueTag] = useState<ReadingTagState>("none");
-  const [expiryTag, setExpiryTag] = useState<ReadingTagState>("none");
-
-  // Track original extracted values to detect user changes
-  const [extractedValues, setExtractedValues] = useState<{
-    num?: string;
-    issue?: string;
-    expiry?: string;
-  }>({});
+  // A reading that suggests a different document type than the one chosen.
+  const [dismissedSuggestion, setDismissedSuggestion] = useState<string | null>(null);
 
   // Additional metadata & change details
   const [showMoreDetails, setShowMoreDetails] = useState(false);
@@ -157,14 +156,9 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
       const initialType =
         preselectedTypeCode || replacingDocument?.typeCode || "PASSPORT";
       setSelectedType(initialType);
-      setDocumentNumber("");
-      setIssueDate("");
-      setExpiryDate("");
+      setFill(emptyReviewFill());
       setPlaceIssued("");
-      setNumTag("none");
-      setIssueTag("none");
-      setExpiryTag("none");
-      setExtractedValues({});
+      setDismissedSuggestion(null);
       setBackStagingId(null);
       setBackFileMeta(null);
       clearLocalPreview();
@@ -182,84 +176,61 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
     backSide.reset,
   ]);
 
-  // When reading completes, fill the fields with what was found
+  // When reading completes, fill every field the person has not typed in.
+  // applyAnalysis never overwrites a typed field and never invents a value.
   useEffect(() => {
-    if (machine.step === "review" && machine.analysis) {
-      const { fields } = machine.analysis;
+    if (machine.step !== "review" || !machine.analysis) return;
 
-      if (fields.documentNumber) {
-        setDocumentNumber(fields.documentNumber.value);
-        setNumTag(fields.documentNumber.verified ? "verified" : "read");
-      }
-      if (fields.issueDate) {
-        setIssueDate(fields.issueDate.value);
-        setIssueTag(fields.issueDate.verified ? "verified" : "read");
-      }
-      if (fields.expiryDate) {
-        setExpiryDate(fields.expiryDate.value);
-        setExpiryTag(fields.expiryDate.verified ? "verified" : "read");
-      }
+    // The type is never switched silently: a conflicting suggestion offers
+    // "This looks like an Emirates ID. Switch?" instead of discarding it.
+    setFill((current) => applyAnalysis(current, machine.analysis).state);
+  }, [machine.step, machine.analysis]);
 
-      setExtractedValues({
-        num: fields.documentNumber?.value,
-        issue: fields.issueDate?.value,
-        expiry: fields.expiryDate?.value,
-      });
+  const documentNumber = fill.values.documentNumber;
+  const issueDate = fill.values.issueDate;
+  const expiryDate = fill.values.expiryDate;
+  const numTag = fill.tags.documentNumber;
+  const issueTag = fill.tags.issueDate;
+  const expiryTag = fill.tags.expiryDate;
 
-      // If the reading suggests a document type, pre-select it
-      if (machine.analysis.documentTypeSuggestion?.code) {
-        const suggested = machine.analysis.documentTypeSuggestion.code;
-        const exists = registryTypes.some((t) => t.typeCode === suggested);
-        if (exists && !preselectedTypeCode && !replacingDocument) {
-          setSelectedType(suggested);
-        }
-      }
-    }
-  }, [machine.step, machine.analysis, registryTypes, preselectedTypeCode, replacingDocument]);
+  // The reading says this is a different type than the one chosen.
+  const suggestedTypeCode = suggestTypeChange({
+    suggestedCode: machine.analysis?.documentTypeSuggestion?.code,
+    selectedCode: selectedType,
+    dismissedCode: dismissedSuggestion,
+    knownCodes: registryTypes.map((t) => t.typeCode),
+  });
+  const typeMismatch = suggestedTypeCode
+    ? registryTypes.find((t) => t.typeCode === suggestedTypeCode) || null
+    : null;
+
+  const filledLate = fill.lastFillWasLate ? fill.lastFilled.length : 0;
 
   const isBusy = machine.isUploading || machine.isScanning || machine.isReading;
   const isReviewPhase = machine.isReview || machine.isSaving || machine.isSaved;
+  // The form appears as soon as the file is stored. While the card is still
+  // being read the person can start typing; the reading then fills only the
+  // fields that are still empty and says so.
+  const showReviewForm =
+    isReviewPhase || (machine.isReading && Boolean(machine.stagingId));
 
   const machineStagingId = machine.stagingId;
 
-  // Field change handlers that mark a value as edited by the person
-  const handleNumberChange = (val: string) => {
-    setDocumentNumber(val);
-    if (extractedValues.num !== undefined) {
-      setNumTag(
-        val === extractedValues.num
-          ? machine.analysis?.fields.documentNumber?.verified
-            ? "verified"
-            : "read"
-          : "changed"
-      );
-    }
+  // Field change handlers: the value becomes the person's, so a later reading
+  // will never overwrite it.
+  const handleFieldChange = (key: ReviewFieldKey, val: string) => {
+    setFill((current) => markTouched(current, key, val));
   };
 
-  const handleIssueDateChange = (val: string) => {
-    setIssueDate(val);
-    if (extractedValues.issue !== undefined) {
-      setIssueTag(
-        val === extractedValues.issue
-          ? machine.analysis?.fields.issueDate?.verified
-            ? "verified"
-            : "read"
-          : "changed"
-      );
-    }
-  };
+  const handleNumberChange = (val: string) =>
+    handleFieldChange("documentNumber", val);
+  const handleIssueDateChange = (val: string) =>
+    handleFieldChange("issueDate", val);
+  const handleExpiryDateChange = (val: string) =>
+    handleFieldChange("expiryDate", val);
 
-  const handleExpiryDateChange = (val: string) => {
-    setExpiryDate(val);
-    if (extractedValues.expiry !== undefined) {
-      setExpiryTag(
-        val === extractedValues.expiry
-          ? machine.analysis?.fields.expiryDate?.verified
-            ? "verified"
-            : "read"
-          : "changed"
-      );
-    }
+  const handleUseWhatWeRead = (key: ReviewFieldKey) => {
+    setFill((current) => useWhatWeRead(current, key));
   };
 
   const handleFileSelect = async (file: File) => {
@@ -297,13 +268,8 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
   const handleChooseDifferentFile = () => {
     clearLocalPreview();
     machine.reset();
-    setDocumentNumber("");
-    setIssueDate("");
-    setExpiryDate("");
-    setNumTag("none");
-    setIssueTag("none");
-    setExpiryTag("none");
-    setExtractedValues({});
+    setFill(emptyReviewFill());
+    setDismissedSuggestion(null);
     setFormError(null);
   };
 
@@ -371,12 +337,7 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
         placeIssued: placeIssued || null,
         fileName: machine.fileName || "document.pdf",
         fileSize: machine.fileSize || 0,
-        dateSource:
-          numTag === "changed" || issueTag === "changed" || expiryTag === "changed"
-            ? "EXTRACTED_EDITED"
-            : numTag === "verified" || issueTag === "verified" || expiryTag === "verified"
-              ? "EXTRACTED"
-              : "MANUAL",
+        dateSource: dateSourceFor(fill),
         isCurrent: true,
         createdAt: new Date().toISOString(),
       };
@@ -556,7 +517,7 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
         >
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-4">
             {/* ── Adding the file ───────────────────────────────────────── */}
-            {!isReviewPhase && (
+            {!showReviewForm && (
               <div className="space-y-3">
 
 
@@ -600,15 +561,18 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
                 {/* <UploadFormatChips formats={ACCEPTED_FORMATS} /> */}
 
                 {/* What we do with the file */}
-                <div className="flex items-center gap-2.5 rounded-xl border border-blue-500/70 bg-blue-200/40 p-2">
+                <div className="flex items-center gap-2.5 rounded-xl border border-secondary/70 bg-secondary/15 p-2">
 
                   {/* <Sparkles className="size-4" aria-hidden="true" /> */}
-                  <AiBlobWarpAvatar aria-label="Default warp avatar" />
+                  <AiBlobWarpAvatar aria-label="Default warp avatar" className="size-12" warpProps={{
+                    colors: ["#4AB7B6", "#e5edbbff", "#7474C1"],
+
+                  }} />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-blue-600">
+                    <p className="text-xs font-semibold text-secondary">
                       We read the dates for you
                     </p>
-                    <p className="text-[11px] leading-relaxed text-blue-400">
+                    <p className="text-[11px] leading-relaxed text-secondary-foreground/60 dark:text-white/40">
                       A clear, flat photo of the whole page gives the best result.
                     </p>
                   </div>
@@ -698,7 +662,7 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
             )}
 
             {/* ── Reviewing what we read ─────────────────────────────────── */}
-            {isReviewPhase && (
+            {showReviewForm && (
               <div className="space-y-3.5">
                 {/* The accepted file */}
                 <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200/70 bg-emerald-50/60 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
@@ -724,6 +688,18 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
                   </Button>
                 </div>
 
+                {/* Still reading: the form is usable, the reading fills the gaps */}
+                {machine.isReading && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 p-2.5 text-[12px] font-medium text-muted-foreground"
+                  >
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    Reading the dates from your card. You can start typing.
+                  </div>
+                )}
+
                 {/* Could not read the file */}
                 {machine.analysis && !machine.analysis.readable && (
                   <div
@@ -743,6 +719,53 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
                         every field against the document.
                       </p>
                     </div>
+                  </div>
+                )}
+
+                {/* The card looks like another type than the one chosen */}
+                {typeMismatch && (
+                  <div
+                    role="status"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-300/80 bg-sky-50/70 p-3 text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/25 dark:text-sky-200"
+                  >
+                    <p className="text-[12px] font-medium">
+                      This looks like an {typeMismatch.displayName}. Switch?
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedType(typeMismatch.typeCode);
+                          setDismissedSuggestion(null);
+                        }}
+                      >
+                        Switch to {typeMismatch.displayName}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDismissedSuggestion(typeMismatch.typeCode)}
+                      >
+                        Keep {typeDef.displayName}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* A reading that landed after the person started */}
+                {filledLate > 0 && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-200"
+                  >
+                    <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span className="text-[12px] font-medium">
+                      We filled in {filledLate}{" "}
+                      {filledLate === 1 ? "detail" : "details"} from the card.
+                    </span>
                   </div>
                 )}
 
@@ -822,9 +845,19 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
                         >
                           Document number{" "}
                           {typeDef.numberRule === "REQUIRED" && "*"}
-                        </label>
-                        <ReadingTag state={numTag} fieldLabel="Document number" />
-                      </div>
+                        </label>                          <span className="flex items-center gap-2">
+                            {canUseWhatWeRead(fill, "documentNumber") && (
+                              <button
+                                type="button"
+                                onClick={() => handleUseWhatWeRead("documentNumber")}
+                                className="text-[11px] font-semibold text-primary underline-offset-2 hover:underline"
+                              >
+                                Use what we read
+                              </button>
+                            )}
+                            <ReadingTag state={numTag} fieldLabel="Document number" />
+                          </span>
+                        </div>
                       <input
                         id="doc-num-input"
                         type="text"
@@ -847,7 +880,18 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
                             Valid from{" "}
                             {typeDef.issueDateRule === "REQUIRED" && "*"}
                           </label>
-                          <ReadingTag state={issueTag} fieldLabel="Valid from" />
+                          <span className="flex items-center gap-2">
+                            {canUseWhatWeRead(fill, "issueDate") && (
+                              <button
+                                type="button"
+                                onClick={() => handleUseWhatWeRead("issueDate")}
+                                className="text-[11px] font-semibold text-primary underline-offset-2 hover:underline"
+                              >
+                                Use what we read
+                              </button>
+                            )}
+                            <ReadingTag state={issueTag} fieldLabel="Valid from" />
+                          </span>
                         </div>
                         <input
                           id="doc-issue-input"
@@ -869,7 +913,18 @@ export const AddDocumentSheet: React.FC<AddDocumentSheetProps> = ({
                             Expiry date{" "}
                             {typeDef.expiryDateRule === "REQUIRED" && "*"}
                           </label>
-                          <ReadingTag state={expiryTag} fieldLabel="Expiry date" />
+                          <span className="flex items-center gap-2">
+                            {canUseWhatWeRead(fill, "expiryDate") && (
+                              <button
+                                type="button"
+                                onClick={() => handleUseWhatWeRead("expiryDate")}
+                                className="text-[11px] font-semibold text-primary underline-offset-2 hover:underline"
+                              >
+                                Use what we read
+                              </button>
+                            )}
+                            <ReadingTag state={expiryTag} fieldLabel="Expiry date" />
+                          </span>
                         </div>
                         <input
                           id="doc-expiry-input"

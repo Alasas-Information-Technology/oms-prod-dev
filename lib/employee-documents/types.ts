@@ -96,6 +96,52 @@ export interface StagingUploadResponse {
   scan: "CLEAN" | string;
 }
 
+export type FieldReadStatus = 'READ' | 'CHECK' | 'NOT_FOUND';
+
+export type ExtractionReasonCode =
+  | 'ROTATED'
+  | 'TOO_DARK'
+  | 'TOO_BLURRY'
+  | 'CARD_TOO_SMALL'
+  | 'GLARE'
+  | 'UNSUPPORTED_LAYOUT'
+  | 'TIMEOUT'
+  | 'NO_TEXT'
+  | 'RULE_REJECTED'
+  | 'AMBIGUOUS'
+  | 'EXPIRED_DATE_INVALID'
+  | 'FUTURE_ISSUE'
+  | 'AMBIGUOUS_DATE'
+  | string;
+
+export interface FieldCandidate {
+  value: string;
+  source: 'MRZ' | 'OCR' | 'PDF_TEXT' | 'PRINTED' | 'REGION';
+  confidence: number;
+  region?: { page: number; x: number; y: number; w: number; h: number };
+}
+
+export interface FieldExtractionDetail {
+  status: FieldReadStatus;
+  value: string | null;
+  candidates: FieldCandidate[];
+  reasonCode?: ExtractionReasonCode;
+  source?: 'MRZ' | 'OCR' | 'PDF_TEXT' | 'PRINTED' | 'REGION';
+}
+
+export interface ExtractionQuality {
+  brightness?: number;
+  blur?: number;
+  resolution?: { width: number; height: number };
+  cardFraction?: number;
+  [key: string]: any;
+}
+
+export interface ExtractionDiagnostics {
+  stages?: Array<any>;
+  [key: string]: any;
+}
+
 /** MRZ/OCR Extracted Field (Section 6.1, 7.3) */
 export interface ExtractedField {
   value: string;
@@ -127,10 +173,15 @@ export interface AnalyzeResponse {
     code: string;
     confidence: number;
   } | null;
-  fields: {
+  fields?: {
     documentNumber: ExtractedField | null;
     issueDate: ExtractedField | null;
     expiryDate: ExtractedField | null;
+  };
+  fieldDetails?: {
+    documentNumber?: FieldExtractionDetail;
+    issueDate?: FieldExtractionDetail;
+    expiryDate?: FieldExtractionDetail;
   };
   holder?: {
     name?: string | null;
@@ -140,6 +191,8 @@ export interface AnalyzeResponse {
   warnings: ExtractedWarning[];
   regions: ExtractedRegion[];
   durationMs: number;
+  quality?: ExtractionQuality;
+  diagnostics?: ExtractionDiagnostics;
 }
 
 /** Subject of the document */

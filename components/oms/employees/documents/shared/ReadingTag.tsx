@@ -57,10 +57,10 @@ export const ReadingTag: React.FC<ReadingTagProps> = ({
               ? `${fieldLabel}: Read from the document, please check`
               : "Read from the document, please check"
           }
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-800 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800 ${className}`}
         >
           <Sparkles
-            className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0"
+            className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"
             aria-hidden="true"
           />
           <span>Read from the document. Please check</span>
@@ -76,10 +76,10 @@ export const ReadingTag: React.FC<ReadingTagProps> = ({
               ? `${fieldLabel}: Changed by you`
               : "Changed by you"
           }
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800 ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700 ${className}`}
         >
           <UserCheck
-            className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"
+            className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0"
             aria-hidden="true"
           />
           <span>Changed by you</span>

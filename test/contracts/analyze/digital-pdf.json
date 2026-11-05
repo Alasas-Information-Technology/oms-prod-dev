@@ -1,0 +1,77 @@
+{
+  "fixture": "digital_text.pdf",
+  "typeCode": "PASSPORT",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "098bb24f-310d-4d03-bad7-5962cc663932",
+  "capturedAt": "2026-11-05T05:04:04.374Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": true,
+      "documentTypeSuggestion": {
+        "code": "OTHER",
+        "confidence": 0.6
+      },
+      "fields": {
+        "documentNumber": {
+          "value": "N98765432",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.9
+        },
+        "issueDate": {
+          "value": "2022-02-01",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.88
+        },
+        "expiryDate": {
+          "value": "2032-02-01",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.88
+        }
+      },
+      "holder": {},
+      "warnings": [],
+      "regions": [
+        {
+          "field": "issueDate",
+          "page": 1,
+          "x": 0.1,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "expiryDate",
+          "page": 1,
+          "x": 0.5,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "documentNumber",
+          "page": 1,
+          "x": 0.3,
+          "y": 0.2,
+          "w": 0.4,
+          "h": 0.05
+        }
+      ],
+      "durationMs": 1710,
+      "stagingId": "098bb24f-310d-4d03-bad7-5962cc663932"
+    },
+    "meta": {
+      "correlationId": "488aaf18-1c6f-4ae7-bc52-926904686363",
+      "timestamp": "2026-11-05T05:04:04.373Z",
+      "durationMs": 3,
+      "path": "/api/v1/workforce/employee-files/staging/098bb24f-310d-4d03-bad7-5962cc663932/analyze"
+    }
+  }
+}

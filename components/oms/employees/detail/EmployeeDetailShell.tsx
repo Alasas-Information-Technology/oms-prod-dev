@@ -167,8 +167,7 @@ export function EmployeeDetailShell({
     'Employee Details';
 
   const crumbs = [
-    { label: 'Employees', href: '/app/employees' },
-    { label: 'Employee Directory', href: '/app/employees' },
+    { label: 'Workforce Directory', href: '/app/employees' },
     { label: employeeName, current: true },
   ];
 
@@ -266,7 +265,7 @@ export function EmployeeDetailShell({
         )
       ) : profile ? (
         <>
-          <EmployeeDetailHeader
+          {/* <EmployeeDetailHeader
             profile={profile}
             overview={overview}
             canEdit={canEdit && !asOfVersion}
@@ -277,7 +276,7 @@ export function EmployeeDetailShell({
             onSelectVersion={handleSelectVersion}
             onReinstate={handleConfirmReinstate}
             onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
-          />
+          /> */}
 
           {/* Sentinel for sticky header intersection detection */}
           <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
@@ -285,6 +284,9 @@ export function EmployeeDetailShell({
 
           {/* Banners (as-of, archived, scheduled changes) */}
           <EmployeeDetailBanners
+
+
+
             version={overview?.version}
             archived={overview?.archived}
             scheduledChanges={overview?.scheduledChanges}
@@ -311,6 +313,17 @@ export function EmployeeDetailShell({
             versionNo={currentVersionNo}
             canViewHistory={canViewHistory}
             className="sticky top-[24px]"
+
+            // for header
+            profile={profile}
+            overview={overview}
+            canEdit={canEdit && !asOfVersion}
+            canArchive={canArchive && !asOfVersion}
+            canRollback={canRollback}
+            onOpenVersions={() => setActiveTab('history')}
+            onSelectVersion={handleSelectVersion}
+            onReinstate={handleConfirmReinstate}
+            onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
           />
         ) : null}
 

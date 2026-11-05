@@ -4,9 +4,24 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { useUploadStateMachine } from "../upload-machine";
 import * as api from "../api";
+import { assertAnalyzeResponse } from "../analyze-contract";
 import { DOCUMENT_ERROR_MESSAGES, mapErrorCodeToUserMessage } from "../types";
+import type { AnalyzeResponse } from "../types";
+
+/**
+ * The analyze response is never hand-written: it is the contract captured from
+ * the real endpoint by scripts/capture-analyze-contracts.mjs.
+ */
+function capturedAnalysis(name: string): AnalyzeResponse {
+  const raw = JSON.parse(
+    readFileSync(join(process.cwd(), "test", "contracts", "analyze", `${name}.json`), "utf8")
+  );
+  return assertAnalyzeResponse(raw.body.data);
+}
 
 vi.mock("../api", () => ({
   stageEmployeeFile: vi.fn(),
@@ -49,43 +64,7 @@ describe("Upload State Machine Hook (useUploadStateMachine)", () => {
       }
     );
 
-    vi.mocked(api.analyzeStagedFile).mockResolvedValue({
-      stagingId: "stage-123",
-      readable: true,
-      documentTypeSuggestion: { code: "PASSPORT", confidence: 0.98 },
-      fields: {
-        documentNumber: {
-          value: "N12345678",
-          source: "MRZ",
-          verified: true,
-          confidence: 0.99,
-        },
-        issueDate: {
-          value: "2020-01-01",
-          source: "OCR",
-          verified: false,
-          confidence: 0.85,
-        },
-        expiryDate: {
-          value: "2030-01-01",
-          source: "MRZ",
-          verified: true,
-          confidence: 0.99,
-        },
-      },
-      warnings: [],
-      regions: [
-        {
-          field: "documentNumber",
-          page: 1,
-          x: 0.1,
-          y: 0.8,
-          w: 0.6,
-          h: 0.05,
-        },
-      ],
-      durationMs: 420,
-    });
+    vi.mocked(api.analyzeStagedFile).mockResolvedValue(capturedAnalysis("passport-clean"));
 
     const { result } = renderHook(() => useUploadStateMachine());
 
@@ -99,7 +78,7 @@ describe("Upload State Machine Hook (useUploadStateMachine)", () => {
     expect(result.current.fileName).toBe("passport.pdf");
     expect(result.current.analysis?.readable).toBe(true);
     expect(result.current.analysis?.fields.documentNumber?.value).toBe(
-      "N12345678"
+      "P12345678"
     );
   });
 

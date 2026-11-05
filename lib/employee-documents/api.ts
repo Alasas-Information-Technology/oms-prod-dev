@@ -16,6 +16,7 @@ import type {
   DocumentVersionItem,
   EvaluatedRequirement,
 } from "./types";
+import { unwrapAnalyzeEnvelope } from "./analyze-contract";
 
 /**
  * Normalizes document type data from either camelCase or snake_case API representations.
@@ -200,12 +201,14 @@ export async function analyzeStagedFile(
   stagingId: string,
   signal?: AbortSignal
 ): Promise<AnalyzeResponse> {
-  const response = await api.post<any>(
+  const response = await api.post<unknown>(
     `/workforce/employee-files/staging/${encodeURIComponent(stagingId)}/analyze`,
     {},
     { signal }
   );
-  return response.data?.data ?? response.data;
+  // Never hand the `{ success, data, meta }` envelope to the form: the analysis
+  // is `data`, and `analysis.fields` is undefined on the envelope.
+  return unwrapAnalyzeEnvelope(response.data) as AnalyzeResponse;
 }
 
 /**

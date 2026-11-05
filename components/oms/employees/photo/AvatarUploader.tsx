@@ -1,38 +1,38 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
-import Cropper, { type Point, type Area } from "react-easy-crop";
-import {
-  Camera,
-  Trash2,
-  AlertCircle,
-  Check,
-  RefreshCw,
-  Plus,
-  Minus,
-  Loader2,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { stageEmployeeFile, uploadProfilePhoto, deleteProfilePhoto } from "@/lib/employee-documents/api";
-import { photoUrl } from "@/lib/employee-documents/photo";
-import { getInitials } from "@/lib/datetime";
-import { cn } from "@/components/ui/utils";
 import {
   UploadDropZone,
   UploadFormatChips,
   UploadProgressBar,
   formatFileSize,
 } from "@/components/oms/employees/upload";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Slider } from "@/components/ui/slider";
+import { cn } from "@/components/ui/utils";
+import { getInitials } from "@/lib/datetime";
+import { deleteProfilePhoto, stageEmployeeFile, uploadProfilePhoto } from "@/lib/employee-documents/api";
+import { photoUrl } from "@/lib/employee-documents/photo";
+import {
+  AlertCircle,
+  Camera,
+  Check,
+  Loader2,
+  Minus,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import React, { useCallback, useRef, useState } from "react";
+import Cropper, { type Area, type Point } from "react-easy-crop";
 
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB (Spec 8.4)
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -309,7 +309,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
     } catch (err: unknown) {
       setErrorMessage(
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-          "We could not remove the photo. Please try again."
+        "We could not remove the photo. Please try again."
       );
     } finally {
       setIsProcessing(false);
@@ -378,6 +378,8 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       {/* ===================================================================== */}
       {/* 1. UPLOAD / CROP MODAL                                               */}
       {/* ===================================================================== */}
+
+
       <Dialog
         open={isModalOpen}
         onOpenChange={(open) => {
@@ -418,6 +420,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
           />
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 py-4">
+
             {errorMessage && (
               <div
                 role="alert"
@@ -689,6 +692,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
             )}
           </DialogFooter>
         </DialogContent>
+
       </Dialog>
 
       {/* ===================================================================== */}

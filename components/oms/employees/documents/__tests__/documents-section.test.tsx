@@ -18,11 +18,27 @@ import { EmployeeDocumentsSection } from "../EmployeeDocumentsSection";
 import { EmployeeDetailHeader } from "@/components/oms/employees/detail/EmployeeDetailHeader";
 import { ToDoCard } from "@/components/oms/employees/detail/ToDoCard";
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { assertAnalyzeResponse } from "@/lib/employee-documents/analyze-contract";
+
 import type {
+  AnalyzeResponse,
   DocumentType,
   EmployeeDocumentItem,
   EvaluatedRequirement,
 } from "@/lib/employee-documents/types";
+
+/**
+ * Analyze responses come only from the contracts captured against the real
+ * endpoint (scripts/capture-analyze-contracts.mjs).
+ */
+function capturedAnalysis(name: string): AnalyzeResponse {
+  const raw = JSON.parse(
+    readFileSync(join(process.cwd(), "test", "contracts", "analyze", `${name}.json`), "utf8")
+  );
+  return assertAnalyzeResponse(raw.body.data);
+}
 
 // ============================================================================
 // FIXTURES
@@ -219,17 +235,8 @@ vi.mock("@/lib/employee-documents/api", () => ({
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
   })),
-  analyzeStagedFile: vi.fn(async () => ({
-    stagingId: "stg-test-123",
-    status: "SUCCESS",
-    fields: {
-      documentNumber: { value: "A12345678", source: "VERIFIED", confidence: 0.99 },
-      expiryDate: { value: "2030-05-15", source: "VERIFIED", confidence: 0.98 },
-      issueDate: { value: "2020-05-15", source: "READ", confidence: 0.92 },
-      holderName: { value: "Fatima Al Zahra", source: "VERIFIED", confidence: 0.99 },
-    },
-    warnings: [],
-  })),
+  // Captured from the real endpoint, never hand-written.
+  analyzeStagedFile: vi.fn(async () => capturedAnalysis("emirates-id-front")),
   deleteStagedFile: vi.fn(async () => {}),
   commitEmployeeDocument: vi.fn(async () => mockSavedDocuments[0]),
   correctDocumentDetails: vi.fn(async () => mockSavedDocuments[0]),

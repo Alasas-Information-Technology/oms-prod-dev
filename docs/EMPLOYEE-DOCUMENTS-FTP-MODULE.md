@@ -364,7 +364,7 @@ A round **AvatarUploader** with drop, choose or camera, a **crop** with zoom and
 
 ### 10.1 Order
 
-DF0 first (read-only, send me the report). Then DF1, DF2, DF3, DF4, DF5, DF6, DF7 (backend), then DF8, DF9, DF10, DF11, DF12 (frontend), DF13 (verification). DFM (migration of local files) is optional. DF4 can run in parallel with DF3 after DF2. Frontend prompts can start after DF5 (they need the endpoints).
+DF0 first (read-only, send me the report). Then DF1, DF2, DF3, DF4, DF5, DF6, DF7 (backend), then DF8, DF9, DF10, DF11, DF12 (frontend), DF13 (verification). DFM (migration of local files) is optional. DF4 can run in parallel with DF3 after DF2. Frontend prompts can start after DF5 (they need the endpoints). After DF13: DF14 to DF20 in section 13.6 (the review of the first acceptance report and the defects reported on 4 Nov).
 
 ### 10.2 House rules for every prompt
 
@@ -373,7 +373,7 @@ DF0 first (read-only, send me the report). Then DF1, DF2, DF3, DF4, DF5, DF6, DF
 3. Frontend: theme, fonts and control sizes from `globals.css` and existing components (the boards use stand-ins); logical CSS properties only; no mock data in shipped code; no new library without reporting it first and waiting.
 4. Never show codes, keys, GUIDs, file paths or the words null/undefined. Dates `4 Aug 2026`, Asia/Dubai. Not permitted means absent (locked row for sensitive documents).
 5. **Secrets.** Credentials only in environment variables; never in code, tests, logs, the report or a commit. Never log file contents, OCR text, document numbers or request bodies of this module.
-6. **Evidence rules.** Real SQL Server dev database (never production). Real SFTP, FTPS and ClamAV servers from `docker-compose.files.yml` (if Docker is unavailable, stop and tell me; do not substitute mocks for storage or the scanner). Real logins through the login endpoint (development admin: username `admin`, password `Admin@123`, read from `E2E_ADMIN_USER` and `E2E_ADMIN_PASSWORD`); other personas created through the real user and role API; no token signed in test code. A skipped test counts as FAIL. No illustrative output: paste the real command and its real output. Write NOT PROVEN where something could not be proven.
+6. **Evidence rules.** Real SQL Server dev database (never production). Real SFTP, FTPS and ClamAV servers from `docker-compose.files.yml` (if Docker is unavailable, stop and tell me; do not substitute mocks for storage or the scanner). Real logins through the login endpoint (the development administrator's credentials are read from the environment variables `E2E_ADMIN_USER` and `E2E_ADMIN_PASSWORD` and are never written into a spec, test, report, log or commit); other personas created through the real user and role API; no token signed in test code. A skipped test counts as FAIL. No illustrative output: paste the real command and its real output. Write NOT PROVEN where something could not be proven.
 7. End every prompt with a verify table `check | expected | actual | pass`. One commit per prompt.
 
 ### DF0: Discovery (read-only) 🛑
@@ -643,3 +643,288 @@ Reply with the number and your answer; anything you do not answer keeps the defa
 11. **Family documents.** Optional (default). Should a sponsored family member require a passport and visa?
 12. **Existing files.** Are there real documents already uploaded on local disk that must be migrated (DFM)?
 13. **Who may see identity documents.** HR manager and specialist with `EMPLOYEE_SENSITIVE_VIEW` (default). Line managers do not.
+
+---
+
+## 13. Review of the DF13 acceptance report (received 4 Nov 2026)
+
+### 13.1 Verdict
+
+The module is substantially built. The pasted backend and frontend runs are real, their counts add up (7 + 10 + 9 + 6 backend tests, 82 + 42 = 124 frontend tests), and several of the hardest properties are shown (immutable tree scan, tamper detection, encrypted and masked numbers, expiry boundaries, photo EXIF and versions, reconcile and verify). **But the report cannot be accepted as written.** Judged only on what it shows, against the checks in section 11 of this spec:
+
+| | Count | Which |
+| :--- | :---: | :--- |
+| Shown | 3 | F3, F16, F30 |
+| Partly shown | 19 | F1, F2, F4, F6, F7, F9, F10, F12, F15, F18, F19, F20, F21, F22, F24, F25, F27, F28, F32 |
+| Not shown | 10 | F5, F8, F11, F13, F14, F17, F23, F26, F29, F31 |
+
+"32 passed, 0 not proven, zero deviations, zero open risks" is therefore not a conclusion the evidence supports. Six problems matter more than the count: the report is not built on this spec's check list (finding 1), the report does not say which storage provider the module suites used (2), a wrong date is suggested for a rotated passport (3), the one path quoted contains a passport number (4), ten checks have no evidence including the staging-ownership (IDOR) check (5), and the seeds contradict the create rules (6). Section 13.4 lists all 15 findings; 13.5 records the decisions and defects reported on 4 Nov; 13.6 is the follow-up work (DF14 to DF20).
+
+### 13.2 Scorecard against section 11
+
+"Shown" means the report contains a test name, output or file that matches the check as written. It says nothing about what the code may do.
+
+| ID | Check (short) | What the report shows | Verdict | Gap |
+| :--- | :--- | :--- | :---: | :--- |
+| F1 | Plain FTP refused at boot; wrong host key and untrusted certificate refused | Driver suites: 8 suites, 75 tests | Partly | Name the three refusal tests |
+| F2 | `v0001`, `v0002` on the real server; listing and hash | "DB verification"; path `passports/v0001/P12345678.pdf` | Partly | Listing and hash from an independent client; path (finding 4) |
+| F3 | No delete in the employee tree; cleanup refuses other paths | DF5 test 1 | Shown | Re-run on SFTP (finding 2) |
+| F4 | No plaintext in stored bytes; download equals original; one flipped byte fails with an event | DF5 test 3 | Partly | SHA-256 equality and the event row |
+| F5 | Connection killed mid-upload: no final file, no row | Nothing | Not shown | New test |
+| F6 | EICAR rejected, quarantined; scanner stopped gives 503 | ClamAV suite; returns `400` | Partly | 503 case; status differs from spec 422 |
+| F7 | `.exe` 415, 11 MB 413, 0 bytes 422, `../../x.pdf` | Renamed text file as `.jpg` (photo) only | Partly | Other three cases |
+| F8 | Create validation errors (422 list, dates, expired, invalid, National ID accepted) | Client progress-engine tests; seeds | Not shown | Server-side negative tests |
+| F9 | Last mandatory document cannot be ended; replacing gives v2, v1 stays downloadable | DF5 test 5; code `MANDATORY_DOCUMENT_CANNOT_BE_REMOVED` 400 | Partly | Code differs from spec; v1 download |
+| F10 | Legacy employee saves other sections, shows Missing, in compliance report | Seed; compliance endpoint test | Partly | Save-other-sections case |
+| F11 | MRZ check digit fails: no suggestion plus warning | Nothing | Not shown | New tests |
+| F12 | Issue date read from print, empty when absent; accuracy output pasted | Output pasted | Partly | Wrong value on rotated passport (finding 3) |
+| F13 | `date_source` set by the server despite a false client claim; edit event | "Cross-check" (a different check) | Not shown | New test |
+| F14 | Two parallel uploads to one slot: two versions or one conflict | Sequential v1 then v2 only | Not shown | New test |
+| F15 | Orphan after kill reported exactly; missing file reported; nothing deleted | DF7 test 4; "2 orphans, 115 missing, 1 .part" | Partly | 115 unexplained (finding 8) |
+| F16 | Verify job finds the one corrupted file | DF7 test 5 | Shown | None |
+| F17 | Create moves staged files; other user's staging id refused; expired id gives `STAGING_EXPIRED` | Cleanup job only | Not shown | New tests |
+| F18 | Permission matrix: locked row, download refused, out-of-scope 404, event per download | Locked row inside test 4; persona table | Partly | Matrix results (finding 11) |
+| F19 | Number encrypted in DB, masked without permission; duplicate warning hides the other employee | Encrypted and masked shown | Partly | Duplicate warning |
+| F20 | Expiry states; one notification per threshold; second run idempotent | Pure function; key function | Partly | Run the job twice (finding 14) |
+| F21 | EXIF absent, crop honoured, 3 versions, 64 and 256 variants, ETag and 304 | DF6 tests | Partly | "304" is a service result (finding 13) |
+| F22 | 16-person directory second load: 0 FTP reads; photo change updates version | One avatar | Partly | 16-person list, version change |
+| F23 | HV rollback restores the document row; as-of; history hash includes documents | Photo as-of only | Not shown | New tests |
+| F24 | UI create end to end, screenshots of every step | Playwright test 1; one create screenshot | Partly | Screenshots of each step |
+| F25 | UI edit and view: replace, correct, blocked removal, versions, read-only, no controls without permission | Versions drawer, OCR tag | Partly | Admin only; no second persona |
+| F26 | UI states (skeleton, errors, offline, expired staging, unreadable) | Nothing | Not shown | New tests |
+| F27 | Two-sided merge into one PDF; reading uses both sides; back optional | Seed; cites a test that is not in the pasted run | Partly | Real test |
+| F28 | New type enforced; folder locked after use; deactivated type leaves pickers | Playwright test 3 | Partly | Folder lock and deactivation only in component tests |
+| F29 | axe 0 serious/critical on every state; keyboard-only run | Nothing on axe | Not shown | New tests |
+| F30 | Responsive and RTL screenshots; logical-CSS script | Eight screenshot paths | Shown | Script output not pasted |
+| F31 | Performance numbers with SQL statement counts | Nothing (the report uses F31 for console errors) | Not shown | Measure |
+| F32 | Evidence rules; log scan pasted | Statement only | Partly | Log scan |
+
+### 13.3 What holds up
+
+1. **Real runs, honest counts.** Jest and Vitest summary lines are pasted; the totals match the sums.
+2. **The central safety properties are tested where they are cheapest to test:** no delete primitive on the employee tree (static scan), AES-GCM tamper detection, ciphertext-only number column, masking for a specialist without the sensitive permission, expiry boundaries at `warn_days` and `warn_days + 1` in Asia/Dubai, reconcile and verify that report and never delete, health that goes DOWN when the key or directory is broken.
+3. **Photo pipeline:** EXIF removal checked by reading the stored derivative, crop honoured, three retained versions, as-of photo, `?v=` URLs, renamed non-image refused.
+4. **Seed dates are computed from the run date:** 52 days after 4 Nov is 26 Dec 2026 and 20 days before is 15 Oct 2026; both correct.
+5. **The extraction table is internally consistent** (6 of 7 = 85.7%; p50 and p95 follow from the seven timings) and it honestly shows a failure.
+6. **The last two fix commits are listed** rather than hidden (they need explaining, finding 9).
+
+### 13.4 Findings
+
+| # | Severity | Finding and evidence | What to do |
+| :-: | :--- | :--- | :--- |
+| 1 | High | **The report's checklist is not this spec's.** It cites `docs/EMPLOYEE-DOCUMENTS-FILES-SPECIFICATION.md`, not `EMPLOYEE-DOCUMENTS-FTP-MODULE.md`, and reuses F1 to F32 with different content: report F14 is the versions drawer (spec F14: two parallel uploads); report F23 is HTTP 304 (spec F23: HV rollback); report F29 is the compliance endpoint (spec F29: accessibility); report F31 is console errors (spec F31: performance). Ten spec checks do not appear at all. | DF14 task 1, DF18 |
+| 2 | High | **The module suites are not shown to run on SFTP or FTPS, and the report does not say which provider they used.** Only the driver suites (`sftp.driver.spec` 13, `ftps.driver.spec` 14) are tied to the real servers. F3's evidence is `LocalDriver.deleteStaging`; the health test is "storage directory is inaccessible"; the F2 path looks local. `FILES_PROVIDER=local` is a valid setting, so a suite can pass with no FTP at all. House rule 6 requires the real servers. *Update 4 Nov: the owner chose the local provider for development, so the finding now means: say which provider every suite used and prove the switch once on the docker SFTP and FTPS servers.* | DF14 task 2 |
+| 3 | High | **A wrong date is suggested.** `passport_rotated_90.png`: type `OTHER`, number empty, expiry `2020-01-15` equal to the issue date (should be 2030-01-14). The six-file integration suite asserts exact values for the other six and leaves this one out; the eval counts it as 14.3% wrong expiry. Spec section 6: a date not found stays empty and is never guessed; an expiry not after the issue date must not be offered. The headline "85.7%" carries no caveat that the set is seven **generated** images and no real document was tested, so real-document accuracy is NOT PROVEN. | DF15 |
+| 4 | High if real | **F2 quotes a path with a passport number in it:** `passports/v0001/P12345678.pdf`. The spec path is `employees/{employeeId}/documents/passport/{slot}/v0001/{fileId}.bin`, built only from GUIDs, slugs and fixed segments. A number or original file name in a path is readable by anyone who can list the FTP folder. No server listing or hash was pasted, which F2 requires. If the line is only illustrative, the report broke the "no illustrative output" rule. | DF14 task 3 |
+| 5 | Medium | **Ten checks have no evidence:** F5, F8, F11, F13, F14, F17, F23, F26, F29, F31. One is an access-control check: F17 (another user's staging id refused); F18 (out-of-scope 404, download event) is only partly shown. F14 (parallel uploads) is the check that proves a file can never be overwritten. | DF16, DF17 |
+| 6 | Medium | **Seeds contradict the create rules.** `DF-EMP-LEGACY` was "created without documents" through `POST /workforce/employees`, but spec section 5 says create without both mandatory documents returns 422. Either the server does not enforce it (F8 fails) or the record was made another way. (The expired passport is explainable, since replacing with an expired document is allowed on edit, but the report must say so.) | DF14 task 5 |
+| 7 | Medium | **Undeclared deviations while the report says "zero".** Removing the only mandatory document returns `400 MANDATORY_DOCUMENT_CANNOT_BE_REMOVED`; spec 5 and 7.3: `MANDATORY_DOCUMENT_REQUIRED` 422. An infected file returns `400 FILE_INFECTED`; spec 7.3: 422. The passport warning window is described as 60 days; spec section 4: 90. The frontend maps error codes to messages (DF8 task 2), so a renamed code shows the wrong message. | DF14 task 8, DF16 |
+| 8 | Medium | **Reconcile reported 115 missing files.** The planted check expects one. 114 other rows point to files not found where the job looked: legacy local files, rows from earlier test runs under another storage folder, or real loss. Unknown which. | DF14 task 4 |
+| 9 | Medium | **Fix commits made during verification are unexplained.** Backend: "allow resolving employee by employee_code or employee_id" (also touches `.gitignore`). Frontend: "unwrap API response envelopes and protect requirements array evaluation". So the Documents UI could not read the real API until DF13, although DF9 required Playwright against the real backend. `resolve-employee.ts` now sits in front of every document route: it must apply the same scope and permission checks for either identifier and return the same 404 for "missing" and "out of scope". Only 2 commits' `git show --stat` are pasted. | DF14 task 6 |
+| 10 | Medium | **"Zero pre-existing data modified" is not true, and the test data was not cleaned.** DF1's backfill rewrote `type_id`, `slot_id` and `version_no` on existing document rows and added permissions and grants; the HR login in the DV10 report had neither document permission, and now holds `EMPLOYEE_DOCUMENT_MANAGE` and `EMPLOYEE_SENSITIVE_VIEW` (who granted them, and where?). DF13 task 7 asked for cleanup; the report leaves 8 DF employees and 4 `df_` users with working logins in the Azure-hosted dev database "for auditor review". The application never deletes employee files by design, so cleanup means archive the employees, disable the users, and say what remains. | DF14 task 7, DF18 |
+| 11 | Medium | **Permission evidence is thin.** The printed login lists leave out the admin, and no list contains `EMPLOYEE_DOCUMENT_VIEW`, which spec 7.4 requires together with `EMPLOYEE_SENSITIVE_VIEW` for identity documents. No call made by `df_low_privilege` or `df_line_manager` is shown; "404 for non-DAFZ employees" is only a sentence in the persona table. The avatar cache must also never serve an image to a viewer who lacks scope. | DF14 task 7, DF16 |
+| 12 | Low to medium | **Evidence is described, not located.** Only 6 of 32 evidence cells point to a file (screenshots); the other 26 read "DB verification", "Audit verification", "Playwright trace", "UI drawer inspect" and the like. Not pasted: the 75-test file-storage run, `check-logical-css.sh` output, the run of the existing suites, any axe result, a log scan, the DF13 commit. Zero console errors is stated but the Playwright output shows no assertion. | DF18 |
+| 13 | Low to medium | **Three claims are stronger than the test behind them.** "304 Not Modified" (the test is named `returns notModified: true`, a service result, not an HTTP status); "Healthy: 200 UP" (the test title accepts `UP (or DEGRADED in dev)`); "second load: 0 reads" (one avatar, spec: a 16-person list). The report's two-sided-card row (its F26) cites a DF5 test that is not among the seven pasted. | DF16 |
+| 14 | Low | **Expiry notification key.** Built from `docId + threshold + year` with thresholds matched on the exact day, and "idempotent" is shown on the key function (1 ms), not on a second job run. A day the job misses loses that notification, and a key with the year can notify again after 1 January. Key should be document, version and threshold; the rule should be "highest threshold crossed and not yet sent"; the test must run the job twice and count notification rows. | DF16 |
+| 15 | Low | **"Zero deviations, zero open risks, 0 NOT PROVEN" is unsupported** while findings 3, 7, 8 and 10 are open, and 7 timings make "p95" simply the slowest file. | DF18 |
+
+### 13.5 Decisions and defects received on 4 Nov 2026
+
+**Your four answers**
+
+| # | Your answer | What changes |
+| :-: | :--- | :--- |
+| 1 | Error codes follow the spec | DF16 task 1 changes the code (`MANDATORY_DOCUMENT_REQUIRED` 422, `FILE_INFECTED` 422) and the frontend message map; the spec stays as it is |
+| 2 | Remove the test data | DF18 task 5 is now a guarded purge, not an archive. The audit protections we built on purpose may block part of it; the prompt says what to do then (do not bypass them) |
+| 3 | "Can you do it" (real documents) | I cannot run the app's reader: it runs on your machine and this session has no link to it. I can read your card photos myself to write the labels file and try a stock OCR on them to see what preprocessing helps. Attach the front and back of the old Emirates ID here and I will do that; nothing is written into the specs. My sandbox OCR has English only (no Arabic data), so Arabic labels can only be tested by Antigravity. DF15 then runs the same files locally, from a git-ignored folder |
+| 4 | Real FTP server undecided; proceed with local for development | `FILES_PROVIDER=local` is the development default. Storage checks are accepted **on the local provider, labelled "local"**; one run on the docker SFTP and FTPS servers stays as proof that the switch works (same code behind one interface); the real server is "not tested (no server yet)". ClamAV stays real. House rule 6 is amended accordingly: the local base folder must be outside the repository and outside any served folder |
+
+**Defects and requests you reported**
+
+| | Report | Where it is handled |
+| :-: | :--- | :--- |
+| A | An image of an old Emirates ID: neither the number nor the dates are detected | DF15 (reading real-world pictures). Cause unknown until measured; the prompt starts by making the failure visible |
+| B | Even when something is detected, the fields are not filled | DF19 (do first). Finding 9 predicted this: the Documents UI had been built against hand-written responses |
+| C | The UI should be more intuitive and more interactive | DF20, and boards 3 and 4 of the Design canvas (guided add-document, couldn't-read recovery, phone capture) |
+
+### 13.6 Follow-up prompts (for Antigravity)
+
+Order: **DF14 🛑 and DF19 now, in parallel** (DF14 changes no application code; DF19 touches only the frontend). After my reply to the DF14 report: **DF15 and DF16 in parallel**, then **DF20** (needs the board approved, DF19 and DF15's response shape), then **DF17**, then **DF18 🛑**. Numbers are not in run order because DF14 to DF18 were issued first.
+
+House rules as section 10.2, with these changes: credentials only from the environment, never in files, reports or commits; real database; real ClamAV; **storage is the local provider** (checks labelled "local") plus the docker SFTP and FTPS servers for the switch proof; skipped counts as FAIL; NOT PROVEN where something could not be proven. Real documents of real people never leave the owner's machine: no upload to any service, no commit, no logging of their content.
+
+#### DF14: Say what was actually run (read-only except where stated) 🛑
+
+```
+CONTEXT
+Read docs/EMPLOYEE-DOCUMENTS-FTP-MODULE.md including section 13, and docs/EMPLOYEE-DOCUMENTS-ACCEPTANCE.md. Change no application code in this prompt; the only additions allowed are the provider log line (task 2) and the tests in tasks 3 and 6. Write docs/EMPLOYEE-DOCUMENTS-REVIEW-RESPONSE.md answering each task with real output. "Not found" or "I do not know" is acceptable; a guess is not.
+
+TASK 1 — Which spec. List every file in docs/ matching EMPLOYEE-DOCUMENTS* with `git log --follow --oneline` for each. State which file DF13 used for "Section 11" (the report names docs/EMPLOYEE-DOCUMENTS-FILES-SPECIFICATION.md). Print the check ids and first line of every row of section 11 from EMPLOYEE-DOCUMENTS-FTP-MODULE.md, then a table "report id -> spec id" for every row of the report's matrix. List every spec check that has no row in the report.
+
+TASK 2 — Which storage. For each run pasted in the report (file-storage suites, DF5, DF6, DF7, extraction, Playwright) state FILES_PROVIDER, and host and port when remote (never secrets), taken from the run itself. The owner decided on 4 Nov that development uses FILES_PROVIDER=local and that the real FTP server is undecided; local runs are valid if labelled "local". Add a line at the start of every integration suite that prints the provider. Then run the DF5, DF6 and DF7 suites once with FILES_PROVIDER=sftp and once with ftps against the docker-compose.files.yml servers (the switch proof) and paste the unedited summary lines. State where the local base folder is, who owns it, its permissions, and confirm it is outside the repository and outside any served folder.
+
+TASK 3 — F2 for real, and the path question. On the local provider and again on SFTP: upload a passport through the API, replace it, then, using an independent tool (a shell `ls -lR` and `sha256sum` on the local base folder; `docker exec` into the server container for SFTP), NOT the application's driver, paste the full recursive listing of that employee's folder and the SHA-256 of v0001 before and after v0002 was written. Explain where `passports/v0001/P12345678.pdf` in the report came from. Add a test that, after the suite has run, lists the whole storage tree and asserts every path matches the allowed pattern (GUID or slug or fixed segment, vNNNN, `.bin`) and that no path contains any document number or original file name used by the tests.
+
+TASK 4 — The 115. Run the reconcile job against the dev database. Group the missing files by storage provider, container, category, created date and the run or script that created them, and say what each group is. Do not edit rows or files.
+
+TASK 5 — How the seeds were made. Show the exact API calls (method, route, status, error code) the seed script used for DF-EMP-LEGACY and DF-EMP-EXPIRED. Then, now, call create with: no documents; Emirates ID only; Passport only; a passport without dates; an expired passport; expiry before valid-from; a National ID with a passport. Paste status and error code of each. If the server accepts a create without both documents, stop and say so in the first line of the response.
+
+TASK 6 — Commits. For both repositories list every commit made for DF0 to DF13 (hash, date, subject, `git show --stat`). Explain the two late fixes: what failed, in which environment, and what the DF9 Playwright run had proven before. Explain why .gitignore changed. Paste resolve-employee.ts. Add tests: the employee code and the GUID of the same employee resolve to the same record under the same scope; an unknown id and an out-of-scope employee return the identical status and body.
+
+TASK 7 — Permissions. For admin and each df_ persona paste the FULL permission list from the login response and the role each permission comes from. State who granted EMPLOYEE_DOCUMENT_MANAGE and EMPLOYEE_SENSITIVE_VIEW to the HR role, when, and in which migration or script (file and line). State which permissions each document route requires (file and line), and whether EMPLOYEE_DOCUMENT_VIEW is checked.
+
+TASK 8 — Deviations. A table of every difference between the code and spec sections 4, 5 and 7.3: error codes and HTTP statuses, warn_days seeds, response shapes, route names. Columns: spec says | code does | file and line.
+
+FINISH with: what in the DF13 report was wrong or overstated, anything you could not verify, and the exact list of checks you now believe are proven.
+```
+🛑 Send me docs/EMPLOYEE-DOCUMENTS-REVIEW-RESPONSE.md.
+✅ `test(employee-files): storage path pattern and resolver tests` (only if tests were added)
+
+#### DF19: Detected values do not fill the fields (do first, frontend)
+
+```
+CONTEXT
+Read DF8 and DF9 results, the response shapes in spec 7.3, and finding 9 in section 13.4. Defect reported by the owner on 4 Nov: after a picture is uploaded, even when the app detects a value, the fields in the review step stay empty.
+
+TASK 1 — Capture, do not invent. A script calls the REAL analyze endpoint for each generated fixture (clean passport, blurred, rotated, Emirates ID front, back, digital PDF, scanned PDF, and an unreadable image) and saves the JSON under test/contracts/analyze/. From now on component and hook tests use ONLY these captured files; remove hand-written mocks of the analyze response. A test fails when a captured file and the TypeScript type disagree.
+
+TASK 2 — Reproduce in the browser with Playwright against the real backend and a real login. For each captured case: drop the file, assert the visible input values and tags. Also: an Emirates ID dropped on the Passport card (type mismatch); a result that arrives after the user already typed in a field; the user closing and reopening the sheet during reading; dates in the format the API returns them.
+
+TASK 3 — Find the cause with evidence: print the state at each step (response received, state-machine transition, form values). Check at least: envelope unwrap; field-name mismatch; the date value format against the date input (a date input silently ignores anything that is not YYYY-MM-DD); the document type of the result against the type chosen in the sheet; form libraries whose default values are read only once; the rule that protects user input from being overwritten (it must overwrite untouched fields); a transition to Review before the analysis is stored. Report each as confirmed or ruled out, with the output.
+
+TASK 4 — Fix with these rules: every untouched field is filled from READ and CHECK results (CHECK shown amber with its tag); a field the user has typed in is never overwritten; a result that arrives late fills the still-empty fields and announces it ("We filled in 2 details from the card"); each field has "Use what we read" to undo the user's own edit; a type mismatch offers "This looks like an Emirates ID. Switch?" instead of discarding the result.
+
+TASK 5 — Tests: the Playwright cases of task 2 pass; one regression test per confirmed cause.
+```
+✅ `fix(employee-documents-ui): detected values fill the review fields`
+
+#### DF15: Reading dates and numbers from real-world pictures
+
+```
+CONTEXT
+Read spec section 6, DF4, section 13 (finding 3 and the defect of 4 Nov) and the extraction table in the DF13 report. Defect: a picture of an OLD Emirates ID card was uploaded and the app found neither the number nor the dates. Every fixture so far is a clean generated render; the reader has never seen a real photo of a card.
+
+RULES FOR THIS PROMPT: the owner's own scan sits in test/fixtures/private/ (add the folder to .gitignore and explain that change in the report). It is never committed, uploaded to any service or logged. If the folder is empty, STOP and say so; do not substitute a generated image and call it real.
+
+TASK 1 — Make the failure visible before changing anything.
+  a) scripts/explain-extraction.ts <file>: per stage print input type and size, orientation chosen, size after normalisation, whether a card or page was found and what fraction of the picture it fills, each OCR pass (mode, language data actually loaded, ms, word count, mean confidence), and for every field every candidate with its source and the reason code it was accepted or rejected. With --show it also prints the recognised text with positions (the developer's own machine only).
+  b) The same stage summary, without any text, is returned in the analyze response under `diagnostics` when NODE_ENV=development.
+  c) Run it on the owner's scan and on the seven generated files. Paste the stage summaries (use --show only on generated files). State, with evidence, which of these is the cause on the owner's scan (more than one may apply): 1 timeout or very large image; 2 language data missing (English, Arabic); 3 card small inside a larger photo, perspective, rotation of a few degrees, glare, low contrast, JPEG blur; 4 old-generation layout (values not beside the labels the extractor expects, English and Arabic lines interleaved, dates on another side from the number); 5 digit confusions (O/0, I/1, S/5, B/8) or separators in the number; 6 front only uploaded (no MRZ); 7 found but rejected by a rule; 8 found but lost on the way to the response.
+
+TASK 2 — Fix the causes found, each with tests, in this order of likelihood:
+  a) Normalisation: downscale to at most 2000 px on the long side before OCR; auto-rotate (0, 90, 180, 270); deskew small angles; crop to the card or page; perspective correction if a library already in the repo allows it, otherwise report the library and wait; local contrast and a binarised variant. A 20 s total budget with a result per pass, never all-or-nothing.
+  b) Multi-pass reading: automatic layout on the full frame, then sparse-text mode on the normalised image, then a digits-only pass around any "784" sequence or ID-number label.
+  c) Value-first reading of the Emirates ID: the identity number is found by its shape (784, four-digit year, seven digits, check digit; separators optional; common OCR confusions repaired inside digit groups only) with or without a label. Dates are collected as date-shaped values (DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY and OCR damage to the separators) and classified by two-dimensional label proximity (label left of or above the value) and by logic (birth date before issue date before expiry; expiry later than issue; the MRZ expiry as tie-break when a back side exists). When the classification is not clear, return the candidates; do not choose.
+  d) Layout profiles as DATA: label synonyms in English and Arabic and region hints per card generation (old, new) in a config file with a test per profile. Build the old-card profile from the owner's scan, not from memory. A generation with no specimen is reported as "no specimen", never coded as a guess.
+  e) The rules from the first version of DF15, each with unit tests: an expiry equal to or before the issue date is never suggested (both dropped, warning); a future issue date is dropped; an ambiguous day-month order is not guessed; a passport rotated 90, 180 and 270 degrees is read and added to the exact-value assertions (the integration suite asserts the same files the eval script reads); each of the four MRZ check digits broken in turn gives no suggestion for that field plus a warning while valid fields are still suggested; the 9-digit MRZ value is never put in the Emirates ID number field, and two sides that disagree raise a warning.
+
+TASK 3 — One response shape for the frontend (DF19 and DF20 depend on it): per field { status: READ | CHECK | NOT_FOUND, value or null, candidates: [{ value, source: MRZ | PRINTED | REGION, confidence, region: { page, x, y, w, h as fractions } }], reasonCode }. One clear candidate gives READ (CHECK when confidence is low). Several plausible candidates give CHECK with value null and the list. Nothing found gives NOT_FOUND with a reasonCode: ROTATED, TOO_DARK, TOO_BLURRY, CARD_TOO_SMALL, GLARE, UNSUPPORTED_LAYOUT or TIMEOUT. Also return the measured quality (brightness, blur, resolution, card fraction).
+
+TASK 4 — Targeted reading: POST .../staging/:id/read-region { field, region, rotation } reads only that rectangle (digits for the number, date shapes for dates) and returns the same shape. Used by "Pick on the card". Text is never stored or logged.
+
+TASK 5 — Test set: degrade the generated fixtures to look like real pictures (perspective up to 15 degrees, rotation 3 to 8 degrees, blur, JPEG quality 40, darkening, a glare patch, 12-megapixel size, the card at 30% of a table background) for an old-layout and a new-layout Emirates ID, front and back, and a passport. Commit labels.csv. Print a per-file table (file, field, expected, actual, result) and a per-field summary. List every degraded file with its honest result. Percentiles only with at least 20 files.
+
+TASK 6 — The owner runs the eval on real scans: scripts/eval-document-extraction.ts --folder <path> prints counts and pass or fail per file and never prints numbers, names or dates unless --show is passed; it never writes recognised text to disk or logs. Put the instructions in the script's README section.
+
+TASK 7 — Report: the cause on the owner's scan; before and after on the same scan, field by field (READ, CHECK, NOT_FOUND, no values); what still fails.
+```
+✅ `fix(employee-extraction): real-world pictures, layout profiles, one response shape`
+
+#### DF16: Backend: the missing checks and the alignments
+
+```
+CONTEXT
+Read spec section 11 (ids as written there), section 13.2 and the DF14 response. Real database, real ClamAV, real logins. Storage-dependent tests (F2, F4, F5, F14, F15, F16, F21, F22) run on the local provider (the development default) and once more on SFTP and FTPS; every result is labelled with the provider.
+
+TASK 1 — Alignments (decided by the owner on 4 Nov: the code follows the spec): MANDATORY_DOCUMENT_REQUIRED 422 and FILE_INFECTED 422 replace the codes and statuses found; update the frontend message map and every test that names the old ones; warn_days seeds equal to spec section 4.
+
+TASK 2 — Tests, one per spec id, named with the id:
+  F1  boot refuses plain FTP outside development; with the flag in development it starts and warns; wrong pinned host key refused; untrusted TLS certificate refused.
+  F4  download returns the original bytes (SHA-256 equal); flipped byte gives FILE_INTEGRITY_FAILED and an INTEGRITY_FAILED event row.
+  F5  kill the connection mid-upload: no final file, no database row, friendly error, staging cleaned.
+  F6  scanner stopped in production mode gives 503 and nothing is stored.
+  F7  renamed .exe 415; 11 MB 413 without buffering all of it (measure memory or chunks read); zero bytes 422; file name ../../x.pdf cannot influence any path.
+  F8  create without Emirates ID or National ID; without Passport; missing dates; expired; expiry before valid-from; National ID instead of Emirates ID accepted. Status and code of each.
+  F9  after replacement v1 is no longer current and is still downloadable.
+  F10 a legacy employee with no mandatory documents saves another section, shows Missing, and appears in the compliance report.
+  F13 date_source decided by the server although the client claims otherwise (send the false claim); DATE_EDITED_AFTER_READ event exists.
+  F14 two parallel commits (Promise.all) to one slot: two versions or one VERSION_CONFLICT, never one overwritten; ciphertext hashes differ and both files exist.
+  F17 create moves staged files into the new employee folder and consumes staging rows; another user's staging id is refused; an expired id returns STAGING_EXPIRED; a failed move rolls the whole create back.
+  F18 permission matrix with real logins: admin, HR manager, HR specialist (no sensitive), low privilege, line manager of another unit. For list, view, download, preview, correct details and end: status per cell. Out-of-scope employee gives 404. Every download writes an event. The avatar cache does not serve a cached image to an out-of-scope viewer.
+  F19 duplicate document number across employees raises a warning without revealing the other employee to a viewer who may not see them.
+  F20 run the expiry job twice and count notification rows; the key is document + version + threshold (not year); a job that missed a day still sends the highest threshold crossed that has not been sent.
+  F21/F22 HTTP-level tests: If-None-Match returns status 304 with an empty body; a 16-person list second load causes 0 storage reads (counter pasted); changing a photo changes photoVersion.
+  F23 HV: rolling back restores the earlier document row, no file moves or disappears; as-of shows the document and photo of that version; the history hash includes document rows.
+  F27 two-sided card merges into one PDF version; reading uses both sides; the back is optional.
+  F31 performance: 10 MB PDF upload end to end, analyze p50 and p95 over at least 20 runs, 10 MB download, avatar first and cached load, each with the number of SQL statements per request.
+  F32 log scan: after all runs, search the application logs for every document number, original file name and a sample of OCR text used by the tests; the count must be 0; paste the command and its output.
+
+TASK 3 — Health: assert the exact status per dependency in the response body; if any dependency reports DEGRADED in development, name it and why.
+```
+✅ `test(employee-documents): close the acceptance gaps (backend)`
+
+#### DF20: Guided, interactive add-document flow
+
+```
+CONTEXT
+Read spec section 8, boards "3 · Guided add (interactive)" and "4 · Phone: take a photo, check, fix" in the Design canvas, DF19 (fill rules) and DF15 task 3 and 4 (response shape and read-region). Theme, fonts and control sizes from globals.css; the boards use stand-ins. Report any new library before adding it and wait.
+
+TASK 1 — Upload: the picture appears at once from the local file while the security check and the reading run; one stage line in words; cancel; the user can rotate while it reads.
+TASK 2 — Review in two panes at 900 px and above (picture left, details right); stacked below, with the picture collapsible. Picture tools: rotate left and right, zoom out, in and fit, drag to pan, crop to card with draggable corners, "Read again" (sends rotation and crop to analyze; the stored bytes are never changed).
+TASK 3 — Linked highlights: a box on the picture for every value that has a region; hovering or focusing a field highlights its box; clicking a box focuses its field. Colour by source with a text legend; never colour alone.
+TASK 4 — Field cards: input, a tag (Read from the card, Check this, Not found, Picked by you, Typed by you), "Use what we read". Several candidates: chips ("09 May 2026", "10 May 2021", under "Which is the expiry date?") that fill the field on click. Not found: "Pick on the card" (crosshair, drag a rectangle, the app reads only that area through read-region, fills the field, tag "Picked by you"; if nothing is read, the field takes focus). "Type it" always works, so keyboard users never need pick mode.
+TASK 5 — Dates: typed input with the mask DD / MM / YYYY plus a calendar button; as soon as the date is valid show a plain sentence ("Expires in 52 days", "Expired 20 days ago"); cross-check messages appear beside the field at once (expiry before issue).
+TASK 6 — "Couldn't read" is not a dead end: show the reasons that were measured, in plain sentences ("The picture is sideways", "It is too dark", "The card is small in the picture", "There is glare on the number"), each with its button (Rotate, Crop to card, Read again, Choose another file), and "Enter by hand".
+TASK 7 — Footer: a "What's left" checklist in words (Number done, Valid from done, Expiry date needed). Save is disabled only with that reason visible as text beside it. Enter moves to the next field.
+TASK 8 — Smart drop: dropping a file anywhere on the Documents section, or on a Required card, opens the sheet at Review with the type guessed from the reading; the type-switch offer from DF19; two files dropped together are assigned front and back by content.
+TASK 9 — Phone: camera capture with a card-shaped guide and live hints computed on the device where the browser allows (dark, blurry, small); "Use photo" and "Retake".
+TASK 10 — Motion and accessibility: short transitions, none under prefers-reduced-motion; aria-live announcements for reading progress and filled fields; focus goes to the first field needing attention when reading finishes, and back to the trigger on close; axe 0 serious and 0 critical; targets at least 44 px; logical CSS only.
+TASK 11 — Playwright against the real backend with DF-prefixed personas: scenarios good, partly read, couldn't read (degraded fixture); rotate then read again; pick on the card; candidate chips; "Use what we read"; keyboard-only; 390 and 1440; RTL; screenshots saved under docs/evidence/employee-documents/.
+```
+✅ `feat(employee-documents-ui): guided, interactive add-document flow`
+
+#### DF17: Frontend: the missing checks (run after DF20)
+
+```
+CONTEXT
+Read spec section 8, section 11 F24 to F30, and DF9 to DF11 and DF20. Playwright against the real backend and real logins (admin from the environment; HR manager, HR specialist, low privilege and out-of-scope line manager created as DF-prefixed users through the API).
+
+TASK 1 — F24: create an employee end to end with no mocks: drop a passport image, see suggested dates with tags, edit one, attach an Emirates ID, create. A screenshot at every step (saved under docs/evidence/employee-documents/).
+TASK 2 — F25: with the HR manager: replace, correct details, try to remove the only passport (the plain message), versions drawer, view mode read-only. With a user without EMPLOYEE_DOCUMENT_MANAGE: no add, replace or remove controls anywhere; locked rows for sensitive documents without EMPLOYEE_SENSITIVE_VIEW.
+TASK 3 — F26: one test per state with screenshots: skeleton at final height, upload error with retry, scan failure message, storage unavailable (stop the storage), offline (network off), expired staging (the draft message), unreadable document with manual entry.
+TASK 4 — F27: two-sided card in the UI: front only is accepted; front and back are both read; one PDF version results.
+TASK 5 — F28: folder name locked after use with its explanation; a deactivated type leaves the picker while its old documents remain.
+TASK 6 — F29: axe on every state above and the avatar dialog (0 serious, 0 critical, report pasted); a keyboard-only run through upload, review and save; progress announced.
+TASK 7 — F30: run scripts/check-logical-css.sh and paste its output. F31: add a console-error and failed-request assertion to every test (not a statement in the report).
+```
+✅ `test(employee-documents-ui): close the acceptance gaps (frontend)`
+
+#### DF18: Re-issue the acceptance report and remove the test data 🛑
+
+```
+CONTEXT
+Read spec section 11 as written in docs/EMPLOYEE-DOCUMENTS-FTP-MODULE.md, section 13 and the DF14 response. The old report is replaced, not edited.
+
+TASK 1 — Rewrite docs/EMPLOYEE-DOCUMENTS-ACCEPTANCE.md. Rows use the spec ids and the spec's own wording. Columns: id | check | command or test name | provider used (local, sftp, ftps) | evidence file | what it shows | pass. Every evidence cell is a path to a file under docs/evidence/employee-documents/ (command output saved as text, screenshots, listings). A row without an evidence file is NOT PROVEN. Never write "Audit verification" or similar.
+TASK 2 — Header: counts from the runs (total tests, skipped must be 0, console errors must be 0 with the assertion cited), the provider each suite ran on, the lines "real FTP server: not tested (no server yet)" and "extraction accuracy on real documents: NOT PROVEN until the owner has run the eval locally".
+TASK 3 — Paste unedited: summary lines of every suite (including the file-storage run and the existing suites that must still pass), axe output, the log scan, check-logical-css.sh, `git log --oneline` and `git show --stat` of every commit since DF0 in both repositories.
+TASK 4 — Deviations and open risks: list them honestly (DF14 task 8, the 115 files, anything else). "None" is allowed only if the tables above are empty.
+TASK 5 — Remove the test data (owner's decision, 4 Nov). The application has no delete for employees or files, by design, so write one development-only script, scripts/purge-df-test-data.ts:
+  - It refuses to run unless NODE_ENV=development, the database name equals the one in the development configuration, and --confirm is passed. Default is a dry run that prints counts per table and per storage folder.
+  - It selects only by the DF- code prefix on employees and the df_ prefix on users, plus the rows that reference them. It prints codes only, no personal data.
+  - Order: sessions and role links of the df_ users, the users, then document, file, variant and photo rows of the DF employees, then the employee rows, then their storage folders on the local provider (and on the SFTP test server if it was used). All database work in one transaction.
+  - It must NOT disable, drop or bypass any trigger, constraint or guard, and no bypass is added to the application or the schema. History, event, audit and change-set tables refuse deletes; if they block removal of employee rows, ROLL BACK, remove nothing, and report which tables block and how many rows. I will then decide between (a) leaving them as archived employees and disabled users with clearly test-only names, or (b) a separately approved procedure.
+  - Before and after counts of every table for non-DF data, pasted, to show nothing else changed. Also state what DF1 changed in existing rows (counts).
+  - After a successful purge, record exactly what was removed.
+```
+🛑 Send me the report.
+✅ `test(employee-documents): re-issued acceptance report and test-data purge`
+
+### 13.7 What I need from you
+
+1. **The old Emirates ID.** Attach the front and back here (or tell me not to). I will read the values myself to write the labels file, try a stock OCR to see what helps (English only here), and add the findings to DF15. The same files go in `test/fixtures/private/` on your machine for Antigravity.
+2. **Boards 3 and 4 in the Design canvas** (guided add-document, phone capture). Say what to change before DF20 is run; it is the largest frontend prompt.
+3. **If the purge is blocked** by the audit protections (likely for any employee that has history rows), DF18 stops and reports. My default would be (a): keep them archived, users disabled, names clearly test-only. Tell me if that is acceptable now so DF18 need not stop.
+4. **The real FTP server.** Nothing to do until it exists. When it does, one run of the storage checks against it is added to DF18.
+
+Related: the self-service portal prompts (SS0 onward) do not depend on this work except SS12 part A (self documents and photo), which should wait for DF14, DF16 and DF19 because it reuses this pipeline.

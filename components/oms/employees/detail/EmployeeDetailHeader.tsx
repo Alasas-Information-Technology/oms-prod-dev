@@ -35,6 +35,7 @@ import {
 import { cn } from '@/components/ui/utils';
 
 import { VersionButtonMenu } from './VersionButtonMenu';
+import { Card } from '@/components/ui/card';
 
 export interface EmployeeDetailHeaderProps {
   profile: EmployeeProfile;
@@ -73,8 +74,8 @@ export function EmployeeDetailHeader({
   const reqList: any[] = Array.isArray(documentRequirements)
     ? documentRequirements
     : Array.isArray((documentRequirements as any)?.requirements)
-    ? (documentRequirements as any).requirements
-    : [];
+      ? (documentRequirements as any).requirements
+      : [];
 
   const urgentDocReq = reqList.find(
     (r) =>
@@ -147,14 +148,16 @@ export function EmployeeDetailHeader({
     canViewHistory;
 
   return (
-    <header
-      data-testid="employee-detail-header"
-      className="relative w-full rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs"
-    >
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-        {/* Left: Avatar + Identity + Chips */}
-        <div className="flex min-w-0 items-start gap-4 sm:gap-5">
-          {/* Avatar (64px) with AvatarUploader for editors (Spec 8.4) */}
+    <>
+      <header
+        data-testid="employee-detail-header"
+        className="relative w-full rounded-2xl border border-border/70 bg-card p-5 sm:p-5 shadow-xs"
+      >
+
+        <div className="absolute top-0 rounded-xl rounded-b-none left-0 bg-red-200 h-20 w-full" />
+
+        <div className="flex flex-col gap-3 lg:items-start lg:justify-between relative">
+
           <AvatarUploader
             employeeId={id}
             fullName={fullName}
@@ -162,65 +165,74 @@ export function EmployeeDetailHeader({
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
-            size={64}
+            size={96}
             className="shrink-0"
           />
 
+          {/* Left: Avatar + Identity + Chips */}
+
           {/* Details */}
           <div className="min-w-0 flex-1">
+
+            <div className='flex flex-1 justify-between items-center'>
+              {employeeCode && (
+                <span className="font-semibold tabular-nums text-xs text-foreground/70">
+                  {employeeCode}
+                </span>
+              )}
+
+              {/* Status with dot */}
+              <Badge variant="outline" className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border text-xs font-medium',
+                statusInfo.badgeClass,
+              )}>
+                <span className={cn('size-1.5 rounded-full shrink-0', statusInfo.dotClass)} />
+                {statusInfo.label}
+              </Badge>
+            </div>
+
+
             {/* Title */}
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl break-words leading-tight">
+            <h1 className="textxl font-bold tracking-tight text-foreground sm:text-2xl break-words leading-tight">
               {fullName}
             </h1>
 
             {/* Line 2: code · designation · department */}
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              {employeeCode && (
-                <span className="font-mono font-medium tabular-nums text-foreground/80">
-                  {employeeCode}
-                </span>
-              )}
-              {employeeCode && designation && <span aria-hidden="true" className="text-muted-foreground">·</span>}
-              {designation && <span className="font-medium text-foreground/85">{designation}</span>}
+            <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
+              {designation && <span className="font-semibold text-foreground/85 text-xs uppercase">{designation}</span>}
               {(employeeCode || designation) && department && (
-                <span aria-hidden="true" className="text-muted-foreground">·</span>
+                <span aria-hidden="true" className="text-muted-foreground font-semibold">·</span>
               )}
-              {department && <span>{department}</span>}
+              {department && <span className='font-semibold text-foreground/85 text-xs uppercase'>{department}</span>}
             </div>
 
+
             {/* Chips Row */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {/* Status with dot */}
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
-                  statusInfo.badgeClass,
-                )}
-              >
-                <span className={cn('size-1.5 rounded-full shrink-0', statusInfo.dotClass)} />
-                {statusInfo.label}
-              </span>
+            <div className="mt-3 flex flex-wrap items-center gap-1 items-center">
 
               {/* Employment Type */}
               {employmentType && (
-                <Badge variant="outline" className="font-normal text-xs text-foreground/80">
+                <span className="font-normal text-xs text-foreground/80">
                   {employmentType.replace(/_/g, ' ')}
-                </Badge>
+                </span>
               )}
 
               {/* Location */}
-              {location && (
-                <Badge variant="outline" className="font-normal text-xs text-foreground/80">
-                  {location}
-                </Badge>
-              )}
+              {/* {location && (
+              <Badge variant="outline" className="font-normal text-xs text-foreground/80">
+                {location}
+              </Badge>
+            )} */}
 
               {/* Joined + Tenure */}
+              {employmentType && formattedJoin ? <span className=""> | </span> : ""}
+
+
               {formattedJoin && (
-                <Badge variant="outline" className="font-normal text-xs text-foreground/80 tabular-nums">
+                <span className="font-normal text-xs text-foreground/80 tabular-nums">
                   Joined {formattedJoin}
                   {tenure ? ` · ${tenure}` : ''}
-                </Badge>
+                </span>
               )}
 
               {/* Outsourced: Vendor */}
@@ -278,13 +290,36 @@ export function EmployeeDetailHeader({
               )}
             </div>
           </div>
+
+
+
+
+        </div>
+        <div className="flex flex-1 gap-3">
+          {hasVersions && (
+            <VersionButtonMenu
+              compact
+              employeeId={id}
+              currentVersionNo={currentVersionNo}
+              viewingVersionNo={versionData?.viewing}
+              isCurrentVersion={isCurrentVersion}
+              canViewHistory={canViewHistory}
+              onSelectVersion={onSelectVersion || ((_v) => { })}
+              onOpenAllVersions={onOpenVersions}
+            />
+          )}
         </div>
 
+
+      </header>
+
+      <Card className=''>
         {/* Right: Actions */}
-        <div className="flex flex-wrap shrink-0 items-center gap-2.5 self-start pt-1 sm:self-auto">
+        <div className="flex flex-wrap shrink-0 sm:self-auto">
           {/* Version Button (only if versioning exists) */}
           {hasVersions && (
             <VersionButtonMenu
+              compact
               employeeId={id}
               currentVersionNo={currentVersionNo}
               viewingVersionNo={versionData?.viewing}
@@ -355,8 +390,8 @@ export function EmployeeDetailHeader({
             </DropdownMenu>
           )}
         </div>
-      </div>
-    </header>
+      </Card>
+    </>
   );
 }
 
