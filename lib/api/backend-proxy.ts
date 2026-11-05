@@ -6,8 +6,8 @@ import {
 
 const BACKEND_BASE_URL = (
   process.env.BACKEND_BASE_URL ??
-  "http://localhost:4000"
-).replace(/\/+$/, "");
+  "http://127.0.0.1:4000"
+).replace(/\/+$/, "").replace("://localhost:", "://127.0.0.1:");
 
 /**
  * Only use the token issued by the real
