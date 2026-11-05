@@ -31,6 +31,7 @@ import {
   Sliders,
   Database,
   UserRound,
+  FolderOpen,
   Building2,
 } from "lucide-react";
 
@@ -167,6 +168,21 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
   url: "/app/user-dashboard",
   icon: UserRound,
 },
+
+{
+  id: "nav-schedule",
+  title: "Schedule",
+  url: "/app/schedule",
+  icon: CalendarDays,
+},
+
+
+      {
+        id: "nav-my-docs",
+        title: "My Docs",
+        url: "/app/my-docs",
+        icon: FolderOpen,
+      },
 
       {
         id: "nav-leave",
