@@ -44,12 +44,12 @@ export const REQUISITION_DEV_PERSONAS: Record<RequisitionDevRole, RequisitionDev
   REQUESTOR: {
     role: "REQUESTOR",
     normalizedRole: "REQUESTOR",
-    id: "usr-ahmed-k",
-    name: "Ahmed K.",
+    id: "B1000000-0000-0000-0000-000000000005",
+    name: "Omar Tariq",
     title: "Senior People Solutions Analyst",
-    department: "Human Resources",
-    email: "ahmed.k@diez.ae",
-    avatarUrl: "/avatars/ahmed-z.jpg",
+    department: "Digital Security",
+    email: "omar.tariq@diez.ae",
+    avatarUrl: "/avatars/omar.jpg",
   },
   LINE_MANAGER: {
     role: "LINE_MANAGER",

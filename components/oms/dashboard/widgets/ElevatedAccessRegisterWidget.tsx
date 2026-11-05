@@ -104,7 +104,7 @@ export function ElevatedAccessRegisterWidget({
               sysAdmins.users.map((u) => (
                 <span
                   key={u.userId}
-                  className="text-[11.5px] font-medium px-2 py-0.5 rounded bg-background border border-border/60 text-foreground"
+                  className="text-[11.5px] font-medium px-2 py-0.5 rounded bg-card dark:bg-background border border-border/60 text-foreground"
                 >
                   {u.name}
                 </span>

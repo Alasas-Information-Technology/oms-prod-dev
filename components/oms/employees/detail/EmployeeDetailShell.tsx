@@ -1,0 +1,474 @@
+'use client';
+
+import * as React from 'react';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { PageBarBreadcrumbs } from '@/components/ui/layouts/page-bar-context';
+import { usePermission } from '@/hooks/usePermission';
+import { useEmployeeProfile, useEmployeeOverview } from './use-employee-detail';
+import { calculateProfileCompleteness } from '@/lib/employees/form/profile-adapter';
+import { EmployeeDetailHeader } from './EmployeeDetailHeader';
+import { EmployeeCompactHeader } from './EmployeeCompactHeader';
+import { EmployeeDetailRail } from './EmployeeDetailRail';
+import { EmployeeDetailBanners } from './EmployeeDetailBanners';
+import {
+  EmployeeDetailHeaderSkeleton,
+  EmployeeDetailRailSkeleton,
+  EmployeeDetailContentSkeleton,
+} from './EmployeeDetailSkeletons';
+import { EmployeeHistoryTab } from '../history/EmployeeHistoryTab';
+import { RecordTabContent } from './record/RecordTabContent';
+import { OrganizationCard } from './OrganizationCard';
+import { ApprovalRouteCard } from './ApprovalRouteCard';
+import { GeneralDetailsCard } from './GeneralDetailsCard';
+import { ToDoCard } from './ToDoCard';
+import { LeaveBalanceCard } from './LeaveBalanceCard';
+import { AttendanceCard } from './AttendanceCard';
+import { EfficiencyCard } from './EfficiencyCard';
+import { RecentActivityCard } from './RecentActivityCard';
+import { cn } from '@/components/ui/utils';
+import type { DetailTabKey, ScheduledChange } from './types';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { reinstateEmployee, cancelScheduledChange } from '@/lib/api/employees';
+
+export interface EmployeeDetailShellProps {
+  id: string;
+  initialTab?: DetailTabKey;
+}
+
+export function EmployeeDetailShell({
+  id,
+  initialTab = 'overview',
+}: EmployeeDetailShellProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const asOfVersion = searchParams.get('asOfVersion');
+
+  // Permissions
+  const { can } = usePermission();
+  const canEdit = can('EMPLOYEE_UPDATE') || can('EMPLOYEE_EDIT') || can('EMPLOYEES_MANAGE');
+  const canArchive = can('EMPLOYEE_ARCHIVE') || can('EMPLOYEE_DELETE');
+  const canRollback = can('EMPLOYEE_ROLLBACK');
+  const canViewHistory = can('EMPLOYEE_HISTORY_VIEW') || can('EMPLOYEE_VERSION_VIEW');
+
+  // Tab State
+  const [activeTab, setActiveTab] = React.useState<DetailTabKey>(initialTab);
+
+  // Parallel Data Hooks
+  const {
+    profile,
+    loading: profileLoading,
+    error: profileError,
+    reload: reloadProfile,
+  } = useEmployeeProfile(id, asOfVersion);
+
+  const {
+    overview,
+    loading: overviewLoading,
+    error: overviewError,
+    reload: reloadOverview,
+  } = useEmployeeOverview(id, asOfVersion);
+
+  // Sentinel for sticky compact header
+  const sentinelRef = React.useRef<HTMLDivElement | null>(null);
+  const [isCompactVisible, setIsCompactVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const scrollContainer = document.getElementById('main-content');
+
+    const updateVisibility = () => {
+      if (!sentinel) return;
+      const rect = sentinel.getBoundingClientRect();
+      const containerTop = scrollContainer
+        ? scrollContainer.getBoundingClientRect().top
+        : 56;
+      setIsCompactVisible(rect.top <= containerTop);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const rootTop = entry.rootBounds
+          ? entry.rootBounds.top
+          : scrollContainer
+          ? scrollContainer.getBoundingClientRect().top
+          : 56;
+        setIsCompactVisible(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop);
+      },
+      {
+        root: scrollContainer || null,
+        threshold: 0,
+        rootMargin: scrollContainer ? '0px' : '-56px 0px 0px 0px',
+      },
+    );
+
+    observer.observe(sentinel);
+    updateVisibility();
+
+    const scrollTarget = scrollContainer || window;
+    scrollTarget.addEventListener('scroll', updateVisibility, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      scrollTarget.removeEventListener('scroll', updateVisibility);
+    };
+  }, [profile]);
+
+  // Handle version change: updates ?asOfVersion in URL
+  const handleSelectVersion = React.useCallback(
+    (versionNo?: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (versionNo !== undefined && versionNo !== null) {
+        params.set('asOfVersion', String(versionNo));
+      } else {
+        params.delete('asOfVersion');
+      }
+      router.push(`${pathname}?${params.toString()}`);
+    },
+    [pathname, router, searchParams],
+  );
+
+  const handleReturnToCurrent = React.useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('asOfVersion');
+    router.push(`${pathname}?${params.toString()}`);
+  }, [pathname, router, searchParams]);
+
+  // Completeness calculated using authoritative UX1 progress engine
+  const completeness = React.useMemo(() => {
+    if (!profile) {
+      return {
+        completedCount: 0,
+        totalCount: 18,
+        percentage: 0,
+        remainingCount: 18,
+        tabs: {} as any,
+        missingItems: [],
+      };
+    }
+    return calculateProfileCompleteness(profile);
+  }, [profile]);
+
+  // Breadcrumbs for app bar
+  const employeeName =
+    String(profile?.employee?.fullName || '') ||
+    [profile?.employee?.firstName, profile?.employee?.middleName, profile?.employee?.lastName]
+      .filter(Boolean)
+      .join(' ') ||
+    'Employee Details';
+
+  const crumbs = [
+    { label: 'Employees', href: '/app/employees' },
+    { label: 'Employee Directory', href: '/app/employees' },
+    { label: employeeName, current: true },
+  ];
+
+  // Versions presence
+  const hasVersions =
+    overview?.version !== null && overview?.version !== undefined
+      ? true
+      : profile?.version !== undefined ||
+        (profile?.employee as Record<string, unknown>)?.currentVersionNo !== undefined;
+
+  const currentVersionNo =
+    overview?.version?.viewing ??
+    overview?.version?.current ??
+    (typeof profile?.version === 'number' ? profile.version : undefined) ??
+    ((profile?.employee as Record<string, unknown>)?.currentVersionNo as number) ??
+    1;
+
+  // Reinstate handler (TASK 4)
+  const handleConfirmReinstate = React.useCallback(
+    async (reason?: string) => {
+      await reinstateEmployee(id, {
+        reason: reason || 'Reinstated by administrator',
+        expectedVersion: currentVersionNo,
+      });
+      reloadProfile();
+      reloadOverview();
+    },
+    [id, currentVersionNo, reloadProfile, reloadOverview]
+  );
+
+  // Cancel scheduled change handler (TASK 3)
+  const handleCancelScheduledChange = React.useCallback(
+    async (change: ScheduledChange) => {
+      const section = change.sectionCode || change.sectionLabel.toLowerCase();
+      await cancelScheduledChange(id, section, undefined, currentVersionNo);
+      reloadOverview();
+      reloadProfile();
+    },
+    [id, currentVersionNo, reloadOverview, reloadProfile]
+  );
+
+  const isRecordTab = [
+    'personal',
+    'career',
+    'family',
+    'documents',
+    'benefits',
+    'assignment',
+  ].includes(activeTab);
+
+  return (
+    <div className="min-h-full space-y-5 px-4 py-5 sm:px-6">
+      {/* App bar gets ONLY breadcrumb on this route (Active, version, and Edit moved out per TASK 2) */}
+      <PageBarBreadcrumbs crumbs={crumbs} />
+
+      {/* Main Header or Skeleton */}
+      {profileLoading ? (
+        <EmployeeDetailHeaderSkeleton />
+      ) : profileError ? (
+        asOfVersion ? (
+          <Alert variant="destructive" data-testid="version-not-found-alert">
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <AlertTitle>Version {asOfVersion} not found</AlertTitle>
+            <AlertDescription className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <span>The requested historical version does not exist or may have been pruned.</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleReturnToCurrent}
+                className="gap-1.5 shrink-0 bg-background hover:bg-muted text-foreground font-semibold shadow-2xs"
+                data-testid="return-to-current-btn"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Return to current version
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertTitle>Failed to load employee</AlertTitle>
+            <AlertDescription className="mt-1 flex items-center justify-between">
+              <span>{profileError}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={reloadProfile}
+                className="gap-1.5"
+              >
+                <RefreshCw className="size-3.5" />
+                Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )
+      ) : profile ? (
+        <>
+          <EmployeeDetailHeader
+            profile={profile}
+            overview={overview}
+            canEdit={canEdit && !asOfVersion}
+            canArchive={canArchive && !asOfVersion}
+            canRollback={canRollback}
+            canViewHistory={canViewHistory}
+            onOpenVersions={() => setActiveTab('history')}
+            onSelectVersion={handleSelectVersion}
+            onReinstate={handleConfirmReinstate}
+            onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
+          />
+
+          {/* Sentinel for sticky header intersection detection */}
+          <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
+
+          {/* Sticky Compact Header (sticks under app bar without layout jump) */}
+          <EmployeeCompactHeader
+            profile={profile}
+            overview={overview}
+            visible={isCompactVisible}
+            canEdit={canEdit && !asOfVersion}
+            canViewHistory={canViewHistory}
+            onOpenVersions={() => setActiveTab('history')}
+            onSelectVersion={handleSelectVersion}
+          />
+
+          {/* Banners (as-of, archived, scheduled changes) */}
+          <EmployeeDetailBanners
+            version={overview?.version}
+            archived={overview?.archived}
+            scheduledChanges={overview?.scheduledChanges}
+            canEdit={canEdit && !asOfVersion}
+            canRollback={canRollback}
+            onReturnToCurrent={handleReturnToCurrent}
+            onConfirmReinstate={handleConfirmReinstate}
+            onCancelScheduledChange={handleCancelScheduledChange}
+          />
+        </>
+      ) : null}
+
+      {/* Body: Rail + Content Area */}
+      <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
+        {/* Section Rail */}
+        {profileLoading ? (
+          <EmployeeDetailRailSkeleton />
+        ) : profile ? (
+          <EmployeeDetailRail
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            completeness={completeness}
+            hasVersions={hasVersions}
+            versionNo={currentVersionNo}
+            canViewHistory={canViewHistory}
+            className="sticky top-[64px]"
+          />
+        ) : null}
+
+        {/* Content Area */}
+        <main
+          aria-label="Employee detail tab content"
+          className="min-w-0 flex-1"
+        >
+          {profileLoading ? (
+            <EmployeeDetailContentSkeleton />
+          ) : activeTab === 'history' && profile ? (
+            <EmployeeHistoryTab
+              employeeId={id}
+              currentVersion={currentVersionNo}
+              archivedOn={
+                overview?.archived?.on ??
+                (typeof profile.archivedOn === 'string' ? profile.archivedOn : null)
+              }
+              onReload={() => {
+                reloadProfile();
+                reloadOverview();
+              }}
+            />
+          ) : isRecordTab && profile ? (
+            <div
+              id="employee-detail-content-zone"
+              data-testid="employee-detail-content"
+              className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+            >
+              <RecordTabContent
+                tabKey={activeTab}
+                profile={profile}
+                completeness={completeness}
+                employeeId={id}
+                canEdit={canEdit}
+                asOfVersion={asOfVersion}
+                hasVersions={hasVersions}
+                onSelectVersion={handleSelectVersion}
+                onOpenHistoryTab={() => setActiveTab('history')}
+              />
+            </div>
+          ) : (
+            <div
+              id="employee-detail-content-zone"
+              data-testid="employee-detail-content"
+              className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+            >
+              <div className="flex items-center justify-between border-b border-border/60 pb-4">
+                <div>
+                  <h2 className="text-xl font-bold tracking-tight text-foreground">
+                    {activeTab === 'overview'
+                      ? 'Overview'
+                      : activeTab.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {activeTab === 'overview'
+                      ? 'Key organization, approval, leave and operational facts for this employee.'
+                      : `Details and records for ${activeTab}.`}
+                  </p>
+                </div>
+              </div>
+
+              {/* Overview Tab Content (Zones 1, 2, 3) */}
+              {activeTab === 'overview' && profile ? (
+                <div className="mt-6 space-y-6">
+                  {overviewLoading && !overview ? (
+                    <EmployeeDetailContentSkeleton />
+                  ) : (
+                    <div
+                      className={cn(
+                        "flex flex-col gap-6 items-start",
+                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo'_'general_operations']",
+                        "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations'_'general_hierarchy_operations']"
+                      )}
+                      data-testid="overview-zone-container"
+                    >
+                      {/* Hierarchy Block (Zone 2 at 1680+, Col 1 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:hierarchy] order-1 min-[1280px]:order-none">
+                        <OrganizationCard
+                          envelope={overview?.organization}
+                          employeeId={id}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <ApprovalRouteCard
+                          envelope={overview?.approvalRoute}
+                          employeeId={id}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                      </div>
+
+                      {/* To Do Block (Zone 1 at 1680+, Col 2 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:todo] order-2 min-[1280px]:order-none">
+                        <ToDoCard
+                          completeness={completeness}
+                          employeeId={id}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                        />
+                      </div>
+
+                      {/* General Details Block (Zone 1 at 1680+, Col 1 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:general] order-3 min-[1280px]:order-none">
+                        <GeneralDetailsCard
+                          profile={profile}
+                          canEdit={canEdit && !asOfVersion}
+                          isAsOf={Boolean(asOfVersion)}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                        />
+                      </div>
+
+                      {/* Operations Block (Zone 3 at 1680+, Col 2 at 1280-1679) */}
+                      <div className="flex flex-col gap-6 w-full [grid-area:operations] order-4 min-[1280px]:order-none">
+                        <LeaveBalanceCard
+                          envelope={overview?.leave}
+                          employeeId={id}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <AttendanceCard
+                          envelope={overview?.attendance}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <EfficiencyCard
+                          envelope={overview?.efficiency}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <RecentActivityCard
+                          envelope={overview?.activity}
+                          canViewHistory={canViewHistory}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                          onRetry={reloadOverview}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-6">
+                  <EmployeeDetailContentSkeleton />
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+

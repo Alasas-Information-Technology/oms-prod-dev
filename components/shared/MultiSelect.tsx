@@ -72,22 +72,22 @@ export function MultiSelect({
         disabled={disabled}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={cn(
-          "w-full min-h-9 px-3 py-1.5 flex items-center flex-wrap gap-1.5 rounded border text-left",
-          "bg-input-background border-border transition-colors",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:border-ring",
-          open && "ring-2 ring-ring/50 border-ring",
-          error && "border-destructive ring-destructive/20",
+          "w-full min-h-[48px] px-4 py-2 flex items-center flex-wrap gap-2 rounded-md border border-border/80 text-left transition-all duration-150 ease-out shadow-2xs",
+          "bg-surface-2 dark:bg-card/40 text-foreground hover:border-border hover:bg-surface-2/80",
+          "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
+          open && "border-primary ring-2 ring-primary/25 bg-surface dark:bg-card",
+          error && "border-destructive ring-destructive/20 text-destructive",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
         <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
           {selectedOptions.length === 0 && (
-            <span className="text-sm text-muted-foreground">{placeholder}</span>
+            <span className="text-base text-muted-foreground/70">{placeholder}</span>
           )}
           {selectedOptions.slice(0, maxDisplay).map((opt) => (
             <span
               key={opt.value}
-              className="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded px-1.5 py-0.5 text-xs font-medium shadow-sm"
+              className="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-sm px-2 py-0.5 text-xs font-medium shadow-2xs"
             >
               {opt.label}
               <button
@@ -111,26 +111,26 @@ export function MultiSelect({
         <ChevronDown
           size={14}
           className={cn(
-            "text-muted-foreground shrink-0 transition-transform",
+            "text-muted-foreground/70 shrink-0 transition-transform duration-200 ease-out",
             open && "rotate-180"
           )}
         />
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-1 w-full rounded border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2 border-b border-border">
+        <div className="absolute top-full left-0 z-50 mt-1.5 w-full rounded-lg border border-border/80 dark:border-white/[0.08] bg-popover/95 backdrop-blur-md text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-border/70">
             <Search size={14} className="text-muted-foreground shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full text-sm bg-transparent outline-none placeholder:text-muted-foreground"
+              className="w-full text-sm bg-transparent outline-none placeholder:text-muted-foreground/70"
               autoFocus
             />
           </div>
-          <div className="max-h-52 overflow-y-auto p-1">
+          <div className="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
             {filtered.length === 0 ? (
               <div className="py-6 text-center text-sm text-muted-foreground">
                 No options found
@@ -144,10 +144,10 @@ export function MultiSelect({
                     type="button"
                     onClick={() => toggle(opt.value)}
                     className={cn(
-                      "w-full flex items-center justify-between px-3 py-1.5 rounded text-sm text-left transition-colors",
+                      "w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm text-left transition-colors duration-150 ease-out",
                       isSelected
-                        ? "bg-accent text-accent-foreground font-medium"
-                        : "hover:bg-muted"
+                        ? "bg-primary/10 text-primary font-medium dark:bg-primary/20"
+                        : "hover:bg-muted/60 text-foreground"
                     )}
                   >
                     <span>{opt.label}</span>

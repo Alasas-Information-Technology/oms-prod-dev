@@ -257,7 +257,7 @@ function BudgetMasterContent() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 startIcon={<Search className="h-3.5 w-3.5 text-muted-foreground" />}
-                className="h-9 text-xs bg-background border-border/70 shadow-2xs"
+                className="h-9 text-xs bg-card dark:bg-background border-border/70 shadow-2xs"
               />
             </div>
 

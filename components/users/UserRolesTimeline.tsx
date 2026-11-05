@@ -114,13 +114,12 @@ export function UserRolesTimeline({
                 <div key={role.userRoleId || role.roleId} className="relative group">
                   {/* Timeline Node Icon */}
                   <div
-                    className={`absolute -left-6 top-1.5 size-5 rounded-md flex items-center justify-center border-2 bg-background ${
-                      isFutureDated
+                    className={`absolute -left-6 top-1.5 size-5 rounded-md flex items-center justify-center border-2 bg-card dark:bg-background ${isFutureDated
                         ? "border-amber-500 text-amber-500 ring-4 ring-amber-500/10"
                         : isCurrentlyActive
-                        ? "border-emerald-500 text-emerald-500 ring-4 ring-emerald-500/10"
-                        : "border-muted-foreground/40 text-muted-foreground/40"
-                    }`}
+                          ? "border-emerald-500 text-emerald-500 ring-4 ring-emerald-500/10"
+                          : "border-muted-foreground/40 text-muted-foreground/40"
+                      }`}
                   >
                     {isFutureDated ? (
                       <Clock className="size-2.5" />
@@ -133,13 +132,12 @@ export function UserRolesTimeline({
 
                   {/* Card Content */}
                   <div
-                    className={`p-4 rounded-md border transition-all ${
-                      isFutureDated
+                    className={`p-4 rounded-md border transition-all ${isFutureDated
                         ? "bg-amber-500/5 border-amber-500/30 shadow-xs"
                         : isCurrentlyActive
-                        ? "bg-card border-border/80 hover:border-border shadow-xs"
-                        : "bg-muted/30 border-border/40 opacity-75"
-                    }`}
+                          ? "bg-card border-border/80 hover:border-border shadow-xs"
+                          : "bg-muted/30 border-border/40 opacity-75"
+                      }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">

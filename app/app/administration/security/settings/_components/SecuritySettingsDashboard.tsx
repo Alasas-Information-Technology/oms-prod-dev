@@ -146,7 +146,7 @@ export function SecuritySettingsDashboard() {
               size="sm"
               onClick={() => form.reset()}
               disabled={!hasUnsavedChanges || isSaving}
-              className="h-9 px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-background border-border/70 shadow-2xs transition-all disabled:opacity-40 cursor-pointer"
+              className="h-9 px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-card dark:bg-background border-border/70 shadow-2xs transition-all disabled:opacity-40 cursor-pointer"
             >
               <RotateCcw className="size-3.5 text-muted-foreground" />
               <span>Discard</span>
@@ -168,7 +168,7 @@ export function SecuritySettingsDashboard() {
         {/* ── Executive Hero Banner ── */}
         <div className="rounded-lg border border-primary/10 bg-linear-to-r from-primary/10 via-primary/5 to-background p-6 relative overflow-hidden shadow-sm">
           <div className="absolute top-0 right-0 w-1/3 h-full bg-linear-to-l from-primary/10 to-transparent pointer-events-none" />
-          
+
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
               <div className="size-12 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-md">

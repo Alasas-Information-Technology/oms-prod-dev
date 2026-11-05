@@ -62,7 +62,7 @@ export function PositionDrawer({
   useEffect(() => {
     if (position) {
       setManager(position.reportingManagerName || position.reportingManagerId || "");
-      
+
       // Default expected start date to line engagement start or default
       const defaultStart =
         line?.engagement?.start ||
@@ -89,8 +89,8 @@ export function PositionDrawer({
         position.fundingAmount && position.fundingAmount > 0
           ? position.fundingAmount
           : line?.budget?.estimate
-          ? Math.round(line.budget.estimate / Math.max(1, line.numberOfPositions || 1))
-          : 25000000;
+            ? Math.round(line.budget.estimate / Math.max(1, line.numberOfPositions || 1))
+            : 25000000;
       setFundingAmountAed(Math.round(defaultAmountFils / 100));
 
       setAttachments(position.attachments || []);
@@ -162,7 +162,7 @@ export function PositionDrawer({
     <Sheet open={open} onOpenChange={(val) => !val && onClose()}>
       <SheetContent
         side="right"
-        className="w-[560px] sm:max-w-[560px] p-0 flex flex-col bg-background border-l border-border shadow-xl z-50"
+        className="w-[560px] sm:max-w-[560px] p-0 flex flex-col bg-card dark:bg-background border-l border-border shadow-xl z-50"
       >
         {/* Header */}
         <SheetHeader className="p-6 border-b border-border bg-surface shrink-0">
@@ -270,8 +270,8 @@ export function PositionDrawer({
                       loc.code === "DIEZ_HQ"
                         ? "Dubai Silicon Oasis"
                         : loc.code === "REMOTE"
-                        ? "Remote / Hybrid"
-                        : undefined
+                          ? "Remote / Hybrid"
+                          : undefined
                     }
                     icon={
                       loc.code === "REMOTE" ? (

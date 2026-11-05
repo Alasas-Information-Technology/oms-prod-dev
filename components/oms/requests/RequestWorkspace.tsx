@@ -342,7 +342,7 @@ export function RequestWorkspace({ mode }: RequestWorkspaceProps) {
     );
 
   return (
-    <div className="min-h-full bg-background p-4 md:p-6">
+    <div className="min-h-full bg-card dark:bg-background p-4 md:p-6">
       <PageBarActions>{pageActions}</PageBarActions>
 
       <PageBarBreadcrumbs crumbs={breadcrumbs} />

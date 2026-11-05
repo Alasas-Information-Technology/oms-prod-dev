@@ -129,3 +129,109 @@ Adapted from specification 5.9 for backend migration:
 2. **Per-line Isolation**: Foreign keys pointing to `line_id` applied on `tbl_Requisition_Approvals`, `_Budget_Allocations`, `_Positions`, and `_Amendments`.
 3. **`tbl_Requisition_Positions` Expansion**: Adds `reporting_manager_id`, `expected_start`, `work_location`, `funding_budget_line_id`, and `funding_amount`.
 4. **Approval Enhancements**: Adds `NOT_REQUIRED` mapping outcome for the `Section Head` gate, and enables `PENDING_FINANCE` dynamic branching for `UNBUDGETED` entries.
+
+## 6. Adapter Architecture & Backend Endpoints
+
+The requisition create module is built on an adapter architecture separating UI from persistence and APIs:
+
+1. **Working Models (`getDeploymentModels`)**:
+   - **Real API**: `GET /api/v1/deployment-models` (via `salaryGradeApi.deploymentModels.getAll()`).
+   - Fetches active deployment models (On-site, Hybrid, Remote) sorted by standard display priority.
+
+2. **Categories (`getCategories`)**:
+   - **Real API**: `GET /api/v1/salary-grades/configurations` (via `salaryGradeApi.configurations.getAll({ page: 1, pageSize: 200, isActive: true })`).
+   - Narrowed client-side using the identical query and master-data relationships as the Salary & Grade page.
+
+3. **Designations (`getDesignations`)**:
+   - **Real API**: `GET /api/v1/salary-grades/configurations`.
+   - Narrowed by chosen `deploymentId` and `categoryId`. Tracks recently used designations for quick chip selection.
+
+4. **Grades & Salary Bands (`getGrades`)**:
+   - **Real API**: `GET /api/v1/salary-grades/configurations`.
+   - Returns all active grades for `(deploymentId, categoryId, designationId)`. Converts all decimal currency to minor-unit integers (fils) at this boundary.
+
+5. **Draft Persistence (`localDraftRepository`)** — *Mock / Local Implementation*:
+   - Stores drafts in browser `localStorage` keyed per signed-in user.
+   - Enforces 60-day retention, optimistic concurrency via integer `version`, and automatic discard of empty drafts on page leave.
+   - Backend target endpoint: `POST/GET/DELETE /api/v1/requisition/drafts`.
+
+6. **Approval Route Preview (`buildRoute`)** — *Mock / Rule-based*:
+   - Generates the sequential approval route: Line Manager → (Section Head if section) → Head of Department → HR → (Finance if unbudgeted) → Next: Procurement.
+
+7. **Requisition Submission (`submitRequisition`)** — *Stubbed Adapter*:
+   - Enforces idempotency via client-generated UUID header.
+   - Saves submitted requisition directly to the demo store (`useRequisitionDemoStore`) with status `IN_PROGRESS`.
+   - Automatically purges client-side draft on success.
+   - Backend target endpoint: `POST /api/v1/requisition/requests`.
+
+---
+
+## 7. Client Adapters & Backend Status Matrix
+
+| Adapter Function | Source File | Backend Endpoint | Status | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `getDeploymentModels()` | `lib/requisition/adapters.ts` | `GET /api/v1/deployment-models` | **Real API** | Active deployment models. |
+| `getCategories(depId)` | `lib/requisition/adapters.ts` | `GET /api/v1/salary-grades/configurations` | **Real API** | Cascades from deployment model. |
+| `getDesignations(depId, catId)` | `lib/requisition/adapters.ts` | `GET /api/v1/salary-grades/configurations` | **Real API** | Cascades from model + category. |
+| `getGrades(depId, catId, desId)` | `lib/requisition/adapters.ts` | `GET /api/v1/salary-grades/configurations` | **Real API** | Grade bands, benefits, and tiers converted to fils. |
+| `localDraftRepository` | `lib/requisition/repository.ts` | `/api/v1/requisition/drafts` | **Mock (Local)** | Full CRUD, 60-day expiry, version conflict detection. |
+| `buildRoute(params)` | `lib/requisition/mock-service.ts`| `/api/v1/requisition/routes/preview` | **Mock (Rule)** | Route progression with persona approvers. |
+| `submitRequisition(req, key)` | `lib/requisition/adapters.ts` | `POST /api/v1/requisition/requests` | **Stubbed Adapter**| Idempotent submission to demo store with `IN_PROGRESS`. |
+
+---
+
+## 8. Requisition Submission Contract (v2 Specification)
+
+The UI submits requisitions through `submitRequisition(request, idempotencyKey)` with the following assumed REST contract:
+
+### Request Specification
+- **Method**: `POST`
+- **Path**: `/api/v1/requisition/requests`
+- **Headers**:
+  - `Content-Type: application/json`
+  - `Idempotency-Key: <UUID>` (generated once when confirmation modal opens, reused across retries)
+- **Payload Schema**:
+  ```typescript
+  interface SubmitRequisitionPayload {
+    id: string; // Draft ID or client UUID
+    code: string; // e.g. "REQ-2026-0186"
+    dateCreated: string; // ISO date "YYYY-MM-DD"
+    justification: string; // 30-500 characters
+    lines: Array<{
+      id: string;
+      lineNo: number; // 1-indexed
+      deploymentId: string;
+      resources: number; // 1 to 100
+      categoryId: string;
+      designationId: string;
+      gradeIds: string[]; // multi-select grade IDs
+      months: number; // 1 to 36
+      status: "PENDING_APPROVAL" | "COMPLETE";
+    }>;
+    version: number;
+    updatedAt: string;
+  }
+  ```
+
+### Response Specification
+- **Success (201 Created)**:
+  ```json
+  {
+    "id": "req-2026-0186",
+    "number": "REQ-2026-0186",
+    "status": "IN_PROGRESS",
+    "submittedAt": "2026-10-15T10:00:00.000Z"
+  }
+  ```
+- **Idempotency Replay (200 OK)**:
+  Returns previously created request record without duplicate creation.
+- **Validation Failure (422 Unprocessable Entity)**:
+  Returns structured errors matching readiness checklist (`issues: [{ step, fieldId, message }]`).
+
+### Contract Guarantees Assumed by UI:
+1. **Simplified Create Model**: There is no request title, no engagement period, and no candidate/funding route selection during create. Funding and candidate sourcing are assigned during approval.
+2. **All Currency in Minor Units**: All monetary values are integer fils. Zero float arithmetic.
+3. **Line Cost Calculation**: `lineCost = resources × maxSalary(gradeIds) × months`. Total budget is the exact sum of line costs.
+4. **Draft Removal**: On successful submission, client-side draft is automatically discarded.
+5. **Approval Initiation**: Request immediately appears under `In process` on the list and detail pages with `status: "IN_PROGRESS"`.
+

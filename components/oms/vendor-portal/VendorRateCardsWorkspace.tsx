@@ -593,7 +593,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "ALL"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -607,7 +607,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "PUBLISHED"
-                ? "bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
+                ? "bg-card dark:bg-background text-emerald-600 dark:text-emerald-400 shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -621,7 +621,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "SUBMITTED"
-                ? "bg-background text-amber-600 dark:text-amber-400 shadow-xs"
+                ? "bg-card dark:bg-background text-amber-600 dark:text-amber-400 shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -635,7 +635,7 @@ export function VendorRateCardsWorkspace({
             className={cn(
               "px-3 py-1.5 rounded-md text-xs font-semibold transition-all select-none flex items-center gap-1.5",
               statusFilter === "DRAFT"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-card dark:bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >

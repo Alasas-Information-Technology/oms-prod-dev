@@ -1481,13 +1481,201 @@ export const FIXTURE_REQ_0078_FINANCE: RequisitionDetail = {
 };
 
 // ============================================================================
-// Consolidated Array of All Fixtures (18 Complete Cases)
+// Fixture 19: OMS-2026-0043 (REJECTED by Department)
+// ============================================================================
+export const FIXTURE_REQ_0043_REJECTED: RequisitionDetail = {
+  id: "req-0043",
+  requestId: "req-0043",
+  requestNo: "OMS-2026-0043",
+  title: "Blockchain Integration Specialist",
+  requestorId: "usr-omar",
+  requestorName: "Omar Tariq",
+  fiscalYearId: "fy-2026",
+  roleDetails: {
+    jobTitle: "Blockchain Integration Specialist",
+    category: "Technology",
+    roleType: "Individual Contributor",
+    experienceLevel: "Senior",
+    keySkills: ["Smart Contracts", "Cryptography"],
+    niceToHaveSkills: [],
+  },
+  role: {
+    workLocation: { code: "DIEZ_HQ", label: "DIEZ premises" },
+    justification: "Strategic pilot for distributed ledger credential verification.",
+    orgUnit: { id: "dept-digital-security", name: "Digital Security" },
+    fiscalYear: "FY2026",
+  },
+  status: "CLOSED",
+  canAct: false,
+  totals: {
+    positions: 1,
+    positionsFilled: 0,
+    estimatedBudget: 36000000,
+    overBudgetLines: 0,
+  },
+  lines: [
+    {
+      designationId: "des-bis-01",
+      designation: { id: "des-bis-01", code: "BIS-01", name: "Blockchain Integration Specialist" },
+      lineId: "line-0043-01",
+      lineNo: 1,
+      deployment: { id: "dep-onsite", name: "On-site" },
+      grade: { id: "grd-g7", code: "G7", minSalary: 2800000, maxSalary: 3600000 },
+      numberOfPositions: 1,
+      engagement: { start: offsetDateYMD(-60), end: offsetDateYMD(120), months: 6 },
+      fundingRoute: { code: "BUDGETED", label: "Budgeted" },
+      budget: {
+        lineId: "bgt-line-dept-digital-security-01",
+        lineName: "Core Security Infrastructure",
+        estimate: 36000000,
+        committed: 0,
+        available: 120000000,
+        over: false,
+        overBy: 0,
+      },
+      lineJustification: "Specialist needed for smart contract security validation.",
+      justification: "Specialist needed for smart contract security validation.",
+      status: "REJECTED_BY_DEPT",
+      waitingOn: null,
+      allowedActions: ["VIEW"],
+      assignment: {
+        location: "Dubai",
+        isRemoteOrHybrid: false,
+        departmentOrgUnitId: "dept-digital-security",
+        projectOrInitiative: "Credentialing Pilot",
+        expectedStartDate: offsetDateYMD(-60),
+        durationMonths: 6,
+        isExtendable: false,
+      },
+      commercials: {
+        engagementModelId: "time_and_materials",
+        numberOfPeople: 1,
+        estimatedMonthlyRate: 30000,
+        budgetLineId: "bgt-line-dept-digital-security-01",
+      },
+      positions: [],
+      route: buildRoute({ fundingRoute: "BUDGETED", currentGate: "HOD" }),
+      history: [
+        {
+          id: "hist-0043-01",
+          at: offsetDateStr(-10),
+          from: "PENDING_HOD",
+          to: "DECLINED",
+          byName: "Khalid Al Suwaidi",
+          byRole: "Head of Department",
+          comment: "Initiative deferred to next fiscal year by executive committee.",
+        },
+      ],
+    },
+  ],
+  route: buildRoute({ fundingRoute: "BUDGETED", currentGate: "HOD" }),
+  createdAt: offsetDateStr(-30),
+  updatedAt: offsetDateStr(-10),
+};
+
+// ============================================================================
+// Fixture 20: OMS-2026-0089 (REJECTED by HR)
+// ============================================================================
+export const FIXTURE_REQ_0089_REJECTED: RequisitionDetail = {
+  id: "req-0089",
+  requestId: "req-0089",
+  requestNo: "OMS-2026-0089",
+  title: "Legacy Systems Modernization Lead",
+  requestorId: "usr-mariam",
+  requestorName: "Mariam Al Mansoori",
+  fiscalYearId: "fy-2026",
+  roleDetails: {
+    jobTitle: "Legacy Systems Modernization Lead",
+    category: "Technology",
+    roleType: "Individual Contributor",
+    experienceLevel: "Lead",
+    keySkills: ["COBOL", "Cloud Migration"],
+    niceToHaveSkills: [],
+  },
+  role: {
+    workLocation: { code: "DIEZ_HQ", label: "DIEZ premises" },
+    justification: "Decommissioning legacy mainframes in favor of cloud data platform.",
+    orgUnit: { id: "dept-digital-security", name: "Digital Security" },
+    fiscalYear: "FY2026",
+  },
+  status: "CLOSED",
+  canAct: false,
+  totals: {
+    positions: 1,
+    positionsFilled: 0,
+    estimatedBudget: 48000000,
+    overBudgetLines: 0,
+  },
+  lines: [
+    {
+      designationId: "des-lsm-01",
+      designation: { id: "des-lsm-01", code: "LSM-01", name: "Legacy Systems Modernization Lead" },
+      lineId: "line-0089-01",
+      lineNo: 1,
+      deployment: { id: "dep-hybrid", name: "Hybrid" },
+      grade: { id: "grd-g8", code: "G8", minSalary: 3800000, maxSalary: 4800000 },
+      numberOfPositions: 1,
+      engagement: { start: offsetDateYMD(-45), end: offsetDateYMD(180), months: 8 },
+      fundingRoute: { code: "BUDGETED", label: "Budgeted" },
+      budget: {
+        lineId: "bgt-line-dept-digital-security-01",
+        lineName: "Core Security Infrastructure",
+        estimate: 48000000,
+        committed: 0,
+        available: 120000000,
+        over: false,
+        overBy: 0,
+      },
+      lineJustification: "Specialized skill set required for legacy data migration.",
+      justification: "Specialized skill set required for legacy data migration.",
+      status: "REJECTED_BY_HR",
+      waitingOn: null,
+      allowedActions: ["VIEW"],
+      assignment: {
+        location: "Dubai",
+        isRemoteOrHybrid: true,
+        departmentOrgUnitId: "dept-digital-security",
+        projectOrInitiative: "Mainframe Sunset",
+        expectedStartDate: offsetDateYMD(-45),
+        durationMonths: 8,
+        isExtendable: false,
+      },
+      commercials: {
+        engagementModelId: "fixed_price",
+        numberOfPeople: 1,
+        estimatedMonthlyRate: 40000,
+        budgetLineId: "bgt-line-dept-digital-security-01",
+      },
+      positions: [],
+      route: buildRoute({ fundingRoute: "BUDGETED", currentGate: "HR" }),
+      history: [
+        {
+          id: "hist-0089-01",
+          at: offsetDateStr(-8),
+          from: "PENDING_HR",
+          to: "DECLINED",
+          byName: "Aisha Al Nuaimi",
+          byRole: "HR Reviewer",
+          comment: "Skill set already available in internal cross-functional transition pool.",
+        },
+      ],
+    },
+  ],
+  route: buildRoute({ fundingRoute: "BUDGETED", currentGate: "HR" }),
+  createdAt: offsetDateStr(-40),
+  updatedAt: offsetDateStr(-8),
+};
+
+// ============================================================================
+// Consolidated Array of All Fixtures (20 Complete Cases)
 // ============================================================================
 
 export const generateDemoData = (): RequisitionDetail[] => [
 
   FIXTURE_REQ_0170, // With Department Head (HOD item 1, AMBER)
   FIXTURE_REQ_0065, // Department with NO Section Head (NOT_REQUIRED, HOD item 2, AMBER)
+  FIXTURE_REQ_0043_REJECTED, // REJECTED by Department
+  FIXTURE_REQ_0089_REJECTED, // REJECTED by HR
   FIXTURE_REQ_0172_HOD_UNBUDGETED, // HOD item 3 (Unbudgeted, RED)
   FIXTURE_REQ_0115, // PENDING_LM, 2 days left (RED deadline, over budget, LM item 1)
   FIXTURE_REQ_0116_LM, // PENDING_LM (LM item 2, normal budget)

@@ -18,7 +18,7 @@ export default function NotFound() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden selection:bg-primary/20">
+    <div className="min-h-screen w-full bg-card dark:bg-background flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden selection:bg-primary/20">
       {/* Subtle Digital Background Grids & Ambient Glow */}
       <div
         className="absolute inset-0 pointer-events-none opacity-[0.35] dark:opacity-[0.1]"

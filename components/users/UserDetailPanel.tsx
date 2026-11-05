@@ -126,8 +126,8 @@ export function UserDetailPanel({
 
   const displayName = user
     ? user.profile?.displayName ||
-      `${user.profile?.firstName || ""} ${user.profile?.lastName || ""}`.trim() ||
-      user.username
+    `${user.profile?.firstName || ""} ${user.profile?.lastName || ""}`.trim() ||
+    user.username
     : "User Profile";
 
   const userStatus = user ? computeUserStatus(user) : "ACTIVE";
@@ -151,8 +151,8 @@ export function UserDetailPanel({
   const permissionsList = Array.isArray(effectivePerms?.permissions)
     ? effectivePerms.permissions
     : Array.isArray(effectivePerms)
-    ? effectivePerms
-    : [];
+      ? effectivePerms
+      : [];
   const permissionsCount = permissionsList.length;
   const permissionsValue = `${permissionsCount} ${permissionsCount === 1 ? "action" : "actions"}`;
 
@@ -228,7 +228,7 @@ export function UserDetailPanel({
       aria-modal="true"
       aria-label={`User Details: ${displayName}`}
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex flex-col w-full sm:w-[520px] bg-background border-l border-border/80 shadow-2xl animate-in slide-in-from-right duration-200 focus:outline-hidden",
+        "fixed inset-y-0 right-0 z-50 flex flex-col w-full sm:w-[520px] bg-card dark:bg-background border-l border-border/80 shadow-2xl animate-in slide-in-from-right duration-200 focus:outline-hidden",
         className
       )}
     >

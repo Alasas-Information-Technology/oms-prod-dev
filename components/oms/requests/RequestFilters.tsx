@@ -66,7 +66,7 @@ function FilterSelect({
       value={value}
       onValueChange={onValueChange}
     >
-      <SelectTrigger className="h-8 min-w-[140px] bg-background border-border/50 text-xs shadow-sm">
+      <SelectTrigger className="h-8 min-w-[140px] bg-card dark:bg-background border-border/50 text-xs shadow-sm">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
 
@@ -133,7 +133,7 @@ export function RequestFilters({
             updateFilter("search", event.target.value)
           }
           placeholder="Search ID or position..."
-          className="h-8 rounded-md bg-background border-border/50 pl-8 text-xs shadow-sm"
+          className="h-8 rounded-md bg-card dark:bg-background border-border/50 pl-8 text-xs shadow-sm"
         />
       </div>
 
@@ -145,7 +145,7 @@ export function RequestFilters({
             updateFilter("savedView", value as RequestSavedView)
           }
         >
-          <SelectTrigger className="h-8 w-[140px] bg-background border-border/50 text-xs shadow-sm w-auto">
+          <SelectTrigger className="h-8 w-[140px] bg-card dark:bg-background border-border/50 text-xs shadow-sm w-auto">
             <Bookmark className="size-3.5 text-muted-foreground mr-1.5 shrink-0" />
             <SelectValue placeholder="Saved views" />
           </SelectTrigger>
@@ -164,7 +164,7 @@ export function RequestFilters({
             <Button
               variant="outline"
               size="sm"
-              className="rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
+              className="rounded-md px-2.5 text-xs bg-card dark:bg-background border-border/50 shadow-sm"
             >
               <CalendarRange className="size-3.5 mr-1.5" />
               Date
@@ -211,7 +211,7 @@ export function RequestFilters({
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              className="px-2.5 bg-background border-border/50 shadow-sm"
+              className="px-2.5 bg-card dark:bg-background border-border/50 shadow-sm"
             >
               <Filter className="size-3.5 mr-1.5" />
               More
@@ -334,7 +334,7 @@ export function RequestFilters({
         <Button
           variant="outline"
           size="sm"
-          className="rounded-md px-2.5 text-xs bg-background border-border/50 shadow-sm"
+          className="rounded-md px-2.5 text-xs bg-card dark:bg-background border-border/50 shadow-sm"
           onClick={onExport}
           disabled={exportDisabled}
         >

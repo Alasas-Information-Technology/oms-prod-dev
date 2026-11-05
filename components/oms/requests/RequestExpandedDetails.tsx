@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 import { RequestLifecycleStepper } from "./RequestLifecycleStepper";
-import { RequestApprovalRouteSummary } from "@/components/oms/approvals";
+import { RequestApprovalRouteSummary } from "./RequestApprovalRouteSummary";
 import { OmsRequest } from "./request.types";
 
 interface RequestExpandedDetailsProps {
@@ -189,7 +189,7 @@ export function RequestExpandedDetails({
         />
       </div>
 
-      <div className="mt-5 rounded-lg border border-border/70 bg-background p-4">
+      <div className="mt-5 rounded-lg border border-border/70 bg-card dark:bg-background p-4">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Business justification
         </p>

@@ -106,9 +106,9 @@ export function VendorRequisitionDetailWorkspace({
   const SeverityIcon = severity.icon;
 
   return (
-    <div className={cn("w-full flex flex-col bg-background pb-16 space-y-6", className)}>
+    <div className={cn("w-full flex flex-col bg-card dark:bg-background pb-16 space-y-6", className)}>
       {/* 1. Header Bar with Breadcrumb and Actions */}
-      <div className="w-full bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
+      <div className="w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -348,8 +348,8 @@ export function VendorRequisitionDetailWorkspace({
                       requisition.mySubmissionsCount >= 10
                         ? "bg-rose-500"
                         : requisition.mySubmissionsCount > 0
-                        ? "bg-teal-500"
-                        : "bg-transparent"
+                          ? "bg-teal-500"
+                          : "bg-transparent"
                     )}
                     style={{
                       width: `${Math.min(

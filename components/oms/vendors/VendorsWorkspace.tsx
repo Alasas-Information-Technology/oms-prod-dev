@@ -1,248 +1,584 @@
+
 "use client";
 
 import * as React from "react";
 import Link from "next/link";
+
 import {
-  Store,
   Building2,
   CheckCircle2,
-  Users,
-  ShieldCheck,
-  FileText,
+  Clock3,
+  PauseCircle,
+  Plus,
+  Search,
+  ArrowUpRight,
+  UserRound,
   Mail,
   Phone,
-  ArrowRight,
-  ExternalLink,
-  Search,
-  BadgeCheck,
-  TrendingUp,
+  ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  FileSpreadsheet,
+  Loader2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+
+import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+
 import {
-  PageBarBreadcrumbs,
-} from "@/components/ui/layouts/page-bar-context";
-import { listVendors, listWorkforceMembers, listOnboardingCases, getPerson } from "@/src/lib/demo-data";
-import { Vendor } from "@/src/lib/demo-data/entities";
-import { cn } from "@/lib/utils";
+  readVendorRecords,
+  type VendorRecord,
+} from "./vendor-ui-store";
 
-export function VendorsWorkspace() {
-  const [searchQuery, setSearchQuery] = React.useState("");
+import { exportVendorsToExcel } from "./vendor-export";
 
-  const allVendors = React.useMemo(() => listVendors(), []);
-  const allWorkforce = React.useMemo(() => listWorkforceMembers(), []);
-  const allOnboardings = React.useMemo(() => listOnboardingCases(), []);
+type VendorFilter = "ALL" | "ACTIVE" | "PENDING" | "INACTIVE";
 
-  const filteredVendors = React.useMemo(() => {
-    return allVendors.filter((v) => {
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const coordinator = v.coordinatorId ? getPerson(v.coordinatorId) : null;
-        const matchesName = v.name.toLowerCase().includes(q);
-        const matchesCode = v.code.toLowerCase().includes(q);
-        const matchesContact = coordinator ? coordinator.name.toLowerCase().includes(q) : false;
-        if (!matchesName && !matchesCode && !matchesContact) return false;
-      }
-      return true;
-    });
-  }, [allVendors, searchQuery]);
+const PAGE_SIZE = 21;
+
+const KPI_CONFIG = [
+  {
+    key: "ALL" as VendorFilter,
+    title: "Total Vendors",
+    Icon: Building2,
+    color: "#2b7fff",
+    iconColor: "text-blue-500 dark:text-blue-400",
+    iconBg: "bg-blue-500/20",
+  },
+  {
+    key: "ACTIVE" as VendorFilter,
+    title: "Active Vendors",
+    Icon: CheckCircle2,
+    color: "#fb64b6",
+    iconColor: "text-pink-600 dark:text-pink-400",
+    iconBg: "bg-pink-500/20",
+  },
+  {
+    key: "PENDING" as VendorFilter,
+    title: "Pending Accreditation",
+    Icon: Clock3,
+    color: "#ffb900",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    iconBg: "bg-amber-500/20",
+  },
+  {
+    key: "INACTIVE" as VendorFilter,
+    title: "Inactive Vendors",
+    Icon: PauseCircle,
+    color: "#00d492",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    iconBg: "bg-emerald-500/20",
+  },
+];
+
+function AccreditationBadge({
+  status,
+}: {
+  status: VendorRecord["accreditationStatus"];
+}) {
+  if (status === "ACCREDITED") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
+        <ShieldCheck className="size-3" />
+        Accredited
+      </span>
+    );
+  }
+
+  if (status === "PENDING") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">
+        <Clock3 className="size-3" />
+        Pending
+      </span>
+    );
+  }
 
   return (
-    <div className="flex flex-col min-h-full pb-16 bg-background">
-      <PageBarBreadcrumbs
-        crumbs={[
-          { label: "Procurement & Vendors", href: "/app/vendors" },
-          { label: "Vendor Registry", isCurrent: true },
-        ]}
-      />
+    <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700">
+      Not Accredited
+    </span>
+  );
+}
 
-      <div className="px-4 sm:px-6 pt-5 pb-4 space-y-6 max-w-[1680px] w-full mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-5">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-              <Store className="size-6 text-primary" />
-              <span>Vendor Registry & Accreditation</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Procurement-governed accredited partner agencies, rate card compliance, and active outsourced headcount.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="text-xs gap-1.5 cursor-pointer">
-              <Link href="/app/workforce">
-                <Users className="size-3.5 text-primary" />
-                <span>Workforce Roster</span>
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm" className="text-xs gap-1.5 cursor-pointer">
-              <Link href="/app/workforce/onboarding">
-                <FileText className="size-3.5 text-muted-foreground" />
-                <span>Onboarding Pipeline</span>
-              </Link>
-            </Button>
-          </div>
+function VendorCard({
+  vendor,
+}: {
+  vendor: VendorRecord;
+}) {
+  return (
+    <article
+      className="
+        group flex h-full min-w-0 flex-col
+        overflow-hidden rounded-2xl
+        border border-slate-200
+        bg-gradient-to-br from-white via-white to-slate-50
+        p-4
+        shadow-[0_4px_0_rgba(30,41,75,0.04),0_10px_18px_rgba(30,41,75,0.075)]
+        transition-all duration-300 ease-out
+        hover:-translate-y-1
+        hover:shadow-[0_7px_0_rgba(30,41,75,0.055),0_18px_28px_rgba(30,41,75,0.13)]
+        motion-reduce:transform-none
+        motion-reduce:transition-none
+      "
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <div
+          className="
+            flex size-10 shrink-0 items-center justify-center
+            rounded-xl border border-white
+            bg-gradient-to-br from-blue-50 to-indigo-100
+            shadow-[0_3px_0_#d3dff4,0_6px_10px_rgba(30,50,95,0.10)]
+            transition-transform duration-300
+            group-hover:-translate-y-0.5
+          "
+        >
+          <Building2 className="size-5 text-[#34416f]" />
         </div>
 
-        {/* ── KPI Strip ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
-              Accredited Agencies
-            </span>
-            <div className="text-xl font-bold text-foreground">{allVendors.length}</div>
-          </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="line-clamp-2 min-h-[36px] break-words text-sm font-semibold leading-snug text-[#252d55]">
+            {vendor.name}
+          </h2>
 
-          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
-              Active Headcount
-            </span>
-            <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-              {allWorkforce.filter((w) => w.status !== "TERMINATED").length}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
-              Onboarding Pipeline
-            </span>
-            <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
-              {allOnboardings.length}
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-lg border border-border/60 bg-card shadow-2xs space-y-1">
-            <span className="text-[15px] font-semibold uppercase text-muted-foreground tracking-wider">
-              Rate Card Governance
-            </span>
-            <div className="text-xl font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
-              <BadgeCheck className="size-5 text-purple-600" />
-              <span>100% Enforced</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Filter Bar ── */}
-        <div className="p-4 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 shadow-2xs">
-          <div className="flex-1 max-w-sm">
-            <Input
-              label="Search Accredited Vendors"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search vendor name, code, contact person..."
-              startIcon={<Search className="size-4" />}
-            />
-          </div>
-          <span className="text-[15px] text-muted-foreground pb-1">
-            Showing {filteredVendors.length} accredited agency partners
+          <span className="mt-1 inline-block max-w-full truncate rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] text-slate-500">
+            {vendor.code}
           </span>
         </div>
 
-        {/* ── Vendor Cards ── */}
-        <div className="space-y-4">
-          {filteredVendors.map((vendor) => {
-            const coordinator = vendor.coordinatorId ? getPerson(vendor.coordinatorId) : null;
-            const vendorWorkforce = allWorkforce.filter((w) => w.vendorId === vendor.id);
-            const vendorOnboarding = allOnboardings.filter((o) => o.vendorId === vendor.id);
-            const activePlacements = vendorWorkforce.filter((w) => w.status !== "TERMINATED").length;
+        <Link
+          href={`/app/vendors/${encodeURIComponent(vendor.id)}`}
+          aria-label={`View details for ${vendor.name}`}
+          className="
+            flex size-8 shrink-0 items-center justify-center
+            rounded-lg border border-slate-200 bg-white
+            text-[#34416f] shadow-sm
+            transition-all hover:-translate-y-0.5 hover:bg-blue-50
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400
+          "
+        >
+          <ArrowUpRight className="size-4" />
+        </Link>
+      </div>
 
-            return (
-              <div
-                key={vendor.id}
-                className="p-5 rounded-lg border border-border/70 bg-card shadow-2xs space-y-4 hover:border-border transition-all"
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${
+            vendor.isActive
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-slate-100 text-slate-600"
+          }`}
+        >
+          <span
+            className={`size-1.5 rounded-full ${
+              vendor.isActive
+                ? "bg-emerald-500"
+                : "bg-slate-400"
+            }`}
+          />
+          {vendor.isActive ? "Active" : "Inactive"}
+        </span>
+
+        <AccreditationBadge
+          status={vendor.accreditationStatus}
+        />
+      </div>
+
+      <div className="mt-auto pt-4">
+        <div className="space-y-2 border-t border-slate-100 pt-3">
+          <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
+            <UserRound className="size-3.5 shrink-0 text-[#6a7ca9]" />
+            <span className="truncate">
+              {vendor.coordinator || "Unassigned coordinator"}
+            </span>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
+            <Mail className="size-3.5 shrink-0 text-[#6a7ca9]" />
+            <span className="truncate">
+              {vendor.contactEmail || "Email not provided"}
+            </span>
+          </div>
+
+          {vendor.contactPhone && (
+            <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
+              <Phone className="size-3.5 shrink-0 text-[#6a7ca9]" />
+              <span className="truncate">
+                {vendor.contactPhone}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Link
+        href={`/app/vendors/${encodeURIComponent(vendor.id)}`}
+        className="
+          mt-4 inline-flex items-center justify-between
+          rounded-lg border border-slate-200 bg-white
+          px-3 py-2 text-[11px] font-semibold text-[#34416f]
+          transition-colors hover:bg-slate-50
+        "
+      >
+        View Details
+        <ArrowUpRight className="size-3.5" />
+      </Link>
+    </article>
+  );
+}
+
+export function VendorsWorkspace() {
+  const [vendors, setVendors] =
+    React.useState<VendorRecord[]>([]);
+
+  const [filter, setFilter] =
+    React.useState<VendorFilter>("ALL");
+
+  const [search, setSearch] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [exporting, setExporting] = React.useState(false);
+  const [exportError, setExportError] = React.useState("");
+
+  React.useEffect(() => {
+    setVendors(readVendorRecords());
+  }, []);
+
+  const counts = React.useMemo(
+    () => ({
+      ALL: vendors.length,
+      ACTIVE: vendors.filter((v) => v.isActive).length,
+      PENDING: vendors.filter(
+        (v) => v.accreditationStatus === "PENDING"
+      ).length,
+      INACTIVE: vendors.filter((v) => !v.isActive).length,
+    }),
+    [vendors]
+  );
+
+  const filtered = React.useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    return vendors.filter((v) => {
+      if (filter === "ACTIVE" && !v.isActive) {
+        return false;
+      }
+
+      if (filter === "INACTIVE" && v.isActive) {
+        return false;
+      }
+
+      if (
+        filter === "PENDING" &&
+        v.accreditationStatus !== "PENDING"
+      ) {
+        return false;
+      }
+
+      if (!term) return true;
+
+      return [
+        v.name,
+        v.code,
+        v.coordinator,
+        v.contactEmail,
+        v.contactPhone,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(term);
+    });
+  }, [vendors, filter, search]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filtered.length / PAGE_SIZE)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const visible = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const start =
+    filtered.length === 0
+      ? 0
+      : (currentPage - 1) * PAGE_SIZE + 1;
+
+  const end = Math.min(
+    currentPage * PAGE_SIZE,
+    filtered.length
+  );
+
+  function selectFilter(next: VendorFilter) {
+    setFilter((current) =>
+      current === next ? "ALL" : next
+    );
+    setPage(1);
+  }
+
+  function updateSearch(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  async function handleExport() {
+    if (exporting) return;
+
+    setExportError("");
+    setExporting(true);
+
+    try {
+      await exportVendorsToExcel(vendors);
+    } catch (error) {
+      console.error("Vendor Excel export failed:", error);
+
+      setExportError(
+        "Unable to export the vendor register. Please try again."
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-background pb-10">
+      <PageBarBreadcrumbs
+        crumbs={[
+          {
+            label: "Procurement & Vendors",
+            href: "/app/vendors",
+          },
+          {
+            label: "Vendors",
+            isCurrent: true,
+          },
+        ]}
+      />
+
+      <div className="w-full min-w-0 max-w-full px-4 pt-5 sm:px-5 lg:px-6">
+        <div className="w-full min-w-0 space-y-5">
+
+          {/* PAGE HEADER */}
+
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#252d55]">
+                Vendors
+              </h1>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                Manage outsourcing partners, supplier information
+                and accreditation.
+              </p>
+            </div>
+
+            <Link
+              href="/app/vendors/new"
+              className="
+                inline-flex h-10 items-center gap-2 rounded-xl
+                bg-[#252d55] px-4 text-sm font-semibold text-white
+                shadow-[0_3px_0_#171d39,0_8px_15px_rgba(25,34,70,0.15)]
+                transition-all hover:-translate-y-0.5
+                hover:bg-[#343e70]
+              "
+            >
+              <Plus className="size-4" />
+              Add Vendor
+            </Link>
+          </div>
+
+          {/* SHARED SIMPLE KPI CARDS */}
+
+          <section aria-label="Vendor Key Performance Indicators">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {KPI_CONFIG.map((kpi) => (
+                <SimpleKpiCard
+                  key={kpi.key}
+                  title={kpi.title}
+                  value={counts[kpi.key]}
+                  icon={kpi.Icon}
+                  color={kpi.color}
+                  iconColor={kpi.iconColor}
+                  iconBg={kpi.iconBg}
+                  isActive={filter === kpi.key}
+                  onClick={() => selectFilter(kpi.key)}
+                />
+              ))}
+            </div>
+          </section>
+
+          {/* SEARCH AND EXPORT */}
+
+          <div
+            className="
+              flex flex-wrap items-center justify-between gap-3
+              rounded-xl border border-slate-200 bg-white p-3
+              shadow-[0_3px_0_rgba(30,41,75,0.025),0_7px_14px_rgba(30,41,75,0.045)]
+            "
+          >
+            <div className="relative w-full min-w-0 sm:max-w-md">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+
+              <input
+                value={search}
+                onChange={(e) =>
+                  updateSearch(e.target.value)
+                }
+                placeholder="Search vendors, codes or contacts..."
+                className="
+                  h-10 w-full rounded-lg border border-slate-200
+                  bg-white pl-9 pr-9 text-sm outline-none
+                  transition-colors focus:border-blue-400
+                  focus:ring-2 focus:ring-blue-100
+                "
+              />
+
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => updateSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-medium text-slate-500">
+                {filtered.length} vendors found
+              </span>
+
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={exporting}
+                className="
+                  inline-flex h-10 items-center gap-2
+                  rounded-lg border border-emerald-200
+                  bg-emerald-50 px-4
+                  text-xs font-semibold text-emerald-800
+                  shadow-[0_2px_0_rgba(21,128,61,0.12)]
+                  transition-all
+                  hover:-translate-y-0.5
+                  hover:bg-emerald-100
+                  disabled:cursor-not-allowed
+                  disabled:opacity-60
+                "
               >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className="size-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0 border border-primary/20">
-                      <Store className="size-6" />
-                    </div>
+                {exporting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="size-4" />
+                )}
 
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <h2 className="text-lg font-bold text-foreground">
-                          {vendor.name}
-                        </h2>
-                        <span className="text-xs px-2 py-0.5 rounded bg-muted border border-border/60 text-foreground">
-                          {vendor.code}
-                        </span>
-                        <Badge variant="outline" className="text-[15px] font-bold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
-                          <CheckCircle2 className="size-3 mr-1" />
-                          Accredited
-                        </Badge>
-                      </div>
+                {exporting
+                  ? "Exporting..."
+                  : "Export to Excel"}
+              </button>
+            </div>
+          </div>
 
-                      <p className="text-xs text-muted-foreground">
-                        {vendor.id === "ven-falcon"
-                          ? "Primary Information Technology & Cybersecurity Staffing Partner for DIEZ"
-                          : "Project Management Office & Enterprise Business Analysis Recruitment Partner"}
-                      </p>
+          {exportError && (
+            <p
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700"
+            >
+              {exportError}
+            </p>
+          )}
 
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1">
-                        <span className="inline-flex items-center gap-1">
-                          <Mail className="size-3 text-muted-foreground" />
-                          <span>{vendor.email || coordinator?.email || "vendor@agency.ae"}</span>
-                        </span>
-                        <span>&middot;</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Phone className="size-3 text-muted-foreground" />
-                          <span>{vendor.phone || "+971 4 293 8888"}</span>
-                        </span>
-                        <span>&middot;</span>
-                        <span>Coordinator: <strong className="text-foreground">{coordinator?.name || "Unassigned"}</strong></span>
-                      </div>
-                    </div>
-                  </div>
+          {/* VENDOR CARDS */}
 
-                  {/* Placements & Stats */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-xs">
-                    <div className="p-3 rounded-lg bg-muted/40 border border-border/40 min-w-[150px] space-y-0.5 text-center sm:text-left">
-                      <div className="text-[15px] text-muted-foreground">Active Placements</div>
-                      <div className="text-base font-bold text-foreground">{activePlacements} active</div>
-                    </div>
+          <div className="w-full min-w-0 [container-type:inline-size]">
+            <div
+              className="
+                grid grid-cols-1 items-stretch gap-4
+                @[650px]:grid-cols-2
+                @[1080px]:grid-cols-3
+              "
+            >
+              {visible.map((vendor) => (
+                <VendorCard
+                  key={vendor.id}
+                  vendor={vendor}
+                />
+              ))}
+            </div>
+          </div>
 
-                    <div className="p-3 rounded-lg bg-muted/40 border border-border/40 min-w-[150px] space-y-0.5 text-center sm:text-left">
-                      <div className="text-[15px] text-muted-foreground">In Onboarding</div>
-                      <div className="text-base font-bold text-blue-600">{vendorOnboarding.length} candidates</div>
-                    </div>
+          {/* EMPTY STATE */}
 
-                    <div className="flex items-center gap-2 self-end sm:self-center">
-                      <Button asChild variant="outline" size="sm" className="text-xs gap-1.5 cursor-pointer">
-                        <Link href="/app/workforce">
-                          <span>View Placements</span>
-                          <ArrowRight className="size-3.5" />
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
+          {filtered.length === 0 && (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center">
+              <Building2 className="mx-auto mb-3 size-8 text-slate-400" />
 
-                {/* Compliance Badges */}
-                <div className="pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                      <ShieldCheck className="size-3.5" />
-                      <span>Commercial Trade License Valid</span>
-                    </span>
-                    <span>&middot;</span>
-                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                      <BadgeCheck className="size-3.5" />
-                      <span>TRN Verified (UAE FTA)</span>
-                    </span>
-                    <span>&middot;</span>
-                    <span className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 font-medium">
-                      <TrendingUp className="size-3.5" />
-                      <span>Standard Rate Card Active</span>
-                    </span>
-                  </div>
+              <h3 className="text-sm font-semibold text-[#252d55]">
+                No vendors found
+              </h3>
 
-                  <span className="text-[15px]">
-                    Internal Vendor ID: {vendor.id}
-                  </span>
-                </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Try another search or KPI filter.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter("ALL");
+                  setSearch("");
+                  setPage(1);
+                }}
+                className="mt-4 text-sm font-medium text-blue-600 hover:underline"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          {/* PAGINATION */}
+
+          {filtered.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <p className="text-xs text-slate-500">
+                Showing {start}–{end} of {filtered.length} vendors
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-[#252d55] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft className="size-4" />
+                  Previous
+                </button>
+
+                <span className="px-2 text-xs text-slate-500">
+                  {currentPage} / {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setPage(currentPage + 1)}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-[#252d55] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="size-4" />
+                </button>
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          <p className="text-xs text-slate-400">
+            UI demonstration only. Vendor records are stored
+            in this browser and are not synchronized with SQL Server.
+          </p>
         </div>
       </div>
     </div>

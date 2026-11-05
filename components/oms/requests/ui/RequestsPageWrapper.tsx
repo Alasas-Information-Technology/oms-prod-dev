@@ -3,27 +3,30 @@
 import { RequisitionDevRoleProvider, useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";
 import { RequestsList } from "@/components/oms/requests/ui/RequestsList";
 import { useEffect, useState } from "react";
-
-// Dev switcher removed per user request
-
-import { useRequisitionDemoStore } from "@/lib/requisition/demo/store";
 import { getActivePersonaId } from "@/src/lib/demo-data/persona-auth";
 
 function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
   const { persona, role } = useRequisitionDevRole();
-  const requisitions = useRequisitionDemoStore((s) => s.requisitions);
-  const [activePersonaId, setActivePersonaId] = useState<string>(persona.id);
+
+  const [activePersonaId, setActivePersonaId] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const stored = getActivePersonaId();
+      if (stored && stored !== "usr-ahmed-k") return stored;
+    }
+    return persona.id && persona.id !== "usr-ahmed-k" ? persona.id : "usr-omar";
+  });
 
   useEffect(() => {
-    // Safely sync after initial client hydration to prevent server/client mismatch
-    const current = getActivePersonaId();
-    if (current) {
-      setActivePersonaId(current);
-    }
-
-    if (!useRequisitionDemoStore.persist.hasHydrated()) {
-      useRequisitionDemoStore.persist.rehydrate();
-    }
+    // One-time cleanup of persisted legacy mock stores per Task 2
+    try {
+      localStorage.removeItem("requisition-store-v2");
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("diez_requisition_drafts_v1_")) {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch { }
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "oms_demo_persona" && e.newValue) {
@@ -36,18 +39,17 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
 
   // Sync with persona context as well
   useEffect(() => {
-    setActivePersonaId(getActivePersonaId() || persona.id);
+    const current = getActivePersonaId();
+    setActivePersonaId(current || persona.id);
   }, [persona.id]);
 
   return (
-    <div className="bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
+    <div className="bg-card dark:bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
       <main className="flex-1 w-full pb-4 md:pb-8 flex flex-col">
         <RequestsList
-          requests={requisitions}
           personaRole={role}
           personaId={activePersonaId}
           initialFilter={initialFilter}
-          isLoading={false}
         />
       </main>
     </div>

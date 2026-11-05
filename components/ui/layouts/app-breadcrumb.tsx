@@ -20,7 +20,7 @@ const ROUTE_NAME_MAP: Record<string, string> = {
   dashboard: "Dashboard",
   "dept-budget": "Department budget",
   "vendor-allocations": "Vendor allocations",
-  requests: "OMS Requests",
+  requests: "Requisitions",
   mine: "My Requests",
   "hr-review": "HR Review",
   approvals: "Approvals",

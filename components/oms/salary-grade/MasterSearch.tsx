@@ -40,6 +40,7 @@ interface MasterSearchProps {
   onChange: (
     value: string,
   ) => void;
+  disabled?: boolean;
 }
 
 export function MasterSearch({
@@ -47,6 +48,7 @@ export function MasterSearch({
   value,
   options,
   onChange,
+  disabled = false,
 }: MasterSearchProps) {
   const id = useId();
 
@@ -87,7 +89,10 @@ export function MasterSearch({
             aria-label={
               label
             }
-            className="h-11 w-full min-w-0 justify-between bg-background text-left font-normal"
+            disabled={
+              disabled
+            }
+            className="h-11 w-full min-w-0 justify-between bg-card dark:bg-background text-left font-normal"
           >
             <span className="truncate">
               {selected?.label ??
@@ -144,12 +149,11 @@ export function MasterSearch({
                       }}
                     >
                       <Check
-                        className={`size-4 shrink-0 ${
-                          value ===
-                          option.id
+                        className={`size-4 shrink-0 ${value ===
+                            option.id
                             ? "opacity-100"
                             : "opacity-0"
-                        }`}
+                          }`}
                       />
 
                       <span className="whitespace-normal break-words">

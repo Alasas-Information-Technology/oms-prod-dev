@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
 
 import {
   Tabs,
@@ -21,13 +18,13 @@ import {
 
 import styles from "./SGMasters.module.css";
 
-const MASTER_TABS: {
+const MASTER_TABS: Array<{
   value: SGMasterKind;
   label: string;
-}[] = [
+}> = [
   {
     value: "deployment",
-    label: "Deployment Model",
+    label: "Mode of Outsource",
   },
   {
     value: "category",
@@ -40,14 +37,6 @@ const MASTER_TABS: {
   {
     value: "grade",
     label: "Grade Master",
-  },
-  {
-    value: "tier",
-    label: "Dependency Tier Master",
-  },
-  {
-    value: "benefit",
-    label: "Benefit Master",
   },
 ];
 
@@ -70,7 +59,7 @@ export function SGMastersWorkspace() {
         tab.value ===
         activeTab,
     )?.label ??
-    "Deployment Model";
+    "Mode of Outsource";
 
   useEffect(() => {
     setCustomCrumbs([
@@ -88,18 +77,16 @@ export function SGMastersWorkspace() {
         isCurrent: true,
       },
     ]);
-  }, [
-    activeLabel,
-    setCustomCrumbs,
-  ]);
 
-  useEffect(() => {
     return () => {
       setCustomCrumbs(
         null,
       );
     };
-  }, [setCustomCrumbs]);
+  }, [
+    activeLabel,
+    setCustomCrumbs,
+  ]);
 
   return (
     <div
@@ -113,11 +100,11 @@ export function SGMastersWorkspace() {
         }
         onValueChange={(
           value,
-        ) =>
+        ) => {
           setActiveTab(
             value as SGMasterKind,
-          )
-        }
+          );
+        }}
         className={
           styles.tabs
         }
@@ -142,7 +129,9 @@ export function SGMastersWorkspace() {
             }
           >
             {MASTER_TABS.map(
-              (tab) => (
+              (
+                tab,
+              ) => (
                 <TabsTrigger
                   key={
                     tab.value
@@ -163,107 +152,35 @@ export function SGMastersWorkspace() {
           </TabsList>
         </div>
 
-        <TabsContent
-          value="deployment"
-          forceMount
-          hidden={
-            activeTab !==
-            "deployment"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="deployment"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="category"
-          forceMount
-          hidden={
-            activeTab !==
-            "category"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="category"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="designation"
-          forceMount
-          hidden={
-            activeTab !==
-            "designation"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="designation"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="grade"
-          forceMount
-          hidden={
-            activeTab !==
-            "grade"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="grade"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="tier"
-          forceMount
-          hidden={
-            activeTab !==
-            "tier"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="tier"
-            embedded
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="benefit"
-          forceMount
-          hidden={
-            activeTab !==
-            "benefit"
-          }
-          className={
-            styles.tabContent
-          }
-        >
-          <SGMasterDataWorkspace
-            kind="benefit"
-            embedded
-          />
-        </TabsContent>
+        {MASTER_TABS.map(
+          (
+            tab,
+          ) => (
+            <TabsContent
+              key={
+                tab.value
+              }
+              value={
+                tab.value
+              }
+              forceMount
+              hidden={
+                activeTab !==
+                tab.value
+              }
+              className={
+                styles.tabContent
+              }
+            >
+              <SGMasterDataWorkspace
+                kind={
+                  tab.value
+                }
+                embedded
+              />
+            </TabsContent>
+          ),
+        )}
       </Tabs>
     </div>
   );

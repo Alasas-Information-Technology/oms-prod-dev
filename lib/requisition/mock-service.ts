@@ -928,7 +928,11 @@ export function countPositions(r: RequisitionDetail | RequisitionLine | any): { 
   // If r is a line (does not have lines array, and has line attributes)
   if (!Array.isArray(r.lines)) {
     const l = r as RequisitionLine;
-    const requested = l.commercials?.numberOfPeople ?? l.numberOfPositions ?? 1;
+    const requested =
+      (typeof (l as any).resources === "number" && (l as any).resources > 0 ? (l as any).resources : undefined) ??
+      l.commercials?.numberOfPeople ??
+      l.numberOfPositions ??
+      1;
     let filled = 0;
     if (l.positions && l.positions.length > 0) {
       filled = l.positions.filter(p => 
@@ -1165,7 +1169,13 @@ export function requestSummary(
 
   return {
     requestNo: request.requestNo,
-    title: request.title || (request.lines && request.lines[0]?.designation?.name ? `${request.lines[0].designation.name}${request.lines.length > 1 ? ' +' + (request.lines.length - 1) : ''}` : "Untitled Request"),
+    title:
+      request.title ||
+      (request.lines && (request.lines[0]?.designation?.name || (request.lines[0] as any)?.designationName)
+        ? `${request.lines[0]?.designation?.name || (request.lines[0] as any)?.designationName}${
+            request.lines.length > 1 ? " +" + (request.lines.length - 1) : ""
+          }`
+        : "Untitled Request"),
     status: {
       tab: tab === "requireAction" ? "REQUIRE_ACTION" : tab === "inProcess" ? "IN_PROCESS" : tab === "approved" ? "APPROVED" : "REJECTED",
       label: tabLabel,

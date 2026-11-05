@@ -1,301 +1,196 @@
 "use client";
 
-import { KpiBarBehindNumber } from "@/components/oms/dashboard/charts/KpiBarBehindNumber";
-import { Sparkline } from "@/components/oms/dashboard/charts/Sparkline";
-import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/components/ui/utils";
-import { formatCompactNumberParts } from "@/lib/utils";
+import * as React from "react";
+import Link from "next/link";
+import { DirhamSymbol } from "dirham/react";
 import { Icon } from "@iconify/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
-import * as React from "react";
+import { MagicCard } from "@/components/ui/magic-card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Sparkline } from "@/components/oms/dashboard/charts/Sparkline";
+import { KpiBarBehindNumber } from "@/components/oms/dashboard/charts/KpiBarBehindNumber";
+import { cn, formatCompactNumberParts } from "@/lib/utils";
+import { getComplementaryColor } from "@/lib/utils/colors";
 
 export type ZeroMeaning = "GOOD" | "NEEDS_ACTION" | "NO_DATA";
 
 export type GenericKpiCardProps = {
-  icon?: string | React.ComponentType<{ className?: string }> | React.ReactNode;
+  icon?:
+    | string
+    | React.ComponentType<{ className?: string }>
+    | React.ReactNode;
   value: number | string | bigint;
   title: string;
   description?: string;
   color?: string;
   bg?: string;
   className?: string;
-  /** Whether the value represents a monetary currency amount (default: false) */
   isCurrency?: boolean;
-  /** Optional custom prefix (e.g. "AED", "$", "+") */
   prefix?: string;
-  /** Optional custom suffix (e.g. "%", "users") */
   suffix?: string;
-  /** Optional link navigation target */
   href?: string;
-  /** Optional external loading state */
   isLoading?: boolean;
-  /** Whether to show the icon (default: true) */
   showIcon?: boolean;
-
-  /** Optional sparkline / period trend data array */
   sparkline?: number[];
-  /** Custom sparkline color override */
   sparklineColor?: string;
-  /** Visual treatment: "bars" (bar-behind-number per U2, default) or "sparkline" (line) */
   visualTreatment?: "bars" | "sparkline";
-
-  /** Comparison and Delta */
   delta?: {
     value: number;
     direction: "up" | "down";
     increaseIsGood: boolean;
     label?: string;
   };
-
-  /** Zero states */
   zeroMeaning?: ZeroMeaning;
   zeroLabel?: string;
-
-  /** When true, renders text and icons in white (ideal for dark, gradient, or image backgrounds) */
   whiteText?: boolean;
-  /** Alias for whiteText */
   lightText?: boolean;
-  /** When true, renders a slightly more compact card height with tighter vertical rhythm */
   compact?: boolean;
+
+  // Optional KPI filter interaction.
+  isActive?: boolean;
+  onClick?: () => void;
+
+  // Optional icon colors, matching RequestsKpiCard.
+  iconColor?: string;
+  iconBg?: string;
 };
 
-// Preset palette mapping for 3D elevation, tactile extruded icon badges, and ambient lighting
-function getKpiTheme(title: string, colorProp?: string, bgProp?: string) {
-  void bgProp;
-  const t = (title || "").toLowerCase();
+const COLORS = {
+  blue: {
+    hex: "#2b7fff",
+    iconColor: "text-blue-500 dark:text-blue-400",
+    iconBg: "bg-blue-500/20",
+  },
+  pink: {
+    hex: "#fb64b6",
+    iconColor: "text-pink-600 dark:text-pink-400",
+    iconBg: "bg-pink-500/20",
+  },
+  amber: {
+    hex: "#ffb900",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    iconBg: "bg-amber-500/20",
+  },
+  emerald: {
+    hex: "#00d492",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    iconBg: "bg-emerald-500/20",
+  },
+  red: {
+    hex: "#f43f5e",
+    iconColor: "text-rose-600 dark:text-rose-400",
+    iconBg: "bg-rose-500/20",
+  },
+  purple: {
+    hex: "#a855f7",
+    iconColor: "text-purple-600 dark:text-purple-400",
+    iconBg: "bg-purple-500/20",
+  },
+  indigo: {
+    hex: "#6366f1",
+    iconColor: "text-indigo-600 dark:text-indigo-400",
+    iconBg: "bg-indigo-500/20",
+  },
+  teal: {
+    hex: "#14b8a6",
+    iconColor: "text-teal-600 dark:text-teal-400",
+    iconBg: "bg-teal-500/20",
+  },
+};
 
-  if (colorProp?.includes("red") || colorProp?.includes("rose")) {
-    return {
-      textColor: "text-rose-600",
-      bgColor: "bg-rose-50/80",
-      borderColor: "border-rose-200",
-      sparklineHex: "#e11d48",
-      glowHex: "#f43f5e",
-      iconBg: "bg-gradient-to-b from-white via-rose-50/70 to-rose-100/80",
-      iconBorder: "border-rose-200/90 border-b-[2.5px] border-b-rose-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(244,63,94,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-  if (colorProp?.includes("orange") || colorProp?.includes("amber")) {
-    return {
-      textColor: "text-amber-600",
-      bgColor: "bg-amber-50/80",
-      borderColor: "border-amber-200",
-      sparklineHex: "#d97706",
-      glowHex: "#f59e0b",
-      iconBg: "bg-gradient-to-b from-white via-amber-50/70 to-amber-100/80",
-      iconBorder: "border-amber-200/90 border-b-[2.5px] border-b-amber-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(245,158,11,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-  if (colorProp?.includes("blue") || colorProp?.includes("sky")) {
-    return {
-      textColor: "text-blue-600",
-      bgColor: "bg-blue-50/80",
-      borderColor: "border-blue-200",
-      sparklineHex: "#2563eb",
-      glowHex: "#3b82f6",
-      iconBg: "bg-gradient-to-b from-white via-blue-50/70 to-blue-100/80",
-      iconBorder: "border-blue-200/90 border-b-[2.5px] border-b-blue-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(59,130,246,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-  if (colorProp?.includes("green") || colorProp?.includes("emerald")) {
-    return {
-      textColor: "text-emerald-600",
-      bgColor: "bg-emerald-50/80",
-      borderColor: "border-emerald-200",
-      sparklineHex: "#059669",
-      glowHex: "#10b981",
-      iconBg: "bg-gradient-to-b from-white via-emerald-50/70 to-emerald-100/80",
-      iconBorder: "border-emerald-200/90 border-b-[2.5px] border-b-emerald-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(16,185,129,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-  if (colorProp?.includes("purple") || colorProp?.includes("violet")) {
-    return {
-      textColor: "text-purple-600",
-      bgColor: "bg-purple-50/80",
-      borderColor: "border-purple-200",
-      sparklineHex: "#9333ea",
-      glowHex: "#a855f7",
-      iconBg: "bg-gradient-to-b from-white via-purple-50/70 to-purple-100/80",
-      iconBorder: "border-purple-200/90 border-b-[2.5px] border-b-purple-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(168,85,247,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-  if (colorProp?.includes("indigo")) {
-    return {
-      textColor: "text-indigo-600",
-      bgColor: "bg-indigo-50/80",
-      borderColor: "border-indigo-200",
-      sparklineHex: "#4f46e5",
-      glowHex: "#6366f1",
-      iconBg: "bg-gradient-to-b from-white via-indigo-50/70 to-indigo-100/80",
-      iconBorder: "border-indigo-200/90 border-b-[2.5px] border-b-indigo-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(99,102,241,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-  if (colorProp?.includes("teal") || colorProp?.includes("cyan") || colorProp?.includes("brand-teal")) {
-    return {
-      textColor: "text-teal-600",
-      bgColor: "bg-teal-50/80",
-      borderColor: "border-teal-200",
-      sparklineHex: "#0d9488",
-      glowHex: "#14b8a6",
-      iconBg: "bg-gradient-to-b from-white via-teal-50/70 to-teal-100/80",
-      iconBorder: "border-teal-200/90 border-b-[2.5px] border-b-teal-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(20,184,166,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
+type PaletteName = keyof typeof COLORS;
 
-  // Automatic smart thematic mapping based on KPI title
-  if (
-    t.includes("consumed") ||
-    t.includes("actual") ||
-    t.includes("complete") ||
-    t.includes("verified") ||
-    t.includes("available") ||
-    t.includes("onboarding") ||
-    t.includes("active")
+function resolvePalette(
+  title: string,
+  color?: string,
+  bg?: string
+) {
+  const explicit = `${color ?? ""} ${bg ?? ""}`.toLowerCase();
+  const text = title.toLowerCase();
+
+  let palette: PaletteName = "teal";
+
+  if (explicit.trim()) {
+    if (/red|rose/.test(explicit)) palette = "red";
+    else if (/pink|fuchsia/.test(explicit)) palette = "pink";
+    else if (/orange|amber|yellow/.test(explicit)) palette = "amber";
+    else if (/indigo/.test(explicit)) palette = "indigo";
+    else if (/purple|violet/.test(explicit)) palette = "purple";
+    else if (/green|emerald/.test(explicit)) palette = "emerald";
+    else if (/teal|cyan/.test(explicit)) palette = "teal";
+    else if (/blue|sky/.test(explicit)) palette = "blue";
+  } else if (
+    /pending|locked|commit|warning|expiry|expired/.test(text)
   ) {
-    return {
-      textColor: "text-emerald-600",
-      bgColor: "bg-emerald-50/80",
-      borderColor: "border-emerald-200",
-      sparklineHex: "#059669",
-      glowHex: "#10b981",
-      iconBg: "bg-gradient-to-b from-white via-emerald-50/70 to-emerald-100/80",
-      iconBorder: "border-emerald-200/90 border-b-[2.5px] border-b-emerald-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(16,185,129,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-
-  if (
-    t.includes("lock") ||
-    t.includes("commit") ||
-    t.includes("pending") ||
-    t.includes("warn") ||
-    t.includes("expir") ||
-    t.includes("watch")
+    palette = "amber";
+  } else if (
+    /active|available|consumed|complete|verified/.test(text)
   ) {
-    return {
-      textColor: "text-amber-600",
-      bgColor: "bg-amber-50/80",
-      borderColor: "border-amber-200",
-      sparklineHex: "#d97706",
-      glowHex: "#f59e0b",
-      iconBg: "bg-gradient-to-b from-white via-amber-50/70 to-amber-100/80",
-      iconBorder: "border-amber-200/90 border-b-[2.5px] border-b-amber-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(245,158,11,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-
-  if (
-    t.includes("volume") ||
-    t.includes("candidate") ||
-    t.includes("interview") ||
-    t.includes("talent") ||
-    t.includes("department")
+    palette = "emerald";
+  } else if (
+    /failed|security|threat|incident|exception/.test(text)
   ) {
-    return {
-      textColor: "text-indigo-600",
-      bgColor: "bg-indigo-50/80",
-      borderColor: "border-indigo-200",
-      sparklineHex: "#4f46e5",
-      glowHex: "#6366f1",
-      iconBg: "bg-gradient-to-b from-white via-indigo-50/70 to-indigo-100/80",
-      iconBorder: "border-indigo-200/90 border-b-[2.5px] border-b-indigo-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(99,102,241,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-
-  if (
-    t.includes("security") ||
-    t.includes("failed") ||
-    t.includes("threat") ||
-    t.includes("incident") ||
-    t.includes("exception")
+    palette = "red";
+  } else if (
+    /budget|allocation|approval|task/.test(text)
   ) {
-    return {
-      textColor: "text-rose-600",
-      bgColor: "bg-rose-50/80",
-      borderColor: "border-rose-200",
-      sparklineHex: "#e11d48",
-      glowHex: "#f43f5e",
-      iconBg: "bg-gradient-to-b from-white via-rose-50/70 to-rose-100/80",
-      iconBorder: "border-rose-200/90 border-b-[2.5px] border-b-rose-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(244,63,94,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
-
-  if (
-    t.includes("allocate") ||
-    t.includes("action") ||
-    t.includes("approval") ||
-    t.includes("task") ||
-    t.includes("session")
+    palette = "blue";
+  } else if (
+    /resource|candidate|department|interview/.test(text)
   ) {
-    return {
-      textColor: "text-blue-600",
-      bgColor: "bg-blue-50/80",
-      borderColor: "border-blue-200",
-      sparklineHex: "#2563eb",
-      glowHex: "#3b82f6",
-      iconBg: "bg-gradient-to-b from-white via-blue-50/70 to-blue-100/80",
-      iconBorder: "border-blue-200/90 border-b-[2.5px] border-b-blue-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(59,130,246,0.15),inset_0_1px_0_#ffffff]",
-    };
+    palette = "indigo";
   }
 
-  if (
-    t.includes("vendor") ||
-    t.includes("submission") ||
-    t.includes("contract") ||
-    t.includes("supplement")
-  ) {
-    return {
-      textColor: "text-teal-600",
-      bgColor: "bg-teal-50/80",
-      borderColor: "border-teal-200",
-      sparklineHex: "#0d9488",
-      glowHex: "#14b8a6",
-      iconBg: "bg-gradient-to-b from-white via-teal-50/70 to-teal-100/80",
-      iconBorder: "border-teal-200/90 border-b-[2.5px] border-b-teal-300",
-      iconShadow: "shadow-[0_2px_6px_rgba(20,184,166,0.15),inset_0_1px_0_#ffffff]",
-    };
-  }
+  const preset = COLORS[palette];
 
-  // Default Primary Theme
+  // Custom hex colors continue working.
+  const accent =
+    color && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)
+      ? color
+      : preset.hex;
+
   return {
-    textColor: "text-teal-600",
-    bgColor: "bg-teal-50/80",
-    borderColor: "border-teal-200",
-    sparklineHex: "#0d9488",
-    glowHex: "#14b8a6",
-    iconBg: "bg-gradient-to-b from-white via-teal-50/70 to-teal-100/80",
-    iconBorder: "border-teal-200/90 border-b-[2.5px] border-b-teal-300",
-    iconShadow: "shadow-[0_2px_6px_rgba(20,184,166,0.15),inset_0_1px_0_#ffffff]",
+    accent,
+    iconColor: preset.iconColor,
+    iconBg: preset.iconBg,
   };
 }
 
-function renderKpiIcon(icon: GenericKpiCardProps["icon"]) {
+function renderKpiIcon(
+  icon: GenericKpiCardProps["icon"]
+): React.ReactNode {
   if (!icon) return null;
+
   if (typeof icon === "string") {
-    return <Icon icon={icon} className="size-4 shrink-0 transition-transform duration-200" />;
+    return (
+      <Icon
+        icon={icon}
+        className="size-4.5 shrink-0"
+      />
+    );
   }
-  if (React.isValidElement(icon)) {
-    return icon;
+
+  if (React.isValidElement(icon)) return icon;
+
+  if (
+    typeof icon === "function" ||
+    (typeof icon === "object" && icon !== null)
+  ) {
+    const IconComponent = icon as React.ComponentType<{
+      className?: string;
+    }>;
+
+    return <IconComponent className="size-4.5" />;
   }
-  if (typeof icon === "function" || (typeof icon === "object" && icon !== null)) {
-    const IconComponent = icon as React.ComponentType<{ className?: string }>;
-    return <IconComponent className="size-4 shrink-0 transition-transform duration-200" />;
-  }
+
   return null;
 }
 
+// Preserves the existing number and currency parsing.
 function parseKpiValue(
   value: number | string | bigint,
   isCurrency: boolean,
@@ -309,57 +204,75 @@ function parseKpiValue(
   if (typeof value === "string") {
     let str = value.trim();
 
-    // Check if string starts with currency prefix, e.g. "AED 2,813,400.00"
-    const currencyMatch = str.match(/^([A-Za-z]{3}|\$|€|£)\s*/);
+    const currencyMatch = str.match(
+      /^([A-Za-z]{3}|\$|€|£)\s*/
+    );
+
     if (currencyMatch) {
-      if (!effectivePrefix) effectivePrefix = currencyMatch[1];
+      if (!effectivePrefix) {
+        effectivePrefix = currencyMatch[1];
+      }
       str = str.slice(currencyMatch[0].length);
     } else if (!effectivePrefix && isCurrency) {
       effectivePrefix = "AED";
     }
 
     const dotIndex = str.lastIndexOf(".");
-    if (dotIndex !== -1 && dotIndex >= str.length - 4) {
+
+    if (
+      dotIndex !== -1 &&
+      dotIndex >= str.length - 4
+    ) {
       integer = str.slice(0, dotIndex);
       fraction = str.slice(dotIndex);
     } else {
-      const num = Number(str.replace(/,/g, ""));
-      if (!isNaN(num)) {
-        const parts = formatCompactNumberParts(num);
+      const number = Number(str.replace(/,/g, ""));
+
+      if (!Number.isNaN(number)) {
+        const parts = formatCompactNumberParts(number);
         integer = parts.integer;
         fraction = parts.fraction;
-        if (num === 0) isZero = true;
+        isZero = number === 0;
       } else {
         integer = str;
       }
     }
 
-    const cleanNum = Number(str.replace(/,/g, ""));
-    if (!isNaN(cleanNum) && cleanNum === 0) isZero = true;
+    const numericValue = Number(str.replace(/,/g, ""));
+    if (!Number.isNaN(numericValue) && numericValue === 0) {
+      isZero = true;
+    }
   } else {
-    const num = Number(value);
-    if (!effectivePrefix && isCurrency) effectivePrefix = "AED";
+    const number = Number(value);
+
+    if (!effectivePrefix && isCurrency) {
+      effectivePrefix = "AED";
+    }
+
     const parts = formatCompactNumberParts(value);
     integer = parts.integer;
     fraction = parts.fraction;
-    if (isNaN(num) || num === 0) isZero = true;
+
+    isZero = !Number.isFinite(number) || number === 0;
   }
 
-  return {
-    effectivePrefix,
-    integer,
-    fraction,
-    isZero,
-  };
+  return { effectivePrefix, integer, fraction, isZero };
 }
 
-function Shimmer({ className }: { className?: string }) {
+function Shimmer({
+  className,
+}: {
+  className?: string;
+}) {
   return (
     <div
-      className={cn("rounded-md animate-shine motion-reduce:animate-none", className)}
+      className={cn(
+        "animate-shine rounded-md motion-reduce:animate-none",
+        className
+      )}
       style={{
         backgroundImage:
-          "linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%)",
+          "linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%)",
         backgroundSize: "200% 100%",
       }}
     />
@@ -389,6 +302,10 @@ export function SimpleKpiCard({
   whiteText = false,
   lightText = false,
   compact = false,
+  isActive = false,
+  onClick,
+  iconColor,
+  iconBg,
 }: GenericKpiCardProps) {
   const isWhite = Boolean(
     whiteText ||
@@ -396,65 +313,69 @@ export function SimpleKpiCard({
     className?.includes("text-white")
   );
 
-  const theme = React.useMemo(() => getKpiTheme(title, color, bg), [title, color, bg]);
+  const palette = resolvePalette(title, color, bg);
+  const activeIconColor = iconColor || palette.iconColor;
+  const activeIconBg = iconBg || palette.iconBg;
+  const safeHex = palette.accent;
+  const complementary =
+    safeHex.startsWith("#") && (safeHex.length === 4 || safeHex.length === 7)
+      ? getComplementaryColor(safeHex)
+      : "#4AB7B6";
 
-  const { effectivePrefix, integer, fraction, isZero } = React.useMemo(
-    () => parseKpiValue(value, isCurrency, prefix),
-    [value, isCurrency, prefix]
+  const { effectivePrefix, integer, fraction, isZero } =
+    React.useMemo(
+      () => parseKpiValue(value, isCurrency, prefix),
+      [value, isCurrency, prefix]
+    );
+
+  const hasSparkline = Boolean(
+    sparkline && sparkline.length > 0
   );
 
-  const hasSparkline = Boolean(sparkline && sparkline.length > 0);
-  const activeSparklineColor = sparklineColor || (isWhite ? "#ffffff" : theme.sparklineHex);
+  const activeSparklineColor =
+    sparklineColor ||
+    (isWhite ? "#ffffff" : palette.accent);
+
+  function handleKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>
+  ) {
+    if (!onClick || href) return;
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onClick();
+    }
+  }
 
   const cardBody = (
-    <Card
+    <MagicCard
       aria-busy={isLoading}
+      aria-pressed={onClick ? isActive : undefined}
+      role={onClick && !href ? "button" : undefined}
+      tabIndex={onClick && !href ? 0 : undefined}
+      onKeyDown={onClick && !href ? handleKeyDown : undefined}
+      onClick={onClick}
+      gradientColor={`${safeHex}35`}
+      gradientFrom={`${complementary}90`}
+      gradientTo={`${safeHex}90`}
       className={cn(
-        "group relative rounded-2xl flex flex-col justify-between overflow-hidden select-text",
-        compact ? "p-3 sm:p-3.5 min-h-[105px] sm:min-h-[110px]" : "p-4 sm:p-5 " + (hasSparkline ? "min-h-[152px]" : "min-h-[126px]"),
-        // 3D Luminous White Convex Surface:
-        "bg-gradient-to-b from-white via-[#FCFCFE] to-[#F5F7FA]",
-        // 3D Physical Extrusion & Bottom Lip:
-        "border border-slate-200/90 border-b-[4px] border-b-slate-300",
-        // 3D Multi-Layered Elevation Shadows (Crisp contact + Ambient depth + Top bevel highlight):
-        "shadow-[0_4px_10px_-2px_rgba(0,0,0,0.06),0_12px_24px_-4px_rgba(0,0,0,0.08),inset_0_1.5px_0_0_#ffffff,inset_0_-2px_0_0_rgba(0,0,0,0.03)]",
-        // 3D Interactive Tactile Physics:
-        "transition-all duration-200 ease-out",
-        "hover:-translate-y-1.5 hover:border-b-[5px] hover:border-b-slate-400/80 hover:shadow-[0_16px_32px_-6px_rgba(0,0,0,0.12),0_8px_16px_-4px_rgba(0,0,0,0.06),inset_0_1.5px_0_0_#ffffff]",
-        "active:translate-y-0.5 active:border-b-[2px] active:shadow-[0_2px_4px_rgba(0,0,0,0.04)]",
+        "group relative rounded-lg border border-border/80 bg-card flex flex-col justify-between overflow-hidden select-text transition-all duration-200 ease-out",
+        compact
+          ? "p-3.5 min-h-[96px]"
+          : "p-4.5 " + (hasSparkline ? "min-h-[140px]" : "min-h-[105px]"),
+        "hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
+        isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
         isWhite && "text-white",
         className?.includes("bg-[url") && "bg-cover bg-center",
-        href && "cursor-pointer",
+        (href || onClick) && "cursor-pointer select-none",
         className
       )}
     >
-      {/* 3D Top Edge Specular Catchlight */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-white to-transparent opacity-100 rounded-t-2xl"
-        aria-hidden="true"
-      />
-
-      {/* 3D Corner Ambient Colored Bloom */}
-      <div
-        className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full blur-2xl opacity-35 transition-opacity duration-300 group-hover:opacity-55"
-        style={{ background: theme.glowHex }}
-        aria-hidden="true"
-      />
-
-      {/* 3D Grounding Accent Bottom Shelf */}
-      <div
-        className="pointer-events-none absolute inset-x-3 bottom-0 h-[2.5px] opacity-75 group-hover:opacity-100 transition-opacity duration-300 rounded-full"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${theme.glowHex} 50%, transparent 100%)`,
-        }}
-        aria-hidden="true"
-      />
-
       {isLoading ? (
         <div className="flex flex-col justify-between h-full w-full">
           <div className="flex items-start justify-between">
             <Shimmer className={cn("h-3.5 w-24 mt-1", isWhite && "bg-white/20")} />
-            {showIcon && <Shimmer className={cn("size-10 rounded-xl", isWhite && "bg-white/20")} />}
+            {showIcon && <Shimmer className={cn("size-8 rounded-md", isWhite && "bg-white/20")} />}
           </div>
           <Shimmer className={cn("h-8 w-28 my-auto", isWhite && "bg-white/20")} />
           <Shimmer className={cn("h-3 w-32 mb-1", isWhite && "bg-white/20")} />
@@ -462,86 +383,83 @@ export function SimpleKpiCard({
         </div>
       ) : (
         <div className="flex flex-col justify-between h-full w-full relative z-10">
-          {/* Top Row: Title and 3D Extruded Floating Icon Coin */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Top Row: Title and Standardized Tinted Icon Badge */}
+          <div className="flex items-start justify-between gap-2 w-full">
             <span
               className={cn(
-                compact ? "text-[11px]" : "text-xs",
-                "font-bold tracking-wider uppercase truncate leading-snug",
-                isWhite ? "text-white/90" : "text-slate-500"
+                "text-[11px] font-semibold tracking-wider uppercase truncate leading-snug",
+                isWhite ? "text-white/90" : "text-muted-foreground"
               )}
             >
               {title}
             </span>
 
-            {/* 3D Floating Icon Tile (Tactile Coin / Button) */}
+            {/* Standardized Requisition-Style Tinted Icon Tile */}
             {showIcon && icon && (
               <div
                 className={cn(
-                  "relative flex items-center justify-center shrink-0 transition-all duration-200 ease-out",
-                  compact ? "size-8 sm:size-8.5 rounded-lg" : "size-10 rounded-xl",
-                  "border",
-                  theme.iconBorder,
-                  theme.iconBg,
-                  theme.iconShadow,
-                  "group-hover:scale-105 group-hover:-translate-y-0.5",
-                  "active:scale-95 active:translate-y-0"
+                  "relative flex items-center justify-center shrink-0 transition-transform duration-200 ease-out size-8 rounded-md shadow-2xs border border-border/60",
+                  activeIconBg,
+                  "group-hover:scale-105"
                 )}
               >
-                {/* Specular gloss highlight on top of icon tile */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-white/95 rounded-t-xl" />
-                <div className={cn(compact ? "size-3.5" : "size-4", "flex items-center justify-center drop-shadow-xs", theme.textColor)}>
+                <div className={cn("size-4.5 flex items-center justify-center", activeIconColor)}>
                   {renderKpiIcon(icon)}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Middle Row: Main Numeral with Refined Weight Contrast */}
-          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-1.5 mb-0.5")}>
+          {/* Middle Row: Main Numeral matching Requisition 3xl/4xl Standard */}
+          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-2 mb-1")}>
             {effectivePrefix && (
               <span
                 className={cn(
-                  "inline-flex items-center text-[10px] sm:text-[11px] font-medium tracking-wide px-1.5 py-0.5 rounded-md self-center leading-none",
-                  "bg-slate-100/80 border border-slate-200/70 text-slate-500 shadow-[inset_0_1px_0_#ffffff]",
+                  "inline-flex items-center justify-center text-[10px] sm:text-[11px] font-medium tracking-wide px-1.5 py-0.5 rounded-sm self-center leading-none",
+                  "bg-muted/70 border border-border/80 text-muted-foreground shadow-2xs",
                   isWhite && "bg-white/20 border-white/30 text-white shadow-none"
                 )}
               >
-                {effectivePrefix}
+                {effectivePrefix.toUpperCase() === "AED" ? (
+                  <DirhamSymbol size={13} weight="semibold" className="inline-block" />
+                ) : (
+                  effectivePrefix
+                )}
               </span>
             )}
-            <span className="tabular-nums leading-none flex items-baseline">
+
+            <h2
+              className={cn(
+                compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl",
+                "font-medium tracking-tight leading-none",
+                isWhite ? "text-white" : "text-foreground"
+              )}
+            >
+              {integer}
+            </h2>
+
+            {fraction && (
               <span
                 className={cn(
-                  compact ? "text-xl sm:text-[22px]" : "text-2xl sm:text-[26px]",
-                  "font-semibold tracking-tight",
-                  isWhite ? "text-white" : "text-slate-800"
+                  compact ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl",
+                  "font-normal tracking-tight text-muted-foreground/70 leading-none",
+                  isWhite && "text-white/70"
                 )}
               >
-                {integer}
+                {fraction}
               </span>
-              {fraction && (
-                <span
-                  className={cn(
-                    compact ? "text-xl sm:text-[22px]" : "text-2xl sm:text-[26px]",
-                    "font-normal tracking-tight text-slate-400",
-                    isWhite && "text-white/70"
-                  )}
-                >
-                  {fraction}
-                </span>
-              )}
-              {suffix && (
-                <span
-                  className={cn(
-                    "text-2xl sm:text-[26px] font-normal tracking-tight pl-1 text-slate-400",
-                    isWhite && "text-white/70"
-                  )}
-                >
-                  {suffix}
-                </span>
-              )}
-            </span>
+            )}
+
+            {suffix && (
+              <span
+                className={cn(
+                  "text-xl sm:text-2xl font-normal tracking-tight pl-1 text-muted-foreground/70 leading-none",
+                  isWhite && "text-white/70"
+                )}
+              >
+                {suffix}
+              </span>
+            )}
           </div>
 
           {/* Bottom Row: Delta, Zero State, or Description */}
@@ -553,8 +471,8 @@ export function SimpleKpiCard({
                   zeroMeaning === "GOOD"
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200 border-b-emerald-300"
                     : zeroMeaning === "NEEDS_ACTION"
-                    ? "bg-amber-50 text-amber-700 border-amber-200 border-b-amber-300"
-                    : "bg-slate-50 text-slate-600 border-slate-200 border-b-slate-300"
+                      ? "bg-amber-50 text-amber-700 border-amber-200 border-b-amber-300"
+                      : "bg-slate-50 text-slate-600 border-slate-200 border-b-slate-300"
                 )}
               >
                 {zeroMeaning === "GOOD" && <CheckCircle2 className="size-3.5 shrink-0" />}
@@ -601,7 +519,7 @@ export function SimpleKpiCard({
                   >
                     <span
                       className="size-1.5 rounded-full shrink-0 shadow-xs"
-                      style={{ background: theme.glowHex }}
+                      style={{ background: palette.accent }}
                     />
                     {description}
                   </p>
@@ -641,12 +559,16 @@ export function SimpleKpiCard({
           )}
         </div>
       )}
-    </Card>
+    </MagicCard>
   );
 
+  // Preserve existing link navigation.
   if (href) {
     return (
-      <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl">
+      <Link
+        href={href}
+        className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg"
+      >
         {cardBody}
       </Link>
     );

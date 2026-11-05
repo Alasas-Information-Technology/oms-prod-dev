@@ -230,7 +230,7 @@ export function InterviewSettingsPanel({
               className={cn(
                 "flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer",
                 settings.method === "ONLINE"
-                  ? "bg-background text-foreground shadow-2xs border border-border/80"
+                  ? "bg-card dark:bg-background text-foreground shadow-2xs border border-border/80"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -245,7 +245,7 @@ export function InterviewSettingsPanel({
               className={cn(
                 "flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer",
                 settings.method === "PHYSICAL"
-                  ? "bg-background text-foreground shadow-2xs border border-border/80"
+                  ? "bg-card dark:bg-background text-foreground shadow-2xs border border-border/80"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -495,7 +495,7 @@ export function InterviewSettingsPanel({
           variant="outline"
           size="sm"
           onClick={() => setShowPreviewModal(true)}
-          className="w-full h-8.5 text-xs font-semibold gap-2 cursor-pointer bg-background hover:bg-muted"
+          className="w-full h-8.5 text-xs font-semibold gap-2 cursor-pointer bg-card dark:bg-background hover:bg-muted"
         >
           <Eye className="size-3.5 text-primary" />
           <span>Preview email</span>

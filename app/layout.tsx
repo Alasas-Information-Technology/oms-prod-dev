@@ -14,6 +14,7 @@ const fontUI = Google_Sans_Flex({
   subsets: ["latin"],
   variable: "--font-ui",
   axes: ["wdth", "ROND", "GRAD"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -40,7 +41,7 @@ export default function RootLayout({
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="min-h-full bg-card dark:bg-background text-foreground">
         <Providers>
           {children}
         </Providers>
