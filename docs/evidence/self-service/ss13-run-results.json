@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-11-05T07:11:20.507Z",
+  "results": [
+    {
+      "name": "SS13_Preflight",
+      "status": "PASS",
+      "exitCode": 0,
+      "elapsedSeconds": 0,
+      "logFile": "docs\\evidence\\self-service\\SS13_Preflight.log",
+      "error": null
+    },
+    {
+      "name": "Frontend_TypeScript",
+      "status": "FAIL",
+      "exitCode": 2,
+      "elapsedSeconds": 73,
+      "logFile": "docs\\evidence\\self-service\\Frontend_TypeScript.log",
+      "error": null
+    },
+    {
+      "name": "Frontend_Build",
+      "status": "FAIL",
+      "exitCode": 1,
+      "elapsedSeconds": 93,
+      "logFile": "docs\\evidence\\self-service\\Frontend_Build.log",
+      "error": null
+    },
+    {
+      "name": "Self_Service_Playwright",
+      "status": "FAIL",
+      "exitCode": 1,
+      "elapsedSeconds": 23,
+      "logFile": "docs\\evidence\\self-service\\Self_Service_Playwright.log",
+      "error": null
+    },
+    {
+      "name": "Backend_Configuration",
+      "status": "FAIL",
+      "exitCode": null,
+      "elapsedSeconds": 0,
+      "logFile": null,
+      "error": "SS13_BACKEND_DIR does not contain package.json"
+    }
+  ],
+  "acceptedChecks": 0,
+  "totalChecks": 30,
+  "acceptanceStatus": "NOT_PROVEN"
+}

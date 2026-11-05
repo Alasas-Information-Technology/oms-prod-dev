@@ -1,0 +1,33 @@
+
+SS13 — Frontend Preflight
+
+PASS  components/auth/login-form.tsx
+PASS  components/providers.tsx
+PASS  components/oms/self-service/AppContextProvider.tsx
+PASS  components/oms/self-service/AppShellSwitcher.tsx
+PASS  components/oms/self-service/EssNavigationContext.tsx
+PASS  components/oms/self-service/EssPortalNavigation.tsx
+PASS  components/oms/self-service/EssLayout.tsx
+PASS  components/oms/self-service/RequirePermission.tsx
+PASS  app/employee/login/page.tsx
+PASS  app/app/layout.tsx
+PASS  app/app/me/layout.tsx
+PASS  app/app/approvals/page.tsx
+PASS  app/app/approvals/[id]/page.tsx
+PASS  app/app/administration/navigation/page.tsx
+PASS  app/app/administration/role-permissions/page.tsx
+PASS  app/app/administration/role-permissions/user-access/page.tsx
+PASS  lib/self-service/login-landing.ts
+PASS  lib/self-service/navigation-admin.ts
+PASS  lib/self-service/role-permissions-admin.ts
+PASS  lib/self-service/user-access-audit.ts
+PASS  lib/self-service/approvals/api.ts
+PASS  lib/self-service/approvals/display.ts
+PASS  app/api/auth/login/route.ts
+PASS  app/api/approval/[...path]/route.ts
+PASS  app/api/auth/me/context/route.ts
+PASS  playwright.config.ts
+PASS  Admin login has no Employee context lookup
+
+Preflight result: PREFLIGHT_PASSED
+

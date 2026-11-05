@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -6,16 +7,14 @@ import { Star } from "lucide-react";
 import { cn } from "./utils";
 
 export interface RatingProps
-  extends Omit<React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>, "onChange"> {
-  /** Maximum number of stars (default 5) */
+  extends Omit<
+    React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>,
+    "onChange" | "value" | "onValueChange"
+  > {
   max?: number;
-  /** Current rating value (1-max) */
   value?: number | string;
-  /** Callback when rating changes */
   onValueChange?: (value: number) => void;
-  /** Read-only display mode */
   readOnly?: boolean;
-  /** Size variant */
   size?: "sm" | "default" | "lg";
 }
 
@@ -34,76 +33,135 @@ const itemSizeClasses = {
 export const Rating = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   RatingProps
->(({ className, max = 5, value, defaultValue, onValueChange, disabled, readOnly, size = "default", ...props }, ref) => {
-  const [internalValue, setInternalValue] = React.useState<number>(
-    defaultValue !== undefined ? Number(defaultValue) : 0
-  );
-  const [hoverValue, setHoverValue] = React.useState<number | null>(null);
+>(
+  (
+    {
+      className,
+      max = 5,
+      value,
+      defaultValue,
+      onValueChange,
+      disabled,
+      readOnly,
+      size = "default",
+      ...props
+    },
+    ref,
+  ) => {
+    const [internalValue, setInternalValue] =
+      React.useState<number>(
+        defaultValue !== undefined
+          ? Number(defaultValue)
+          : 0,
+      );
 
-  const currentValue = value !== undefined ? Number(value) : internalValue;
-  const displayValue = hoverValue !== null ? hoverValue : currentValue;
-  const isDisabled = disabled || readOnly;
+    const [hoverValue, setHoverValue] =
+      React.useState<number | null>(null);
 
-  const handleValueChange = (val: string) => {
-    if (isDisabled) return;
-    const num = Number(val);
-    setInternalValue(num);
-    onValueChange?.(num);
-  };
+    const currentValue =
+      value !== undefined
+        ? Number(value)
+        : internalValue;
 
-  const stars = Array.from({ length: max }, (_, i) => i + 1);
+    const displayValue =
+      hoverValue !== null
+        ? hoverValue
+        : currentValue;
 
-  return (
-    <RadioGroupPrimitive.Root
-      ref={ref}
-      value={currentValue ? String(currentValue) : ""}
-      onValueChange={handleValueChange}
-      disabled={isDisabled}
-      aria-disabled={isDisabled ? "true" : undefined}
-      aria-label={props["aria-label"] || `Rating: ${currentValue} of ${max}`}
-      onMouseLeave={() => !isDisabled && setHoverValue(null)}
-      className={cn(
-        "inline-flex items-center gap-1",
-        isDisabled && "opacity-50 cursor-not-allowed pointer-events-none",
-        className
-      )}
-      {...props}
-    >
-      {stars.map((star) => {
-        const isFilled = star <= displayValue;
-        const isSelected = star === currentValue;
+    const isDisabled =
+      disabled || readOnly;
 
-        return (
-          <RadioGroupPrimitive.Item
-            key={star}
-            value={String(star)}
-            disabled={isDisabled}
-            aria-disabled={isDisabled ? "true" : undefined}
-            aria-label={`${star} star${star > 1 ? "s" : ""}`}
-            onMouseEnter={() => !isDisabled && setHoverValue(star)}
-            className={cn(
-              "group relative flex items-center justify-center rounded-lg outline-none select-none transition-all duration-150",
-              itemSizeClasses[size],
-              "focus-visible:ring-2 focus-visible:ring-[#252d55] focus-visible:ring-offset-2",
-              !isDisabled && "cursor-pointer hover:scale-115 active:scale-90",
-              isSelected && "text-amber-500",
-              isDisabled && "cursor-not-allowed"
-            )}
-          >
-            <Star
+    const handleValueChange = (val: string) => {
+      if (isDisabled) return;
+
+      const num = Number(val);
+      setInternalValue(num);
+      onValueChange?.(num);
+    };
+
+    const stars = Array.from(
+      { length: max },
+      (_, i) => i + 1,
+    );
+
+    return (
+      <RadioGroupPrimitive.Root
+        ref={ref}
+        value={
+          currentValue
+            ? String(currentValue)
+            : ""
+        }
+        onValueChange={handleValueChange}
+        disabled={isDisabled}
+        aria-disabled={
+          isDisabled ? "true" : undefined
+        }
+        aria-label={
+          props["aria-label"] ||
+          `Rating: ${currentValue} of ${max}`
+        }
+        onMouseLeave={() =>
+          !isDisabled &&
+          setHoverValue(null)
+        }
+        className={cn(
+          "inline-flex items-center gap-1",
+          isDisabled &&
+            "opacity-50 cursor-not-allowed pointer-events-none",
+          className,
+        )}
+        {...props}
+      >
+        {stars.map((star) => {
+          const isFilled =
+            star <= displayValue;
+
+          const isSelected =
+            star === currentValue;
+
+          return (
+            <RadioGroupPrimitive.Item
+              key={star}
+              value={String(star)}
+              disabled={isDisabled}
+              aria-disabled={
+                isDisabled
+                  ? "true"
+                  : undefined
+              }
+              aria-label={`${star} star${star > 1 ? "s" : ""}`}
+              onMouseEnter={() =>
+                !isDisabled &&
+                setHoverValue(star)
+              }
               className={cn(
-                sizeClasses[size],
-                "transition-all duration-150",
-                isFilled
-                  ? "fill-amber-400 text-amber-500 drop-shadow-xs"
-                  : "fill-transparent text-slate-300 group-hover:text-amber-300"
+                "group relative flex items-center justify-center rounded-lg outline-none select-none transition-all duration-150",
+                itemSizeClasses[size],
+                "focus-visible:ring-2 focus-visible:ring-[#252d55] focus-visible:ring-offset-2",
+                !isDisabled &&
+                  "cursor-pointer hover:scale-115 active:scale-90",
+                isSelected &&
+                  "text-amber-500",
+                isDisabled &&
+                  "cursor-not-allowed",
               )}
-            />
-          </RadioGroupPrimitive.Item>
-        );
-      })}
-    </RadioGroupPrimitive.Root>
-  );
-});
+            >
+              <Star
+                className={cn(
+                  sizeClasses[size],
+                  "transition-all duration-150",
+                  isFilled
+                    ? "fill-amber-400 text-amber-500 drop-shadow-xs"
+                    : "fill-transparent text-slate-300 group-hover:text-amber-300",
+                )}
+              />
+            </RadioGroupPrimitive.Item>
+          );
+        })}
+      </RadioGroupPrimitive.Root>
+    );
+  },
+);
 
 Rating.displayName = "Rating";

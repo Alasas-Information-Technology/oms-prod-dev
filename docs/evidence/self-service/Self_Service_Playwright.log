@@ -1,0 +1,229 @@
+
+Running 11 tests using 1 worker
+
+  ✘   1 [chromium] › e2e\self-service\ss13-admin-login.spec.ts:14:7 › SS13 — Admin login regression › P7: Original Super Admin login remains accessible (491ms)
+  ✘   2 [chromium] › e2e\self-service\ss13-administration.spec.ts:13:7 › SS13 — Administration › P18: Authorized administrator opens Roles & Permissions (365ms)
+  ✘   3 [chromium] › e2e\self-service\ss13-administration.spec.ts:70:7 › SS13 — Administration › P19: View-only user cannot save role permissions (42ms)
+  ✘   4 [chromium] › e2e\self-service\ss13-administration.spec.ts:163:7 › SS13 — Administration › P15: Navigation Administration screen loads (263ms)
+  ✘   5 [chromium] › e2e\self-service\ss13-approvals.spec.ts:51:7 › SS13 — Employee approvals › P23: Department head sees assigned tasks; unrelated employee cannot view them (61ms)
+  ✘   6 [chromium] › e2e\self-service\ss13-approvals.spec.ts:145:7 › SS13 — Employee approvals › P23: Employee records an authorized approval decision (4ms)
+  ✘   7 [chromium] › e2e\self-service\ss13-isolation.spec.ts:21:7 › SS13 — Employee isolation › P6: Employees cannot access other employee records (42ms)
+  ✘   8 [chromium] › e2e\self-service\ss13-navigation.spec.ts:47:7 › SS13 — Navigation parity › P12: Admin menu matches the approved baseline (308ms)
+  ✘   9 [chromium] › e2e\self-service\ss13-navigation.spec.ts:110:7 › SS13 — Navigation parity › P14: Employee navigation follows the backend menu (310ms)
+  ✘  10 [chromium] › e2e\self-service\ss13-responsive.spec.ts:35:9 › SS13 — Responsive and accessibility › P27: My Space supports desktop, tablet and mobile (328ms)
+  ✘  11 [chromium] › e2e\self-service\ss13-responsive.spec.ts:83:9 › SS13 — Responsive and accessibility › P28: My Space accessibility and RTL (310ms)
+
+
+  1) [chromium] › e2e\self-service\ss13-admin-login.spec.ts:14:7 › SS13 — Admin login regression › P7: Original Super Admin login remains accessible 
+
+    Error: Missing SS13_ADMIN_USERNAME or SS13_ADMIN_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-admin-login.spec.ts:17:31
+
+    Error Context: test-results\self-service-ss13-admin-lo-5c8e7-in-login-remains-accessible-chromium\error-context.md
+
+  2) [chromium] › e2e\self-service\ss13-administration.spec.ts:13:7 › SS13 — Administration › P18: Authorized administrator opens Roles & Permissions 
+
+    Error: Missing SS13_ADMIN_USERNAME or SS13_ADMIN_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-administration.spec.ts:16:24
+
+    Error Context: test-results\self-service-ss13-administ-66faf-tor-opens-Roles-Permissions-chromium\error-context.md
+
+  3) [chromium] › e2e\self-service\ss13-administration.spec.ts:70:7 › SS13 — Administration › P19: View-only user cannot save role permissions 
+
+    Error: Missing SS13_VIEW_ONLY_USERNAME or SS13_VIEW_ONLY_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-administration.spec.ts:77:26
+
+    Error Context: test-results\self-service-ss13-administ-1f465-annot-save-role-permissions-chromium\error-context.md
+
+  4) [chromium] › e2e\self-service\ss13-administration.spec.ts:163:7 › SS13 — Administration › P15: Navigation Administration screen loads 
+
+    Error: Missing SS13_ADMIN_USERNAME or SS13_ADMIN_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-administration.spec.ts:166:24
+
+    Error Context: test-results\self-service-ss13-administ-14e55-Administration-screen-loads-chromium\error-context.md
+
+  5) [chromium] › e2e\self-service\ss13-approvals.spec.ts:51:7 › SS13 — Employee approvals › P23: Department head sees assigned tasks; unrelated employee cannot view them 
+
+    Error: Missing SS13_EMP_F_USERNAME or SS13_EMP_F_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-approvals.spec.ts:61:26
+
+    Error Context: test-results\self-service-ss13-approval-aa962-d-employee-cannot-view-them-chromium\error-context.md
+
+  6) [chromium] › e2e\self-service\ss13-approvals.spec.ts:145:7 › SS13 — Employee approvals › P23: Employee records an authorized approval decision 
+
+    Error: Set SS13_ALLOW_APPROVAL_WRITE=YES only in the development database after preparing a disposable approval task. This test has not been executed.
+
+      150 |         "YES"
+      151 |       ) {
+    > 152 |         throw new Error(
+          |               ^
+      153 |           "Set SS13_ALLOW_APPROVAL_WRITE=YES only in the development database after preparing a disposable approval task. This test has not been executed.",
+      154 |         );
+      155 |       }
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-approvals.spec.ts:152:15
+
+    Error Context: test-results\self-service-ss13-approval-57788-uthorized-approval-decision-chromium\error-context.md
+
+  7) [chromium] › e2e\self-service\ss13-isolation.spec.ts:21:7 › SS13 — Employee isolation › P6: Employees cannot access other employee records 
+
+    Error: Missing SS13_EMP_A_USERNAME or SS13_EMP_A_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-isolation.spec.ts:43:28
+
+    Error Context: test-results\self-service-ss13-isolatio-3efdc-cess-other-employee-records-chromium\error-context.md
+
+  8) [chromium] › e2e\self-service\ss13-navigation.spec.ts:47:7 › SS13 — Navigation parity › P12: Admin menu matches the approved baseline 
+
+    Error: SS13_ADMIN_MENU_BASELINE is required. Supply a JSON snapshot of the original approved Admin menu before claiming parity.
+
+      52 |
+      53 |       if (!baselineFile) {
+    > 54 |         throw new Error(
+         |               ^
+      55 |           "SS13_ADMIN_MENU_BASELINE is required. Supply a JSON snapshot of the original approved Admin menu before claiming parity.",
+      56 |         );
+      57 |       }
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-navigation.spec.ts:54:15
+
+    Error Context: test-results\self-service-ss13-navigati-dce6c-tches-the-approved-baseline-chromium\error-context.md
+
+  9) [chromium] › e2e\self-service\ss13-navigation.spec.ts:110:7 › SS13 — Navigation parity › P14: Employee navigation follows the backend menu 
+
+    Error: Missing SS13_EMP_A_USERNAME or SS13_EMP_A_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-navigation.spec.ts:113:24
+
+    Error Context: test-results\self-service-ss13-navigati-e8600-on-follows-the-backend-menu-chromium\error-context.md
+
+  10) [chromium] › e2e\self-service\ss13-responsive.spec.ts:35:9 › SS13 — Responsive and accessibility › P27: My Space supports desktop, tablet and mobile 
+
+    Error: Missing SS13_EMP_A_USERNAME or SS13_EMP_A_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-responsive.spec.ts:38:26
+
+    Error Context: test-results\self-service-ss13-responsi-5399b-s-desktop-tablet-and-mobile-chromium\error-context.md
+
+  11) [chromium] › e2e\self-service\ss13-responsive.spec.ts:83:9 › SS13 — Responsive and accessibility › P28: My Space accessibility and RTL 
+
+    Error: Missing SS13_EMP_A_USERNAME or SS13_EMP_A_PASSWORD. Provision a separate development test account first.
+
+       at self-service\support.ts:49
+
+      47 |
+      48 |   if (!username || !password) {
+    > 49 |     throw new Error(
+         |           ^
+      50 |       `Missing SS13_${persona}_USERNAME or ` +
+      51 |       `SS13_${persona}_PASSWORD. ` +
+      52 |       "Provision a separate development test account first.",
+        at credentials (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:49:11)
+        at loginViaApi (D:\al-asas-projects\oms-prod-dev\e2e\self-service\support.ts:63:16)
+        at D:\al-asas-projects\oms-prod-dev\e2e\self-service\ss13-responsive.spec.ts:86:26
+
+    Error Context: test-results\self-service-ss13-responsi-97f30-Space-accessibility-and-RTL-chromium\error-context.md
+
+  11 failed
+    [chromium] › e2e\self-service\ss13-admin-login.spec.ts:14:7 › SS13 — Admin login regression › P7: Original Super Admin login remains accessible 
+    [chromium] › e2e\self-service\ss13-administration.spec.ts:13:7 › SS13 — Administration › P18: Authorized administrator opens Roles & Permissions 
+    [chromium] › e2e\self-service\ss13-administration.spec.ts:70:7 › SS13 — Administration › P19: View-only user cannot save role permissions 
+    [chromium] › e2e\self-service\ss13-administration.spec.ts:163:7 › SS13 — Administration › P15: Navigation Administration screen loads 
+    [chromium] › e2e\self-service\ss13-approvals.spec.ts:51:7 › SS13 — Employee approvals › P23: Department head sees assigned tasks; unrelated employee cannot view them 
+    [chromium] › e2e\self-service\ss13-approvals.spec.ts:145:7 › SS13 — Employee approvals › P23: Employee records an authorized approval decision 
+    [chromium] › e2e\self-service\ss13-isolation.spec.ts:21:7 › SS13 — Employee isolation › P6: Employees cannot access other employee records 
+    [chromium] › e2e\self-service\ss13-navigation.spec.ts:47:7 › SS13 — Navigation parity › P12: Admin menu matches the approved baseline 
+    [chromium] › e2e\self-service\ss13-navigation.spec.ts:110:7 › SS13 — Navigation parity › P14: Employee navigation follows the backend menu 
+    [chromium] › e2e\self-service\ss13-responsive.spec.ts:35:9 › SS13 — Responsive and accessibility › P27: My Space supports desktop, tablet and mobile 
+    [chromium] › e2e\self-service\ss13-responsive.spec.ts:83:9 › SS13 — Responsive and accessibility › P28: My Space accessibility and RTL 
+

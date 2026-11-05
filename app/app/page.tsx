@@ -1,15 +1,14 @@
 
 "use client";
 
-import {
-  useEffect,
-} from "react";
-
-import {
-  useRouter,
-} from "next/navigation";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 import DashboardPage from "@/app/app/dashboard/page";
+
+import {
+  useAuth,
+} from "@/context/AuthContext";
 
 import {
   useAppContext,
@@ -17,77 +16,52 @@ import {
 
 import {
   isEmployeeOnly,
-  safeAppPath,
 } from "@/lib/self-service/login-landing";
 
 export default function Page() {
   const router = useRouter();
 
-  const {
-    status,
-    data,
-  } = useAppContext();
+  const { user } = useAuth();
+  const app = useAppContext();
+
+  const roles =
+    user?.roles?.length
+      ? user.roles
+      : app.status === "ready"
+        ? app.roles
+        : [];
+
+  const isAdmin =
+    user?.isSuperAdmin === true ||
+    user?.username?.toLowerCase() === "admin" ||
+    (user?.roles ?? []).some(
+      (role) =>
+        ["SUPER_ADMIN", "SUPERADMIN", "SYSTEM_ADMIN"]
+          .includes(role.toUpperCase()),
+    );
 
   const employeeOnly =
-    data !== null &&
-    isEmployeeOnly(
-      data.roles,
-    );
-
-  const home =
-    safeAppPath(
-      data?.home,
-    );
-
-  const destination =
-    employeeOnly
-      ? "/app/me"
-      : home &&
-          home !== "/app"
-        ? home
-        : null;
+    !isAdmin &&
+    isEmployeeOnly(roles);
 
   useEffect(() => {
-    if (
-      status !== "ready" ||
-      !destination
-    ) {
-      return;
+    if (employeeOnly) {
+      router.replace("/app/me");
     }
+  }, [employeeOnly, router]);
 
-    router.replace(
-      destination,
-    );
-  }, [
-    router,
-    status,
-    destination,
-  ]);
-
-  if (status !== "ready") {
+  if (employeeOnly) {
     return (
       <div
         role="status"
-        className="space-y-4 p-5"
+        className="flex min-h-48 items-center justify-center text-sm text-slate-500"
       >
-        <div className="h-20 animate-pulse rounded-xl bg-muted" />
-        <div className="h-52 animate-pulse rounded-xl bg-muted" />
+        Opening Employee Self-Service...
       </div>
     );
   }
 
-  if (destination) {
-    return (
-      <div
-        role="status"
-        className="flex min-h-48 items-center justify-center text-sm text-muted-foreground"
-      >
-        Opening your dashboard...
-      </div>
-    );
-  }
-
-  // Existing non-employee roles retain
-  // their current dashboard.
+  // Original OMS dashboard:
+  // No new Employee approval requirement.
   return <DashboardPage />;
 }

@@ -2,30 +2,18 @@
 "use client";
 
 import {
-  useEffect,
-  useState,
   type ReactNode,
 } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
-
+import { usePathname } from "next/navigation";
+import { LayoutGroup } from "motion/react";
 import {
-  usePathname,
-} from "next/navigation";
-
-import {
-  AlertCircle,
   LogOut,
-  Menu,
   RefreshCw,
   ShieldAlert,
-  X,
 } from "lucide-react";
-
-import {
-  LayoutGroup,
-} from "motion/react";
 
 import {
   InternalSidebar,
@@ -57,14 +45,17 @@ import {
 
 import {
   useEssNavigation,
-  type EssNavigationItem,
 } from "./EssNavigationContext";
 
 import {
   isEmployeeOnly,
 } from "@/lib/self-service/login-landing";
 
-function LegacyOmsShell({
+// =====================================================
+// EXISTING OMS ADMIN SHELL - UNCHANGED STRUCTURE
+// =====================================================
+
+function OriginalOmsShell({
   children,
 }: {
   children: ReactNode;
@@ -103,88 +94,29 @@ function LegacyOmsShell({
   );
 }
 
-function canOpenEmployeeRoute(
-  pathname: string,
-  items: EssNavigationItem[],
-  permissions: string[],
-): boolean {
-  if (pathname === "/app") {
-    return true;
-  }
+// =====================================================
+// EMPLOYEE ACCESS MESSAGE
+// =====================================================
 
-  const allowed =
-    new Set(permissions);
-
-  if (pathname === "/app/me") {
-    return allowed.has(
-      "SELF_PROFILE_VIEW",
-    );
-  }
-
-  // Only routes explicitly returned by
-  // the backend menu are accessible
-  // through the employee-only shell.
-  const item = items.find(
-    (entry) =>
-      entry.href !== "/app/me" &&
-      (
-        pathname === entry.href ||
-        pathname.startsWith(
-          `${entry.href}/`,
-        )
-      ),
-  );
-
-  if (!item) {
-    return false;
-  }
-
-  const required: Partial<
-    Record<
-      EssNavigationItem["code"],
-      string
-    >
-  > = {
-    ESS_PROFILE:
-      "SELF_PROFILE_VIEW",
-    ESS_TEAM:
-      "SELF_ORG_VIEW",
-    ESS_SECURITY:
-      "SELF_SECURITY_MANAGE",
-    ESS_APPROVALS:
-      "APPROVAL_VIEW_OWN",
-  };
-
-  const permission =
-    required[item.code];
-
-  return !permission ||
-    allowed.has(permission);
-}
-
-function AccessMessage({
+function EmployeeAccessMessage({
   title,
   description,
   retry,
-  login,
 }: {
   title: string;
   description: string;
   retry?: () => void;
-  login?: boolean;
 }) {
-  const pathname = usePathname();
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-5">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
         <ShieldAlert className="mx-auto size-9 text-amber-600" />
 
-        <h1 className="mt-4 text-lg font-bold text-foreground">
+        <h1 className="mt-4 text-lg font-bold text-slate-900">
           {title}
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+        <p className="mt-2 text-sm leading-6 text-slate-500">
           {description}
         </p>
 
@@ -192,167 +124,139 @@ function AccessMessage({
           <button
             type="button"
             onClick={retry}
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground"
+            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white"
           >
             <RefreshCw className="size-4" />
             Retry
           </button>
         )}
 
-        {login && (
-          <Link
-            href={
-              `/login?next=` +
-              encodeURIComponent(
-                pathname || "/app",
-              )
-            }
-            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground"
-          >
-            Sign In
-          </Link>
-        )}
+        <Link
+          href="/employee/login"
+          className="mt-4 block text-sm font-medium text-blue-700"
+        >
+          Employee Login
+        </Link>
       </div>
-    </div>
+    </main>
   );
 }
+
+// =====================================================
+// EMPLOYEE-ONLY SHELL
+// =====================================================
 
 function EmployeePortalShell({
   children,
 }: {
   children: ReactNode;
 }) {
-  const pathname =
-    usePathname();
+  const pathname = usePathname();
 
-  const {
-    logout,
-  } = useAuth();
+  const { logout } = useAuth();
 
-  const {
-    data,
-    permissions,
-  } = useAppContext();
+  const app = useAppContext();
 
-  const {
-    items,
-  } = useEssNavigation();
+  const { items } = useEssNavigation();
 
-  const [
-    mobileMenuOpen,
-    setMobileMenuOpen,
-  ] = useState(false);
-
-  const [
-    signingOut,
-    setSigningOut,
-  ] = useState(false);
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
-
-  const name =
-    data?.employee?.displayName ||
-    data?.user.displayName ||
-    data?.user.username ||
-    "Employee";
-
-  const hasEmployeeLink =
-    data?.employee !== null &&
-    data?.employee !== undefined;
-
-  const permitted =
-    canOpenEmployeeRoute(
-      pathname,
-      items,
-      permissions,
+  if (app.status === "loading") {
+    return (
+      <main
+        role="status"
+        className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500"
+      >
+        Loading Employee Self-Service...
+      </main>
     );
-
-  async function handleLogout() {
-    if (signingOut) {
-      return;
-    }
-
-    setSigningOut(true);
-
-    try {
-      await logout();
-    } finally {
-      setSigningOut(false);
-    }
   }
 
-  if (!hasEmployeeLink) {
+  if (app.status !== "ready" || !app.data) {
     return (
-      <AccessMessage
-        title="Employee account not linked"
-        description="Your signed-in account is not linked to an active employee record. Please contact HR."
+      <EmployeeAccessMessage
+        title="Unable to verify employee access"
+        description={
+          app.error ||
+          "Your employee access could not be verified."
+        }
+        retry={app.reload}
       />
     );
   }
 
+  if (!isEmployeeOnly(app.roles)) {
+    return (
+      <EmployeeAccessMessage
+        title="Separate Employee account required"
+        description="Please sign in using an Employee account, not your OMS Administration account."
+      />
+    );
+  }
+
+  if (!app.employee?.employeeId) {
+    return (
+      <EmployeeAccessMessage
+        title="Employee account not linked"
+        description="Your account is not linked to an employee record. Contact HR to complete the account setup."
+      />
+    );
+  }
+
+  const isEmployeeRoute =
+    pathname === "/app/me" ||
+    items.some(
+      (item) =>
+        pathname === item.href ||
+        (
+          item.href !== "/app/me" &&
+          pathname.startsWith(`${item.href}/`)
+        ),
+    );
+
+  const name =
+    app.employee.displayName ||
+    app.data.user.displayName ||
+    app.data.user.username ||
+    "Employee";
+
+  async function handleLogout() {
+    await logout();
+    window.location.href = "/employee/login";
+  }
+
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
-      <header className="z-30 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            aria-label={
-              mobileMenuOpen
-                ? "Close navigation"
-                : "Open navigation"
-            }
-            aria-expanded={
-              mobileMenuOpen
-            }
-            aria-controls="employee-mobile-nav"
-            onClick={() =>
-              setMobileMenuOpen(
-                (open) => !open,
-              )
-            }
-            className="inline-flex size-11 items-center justify-center rounded-lg border border-border text-foreground lg:hidden"
-          >
-            {mobileMenuOpen ? (
-              <X className="size-5" />
-            ) : (
-              <Menu className="size-5" />
-            )}
-          </button>
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50">
+      <header className="flex min-h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <Link
+          href="/app/me"
+          className="flex min-w-0 items-center gap-3"
+        >
+          <Image
+            src="/logos/logo.png"
+            width={40}
+            height={40}
+            alt="DIEZ"
+            className="size-10 object-contain"
+            priority
+          />
 
-          <Link
-            href="/app/me"
-            className="flex min-w-0 items-center gap-3"
-          >
-            <Image
-              src="/logos/logo.png"
-              alt="DIEZ"
-              width={40}
-              height={40}
-              className="size-9 object-contain"
-              priority
-            />
+          <div>
+            <p className="text-sm font-extrabold text-slate-900">
+              RASIKH
+            </p>
 
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold tracking-wide text-foreground">
-                RASIKH
-              </p>
-
-              <p className="hidden text-xs text-muted-foreground sm:block">
-                Employee Self-Service
-              </p>
-            </div>
-          </Link>
-        </div>
+            <p className="text-xs text-slate-500">
+              Employee Self-Service
+            </p>
+          </div>
+        </Link>
 
         <div className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0 text-end">
-            <p className="max-w-36 truncate text-xs font-semibold text-foreground sm:max-w-56 sm:text-sm">
+          <div className="min-w-0 text-right">
+            <p className="max-w-36 truncate text-sm font-bold text-slate-900 sm:max-w-56">
               {name}
             </p>
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-slate-500">
               Employee
             </p>
           </div>
@@ -362,184 +266,105 @@ function EmployeePortalShell({
             onClick={() => {
               void handleLogout();
             }}
-            disabled={signingOut}
-            title="Sign out"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <LogOut className="size-4" />
 
             <span className="hidden sm:inline">
-              {signingOut
-                ? "Signing out..."
-                : "Sign Out"}
+              Sign Out
             </span>
           </button>
         </div>
       </header>
 
-      {mobileMenuOpen && (
-        <div
-          id="employee-mobile-nav"
-          className="z-20 shrink-0 border-b border-border bg-card px-4 py-3 lg:hidden"
-        >
-          <nav
-            aria-label="Employee mobile navigation"
-            className="grid max-h-[55vh] gap-1 overflow-y-auto"
-          >
-            {items.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-muted-foreground">
-                Navigation has not been configured yet.
-              </p>
-            ) : (
-              items.map(
-                (item) => {
-                  const active =
-                    pathname === item.href ||
-                    (
-                      item.href !== "/app/me" &&
-                      pathname.startsWith(
-                        `${item.href}/`,
-                      )
-                    );
-
-                  return (
-                    <Link
-                      key={item.code}
-                      href={item.href}
-                      aria-current={
-                        active
-                          ? "page"
-                          : undefined
-                      }
-                      className={
-                        active
-                          ? "flex min-h-11 items-center justify-between gap-3 rounded-lg bg-primary/10 px-3 text-sm font-semibold text-primary"
-                          : "flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted"
-                      }
-                    >
-                      <span>
-                        {item.label}
-                      </span>
-
-                      {item.workingOnIt && (
-                        <span className="text-[10px] font-medium text-amber-700">
-                          Working on it
-                        </span>
-                      )}
-                    </Link>
-                  );
-                },
-              )
-            )}
-          </nav>
-        </div>
-      )}
-
       <main
         id="main-content"
         tabIndex={-1}
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto focus:outline-none"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none"
       >
-        {permitted ? (
+        {isEmployeeRoute ? (
           children
         ) : (
-          <div
-            role="alert"
-            className="mx-auto max-w-xl p-5 sm:p-8"
-          >
-            <div className="rounded-xl border border-border bg-card p-6 text-center">
-              <AlertCircle className="mx-auto size-9 text-amber-600" />
-
-              <h2 className="mt-4 text-lg font-bold">
-                You don't have access to this page
-              </h2>
-
-              <p className="mt-2 text-sm text-muted-foreground">
-                This page is not available
-                in your employee portal.
-              </p>
-
-              <Link
-                href="/app/me"
-                className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground"
-              >
-                Return to My Space
-              </Link>
-            </div>
-          </div>
+          <EmployeeAccessMessage
+            title="Page not available"
+            description="This page is outside your Employee Self-Service access."
+          />
         )}
       </main>
     </div>
   );
 }
 
+// =====================================================
+// LOGIN TYPE / ROLE SELECTION
+// =====================================================
+
 export function AppShellSwitcher({
   children,
 }: {
   children: ReactNode;
 }) {
-  const {
-    status,
-    data,
-    error,
-    reload,
-  } = useAppContext();
+  const pathname = usePathname();
 
-  if (status === "loading") {
+  const {
+    user,
+    isLoading,
+  } = useAuth();
+
+  const app = useAppContext();
+
+  if (isLoading) {
     return (
       <div
         role="status"
-        aria-label="Loading application"
-        className="flex h-screen w-full overflow-hidden bg-background"
+        className="flex h-screen items-center justify-center bg-background text-sm text-muted-foreground"
       >
-        <div className="hidden w-60 shrink-0 animate-pulse bg-muted lg:block" />
-
-        <div className="flex min-w-0 flex-1 flex-col gap-5 p-5">
-          <div className="h-12 animate-pulse rounded-lg bg-muted" />
-          <div className="h-32 animate-pulse rounded-xl bg-muted" />
-          <div className="h-48 animate-pulse rounded-xl bg-muted" />
-        </div>
+        Loading OMS...
       </div>
     );
   }
 
-  if (status === "unauthenticated") {
+  if (!user) {
     return (
-      <AccessMessage
+      <EmployeeAccessMessage
         title="Sign in required"
-        description="Please sign in to continue to DIEZ OMS."
-        login
+        description="Sign in to access your portal."
       />
     );
   }
 
-  if (status === "error" || !data) {
+  const sessionRoles =
+    user.roles ?? [];
+
+  // Super Admin ALWAYS stays in the original OMS.
+  // Employee context must never control Admin access.
+  const isAdministrator =
+    user.isSuperAdmin === true ||
+    user.username?.toLowerCase() === "admin" ||
+    sessionRoles.some(
+      (role) =>
+        ["SUPER_ADMIN", "SUPERADMIN", "SYSTEM_ADMIN"]
+          .includes(role.toUpperCase()),
+    );
+
+  if (isAdministrator) {
     return (
-      <AccessMessage
-        title="Unable to verify application access"
-        description={
-          error ||
-          "Your account permissions could not be loaded."
-        }
-        retry={reload}
-      />
+      <OriginalOmsShell>
+        {children}
+      </OriginalOmsShell>
     );
   }
 
-  if (data.roles.length === 0) {
-    return (
-      <AccessMessage
-        title="No role assigned"
-        description="Your account has no active application role. Contact your administrator."
-      />
-    );
-  }
+  // For standard OMS users, retain their old shell.
+  // For accounts with only EMPLOYEE role, use ESS.
+  const effectiveRoles =
+    sessionRoles.length > 0
+      ? sessionRoles
+      : app.status === "ready"
+        ? app.roles
+        : [];
 
-  if (
-    isEmployeeOnly(
-      data.roles,
-    )
-  ) {
+  if (isEmployeeOnly(effectiveRoles)) {
     return (
       <EmployeePortalShell>
         {children}
@@ -547,11 +372,28 @@ export function AppShellSwitcher({
     );
   }
 
-  // All existing operational users continue
-  // using the original OMS shell.
+  // When opening a My Space route with an
+  // unknown role, wait for authoritative context.
+  if (
+    sessionRoles.length === 0 &&
+    pathname.startsWith("/app/me") &&
+    app.status === "loading"
+  ) {
+    return (
+      <div
+        role="status"
+        className="flex min-h-screen items-center justify-center text-sm text-slate-500"
+      >
+        Checking Employee Self-Service access...
+      </div>
+    );
+  }
+
+  // Every existing operational OMS user
+  // retains their original Admin/HR/Manager shell.
   return (
-    <LegacyOmsShell>
+    <OriginalOmsShell>
       {children}
-    </LegacyOmsShell>
+    </OriginalOmsShell>
   );
 }

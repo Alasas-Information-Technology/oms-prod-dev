@@ -1,0 +1,597 @@
+
+> oms-prod-dev@0.1.0 build
+> next build
+
+▲ Next.js 16.4.3 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 81ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 52s
+  Running TypeScript ...
+app/app/test-detail/page.tsx(132,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: boolean; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: { ...; }; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity...' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(253,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: { ...; }; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: {...' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(364,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: null; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: { ......' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.self' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: false; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(476,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: { ...; }; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: {...' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(584,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: { ...; }; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: {...' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(662,15): error TS2322: Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }[]' is not assignable to type 'Person[]'.
+  Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(700,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: { ...; }; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: {...' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(812,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: null; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: { ......' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.self' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: false; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(910,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "OK"; data: { path: { id: string; name: string; }[]; manager: { ...; }; self: { ...; }; peers: { ...; }; directReports: { ...; }; }; }; ... 4 more ...; activity: {...' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(1018,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: true; }; archived: null; scheduledChanges: never[]; organization: { status: "ERROR"; requestId: string; }; approvalRoute: { ...; }; leave: { ...; }; attendance: { ...; }; efficiency: { ...; }; activity: { ...; }; }' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'approvalRoute.data.routes' are incompatible between these types.
+    Type '{ processLabel: string; scopeLabel: string; steps: { order: number; roleLabel: string; state: "RESOLVED"; approver: { employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }; conditionText: string; }[]; }[]' is not comparable to type 'ApprovalRoute[]'.
+      Type '{ processLabel: string; scopeLabel: string; steps: { order: number; roleLabel: string; state: "RESOLVED"; approver: { employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }; conditionText: string; }[]; }' is not comparable to type 'ApprovalRoute'.
+        Types of property 'steps' are incompatible.
+          Type '{ order: number; roleLabel: string; state: "RESOLVED"; approver: { employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }; conditionText: string; }[]' is not comparable to type 'ApprovalStep[]'.
+            Property 'note' is missing in type '{ order: number; roleLabel: string; state: "RESOLVED"; approver: { employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }; conditionText: string; }' but required in type 'ApprovalStep'.
+app/app/test-detail/page.tsx(1178,21): error TS2352: Conversion of type '{ employeeId: string; version: { current: number; viewing: number; isCurrent: boolean; }; archived: null; scheduledChanges: { id: string; sectionLabel: string; summary: string; effectiveFrom: string; }[]; ... 5 more ...; activity: { ...; }; }' to type 'EmployeeOverviewResponse' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  The types of 'organization.data.manager' are incompatible between these types.
+    Type '{ employeeId: string; displayName: string; designation: string; initials: string; canOpen: true; }' is missing the following properties from type 'Person': photoUrl, isOutsourced, vendorName
+app/app/test-detail/page.tsx(1507,23): error TS2322: Type 'string | number | true' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+app/app/test-detail/page.tsx(1514,23): error TS2322: Type 'string | number | true' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+app/app/test-detail/page.tsx(1524,23): error TS2322: Type 'string | number | true' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+app/app/test-detail/page.tsx(1545,23): error TS2322: Type 'string | number | true' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+components/oms/employees/detail/__tests__/detail-versions-asof.test.tsx(160,5): error TS2740: Type '{}' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.
+components/oms/employees/detail/__tests__/detail-versions-asof.test.tsx(163,5): error TS2353: Object literal may only specify known properties, and 'personal' does not exist in type '{ id: string; complete: boolean; status: string; missing: string[]; restricted?: boolean | undefined; }[]'.
+components/oms/employees/detail/__tests__/detail-versions-asof.test.tsx(219,13): error TS2741: Property 'note' is missing in type '{ order: number; roleLabel: string; conditionText: string; state: "RESOLVED"; approver: { employeeId: string; displayName: string; initials: string; designation: string; photoUrl: null; isOutsourced: false; vendorName: null; canOpen: true; }; }' but required in type 'ApprovalStep'.
+components/oms/employees/detail/__tests__/detail-versions-asof.test.tsx(244,11): error TS2353: Object literal may only specify known properties, and 'planId' does not exist in type 'LeaveBalancePlan'.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(19,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(31,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(32,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(35,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(38,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(39,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(42,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(45,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/auto-grow-textarea.test.tsx(46,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(9,8): error TS2741: Property 'value' is missing in type '{ label: string; mode: "single"; options: { value: string; label: string; }[]; onChange: () => void; }' but required in type 'ChipGroupProps'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(22,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(29,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(33,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(36,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(40,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(43,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(52,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(55,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(58,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(66,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(69,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/chip-group.test.tsx(72,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(20,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(30,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(33,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(36,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(39,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(40,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(43,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(46,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-field.test.tsx(47,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(21,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(24,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(27,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(30,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(33,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(36,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(37,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(40,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(43,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/date-range-field.test.tsx(44,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(22,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(25,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(26,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(29,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(33,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(34,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(37,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(40,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(43,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/entity-picker.test.tsx(46,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(18,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(27,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(30,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(33,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(36,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(39,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(40,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(43,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(46,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/file-drop-zone.test.tsx(47,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(18,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(28,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(31,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(34,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(35,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(38,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(41,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(42,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(45,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(48,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/money-number-field.test.tsx(49,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(18,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(27,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(30,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(31,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(34,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/month-year-field.test.tsx(37,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(22,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(25,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(26,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(29,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(33,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(36,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(39,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(42,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/org-unit-picker.test.tsx(45,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(17,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(27,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(30,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(33,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(36,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(39,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(40,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(43,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/phone-field.test.tsx(46,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(18,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(29,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(32,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(35,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(38,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(41,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/rating-dots.test.tsx(44,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(21,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(32,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(41,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(49,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(57,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(66,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(69,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(72,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(75,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/searchable-combobox.test.tsx(82,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(9,8): error TS2741: Property 'value' is missing in type '{ label: string; options: { value: string; label: string; }[]; onChange: () => void; }' but required in type 'SegmentedChoiceProps'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(21,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(28,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(32,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(35,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(39,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(42,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(52,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(61,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(70,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(73,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(76,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(79,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/segmented-choice.test.tsx(82,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(7,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(19,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(20,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(22,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(23,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(24,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(25,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(28,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(29,22): error TS2304: Cannot find name 'vi'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(44,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(47,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(50,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(53,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(54,22): error TS2304: Cannot find name 'vi'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(70,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(73,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(76,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(87,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/slider-field.test.tsx(88,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(6,1): error TS2582: Cannot find name 'describe'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(17,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(28,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(32,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(35,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(38,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(41,3): error TS2582: Cannot find name 'it'. Do you need to install type definitions for a test runner? Try `npm i --save-dev @types/jest` or `npm i --save-dev @types/mocha`.
+components/oms/employees/form-kit/__tests__/yes-no-switch.test.tsx(44,5): error TS2304: Cannot find name 'expect'.
+components/oms/employees/form-kit/entry/EntryList.tsx(135,11): error TS2322: Type '{ [x: string]: string; id?: string | undefined; }' is not assignable to type 'HrmsRow'.
+  Types of property 'id' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+components/oms/employees/form-kit/entry/EntryList.tsx(319,25): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/form-kit/FormKit.stories.tsx(12,37): error TS2307: Cannot find module '@storybook/react' or its corresponding type declarations.
+components/oms/employees/form-kit/FormKit.stories.tsx(29,8): error TS2307: Cannot find module './form-kit' or its corresponding type declarations.
+components/oms/employees/form-kit/FormKit.stories.tsx(67,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(72,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(79,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(85,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(102,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(108,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(115,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(121,18): error TS7006: Parameter 'vals' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(132,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(137,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(156,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(161,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(168,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(173,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(184,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(189,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(200,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(206,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(217,54): error TS2551: Property 'toISOString' does not exist on type 'number'. Did you mean 'toString'?
+components/oms/employees/form-kit/FormKit.stories.tsx(218,55): error TS2551: Property 'toISOString' does not exist on type 'number'. Did you mean 'toString'?
+components/oms/employees/form-kit/FormKit.stories.tsx(218,125): error TS2551: Property 'toISOString' does not exist on type 'number'. Did you mean 'toString'?
+components/oms/employees/form-kit/FormKit.stories.tsx(223,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(228,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(239,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(244,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(255,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(260,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(271,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(276,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(287,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(292,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(303,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(309,18): error TS7006: Parameter 'file' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(328,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(333,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(351,12): error TS7006: Parameter 'args' implicitly has an 'any' type.
+components/oms/employees/form-kit/FormKit.stories.tsx(356,18): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/form-kit/OrgUnitPicker.tsx(196,37): error TS2554: Expected 1 arguments, but got 2.
+components/oms/employees/form-kit/OrgUnitPicker.tsx(248,34): error TS2339: Property 'toggle' does not exist on type 'Set<string>'.
+components/oms/employees/form-kit/OrgUnitPicker.tsx(261,56): error TS2304: Cannot find name 'ChevronUp'.
+components/oms/employees/shell/Step1.tsx(136,27): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(136,33): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(136,40): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(136,46): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(207,16): error TS2741: Property 'label' is missing in type '{ value: string; onChange: (val: string | Date | null) => void; }' but required in type 'DateFieldProps'.
+components/oms/employees/shell/Step1.tsx(217,25): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step1.tsx(217,33): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step1.tsx(217,43): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step1.tsx(222,14): error TS2741: Property 'countries' is missing in type '{ label: string; value: string; onChange: (val: string) => void; }' but required in type 'CountryBoxProps'.
+components/oms/employees/shell/Step1.tsx(228,14): error TS2741: Property 'countries' is missing in type '{ label: string; value: string; onChange: (val: string) => void; }' but required in type 'CountryBoxProps'.
+components/oms/employees/shell/Step1.tsx(236,25): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(236,35): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(236,46): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(236,58): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,25): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,31): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,37): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,43): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,49): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,56): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,63): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(244,69): error TS2322: Type 'string' is not assignable to type 'ChipGroupOption'.
+components/oms/employees/shell/Step1.tsx(301,17): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step1.tsx(302,17): error TS2322: Type '(checked: boolean) => void' is not assignable to type '(value: "no" | "yes") => void'.
+  Types of parameters 'checked' and 'value' are incompatible.
+    Type 'string' is not assignable to type 'boolean'.
+      Type 'string' is not assignable to type 'boolean'.
+components/oms/employees/shell/Step1.tsx(345,14): error TS2741: Property 'countries' is missing in type '{ label: string; value: string; onChange: (val: string) => void; }' but required in type 'CountryBoxProps'.
+components/oms/employees/shell/Step1.tsx(453,25): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,33): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,48): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,62): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,80): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,90): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,100): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step1.tsx(453,112): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step2.tsx(148,25): error TS2322: Type '{ className: string; title: string; "aria-label": string; }' is not assignable to type 'IntrinsicAttributes & Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>'.
+  Property 'title' does not exist on type 'IntrinsicAttributes & Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>'.
+components/oms/employees/shell/Step3.tsx(156,31): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step3.tsx(166,31): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step3.tsx(176,31): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step3.tsx(187,33): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step3.tsx(222,31): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step3.tsx(431,23): error TS2322: Type '{ label: string; value: string; onChange: (value: string) => void; placeholder: string; disabled: boolean; maxRows: number; }' is not assignable to type 'IntrinsicAttributes & AutoGrowTextareaProps'.
+  Property 'placeholder' does not exist on type 'IntrinsicAttributes & AutoGrowTextareaProps'.
+components/oms/employees/shell/Step4.tsx(33,46): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(138,29): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(138,64): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(139,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(140,13): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(145,47): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(147,49): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(155,13): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(192,14): error TS2304: Cannot find name 'VerticalRail'.
+components/oms/employees/shell/Step4.tsx(194,33): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step4.tsx(195,30): error TS7006: Parameter 'stepId' implicitly has an 'any' type.
+components/oms/employees/shell/Step4.tsx(195,41): error TS2304: Cannot find name 'setActiveStep'.
+components/oms/employees/shell/Step4.tsx(221,17): error TS2322: Type '(file: File) => void' is not assignable to type '(file: File | null) => void'.
+  Types of parameters 'file' and 'file' are incompatible.
+    Type 'File | null' is not assignable to type 'File'.
+      Type 'null' is not assignable to type 'File'.
+components/oms/employees/shell/Step4.tsx(272,31): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(272,38): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(272,53): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(276,25): error TS2345: Argument of type '"all" | "linked" | "to_classify"' is not assignable to parameter of type 'SetStateAction<"all" | "linked" | "unlinked">'.
+  Type '"to_classify"' is not assignable to type 'SetStateAction<"all" | "linked" | "unlinked">'.
+components/oms/employees/shell/Step4.tsx(286,31): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(286,42): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(286,51): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(292,31): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(292,41): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(351,39): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(351,45): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(351,56): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(351,67): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(351,80): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step4.tsx(352,44): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(357,38): error TS2339: Property 'linkedPerson' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(358,38): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(359,38): error TS2339: Property 'notes' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(366,39): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step4.tsx(366,47): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step4.tsx(366,57): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step4.tsx(366,66): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step4.tsx(366,76): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step4.tsx(367,41): error TS2339: Property 'linkedPerson' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(371,38): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(373,38): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(374,38): error TS2339: Property 'notes' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(380,33): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(391,31): error TS2322: Type '{ options: { label: string; value: string; }[]; selected: string; onChange: (val: string | string[]) => void; showRequired: false; }' is not assignable to type 'IntrinsicAttributes & ChipGroupProps'.
+  Property 'selected' does not exist on type 'IntrinsicAttributes & ChipGroupProps'.
+components/oms/employees/shell/Step4.tsx(392,38): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(394,42): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(396,44): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(398,46): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(400,48): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(414,40): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(415,40): error TS2339: Property 'linkedPerson' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(417,40): error TS2339: Property 'notes' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(425,34): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(428,43): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(432,40): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(433,40): error TS2339: Property 'linkedPerson' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(434,35): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+components/oms/employees/shell/Step4.tsx(435,40): error TS2339: Property 'notes' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(447,48): error TS2339: Property 'notes' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(451,38): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(452,38): error TS2339: Property 'linkedPerson' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(453,38): error TS2339: Property 'expiryDate' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(458,29): error TS2322: Type '{ label: string; helperText: string; defaultValue: any; onChange: (val: string) => void; showRequired: false; rows: number; }' is not assignable to type 'IntrinsicAttributes & AutoGrowTextareaProps'.
+  Property 'rows' does not exist on type 'IntrinsicAttributes & AutoGrowTextareaProps'.
+components/oms/employees/shell/Step4.tsx(478,54): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(485,63): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(535,53): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(536,53): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(557,52): error TS2339: Property 'classification' does not exist on type '{ id: string; name: string; type: string; size: number; }'.
+components/oms/employees/shell/Step4.tsx(588,28): error TS2304: Cannot find name 'setActiveStep'.
+components/oms/employees/shell/Step4.tsx(596,66): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(38,46): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(72,34): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(72,65): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(72,110): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(73,5): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(76,7): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(76,29): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(96,34): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(96,65): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(96,107): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(97,5): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(100,7): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(104,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(108,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(112,5): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(113,7): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(118,7): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(121,7): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(125,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(128,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(131,12): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(144,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(147,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(160,5): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(161,5): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(162,7): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(165,29): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(165,64): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(166,11): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(167,13): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(172,47): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(174,49): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(182,13): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(219,14): error TS2304: Cannot find name 'VerticalRail'.
+components/oms/employees/shell/Step5.tsx(221,33): error TS2339: Property 'ui' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(222,30): error TS7006: Parameter 'stepId' implicitly has an 'any' type.
+components/oms/employees/shell/Step5.tsx(222,41): error TS2304: Cannot find name 'setActiveStep'.
+components/oms/employees/shell/Step5.tsx(250,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(250,39): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(250,49): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(250,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(250,67): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(257,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(257,39): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(257,49): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(257,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(257,67): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(264,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(264,39): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(264,49): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(264,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(264,67): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(271,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(271,39): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(271,49): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(271,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(271,67): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(278,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(278,39): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(278,49): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(278,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(278,67): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(290,28): error TS2304: Cannot find name 'addBenefit'.
+components/oms/employees/shell/Step5.tsx(305,19): error TS2339: Property 'plus' does not exist on type 'JSX.IntrinsicElements'.
+components/oms/employees/shell/Step5.tsx(322,33): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(322,43): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(322,52): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(322,62): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(322,73): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(324,65): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'SetStateAction<string>'.
+  Type 'null' is not assignable to type 'SetStateAction<string>'.
+components/oms/employees/shell/Step5.tsx(357,22): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(359,79): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(360,26): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(382,29): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(383,40): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(385,42): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(387,42): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(409,33): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(409,42): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(409,55): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(409,65): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(411,63): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'SetStateAction<string>'.
+  Type 'null' is not assignable to type 'SetStateAction<string>'.
+components/oms/employees/shell/Step5.tsx(415,33): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(415,44): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(415,56): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(420,22): error TS2304: Cannot find name 'DateField'.
+components/oms/employees/shell/Step5.tsx(424,34): error TS7006: Parameter 'val' implicitly has an 'any' type.
+components/oms/employees/shell/Step5.tsx(439,22): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(441,77): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(442,26): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(457,29): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(458,40): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(460,42): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(462,42): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(481,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(481,49): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(481,64): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(481,79): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(481,97): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(498,18): error TS2322: Type '{ children: Element; checked: boolean; onCheckedChange: () => void; size: string; }' is not assignable to type 'IntrinsicAttributes & YesNoSwitchProps'.
+  Property 'children' does not exist on type 'IntrinsicAttributes & YesNoSwitchProps'.
+components/oms/employees/shell/Step5.tsx(513,31): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(513,40): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(513,53): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(513,66): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(515,21): error TS2322: Type '(val: string) => void' is not assignable to type '(value: string | null) => void'.
+  Types of parameters 'val' and 'value' are incompatible.
+    Type 'string | null' is not assignable to type 'string'.
+      Type 'null' is not assignable to type 'string'.
+components/oms/employees/shell/Step5.tsx(520,21): error TS2322: Type '{ label: string; defaultValue: any; onChange: (val: string | number | null) => any; showRequired: false; }' is not assignable to type 'IntrinsicAttributes & MoneyNumberFieldProps'.
+  Property 'defaultValue' does not exist on type 'IntrinsicAttributes & MoneyNumberFieldProps'.
+components/oms/employees/shell/Step5.tsx(520,41): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(521,40): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(544,29): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(544,38): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(544,45): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(544,54): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(544,61): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(546,49): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'SetStateAction<string | undefined>'.
+  Type 'null' is not assignable to type 'SetStateAction<string | undefined>'.
+components/oms/employees/shell/Step5.tsx(560,29): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(560,41): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(560,52): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(560,60): error TS2322: Type 'string' is not assignable to type 'CountryOption'.
+components/oms/employees/shell/Step5.tsx(607,29): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(607,41): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(607,54): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step5.tsx(608,35): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(609,38): error TS2304: Cannot find name 'setExtrasField'.
+components/oms/employees/shell/Step5.tsx(636,24): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(640,30): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(646,24): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(650,30): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(668,43): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step5.tsx(698,28): error TS2304: Cannot find name 'setActiveStep'.
+components/oms/employees/shell/Step5.tsx(706,67): error TS2339: Property 'data' does not exist on type '{ state: FormFullState; dispatch: ActionDispatch<[action: FormAction]>; setEmployeeField: (key: keyof EmployeeRecord, value: unknown) => void; ... 16 more ...; reset: (data?: Partial<...> | undefined) => void; }'.
+components/oms/employees/shell/Step6.tsx(122,16): error TS2741: Property 'label' is missing in type '{ value: string; onChange: (val: string | Date | null) => void; }' but required in type 'DateFieldProps'.
+components/oms/employees/shell/Step6.tsx(126,25): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(126,38): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(126,52): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(126,65): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(126,78): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(132,25): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(132,35): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(132,47): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(156,25): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(156,33): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(156,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(174,15): error TS2322: Type '(value: string, unit?: any) => void' is not assignable to type '(value: string | null) => void'.
+  Types of parameters 'value' and 'value' are incompatible.
+    Type 'string | null' is not assignable to type 'string'.
+      Type 'null' is not assignable to type 'string'.
+components/oms/employees/shell/Step6.tsx(179,17): error TS2322: Type '{ value: string; label: string; context?: string | undefined; }[]' is not assignable to type 'EntityOption[]'.
+  Type '{ value: string; label: string; context?: string | undefined; }' is missing the following properties from type 'EntityOption': id, type
+components/oms/employees/shell/Step6.tsx(185,17): error TS2322: Type '{ value: string; label: string; context?: string | undefined; }[]' is not assignable to type 'EntityOption[]'.
+  Type '{ value: string; label: string; context?: string | undefined; }' is missing the following properties from type 'EntityOption': id, type
+components/oms/employees/shell/Step6.tsx(197,17): error TS2322: Type '{ value: string; label: string; context?: string | undefined; }[]' is not assignable to type 'EntityOption[]'.
+  Type '{ value: string; label: string; context?: string | undefined; }' is missing the following properties from type 'EntityOption': id, type
+components/oms/employees/shell/Step6.tsx(233,25): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(233,42): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(233,59): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(233,74): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(239,25): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(239,35): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(239,45): error TS2322: Type 'string' is not assignable to type '{ value: string; label: string; description?: string | undefined; icon?: ReactNode; }'.
+components/oms/employees/shell/Step6.tsx(245,15): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step6.tsx(247,39): error TS2345: Argument of type '"no" | "yes"' is not assignable to parameter of type 'SetStateAction<boolean>'.
+  Type '"no"' is not assignable to type 'SetStateAction<boolean>'.
+components/oms/employees/shell/Step6.tsx(253,15): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step6.tsx(258,15): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step6.tsx(260,33): error TS2345: Argument of type '"no" | "yes"' is not assignable to parameter of type 'SetStateAction<boolean>'.
+  Type '"no"' is not assignable to type 'SetStateAction<boolean>'.
+components/oms/employees/shell/Step6.tsx(280,17): error TS2322: Type '{ value: string; label: string; context?: string | undefined; }[]' is not assignable to type 'EntityOption[]'.
+  Type '{ value: string; label: string; context?: string | undefined; }' is missing the following properties from type 'EntityOption': id, type
+components/oms/employees/shell/Step6.tsx(297,16): error TS2741: Property 'label' is missing in type '{ value: string; onChange: (val: string | Date | null) => void; }' but required in type 'DateFieldProps'.
+components/oms/employees/shell/Step6.tsx(306,15): error TS2322: Type 'boolean' is not assignable to type '"no" | "yes"'.
+components/oms/employees/shell/Step6.tsx(308,34): error TS2345: Argument of type '"no" | "yes"' is not assignable to parameter of type 'SetStateAction<boolean>'.
+  Type '"no"' is not assignable to type 'SetStateAction<boolean>'.
+components/oms/employees/shell/Step6.tsx(338,59): error TS2339: Property 'offerDate' does not exist on type 'EmployeeRecord'.
+components/oms/employees/shell/Step6.tsx(338,118): error TS2345: Argument of type '"offerDate"' is not assignable to parameter of type 'keyof EmployeeRecord'.
+components/oms/employees/shell/Step6.tsx(339,66): error TS2339: Property 'confirmationDate' does not exist on type 'EmployeeRecord'.
+components/oms/employees/shell/Step6.tsx(339,132): error TS2345: Argument of type '"confirmationDate"' is not assignable to parameter of type 'keyof EmployeeRecord'.
+components/ui/rating.tsx(8,18): error TS2430: Interface 'RatingProps' incorrectly extends interface 'Omit<Omit<RadioGroupProps & RefAttributes<HTMLDivElement>, "ref">, "onChange">'.
+  Types of property 'value' are incompatible.
+    Type 'string | number | undefined' is not assignable to type 'string | null | undefined'.
+      Type 'number' is not assignable to type 'string'.
+lib/employees/form/draft-store.ts(26,9): error TS2304: Cannot find name 'EmployeeFormData'.
+lib/employees/form/draft-store.ts(93,25): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string'.
+  Type 'null' is not assignable to type 'string'.
+lib/employees/form/draft-store.ts(131,35): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string'.
+  Type 'null' is not assignable to type 'string'.
+lib/employees/form/use-employee-form-state.ts(119,9): error TS2322: Type 'unknown' is not assignable to type 'string'.
+
+Failed to type check.
+
+Turbopack build encountered 1 warning:
+./
+Warning: Failed to find font override values for font `Google Sans Flex`
+Skipping generating a fallback font.
+
+
