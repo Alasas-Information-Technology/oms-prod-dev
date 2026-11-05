@@ -1,4 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+
+import {
+  NextRequest,
+  NextResponse,
+} from "next/server";
 
 export const dynamic = "force-dynamic";
 
@@ -8,12 +12,20 @@ const BACKEND = (
 ).replace(/\/+$/, "");
 
 type RouteContext = {
-  params: Promise<{ path?: string[] }>;
+  params: Promise<{
+    path?: string[];
+  }>;
 };
 
-function allowed(path: string[], method: string): boolean {
+function allowed(
+  path: string[],
+  method: string,
+): boolean {
   if (path.length === 0) {
-    return method === "GET" || method === "POST";
+    return (
+      method === "GET" ||
+      method === "POST"
+    );
   }
 
   if (
@@ -31,10 +43,19 @@ function allowed(path: string[], method: string): boolean {
   }
 
   if (path.length === 1) {
-    return ["GET", "PUT", "DELETE"].includes(method);
+    return [
+      "GET",
+      "PUT",
+      "DELETE",
+    ].includes(method);
   }
 
   if (path.length === 2) {
+    // SS7: Portal access status.
+    if (path[1] === "portal-access") {
+      return method === "GET";
+    }
+
     if (
       [
         "assignments",
@@ -46,53 +67,90 @@ function allowed(path: string[], method: string): boolean {
     ) {
       return method === "GET";
     }
-    if (["rollback", "reinstate"].includes(path[1])) {
+
+    if (
+      ["rollback", "reinstate"].includes(
+        path[1],
+      )
+    ) {
       return method === "POST";
     }
+
     if (method === "POST") {
       return true;
     }
   }
 
   if (path.length === 3) {
-    if (path[1] === "versions") {
+    if (
+      path[1] === "versions" ||
+      path[1] === "history"
+    ) {
       return method === "GET";
     }
-    if (path[1] === "history") {
-      return method === "GET";
-    }
-    if (path[1] === "rollback" && path[2] === "preview") {
+
+    if (
+      path[1] === "rollback" &&
+      path[2] === "preview"
+    ) {
       return method === "POST";
     }
+
     if (path[1] === "sections") {
       return method === "PUT";
     }
-    return ["PUT", "DELETE"].includes(method);
+
+    return ["PUT", "DELETE"].includes(
+      method,
+    );
   }
 
   if (path.length === 4) {
-    if (path[1] === "versions" && ["diff", "verify"].includes(path[3])) {
+    if (
+      path[1] === "versions" &&
+      ["diff", "verify"].includes(path[3])
+    ) {
       return method === "GET";
     }
-    if (path[1] === "sections" && path[3] === "complete") {
+
+    if (
+      path[1] === "sections" &&
+      path[3] === "complete"
+    ) {
       return method === "PUT";
     }
-    if (path[1] === "sections" && path[3] === "items") {
+
+    if (
+      path[1] === "sections" &&
+      path[3] === "items"
+    ) {
       return method === "POST";
     }
-    if (path[1] === "sections" && path[3] === "scheduled") {
+
+    if (
+      path[1] === "sections" &&
+      path[3] === "scheduled"
+    ) {
       return method === "DELETE";
     }
+
     if (path[3] === "scheduled") {
       return method === "DELETE";
     }
+
     if (path[1] === "sections") {
-      return ["PUT", "DELETE"].includes(method);
+      return [
+        "PUT",
+        "DELETE",
+      ].includes(method);
     }
   }
 
   if (path.length === 5) {
-    if (path[1] === "sections" && path[4] === "scheduled") {
+    if (
+      path[1] === "sections" &&
+      path[4] === "scheduled"
+    ) {
       return method === "DELETE";
     }
   }
@@ -102,9 +160,10 @@ function allowed(path: string[], method: string): boolean {
 
 async function forward(
   request: NextRequest,
-  context: RouteContext
+  context: RouteContext,
 ): Promise<Response> {
-  const { path = [] } = await context.params;
+  const { path = [] } =
+    await context.params;
 
   if (
     path.some(
@@ -112,24 +171,30 @@ async function forward(
         !part ||
         part === "." ||
         part === ".." ||
-        /[\\/]/.test(part)
+        /[\\/]/.test(part),
     ) ||
     !allowed(path, request.method)
   ) {
     return NextResponse.json(
-      { message: "Employee endpoint not supported" },
-      { status: 404 }
+      {
+        message:
+          "Employee endpoint not supported",
+      },
+      { status: 404 },
     );
   }
 
-  // Only use the real OMS login session.
-  // Never create development JWTs or trust identity headers.
-  const token = request.cookies.get("oms_access_token")?.value;
+  const token = request.cookies.get(
+    "oms_access_token",
+  )?.value;
 
   if (!token) {
     return NextResponse.json(
-      { message: "Please log in to OMS." },
-      { status: 401 }
+      {
+        message:
+          "Please log in to OMS.",
+      },
+      { status: 401 },
     );
   }
 
@@ -143,7 +208,9 @@ async function forward(
     .map(encodeURIComponent)
     .join("/");
 
-  const target = `${BACKEND}/${endpoint}${request.nextUrl.search}`;
+  const target =
+    `${BACKEND}/${endpoint}` +
+    request.nextUrl.search;
 
   const headers = new Headers({
     Authorization: `Bearer ${token}`,
@@ -153,79 +220,109 @@ async function forward(
     "Accept",
     path[0] === "export"
       ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      : "application/json"
+      : "application/json",
   );
 
-  if (["POST", "PUT", "DELETE"].includes(request.method)) {
-    headers.set("Content-Type", "application/json");
+  if (
+    ["POST", "PUT", "DELETE"].includes(
+      request.method,
+    )
+  ) {
+    headers.set(
+      "Content-Type",
+      "application/json",
+    );
   }
 
   try {
-    const response = await fetch(target, {
-      method: request.method,
-      headers,
-      body: ["POST", "PUT", "DELETE"].includes(request.method)
-        ? await request.text()
-        : undefined,
-      cache: "no-store",
-      redirect: "manual",
-    });
+    const response = await fetch(
+      target,
+      {
+        method: request.method,
+        headers,
+        body: [
+          "POST",
+          "PUT",
+          "DELETE",
+        ].includes(request.method)
+          ? await request.text()
+          : undefined,
+        cache: "no-store",
+        redirect: "manual",
+      },
+    );
 
     const resultHeaders = new Headers({
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     });
 
-    const contentType = response.headers.get("content-type");
+    const contentType =
+      response.headers.get(
+        "content-type",
+      );
 
     if (contentType) {
-      resultHeaders.set("Content-Type", contentType);
+      resultHeaders.set(
+        "Content-Type",
+        contentType,
+      );
     }
 
-    const disposition = response.headers.get(
-      "content-disposition"
-    );
+    const disposition =
+      response.headers.get(
+        "content-disposition",
+      );
 
     if (disposition) {
-      resultHeaders.set("Content-Disposition", disposition);
+      resultHeaders.set(
+        "Content-Disposition",
+        disposition,
+      );
     }
 
-    return new Response(response.body, {
-      status: response.status,
-      headers: resultHeaders,
-    });
+    return new Response(
+      response.body,
+      {
+        status: response.status,
+        headers: resultHeaders,
+      },
+    );
   } catch {
     return NextResponse.json(
-      { message: "Employee service unavailable" },
-      { status: 502 }
+      {
+        message:
+          "Employee service unavailable",
+      },
+      { status: 502 },
     );
   }
 }
 
 export async function GET(
   request: NextRequest,
-  context: RouteContext
+  context: RouteContext,
 ) {
   return forward(request, context);
 }
 
 export async function POST(
   request: NextRequest,
-  context: RouteContext
+  context: RouteContext,
 ) {
   return forward(request, context);
 }
 
 export async function PUT(
   request: NextRequest,
-  context: RouteContext
+  context: RouteContext,
 ) {
   return forward(request, context);
 }
 
 export async function DELETE(
   request: NextRequest,
-  context: RouteContext
+  context: RouteContext,
 ) {
   return forward(request, context);
 }

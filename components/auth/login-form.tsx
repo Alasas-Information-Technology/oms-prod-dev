@@ -1,18 +1,34 @@
+
 "use client";
 
-import { cn } from "@/components/ui/utils";
-import { motion, AnimatePresence } from "motion/react";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import {
+  useState,
+} from "react";
+
+import {
+  cn,
+} from "@/components/ui/utils";
+
+import {
+  motion,
+  AnimatePresence,
+} from "motion/react";
+
+import {
+  Button,
+} from "@/components/ui/button";
+
+import {
+  useAuth,
+} from "@/context/AuthContext";
+
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,103 +39,290 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldSeparator,
 } from "@/components/ui/field";
 
 import RHFInput from "@/components/ui/formfields/RHFInput";
 
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { SubmitHandler, useForm, FormProvider } from "react-hook-form";
-import Image from "next/image";
+import {
+  z,
+} from "zod";
+
+import {
+  zodResolver,
+} from "@hookform/resolvers/zod";
+
+import {
+  useForm,
+  FormProvider,
+  type SubmitHandler,
+} from "react-hook-form";
+
+import {
+  fetchLoginLandingContext,
+  resolvePostLoginDestination,
+} from "@/lib/self-service/login-landing";
 
 const schema = z.object({
-  Username: z.string().min(3, "Username is required"),
-  Password: z.string().min(8, "Password must be at least 8 characters"),
+  Username: z.string()
+    .min(
+      3,
+      "Username is required",
+    ),
+
+  Password: z.string()
+    .min(
+      8,
+      "Password must be at least 8 characters",
+    ),
 });
 
-type FormFields = z.infer<typeof schema>;
+type FormFields =
+  z.infer<typeof schema>;
+
+function errorText(
+  error: unknown,
+): string {
+  if (
+    error instanceof Error &&
+    error.message
+  ) {
+    return error.message;
+  }
+
+  return "An unexpected error occurred.";
+}
+
+function requiresRevokeConfirmation(
+  error: unknown,
+): boolean {
+  if (
+    !error ||
+    typeof error !== "object"
+  ) {
+    return false;
+  }
+
+  const value =
+    error as {
+      code?: unknown;
+      message?: unknown;
+    };
+
+  return (
+    value.code ===
+      "CONFIRM_REVOKE_OLDEST" ||
+    value.message ===
+      "CONFIRM_REVOKE_OLDEST"
+  );
+}
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { login } = useAuth();
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
+  const {
+    login,
+  } = useAuth();
 
-  const form = useForm<FormFields>({
-    resolver: zodResolver(schema as any),
-    defaultValues: {
-      Username: "",
-      Password: "",
-    },
-  });
+  const [error, setError] =
+    useState<string | null>(
+      null,
+    );
+
+  const [
+    showRevokeConfirm,
+    setShowRevokeConfirm,
+  ] = useState(false);
+
+  const [
+    revokingOldest,
+    setRevokingOldest,
+  ] = useState(false);
+
+  const form =
+    useForm<FormFields>({
+      resolver:
+        zodResolver(
+          schema as any,
+        ),
+
+      defaultValues: {
+        Username: "",
+        Password: "",
+      },
+    });
 
   const {
     handleSubmit,
-    formState: { isSubmitting },
+    formState: {
+      isSubmitting,
+    },
   } = form;
 
-  const onSubmit: SubmitHandler<FormFields> = async (data) => {
-    setError(null);
-    try {
-      const session = await login(data.Username, data.Password);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
-    } catch (err: any) {
-      if (err.code === "CONFIRM_REVOKE_OLDEST" || err.message === "CONFIRM_REVOKE_OLDEST") {
-        setShowRevokeConfirm(true);
-      } else {
-        setError(err.message || "An unexpected error occurred");
-      }
-    }
-  };
+  async function signIn(
+    username: string,
+    password: string,
+    confirmRevokeOldest = false,
+  ) {
+    const session =
+      await login(
+        username,
+        password,
+        confirmRevokeOldest,
+      );
 
-  const handleConfirmRevoke = async () => {
+    if (!session) {
+      throw new Error(
+        "The signed-in session could not be loaded.",
+      );
+    }
+
+    const isVendor =
+      session.userType?.toUpperCase() ===
+      "VENDOR";
+
+    // Vendor users retain the existing
+    // Vendor Portal login behaviour.
+    const context =
+      isVendor
+        ? null
+        : await fetchLoginLandingContext();
+
+    const requestedNext =
+      new URLSearchParams(
+        window.location.search,
+      ).get("next");
+
+    const destination =
+      resolvePostLoginDestination(
+        session,
+        context,
+        requestedNext,
+      );
+
+    // Preserve the existing full-page
+    // navigation after successful login.
+    window.location.replace(
+      destination,
+    );
+  }
+
+  const onSubmit:
+    SubmitHandler<FormFields> =
+    async (data) => {
+      setError(null);
+
+      try {
+        await signIn(
+          data.Username,
+          data.Password,
+        );
+      } catch (cause) {
+        if (
+          requiresRevokeConfirmation(
+            cause,
+          )
+        ) {
+          setShowRevokeConfirm(
+            true,
+          );
+          return;
+        }
+
+        setError(
+          errorText(cause),
+        );
+      }
+    };
+
+  async function handleConfirmRevoke() {
     setShowRevokeConfirm(false);
     setError(null);
+    setRevokingOldest(true);
+
     try {
-      const session = await login(form.getValues().Username, form.getValues().Password, true);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred");
+      const values =
+        form.getValues();
+
+      await signIn(
+        values.Username,
+        values.Password,
+        true,
+      );
+    } catch (cause) {
+      setError(
+        errorText(cause),
+      );
+    } finally {
+      setRevokingOldest(false);
     }
-  };
+  }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
+    <div
+      className={cn(
+        "flex flex-col gap-6",
+        className,
+      )}
+      {...props}
+    >
       <Card className="relative overflow-hidden border-border/50 shadow-sm! py-10 px-6">
-        <CardHeader className="flex flex-col gap-0 mb-6">
-          <CardDescription className="text-muted-foreground text-md">
+        <CardHeader className="mb-6 flex flex-col gap-0">
+          <CardDescription className="text-md text-muted-foreground">
             Welcome to DIEZ OMS
           </CardDescription>
-          <h1 className="text-2xl font-extrabold">Sign In with your account</h1>
+
+          <h1 className="text-2xl font-extrabold">
+            Sign In with your account
+          </h1>
         </CardHeader>
 
         <CardContent>
           <FormProvider {...form}>
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form
+              onSubmit={
+                handleSubmit(
+                  onSubmit,
+                )
+              }
+            >
               <FieldGroup>
                 <AnimatePresence>
                   {error && (
                     <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3, ease: "easeInOut" }}
+                      initial={{
+                        opacity: 0,
+                        height: 0,
+                      }}
+                      animate={{
+                        opacity: 1,
+                        height: "auto",
+                      }}
+                      exit={{
+                        opacity: 0,
+                        height: 0,
+                      }}
+                      transition={{
+                        duration: 0.3,
+                        ease: "easeInOut",
+                      }}
                       className="overflow-hidden"
                     >
-                      <div className="p-3 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md">
+                      <div
+                        role="alert"
+                        className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+                      >
                         {error}
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
+
                 <RHFInput
                   name="Username"
                   label="Username"
@@ -133,7 +336,8 @@ export function LoginForm({
                   type="password"
                   placeholder="*********"
                 />
-                <div className="flex justify-end mt-2">
+
+                <div className="mt-2 flex justify-end">
                   <a
                     href="#"
                     className="text-sm underline-offset-4 hover:underline"
@@ -143,8 +347,17 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                  <Button type="submit" size="lg" disabled={isSubmitting}>
-                    {isSubmitting ? "Logging in..." : "Login"}
+                  <Button
+                    type="submit"
+                    size="lg"
+                    disabled={
+                      isSubmitting ||
+                      revokingOldest
+                    }
+                  >
+                    {isSubmitting
+                      ? "Logging in..."
+                      : "Login"}
                   </Button>
                 </Field>
 
@@ -153,7 +366,12 @@ export function LoginForm({
                 </FieldSeparator>
 
                 <Field>
-                  <Button variant="outline" size="lg" type="button" className="gap-2">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    type="button"
+                    className="gap-2"
+                  >
                     <img
                       src="/microft-logo.png"
                       alt="Microsoft"
@@ -167,23 +385,45 @@ export function LoginForm({
           </FormProvider>
         </CardContent>
       </Card>
-      {/* <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
-      </FieldDescription> */}
 
-      <AlertDialog open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
+      <AlertDialog
+        open={showRevokeConfirm}
+        onOpenChange={
+          setShowRevokeConfirm
+        }
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Maximum Sessions Reached</AlertDialogTitle>
+            <AlertDialogTitle>
+              Maximum Sessions Reached
+            </AlertDialogTitle>
+
             <AlertDialogDescription>
-              You have reached the maximum number of active sessions. Do you want to sign out from your oldest session to continue logging in?
+              You have reached the maximum
+              number of active sessions.
+              Do you want to sign out from
+              your oldest session to
+              continue logging in?
             </AlertDialogDescription>
           </AlertDialogHeader>
+
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmRevoke} className="bg-primary text-primary-foreground hover:bg-primary/90">
-              Yes, Sign Out Oldest
+            <AlertDialogCancel
+              disabled={revokingOldest}
+            >
+              Cancel
+            </AlertDialogCancel>
+
+            <AlertDialogAction
+              disabled={revokingOldest}
+              onClick={() => {
+                void handleConfirmRevoke();
+              }}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {revokingOldest
+                ? "Signing in..."
+                : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
