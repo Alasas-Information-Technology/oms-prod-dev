@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { EmployeeDetailLoading } from '../EmployeeDetailLoading';
 import { History, X, Clock, ExternalLink, ArrowRight, RefreshCw, AlertCircle } from 'lucide-react';
 import { formatDateTime } from '@/lib/datetime';
 import {
@@ -172,13 +173,7 @@ export function SectionHistoryPanel({
       <div className="mt-4 flex-1 min-w-0">
         {loading ? (
           <div className="space-y-4 py-4" data-testid="section-history-loading">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="space-y-2 animate-pulse">
-                <div className="h-4 w-24 rounded bg-muted/60" />
-                <div className="h-3 w-40 rounded bg-muted/40" />
-                <div className="h-10 w-full rounded bg-muted/30" />
-              </div>
-            ))}
+            <EmployeeDetailLoading title="Loading section history" description={`Retrieving recorded changes to ${sectionLabel.toLowerCase()}.`} />
           </div>
         ) : error ? (
           <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-4 text-center">

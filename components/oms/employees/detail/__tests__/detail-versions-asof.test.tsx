@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render as renderWithTestingLibrary, screen, fireEvent, waitFor } from '@testing-library/react';
 import { VersionButtonMenu } from '../VersionButtonMenu';
 import { EmployeeDetailBanners } from '../EmployeeDetailBanners';
@@ -271,8 +271,14 @@ const sampleOverview: EmployeeOverviewResponse = {
 };
 
 describe('DV7: Versions, View As-Of, Scheduled Changes, and Archive', () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('ResizeObserver', class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
     mockSearchParams = new URLSearchParams();
     mockPermissions = [
       'EMPLOYEE_UPDATE',

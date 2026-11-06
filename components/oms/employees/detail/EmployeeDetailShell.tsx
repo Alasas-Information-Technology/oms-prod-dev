@@ -20,11 +20,7 @@ import { EmployeeDetailBanners } from './EmployeeDetailBanners';
 import { EmployeeDetailHeader } from './EmployeeDetailHeader';
 import { EmployeeCompactHeader } from './EmployeeCompactHeader';
 import { EmployeeDetailRail } from './EmployeeDetailRail';
-import {
-  EmployeeDetailContentSkeleton,
-  EmployeeDetailHeaderSkeleton,
-  EmployeeDetailRailSkeleton,
-} from './EmployeeDetailSkeletons';
+import { EmployeeDetailLoading } from './EmployeeDetailLoading';
 import { GeneralDetailsCard } from './GeneralDetailsCard';
 import { LeaveBalanceCard } from './LeaveBalanceCard';
 import { OrganizationCard } from './OrganizationCard';
@@ -78,6 +74,24 @@ export function EmployeeDetailShell({
     error: overviewError,
     reload: reloadOverview,
   } = useEmployeeOverview(id, asOfVersion);
+
+  const workspaceRef = React.useRef<HTMLDivElement>(null);
+  const alertsRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const alerts = alertsRef.current;
+    if (!alerts) return;
+    const updateAlertHeight = () => {
+      workspaceRef.current?.style.setProperty(
+        '--employee-alert-height',
+        `${alerts.getBoundingClientRect().height}px`,
+      );
+    };
+    updateAlertHeight();
+    const observer = new ResizeObserver(updateAlertHeight);
+    observer.observe(alerts);
+    return () => observer.disconnect();
+  }, []);
 
   // Sentinel for sticky compact header
   const sentinelRef = React.useRef<HTMLDivElement | null>(null);
@@ -221,8 +235,8 @@ export function EmployeeDetailShell({
   ].includes(activeTab);
 
   return (
-    <div className={cn(styles.workspace, "min-h-full space-y-5 px-4 py-5 sm:px-6")}>
-      <div className="sticky top-0 z-30 h-0 !my-0">
+    <div ref={workspaceRef} className={cn(styles.workspace, "min-h-full space-y-5 px-4 py-5 sm:px-6")}>
+      <div className="sticky z-30 h-0 !my-0" style={{ top: 'var(--employee-alert-height, 0px)' }}>
         {profile && (
           <EmployeeCompactHeader
             className="!absolute !top-0"
@@ -239,7 +253,8 @@ export function EmployeeDetailShell({
       {/* App bar gets ONLY breadcrumb on this route (Active, version, and Edit moved out per TASK 2) */}
       <PageBarBreadcrumbs crumbs={crumbs} />
 
-      {/* Main Header or Skeleton */}
+      <div ref={alertsRef} className={styles.alerts}>
+      {/* Page alerts remain below the app bar while the employee content scrolls. */}
       {profileError ? (
         asOfVersion ? (
           <Alert variant="destructive" data-testid="version-not-found-alert">
@@ -296,10 +311,18 @@ export function EmployeeDetailShell({
         </>
       ) : null}
 
+      </div>
+
       {/* Body: Rail + Content Area */}
-      <div className={styles.layout}>
+      {profileLoading ? (
+        <EmployeeDetailLoading
+          page
+          title={asOfVersion ? `Loading employee version ${asOfVersion}` : 'Loading employee profile'}
+          description={asOfVersion ? 'Retrieving the saved profile for this version.' : 'Retrieving personal details and employment information.'}
+        />
+      ) : (<div className={styles.layout}>
         <div className={styles.sidebar}>
-          {profile && (<>
+          {profile && (<div className="relative">
             <EmployeeDetailHeader
               profile={profile}
               overview={overview}
@@ -314,17 +337,12 @@ export function EmployeeDetailShell({
             />
 
             {/* Sentinel for sticky header intersection detection */}
-            <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
+            <div ref={sentinelRef} className="absolute bottom-0 h-px w-full pointer-events-none" aria-hidden="true" />
 
 
-          </>)}
+          </div>)}
           {/* Section Rail */}
-          {profileLoading ? (
-            <>
-              <EmployeeDetailHeaderSkeleton />
-              <EmployeeDetailRailSkeleton />
-            </>
-          ) : profile ? (
+          {profile ? (
             <EmployeeDetailRail
               activeTab={activeTab}
               onTabChange={setActiveTab}
@@ -344,9 +362,7 @@ export function EmployeeDetailShell({
           aria-label="Employee detail tab content"
           className={cn(styles.content, "min-w-0 flex-1")}
         >
-          {profileLoading ? (
-            <EmployeeDetailContentSkeleton />
-          ) : activeTab === 'history' && profile ? (
+          {activeTab === 'history' && profile ? (
             <EmployeeHistoryTab
               employeeId={id}
               currentVersion={currentVersionNo}
@@ -363,7 +379,7 @@ export function EmployeeDetailShell({
             <div className="space-y-5">
               <h2 className="text-xl font-semibold text-foreground">Activity</h2>
               {overviewLoading ? (
-                <EmployeeDetailContentSkeleton />
+                <EmployeeDetailLoading title="Loading recent activity" description="Retrieving updates recorded for this employee." />
               ) : (
                 <RecentActivityCard
                   envelope={overview?.activity}
@@ -402,7 +418,6 @@ export function EmployeeDetailShell({
             >
               <div className="flex items-center justify-between border-b border-border/60 pb-4">
                 <div>
-                  <p className={styles.eyebrow}>Employee workspace</p>
                   <h2 className="text-3xl font-semibold tracking-tight text-foreground">
                     {activeTab === 'overview'
                       ? 'Overview'
@@ -420,7 +435,7 @@ export function EmployeeDetailShell({
               {activeTab === 'overview' && profile ? (
                 <div className="mt-6 space-y-6">
                   {overviewLoading && !overview ? (
-                    <EmployeeDetailContentSkeleton />
+                    <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
                   ) : (
                     <div
                       className={cn(
@@ -500,13 +515,13 @@ export function EmployeeDetailShell({
                 </div>
               ) : (
                 <div className="mt-6">
-                  <EmployeeDetailContentSkeleton />
+                  <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
                 </div>
               )}
             </div>
           )}
         </main>
-      </div>
+      </div>)}
 
 
 

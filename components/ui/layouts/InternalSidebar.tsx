@@ -246,7 +246,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       {...props}
     >
       <SidebarContent
-        className="pb-6 px-0 overflow-y-auto bg-[#282c52]! bg-cover bg-center bg-no-repeat"
+        className="pb-6 px-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[#282c52]! bg-cover bg-center bg-no-repeat"
       // style={{ backgroundImage: "url('/images/sidebar-image.jpg')" }}
       >
 

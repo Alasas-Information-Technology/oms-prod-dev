@@ -10,9 +10,10 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 .navigation {
+  gap: 12px;
   position: static !important;
   width: 100% !important;
   max-height: none !important;
@@ -60,11 +61,10 @@
 .sidebar nav button[aria-current="page"] {
   background: color-mix(in srgb, var(--primary) 12%, var(--card));
   color: var(--foreground);
-  box-shadow: inset 3px 0 var(--secondary);
 }
 @media (min-width: 1280px) {
   .layout { grid-template-columns: 328px minmax(0, 1fr); }
-  .sidebar { position: sticky; top: 20px; }
+  .sidebar { position: sticky; top: calc(var(--employee-alert-height, 0px) + 20px); }
   .sidebar header { padding: 16px; }
   .content { padding-top: 8px; }
 }
@@ -78,11 +78,12 @@
 }
 @media (min-width: 1280px) {
   .sidebar {
-    max-height: calc(100dvh - 96px);
+    max-height: calc(100dvh - 96px - var(--employee-alert-height, 0px));
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     padding-inline-end: 4px;
   }
+  .sidebar::-webkit-scrollbar { display: none; }
   .workspace :global([data-testid="employee-compact-header"]) { display: none; }
 }
 .content :global([data-testid="general-details-cards"]) {
@@ -122,4 +123,43 @@
 }
 .content section > div:first-child > div {
   min-width: 0;
+}
+
+/* The app bar is outside the page scroll container, so top: 0 sits below it. */
+.alerts {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin-block: 0 !important;
+  margin-inline: -16px;
+  background: var(--background);
+}
+.alerts:empty { display: none; }
+.workspace:has(> .alerts:not(:empty)) { padding-top: 0; }
+.alerts > :global([data-testid="employee-detail-banners"]) { gap: 0; }
+.alerts :global([data-testid="as-of-version-banner"]),
+.alerts :global([data-testid="archived-record-banner"]),
+.alerts > :global([role="alert"]) {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding: 5px 16px;
+  gap: 6px 12px;
+}
+.alerts :global([data-testid="scheduled-changes-container"]) {
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 640px) {
+  .alerts { margin-inline: -24px; }
+  .alerts :global([data-testid="as-of-version-banner"]),
+  .alerts :global([data-testid="archived-record-banner"]),
+  .alerts :global([data-testid="scheduled-changes-container"]),
+  .alerts > :global([role="alert"]) { padding-inline: 24px; }
+}
+
+.alerts :global([data-testid="as-of-version-banner"]) > button,
+.alerts :global([data-testid="archived-record-banner"]) > button {
+  height: 28px;
+  min-height: 28px;
+  padding-block: 0;
 }

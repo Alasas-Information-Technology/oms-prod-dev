@@ -102,7 +102,7 @@ export function EmployeeDetailRail({
       >
 
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           {/* Completeness Popover Button */}
           <Popover>
             <PopoverTrigger asChild>
@@ -244,7 +244,7 @@ export function EmployeeDetailRail({
         {/* Nav groups */}
         <nav
           aria-label="Profile navigation"
-          className="flex flex-col gap-1"
+          className="flex flex-col gap-1 bg-card p-2 shadow-xl rounded-3xl"
         >
           {/* Overview Item */}
           {overviewItem && (

@@ -42,3 +42,5 @@ next-env.d.ts
 
 /proxy.zip
 test-results/
+
+/docs/evidence/identity/private/
