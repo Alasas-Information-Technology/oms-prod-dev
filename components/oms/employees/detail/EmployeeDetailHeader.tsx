@@ -151,14 +151,14 @@ export function EmployeeDetailHeader({
     <>
       <header
         data-testid="employee-detail-header"
-        className="relative w-full rounded-2xl border border-border/70 bg-card p-6 shadow-xs overflow-hidden"
+        className="relative w-full rounded-2xl border border-border/70 bg-card p-4 shadow-xs overflow-hidden"
       >
 
 
 
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-primary/15 border-b border-primary/10" />
-        <div aria-hidden="true" className="absolute -top-12 -end-8 size-48 rounded-full border-[24px] border-primary/10" />
-        <div className="flex flex-col gap-5 relative">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-14 bg-primary/15 border-b border-primary/10" />
+        <div aria-hidden="true" className="absolute -top-10 -end-6 size-32 rounded-full border-[16px] border-primary/10" />
+        <div className="flex flex-col gap-3 relative">
 
           <AvatarUploader
             employeeId={id}
@@ -167,8 +167,8 @@ export function EmployeeDetailHeader({
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
-            size={88}
-            className="shrink-0 mt-6 ring-4 ring-card rounded-full self-start"
+            size={64}
+            className="shrink-0 ring-4 ring-card rounded-full self-start"
           />
 
           {/* Left: Avatar + Identity + Chips */}
@@ -176,7 +176,7 @@ export function EmployeeDetailHeader({
           {/* Details */}
           <div className="min-w-0 flex-1">
 
-            <div className='flex flex-1 justify-between items-center'>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {employeeCode && (
                 <span className="font-semibold tabular-nums text-xs text-foreground/70">
                   {employeeCode}
@@ -200,17 +200,14 @@ export function EmployeeDetailHeader({
             </h1>
 
             {/* Line 2: code · designation · department */}
-            <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
+            <div className="mt-1.5 flex flex-col gap-0.5 text-sm leading-snug text-muted-foreground">
               {designation && <span className="font-medium text-foreground/85 text-sm">{designation}</span>}
-              {(employeeCode || designation) && department && (
-                <span aria-hidden="true" className="text-muted-foreground font-semibold">·</span>
-              )}
               {department && <span className='font-medium text-foreground/85 text-sm'>{department}</span>}
             </div>
 
 
             {/* Chips Row */}
-            <div className="mt-3 flex flex-wrap items-center gap-1 items-center">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
 
               {/* Employment Type */}
               {employmentType && (
@@ -227,11 +224,11 @@ export function EmployeeDetailHeader({
             )}
 
               {/* Joined + Tenure */}
-              {employmentType && formattedJoin ? <span className=""> | </span> : ""}
+
 
 
               {formattedJoin && (
-                <span className="font-normal text-xs text-foreground/80 tabular-nums">
+                <span className="w-full text-xs leading-relaxed text-muted-foreground tabular-nums">
                   Joined {formattedJoin}
                   {tenure ? ` · ${tenure}` : ''}
                 </span>
@@ -297,11 +294,12 @@ export function EmployeeDetailHeader({
 
 
         </div>
-        <div className="mt-5 border-t border-border/60 pt-4">
+        <div className="mt-3 border-t border-border/60 pt-3">
         {/* Right: Actions */}
         <div className="flex flex-wrap items-center gap-2 shrink-0 sm:self-auto">
           {/* Version Button (only if versioning exists) */}
           {hasVersions && (
+            <div className="min-w-0 flex-1 [&>button]:h-9 [&>button]:w-full [&>button]:justify-between">
             <VersionButtonMenu
               compact
               employeeId={id}
@@ -312,14 +310,15 @@ export function EmployeeDetailHeader({
               onSelectVersion={onSelectVersion || ((_v) => { })}
               onOpenAllVersions={onOpenVersions}
             />
+            </div>
           )}
 
           {/* Edit employee (absent when not permitted) */}
           {canEdit && !isArchived && (
-            <Button asChild size="sm" className="h-9 gap-1.5 shadow-2xs">
-              <Link href={`/app/employees/${encodeURIComponent(id)}/edit`}>
+            <Button asChild size="icon" className="size-9 shrink-0 shadow-2xs">
+              <Link href={`/app/employees/${encodeURIComponent(id)}/edit`} aria-label="Edit employee" title="Edit employee">
                 <Pencil className="size-3.5" aria-hidden="true" />
-                <span>Edit employee</span>
+                <span className="sr-only">Edit employee</span>
               </Link>
             </Button>
           )}

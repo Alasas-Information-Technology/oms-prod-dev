@@ -213,7 +213,7 @@ export function EmployeeDetailRail({
       <aside
         aria-label="Employee sections navigation"
         className={cn(
-          'hidden min-[1280px]:flex min-[1280px]:w-[248px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar',
+          'hidden min-[1280px]:flex min-[1280px]:w-[328px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar',
           className,
         )}
         data-testid="employee-detail-rail-vertical"
