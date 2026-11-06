@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render as renderWithTestingLibrary, screen, fireEvent, waitFor } from '@testing-library/react';
 import { RecordTabContent } from '../record/RecordTabContent';
 import { SectionCard } from '../record/SectionCard';
 import { FieldRow } from '../record/FieldRow';
@@ -11,6 +12,17 @@ import { LockedSectionCard } from '../record/LockedSectionCard';
 import { SectionHistoryPanel } from '../record/SectionHistoryPanel';
 import { calculateProfileCompleteness } from '@/lib/employees/form/profile-adapter';
 import type { EmployeeProfile, EmployeeSectionTimelineEntry } from '@/lib/api/employees';
+
+function render(ui: React.ReactElement, documents: unknown[] = []) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { enabled: false, retry: false } },
+  });
+  client.setQueryData(['employee-requirements', 'emp-202'], []);
+  client.setQueryData(['employee-documents', 'emp-202', { includeHistory: false }], documents);
+  return renderWithTestingLibrary(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  );
+}
 
 // Mock getEmployeeSectionHistory
 const mockGetEmployeeSectionHistory = vi.fn();
@@ -393,14 +405,26 @@ describe('DV6: Record Tabs and Section History', () => {
           hasVersions={true}
           onSelectVersion={vi.fn()}
           onOpenHistoryTab={vi.fn()}
-        />
+        />,
+        [{
+          slotId: 'passport-slot',
+          documentId: 'passport-document',
+          typeCode: 'PASSPORT',
+          displayName: 'Passport',
+          category: 'IDENTITY',
+          documentNumberMasked: 'N12345678',
+          expiryState: 'VALID',
+          expiryDate: '2030-01-01',
+          versionNo: 1,
+          versionCount: 1,
+          subject: { kind: 'EMPLOYEE' },
+        }],
       );
 
-      expect(screen.getByText('Identity & Employee Documents')).toBeDefined();
-      expect(screen.getByText('PASSPORT')).toBeDefined();
-      expect(screen.getByText('N12345678')).toBeDefined();
-      expect(screen.getByText('passport_fatima.pdf')).toBeDefined();
-      expect(screen.getByText('EMIRATES ID')).toBeDefined();
+      expect(screen.getByTestId('employee-documents-module')).toBeDefined();
+      expect(screen.getByText('N••••••78')).toBeDefined();
+      expect(screen.queryByText('N12345678')).toBeNull();
+      expect(screen.getAllByText('Passport').length).toBeGreaterThan(0);
     });
 
     it('renders Benefits & Assets tab with allowances, tenancy and assets notice', () => {

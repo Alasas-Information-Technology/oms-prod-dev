@@ -6,8 +6,9 @@
 
 :root {
   /* Brand Tokens (Spec Section 3.1) */
-  --primary: #262C50;
-  --secondary: #4AB7B6;
+  /* --primary: #262C50; */
+  --primary: #4AB7B6;
+  --secondary: #262C50;
   --accent: #7474C1;
 
   /* Tonal Scales (Spec Section 3.2) */
@@ -116,8 +117,9 @@
 /* ─── Dark Mode ───────────────────────────────────────────────────── */
 .dark {
   /* Brand Tokens — slightly brightened for dark backgrounds */
-  --primary: #8B92C5;
-  --secondary: #5DC8C7;
+  --primary: #5DC8C7;
+  --secondary: #8B92C5;
+  /* --secondary: #5DC8C7; */
   --accent: #9494D8;
 
   /* Tonal Scales */

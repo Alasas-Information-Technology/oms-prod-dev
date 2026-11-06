@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/components/ui/utils';
-import { EmployeeProfile } from '@/lib/api/employees';
 import {
   Activity,
   BriefcaseBusiness,
@@ -27,8 +26,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import { EmployeeDetailHeader } from './EmployeeDetailHeader';
-import type { DetailTabKey, EmployeeOverviewResponse, ProfileCompletenessSummary } from './types';
+import type { DetailTabKey, ProfileCompletenessSummary } from './types';
 
 export interface EmployeeDetailRailProps {
   activeTab: DetailTabKey;
@@ -39,16 +37,6 @@ export interface EmployeeDetailRailProps {
   canViewHistory?: boolean;
   className?: string;
 
-  profile: EmployeeProfile;
-  overview?: EmployeeOverviewResponse | null;
-  canEdit?: boolean;
-  canArchive?: boolean;
-  canRollback?: boolean;
-  onOpenVersions?: () => void;
-  onSelectVersion?: (versionNo?: number) => void;
-  onArchive?: () => void;
-  onReinstate?: () => void;
-  onNavigateTab?: (tabKey: string) => void;
 
 }
 
@@ -75,18 +63,6 @@ const NAV_ITEMS: NavItemDef[] = [
 
 
 export function EmployeeDetailRail({
-  profile,
-  overview,
-  canEdit = true,
-  canArchive = false,
-  canRollback = false,
-
-  onOpenVersions,
-  onSelectVersion,
-  onArchive,
-  onReinstate,
-  onNavigateTab,
-
   activeTab,
   onTabChange,
   completeness,
@@ -125,19 +101,6 @@ export function EmployeeDetailRail({
         data-testid="employee-detail-rail-horizontal"
       >
 
-        <EmployeeDetailHeader
-          profile={profile}
-          overview={overview}
-          canEdit={canEdit}
-          canArchive={canArchive}
-          canRollback={canRollback}
-          canViewHistory={canViewHistory}
-
-          onOpenVersions={onOpenVersions}
-          onSelectVersion={onSelectVersion}
-          onReinstate={onReinstate}
-          onNavigateTab={onNavigateTab}
-        />
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {/* Completeness Popover Button */}
@@ -166,7 +129,7 @@ export function EmployeeDetailRail({
               data-testid="completeness-popover-content"
             >
               <div className="flex items-center justify-between text-xs border-b border-border/60 pb-2">
-                <span className="font-semibold uppercase tracking-wider text-muted-foreground text-[11px]">
+                <span className="font-semibold text-muted-foreground text-sm">
                   Record completeness
                 </span>
                 <span className="font-mono font-bold tabular-nums text-foreground text-sm">
@@ -250,30 +213,17 @@ export function EmployeeDetailRail({
       <aside
         aria-label="Employee sections navigation"
         className={cn(
-          'hidden min-[1280px]:flex min-[1280px]:w-[330px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar',
+          'hidden min-[1280px]:flex min-[1280px]:w-[248px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar',
           className,
         )}
         data-testid="employee-detail-rail-vertical"
       >
 
-        <EmployeeDetailHeader
-          profile={profile}
-          overview={overview}
-          canEdit={canEdit}
-          canArchive={canArchive}
-          canRollback={canRollback}
-          canViewHistory={canViewHistory}
-
-          onOpenVersions={onOpenVersions}
-          onSelectVersion={onSelectVersion}
-          onReinstate={onReinstate}
-          onNavigateTab={onNavigateTab}
-        />
 
         {/* Top Completeness Card */}
         <div className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold uppercase tracking-wider text-muted-foreground text-[11px]">
+            <span className="font-semibold text-muted-foreground text-sm">
               Record completeness
             </span>
             <span className="font-mono font-bold tabular-nums text-foreground">
@@ -324,7 +274,7 @@ export function EmployeeDetailRail({
 
           {/* Group: Record */}
           <div className="pt-3 pb-1">
-            <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="px-3 text-xs font-semibold text-muted-foreground">
               Record
             </span>
           </div>
@@ -357,7 +307,7 @@ export function EmployeeDetailRail({
                     )}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="text-start whitespace-normal leading-5">{item.label}</span>
                 </div>
 
                 {/* Status Indicator: n of m + Icon */}
@@ -383,7 +333,7 @@ export function EmployeeDetailRail({
                     )}
                     {status === 'in_progress' && (
                       <CircleDashed
-                        className="size-3.5 text-amber-500 shrink-0 animate-pulse"
+                        className="size-3.5 text-amber-500 shrink-0"
                         aria-label="Section in progress"
                       />
                     )}
@@ -409,7 +359,7 @@ export function EmployeeDetailRail({
           {auditItems.length > 0 && (
             <>
               <div className="pt-3 pb-1">
-                <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="px-3 text-xs font-semibold text-muted-foreground">
                   Audit
                 </span>
               </div>
@@ -439,7 +389,7 @@ export function EmployeeDetailRail({
                         )}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{item.label}</span>
+                      <span className="text-start whitespace-normal leading-5">{item.label}</span>
                     </div>
 
                     {isHistory && versionNo !== null && versionNo !== undefined && (

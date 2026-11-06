@@ -62,7 +62,7 @@ function ApprovalsBadge({ personaId, roles }: { personaId?: string, roles?: stri
 
   if (!count || count <= 0) return null;
   return (
-    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-secondary text-[#101432] text-[11px] font-bold px-1.5 shadow-sm">
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-[#101432] text-[11px] font-bold px-1.5 shadow-sm">
       {count}
     </span>
   );
@@ -145,7 +145,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
               isSuperAdmin: isSuper,
             };
           }
-        } catch {}
+        } catch { }
       }
 
       // Client-side demo fallback
@@ -297,7 +297,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                       {isGroupActive && (
                         <span
                           aria-hidden="true"
-                          className="w-[2px] h-3.5 rounded-sm bg-secondary -ml-2 shrink-0"
+                          className="w-[2px] h-3.5 rounded-sm bg-primary -ml-2 shrink-0"
                         />
                       )}
                       <span>{group.groupLabel}</span>
@@ -338,7 +338,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                     {isItemActive && (
                                       <motion.div
                                         layoutId="sidebar-pill-collapsed"
-                                        className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                        className="absolute inset-0 rounded-md bg-primary shadow-sm pointer-events-none"
                                         transition={{
                                           type: "spring",
                                           stiffness: 380,
@@ -381,7 +381,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                   {isItemActive && (
                                     <motion.div
                                       layoutId="sidebar-pill-expanded"
-                                      className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                      className="absolute inset-0 rounded-md bg-primary shadow-sm pointer-events-none"
                                       transition={{
                                         type: "spring",
                                         stiffness: 380,
@@ -423,7 +423,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                               {isSubActive && (
                                                 <motion.div
                                                   layoutId="sidebar-sub-pill"
-                                                  className="absolute inset-0 rounded-md bg-secondary/20 shadow-2xs pointer-events-none"
+                                                  className="absolute inset-0 rounded-md bg-primary/20 shadow-2xs pointer-events-none"
                                                   transition={{
                                                     type: "spring",
                                                     stiffness: 380,
@@ -478,7 +478,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                             {isDirectActive && (
                               <motion.div
                                 layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill-expanded"}
-                                className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                className="absolute inset-0 rounded-md bg-primary shadow-sm pointer-events-none"
                                 transition={{
                                   type: "spring",
                                   stiffness: 380,

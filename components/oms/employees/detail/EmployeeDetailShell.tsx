@@ -1,5 +1,7 @@
 'use client';
 
+import styles from './employee-detail.module.css';
+
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { PageBarBreadcrumbs } from '@/components/ui/layouts/page-bar-context';
@@ -16,6 +18,7 @@ import { AttendanceCard } from './AttendanceCard';
 import { EfficiencyCard } from './EfficiencyCard';
 import { EmployeeDetailBanners } from './EmployeeDetailBanners';
 import { EmployeeDetailHeader } from './EmployeeDetailHeader';
+import { EmployeeCompactHeader } from './EmployeeCompactHeader';
 import { EmployeeDetailRail } from './EmployeeDetailRail';
 import {
   EmployeeDetailContentSkeleton,
@@ -96,14 +99,7 @@ export function EmployeeDetailShell({
     };
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        const rootTop = entry.rootBounds
-          ? entry.rootBounds.top
-          : scrollContainer
-            ? scrollContainer.getBoundingClientRect().top
-            : 56;
-        setIsCompactVisible(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop);
-      },
+      updateVisibility,
       {
         root: scrollContainer || null,
         threshold: 0,
@@ -112,6 +108,7 @@ export function EmployeeDetailShell({
     );
 
     observer.observe(sentinel);
+    window.addEventListener('resize', updateVisibility);
     updateVisibility();
 
     const scrollTarget = scrollContainer || window;
@@ -119,6 +116,7 @@ export function EmployeeDetailShell({
 
     return () => {
       observer.disconnect();
+      window.removeEventListener('resize', updateVisibility);
       scrollTarget.removeEventListener('scroll', updateVisibility);
     };
   }, [profile]);
@@ -209,6 +207,10 @@ export function EmployeeDetailShell({
     [id, currentVersionNo, reloadOverview, reloadProfile]
   );
 
+  React.useEffect(() => {
+    document.getElementById('main-content')?.scrollTo({ top: 0 });
+  }, [activeTab]);
+
   const isRecordTab = [
     'personal',
     'career',
@@ -219,14 +221,26 @@ export function EmployeeDetailShell({
   ].includes(activeTab);
 
   return (
-    <div className="min-h-full space-y-5 px-4 py-5 sm:px-6">
+    <div className={cn(styles.workspace, "min-h-full space-y-5 px-4 py-5 sm:px-6")}>
+      <div className="sticky top-0 z-30 h-0 !my-0">
+        {profile && (
+          <EmployeeCompactHeader
+            className="!absolute !top-0"
+            profile={profile}
+            overview={overview}
+            visible={isCompactVisible}
+            canEdit={canEdit && !asOfVersion}
+            canViewHistory={canViewHistory && hasVersions}
+            onOpenVersions={() => setActiveTab('history')}
+          />
+        )}
+
+      </div>
       {/* App bar gets ONLY breadcrumb on this route (Active, version, and Edit moved out per TASK 2) */}
       <PageBarBreadcrumbs crumbs={crumbs} />
 
       {/* Main Header or Skeleton */}
-      {profileLoading ? (
-        <EmployeeDetailHeaderSkeleton />
-      ) : profileError ? (
+      {profileError ? (
         asOfVersion ? (
           <Alert variant="destructive" data-testid="version-not-found-alert">
             <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
@@ -265,23 +279,6 @@ export function EmployeeDetailShell({
         )
       ) : profile ? (
         <>
-          {/* <EmployeeDetailHeader
-            profile={profile}
-            overview={overview}
-            canEdit={canEdit && !asOfVersion}
-            canArchive={canArchive && !asOfVersion}
-            canRollback={canRollback}
-            canViewHistory={canViewHistory}
-            onOpenVersions={() => setActiveTab('history')}
-            onSelectVersion={handleSelectVersion}
-            onReinstate={handleConfirmReinstate}
-            onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
-          /> */}
-
-          {/* Sentinel for sticky header intersection detection */}
-          <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
-
-
           {/* Banners (as-of, archived, scheduled changes) */}
           <EmployeeDetailBanners
 
@@ -300,37 +297,52 @@ export function EmployeeDetailShell({
       ) : null}
 
       {/* Body: Rail + Content Area */}
-      <div className="flex flex-col gap-6 min-[1280px]:flex-row min-[1280px]:items-start">
-        {/* Section Rail */}
-        {profileLoading ? (
-          <EmployeeDetailRailSkeleton />
-        ) : profile ? (
-          <EmployeeDetailRail
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            completeness={completeness}
-            hasVersions={hasVersions}
-            versionNo={currentVersionNo}
-            canViewHistory={canViewHistory}
-            className="sticky top-[24px]"
+      <div className={styles.layout}>
+        <div className={styles.sidebar}>
+          {profile && (<>
+            <EmployeeDetailHeader
+              profile={profile}
+              overview={overview}
+              canEdit={canEdit && !asOfVersion}
+              canArchive={canArchive && !asOfVersion}
+              canRollback={canRollback}
+              canViewHistory={canViewHistory}
+              onOpenVersions={() => setActiveTab('history')}
+              onSelectVersion={handleSelectVersion}
+              onReinstate={handleConfirmReinstate}
+              onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
+            />
 
-            // for header
-            profile={profile}
-            overview={overview}
-            canEdit={canEdit && !asOfVersion}
-            canArchive={canArchive && !asOfVersion}
-            canRollback={canRollback}
-            onOpenVersions={() => setActiveTab('history')}
-            onSelectVersion={handleSelectVersion}
-            onReinstate={handleConfirmReinstate}
-            onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
-          />
-        ) : null}
+            {/* Sentinel for sticky header intersection detection */}
+            <div ref={sentinelRef} className="h-px w-full pointer-events-none" aria-hidden="true" />
+
+
+          </>)}
+          {/* Section Rail */}
+          {profileLoading ? (
+            <>
+              <EmployeeDetailHeaderSkeleton />
+              <EmployeeDetailRailSkeleton />
+            </>
+          ) : profile ? (
+            <EmployeeDetailRail
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              completeness={completeness}
+              hasVersions={hasVersions}
+              versionNo={currentVersionNo}
+              canViewHistory={canViewHistory}
+              className={styles.navigation}
+
+            />
+          ) : null}
+
+        </div>
 
         {/* Content Area */}
         <main
           aria-label="Employee detail tab content"
-          className="min-w-0 flex-1"
+          className={cn(styles.content, "min-w-0 flex-1")}
         >
           {profileLoading ? (
             <EmployeeDetailContentSkeleton />
@@ -347,11 +359,26 @@ export function EmployeeDetailShell({
                 reloadOverview();
               }}
             />
+          ) : activeTab === 'activity' && profile ? (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">Activity</h2>
+              {overviewLoading ? (
+                <EmployeeDetailContentSkeleton />
+              ) : (
+                <RecentActivityCard
+                  envelope={overview?.activity}
+                  limit={Infinity}
+                  canViewHistory={canViewHistory}
+                  onNavigateTab={canViewHistory ? setActiveTab : undefined}
+                  onRetry={reloadOverview}
+                />
+              )}
+            </div>
           ) : isRecordTab && profile ? (
             <div
               id="employee-detail-content-zone"
               data-testid="employee-detail-content"
-            // className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+            // className="min-w-0"
             >
               <RecordTabContent
                 tabKey={activeTab}
@@ -371,18 +398,19 @@ export function EmployeeDetailShell({
             <div
               id="employee-detail-content-zone"
               data-testid="employee-detail-content"
-              className="min-w-0 rounded-2xl border border-border/70 bg-card p-6 shadow-2xs"
+              className="min-w-0"
             >
               <div className="flex items-center justify-between border-b border-border/60 pb-4">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-foreground">
+                  <p className={styles.eyebrow}>Employee workspace</p>
+                  <h2 className="text-3xl font-semibold tracking-tight text-foreground">
                     {activeTab === 'overview'
                       ? 'Overview'
                       : activeTab.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
                   </h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {activeTab === 'overview'
-                      ? 'Key organization, approval, leave and operational facts for this employee.'
+                      ? 'People, priorities and the details that keep work moving.'
                       : `Details and records for ${activeTab}.`}
                   </p>
                 </div>
@@ -397,7 +425,7 @@ export function EmployeeDetailShell({
                     <div
                       className={cn(
                         "flex flex-col gap-6 items-start",
-                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo'_'general_operations']",
+                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo'_'hierarchy_operations'_'general_operations']",
                         "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations'_'general_hierarchy_operations']"
                       )}
                       data-testid="overview-zone-container"

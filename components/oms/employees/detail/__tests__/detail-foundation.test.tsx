@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render as renderWithTestingLibrary, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+function render(ui: React.ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { enabled: false, retry: false } },
+  });
+  return renderWithTestingLibrary(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  );
+}
 import {
   formatDate,
   formatDateTime,

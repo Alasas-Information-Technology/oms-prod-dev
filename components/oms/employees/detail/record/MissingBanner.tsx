@@ -58,19 +58,20 @@ export function MissingBanner({
               const showLink = canEdit && !isAsOf && employeeId;
               const fixUrl = showLink ? employeeFixLink(employeeId, item.fieldKey) : '';
               const actionWord = item.actionWord || 'Add';
+              const label = item.label === 'Records' ? item.sectionTitle : item.label;
 
               return (
                 <li
                   key={`${item.sectionKey}-${item.fieldKey}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/60 bg-white/90 px-2.5 py-1 text-xs font-medium text-amber-950 dark:border-amber-800/60 dark:bg-amber-900/30 dark:text-amber-200 shadow-2xs"
                 >
-                  <span>{item.label}</span>
+                  <span>{label}</span>
 
                   {showLink ? (
                     <Link
                       href={fixUrl}
                       className="inline-flex items-center gap-0.5 font-bold text-amber-900 dark:text-amber-100 underline decoration-amber-500/50 underline-offset-2 hover:decoration-amber-800 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500"
-                      aria-label={`${actionWord} ${item.label}`}
+                      aria-label={`${actionWord} ${label}`}
                     >
                       <span>{actionWord}</span>
                       <ArrowUpRight className="size-3 rtl:-scale-x-100" aria-hidden="true" />

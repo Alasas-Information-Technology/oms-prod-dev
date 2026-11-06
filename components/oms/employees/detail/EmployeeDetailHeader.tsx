@@ -35,7 +35,7 @@ import {
 import { cn } from '@/components/ui/utils';
 
 import { VersionButtonMenu } from './VersionButtonMenu';
-import { Card } from '@/components/ui/card';
+
 
 export interface EmployeeDetailHeaderProps {
   profile: EmployeeProfile;
@@ -151,12 +151,14 @@ export function EmployeeDetailHeader({
     <>
       <header
         data-testid="employee-detail-header"
-        className="relative w-full rounded-2xl border border-border/70 bg-card p-5 sm:p-5 shadow-xs"
+        className="relative w-full rounded-2xl border border-border/70 bg-card p-6 shadow-xs overflow-hidden"
       >
 
-        <div className="absolute top-0 rounded-xl rounded-b-none left-0 bg-red-200 h-20 w-full" />
 
-        <div className="flex flex-col gap-3 lg:items-start lg:justify-between relative">
+
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-primary/15 border-b border-primary/10" />
+        <div aria-hidden="true" className="absolute -top-12 -end-8 size-48 rounded-full border-[24px] border-primary/10" />
+        <div className="flex flex-col gap-5 relative">
 
           <AvatarUploader
             employeeId={id}
@@ -165,8 +167,8 @@ export function EmployeeDetailHeader({
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
-            size={96}
-            className="shrink-0"
+            size={88}
+            className="shrink-0 mt-6 ring-4 ring-card rounded-full self-start"
           />
 
           {/* Left: Avatar + Identity + Chips */}
@@ -193,17 +195,17 @@ export function EmployeeDetailHeader({
 
 
             {/* Title */}
-            <h1 className="textxl font-bold tracking-tight text-foreground sm:text-2xl break-words leading-tight">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-2xl break-words leading-tight">
               {fullName}
             </h1>
 
             {/* Line 2: code · designation · department */}
             <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
-              {designation && <span className="font-semibold text-foreground/85 text-xs uppercase">{designation}</span>}
+              {designation && <span className="font-medium text-foreground/85 text-sm">{designation}</span>}
               {(employeeCode || designation) && department && (
                 <span aria-hidden="true" className="text-muted-foreground font-semibold">·</span>
               )}
-              {department && <span className='font-semibold text-foreground/85 text-xs uppercase'>{department}</span>}
+              {department && <span className='font-medium text-foreground/85 text-sm'>{department}</span>}
             </div>
 
 
@@ -218,11 +220,11 @@ export function EmployeeDetailHeader({
               )}
 
               {/* Location */}
-              {/* {location && (
+              {location && (
               <Badge variant="outline" className="font-normal text-xs text-foreground/80">
                 {location}
               </Badge>
-            )} */}
+            )}
 
               {/* Joined + Tenure */}
               {employmentType && formattedJoin ? <span className=""> | </span> : ""}
@@ -295,27 +297,9 @@ export function EmployeeDetailHeader({
 
 
         </div>
-        <div className="flex flex-1 gap-3">
-          {hasVersions && (
-            <VersionButtonMenu
-              compact
-              employeeId={id}
-              currentVersionNo={currentVersionNo}
-              viewingVersionNo={versionData?.viewing}
-              isCurrentVersion={isCurrentVersion}
-              canViewHistory={canViewHistory}
-              onSelectVersion={onSelectVersion || ((_v) => { })}
-              onOpenAllVersions={onOpenVersions}
-            />
-          )}
-        </div>
-
-
-      </header>
-
-      <Card className=''>
+        <div className="mt-5 border-t border-border/60 pt-4">
         {/* Right: Actions */}
-        <div className="flex flex-wrap shrink-0 sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 sm:self-auto">
           {/* Version Button (only if versioning exists) */}
           {hasVersions && (
             <VersionButtonMenu
@@ -390,7 +374,8 @@ export function EmployeeDetailHeader({
             </DropdownMenu>
           )}
         </div>
-      </Card>
+      </div>
+      </header>
     </>
   );
 }
