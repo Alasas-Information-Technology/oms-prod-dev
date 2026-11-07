@@ -33,6 +33,7 @@ import {
   UserRound,
   FolderOpen,
   Building2,
+  Clock3
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -183,6 +184,12 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         url: "/app/my-docs",
         icon: FolderOpen,
       },
+      {
+  id: "nav-attendance",
+  title: "Attendance",
+  url: "/app/attendance",
+  icon: Clock3,
+},
 
       {
         id: "nav-leave",

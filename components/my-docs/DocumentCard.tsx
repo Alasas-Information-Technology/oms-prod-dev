@@ -178,7 +178,7 @@ export function DocumentCard({
           <button
             type="button"
             onClick={() => onUpload(document.id)}
-            className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="flex h-8 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-950 px-2 text-xs font-semibold text-white hover:bg-blue-700"
           >
             <UploadCloud className="size-4" />
             {isNotUploaded ? "Upload Now" : "Replace"}
