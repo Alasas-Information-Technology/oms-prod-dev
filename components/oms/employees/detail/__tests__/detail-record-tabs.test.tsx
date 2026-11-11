@@ -223,7 +223,7 @@ describe('DV6: Record Tabs and Section History', () => {
 
       expect(screen.getByText(/Not provided/)).toBeDefined();
       const addLink = screen.getByRole('link', { name: 'Choose Date of Birth' });
-      expect(addLink.getAttribute('href')).toContain('/app/employees/EMP-01/edit?tab=personal#dateOfBirth');
+      expect(addLink.getAttribute('href')).toContain('/app/employees/EMP-01?edit=personal&field=dateOfBirth');
 
       // Rerender with canEdit = false -> Add link absent
       rerender(
@@ -557,7 +557,7 @@ describe('DV6: Record Tabs and Section History', () => {
       // Contains action links with action words linking through employeeFixLink
       const links = banner.querySelectorAll('a');
       expect(links.length).toBeGreaterThan(0);
-      expect(links[0].getAttribute('href')).toContain('/app/employees/emp-empty/edit');
+      expect(links[0].getAttribute('href')).toContain('/app/employees/emp-empty?edit=');
     });
 
     it('omits MissingBanner when record has zero missing items in this tab', () => {

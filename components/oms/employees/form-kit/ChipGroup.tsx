@@ -101,7 +101,6 @@ export function ChipGroup({
         aria-label={label}
         aria-multiselectable={isMulti ? "true" : undefined}
         aria-disabled={isDisabled ? "true" : undefined}
-        aria-readonly={!!readOnly}
         className={cn(
           "flex flex-wrap items-center gap-2 min-h-11",
           isDisabled ? "opacity-50 pointer-events-none" : ""

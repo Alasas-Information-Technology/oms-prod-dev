@@ -2,6 +2,10 @@
 
 Companion to `EMPLOYEE-USER-ORG-INTEGRATION.md`. This runbook holds the SQL for the parts you can see and check yourself: **look** (Part A), **make the administrator a real person and decide what is demo** (Part B), **link employees to users, make the sign-in name the work email and lock the rules into the database** (Part D), **prove it worked** (Part E). The actual deletion (Part C) is done by the script in prompt II2, because it must follow the live foreign keys, and I cannot see your database from here.
 
+**Revised again 6 Nov 2026 (evening), after the II0 audit and your answers 9 to 21.** New: **A10** (three more read-only looks that the audit made necessary: who holds an administrator role, what `item_key` means on the employee assignment, and what hangs on each root). Part C now says what the 49 guard triggers mean for the clean-up and that history logs of removed people are trimmed. Nothing in B0, B1 to B4 or Part D changed. The second administrator (decided 6 Nov) is **not** created by SQL: the first administrator grants the role on the role screen after prompt II5 has provisioned the login.
+
+**Added 7 Nov 2026: B0b.** B0 ran, but the person behind `DEMO-EM9-002` was Omar Farooq and no record for Suyog exists. B0b looks for him, frees the code and links `admin` to him once he is created on the employee screen.
+
 **Revised 6 Nov 2026 after your answers:** the live organisation root is **CHAIRMAN**; the sign-in name is the **work email**; the administrator login is linked to the employee **Suyog Pazhayapurayil Sanjeevan** (his code `DEMO-EM9-002` changes to a system-administrator code); person logins that match no employee are **removed**; collateral rows are **deleted**; outsourced staff use the **internal portal**; this is the **development** database.
 
 Database: Azure SQL `DIEZ-BUILD-DB` on `diez-oms.database.windows.net`. Table and column names come from the structure catalog you attached (133 tables). That catalog **does not list indexes or triggers**, so Part A asks the database for them before anything is changed.
@@ -282,6 +286,69 @@ WHERE ISNULL(u.org_unit_id, '00000000-0000-0000-0000-000000000000')
 ORDER BY check_code;
 ```
 
+### A10. Three more looks the audit made necessary (read-only)
+
+**A10a. Everyone who holds an administrator role.** The audit found five logins with `SYSTEM_ADMIN`. This shows which are real and which look like test accounts. Names stay on your screen and in the private folder.
+
+```sql
+SELECT u.Username, u.UserType, u.is_active, u.last_login_at, u.employee_id AS old_reference,
+       ou.org_code AS unit_code,
+       (SELECT STRING_AGG(r.role_code, N', ')
+        FROM auth.tbl_User_Roles ur JOIN masters.tbl_Roles r ON r.role_id = ur.role_id
+        WHERE ur.user_id = u.user_id AND ur.IsActive = 1) AS roles
+FROM auth.tbl_Users u
+LEFT JOIN masters.tbl_Org_Unit ou ON ou.org_unit_id = u.org_unit_id
+WHERE EXISTS (SELECT 1 FROM auth.tbl_User_Roles ur JOIN masters.tbl_Roles r ON r.role_id = ur.role_id
+              WHERE ur.user_id = u.user_id AND ur.IsActive = 1
+                AND r.role_code IN (N'SYSTEM_ADMIN', N'SUPER_ADMIN', N'ADMIN'))
+ORDER BY u.last_login_at DESC;
+```
+
+**A10b. What `item_key` means on the employee assignment.** The unique index allows one open row per employee and `item_key`, and the audit found 51 employees with two current rows. This shows the keys in use and which employees have two.
+
+```sql
+SELECT a.item_key, COUNT(*) AS open_rows, COUNT(DISTINCT a.employee_id) AS employees
+FROM employee.tbl_Employee_Assignment a
+WHERE a.effective_to IS NULL AND a.superseded_version IS NULL AND a.is_deleted = 0
+GROUP BY a.item_key
+ORDER BY open_rows DESC;
+
+SELECT a.employee_id,
+       STRING_AGG(CAST(a.item_key AS nvarchar(100)), N' + ') WITHIN GROUP (ORDER BY a.item_key) AS keys_in_use,
+       COUNT(*) AS current_rows
+FROM employee.tbl_Employee_Assignment a
+WHERE a.is_current = 1 AND a.is_deleted = 0
+GROUP BY a.employee_id
+HAVING COUNT(*) > 1
+ORDER BY current_rows DESC;
+```
+
+**A10c. What hangs on each root.** The audit showed that every requisition and the only budget line are outside the CHAIRMAN tree. This is the same count rolled up per root, so that you decide each root with the numbers in front of you.
+
+```sql
+;WITH tree AS (
+  SELECT o.org_unit_id, o.org_code AS root_code FROM masters.tbl_Org_Unit o WHERE o.parent_id IS NULL
+  UNION ALL
+  SELECT c.org_unit_id, t.root_code
+  FROM masters.tbl_Org_Unit c JOIN tree t ON c.parent_id = t.org_unit_id)
+SELECT r.root_code,
+  (SELECT COUNT(*) FROM tree t WHERE t.root_code = r.root_code)                                    AS units,
+  (SELECT COUNT(*) FROM employee.tbl_Employee_Assignment a JOIN tree t ON t.org_unit_id = a.org_unit_id
+    WHERE t.root_code = r.root_code AND a.is_current = 1 AND a.is_deleted = 0)                     AS current_assignments,
+  (SELECT COUNT(*) FROM auth.tbl_Users u JOIN tree t ON t.org_unit_id = u.org_unit_id
+    WHERE t.root_code = r.root_code)                                                               AS logins,
+  (SELECT COUNT(*) FROM auth.tbl_Users u JOIN tree t ON t.org_unit_id = u.org_unit_id
+    WHERE t.root_code = r.root_code AND u.last_login_at >= DATEADD(DAY, -30, SYSUTCDATETIME()))    AS logins_active_30_days,
+  (SELECT COUNT(*) FROM requisition.tbl_Requisitions q JOIN tree t ON t.org_unit_id = q.org_unit_id
+    WHERE t.root_code = r.root_code)                                                               AS requisitions,
+  (SELECT COUNT(*) FROM approval.tbl_Instances i JOIN tree t ON t.org_unit_id = i.org_unit_id
+    WHERE t.root_code = r.root_code)                                                               AS approval_instances,
+  (SELECT COUNT(*) FROM budget.tbl_Budget_Lines b JOIN tree t ON t.org_unit_id = b.org_unit_id
+    WHERE t.root_code = r.root_code)                                                               AS budget_lines
+FROM (SELECT DISTINCT root_code FROM tree) r
+ORDER BY r.root_code;
+```
+
 ---
 
 ## Part B. Make the administrator a real person, then decide what is demo
@@ -292,7 +359,7 @@ Your decision (6 Nov 2026): the administrator login you keep is linked to the em
 
 Run **D1 first** (two new, empty columns; nothing else changes).
 
-This is a one-time correction made by script because the employee screen does not let anyone change an employee code. The version history of the employee is not touched; instead one row is written to `employee.tbl_Employee_Audit_Log` saying what changed. The employee code is not stored anywhere else (checked in the catalog) and the document storage paths use GUIDs, so renaming the code breaks nothing.
+This is a one-time correction made by script because the employee screen does not let anyone change an employee code. The script changes **only** the employee header row (`employee.tbl_Employee` has no update guard) and the login row, and writes one row to `employee.tbl_Employee_Audit_Log` saying what changed. It does **not** touch `employee.tbl_Employee_Assignment`: the audit (II0, A2) found a database guard on that table that refuses any change except closing a row, so a direct unit change would be refused or would break the version history. If his unit is not already inside CHAIRMAN, the script stops before saving anything and tells you to **move him on the employee screen first** (Assignment tab, change the unit), which writes a proper new version. The employee code is not stored anywhere else (checked in the catalog) and the document storage paths use GUIDs, so renaming the code breaks nothing.
 
 **B0.1 Look (read-only).** Exactly one employee row should come back, and you should see the login you use for development in the second list.
 
@@ -324,15 +391,14 @@ WHERE EXISTS (SELECT 1 FROM auth.tbl_User_Roles ur JOIN masters.tbl_Roles r ON r
 ORDER BY u.Username;
 ```
 
-**B0.2 Apply (dry run first).** Edit the five values at the top. `SYSADMIN-001` is my suggestion for the new code; change it if you prefer another. `@AdminUnitCode` is the live unit where he sits: `CHAIRMAN` works, but if the CHAIRMAN tree has an IT or administration unit (see A6), use that.
+**B0.2 Apply (dry run first).** Edit the four values at the top. `SYSADMIN-001` is my suggestion for the new code; change it if you prefer another. The unit is not an input any more: the script reads where he sits now (B0.1 shows it). If that unit is outside CHAIRMAN, the script stops with error 50214 and nothing is saved. Move him on the employee screen to a unit under CHAIRMAN (an IT or administration unit if A6 shows one), then run B0.1 and B0.2 again.
 
 ```sql
 DECLARE @Commit bit = 0;   -- 0 = show only, 1 = save
 
--- EDIT these five values
+-- EDIT these four values
 DECLARE @OldCode         nvarchar(50)  = N'DEMO-EM9-002';
 DECLARE @NewCode         nvarchar(50)  = N'SYSADMIN-001';
-DECLARE @AdminUnitCode   varchar(50)   = 'CHAIRMAN';                 -- a unit inside the live organisation
 DECLARE @AdminUsername   nvarchar(150) = N'ADMIN_USERNAME_HERE';     -- the login you use for development
 DECLARE @LiveRootOrgCode varchar(50)   = 'CHAIRMAN';
 
@@ -345,12 +411,17 @@ IF EXISTS (SELECT 1 FROM employee.tbl_Employee WHERE employee_code = @NewCode)
   THROW 50211, N'The new employee code is already in use.', 1;
 IF (SELECT COUNT(*) FROM auth.tbl_Users WHERE Username = @AdminUsername) <> 1
   THROW 50212, N'The administrator login was not found exactly once. Check the username.', 1;
-IF (SELECT COUNT(*) FROM masters.tbl_Org_Unit WHERE org_code = @AdminUnitCode AND is_active = 1) <> 1
-  THROW 50213, N'The unit was not found exactly once, or it is not active.', 1;
 
 SELECT @EmpId  = employee_id FROM employee.tbl_Employee WHERE employee_code = @OldCode;
 SELECT @UserId = user_id     FROM auth.tbl_Users        WHERE Username = @AdminUsername;
-SELECT @UnitId = org_unit_id FROM masters.tbl_Org_Unit  WHERE org_code = @AdminUnitCode;
+
+-- where he sits now (read only; this script never changes the assignment)
+SELECT TOP 1 @UnitId = a.org_unit_id
+FROM employee.tbl_Employee_Assignment a
+WHERE a.employee_id = @EmpId AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL
+ORDER BY a.effective_from DESC;
+IF @UnitId IS NULL
+  THROW 50213, N'The employee has no current unit. Set his unit on the employee screen (Assignment tab) to a unit under the live root, then run this again.', 1;
 
 ;WITH up AS (
   SELECT o.org_unit_id, o.parent_id, o.org_code, 0 AS depth FROM masters.tbl_Org_Unit o WHERE o.org_unit_id = @UnitId
@@ -359,7 +430,7 @@ SELECT @UnitId = org_unit_id FROM masters.tbl_Org_Unit  WHERE org_code = @AdminU
   FROM masters.tbl_Org_Unit p JOIN up ON p.org_unit_id = up.parent_id WHERE up.depth < 12)
 SELECT @InLive = 1 FROM up WHERE org_code = @LiveRootOrgCode;
 IF @InLive = 0
-  THROW 50214, N'That unit is not inside the live organisation. Choose a unit under the live root.', 1;
+  THROW 50214, N'His current unit is outside the live organisation. Move him on the employee screen (Assignment tab) to a unit under the live root, then run this again. Nothing was saved.', 1;
 
 IF NOT EXISTS (SELECT 1 FROM employee.tbl_Employee e
                WHERE e.employee_id = @EmpId AND ISNULL(e.is_deleted, 0) = 0 AND ISNULL(e.is_active, 1) = 1
@@ -388,11 +459,6 @@ INSERT employee.tbl_Employee_Audit_Log (employee_id, target_table, target_record
 VALUES (@EmpId, N'tbl_Employee', @EmpId, 'CODE_CORRECTED', N'identity-runbook', SYSUTCDATETIME(),
         CONCAT(N'Employee code changed from ', @OldCode, N' to ', @NewCode, N' (system administrator, decision of 6 Nov 2026)'));
 
-UPDATE employee.tbl_Employee_Assignment
-SET org_unit_id = @UnitId, modified_by = N'identity-runbook', modified_date = SYSUTCDATETIME()
-WHERE employee_id = @EmpId AND is_current = 1 AND is_deleted = 0
-  AND ISNULL(org_unit_id, '00000000-0000-0000-0000-000000000000') <> @UnitId;
-
 UPDATE auth.tbl_Users
 SET linked_employee_id = @EmpId, employee_id = @NewCode, org_unit_id = @UnitId, updated_at = SYSUTCDATETIME()
 WHERE user_id = @UserId;
@@ -412,7 +478,245 @@ IF @Commit = 1 BEGIN COMMIT TRAN; PRINT 'Saved.'; END
 ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 1 to save.'; END
 ```
 
-**B0.3 After saving.** Run B0.1 again: the employee now has the new code and sits inside CHAIRMAN, and the login's `old_reference` equals the new code. His **reporting manager**, if any, may be a demo employee: that is cleared automatically by the clean-up and reported for HR to set again. His **sign-in name** is changed to his work email in step D2d, after the clean-up; until then keep using your current username. Do not forget that `E2E_ADMIN_USER` must be updated to the new sign-in name after D2d.
+**B0.3 After saving.** Run B0.1 again: the employee now has the new code and (as B0.2 insisted) sits inside CHAIRMAN, and the login's `old_reference` equals the new code. His **reporting manager**, if any, may be a demo employee: that is cleared automatically by the clean-up and reported for HR to set again. His **sign-in name** is changed to his work email in step D2d, after the clean-up; until then keep using your current username. Do not forget that `E2E_ADMIN_USER` must be updated to the new sign-in name after D2d.
+
+### B0b. Correction (7 Nov 2026): the person behind `SYSADMIN-001` is Omar Farooq, not Suyog
+
+**Outcome on 7 Nov: you took the shorter route.** You renamed the existing record (code `SYSADMIN-001`, formerly `DEMO-EM9-002`) to Suyog Pazhayapurayil Sanjeevan on the employee screen, so there is no second record to create. If **B0c** below shows the header and the current Core row both say Suyog, **skip B0b.2 to B0b.4** (and B0b.1). They stay here only as the way back if the rename left something wrong, for example a second record for him turns up.
+
+B0 ran, but the employee whose code was `DEMO-EM9-002` turned out to be **Omar Farooq** (a demo-style record), and a search of the employee header found **no record for Suyog Pazhayapurayil Sanjeevan at all**. Your decision of 6 Nov was that the administrator login belongs to Suyog, a real person. This block fixes that in four small steps. Nothing is deleted. Omar's record goes back to its old demo code, so the worksheet sees it as demo and you decide about it there.
+
+**B0b.1 Look for Suyog everywhere (read-only).** Run this first, so that we do not create a second record for someone who already exists under another spelling. Nothing here changes data.
+
+```sql
+SELECT N'employee header' AS found_in, e.employee_code AS code_or_login, CONCAT(e.first_name, N' ', e.middle_name, N' ', e.last_name) AS detail
+FROM employee.tbl_Employee e
+WHERE e.first_name LIKE N'%suyog%' OR e.middle_name LIKE N'%suyog%' OR e.last_name LIKE N'%suyog%'
+   OR e.first_name LIKE N'%pazhaya%' OR e.middle_name LIKE N'%pazhaya%' OR e.last_name LIKE N'%pazhaya%'
+   OR e.last_name LIKE N'%sanjeev%'
+UNION ALL
+SELECT N'employee core (current)', e.employee_code, CONCAT(c.first_name, N' ', c.last_name)
+FROM employee.tbl_Employee_Core c JOIN employee.tbl_Employee e ON e.employee_id = c.employee_id
+WHERE c.effective_to IS NULL
+  AND (c.first_name LIKE N'%suyog%' OR c.last_name LIKE N'%suyog%' OR c.last_name LIKE N'%pazhaya%' OR c.last_name LIKE N'%sanjeev%')
+UNION ALL
+SELECT N'work email', e.employee_code, y.work_email
+FROM employee.tbl_Employee_Contact y JOIN employee.tbl_Employee e ON e.employee_id = y.employee_id
+WHERE y.work_email LIKE N'%suyog%' OR y.work_email LIKE N'%sanjeev%'
+UNION ALL
+SELECT N'login', u.Username, u.Email
+FROM auth.tbl_Users u
+WHERE u.Username LIKE N'%suyog%' OR u.Email LIKE N'%suyog%' OR u.Username LIKE N'%sanjeev%' OR u.Email LIKE N'%sanjeev%';
+```
+
+If a row for Suyog appears, **stop and tell me its code**: we link the administrator to that record instead (B0b.4 with that code) and skip B0b.2 and B0b.3. If nothing appears, carry on.
+
+**B0b.2 Give Omar his old code back (dry run first).** This frees `SYSADMIN-001` for Suyog. It changes only the employee header row and writes one audit row, like B0.2. The login `admin` still points at Omar until B0b.4; nobody signs in differently in between.
+
+```sql
+SET XACT_ABORT ON;
+DECLARE @Commit bit = 0;   -- 0 = show only, 1 = save
+
+DECLARE @CodeNow  nvarchar(50) = N'SYSADMIN-001';    -- Omar Farooq today
+DECLARE @CodeBack nvarchar(50) = N'DEMO-EM9-002';    -- his original code
+DECLARE @EmpId uniqueidentifier;
+
+IF (SELECT COUNT(*) FROM employee.tbl_Employee WHERE employee_code = @CodeNow) <> 1
+  THROW 50220, N'The current code was not found exactly once.', 1;
+IF NOT EXISTS (SELECT 1 FROM employee.tbl_Employee WHERE employee_code = @CodeNow AND first_name = N'Omar' AND last_name = N'Farooq')
+  THROW 50221, N'The record with this code is not Omar Farooq. Nothing was changed. Stop and tell me what you see.', 1;
+IF EXISTS (SELECT 1 FROM employee.tbl_Employee WHERE employee_code = @CodeBack)
+  THROW 50222, N'The old code is already in use.', 1;
+
+SELECT @EmpId = employee_id FROM employee.tbl_Employee WHERE employee_code = @CodeNow;
+
+BEGIN TRAN;
+
+UPDATE employee.tbl_Employee
+SET employee_code = @CodeBack, modified_by = N'identity-runbook', modified_date = SYSUTCDATETIME()
+WHERE employee_id = @EmpId;
+
+INSERT employee.tbl_Employee_Audit_Log (employee_id, target_table, target_record_id, action_code, changed_by, changed_at, change_summary)
+VALUES (@EmpId, N'tbl_Employee', @EmpId, 'CODE_CORRECTED', N'identity-runbook', SYSUTCDATETIME(),
+        CONCAT(N'Employee code changed back from ', @CodeNow, N' to ', @CodeBack, N': the system administrator is a different person (decision of 7 Nov 2026)'));
+
+SELECT employee_code, first_name, last_name FROM employee.tbl_Employee WHERE employee_id = @EmpId;
+
+IF @Commit = 1 BEGIN COMMIT TRAN; PRINT 'Saved.'; END
+ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 1 to save.'; END
+```
+
+**B0b.3 Create Suyog on the employee screen.** Employees, New employee. Use the employee number `SYSADMIN-001` (the screen checks that it is free), his real names, his **work email** (it becomes his sign-in name later), and a unit **under CHAIRMAN** (an IT or administration unit if one exists, see A6). Leave "portal access requested" **off** so that the screen does not create a second login for him; the `admin` login is linked to him in the next step. Complete the other required items the screen asks for (reporting manager and so on), then save. If you would rather use another employee number, use it and put it in `@SuyogCode` below.
+
+**B0b.4 Link `admin` to Suyog (dry run first).** The same checks as B0.2: he must be active, have a work email and sit under CHAIRMAN, and no other login may be linked to him.
+
+```sql
+SET XACT_ABORT ON;
+DECLARE @Commit bit = 0;   -- 0 = show only, 1 = save
+
+DECLARE @SuyogCode       nvarchar(50)  = N'SYSADMIN-001';   -- the employee number you typed on the screen
+DECLARE @AdminUsername   nvarchar(150) = N'admin';
+DECLARE @LiveRootOrgCode varchar(50)   = 'CHAIRMAN';
+
+DECLARE @EmpId uniqueidentifier, @UserId uniqueidentifier, @UnitId uniqueidentifier;
+DECLARE @WorkEmail nvarchar(254), @InLive bit = 0;
+
+IF (SELECT COUNT(*) FROM employee.tbl_Employee WHERE employee_code = @SuyogCode) <> 1
+  THROW 50230, N'The employee number was not found exactly once. Create him on the employee screen first (B0b.3).', 1;
+IF (SELECT COUNT(*) FROM auth.tbl_Users WHERE Username = @AdminUsername) <> 1
+  THROW 50231, N'The administrator login was not found exactly once. Check the username.', 1;
+IF NOT EXISTS (SELECT 1 FROM employee.tbl_Employee WHERE employee_code = @SuyogCode AND first_name LIKE N'%Suyog%')
+  THROW 50232, N'The employee with this number is not Suyog. Nothing was changed. Stop and tell me what you see.', 1;
+
+SELECT @EmpId  = employee_id FROM employee.tbl_Employee WHERE employee_code = @SuyogCode;
+SELECT @UserId = user_id     FROM auth.tbl_Users        WHERE Username = @AdminUsername;
+
+IF NOT EXISTS (SELECT 1 FROM employee.tbl_Employee e
+               WHERE e.employee_id = @EmpId AND ISNULL(e.is_deleted, 0) = 0 AND ISNULL(e.is_active, 1) = 1
+                 AND e.archived_on IS NULL AND ISNULL(e.employment_status, N'ACTIVE') <> N'INACTIVE'
+                 AND (e.end_of_service_date IS NULL
+                      OR e.end_of_service_date >= CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'Arabian Standard Time' AS date)))
+  THROW 50233, N'This employee is not active. A system administrator must be an active employee.', 1;
+
+SELECT TOP 1 @WorkEmail = y.work_email
+FROM employee.tbl_Employee_Contact y
+WHERE y.employee_id = @EmpId AND y.effective_to IS NULL AND y.is_deleted = 0
+ORDER BY y.effective_from DESC;
+IF @WorkEmail IS NULL OR LTRIM(RTRIM(@WorkEmail)) = N''
+  THROW 50234, N'This employee has no work email. Add it on the employee screen first: it becomes the sign-in name.', 1;
+
+SELECT TOP 1 @UnitId = a.org_unit_id
+FROM employee.tbl_Employee_Assignment a
+WHERE a.employee_id = @EmpId AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL
+ORDER BY a.effective_from DESC;
+IF @UnitId IS NULL
+  THROW 50235, N'The employee has no current unit. Set it on the employee screen (Assignment tab).', 1;
+
+;WITH up AS (
+  SELECT o.org_unit_id, o.parent_id, o.org_code, 0 AS depth FROM masters.tbl_Org_Unit o WHERE o.org_unit_id = @UnitId
+  UNION ALL
+  SELECT p.org_unit_id, p.parent_id, p.org_code, up.depth + 1
+  FROM masters.tbl_Org_Unit p JOIN up ON p.org_unit_id = up.parent_id WHERE up.depth < 12)
+SELECT @InLive = 1 FROM up WHERE org_code = @LiveRootOrgCode;
+IF @InLive = 0
+  THROW 50236, N'His unit is outside the live organisation. Move him on the employee screen to a unit under the live root. Nothing was saved.', 1;
+
+IF EXISTS (SELECT 1 FROM auth.tbl_Users WHERE linked_employee_id = @EmpId AND user_id <> @UserId)
+  THROW 50237, N'Another login is already linked to this employee.', 1;
+
+BEGIN TRAN;
+
+UPDATE auth.tbl_Users
+SET linked_employee_id = @EmpId, employee_id = @SuyogCode, org_unit_id = @UnitId, updated_at = SYSUTCDATETIME()
+WHERE user_id = @UserId;
+
+INSERT employee.tbl_Employee_Audit_Log (employee_id, target_table, target_record_id, action_code, changed_by, changed_at, change_summary)
+VALUES (@EmpId, N'tbl_Employee', @EmpId, 'LOGIN_LINKED', N'identity-runbook', SYSUTCDATETIME(),
+        N'The system administrator login was linked to this employee (decision of 6 Nov 2026, corrected 7 Nov 2026)');
+
+-- what it looks like now (no passwords, no hashes)
+SELECT u.Username AS login_username, u.employee_id AS old_reference, e.employee_code, e.first_name, e.last_name,
+       @WorkEmail AS work_email, ou.org_code AS unit,
+       (SELECT COUNT(*) FROM auth.tbl_Users x WHERE x.linked_employee_id = @EmpId) AS logins_on_this_employee
+FROM auth.tbl_Users u
+JOIN employee.tbl_Employee e ON e.employee_id = @EmpId
+LEFT JOIN masters.tbl_Org_Unit ou ON ou.org_unit_id = @UnitId
+WHERE u.user_id = @UserId;
+
+IF @Commit = 1 BEGIN COMMIT TRAN; PRINT 'Saved.'; END
+ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 1 to save.'; END
+```
+
+If the audit insert is refused (an unexpected check on `action_code`), the dry run shows it and nothing is saved; tell me the message. **After saving**, run B0.1 once more (search for `SYSADMIN-001`): it should show Suyog, active, inside CHAIRMAN, and the `admin` login linked to him. Omar Farooq's record, back on `DEMO-EM9-002`, is decided in the worksheet like any other demo record.
+
+### B0c. Check the renamed administrator record (read-only; do this before anything else)
+
+The line you pasted from the B0.2 run still shows the old name, the old unit and a placeholder work email (`demo.em9.002@example.invalid`), because it was printed before your rename. This query shows the record as it is now. It also compares the header name with the current Core row: the audit found 109 employees where those two disagree, and the employee screen may change only one of them.
+
+```sql
+SELECT e.employee_code,
+       e.first_name AS header_first, e.middle_name AS header_middle, e.last_name AS header_last,
+       c.first_name AS core_first,   c.last_name AS core_last,
+       CASE WHEN ISNULL(e.first_name, N'') = ISNULL(c.first_name, N'') AND ISNULL(e.last_name, N'') = ISNULL(c.last_name, N'')
+            THEN N'yes' ELSE N'NO: header and Core differ' END AS names_agree,
+       ct.work_email,
+       CASE WHEN ct.work_email IS NULL THEN N'NO EMAIL'
+            WHEN ct.work_email LIKE N'%.invalid' OR ct.work_email LIKE N'%@example.%' THEN N'YES: replace it with his real work email'
+            ELSE N'no' END AS email_is_placeholder,
+       ou.org_code AS unit, ou.org_name AS unit_name,
+       u.Username AS login, u.linked_employee_id, u.employee_id AS old_reference,
+       e.employment_status, e.is_active
+FROM employee.tbl_Employee e
+OUTER APPLY (SELECT TOP 1 k.first_name, k.last_name FROM employee.tbl_Employee_Core k
+             WHERE k.employee_id = e.employee_id AND k.effective_to IS NULL AND k.superseded_version IS NULL
+             ORDER BY k.effective_from DESC) c
+OUTER APPLY (SELECT TOP 1 y.work_email FROM employee.tbl_Employee_Contact y
+             WHERE y.employee_id = e.employee_id AND y.effective_to IS NULL AND y.is_deleted = 0
+             ORDER BY y.effective_from DESC) ct
+OUTER APPLY (SELECT TOP 1 x.org_unit_id FROM employee.tbl_Employee_Assignment x
+             WHERE x.employee_id = e.employee_id AND x.is_current = 1 AND x.is_deleted = 0
+             ORDER BY x.effective_from DESC) a
+LEFT JOIN masters.tbl_Org_Unit ou ON ou.org_unit_id = a.org_unit_id
+LEFT JOIN auth.tbl_Users u ON u.linked_employee_id = e.employee_id
+WHERE e.employee_code = N'SYSADMIN-001';
+```
+
+**What you should see:** one row, both names Suyog, `names_agree` = yes, the login `admin` linked, an active employee, a unit under CHAIRMAN (B0.2 would not have saved otherwise).
+
+**What to do about what you see**
+- **`names_agree` says the header and Core differ:** run **B0d** below. (7 Nov: this is what your run showed. Core says Suyog, the header still says Omar Farooq, so the employee screen changed only the versioned Core row.)
+- **`email_is_placeholder` says YES:** open his record on the employee screen (Contact tab) and enter his **real work email**. This matters: from step D2d the sign-in name of `admin` becomes this email, and the worksheet's demo patterns would otherwise suggest deleting a record with an `example.invalid` address (the link to `admin` protects him, but a placeholder email on the administrator is still wrong).
+- **The unit is `DSO_EVENTS`:** it passed the check (it is under CHAIRMAN) but it is an odd home for the system administrator. Move him to an IT or administration unit on the employee screen if you like (Assignment tab); it changes nothing else here.
+- **Everything else on his record is still Omar's demo data** (phone, address, birth date, joining date, photo, documents). Fill in the real values on the employee screen when convenient; none of it blocks the clean-up.
+
+### B0d. Copy Suyog's name from Core into the header (dry run first)
+
+The employee header (`employee.tbl_Employee`) keeps a plain copy of the name, title and a few other fields from the current Core row. Your rename on the screen changed the versioned Core row, so the header still says Omar Farooq. This script copies **only the four name fields** (title, first, middle, last) from the current Core row into the header, and writes one audit row. It never touches Core, the assignment, the version history or any other table. Core is the source of truth and is only read.
+
+```sql
+SET XACT_ABORT ON;
+DECLARE @Commit bit = 0;   -- 0 = show only, 1 = save
+
+DECLARE @Code nvarchar(50) = N'SYSADMIN-001';
+DECLARE @EmpId uniqueidentifier;
+DECLARE @CoreTitle nvarchar(20), @CoreFirst nvarchar(100), @CoreMiddle nvarchar(100), @CoreLast nvarchar(100);
+
+IF (SELECT COUNT(*) FROM employee.tbl_Employee WHERE employee_code = @Code) <> 1
+  THROW 50240, N'The employee code was not found exactly once.', 1;
+SELECT @EmpId = employee_id FROM employee.tbl_Employee WHERE employee_code = @Code;
+
+IF (SELECT COUNT(*) FROM employee.tbl_Employee_Core k
+    WHERE k.employee_id = @EmpId AND k.effective_to IS NULL AND k.superseded_version IS NULL) <> 1
+  THROW 50241, N'There is not exactly one current Core row for this employee. Nothing was changed.', 1;
+
+SELECT @CoreTitle = k.title_code, @CoreFirst = k.first_name, @CoreMiddle = k.middle_name, @CoreLast = k.last_name
+FROM employee.tbl_Employee_Core k
+WHERE k.employee_id = @EmpId AND k.effective_to IS NULL AND k.superseded_version IS NULL;
+
+IF @CoreFirst NOT LIKE N'%Suyog%'
+  THROW 50242, N'The current Core row does not say Suyog. Nothing was changed. Stop and tell me what you see.', 1;
+
+BEGIN TRAN;
+
+UPDATE employee.tbl_Employee
+SET title_code = @CoreTitle, first_name = @CoreFirst, middle_name = @CoreMiddle, last_name = @CoreLast,
+    modified_by = N'identity-runbook', modified_date = SYSUTCDATETIME()
+WHERE employee_id = @EmpId;
+
+INSERT employee.tbl_Employee_Audit_Log (employee_id, target_table, target_record_id, action_code, changed_by, changed_at, change_summary)
+VALUES (@EmpId, N'tbl_Employee', @EmpId, 'NAME_SYNCED', N'identity-runbook', SYSUTCDATETIME(),
+        N'Header name fields copied from the current Core row: the employee screen had changed only Core (decision of 7 Nov 2026)');
+
+-- header after the change, next to Core
+SELECT N'header' AS source, e.title_code, e.first_name, e.middle_name, e.last_name FROM employee.tbl_Employee e WHERE e.employee_id = @EmpId
+UNION ALL
+SELECT N'core (current)', @CoreTitle, @CoreFirst, @CoreMiddle, @CoreLast;
+
+IF @Commit = 1 BEGIN COMMIT TRAN; PRINT 'Saved.'; END
+ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 1 to save.'; END
+```
+
+Both rows of the last result must show the same name. If the audit insert is refused (an unexpected check on `action_code`), the dry run shows it and nothing is saved; tell me the message. Then run **B0c** again: `names_agree` must say `yes`. This also removes the old name from every screen or report that reads the header.
 
 ### B1. Create the worksheet
 
@@ -776,11 +1080,16 @@ The script is written by Antigravity from prompt **II2** in the spec, because it
 | Manifest | Before deleting, saves the primary keys of every removed row in `zz_cleanup.manifest` |
 | Collateral report | Lists, per table, any row that belongs to something you are **keeping** but would still be removed because it depends on a removed record through a required link (for example a requisition on a kept unit that was created by a demo user). You have decided those rows are **deleted**; the run still prints the list and stops until someone has read it and repeats the command with `--allow-collateral` |
 | Delete | One transaction. Rows that depend on a deleted record through a **required** link are deleted; through an **optional** link (for example a reporting manager) the link is cleared |
+| Guard triggers | The audit found 49. Every employee child table has an update guard and a delete block; the employee audit log, version and version-change tables block update and delete; the file event table blocks both. To delete demo employees the script switches off exactly those on the tables it deletes from, inside its transaction, prints the list before it applies, and checks that all 49 are enabled again before it commits. It fails, and rolls back, if one is left off |
+| History logs | Your decision of 6 Nov: rows of removed ids are trimmed (run with `--trim-history`). Rows of kept people are never touched |
 | After | Prints what remains and re-runs the health check (A9) |
 
-Of the 133 tables, the script may delete rows from **74** (people, organisation units, vendors and everything that belongs to them). **50** are never touched: roles, permissions, role-permission links, grades, designations, document types, leave types and plans, work schedules, holiday calendars, fiscal years, budget categories and periods, approval process definitions and versions, settings, org unit types, and the access, visibility and workflow master tables. **9** are history logs that mention people by id (approval events and outbox, employee file events and staging, security events, logout history, three API call logs): they are left as they are unless you ask for them to be trimmed. The spec (section 11) lists every table in each group.
+Of the 133 tables, the script may delete rows from **74** (people, organisation units, vendors and everything that belongs to them). **50** are never touched: roles, permissions, role-permission links, grades, designations, document types, leave types and plans, work schedules, holiday calendars, fiscal years, budget categories and periods, approval process definitions and versions, settings, org unit types, and the access, visibility and workflow master tables. **9** are history logs that mention people by id (approval events and outbox, employee file events and staging, security events, logout history, three API call logs): your decision of 6 Nov is that the rows that mention removed ids are trimmed (the script does it only with `--trim-history`, and only for removed ids). The spec (section 11) lists every table in each group.
 
 ---
+
+
+**Owner exception, 9 Nov 2026:** `--trim-history --allow-file-event-guard` permits disabling only `employee.TR_tbl_Employee_File_Event_PreventUpdateDelete` on Group B inside the cleanup transaction. It must be re-enabled and verified before commit. All other Group B guards still refuse apply.
 
 ## Part D. Link employees to users and lock the rules into the database
 
@@ -789,81 +1098,17 @@ Run **D1 early** (before B0: it only adds two empty columns). Run **the rest of 
 ### D1. Two new columns (nothing existing changes)
 
 ```sql
-ALTER TABLE auth.tbl_Users ADD linked_employee_id uniqueidentifier NULL;
-ALTER TABLE auth.tbl_Users ADD identity_exception_reason nvarchar(200) NULL;
+IF COL_LENGTH(N'auth.tbl_Users', N'linked_employee_id') IS NULL
+  ALTER TABLE auth.tbl_Users ADD linked_employee_id uniqueidentifier NULL;
+IF COL_LENGTH(N'auth.tbl_Users', N'identity_exception_reason') IS NULL
+  ALTER TABLE auth.tbl_Users ADD identity_exception_reason nvarchar(200) NULL;
 ```
 
 `linked_employee_id` is the real link (a proper key, one account per employee). `identity_exception_reason` is how a person-type account without an employee could be allowed in future (for example a break-glass account): it must be written down. Today there are **no** exceptions: the administrator is linked to a real employee (B0). The old `employee_id` text column stays for now so nothing breaks; it is retired in prompt II11.
 
 ### D2. Fill the link from what exists (dry run first)
 
-Only a **clean one-to-one match** is filled. A person login (`INTERNAL`) matches an employee in three ways: its old `employee_id` reference equals the employee code or GUID, or its sign-in email equals the employee's current work email. The login and the employee must each match exactly one counterpart. Everything else is listed for you to decide. The administrator is already linked by B0.
-
-```sql
-DECLARE @Commit bit = 0;   -- 0 = show only, 1 = save
-
-IF OBJECT_ID(N'tempdb..#pairs') IS NOT NULL DROP TABLE #pairs;
-IF OBJECT_ID(N'tempdb..#pairs2') IS NOT NULL DROP TABLE #pairs2;
-
-BEGIN TRAN;
-
-SELECT x.user_id, x.employee_id, STRING_AGG(x.basis, N'+') WITHIN GROUP (ORDER BY x.basis) AS basis
-INTO #pairs
-FROM (
-  SELECT DISTINCT m.user_id, m.employee_id, m.basis FROM (
-    SELECT u.user_id, e.employee_id, 'OLD_REFERENCE' AS basis
-    FROM auth.tbl_Users u JOIN employee.tbl_Employee e ON e.employee_code = LTRIM(RTRIM(u.employee_id))
-    WHERE u.UserType = N'INTERNAL' AND u.employee_id IS NOT NULL AND LTRIM(RTRIM(u.employee_id)) <> N''
-    UNION ALL
-    SELECT u.user_id, e.employee_id, 'OLD_REFERENCE'
-    FROM auth.tbl_Users u JOIN employee.tbl_Employee e
-      ON e.employee_id = TRY_CAST(LTRIM(RTRIM(u.employee_id)) AS uniqueidentifier)
-    WHERE u.UserType = N'INTERNAL'
-    UNION ALL
-    SELECT u.user_id, c.employee_id, 'WORK_EMAIL'
-    FROM auth.tbl_Users u
-    JOIN employee.tbl_Employee_Contact c
-      ON LOWER(LTRIM(RTRIM(c.work_email))) = LOWER(LTRIM(RTRIM(u.Email)))
-     AND c.effective_to IS NULL AND c.is_deleted = 0
-    WHERE u.UserType = N'INTERNAL'
-  ) m
-) x
-GROUP BY x.user_id, x.employee_id;
-
-SELECT p.user_id, p.employee_id, p.basis,
-       COUNT(*) OVER (PARTITION BY p.user_id)     AS employees_for_this_user,
-       COUNT(*) OVER (PARTITION BY p.employee_id) AS users_for_this_employee
-INTO #pairs2
-FROM #pairs p;
-
-UPDATE u
-SET linked_employee_id = p.employee_id, updated_at = SYSUTCDATETIME()
-FROM auth.tbl_Users u
-JOIN #pairs2 p ON p.user_id = u.user_id
-WHERE p.employees_for_this_user = 1 AND p.users_for_this_employee = 1 AND u.linked_employee_id IS NULL;
-
--- result 1: summary
-SELECT (SELECT COUNT(*) FROM auth.tbl_Users WHERE linked_employee_id IS NOT NULL)             AS accounts_linked_now,
-       (SELECT COUNT(*) FROM #pairs2 WHERE employees_for_this_user > 1 OR users_for_this_employee > 1) AS ambiguous_pairs,
-       (SELECT COUNT(*) FROM auth.tbl_Users u
-         WHERE u.UserType = N'INTERNAL' AND u.linked_employee_id IS NULL)                      AS internal_accounts_still_unlinked,
-       (SELECT COUNT(*) FROM employee.tbl_Employee e
-         WHERE ISNULL(e.is_deleted, 0) = 0 AND e.archived_on IS NULL
-           AND NOT EXISTS (SELECT 1 FROM auth.tbl_Users u WHERE u.linked_employee_id = e.employee_id)) AS employees_without_account;
-
--- result 2: ambiguous (two accounts for one employee, or one account matching two employees)
-SELECT u.Username, e.employee_code, p.basis, p.employees_for_this_user, p.users_for_this_employee
-FROM #pairs2 p
-JOIN auth.tbl_Users u ON u.user_id = p.user_id
-JOIN employee.tbl_Employee e ON e.employee_id = p.employee_id
-WHERE p.employees_for_this_user > 1 OR p.users_for_this_employee > 1
-ORDER BY e.employee_code, u.Username;
-
-IF @Commit = 1 BEGIN COMMIT TRAN; PRINT 'Saved.'; END
-ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 1 to save.'; END
-```
-
-`employees_without_account` is expected to be above zero here: the accounts for those employees are created by provisioning (prompt II5).
+Run `scripts/identity/link-existing-users.ts --database <rehearsal>`. It reports old-code/GUID, current work-email and exact case-insensitive first/last-name candidates. Only unique one-to-one pairs are eligible, including already linked employees when checking uniqueness. Suggestions never apply without `link-decisions.csv` (`user,employee code,action`; LINK, EXCEPTION or REMOVE). EXCEPTION additionally requires a nonblank `reason` column and is forbidden for SYSADMIN-001. REMOVE is reported for the reviewed cleanup; this script never hard-deletes a login. Private reports contain unresolved pairs, dangling references and remaining unlinked INTERNAL accounts. Use `--apply --decisions <private-file>` only after reviewing that file. Provisioning (II5) creates missing employee accounts later.
 
 ### D2b. Person logins still unlinked (should be none after the clean-up and B0)
 
@@ -903,73 +1148,7 @@ One row, a unit inside CHAIRMAN, the administrator role listed, and `identity_ex
 
 ### D2d. Make the sign-in name the work email (dry run first)
 
-Your decision: the sign-in name is the **work email**. This step sets `Username` and `Email` of every linked person login to the employee's current work email (lower case). It changes the sign-in name of every such login, ends their sessions so they sign in again, and lists the ones it cannot change. **For the administrator it changes the sign-in name: update `E2E_ADMIN_USER` afterwards.**
-
-```sql
-DECLARE @Commit bit = 0;   -- 0 = show only, 1 = save
-
-IF OBJECT_ID(N'tempdb..#align') IS NOT NULL DROP TABLE #align;
-BEGIN TRAN;
-
-SELECT u.user_id, u.Username AS old_username, u.Email AS old_email, e.employee_code,
-       LOWER(LTRIM(RTRIM(c.work_email))) AS new_email,
-       CAST(1 AS bit) AS ok, CAST(NULL AS nvarchar(100)) AS problem
-INTO #align
-FROM auth.tbl_Users u
-JOIN employee.tbl_Employee e ON e.employee_id = u.linked_employee_id
-OUTER APPLY (SELECT TOP 1 y.work_email FROM employee.tbl_Employee_Contact y
-             WHERE y.employee_id = e.employee_id AND y.effective_to IS NULL AND y.is_deleted = 0
-             ORDER BY y.effective_from DESC) c
-WHERE u.UserType = N'INTERNAL';
-
-UPDATE #align SET ok = 0, problem = N'no work email'
-WHERE new_email IS NULL OR new_email = N'';
-
-UPDATE #align SET ok = 0, problem = N'work email longer than 150 characters'
-WHERE ok = 1 AND LEN(new_email) > 150;
-
-UPDATE #align SET ok = 0, problem = N'work email used by more than one employee'
-WHERE ok = 1 AND new_email IN (SELECT new_email FROM #align
-                               WHERE new_email IS NOT NULL AND new_email <> N''
-                               GROUP BY new_email HAVING COUNT(*) > 1);
-
-UPDATE a SET ok = 0, problem = N'work email already belongs to another login'
-FROM #align a
-WHERE a.ok = 1
-  AND EXISTS (SELECT 1 FROM auth.tbl_Users o
-              WHERE o.user_id <> a.user_id
-                AND (LOWER(o.Username) = a.new_email OR LOWER(o.Email) = a.new_email));
-
-DECLARE @changed TABLE (user_id uniqueidentifier PRIMARY KEY);
-DECLARE @now datetime2(3) = SYSUTCDATETIME();
-
-UPDATE u
-SET Username = a.new_email, Email = a.new_email, updated_at = @now
-OUTPUT inserted.user_id INTO @changed (user_id)
-FROM auth.tbl_Users u
-JOIN #align a ON a.user_id = u.user_id
-WHERE a.ok = 1 AND (LOWER(u.Username) <> a.new_email OR LOWER(u.Email) <> a.new_email);
-
-UPDATE s SET is_active = 0, revoked_at = @now, refresh_token_revoked_at = @now
-FROM auth.tbl_Login_Sessions s JOIN @changed c ON c.user_id = s.user_id
-WHERE s.is_active = 1;
-
--- result 1: summary
-SELECT (SELECT COUNT(*) FROM @changed)                                   AS sign_in_names_changed,
-       (SELECT COUNT(*) FROM #align WHERE ok = 1)                        AS already_or_now_correct,
-       (SELECT COUNT(*) FROM #align WHERE ok = 0)                        AS blocked;
-
--- result 2: what changed (no passwords, no hashes)
-SELECT a.employee_code, a.old_username AS was, a.new_email AS now
-FROM #align a JOIN @changed c ON c.user_id = a.user_id
-ORDER BY a.employee_code;
-
--- result 3: what could not be changed, and why (HR fixes these on the employee screen)
-SELECT a.employee_code, a.old_username, a.problem FROM #align a WHERE a.ok = 0 ORDER BY a.employee_code;
-
-IF @Commit = 1 BEGIN COMMIT TRAN; PRINT 'Saved. Update E2E_ADMIN_USER to the administrator''s new sign-in name.'; END
-ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 1 to save.'; END
-```
+Run `scripts/identity/link-existing-users.ts --database <rehearsal> --align-signin`. Default dry run reports changed, already-correct and blocked counts. `work-email-report.csv` contains the private HR blockers. It requires exactly one current, nonsuperseded contact, no placeholder, no shared address among **all** employees and no collision with another login. `--apply --align-signin` requires the owner's separate go; do not run it as part of the schema migration. It sets Username and Email to lower-case work email and revokes sessions in the same transaction. After saving, **update E2E_ADMIN_USER**.
 
 ### D3. What blocks the rules (rows to fix before D4)
 
@@ -979,8 +1158,8 @@ Each query should return **no rows**. Fix the data, or use the application, then
 -- 1. accounts that break the identity rule
 SELECT Username, UserType, vendor_id, linked_employee_id, identity_exception_reason
 FROM auth.tbl_Users
-WHERE NOT (
-     (UserType = N'INTERNAL' AND vendor_id IS NULL AND (linked_employee_id IS NOT NULL OR identity_exception_reason IS NOT NULL))
+WHERE UserType IS NULL OR NOT (
+     (UserType = N'INTERNAL' AND vendor_id IS NULL AND (linked_employee_id IS NOT NULL OR NULLIF(LTRIM(RTRIM(identity_exception_reason)), N'') IS NOT NULL))
   OR (UserType = N'VENDOR'   AND vendor_id IS NOT NULL AND linked_employee_id IS NULL)
   OR (UserType IN (N'SYSTEM', N'SERVICE_ACCOUNT') AND linked_employee_id IS NULL));
 
@@ -1001,12 +1180,12 @@ WHERE IsActive = 1 GROUP BY user_id, role_id, org_unit_id HAVING COUNT(*) > 1;
 
 -- 5. employees with two current assignments
 SELECT employee_id, COUNT(*) AS n FROM employee.tbl_Employee_Assignment
-WHERE is_current = 1 AND is_deleted = 0 GROUP BY employee_id HAVING COUNT(*) > 1;
+WHERE is_current = 1 AND is_deleted = 0 AND effective_to IS NULL AND superseded_version IS NULL GROUP BY employee_id HAVING COUNT(*) > 1;
 
 -- 6. a current assignment with no organisation unit
 SELECT a.assignment_id, e.employee_code, a.business_unit_name, a.department_name, a.section_name
 FROM employee.tbl_Employee_Assignment a JOIN employee.tbl_Employee e ON e.employee_id = a.employee_id
-WHERE a.is_current = 1 AND a.is_deleted = 0 AND a.org_unit_id IS NULL;
+WHERE a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL AND a.superseded_version IS NULL AND a.org_unit_id IS NULL;
 
 -- 7. a unit with two active heads (skip D4f if your organisation really uses co-heads)
 SELECT ou.org_code, COUNT(*) AS active_heads
@@ -1019,12 +1198,12 @@ SELECT e.employee_code AS ref, N'no work email' AS problem
 FROM employee.tbl_Employee e
 WHERE ISNULL(e.is_deleted, 0) = 0 AND e.archived_on IS NULL
   AND NOT EXISTS (SELECT 1 FROM employee.tbl_Employee_Contact c
-                  WHERE c.employee_id = e.employee_id AND c.effective_to IS NULL AND c.is_deleted = 0
+                  WHERE c.employee_id = e.employee_id AND c.effective_to IS NULL AND c.superseded_version IS NULL AND c.is_deleted = 0
                     AND c.work_email IS NOT NULL AND LTRIM(RTRIM(c.work_email)) <> N'')
 UNION ALL
 SELECT LOWER(LTRIM(RTRIM(work_email))), N'shared by several employees'
 FROM employee.tbl_Employee_Contact
-WHERE effective_to IS NULL AND is_deleted = 0 AND work_email IS NOT NULL AND LTRIM(RTRIM(work_email)) <> N''
+WHERE effective_to IS NULL AND superseded_version IS NULL AND is_deleted = 0 AND work_email IS NOT NULL AND LTRIM(RTRIM(work_email)) <> N''
 GROUP BY LOWER(LTRIM(RTRIM(work_email))) HAVING COUNT(*) > 1;
 
 -- 9. person logins whose sign-in name is not their sign-in email (run D2d first)
@@ -1035,20 +1214,35 @@ For #6: the names are text. Antigravity (prompt II3) matches them to units where
 
 ### D4. Constraints (each in its own run)
 
+An assignment is current only when `is_current=1`, `is_deleted=0`, `effective_to IS NULL` and `superseded_version IS NULL`. Closing history must precede inserting its replacement. Closed legacy rows retaining the current flag are excluded. The executable migration runs these statements atomically, including validation; any error rolls the complete schema change back. D2, D2d and assignment repair remain separate, previewed operations. New objects carry an `IdentityLinkOwned` extended property for safe schema rollback; pre-existing indexes are retained.
+
 ```sql
 -- 4a. a real link, and one account per employee
-ALTER TABLE auth.tbl_Users ADD CONSTRAINT FK_Users_Linked_Employee
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id = OBJECT_ID(N'auth.tbl_Users') AND name = N'FK_Users_Linked_Employee')
+BEGIN
+  ALTER TABLE auth.tbl_Users WITH NOCHECK ADD CONSTRAINT FK_Users_Linked_Employee
   FOREIGN KEY (linked_employee_id) REFERENCES employee.tbl_Employee (employee_id);
-CREATE UNIQUE INDEX UX_Users_Linked_Employee ON auth.tbl_Users (linked_employee_id)
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'CONSTRAINT', @level2name=N'FK_Users_Linked_Employee';
+END;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'auth.tbl_Users') AND name = N'UX_Users_Linked_Employee')
+BEGIN
+  CREATE UNIQUE INDEX UX_Users_Linked_Employee ON auth.tbl_Users (linked_employee_id)
   WHERE linked_employee_id IS NOT NULL;
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'INDEX', @level2name=N'UX_Users_Linked_Employee';
+END;
+ALTER TABLE auth.tbl_Users WITH CHECK CHECK CONSTRAINT FK_Users_Linked_Employee;
 ```
 
 ```sql
 -- 4b. the identity rule. NOCHECK = applies to new and changed rows now; the old rows are validated in the next step.
-ALTER TABLE auth.tbl_Users WITH NOCHECK ADD CONSTRAINT CK_Users_Identity CHECK (
-     (UserType = N'INTERNAL' AND vendor_id IS NULL AND (linked_employee_id IS NOT NULL OR identity_exception_reason IS NOT NULL))
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id = OBJECT_ID(N'auth.tbl_Users') AND name = N'CK_Users_Identity')
+BEGIN
+  ALTER TABLE auth.tbl_Users WITH NOCHECK ADD CONSTRAINT CK_Users_Identity CHECK (UserType IS NOT NULL AND (
+     (UserType = N'INTERNAL' AND vendor_id IS NULL AND (linked_employee_id IS NOT NULL OR NULLIF(LTRIM(RTRIM(identity_exception_reason)), N'') IS NOT NULL))
   OR (UserType = N'VENDOR'   AND vendor_id IS NOT NULL AND linked_employee_id IS NULL)
-  OR (UserType IN (N'SYSTEM', N'SERVICE_ACCOUNT') AND linked_employee_id IS NULL));
+  OR (UserType IN (N'SYSTEM', N'SERVICE_ACCOUNT') AND linked_employee_id IS NULL)));
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'CONSTRAINT', @level2name=N'CK_Users_Identity';
+END;
 -- when D3 query 1 returns nothing:
 ALTER TABLE auth.tbl_Users WITH CHECK CHECK CONSTRAINT CK_Users_Identity;
 ```
@@ -1057,32 +1251,60 @@ ALTER TABLE auth.tbl_Users WITH CHECK CHECK CONSTRAINT CK_Users_Identity;
 -- 4c. unique usernames, unique emails, and unique directory ids when present
 --     (run only when D3 query 2 returns nothing; if A2 already showed a unique index on the same column, skip that line)
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Users_Username' AND object_id = OBJECT_ID(N'auth.tbl_Users'))
+BEGIN
   CREATE UNIQUE INDEX UX_Users_Username ON auth.tbl_Users (Username);
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'INDEX', @level2name=N'UX_Users_Username';
+END;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Users_Email' AND object_id = OBJECT_ID(N'auth.tbl_Users'))
+BEGIN
   CREATE UNIQUE INDEX UX_Users_Email ON auth.tbl_Users (Email);
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'INDEX', @level2name=N'UX_Users_Email';
+END;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Users_Ad_Object' AND object_id = OBJECT_ID(N'auth.tbl_Users'))
+BEGIN
   CREATE UNIQUE INDEX UX_Users_Ad_Object ON auth.tbl_Users (ad_object_id) WHERE ad_object_id IS NOT NULL;
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'INDEX', @level2name=N'UX_Users_Ad_Object';
+END;
 ```
 
 ```sql
 -- 4d. role rows must point at real users and roles, and no duplicate active role
-ALTER TABLE auth.tbl_User_Roles WITH NOCHECK ADD CONSTRAINT FK_User_Roles_User
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id = OBJECT_ID(N'auth.tbl_User_Roles') AND name = N'FK_User_Roles_User')
+BEGIN
+  ALTER TABLE auth.tbl_User_Roles WITH NOCHECK ADD CONSTRAINT FK_User_Roles_User
   FOREIGN KEY (user_id) REFERENCES auth.tbl_Users (user_id);
-ALTER TABLE auth.tbl_User_Roles WITH NOCHECK ADD CONSTRAINT FK_User_Roles_Role
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_User_Roles', @level2type=N'CONSTRAINT', @level2name=N'FK_User_Roles_User';
+END;
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id = OBJECT_ID(N'auth.tbl_User_Roles') AND name = N'FK_User_Roles_Role')
+BEGIN
+  ALTER TABLE auth.tbl_User_Roles WITH NOCHECK ADD CONSTRAINT FK_User_Roles_Role
   FOREIGN KEY (role_id) REFERENCES masters.tbl_Roles (role_id);
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_User_Roles', @level2type=N'CONSTRAINT', @level2name=N'FK_User_Roles_Role';
+END;
 -- when D3 queries 3 and 4 return nothing:
 ALTER TABLE auth.tbl_User_Roles WITH CHECK CHECK CONSTRAINT FK_User_Roles_User;
 ALTER TABLE auth.tbl_User_Roles WITH CHECK CHECK CONSTRAINT FK_User_Roles_Role;
-CREATE UNIQUE INDEX UX_User_Roles_Active ON auth.tbl_User_Roles (user_id, role_id, org_unit_id) WHERE IsActive = 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'auth.tbl_User_Roles') AND name = N'UX_User_Roles_Active')
+BEGIN
+  CREATE UNIQUE INDEX UX_User_Roles_Active ON auth.tbl_User_Roles (user_id, role_id, org_unit_id) WHERE IsActive = 1;
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_User_Roles', @level2type=N'INDEX', @level2name=N'UX_User_Roles_Active';
+END;
 ```
 
 ```sql
 -- 4e. one current assignment per employee; a current assignment must have an organisation unit
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Employee_Assignment_Current' AND object_id = OBJECT_ID(N'employee.tbl_Employee_Assignment'))
+BEGIN
   CREATE UNIQUE INDEX UX_Employee_Assignment_Current ON employee.tbl_Employee_Assignment (employee_id)
-  WHERE is_current = 1 AND is_deleted = 0;
-ALTER TABLE employee.tbl_Employee_Assignment WITH NOCHECK ADD CONSTRAINT CK_Employee_Assignment_Current_Org
-  CHECK (is_current = 0 OR is_deleted = 1 OR org_unit_id IS NOT NULL);
+  WHERE is_current = 1 AND is_deleted = 0 AND effective_to IS NULL AND superseded_version IS NULL;
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'employee', @level1type=N'TABLE', @level1name=N'tbl_Employee_Assignment', @level2type=N'INDEX', @level2name=N'UX_Employee_Assignment_Current';
+END;
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id = OBJECT_ID(N'employee.tbl_Employee_Assignment') AND name = N'CK_Employee_Assignment_Current_Org')
+BEGIN
+  ALTER TABLE employee.tbl_Employee_Assignment WITH NOCHECK ADD CONSTRAINT CK_Employee_Assignment_Current_Org
+  CHECK (is_current = 0 OR is_deleted = 1 OR effective_to IS NOT NULL OR superseded_version IS NOT NULL OR org_unit_id IS NOT NULL);
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'employee', @level1type=N'TABLE', @level1name=N'tbl_Employee_Assignment', @level2type=N'CONSTRAINT', @level2name=N'CK_Employee_Assignment_Current_Org';
+END;
 -- when D3 query 6 returns nothing:
 ALTER TABLE employee.tbl_Employee_Assignment WITH CHECK CHECK CONSTRAINT CK_Employee_Assignment_Current_Org;
 ```
@@ -1090,22 +1312,32 @@ ALTER TABLE employee.tbl_Employee_Assignment WITH CHECK CHECK CONSTRAINT CK_Empl
 ```sql
 -- 4f. at most one active head per unit
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Org_Unit_Manager_One_Head' AND object_id = OBJECT_ID(N'masters.tbl_Org_Unit_Manager'))
+BEGIN
   CREATE UNIQUE INDEX UX_Org_Unit_Manager_One_Head ON masters.tbl_Org_Unit_Manager (org_unit_id)
   WHERE manager_role_code = 'HEAD' AND is_active = 1 AND effective_to IS NULL;
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'masters', @level1type=N'TABLE', @level1name=N'tbl_Org_Unit_Manager', @level2type=N'INDEX', @level2name=N'UX_Org_Unit_Manager_One_Head';
+END;
 ```
 
 ```sql
 -- 4g. for a person the sign-in name is the sign-in email (run D2d first; D3 query 9 must be empty)
-ALTER TABLE auth.tbl_Users WITH NOCHECK ADD CONSTRAINT CK_Users_Username_Is_Email
-  CHECK (UserType <> N'INTERNAL' OR Username = Email);
+IF NOT EXISTS (SELECT 1 FROM sys.objects WHERE parent_object_id = OBJECT_ID(N'auth.tbl_Users') AND name = N'CK_Users_Username_Is_Email')
+BEGIN
+  ALTER TABLE auth.tbl_Users WITH NOCHECK ADD CONSTRAINT CK_Users_Username_Is_Email
+  CHECK (UserType <> N'INTERNAL' OR (Username IS NOT NULL AND Email IS NOT NULL AND Username = Email));
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'CONSTRAINT', @level2name=N'CK_Users_Username_Is_Email';
+END;
 ALTER TABLE auth.tbl_Users WITH CHECK CHECK CONSTRAINT CK_Users_Username_Is_Email;
 ```
 
 ```sql
 -- 4h. one current work email per person (D3 query 8 must show no shared address)
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Employee_Contact_Work_Email_Current' AND object_id = OBJECT_ID(N'employee.tbl_Employee_Contact'))
+BEGIN
   CREATE UNIQUE INDEX UX_Employee_Contact_Work_Email_Current ON employee.tbl_Employee_Contact (work_email)
-  WHERE effective_to IS NULL AND is_deleted = 0 AND work_email IS NOT NULL;
+  WHERE effective_to IS NULL AND superseded_version IS NULL AND is_deleted = 0 AND work_email IS NOT NULL;
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'employee', @level1type=N'TABLE', @level1name=N'tbl_Employee_Contact', @level2type=N'INDEX', @level2name=N'UX_Employee_Contact_Work_Email_Current';
+END;
 ```
 
 > **Check after 4e and 4h.** The employee history writer may insert a new "current" row before it closes the old one. Inside one transaction that would now be refused by the unique index. Prompt II3 tests an assignment edit and a contact edit right after these indexes exist and, if needed, changes the order in the code (close the old row first, then insert the new one).
@@ -1113,6 +1345,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Employee_Contact_Work
 ### D5. One definition of "this employee may have access", then three triggers
 
 The definition lives in one view so the triggers, the integrity view and the application cannot disagree. An employee has access when: not deleted, `is_active` is not 0, not archived, status is not INACTIVE, and the end-of-service date (if any) has not passed in Dubai time.
+
+```sql
+IF OBJECT_ID(N'employee.vw_Employee_Effective_Status') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.vw_Employee_Effective_Status') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  THROW 50130, N'An existing Part D view or trigger has no migration ownership marker; review it first.', 1;
+```
 
 ```sql
 CREATE OR ALTER VIEW employee.vw_Employee_Effective_Status AS
@@ -1127,7 +1364,17 @@ SELECT e.employee_id, e.employee_code,
 FROM employee.tbl_Employee e;
 ```
 
+```sql
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.vw_Employee_Effective_Status') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'employee', @level1type=N'VIEW', @level1name=N'vw_Employee_Effective_Status';
+```
+
 **Trigger 1: an employee who is no longer active loses the login at once** (it can only switch access off, never on):
+
+```sql
+IF OBJECT_ID(N'employee.TR_Employee_Disable_Account') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.TR_Employee_Disable_Account') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  THROW 50130, N'An existing Part D view or trigger has no migration ownership marker; review it first.', 1;
+```
 
 ```sql
 CREATE OR ALTER TRIGGER employee.TR_Employee_Disable_Account
@@ -1147,7 +1394,7 @@ BEGIN
   FROM inserted i
   JOIN employee.vw_Employee_Effective_Status v ON v.employee_id = i.employee_id AND v.is_effective_active = 0
   JOIN auth.tbl_Users u ON u.linked_employee_id = i.employee_id
-  WHERE u.is_active = 1;
+  ;
 
   IF NOT EXISTS (SELECT 1 FROM @hit) RETURN;
 
@@ -1160,7 +1407,19 @@ BEGIN
 END;
 ```
 
+```sql
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.TR_Employee_Disable_Account') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'employee', @level1type=N'TABLE', @level1name=N'tbl_Employee', @level2type=N'TRIGGER', @level2name=N'TR_Employee_Disable_Account';
+```
+
 **Trigger 2: an account cannot be switched on (or created active) for an employee who may not have access:**
+
+**Writer compatibility (verified 9 Nov 2026):** enabling this INSERT/UPDATE trigger makes SQL Server reject DML `OUTPUT` without `INTO` for those actions. `UsersRepository.create` and `recordFailedLogin` now capture their output into table variables and SELECT the same result shape. Real API creation and the failed-login counter were tested with the trigger enabled. Legacy vendor/import writers require separate integration review; this migration does not claim those workflows are complete.
+
+```sql
+IF OBJECT_ID(N'auth.TR_Users_Identity_Guard') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.TR_Users_Identity_Guard') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  THROW 50130, N'An existing Part D view or trigger has no migration ownership marker; review it first.', 1;
+```
 
 ```sql
 CREATE OR ALTER TRIGGER auth.TR_Users_Identity_Guard
@@ -1180,7 +1439,17 @@ BEGIN
 END;
 ```
 
+```sql
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.TR_Users_Identity_Guard') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'TABLE', @level1name=N'tbl_Users', @level2type=N'TRIGGER', @level2name=N'TR_Users_Identity_Guard';
+```
+
 **Trigger 3: the organisation tree cannot loop, and a unit with people cannot be switched off:**
+
+```sql
+IF OBJECT_ID(N'masters.TR_Org_Unit_Guard') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'masters.TR_Org_Unit_Guard') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  THROW 50130, N'An existing Part D view or trigger has no migration ownership marker; review it first.', 1;
+```
 
 ```sql
 CREATE OR ALTER TRIGGER masters.TR_Org_Unit_Guard
@@ -1194,14 +1463,19 @@ BEGIN
   BEGIN
     DECLARE @loop int = 0;
     ;WITH up AS (
-      SELECT i.org_unit_id AS start_id, o.parent_id AS cur_id, 1 AS depth
-      FROM inserted i JOIN masters.tbl_Org_Unit o ON o.org_unit_id = i.org_unit_id
-      WHERE o.parent_id IS NOT NULL
+      SELECT i.org_unit_id AS start_id, i.parent_id AS cur_id,
+             CAST(N'/' + CONVERT(nvarchar(36), i.org_unit_id) + N'/' AS nvarchar(max)) AS visited,
+             CAST(0 AS bit) AS repeated
+      FROM inserted i WHERE i.parent_id IS NOT NULL
       UNION ALL
-      SELECT up.start_id, o.parent_id, up.depth + 1
+      SELECT up.start_id, o.parent_id,
+             up.visited + CONVERT(nvarchar(36), up.cur_id) + N'/',
+             CAST(CASE WHEN CHARINDEX(N'/' + CONVERT(nvarchar(36), up.cur_id) + N'/', up.visited) > 0
+                       THEN 1 ELSE 0 END AS bit)
       FROM up JOIN masters.tbl_Org_Unit o ON o.org_unit_id = up.cur_id
-      WHERE o.parent_id IS NOT NULL AND up.depth < 12)
-    SELECT @loop = 1 FROM up WHERE cur_id = start_id;
+      WHERE up.cur_id IS NOT NULL AND up.repeated = 0)
+    SELECT @loop = 1 FROM up WHERE repeated = 1 OR cur_id = start_id
+    OPTION (MAXRECURSION 32767);
     IF @loop = 1
     BEGIN
       ;THROW 50111, N'This move would put an organisation unit inside itself.', 1;
@@ -1215,7 +1489,7 @@ BEGIN
                  AND (EXISTS (SELECT 1 FROM employee.tbl_Employee_Assignment a
                               JOIN employee.vw_Employee_Effective_Status v
                                 ON v.employee_id = a.employee_id AND v.is_effective_active = 1
-                              WHERE a.org_unit_id = i.org_unit_id AND a.is_current = 1 AND a.is_deleted = 0)
+                              WHERE a.org_unit_id = i.org_unit_id AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL AND a.superseded_version IS NULL)
                       OR EXISTS (SELECT 1 FROM masters.tbl_Org_Unit c
                                  WHERE c.parent_id = i.org_unit_id AND c.is_active = 1)))
     BEGIN
@@ -1223,6 +1497,11 @@ BEGIN
     END
   END
 END;
+```
+
+```sql
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'masters.TR_Org_Unit_Guard') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'masters', @level1type=N'TABLE', @level1name=N'tbl_Org_Unit', @level2type=N'TRIGGER', @level2name=N'TR_Org_Unit_Guard';
 ```
 
 ### D5b. One-time sweep (the triggers only react to future changes)
@@ -1240,7 +1519,7 @@ SELECT u.user_id, u.Username, e.employee_code
 FROM auth.tbl_Users u
 JOIN employee.tbl_Employee e ON e.employee_id = u.linked_employee_id
 JOIN employee.vw_Employee_Effective_Status v ON v.employee_id = e.employee_id AND v.is_effective_active = 0
-WHERE u.is_active = 1;
+WHERE u.is_active = 1 OR EXISTS (SELECT 1 FROM auth.tbl_Login_Sessions s WHERE s.user_id = u.user_id AND s.is_active = 1);
 
 SELECT * FROM @hit ORDER BY employee_code;   -- these logins will be switched off
 
@@ -1258,6 +1537,11 @@ ELSE BEGIN ROLLBACK TRAN; PRINT 'Dry run only: nothing was saved. Set @Commit = 
 ### D6. The health view (the single place that answers "is anything out of line?")
 
 ```sql
+IF OBJECT_ID(N'auth.vw_Identity_Integrity') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.vw_Identity_Integrity') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  THROW 50130, N'An existing Part D view or trigger has no migration ownership marker; review it first.', 1;
+```
+
+```sql
 CREATE OR ALTER VIEW auth.vw_Identity_Integrity AS
 -- an active employee with no account
 SELECT CAST('EMPLOYEE_WITHOUT_ACCOUNT' AS varchar(40)) AS check_code, CAST('HIGH' AS varchar(6)) AS severity,
@@ -1270,7 +1554,7 @@ UNION ALL
 -- a person-type account with neither an employee nor a written exception
 SELECT 'PERSON_ACCOUNT_WITHOUT_EMPLOYEE', 'HIGH', 'user', u.user_id, u.Username, NULL
 FROM auth.tbl_Users u
-WHERE u.UserType = N'INTERNAL' AND u.linked_employee_id IS NULL AND u.identity_exception_reason IS NULL
+WHERE u.UserType = N'INTERNAL' AND u.linked_employee_id IS NULL AND NULLIF(LTRIM(RTRIM(u.identity_exception_reason)), N'') IS NULL
 UNION ALL
 -- a working login for an employee who no longer has access
 SELECT 'ACTIVE_ACCOUNT_INACTIVE_EMPLOYEE', 'HIGH', 'user', u.user_id, u.Username, e.employee_code
@@ -1289,13 +1573,13 @@ SELECT 'EMPLOYEE_WITHOUT_ORG_UNIT', 'HIGH', 'employee', e.employee_id, e.employe
 FROM employee.tbl_Employee e
 JOIN employee.vw_Employee_Effective_Status v ON v.employee_id = e.employee_id AND v.is_effective_active = 1
 WHERE NOT EXISTS (SELECT 1 FROM employee.tbl_Employee_Assignment a
-                  WHERE a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0 AND a.org_unit_id IS NOT NULL)
+                  WHERE a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL AND a.superseded_version IS NULL AND a.org_unit_id IS NOT NULL)
 UNION ALL
 -- the account's unit differs from where the employee actually works
 SELECT 'ACCOUNT_ORG_DIFFERS_FROM_EMPLOYEE_ORG', 'MEDIUM', 'user', u.user_id, u.Username, e.employee_code
 FROM auth.tbl_Users u
 JOIN employee.tbl_Employee e ON e.employee_id = u.linked_employee_id
-JOIN employee.tbl_Employee_Assignment a ON a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0
+JOIN employee.tbl_Employee_Assignment a ON a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL AND a.superseded_version IS NULL
 WHERE ISNULL(u.org_unit_id, '00000000-0000-0000-0000-000000000000')
    <> ISNULL(a.org_unit_id, '00000000-0000-0000-0000-000000000000')
 UNION ALL
@@ -1303,7 +1587,7 @@ UNION ALL
 SELECT 'ACCOUNT_PRIMARY_UNIT_MISSING', 'MEDIUM', 'user', u.user_id, u.Username, e.employee_code
 FROM auth.tbl_Users u
 JOIN employee.tbl_Employee e ON e.employee_id = u.linked_employee_id
-JOIN employee.tbl_Employee_Assignment a ON a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0
+JOIN employee.tbl_Employee_Assignment a ON a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL AND a.superseded_version IS NULL
 WHERE a.org_unit_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM auth.tbl_User_Org_Unit_Assignment x
                   WHERE x.user_id = u.user_id AND x.is_primary = 1 AND x.is_active = 1
@@ -1332,7 +1616,7 @@ UNION ALL
 -- a reporting manager who no longer has access
 SELECT 'REPORTING_MANAGER_NOT_ACTIVE', 'MEDIUM', 'employee', e.employee_id, e.employee_code, mg.employee_code
 FROM employee.tbl_Employee e
-JOIN employee.tbl_Employee_Assignment a ON a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0
+JOIN employee.tbl_Employee_Assignment a ON a.employee_id = e.employee_id AND a.is_current = 1 AND a.is_deleted = 0 AND a.effective_to IS NULL AND a.superseded_version IS NULL
 JOIN employee.tbl_Employee mg ON mg.employee_id = a.reporting_manager_employee_id
 JOIN employee.vw_Employee_Effective_Status vm ON vm.employee_id = mg.employee_id
 WHERE vm.is_effective_active = 0
@@ -1348,7 +1632,7 @@ SELECT 'EMPLOYEE_WITHOUT_WORK_EMAIL', 'HIGH', 'employee', e.employee_id, e.emplo
 FROM employee.tbl_Employee e
 JOIN employee.vw_Employee_Effective_Status v ON v.employee_id = e.employee_id AND v.is_effective_active = 1
 WHERE NOT EXISTS (SELECT 1 FROM employee.tbl_Employee_Contact c
-                  WHERE c.employee_id = e.employee_id AND c.effective_to IS NULL AND c.is_deleted = 0
+                  WHERE c.employee_id = e.employee_id AND c.effective_to IS NULL AND c.superseded_version IS NULL AND c.is_deleted = 0
                     AND c.work_email IS NOT NULL AND LTRIM(RTRIM(c.work_email)) <> N'')
 UNION ALL
 -- a person login whose sign-in name is not its sign-in email
@@ -1358,13 +1642,13 @@ UNION ALL
 -- the work email changed on the employee but the sign-in email has not been updated yet (a verified change is pending, or it was missed)
 SELECT 'SIGN_IN_EMAIL_DIFFERS_FROM_WORK_EMAIL', 'MEDIUM', 'user', u.user_id, u.Username, c.work_email
 FROM auth.tbl_Users u
-JOIN employee.tbl_Employee_Contact c ON c.employee_id = u.linked_employee_id AND c.effective_to IS NULL AND c.is_deleted = 0
+JOIN employee.tbl_Employee_Contact c ON c.employee_id = u.linked_employee_id AND c.effective_to IS NULL AND c.superseded_version IS NULL AND c.is_deleted = 0
 WHERE c.work_email IS NOT NULL AND LOWER(LTRIM(RTRIM(c.work_email))) <> LOWER(u.Email)
 UNION ALL
 -- the status copy kept on the temporal Core row disagrees with the employee header
 SELECT 'EMPLOYEE_STATUS_DIFFERS_FROM_CORE_COPY', 'MEDIUM', 'employee', e.employee_id, e.employee_code, NULL
 FROM employee.tbl_Employee e
-JOIN employee.tbl_Employee_Core c ON c.employee_id = e.employee_id AND c.effective_to IS NULL AND ISNULL(c.is_deleted, 0) = 0
+JOIN employee.tbl_Employee_Core c ON c.employee_id = e.employee_id AND c.effective_to IS NULL AND c.superseded_version IS NULL AND ISNULL(c.is_deleted, 0) = 0
 WHERE ISNULL(e.employment_status, '') <> ISNULL(c.employment_status, '')
    OR ISNULL(CONVERT(varchar(10), e.end_of_service_date, 23), '') <> ISNULL(CONVERT(varchar(10), c.end_of_service_date, 23), '')
    OR ISNULL(e.is_active, 2) <> ISNULL(c.is_active, 2)
@@ -1389,30 +1673,56 @@ WHERE (u.UserType = N'VENDOR' AND (u.vendor_id IS NULL OR u.linked_employee_id I
    OR (u.UserType = N'INTERNAL' AND u.vendor_id IS NOT NULL);
 ```
 
+```sql
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.vw_Identity_Integrity') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  EXEC sys.sp_addextendedproperty @name=N'IdentityLinkOwned', @value=N'identity-link', @level0type=N'SCHEMA', @level0name=N'auth', @level1type=N'VIEW', @level1name=N'vw_Identity_Integrity';
+```
+
 When the self-service role `EMPLOYEE` exists (self-service prompt SS1), the application adds three more checks to this view: a linked active account without the role, the role on an unlinked account, and `NO_ACTIVE_ADMINISTRATOR` (no active administrator login that belongs to an active employee; it needs the administrator role codes that the discovery audit finds).
 
 ### D7. Undo for Part D (only if you must)
 
+This reverses the Part D schema objects, not confirmed data changes. The two D1 columns and B0's existing link stay. It never restores sessions or changes credentials. Use the database copy to undo data changes. Only objects marked `IdentityLinkOwned` by this migration are removed. Existing username/email indexes are reused and preserved. An unowned view or trigger with the same name blocks the migration instead of being overwritten.
+
 ```sql
-DROP TRIGGER IF EXISTS employee.TR_Employee_Disable_Account;
-DROP TRIGGER IF EXISTS auth.TR_Users_Identity_Guard;
-DROP TRIGGER IF EXISTS masters.TR_Org_Unit_Guard;
-DROP VIEW IF EXISTS auth.vw_Identity_Integrity;
-DROP VIEW IF EXISTS employee.vw_Employee_Effective_Status;
-ALTER TABLE employee.tbl_Employee_Assignment DROP CONSTRAINT IF EXISTS CK_Employee_Assignment_Current_Org;
-DROP INDEX IF EXISTS UX_Employee_Assignment_Current ON employee.tbl_Employee_Assignment;
-DROP INDEX IF EXISTS UX_User_Roles_Active ON auth.tbl_User_Roles;
-ALTER TABLE auth.tbl_User_Roles DROP CONSTRAINT IF EXISTS FK_User_Roles_Role;
-ALTER TABLE auth.tbl_User_Roles DROP CONSTRAINT IF EXISTS FK_User_Roles_User;
-ALTER TABLE auth.tbl_Users DROP CONSTRAINT IF EXISTS CK_Users_Username_Is_Email;
-DROP INDEX IF EXISTS UX_Employee_Contact_Work_Email_Current ON employee.tbl_Employee_Contact;
-DROP INDEX IF EXISTS UX_Org_Unit_Manager_One_Head ON masters.tbl_Org_Unit_Manager;
-DROP INDEX IF EXISTS UX_Users_Ad_Object ON auth.tbl_Users;
-DROP INDEX IF EXISTS UX_Users_Email ON auth.tbl_Users;
-DROP INDEX IF EXISTS UX_Users_Username ON auth.tbl_Users;
-ALTER TABLE auth.tbl_Users DROP CONSTRAINT IF EXISTS CK_Users_Identity;
-DROP INDEX IF EXISTS UX_Users_Linked_Employee ON auth.tbl_Users;
-ALTER TABLE auth.tbl_Users DROP CONSTRAINT IF EXISTS FK_Users_Linked_Employee;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.TR_Employee_Disable_Account') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  DROP TRIGGER IF EXISTS employee.TR_Employee_Disable_Account;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.TR_Users_Identity_Guard') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  DROP TRIGGER IF EXISTS auth.TR_Users_Identity_Guard;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'masters.TR_Org_Unit_Guard') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  DROP TRIGGER IF EXISTS masters.TR_Org_Unit_Guard;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.vw_Identity_Integrity') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  DROP VIEW IF EXISTS auth.vw_Identity_Integrity;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.vw_Employee_Effective_Status') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  DROP VIEW IF EXISTS employee.vw_Employee_Effective_Status;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'employee.CK_Employee_Assignment_Current_Org') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  ALTER TABLE employee.tbl_Employee_Assignment DROP CONSTRAINT IF EXISTS CK_Employee_Assignment_Current_Org;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'employee.tbl_Employee_Assignment') AND i.name=N'UX_Employee_Assignment_Current' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Employee_Assignment_Current ON employee.tbl_Employee_Assignment;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'auth.tbl_User_Roles') AND i.name=N'UX_User_Roles_Active' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_User_Roles_Active ON auth.tbl_User_Roles;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.FK_User_Roles_Role') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  ALTER TABLE auth.tbl_User_Roles DROP CONSTRAINT IF EXISTS FK_User_Roles_Role;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.FK_User_Roles_User') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  ALTER TABLE auth.tbl_User_Roles DROP CONSTRAINT IF EXISTS FK_User_Roles_User;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.CK_Users_Username_Is_Email') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  ALTER TABLE auth.tbl_Users DROP CONSTRAINT IF EXISTS CK_Users_Username_Is_Email;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'employee.tbl_Employee_Contact') AND i.name=N'UX_Employee_Contact_Work_Email_Current' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Employee_Contact_Work_Email_Current ON employee.tbl_Employee_Contact;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'masters.tbl_Org_Unit_Manager') AND i.name=N'UX_Org_Unit_Manager_One_Head' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Org_Unit_Manager_One_Head ON masters.tbl_Org_Unit_Manager;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'auth.tbl_Users') AND i.name=N'UX_Users_Ad_Object' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Users_Ad_Object ON auth.tbl_Users;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'auth.tbl_Users') AND i.name=N'UX_Users_Email' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Users_Email ON auth.tbl_Users;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'auth.tbl_Users') AND i.name=N'UX_Users_Username' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Users_Username ON auth.tbl_Users;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.CK_Users_Identity') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  ALTER TABLE auth.tbl_Users DROP CONSTRAINT IF EXISTS CK_Users_Identity;
+IF EXISTS (SELECT 1 FROM sys.extended_properties ep JOIN sys.indexes i ON ep.class=7 AND ep.major_id=i.object_id AND ep.minor_id=i.index_id WHERE i.object_id=OBJECT_ID(N'auth.tbl_Users') AND i.name=N'UX_Users_Linked_Employee' AND ep.name=N'IdentityLinkOwned')
+  DROP INDEX IF EXISTS UX_Users_Linked_Employee ON auth.tbl_Users;
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=1 AND major_id=OBJECT_ID(N'auth.FK_Users_Linked_Employee') AND minor_id=0 AND name=N'IdentityLinkOwned')
+  ALTER TABLE auth.tbl_Users DROP CONSTRAINT IF EXISTS FK_Users_Linked_Employee;
 -- the two columns can stay (harmless); to remove them:
 -- ALTER TABLE auth.tbl_Users DROP COLUMN identity_exception_reason, linked_employee_id;
 ```

@@ -126,7 +126,7 @@ export function GeneralDetailsCard({
                                 ·
                               </span>
                               <Link
-                                href={employeeFixLink(employeeId, field.key)}
+                                scroll={false} href={employeeFixLink(employeeId, field.key)}
                                 className="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm"
                                 aria-label={`Add ${field.label}`}
                               >

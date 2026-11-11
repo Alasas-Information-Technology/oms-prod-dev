@@ -1,4 +1,5 @@
 "use client";
+import { PortalAccessPanel } from "../portal/PortalAccessPanel";
 
 import React, {
   useState,
@@ -59,7 +60,7 @@ export interface EmployeeFormShellProps {
   mode?: FormMode;
   initialData?: Partial<EmployeeFormData>;
   employeeId?: string;
-  onSave?: (data: EmployeeFormData) => Promise<void> | void;
+  onSave?: (data: EmployeeFormData, confirmDuplicatePerson?: boolean) => Promise<any> | void;
 }
 
 const DRAFT_ID_KEY = "current-employee-draft-id";
@@ -108,6 +109,7 @@ export function EmployeeFormShell({
   // Success dialog after creation
   const [showCreatedModal, setShowCreatedModal] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
 
   // EM9_CREATE_INTEGRATION
   const [lookups, setLookups] =
@@ -327,10 +329,12 @@ export function EmployeeFormShell({
 
   // --------------------------------------------------------------------------
   // Primary Create / Submit Handling
-  const handleCreate = useCallback(async () => {
+  const [createdEmployeeId, setCreatedEmployeeId] = useState<string | null>(null);
+  const handleCreate = useCallback(async (confirmDuplicate = false) => {
     if (savingEmployee) return;
     setCreateError("");
     setSaveError("");
+    if (!confirmDuplicate) setDuplicateWarning(null);
 
     setSavingEmployee(true);
     try {
@@ -341,7 +345,8 @@ export function EmployeeFormShell({
         fullName: [state.data.extras.fields.firstName, state.data.extras.fields.middleName, state.data.extras.fields.lastName].filter(Boolean).join(" ").trim(),
       };
       if (onSave) {
-        await onSave({ ...state.data, employee: record });
+        const saved = await onSave({ ...state.data, employee: record }, confirmDuplicate);
+        if (saved?.id) { record.id = saved.id; setCreatedEmployeeId(saved.id); }
       } else if (mode === "edit") {
         updateEmployee(record);
       } else {
@@ -354,19 +359,30 @@ export function EmployeeFormShell({
         await draftStore.clear(activeDraftId);
       }
 
+      setDuplicateWarning(null);
       setShowCreatedModal(true);
       setLiveAnnouncement(
         "Employee created successfully in OMS."
       );
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Could not create Employee.";
+    } catch (error: any) {
+      if (
+        error?.code === "DUPLICATE_PERSON_CONFIRMATION_REQUIRED" ||
+        error?.message?.includes("same identity document") ||
+        error?.message?.includes("DUPLICATE_PERSON")
+      ) {
+        setDuplicateWarning(
+          error?.message || "An employee has the same national ID or passport number as an existing employee."
+        );
+      } else {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Could not create Employee.";
 
-      setSaveError(message);
-      setCreateError(message);
-      setLiveAnnouncement(message);
+        setSaveError(message);
+        setCreateError(message);
+        setLiveAnnouncement(message);
+      }
     } finally {
       setSavingEmployee(false);
     }
@@ -546,6 +562,31 @@ return (
 
           {/* Step Section Content */}
           <div className="space-y-4">
+            {duplicateWarning && (
+              <div
+                data-testid="duplicate-person-warning"
+                role="alert"
+                className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 shadow-xs"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+                    <p className="font-medium">
+                      Duplicate person warning: {duplicateWarning}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="confirm-duplicate-person-btn"
+                    disabled={savingEmployee}
+                    onClick={() => handleCreate(true)}
+                    className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition"
+                  >
+                    Confirm and create employee
+                  </button>
+                </div>
+              </div>
+            )}
             {createError && <div data-testid="duplicate-employee-error" role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900">{createError}</div>}
             <EmployeeStepContent
               state={formState}
@@ -610,7 +651,7 @@ return (
             id="success-title"
             className="text-lg font-bold text-slate-900 mb-1"
           >
-            Employee Ready to Register!
+            Employee created
           </h3>
           <p className="text-xs text-slate-500 mb-4">
             EMP Number:{" "}
@@ -638,6 +679,7 @@ return (
             </div>
           </div>
 
+          {createdEmployeeId && <PortalAccessPanel employeeId={createdEmployeeId} />}
           <div className="flex items-center justify-end gap-3">
             <button
               type="button"

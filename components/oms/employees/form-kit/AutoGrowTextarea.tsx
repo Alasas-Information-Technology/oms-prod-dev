@@ -73,10 +73,12 @@ export function AutoGrowTextarea({
     onChange(newValue);
   };
 
+  const textareaId = React.useId();
+
   return (
     <div className="space-y-1.5 min-w-0">
       {/* Label */}
-      <label className="block text-sm font-medium text-slate-800">
+      <label htmlFor={textareaId} className="block text-sm font-medium text-slate-800">
         {label}
         {showRequired && req ? (
           <>
@@ -88,6 +90,7 @@ export function AutoGrowTextarea({
 
       {/* Textarea */}
       <textarea
+        id={textareaId}
         ref={textareaRef}
         rows={height}
         value={currentValue}

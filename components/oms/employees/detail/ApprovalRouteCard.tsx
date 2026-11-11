@@ -259,7 +259,7 @@ export function ApprovalRouteCard({
                       </div>
                       {canEdit && !isAsOf && (
                         <Link
-                          href={employeeFixLink(employeeId, 'reportingManager')}
+                          scroll={false} href={employeeFixLink(employeeId, 'reportingManager')}
                           className="font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:text-amber-950 p-1 -m-1"
                         >
                           Fix

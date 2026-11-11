@@ -811,6 +811,54 @@ function UserDetailPageContent() {
                   )}
                 </UserPanelCard>
 
+                {/* Linked Employee Card */}
+                <UserPanelCard
+                  title="Linked Employee"
+                  headerAction={
+                    (user.linkedEmployeeId || user.employeeId) ? (
+                      <Link
+                        href={`/app/employees/${encodeURIComponent(user.linkedEmployeeId || user.employeeId || "")}`}
+                        className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1 cursor-pointer"
+                        data-testid="view-linked-employee-link"
+                      >
+                        View employee profile <ChevronRight className="size-3" />
+                      </Link>
+                    ) : null
+                  }
+                >
+                  {(user.linkedEmployeeId || user.employeeId) ? (
+                    <>
+                      <UserPanelRow>
+                        <span className="text-muted-foreground w-1/3">Employee Code</span>
+                        <span className="w-2/3 text-foreground font-medium font-mono" data-testid="detail-linked-employee-code">
+                          {user.linkedEmployeeCode || user.employeeId || "—"}
+                        </span>
+                      </UserPanelRow>
+                      <UserPanelRow>
+                        <span className="text-muted-foreground w-1/3">Employee Name</span>
+                        <span className="w-2/3 text-foreground font-medium" data-testid="detail-linked-employee-name">
+                          {user.linkedEmployeeName || displayName}
+                        </span>
+                      </UserPanelRow>
+                      {user.identityExceptionReason && (
+                        <UserPanelRow>
+                          <span className="text-muted-foreground w-1/3">Identity Exception</span>
+                          <span className="w-2/3 text-rose-700 font-medium">
+                            {user.identityExceptionReason}
+                          </span>
+                        </UserPanelRow>
+                      )}
+                    </>
+                  ) : (
+                    <UserPanelRow>
+                      <span className="text-muted-foreground w-1/3">Status</span>
+                      <span className="w-2/3 text-amber-700 font-medium">
+                        No employee is linked to this account.
+                      </span>
+                    </UserPanelRow>
+                  )}
+                </UserPanelCard>
+
                 {/* Account */}
                 <UserPanelCard title="Account">
                   <UserPanelRow>
@@ -855,20 +903,9 @@ function UserDetailPageContent() {
                   )}
                 </UserPanelCard>
 
-                {/* Details */}
+                {/* Details (Read-only) */}
                 <UserPanelCard
                   title="Details"
-                  headerAction={
-                    can("USER.UPDATE") ? (
-                      <button
-                        type="button"
-                        className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1 cursor-pointer"
-                        onClick={() => setIsEditOpen(true)}
-                      >
-                        <Edit className="size-3" /> Edit
-                      </button>
-                    ) : null
-                  }
                 >
                   <UserPanelRow>
                     <span className="text-muted-foreground w-1/3">Full Name</span>

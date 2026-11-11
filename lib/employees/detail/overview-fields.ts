@@ -30,7 +30,13 @@ export const FIELD_TO_TAB_MAP: Record<string, string> = {
   countryOfBirth: 'personal',
   motherTongue: 'personal',
   bloodGroup: 'personal',
-  maritalStatus: 'additional',
+  maritalStatus: 'personal',
+  anniversaryDate: 'personal',
+  firstName: 'personal',
+  middleName: 'personal',
+  lastName: 'personal',
+  height: 'personal',
+  weight: 'personal',
 
   // contact
   workEmail: 'contact',
@@ -42,9 +48,9 @@ export const FIELD_TO_TAB_MAP: Record<string, string> = {
   permanent_address: 'contact',
 
   // employment & assignment
-  dateOfJoin: 'assign',
-  joiningDate: 'assign',
-  employmentType: 'assign',
+  dateOfJoin: 'overview',
+  joiningDate: 'overview',
+  employmentType: 'overview',
   companyName: 'assign',
   reportingManager: 'assign',
   reportingManagerId: 'assign',
@@ -56,6 +62,13 @@ export const FIELD_TO_TAB_MAP: Record<string, string> = {
   workArrangement: 'assign',
   noticePeriodDays: 'assign',
 
+  designationId: 'assign',
+  position: 'assign',
+  orgUnitId: 'assign',
+  vendorId: 'assign',
+  assignment: 'assign',
+  emergencyContacts: 'contact',
+  emergency_contacts: 'contact',
   // location
   location: 'assign',
   officeLocation: 'assign',
@@ -65,6 +78,9 @@ export const FIELD_TO_TAB_MAP: Record<string, string> = {
   shift: 'assign',
   costCenter: 'assign',
 
+  additional: 'additional',
+  overview: 'overview',
+  career: 'career',
   // collections & records
   languages: 'languages',
   skills: 'skills',
@@ -75,6 +91,8 @@ export const FIELD_TO_TAB_MAP: Record<string, string> = {
   documents: 'documents',
   benefits: 'benefits',
   tenancy: 'tenancy',
+  tenancyStartDate: 'tenancy',
+  tenancyEndDate: 'tenancy',
   disciplinary: 'disciplinary',
   awards: 'awards',
   sponsorship: 'sponsorship',
@@ -97,19 +115,19 @@ export function employeeFixLink(
 
   if (typeof gap === 'string') {
     const cleanGap = gap.trim();
-    const resolvedTab = FIELD_TO_TAB_MAP[cleanGap] || cleanGap;
+    const resolvedTab = /^(present|permanent)_/.test(cleanGap) ? 'contact' : FIELD_TO_TAB_MAP[cleanGap] || cleanGap;
     const isSection = Object.values(FIELD_TO_TAB_MAP).includes(cleanGap);
 
     if (isSection) {
-      return `/app/employees/${encId}/edit?tab=${encodeURIComponent(cleanGap)}`;
+      return `/app/employees/${encId}?edit=${encodeURIComponent(cleanGap)}`;
     }
 
-    return `/app/employees/${encId}/edit?tab=${encodeURIComponent(resolvedTab)}#${encodeURIComponent(cleanGap)}`;
+    return `/app/employees/${encId}?edit=${encodeURIComponent(resolvedTab)}&field=${encodeURIComponent(cleanGap)}`;
   }
 
   const { fieldKey, sectionKey } = gap;
-  const tab = sectionKey || FIELD_TO_TAB_MAP[fieldKey] || 'personal';
-  return `/app/employees/${encId}/edit?tab=${encodeURIComponent(tab)}#${encodeURIComponent(fieldKey)}`;
+  const tab = FIELD_TO_TAB_MAP[fieldKey] || (sectionKey && (FIELD_TO_TAB_MAP[sectionKey] || sectionKey)) || 'personal';
+  return `/app/employees/${encId}?edit=${encodeURIComponent(tab)}&field=${encodeURIComponent(fieldKey)}`;
 }
 
 /**

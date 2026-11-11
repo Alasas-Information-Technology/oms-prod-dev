@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   usePathname,
   useRouter,
@@ -58,6 +59,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -157,6 +159,8 @@ function PeopleListPageContent() {
 
   // Comprehensive Filter states
   const [selectedStatus, setSelectedStatus] = React.useState<string>("ALL");
+  const [hasExceptionOnly, setHasExceptionOnly] = React.useState<boolean>(false);
+  const [noEmployeeOnly, setNoEmployeeOnly] = React.useState<boolean>(false);
   const [selectedRole, setSelectedRole] = React.useState<string>("ALL");
   const [selectedDepartment, setSelectedDepartment] = React.useState<OrgUnitSummaryDto | null>(null);
   const [hasNoRoleOnly, setHasNoRoleOnly] = React.useState<boolean>(false);
@@ -232,6 +236,12 @@ function PeopleListPageContent() {
         : isLockedOnly
           ? "LOCKED"
           : undefined,
+    derivedStatus:
+      selectedStatus !== "ALL"
+        ? selectedStatus
+        : undefined,
+    hasException: hasExceptionOnly || undefined,
+    noEmployee: noEmployeeOnly || undefined,
     isLocked: isLockedOnly || undefined,
     sortBy,
     sortOrder,
@@ -421,6 +431,8 @@ function PeopleListPageContent() {
   // Filter count for badge
   const filterCount =
     (selectedStatus !== "ALL" ? 1 : 0) +
+    (hasExceptionOnly ? 1 : 0) +
+    (noEmployeeOnly ? 1 : 0) +
     (selectedRole !== "ALL" ? 1 : 0) +
     (selectedDepartment ? 1 : 0) +
     (hasNoRoleOnly ? 1 : 0) +
@@ -470,28 +482,57 @@ function PeopleListPageContent() {
     ];
 
     if (!isVendor) {
-      // INTERNAL COLUMNS
+      // INTERNAL COLUMNS: Linked Employee & Role
       baseColumns.push(
         {
-          key: "employeeId",
-          header: "Employee ID",
-          width: "125px",
+          key: "linkedEmployee",
+          header: "Linked Employee",
+          width: "200px",
           render: (_, row) => {
-            const employeeId = row.employeeId || row.profile?.employeeId;
-            if (!employeeId) {
-              return <span className="text-xs text-muted-foreground">—</span>;
+            const empCode = row.linkedEmployeeCode || row.employeeId || row.profile?.employeeId;
+            const empId = row.linkedEmployeeId || row.employeeId;
+            const empName = row.linkedEmployeeName;
+
+            if (!empCode && !empId) {
+              return (
+                <span
+                  data-testid="no-linked-employee-badge"
+                  className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900"
+                >
+                  No employee
+                </span>
+              );
             }
+
             return (
-              <span
-                className="inline-flex rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium"
-                style={{
-                  color: "#18366F",
-                  borderColor: "#D8E1F2",
-                  backgroundColor: "#F7FAFF",
-                }}
-              >
-                {employeeId}
-              </span>
+              <div className="flex flex-col min-w-[130px]">
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    href={`/app/employees/${encodeURIComponent(empId || empCode || "")}`}
+                    className="inline-flex rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold hover:underline"
+                    style={{
+                      color: "#18366F",
+                      borderColor: "#D8E1F2",
+                      backgroundColor: "#F7FAFF",
+                    }}
+                  >
+                    {empCode || "EMP"}
+                  </Link>
+                  {row.identityExceptionReason && (
+                    <span
+                      title={`Exception: ${row.identityExceptionReason}`}
+                      className="inline-flex items-center rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 border border-rose-300"
+                    >
+                      Exception
+                    </span>
+                  )}
+                </div>
+                {empName && (
+                  <span className="truncate text-xs text-muted-foreground mt-0.5">
+                    {empName}
+                  </span>
+                )}
+              </div>
             );
           },
         },
@@ -607,16 +648,33 @@ function PeopleListPageContent() {
       },
       {
         key: "status",
-        header: "Status",
-        width: "135px",
+        header: "Derived Status",
+        width: "145px",
         render: (_, row) => {
-          const status = resolveUserStatus(undefined, row);
+          const effectiveStatus = (row as any).derivedStatus || resolveUserStatus(undefined, row);
+          const metaMap: Record<string, { label: string; bg: string; text: string; border: string }> = {
+            ACTIVE: { label: "Active", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-300" },
+            INVITED: { label: "Invited", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-300" },
+            NOT_ACTIVATED: { label: "Not activated", bg: "bg-slate-100", text: "text-slate-700", border: "border-slate-300" },
+            LOCKED: { label: "Locked", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-300" },
+            DISABLED: { label: "Disabled", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-300" },
+            INVITATION_FAILED: { label: "Invitation failed", bg: "bg-rose-100", text: "text-rose-800", border: "border-rose-400" },
+          };
+          const meta = metaMap[effectiveStatus] || {
+            label: effectiveStatus,
+            bg: "bg-slate-50",
+            text: "text-slate-700",
+            border: "border-slate-200",
+          };
+
           return (
-            <UserStatusBadge
-              status={status}
-              showIcon={false}
-              showDot
-            />
+            <span
+              data-testid="user-derived-status"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.bg} ${meta.text} ${meta.border}`}
+            >
+              <span className="size-1.5 rounded-full bg-current" />
+              {meta.label}
+            </span>
           );
         },
       },
@@ -715,21 +773,6 @@ function PeopleListPageContent() {
                       Turn on access
                     </DropdownMenuItem>
                   )}
-
-                  {can("USER.DELETE") && (
-                    <DropdownMenuItem
-                      onClick={() =>
-                        setUserToDelete({
-                          userId: row.userId,
-                          username: row.username,
-                        })
-                      }
-                      className="gap-2 text-destructive focus:text-destructive"
-                    >
-                      <Trash2 className="size-4" />
-                      Remove user
-                    </DropdownMenuItem>
-                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -748,7 +791,7 @@ function PeopleListPageContent() {
   ]);
 
   return (
-    <div className="bg-card dark:bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
+    <div className="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col relative pb-10">
       <PageBarBreadcrumbs
         crumbs={[
           {
@@ -770,22 +813,22 @@ function PeopleListPageContent() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => router.push("/app/administration/users/import")}
+                  onClick={() => router.push("/app/administration/portal-access")}
                   className="h-8 text-xs font-semibold gap-1.5 border-border/80"
                 >
                   <FileSpreadsheet className="size-3.5 text-primary" />
-                  <span>Import users</span>
+                  <span>Bulk portal</span>
                 </Button>
               )}
 
               {can("USER.CREATE") && (
                 <Button
                   size="sm"
-                  onClick={() => router.push("/app/administration/users/new")}
+                  onClick={() => router.push("/app/employees/new")}
                   className="h-8 text-xs font-semibold gap-1.5 shadow-xs"
                 >
                   <Plus className="size-3.5" />
-                  <span>Invite user</span>
+                  <span>Add employee</span>
                 </Button>
               )}
             </>
@@ -826,21 +869,21 @@ function PeopleListPageContent() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => router.push("/app/administration/users/import")}
+                    onClick={() => router.push("/app/administration/portal-access")}
                     className="h-8 text-xs font-semibold gap-1.5"
                   >
                     <FileSpreadsheet className="size-3.5" />
-                    <span>Import</span>
+                    <span>Portal</span>
                   </Button>
                 )}
                 {can("USER.CREATE") && (
                   <Button
                     size="sm"
-                    onClick={() => router.push("/app/administration/users/new")}
+                    onClick={() => router.push("/app/employees/new")}
                     className="h-8 text-xs font-semibold gap-1.5"
                   >
                     <Plus className="size-3.5" />
-                    <span>Invite</span>
+                    <span>Add</span>
                   </Button>
                 )}
               </>
@@ -983,51 +1026,50 @@ function PeopleListPageContent() {
         {/* Unified Table Workspace Card */}
         <section
           aria-label="Users directory"
-          className="border rounded-lg bg-card overflow-hidden shadow-2xs"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] overflow-hidden"
         >
           {/* Top Row: Tab switcher on left, Comprehensive Filter + Search on right */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b overflow-hidden">
-            <div className="flex items-center gap-2 min-w-0">
-              <HaloTabs
-                className="w-full! mt-1"
-                value={selectedUserType}
-                onValueChange={(value) => {
-                  if (value === UserType.INTERNAL || value === UserType.VENDOR) {
-                    handleUserTypeSwitch(value);
-                  }
-                }}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/50 dark:bg-slate-900/40">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Button
+                variant={selectedUserType === UserType.INTERNAL ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => handleUserTypeSwitch(UserType.INTERNAL)}
+                className={cn(
+                  "h-9 px-3.5 text-xs font-semibold gap-2 rounded-xl transition-all cursor-pointer",
+                  selectedUserType === UserType.INTERNAL
+                    ? "bg-white dark:bg-slate-800 text-[#252d55] dark:text-slate-100 shadow-2xs border border-slate-200 dark:border-slate-700"
+                    : "text-slate-500 hover:text-[#252d55] dark:hover:text-slate-200"
+                )}
               >
-                <HaloTabsList variant="underline" className="border-none!">
-                  <HaloTabsTrigger
-                    className="cursor-pointer text-sm font-semibold flex items-center gap-1.5"
-                    value={UserType.INTERNAL}
-                    onClick={() => handleUserTypeSwitch(UserType.INTERNAL)}
-                  >
-                    <Users className="size-4" />
-                    <span>Internal Users</span>
-                    <span className="text-muted-foreground font-normal ml-0.5">
-                      ({internalTotalCount})
-                    </span>
-                  </HaloTabsTrigger>
+                <Users className="size-4 text-primary" />
+                <span>Internal Users</span>
+                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-normal ml-0.5 text-slate-600 dark:text-slate-400">
+                  {internalTotalCount}
+                </span>
+              </Button>
 
-                  <HaloTabsTrigger
-                    className="cursor-pointer text-sm font-semibold flex items-center gap-1.5"
-                    value={UserType.VENDOR}
-                    onClick={() => handleUserTypeSwitch(UserType.VENDOR)}
-                  >
-                    <Store className="size-4" />
-                    <span>Vendor Users</span>
-                    <span className="text-muted-foreground font-normal ml-0.5">
-                      ({vendorTotalCount})
-                    </span>
-                  </HaloTabsTrigger>
-                  <HaloTabsIndicator variant="underline" className="bottom-[-3]" />
-                </HaloTabsList>
-              </HaloTabs>
+              <Button
+                variant={selectedUserType === UserType.VENDOR ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => handleUserTypeSwitch(UserType.VENDOR)}
+                className={cn(
+                  "h-9 px-3.5 text-xs font-semibold gap-2 rounded-xl transition-all cursor-pointer",
+                  selectedUserType === UserType.VENDOR
+                    ? "bg-white dark:bg-slate-800 text-[#252d55] dark:text-slate-100 shadow-2xs border border-slate-200 dark:border-slate-700"
+                    : "text-slate-500 hover:text-[#252d55] dark:hover:text-slate-200"
+                )}
+              >
+                <Store className="size-4 text-primary" />
+                <span>Vendor Users</span>
+                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-normal ml-0.5 text-slate-600 dark:text-slate-400">
+                  {vendorTotalCount}
+                </span>
+              </Button>
             </div>
 
             {/* Filter and Search on right */}
-            <div className="flex items-center gap-2 sm:pr-3 py-1.5 shrink-0 px-3 sm:px-0">
+            <div className="flex items-center gap-2 shrink-0">
               {/* COMPREHENSIVE FILTER BUTTON */}
               <Popover>
                 <PopoverTrigger asChild>
@@ -1080,7 +1122,7 @@ function PeopleListPageContent() {
                     {/* STATUS FILTER */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-muted-foreground">
-                        Account Status
+                        Derived Status
                       </label>
                       <Select
                         value={selectedStatus}
@@ -1089,17 +1131,45 @@ function PeopleListPageContent() {
                           setPage(1);
                         }}
                       >
-                        <SelectTrigger className="h-9">
+                        <SelectTrigger className="h-9" data-testid="status-filter-trigger">
                           <SelectValue placeholder="All statuses" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="ALL">All statuses</SelectItem>
                           <SelectItem value="ACTIVE">Active</SelectItem>
                           <SelectItem value="INVITED">Invited</SelectItem>
+                          <SelectItem value="NOT_ACTIVATED">Not activated</SelectItem>
                           <SelectItem value="LOCKED">Locked</SelectItem>
-                          <SelectItem value="INACTIVE">Inactive</SelectItem>
+                          <SelectItem value="DISABLED">Disabled</SelectItem>
+                          <SelectItem value="INVITATION_FAILED">Invitation failed</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+
+                    {/* IDENTITY EXCEPTION & NO EMPLOYEE FILTERS */}
+                    <div className="flex flex-col gap-2 pt-2 border-t border-border/50">
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground">
+                        <Checkbox
+                          data-testid="filter-exception-checkbox"
+                          checked={hasExceptionOnly}
+                          onCheckedChange={(checked) => {
+                            setHasExceptionOnly(Boolean(checked));
+                            setPage(1);
+                          }}
+                        />
+                        <span>Identity exception only</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground">
+                        <Checkbox
+                          data-testid="filter-no-employee-checkbox"
+                          checked={noEmployeeOnly}
+                          onCheckedChange={(checked) => {
+                            setNoEmployeeOnly(Boolean(checked));
+                            setPage(1);
+                          }}
+                        />
+                        <span>No employee linked</span>
+                      </label>
                     </div>
 
                     {/* INTERNAL-SPECIFIC FILTERS */}
@@ -1254,7 +1324,7 @@ function PeopleListPageContent() {
               </Popover>
 
               {/* SEARCH INPUT */}
-              <div className="w-full sm:w-[280px] lg:w-[320px]">
+              <div className="w-full sm:w-[260px] lg:w-[300px]">
                 <Input
                   type="search"
                   placeholder={
@@ -1267,8 +1337,8 @@ function PeopleListPageContent() {
                     setSearchInput(event.target.value);
                     setPage(1);
                   }}
-                  startIcon={<Search className="size-4" />}
-                  className="block relative w-full rounded-md border-none! bg-card py-2 pl-9 pr-3 text-xs ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary shadow-2xs min-h-[36px] h-9"
+                  startIcon={<Search className="size-4 text-slate-400" />}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 text-xs font-medium text-[#252d55] dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 shadow-2xs"
                 />
               </div>
 
@@ -1277,7 +1347,7 @@ function PeopleListPageContent() {
                   variant="ghost"
                   size="icon"
                   onClick={clearFilters}
-                  className="size-9 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="size-9.5 shrink-0 rounded-xl text-slate-500 hover:text-[#252d55] cursor-pointer"
                   title="Reset all filters"
                 >
                   <RotateCcw className="size-4" />
@@ -1285,11 +1355,11 @@ function PeopleListPageContent() {
               )}
 
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="size-9 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="size-9.5 shrink-0 rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-[#252d55] hover:bg-slate-50 shadow-2xs cursor-pointer"
                 title="Refresh directory"
               >
                 <RefreshCw
@@ -1301,114 +1371,149 @@ function PeopleListPageContent() {
 
           {/* ACTIVE FILTER CHIPS */}
           {hasFilters && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2 bg-muted/15">
-              <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                Active filters
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/40 dark:bg-slate-900/30">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">
+                Active filters:
               </span>
 
               {searchInput && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setSearchInput("")}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#D8E1F2" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Search: {searchInput}
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Search: {searchInput}</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {selectedStatus !== "ALL" && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setSelectedStatus("ALL")}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#D8E1F2" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Status: {selectedStatus}
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Status: {selectedStatus}</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {selectedRole !== "ALL" && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setSelectedRole("ALL")}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#D8E1F2" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Role: {getRoleDisplayName(selectedRole)}
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Role: {getRoleDisplayName(selectedRole)}</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {selectedDepartment && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setSelectedDepartment(null)}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#D8E1F2" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Dept: {selectedDepartment.name}
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Dept: {selectedDepartment.name}</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {hasNoRoleOnly && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setHasNoRoleOnly(false)}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#C5D5F5" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  No role assigned
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>No role assigned</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {vendorFilter.trim() && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setVendorFilter("")}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#D8E1F2" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Vendor: {vendorFilter}
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Vendor: {vendorFilter}</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {isLockedOnly && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setIsLockedOnly(false)}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-foreground cursor-pointer hover:bg-muted/60"
-                  style={{ borderColor: "#FBCFE8" }}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Locked accounts only
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Locked accounts only</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
+              )}
+
+              {hasExceptionOnly && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setHasExceptionOnly(false)}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
+                >
+                  <span>Identity exception</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
+              )}
+
+              {noEmployeeOnly && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setNoEmployeeOnly(false)}
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
+                >
+                  <span>No employee linked</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               {(sortBy !== "createdAt" || sortOrder !== "DESC") && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     setSortBy("createdAt");
                     setSortOrder("DESC");
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-xs text-muted-foreground cursor-pointer hover:bg-muted/60"
+                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-500 dark:text-slate-400 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
                 >
-                  Sorted: {sortBy} ({sortOrder})
-                  <X className="size-3 text-muted-foreground" />
-                </button>
+                  <span>Sorted: {sortBy} ({sortOrder})</span>
+                  <X className="size-3 text-slate-400" />
+                </Button>
               )}
 
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={clearFilters}
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 Clear all
               </Button>
@@ -1416,9 +1521,10 @@ function PeopleListPageContent() {
           )}
 
           {/* Directory Table and Docked Summary Pane */}
-          <div className="flex gap-0 items-stretch min-h-[640px]">
+          <div className="flex gap-0 items-stretch min-h-[500px]">
             <div className="flex-1 min-w-0 h-full flex flex-col">
               <DataTable
+                embedded
                 columns={columns}
                 data={users}
                 keyField="userId"

@@ -1,4 +1,7 @@
 'use client';
+import { EmployeeForm } from '../EmployeeForm';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { PortalAccessPanel } from '../portal/PortalAccessPanel';
 
 import styles from './employee-detail.module.css';
 
@@ -12,6 +15,7 @@ import { calculateProfileCompleteness } from '@/lib/employees/form/profile-adapt
 import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
+import { toast } from 'sonner';
 import { EmployeeHistoryTab } from '../history/EmployeeHistoryTab';
 import { ApprovalRouteCard } from './ApprovalRouteCard';
 import { AttendanceCard } from './AttendanceCard';
@@ -43,6 +47,10 @@ export function EmployeeDetailShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const asOfVersion = searchParams.get('asOfVersion');
+  const editSection = searchParams.get('edit');
+  const editField = searchParams.get('field');
+  const editOrigin = React.useRef<HTMLElement | null>(null);
+  const [savingEdit, setSavingEdit] = React.useState(false);
 
   // Permissions
   const { can } = usePermission();
@@ -75,6 +83,26 @@ export function EmployeeDetailShell({
     reload: reloadOverview,
   } = useEmployeeOverview(id, asOfVersion);
 
+  const canonicalId = String(profile?.employee.id || overview?.employeeId || id);
+  const canEditCurrent = canEdit && !profileLoading && !asOfVersion && !overview?.archived &&
+    !profile?.archivedOn && !profile?.employee?.archivedOn;
+
+  const closeEditor = React.useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('edit');
+    params.delete('field');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  const handleSaved = (scheduled: boolean) => {
+    toast.success(scheduled ? "Employee changes scheduled." : "Employee changes saved.");
+    closeEditor();
+    reloadProfile();
+    reloadOverview();
+  };
+
+  const contentRef = React.useRef<HTMLElement>(null);
   const workspaceRef = React.useRef<HTMLDivElement>(null);
   const alertsRef = React.useRef<HTMLDivElement>(null);
 
@@ -91,7 +119,7 @@ export function EmployeeDetailShell({
     const observer = new ResizeObserver(updateAlertHeight);
     observer.observe(alerts);
     return () => observer.disconnect();
-  }, []);
+  }, [profile, profileError]);
 
   // Sentinel for sticky compact header
   const sentinelRef = React.useRef<HTMLDivElement | null>(null);
@@ -223,6 +251,12 @@ export function EmployeeDetailShell({
 
   React.useEffect(() => {
     document.getElementById('main-content')?.scrollTo({ top: 0 });
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const transition = contentRef.current?.animate?.(
+      [{ opacity: 0.82, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 180, easing: 'ease-out' },
+    );
+    return () => transition?.cancel();
   }, [activeTab]);
 
   const isRecordTab = [
@@ -241,9 +275,11 @@ export function EmployeeDetailShell({
           <EmployeeCompactHeader
             className="!absolute !top-0"
             profile={profile}
+            routeId={id}
+            canonicalEmployeeId={canonicalId}
             overview={overview}
             visible={isCompactVisible}
-            canEdit={canEdit && !asOfVersion}
+            canEdit={Boolean(canEditCurrent)}
             canViewHistory={canViewHistory && hasVersions}
             onOpenVersions={() => setActiveTab('history')}
           />
@@ -296,13 +332,10 @@ export function EmployeeDetailShell({
         <>
           {/* Banners (as-of, archived, scheduled changes) */}
           <EmployeeDetailBanners
-
-
-
             version={overview?.version}
             archived={overview?.archived}
             scheduledChanges={overview?.scheduledChanges}
-            canEdit={canEdit && !asOfVersion}
+            canEdit={Boolean(canEditCurrent)}
             canRollback={canRollback}
             onReturnToCurrent={handleReturnToCurrent}
             onConfirmReinstate={handleConfirmReinstate}
@@ -320,27 +353,27 @@ export function EmployeeDetailShell({
           title={asOfVersion ? `Loading employee version ${asOfVersion}` : 'Loading employee profile'}
           description={asOfVersion ? 'Retrieving the saved profile for this version.' : 'Retrieving personal details and employment information.'}
         />
-      ) : (<div className={styles.layout}>
+      ) : profile && !profileError && (<div className={styles.layout}>
+        <div className={styles.identity} data-enter>
+          <EmployeeDetailHeader
+            profile={profile}
+            routeId={id}
+            canonicalEmployeeId={canonicalId}
+            overview={overview}
+            canEdit={Boolean(canEditCurrent)}
+            canArchive={canArchive && !asOfVersion}
+            canRollback={canRollback}
+            canViewHistory={canViewHistory}
+            onOpenVersions={() => setActiveTab('history')}
+            onSelectVersion={handleSelectVersion}
+            onReinstate={handleConfirmReinstate}
+            onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
+          />
+
+          {/* Sentinel for sticky header intersection detection */}
+          <div ref={sentinelRef} className="absolute bottom-0 h-px w-full pointer-events-none" aria-hidden="true" />
+        </div>
         <div className={styles.sidebar}>
-          {profile && (<div className="relative">
-            <EmployeeDetailHeader
-              profile={profile}
-              overview={overview}
-              canEdit={canEdit && !asOfVersion}
-              canArchive={canArchive && !asOfVersion}
-              canRollback={canRollback}
-              canViewHistory={canViewHistory}
-              onOpenVersions={() => setActiveTab('history')}
-              onSelectVersion={handleSelectVersion}
-              onReinstate={handleConfirmReinstate}
-              onNavigateTab={(tab) => setActiveTab(tab as DetailTabKey)}
-            />
-
-            {/* Sentinel for sticky header intersection detection */}
-            <div ref={sentinelRef} className="absolute bottom-0 h-px w-full pointer-events-none" aria-hidden="true" />
-
-
-          </div>)}
           {/* Section Rail */}
           {profile ? (
             <EmployeeDetailRail
@@ -358,7 +391,8 @@ export function EmployeeDetailShell({
         </div>
 
         {/* Content Area */}
-        <main
+        <section
+          ref={contentRef}
           aria-label="Employee detail tab content"
           className={cn(styles.content, "min-w-0 flex-1")}
         >
@@ -401,7 +435,8 @@ export function EmployeeDetailShell({
                 profile={profile}
                 completeness={completeness}
                 employeeId={id}
-                canEdit={canEdit}
+                canonicalEmployeeId={canonicalId}
+                canEdit={Boolean(canEditCurrent)}
                 asOfVersion={asOfVersion}
                 hasVersions={hasVersions}
                 onSelectVersion={handleSelectVersion}
@@ -416,99 +451,98 @@ export function EmployeeDetailShell({
               data-testid="employee-detail-content"
               className="min-w-0"
             >
-              <div className="flex items-center justify-between border-b border-border/60 pb-4">
+              <div className="flex items-center justify-between pb-1">
                 <div>
-                  <h2 className="text-3xl font-semibold tracking-tight text-foreground">
+                  <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
                     {activeTab === 'overview'
                       ? 'Overview'
                       : activeTab.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
                   </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {activeTab === 'overview'
-                      ? 'People, priorities and the details that keep work moving.'
-                      : `Details and records for ${activeTab}.`}
-                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">Employee details, reporting relationships and recent activity.</p>
                 </div>
               </div>
 
               {/* Overview Tab Content (Zones 1, 2, 3) */}
               {activeTab === 'overview' && profile ? (
-                <div className="mt-6 space-y-6">
+                <div className="mt-5 space-y-5">
                   {overviewLoading && !overview ? (
                     <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
                   ) : (
                     <div
-                      className={cn(
-                        "flex flex-col gap-6 items-start",
-                        "min-[1280px]:grid min-[1280px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] min-[1280px]:[grid-template-areas:'hierarchy_todo'_'hierarchy_operations'_'general_operations']",
-                        "min-[1680px]:grid-cols-[minmax(0,3.6fr)_minmax(0,5.4fr)_minmax(0,3fr)] min-[1680px]:[grid-template-areas:'todo_hierarchy_operations'_'general_hierarchy_operations']"
-                      )}
+                      className={styles.overviewGrid}
                       data-testid="overview-zone-container"
                     >
-                      {/* Hierarchy Block (Zone 2 at 1680+, Col 1 at 1280-1679) */}
-                      <div className="flex flex-col gap-6 w-full [grid-area:hierarchy] order-1 min-[1280px]:order-none">
-                        <OrganizationCard
-                          envelope={overview?.organization}
-                          employeeId={id}
-                          canEdit={canEdit && !asOfVersion}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <ApprovalRouteCard
-                          envelope={overview?.approvalRoute}
-                          employeeId={id}
-                          canEdit={canEdit && !asOfVersion}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                      </div>
-
-                      {/* To Do Block (Zone 1 at 1680+, Col 2 at 1280-1679) */}
-                      <div className="flex flex-col gap-6 w-full [grid-area:todo] order-2 min-[1280px]:order-none">
+                      <div className={styles.overviewStack}>
+                        <h3 className={styles.overviewLabel}>Record</h3>
                         <ToDoCard
                           completeness={completeness}
                           employeeId={id}
-                          canEdit={canEdit && !asOfVersion}
+                          canEdit={Boolean(canEditCurrent)}
                           isAsOf={Boolean(asOfVersion)}
                           onNavigateTab={(tab) => setActiveTab(tab)}
                           onOpenDocumentAdd={handleOpenDocumentAdd}
                         />
-                      </div>
-
-                      {/* General Details Block (Zone 1 at 1680+, Col 1 at 1280-1679) */}
-                      <div className="flex flex-col gap-6 w-full [grid-area:general] order-3 min-[1280px]:order-none">
+                  {!asOfVersion && can('EMPLOYEE_USER_LINK') && (
+                    <PortalAccessPanel employeeId={canonicalId} compact onChanged={() => {
+                      if (canonicalId.toLowerCase() !== id.toLowerCase()) {
+                        router.replace(`/app/employees/${encodeURIComponent(canonicalId)}`);
+                      } else {
+                        reloadProfile();
+                        reloadOverview();
+                      }
+                    }} />
+                  )}
                         <GeneralDetailsCard
                           profile={profile}
-                          canEdit={canEdit && !asOfVersion}
+                          canEdit={Boolean(canEditCurrent)}
                           isAsOf={Boolean(asOfVersion)}
                           onNavigateTab={(tab) => setActiveTab(tab)}
                         />
                       </div>
+                      <div className={styles.overviewSecondary}>
+                        <div className={styles.overviewStack}>
+                          <h3 className={styles.overviewLabel}>Reporting</h3>
+                          <OrganizationCard
+                            envelope={overview?.organization}
+                            employeeId={id}
+                            canEdit={Boolean(canEditCurrent)}
+                            isAsOf={Boolean(asOfVersion)}
+                            onRetry={reloadOverview}
+                          />
+                          <ApprovalRouteCard
+                            envelope={overview?.approvalRoute}
+                            employeeId={id}
+                            canEdit={Boolean(canEditCurrent)}
+                            isAsOf={Boolean(asOfVersion)}
+                            onRetry={reloadOverview}
+                          />
+                        </div>
 
-                      {/* Operations Block (Zone 3 at 1680+, Col 2 at 1280-1679) */}
-                      <div className="flex flex-col gap-6 w-full [grid-area:operations] order-4 min-[1280px]:order-none">
-                        <LeaveBalanceCard
-                          envelope={overview?.leave}
-                          employeeId={id}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <AttendanceCard
-                          envelope={overview?.attendance}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <EfficiencyCard
-                          envelope={overview?.efficiency}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <RecentActivityCard
-                          envelope={overview?.activity}
-                          canViewHistory={canViewHistory}
-                          onNavigateTab={(tab) => setActiveTab(tab)}
-                          onRetry={reloadOverview}
-                        />
+                        <div className={styles.overviewStack}>
+                          <h3 className={styles.overviewLabel}>Operations</h3>
+                          <LeaveBalanceCard
+                            envelope={overview?.leave}
+                            employeeId={id}
+                            isAsOf={Boolean(asOfVersion)}
+                            onRetry={reloadOverview}
+                          />
+                          <AttendanceCard
+                            envelope={overview?.attendance}
+                            isAsOf={Boolean(asOfVersion)}
+                            onRetry={reloadOverview}
+                          />
+                          <EfficiencyCard
+                            envelope={overview?.efficiency}
+                            isAsOf={Boolean(asOfVersion)}
+                            onRetry={reloadOverview}
+                          />
+                          <RecentActivityCard
+                            envelope={overview?.activity}
+                            canViewHistory={canViewHistory}
+                            onNavigateTab={(tab) => setActiveTab(tab)}
+                            onRetry={reloadOverview}
+                          />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -520,11 +554,46 @@ export function EmployeeDetailShell({
               )}
             </div>
           )}
-        </main>
+        </section>
       </div>)}
 
-
-
+      <Sheet open={Boolean(profile && !profileError && canEditCurrent && editSection)} onOpenChange={(open) => {
+        if (!open && !savingEdit) closeEditor();
+      }}>
+        <SheetContent
+          className="w-full gap-0 sm:max-w-[min(56rem,92vw)] motion-reduce:animate-none motion-reduce:transition-none"
+          onInteractOutside={(event) => event.preventDefault()}
+          onOpenAutoFocus={() => {
+            editOrigin.current = document.activeElement instanceof HTMLElement
+              ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const origin = editOrigin.current;
+            if (origin?.isConnected) {
+              event.preventDefault();
+              origin.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <SheetHeader className="border-b border-border bg-card px-5 py-5 pe-16 sm:px-6 sm:pe-16">
+            <SheetTitle className="font-display text-xl">Edit employee</SheetTitle>
+            <SheetDescription>{employeeName}</SheetDescription>
+          </SheetHeader>
+          {editSection && (
+            <EmployeeForm
+              key={`${id}:${editSection}:${editField ?? ''}`}
+              employeeId={id}
+              canonicalEmployeeId={canonicalId}
+              mode="edit"
+              editSection={editSection}
+              editField={editField}
+              onCancel={closeEditor}
+              onSaved={handleSaved}
+              onSavingChange={setSavingEdit}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

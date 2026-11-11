@@ -340,7 +340,7 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
 
       // Verify fix link targets
       const fixLink = uploadLinks[0];
-      expect(fixLink.getAttribute('href')).toContain('/app/employees/DEMO-EM9-002/edit');
+      expect(fixLink.getAttribute('href')).toContain('/app/employees/DEMO-EM9-002?edit=');
     });
 
     it('omits quick-fix links when canEdit is false or when viewing past as-of version', () => {

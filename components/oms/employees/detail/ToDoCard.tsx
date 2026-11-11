@@ -50,7 +50,6 @@ export function ToDoCard({
 
   const {
     percentage,
-    completedCount,
     totalCount,
     remainingCount,
     missingItems,
@@ -73,12 +72,6 @@ export function ToDoCard({
     return map;
   }, [missingItems]);
 
-  // Circular ring geometry
-  const radius = 26;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset =
-    circumference - (circumference * Math.min(Math.max(percentage, 0), 100)) / 100;
-
   return (
     <section
       aria-labelledby="todo-card-title"
@@ -100,9 +93,7 @@ export function ToDoCard({
           </h3>
         </div>
 
-        <span className="text-[11px] font-mono tabular-nums text-muted-foreground font-medium">
-          {percentage}% complete
-        </span>
+        {!isComplete && <span className="rounded-md bg-muted px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground">{missingItems.length}</span>}
       </div>
 
       {/* Complete State */}
@@ -118,56 +109,18 @@ export function ToDoCard({
             This record is complete
           </p>
           <p className="text-xs text-muted-foreground max-w-xs">
-            All 18 sections and required identity details have been captured.
+            All {totalCount} sections and required identity details have been captured.
           </p>
         </div>
       ) : (
         <>
-          {/* Ring + Summary Stats */}
-          <div className="mt-4 flex items-center gap-4">
-            {/* SVG Ring Progress */}
-            <div className="relative flex size-16 shrink-0 items-center justify-center">
-              <svg className="size-16 -rotate-90 transform" viewBox="0 0 64 64">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r={radius}
-                  strokeWidth="5"
-                  className="stroke-muted"
-                  fill="transparent"
-                />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r={radius}
-                  strokeWidth="5"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  className={cn(
-                    'transition-all duration-500',
-                    percentage === 100
-                      ? 'stroke-emerald-500'
-                      : 'stroke-primary'
-                  )}
-                  fill="transparent"
-                />
-              </svg>
-              <span className="absolute font-mono text-xs font-bold tabular-nums text-foreground">
-                {percentage}%
-              </span>
-            </div>
-
-            {/* Description */}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-foreground">
-                <span className="tabular-nums">{remainingCount}</span> sections to complete
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                <span className="tabular-nums font-semibold">{completedCount} of {totalCount}</span> sections complete ·{' '}
-                <span className="tabular-nums font-semibold">{missingItems.length}</span> details missing
-              </p>
-            </div>
+          <div className="mt-4">
+            <p className="text-sm font-semibold text-foreground">
+              <span className="tabular-nums">{remainingCount}</span> sections to complete
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+              Review the missing details below to keep this record up to date.
+            </p>
           </div>
 
           {/* Next 5 Gaps List */}
@@ -209,7 +162,7 @@ export function ToDoCard({
                       </button>
                     ) : (
                       <Link
-                        href={employeeFixLink(employeeId, {
+                        scroll={false} href={employeeFixLink(employeeId, {
                           fieldKey: gap.fieldKey,
                           sectionKey: gap.sectionKey,
                         })}
@@ -307,7 +260,7 @@ export function ToDoCard({
                           </button>
                         ) : (
                           <Link
-                            href={employeeFixLink(employeeId, {
+                            scroll={false} href={employeeFixLink(employeeId, {
                               fieldKey: gap.fieldKey,
                               sectionKey: gap.sectionKey,
                             })}

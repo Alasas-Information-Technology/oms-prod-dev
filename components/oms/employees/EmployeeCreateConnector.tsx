@@ -9,27 +9,23 @@ export function EmployeeCreateConnector() {
   return (
     <EmployeeFormShell
       mode="create"
-      onSave={async (data) => {
+      onSave={async (data, confirmDuplicatePerson) => {
         const payload = buildEmployeeCreatePayload(data);
-        try {
-          await createOmsEmployee(payload);
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          if (
-            msg.includes("Please log in") ||
-            msg.includes("Failed to fetch") ||
-            msg.includes("NetworkError") ||
-            msg.includes("401") ||
-            msg.includes("Unauthorized")
-          ) {
-            console.warn(
-              "createOmsEmployee unauthenticated or network error, proceeding with local creation:",
-              err
-            );
-            return;
+        const sendInvite =
+          data.extras?.fields?.sendInvitationImmediately !== "No" &&
+          data.extras?.fields?.sendInvitationImmediately !== false;
+        const finalPayload = confirmDuplicatePerson
+          ? { ...payload, confirmDuplicatePerson: true }
+          : payload;
+        const res = await createOmsEmployee(finalPayload as any);
+        if (sendInvite && res?.id) {
+          try {
+            await sendPortalInvitation(res.id);
+          } catch (err) {
+            console.warn("Portal invitation failed:", err);
           }
-          throw err;
         }
+        return res;
       }}
     />
   );

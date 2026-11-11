@@ -1,5 +1,5 @@
-import { NextRequest } from "next/server";
-import { proxyToBackend } from "@/lib/api/backend-proxy";
+import { NextRequest, NextResponse } from "next/server";
+import { proxyToBackend, validateForwarder } from "@/lib/api/backend-proxy";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,11 @@ interface RouteParams {
     path: string[];
   }>;
 }
+
+const REQUISITION_CONFIG = {
+  allowedMethods: ["GET", "POST", "PATCH", "PUT"],
+  allowedPathPrefixes: ["requisitions", "templates", "approvals", "workflow", "budget", "salary-grade", "reports"],
+};
 
 function getBackendPath(path: string[]) {
   const safePath = path
@@ -22,6 +27,10 @@ export async function GET(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("GET", path, REQUISITION_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
@@ -30,6 +39,10 @@ export async function POST(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("POST", path, REQUISITION_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
@@ -38,6 +51,10 @@ export async function PATCH(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("PATCH", path, REQUISITION_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
@@ -46,13 +63,18 @@ export async function PUT(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("PUT", path, REQUISITION_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
 export async function DELETE(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
-  return proxyToBackend(request, getBackendPath(path));
+  const validation = validateForwarder("DELETE", path, REQUISITION_CONFIG);
+  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
 }

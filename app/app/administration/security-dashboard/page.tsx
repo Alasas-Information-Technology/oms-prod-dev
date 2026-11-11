@@ -43,6 +43,7 @@ import {
   LockedAccountsDto,
   SessionsCreatedPerDayDto
 } from "@/lib/types/security.types";
+import { IdentityHealthPanel } from "@/components/identity/IdentityHealthPanel";
 
 export default function SecurityDashboard() {
   const [data, setData] = useState<RawDashboardResponse | null>(null);
@@ -391,6 +392,9 @@ export default function SecurityDashboard() {
                 <TabsTrigger value="sessions">
                   Active Sessions ({sessions.length})
                 </TabsTrigger>
+                <TabsTrigger value="identityHealth">
+                  Identity Health
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="failedLogins" className="flex-1 mt-0">
@@ -441,6 +445,10 @@ export default function SecurityDashboard() {
                     pageSizeOptions={[20, 50, 80]}
                   />
                 </div>
+              </TabsContent>
+
+              <TabsContent value="identityHealth" className="flex-1 mt-0">
+                <IdentityHealthPanel />
               </TabsContent>
             </Tabs>
           </div>

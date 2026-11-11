@@ -56,7 +56,7 @@ export function MissingBanner({
           <ul className="mt-3 flex flex-wrap gap-2">
             {missingItems.map((item) => {
               const showLink = canEdit && !isAsOf && employeeId;
-              const fixUrl = showLink ? employeeFixLink(employeeId, item.fieldKey) : '';
+              const fixUrl = showLink ? employeeFixLink(employeeId, { fieldKey: item.fieldKey, sectionKey: item.sectionKey }) : '';
               const actionWord = item.actionWord || 'Add';
               const label = item.label === 'Records' ? item.sectionTitle : item.label;
 
@@ -69,7 +69,7 @@ export function MissingBanner({
 
                   {showLink ? (
                     <Link
-                      href={fixUrl}
+                      scroll={false} href={fixUrl}
                       className="inline-flex items-center gap-0.5 font-bold text-amber-900 dark:text-amber-100 underline decoration-amber-500/50 underline-offset-2 hover:decoration-amber-800 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-500"
                       aria-label={`${actionWord} ${label}`}
                     >

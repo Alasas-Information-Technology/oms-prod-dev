@@ -8,6 +8,10 @@
  * can replace it later without changing consumer code.
  */
 
+import type { EmployeeFormData } from './types';
+import { INITIAL_EMPLOYEE_RECORD } from './use-employee-form-state';
+import { emptyHrmsExtras } from '@/components/oms/employees/employee-hrms';
+
 // Identification key for the current employee's draft
 const DRAFT_PREFIX = "diez-oms-employee-draft-v4:";
 
@@ -53,7 +57,7 @@ function draftKeyForCurrent(): string {
   return DRAFT_PREFIX + "current-" + now;
 }
 
-function parseDraft(text: string): EmployeeDraft | null {
+function parseDraft(text: string | null): EmployeeDraft | null {
   if (!text) return null;
   try {
     const parsed: unknown = JSON.parse(text);
@@ -67,7 +71,11 @@ function parseDraft(text: string): EmployeeDraft | null {
       position: p.position || "",
       department: p.department || "",
       activeStep: p.activeStep ?? 1,
-      data: p.data || { employee: {}, extras: {}, documents: [] },
+      data: {
+        employee: p.data?.employee ? { ...INITIAL_EMPLOYEE_RECORD, ...p.data.employee } : INITIAL_EMPLOYEE_RECORD,
+        extras: p.data?.extras ? { ...emptyHrmsExtras(), ...p.data.extras } : emptyHrmsExtras(),
+        documents: p.data?.documents || [],
+      },
       ui: p.ui || { noneFlags: {}, touched: {} },
       createdAt: p.createdAt || new Date().toISOString(),
       updatedAt: p.updatedAt || new Date().toISOString(),

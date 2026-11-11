@@ -13,6 +13,8 @@ import type { EmployeeOverviewResponse } from './types';
 
 export interface EmployeeCompactHeaderProps {
   profile: EmployeeProfile;
+  routeId?: string;
+  canonicalEmployeeId?: string;
   overview?: EmployeeOverviewResponse | null;
   visible: boolean;
   canEdit?: boolean;
@@ -27,6 +29,8 @@ export interface EmployeeCompactHeaderProps {
  */
 export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
   profile,
+  routeId,
+  canonicalEmployeeId,
   overview,
   visible,
   canEdit,
@@ -38,7 +42,7 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
 
   const root = profile?.employee || {};
   const fields = profile?.extras?.fields || {};
-  const employeeId = String(root.id || root.employeeId || '');
+  const employeeId = String(canonicalEmployeeId || root.id || root.employeeId || '');
   const employeeCode = String(root.employeeId || fields.employeeId || '');
   const fullName =
     String(root.fullName || '') ||
@@ -67,7 +71,7 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
       aria-label="Sticky employee summary"
       data-testid="employee-compact-header"
       className={cn(
-        'fixed top-14 inset-x-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md px-4 sm:px-6 py-2.5 shadow-sm transition-all',
+        'fixed top-14 inset-x-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md px-4 sm:px-6 py-2.5 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
         className
       )}
     >
@@ -109,7 +113,7 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
         <div className="flex shrink-0 items-center gap-2">
         {canEdit && !overview?.archived && (
           <Button asChild size="sm">
-            <Link href={`/app/employees/${encodeURIComponent(employeeId)}/edit`}>Edit employee</Link>
+            <Link href={`/app/employees/${encodeURIComponent(routeId || employeeId)}?edit=personal`} scroll={false}>Edit employee</Link>
           </Button>
         )}
         {canViewHistory && onOpenVersions && (

@@ -1,10 +1,10 @@
 'use client';
 
+import styles from './employee-detail.module.css';
 import * as React from 'react';
 import Link from 'next/link';
 import {
   Archive,
-  ChevronDown,
   History,
   MoreHorizontal,
   Pencil,
@@ -30,7 +30,6 @@ import {
   formatTenure,
   getContractChipInfo,
   getProbationChipInfo,
-  getInitials,
 } from '@/lib/datetime';
 import { cn } from '@/components/ui/utils';
 
@@ -39,6 +38,8 @@ import { VersionButtonMenu } from './VersionButtonMenu';
 
 export interface EmployeeDetailHeaderProps {
   profile: EmployeeProfile;
+  routeId?: string;
+  canonicalEmployeeId?: string;
   overview?: EmployeeOverviewResponse | null;
   canEdit?: boolean;
   canArchive?: boolean;
@@ -53,6 +54,8 @@ export interface EmployeeDetailHeaderProps {
 
 export function EmployeeDetailHeader({
   profile,
+  routeId,
+  canonicalEmployeeId,
   overview,
   canEdit = true,
   canArchive = false,
@@ -67,7 +70,7 @@ export function EmployeeDetailHeader({
   const root = profile.employee || {};
   const fields = profile.extras?.fields || {};
 
-  const id = String(root.id || root.employeeId || '');
+  const id = String(canonicalEmployeeId || root.id || root.employeeId || '');
   const { data: documentRequirements = [] } = useRequirements(id || undefined);
 
   // Mandatory document requirement warnings for header chip
@@ -151,15 +154,9 @@ export function EmployeeDetailHeader({
     <>
       <header
         data-testid="employee-detail-header"
-        className="relative w-full rounded-2xl border border-border/70 bg-card p-4 shadow-xs overflow-hidden"
+        className={styles.profileHeader}
       >
-
-
-
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-14 bg-primary/15 border-b border-primary/10" />
-        <div aria-hidden="true" className="absolute -top-10 -end-6 size-32 rounded-full border-[16px] border-primary/10" />
-        <div className="flex flex-col gap-3 relative">
-
+        <div className={styles.profileIdentity}>
           <AvatarUploader
             employeeId={id}
             fullName={fullName}
@@ -167,8 +164,8 @@ export function EmployeeDetailHeader({
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
-            size={64}
-            className="shrink-0 ring-4 ring-card rounded-full self-start"
+            size={72}
+            className="shrink-0 rounded-full ring-4 ring-muted"
           />
 
           {/* Left: Avatar + Identity + Chips */}
@@ -176,9 +173,9 @@ export function EmployeeDetailHeader({
           {/* Details */}
           <div className="min-w-0 flex-1">
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {employeeCode && (
-                <span className="font-semibold tabular-nums text-xs text-foreground/70">
+                <span className="font-mono tabular-nums text-xs tracking-wide text-muted-foreground">
                   {employeeCode}
                 </span>
               )}
@@ -195,30 +192,30 @@ export function EmployeeDetailHeader({
 
 
             {/* Title */}
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl break-words leading-tight">
+            <h1 className={styles.profileName}>
               {fullName}
             </h1>
 
             {/* Line 2: code · designation · department */}
-            <div className="mt-1.5 flex flex-col gap-0.5 text-sm leading-snug text-muted-foreground">
-              {designation && <span className="font-medium text-foreground/85 text-sm">{designation}</span>}
-              {department && <span className='font-medium text-foreground/85 text-sm'>{department}</span>}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-relaxed text-muted-foreground">
+              {designation && <span className="font-medium text-foreground text-sm">{designation}</span>}
+              {department && <span className={styles.department}>{department}</span>}
             </div>
 
 
             {/* Chips Row */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
 
               {/* Employment Type */}
               {employmentType && (
-                <span className="font-normal text-xs text-foreground/80">
-                  {employmentType.replace(/_/g, ' ')}
+                <span className="font-normal text-xs text-muted-foreground capitalize">
+                  {employmentType.toLowerCase().replace(/_/g, ' ')}
                 </span>
               )}
 
               {/* Location */}
               {location && (
-                <Badge variant="outline" className="font-normal text-xs text-foreground/80">
+                <Badge variant="outline" className="border-white/25 font-normal text-xs text-muted-foreground capitalize">
                   {location}
                 </Badge>
               )}
@@ -228,7 +225,7 @@ export function EmployeeDetailHeader({
 
 
               {formattedJoin && (
-                <span className="w-full text-xs leading-relaxed text-muted-foreground tabular-nums">
+                <span className="text-xs leading-relaxed text-muted-foreground tabular-nums">
                   Joined {formattedJoin}
                   {tenure ? ` · ${tenure}` : ''}
                 </span>
@@ -248,7 +245,7 @@ export function EmployeeDetailHeader({
                     'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums',
                     contractChip.isAmber
                       ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                      : 'border-border/80 bg-muted/50 text-foreground/80',
+                      : 'border-border bg-muted text-foreground',
                   )}
                 >
                   {contractChip.label}
@@ -257,7 +254,7 @@ export function EmployeeDetailHeader({
 
               {/* Probation */}
               {probationText && (
-                <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-800 tabular-nums dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300">
+                <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
                   {probationText}
                 </span>
               )}
@@ -294,12 +291,12 @@ export function EmployeeDetailHeader({
 
 
         </div>
-        <div className="mt-3 border-t border-border/60 pt-3">
+        <div className={styles.profileActions}>
           {/* Right: Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0 sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Version Button (only if versioning exists) */}
             {hasVersions && (
-              <div className="min-w-0 flex-1 [&>button]:h-9 [&>button]:w-full [&>button]:justify-between">
+              <div className="min-w-0 [&>button]:min-h-11 [&>button]:justify-between">
                 <VersionButtonMenu
                   compact
                   employeeId={id}
@@ -315,10 +312,10 @@ export function EmployeeDetailHeader({
 
             {/* Edit employee (absent when not permitted) */}
             {canEdit && !isArchived && (
-              <Button asChild size="icon" className="size-9 shrink-0 shadow-2xs">
-                <Link href={`/app/employees/${encodeURIComponent(id)}/edit`} aria-label="Edit employee" title="Edit employee">
+              <Button asChild size="sm" className={cn(styles.editButton, "min-h-11 shrink-0")}>
+                <Link href={`/app/employees/${encodeURIComponent(routeId || id)}?edit=personal`} scroll={false} aria-label="Edit employee" title="Edit employee">
                   <Pencil className="size-3.5" aria-hidden="true" />
-                  <span className="sr-only">Edit employee</span>
+                  <span>Edit employee</span>
                 </Link>
               </Button>
             )}
@@ -331,7 +328,7 @@ export function EmployeeDetailHeader({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="size-9 shadow-2xs"
+                    className="size-11 shadow-2xs"
                     aria-label="More employee actions"
                   >
                     <MoreHorizontal className="size-4" />

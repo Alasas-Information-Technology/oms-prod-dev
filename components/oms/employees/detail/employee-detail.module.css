@@ -1,16 +1,23 @@
 .workspace {
-  background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--secondary) 9%, transparent), transparent 45%), var(--background);
+  --profile-gap: 20px;
+  --profile-motion: 150ms;
+  --profile-ease: cubic-bezier(.2, .7, .3, 1);
+  background: color-mix(in srgb, var(--muted) 30%, var(--background));
 }
 .layout {
   display: grid;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--profile-gap);
   align-items: start;
+  max-inline-size: 1680px;
+  margin-inline: auto;
+}
+.identity {
+  position: relative;
+  grid-column: 1 / -1;
 }
 .sidebar {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: 12px;
 }
 .navigation {
   gap: 12px;
@@ -21,70 +28,77 @@
 .content {
   container-type: inline-size;
 }
-.eyebrow {
-  margin-bottom: 8px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+.overviewGrid, .overviewStack, .overviewSecondary {
+  display: grid;
+  min-width: 0;
+  gap: var(--profile-gap);
+  align-content: start;
+}
+.overviewGrid {
+  align-items: start;
 }
 .content section {
-  border-radius: 20px;
+  border-radius: var(--radius-xl, 16px);
   background: var(--card);
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 .content section h3 {
-  font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 1rem;
+  line-height: 1.4;
   font-weight: 650;
 }
-.content section > div:first-child {
-  border-bottom-color: color-mix(in srgb, var(--border) 60%, transparent);
-}
-.content [data-testid="todo-card"] {
-  background: color-mix(in srgb, var(--accent) 5%, var(--card));
-}
-.content [data-testid="overview-zone-container"] {
-  gap: 24px;
-}
-.sidebar header h1 {
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.2;
-  margin-top: 8px;
+.overviewStack > section {
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 .sidebar nav button {
-  min-height: 42px;
-  border-radius: 12px;
+  min-height: 44px;
 }
 .sidebar nav button[aria-current="page"] {
   background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
   color: var(--foreground);
 }
-@media (min-width: 1280px) {
-  .layout { grid-template-columns: 328px minmax(0, 1fr); }
-  .sidebar { position: sticky; top: calc(var(--employee-alert-height, 0px) + 20px); }
-  .sidebar header { padding: 16px; }
-  .content { padding-top: 8px; }
-}
-@media (max-width: 1279px) {
-  .sidebar header > div:nth-of-type(3) { flex-direction: row; align-items: flex-start; }
-}
-@media (max-width: 639px) {
-  .layout { gap: 24px; }
-  .sidebar header > div:nth-of-type(3) { flex-direction: column; }
-  .content section { padding: 20px; }
+.workspace :is(button, a, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 @media (min-width: 1280px) {
+  .layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
   .sidebar {
-    max-height: calc(100dvh - 96px - var(--employee-alert-height, 0px));
+    position: sticky;
+    inset-block-start: calc(var(--employee-alert-height, 0px) + 20px);
+    max-block-size: calc(100dvh - 96px - var(--employee-alert-height, 0px));
     overflow-y: auto;
-    scrollbar-width: none;
     padding-inline-end: 4px;
   }
-  .sidebar::-webkit-scrollbar { display: none; }
   .workspace :global([data-testid="employee-compact-header"]) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .identity[data-enter] {
+    animation: profile-enter 240ms var(--profile-ease) both;
+  }
+  .workspace :is(button, a)[data-slot="button"],
+  .sidebar nav button {
+    transition: background-color var(--profile-motion), color var(--profile-motion),
+      box-shadow var(--profile-motion), translate var(--profile-motion) var(--profile-ease);
+  }
+  .workspace :is(button, a)[data-slot="button"]:active:not(:disabled),
+  .sidebar nav button:active {
+    translate: 0 1px;
+  }
+  .sidebar [role="progressbar"] > div {
+    transition: transform 320ms var(--profile-ease);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .workspace :is(button, a)[data-slot="button"]:hover:not(:active, :disabled) {
+    translate: 0 -1px;
+  }
+}
+@keyframes profile-enter {
+  from { opacity: .72; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 .content :global([data-testid="general-details-cards"]) {
   grid-template-columns: minmax(0, 1fr);
@@ -162,4 +176,68 @@
   height: 28px;
   min-height: 28px;
   padding-block: 0;
+}
+
+@container (min-width: 680px) {
+  .overviewGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1080px) {
+  .overviewGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .overviewSecondary {
+    display: contents;
+  }
+}
+
+.profileHeader {
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+}
+.profileIdentity {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3vw, 28px);
+  padding: clamp(20px, 4vw, 40px);
+  background:
+    radial-gradient(ellipse at 92% 90%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 52%),
+    repeating-linear-gradient(130deg, transparent 0 30px, rgb(255 255 255 / .045) 31px 32px),
+    #202745;
+}
+.profileActions {
+  padding: 10px clamp(16px, 4vw, 40px);
+  border-block-start: 1px solid var(--border);
+}
+.overviewLabel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-end: -8px;
+  color: var(--muted-foreground);
+}
+.content h3.overviewLabel {
+  font-size: .75rem;
+  font-weight: 650;
+}
+.overviewLabel::after {
+  content: "";
+  flex: 1;
+  border-block-end: 1px solid var(--border);
+}
+.overviewStack > section {
+  box-shadow: none;
+}
+.overviewStack > :global([data-testid="todo-card"]) {
+  border-block-start: 2px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+}
+@media (max-width: 479px) {
+  .profileIdentity {
+    align-items: start;
+    flex-direction: column;
+  }
 }

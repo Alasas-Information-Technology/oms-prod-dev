@@ -191,7 +191,8 @@ export async function stageEmployeeFile(
     }
   );
 
-  return response.data?.data ?? response.data;
+  const body = response.data as any;
+  return body?.data ?? body;
 }
 
 /**
@@ -291,7 +292,8 @@ export async function commitEmployeeDocument(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents`,
     payload
   );
-  return response.data?.data ?? response.data;
+  const body = response.data as any;
+  return body?.data ?? body;
 }
 
 /**
@@ -306,7 +308,8 @@ export async function correctDocumentDetails(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents/${encodeURIComponent(slotId)}`,
     payload
   );
-  return response.data?.data ?? response.data;
+  const body = response.data as any;
+  return body?.data ?? body;
 }
 
 /**
@@ -319,7 +322,8 @@ export async function endEmployeeDocument(
   const response = await api.delete<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/documents/${encodeURIComponent(slotId)}`
   );
-  return response.data?.data ?? response.data;
+  const body = response.data as any;
+  return body?.data ?? body;
 }
 
 /**
@@ -374,7 +378,8 @@ export async function uploadProfilePhoto(
       crop,
     }
   );
-  return response.data?.data ?? response.data;
+  const body = response.data as any;
+  return body?.data ?? body;
 }
 
 /**
@@ -386,6 +391,7 @@ export async function deleteProfilePhoto(
   const response = await api.delete<any>(
     `/workforce/employees/${encodeURIComponent(employeeId)}/photo`
   );
-  return response.data?.data ?? response.data;
+  const body = response.data as any;
+  return body?.data ?? body;
 }
 

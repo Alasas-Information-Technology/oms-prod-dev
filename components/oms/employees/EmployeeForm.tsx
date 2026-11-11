@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { Button } from "@/components/ui/button";
+import { ORG_TIME_ZONE } from "@/lib/datetime";
+import { EmployeeDocumentsSection } from "./documents";
+import { addressFields, editValue, fieldAliases, listAliases, listFields, profileFields, rootFields } from "./employee-edit-fields";
 import { usePermission } from "@/hooks/usePermission";
 
 import type {
@@ -33,6 +37,8 @@ import type {
 import {
   cancelScheduledChange,
   getEmployeeProfile,
+  getEmployeeLookups,
+  type EmployeeLookups,
   reinstateEmployee,
   updateOmsEmployee,
   type EmployeeProfile as BackendProfile,
@@ -78,10 +84,10 @@ type DocInput = Omit<
 >;
 
 const controlClass =
-  "h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#252d55] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-600";
+  "h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60";
 
 const textAreaClass =
-  "min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-[#252d55] outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50";
+  "min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60";
 
 const CORE = new Set([
   "employeeId", "fullName", "position", "department",
@@ -151,15 +157,12 @@ const EMPTY_DOC: DocInput = {
 const filled = (value: unknown) =>
   String(value ?? "").trim().length > 0;
 
-const today = () => {
-  const now = new Date();
-
-  return `${now.getFullYear()}-${String(
-    now.getMonth() + 1
-  ).padStart(2, "0")}-${String(
-    now.getDate()
-  ).padStart(2, "0")}`;
-};
+const today = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: ORG_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date());
 
 function ageFrom(dob: string): string {
   if (!dob) return "—";
@@ -189,10 +192,22 @@ function ageFrom(dob: string): string {
 
 export function EmployeeForm({
   employeeId,
+  canonicalEmployeeId,
   mode: suppliedMode,
+  editSection,
+  editField,
+  onCancel,
+  onSaved,
+  onSavingChange,
 }: {
   employeeId?: string;
+  canonicalEmployeeId?: string;
   mode?: Mode;
+  editSection?: string;
+  editField?: string | null;
+  onCancel?: () => void;
+  onSaved?: (scheduled: boolean) => void;
+  onSavingChange?: (saving: boolean) => void;
 }) {
   const router = useRouter();
 
@@ -201,6 +216,13 @@ export function EmployeeForm({
     (employeeId ? "edit" : "create");
 
   const readonly = mode === "view";
+  const embedded = Boolean(onCancel);
+  const editedFields = React.useRef(new Set<string>());
+  const [editingRows, setEditingRows] = React.useState<Record<string, string>>({});
+  const initialLists = React.useRef<HrmsExtras["lists"]>({});
+  const editorBody = React.useRef<HTMLDivElement>(null);
+  const [lookups, setLookups] = React.useState<EmployeeLookups | null>(null);
+  const [lookupError, setLookupError] = React.useState(false);
 
   // ---------------------------------------
   // FORM STATE
@@ -213,7 +235,18 @@ export function EmployeeForm({
     React.useState(false);
 
   const [activeTab, setActiveTab] =
-    React.useState<TabId>("overview");
+    React.useState<TabId>(embedded ? "personal" : "overview");
+
+  React.useEffect(() => {
+    if (!embedded || activeTab !== "assign" || lookups || lookupError) return;
+    let active = true;
+    getEmployeeLookups().then((result) => {
+      if (active) setLookups(result);
+    }).catch(() => {
+      if (active) setLookupError(true);
+    });
+    return () => { active = false; };
+  }, [activeTab, embedded, lookups, lookupError]);
 
   const [employee, setEmployee] =
     React.useState<EmployeeRecord>(EMPTY);
@@ -271,11 +304,13 @@ export function EmployeeForm({
     React.useState(0);
 
   const reloadProfile = React.useCallback(() => {
+    setLoaded(false);
     setReloadTrigger((prev) => prev + 1);
   }, []);
 
   const { can } = usePermission();
   const canViewHistory = can("EMPLOYEE_HISTORY_VIEW");
+  const canViewSensitive = can("EMPLOYEE_SENSITIVE_VIEW");
 
   // EM9_PROFILE_EDIT
 
@@ -417,9 +452,9 @@ export function EmployeeForm({
             .map((row, index) => {
               const item: HrmsRow = {
                 id:
-                  typeof row.id === "string"
-                    ? row.id
-                    : "row-" + index,
+                  typeof row.itemKey === "string"
+                    ? row.itemKey
+                    : typeof row.id === "string" ? row.id : "row-" + index,
               };
 
               for (
@@ -431,7 +466,16 @@ export function EmployeeForm({
                     typeof entry
                   )
                 ) {
-                  item[column] = String(entry);
+                  item[column] = typeof entry === "boolean"
+                    ? entry ? "Yes" : "No"
+                    : String(entry);
+                  if (embedded) {
+                    const alias = Object.keys(listAliases).find((name) => listAliases[name] === column);
+                    if (alias) item[alias] = column === "completionMonth" && Number(entry) >= 1 && Number(entry) <= 12
+                      ? new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" })
+                          .format(new Date(Date.UTC(2020, Number(entry) - 1, 1)))
+                      : item[column];
+                  }
                 }
               }
 
@@ -439,6 +483,14 @@ export function EmployeeForm({
             });
         }
 
+        if (embedded && lists.emergencyContacts) {
+          lists.emergency = lists.emergencyContacts;
+        }
+        initialLists.current = lists;
+        editedFields.current.clear();
+        setEditingRows({});
+        setDrafts({});
+        setError("");
         setBackendProfile(profile);
         setEmployee(record);
 
@@ -475,40 +527,58 @@ export function EmployeeForm({
 
   // Deep-linking support for employeeFixLink: ?tab=<section>#<fieldKey>
   React.useEffect(() => {
-    if (typeof window === "undefined" || !loaded) return;
+    if (!loaded) return;
 
     const searchParams = new URLSearchParams(window.location.search);
-    const tabParam = searchParams.get("tab") as TabId | null;
-    const fieldParam =
-      searchParams.get("field") ||
-      (window.location.hash ? window.location.hash.replace("#", "") : null);
+    const requestedTab = editSection || searchParams.get("tab");
+    const tabParam = ({
+      assignment: "assign",
+      career: "qualification",
+      emergency: "contact",
+      emergencyContacts: "contact",
+      qualifications: "qualification",
+    } as Record<string, TabId>)[requestedTab || ""] || requestedTab as TabId | null;
+    const fieldParam = editField || searchParams.get("field") || window.location.hash.slice(1);
+    const controlKey = fieldParam === "joiningDate"
+      ? "dateOfJoin"
+      : Object.keys(fieldAliases).find((key) => fieldAliases[key] === fieldParam) || fieldParam;
 
     if (tabParam && TABS.some((t) => t.id === tabParam)) {
-      setActiveTab(tabParam);
+      const restricted = ["disciplinary", "sponsorship", "religiousLeave"].includes(tabParam);
+      setActiveTab(embedded && (tabParam === "history" || (restricted && !canViewSensitive))
+        ? "personal" : tabParam);
     }
 
     if (fieldParam) {
       const timer = setTimeout(() => {
         const target =
-          document.getElementById(`emp-${fieldParam}`) ||
-          document.getElementById(fieldParam) ||
-          document.querySelector(`[name="${fieldParam}"]`);
+          document.getElementById(`emp-${controlKey}`) ||
+          document.getElementById(controlKey);
 
         if (target) {
           (target as HTMLElement).focus?.();
-          target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+          target.scrollIntoView?.({ block: "center" });
         }
       }, 350);
 
       return () => clearTimeout(timer);
     }
-  }, [loaded]);
+  }, [loaded, editField, editSection, embedded, canViewSensitive]);
 
   // ---------------------------------------
   // READ FIELD VALUE
   // ---------------------------------------
 
   function valueOf(key: string): string {
+    if (embedded && !editedFields.current.has(key)) {
+      const storedKey = fieldAliases[key] || key;
+      const stored = rootFields.has(storedKey)
+        ? backendProfile?.employee[storedKey] ?? backendProfile?.extras.fields[storedKey]
+        : backendProfile?.extras.fields[storedKey];
+      if (typeof stored === "boolean") return stored ? "Yes" : "No";
+      if (typeof stored === "string" || typeof stored === "number") return String(stored);
+      return "";
+    }
     if (
       ["firstName", "middleName", "lastName"].includes(
         key
@@ -572,6 +642,7 @@ export function EmployeeForm({
     value: string
   ) {
     setError("");
+    editedFields.current.add(key);
 
     if (CORE.has(key)) {
       const mapped =
@@ -605,6 +676,7 @@ export function EmployeeForm({
           key.startsWith("present_") &&
           fields.sameAsPresent === "Yes"
         ) {
+          editedFields.current.add(`permanent_${key.slice("present_".length)}`);
           fields[
             `permanent_${key.slice(
               "present_".length
@@ -630,7 +702,25 @@ export function EmployeeForm({
   ) {
     const key = prefix + def.key;
     const id = `emp-${key}`;
-    const value = valueOf(key);
+    const rawValue = valueOf(key);
+    const value = def.type === "date" ? rawValue.slice(0, 10) : rawValue;
+    const apiKey = fieldAliases[key] || key;
+    if (embedded && (
+      (!rootFields.has(apiKey) && !profileFields.has(apiKey) && !/^(present|permanent)_/.test(key)) ||
+      ((apiKey === "religion" || apiKey === "dateOfDeath") && !canViewSensitive)
+    )) return null;
+
+    const masterOptions = embedded ? {
+      orgUnitId: lookups?.orgUnits,
+      designationId: lookups?.designations,
+      gradeId: lookups?.grades,
+      vendorId: lookups?.vendors,
+      reportingManagerId: lookups?.reportingManagers
+        ?.filter((option) => option.id.toLowerCase() !== String(canonicalEmployeeId || backendProfile?.employee.id).toLowerCase())
+        .map((option) => ({ id: option.id, name: option.fullName })),
+    } : {};
+    const usesLookup = Object.hasOwn(masterOptions, apiKey);
+    const choices = masterOptions[apiKey as keyof typeof masterOptions];
 
     return (
       <div
@@ -645,14 +735,23 @@ export function EmployeeForm({
         >
           {def.label}
 
-          {def.required && (
+          {def.required && (!embedded || ["firstName", "lastName"].includes(key)) && (
             <span className="ml-1 text-rose-500">
               *
             </span>
           )}
         </label>
 
-        {def.type === "select" ? (
+        {usesLookup ? (
+          <select id={id} value={value} disabled={readonly || !choices} className={controlClass}
+            onChange={(event) => changeField(key, event.target.value)}>
+            <option value="">{lookupError ? "Options unavailable" : choices ? "Select…" : "Loading options…"}</option>
+            {value && !choices?.some((option) => option.id === value) && (
+              <option value={value}>Current selection</option>
+            )}
+            {choices?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+          </select>
+        ) : def.type === "select" ? (
           <select
             id={id}
             disabled={readonly}
@@ -664,6 +763,7 @@ export function EmployeeForm({
           >
             <option value="">Select...</option>
 
+            {value && !def.options?.includes(value) && <option value={value}>{value}</option>}
             {(def.options || []).map((option) => (
               <option key={option} value={option}>
                 {option.replaceAll("_", " ")}
@@ -816,6 +916,9 @@ export function EmployeeForm({
   }
 
   const visibleTabs = TABS.filter((item) => {
+    if (embedded && ["history", "disciplinary", "sponsorship", "religiousLeave"].includes(item.id)) {
+      return item.id !== "history" && canViewSensitive;
+    }
     if (item.id === "history") {
       return mode !== "create" && Boolean(employee.id) && canViewHistory;
     }
@@ -828,6 +931,7 @@ export function EmployeeForm({
 
   function switchTab(tab: TabId) {
     setActiveTab(tab);
+    editorBody.current?.scrollTo({ top: 0 });
     setError("");
     setOpenedRow(null);
   }
@@ -902,9 +1006,10 @@ export function EmployeeForm({
       return;
     }
 
+    const editingId = editingRows[section];
     const entry: HrmsRow = {
-      id: crypto.randomUUID(),
       ...row,
+      id: editingId || crypto.randomUUID(),
     };
 
     const file = rowFiles[section];
@@ -951,19 +1056,25 @@ export function EmployeeForm({
       ...prev,
       lists: {
         ...prev.lists,
-        [section]: [
-          ...(prev.lists[section] || []),
-          entry,
-        ],
+        [section]: editingId
+          ? (prev.lists[section] || []).map((item) => item.id === editingId ? entry : item)
+          : [...(prev.lists[section] || []), entry],
       },
     }));
 
-    setDrafts((prev) => ({
-      ...prev,
-      [section]: {},
-    }));
-
+    clearRowDraft(section);
     setError("");
+  }
+
+  function clearRowDraft(section: string) {
+    setDrafts((prev) => ({ ...prev, [section]: {} }));
+    setEditingRows((prev) => ({ ...prev, [section]: "" }));
+  }
+
+  function startRowEdit(section: string, row: HrmsRow, firstField: string) {
+    setEditingRows((prev) => ({ ...prev, [section]: row.id }));
+    setDrafts((prev) => ({ ...prev, [section]: { ...row } }));
+    document.getElementById(`employee-row-${section}-${firstField}`)?.focus();
   }
 
   function removeRow(
@@ -971,6 +1082,7 @@ export function EmployeeForm({
     id: string
   ) {
     removeSessionAttachment(id);
+    if (editingRows[section] === id) clearRowDraft(section);
 
     setExtras((prev) => ({
       ...prev,
@@ -1002,39 +1114,40 @@ export function EmployeeForm({
     const draft =
       drafts[section] || {};
 
+    const availableFields = embedded
+      ? config.fields.filter((field) => listFields[section]?.includes(listAliases[field.key] || field.key))
+      : config.fields;
     const fields =
       section === "benefits" &&
       draft.benefit !== "Air Ticket"
-        ? config.fields.filter(
+        ? availableFields.filter(
             (f) =>
               !["sector", "amount"].includes(
                 f.key
               )
           )
-        : config.fields;
+        : availableFields;
 
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-[#252d55]">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">
             {config.title}
           </h2>
 
-          <p className="mt-1 text-xs text-slate-500">
-            Add multiple entries. Saved entries
-            appear in the register below.
+          <p className="mt-1 text-xs text-muted-foreground">
+            Apply entry changes, then select Save changes to update the employee record.
           </p>
         </div>
 
         {section === "approval" && (
           <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-            Demo configuration only: this does not
-            grant approval rights or submit requests.
+            Approval routing is configured in the approval engine.
           </p>
         )}
 
         {!readonly && (
-          <div className="rounded-xl border border-blue-100 bg-[#f6f9ff] p-4">
+          <div className="rounded-xl border border-border bg-muted/40 p-4">
             <div className="grid gap-4 md:grid-cols-2">
               {fields.map((def) => (
                 <div
@@ -1043,7 +1156,7 @@ export function EmployeeForm({
                     def.wide ? "md:col-span-2" : ""
                   }
                 >
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label htmlFor={`employee-row-${section}-${def.key}`} className="mb-1 block text-xs font-semibold text-muted-foreground">
                     {def.label}
 
                     {def.required && (
@@ -1055,6 +1168,7 @@ export function EmployeeForm({
 
                   {def.type === "select" ? (
                     <select
+                      id={`employee-row-${section}-${def.key}`}
                       className={controlClass}
                       value={
                         draft[def.key] || ""
@@ -1086,6 +1200,7 @@ export function EmployeeForm({
                     </select>
                   ) : def.type === "textarea" ? (
                     <textarea
+                      id={`employee-row-${section}-${def.key}`}
                       rows={2}
                       className={textAreaClass}
                       value={
@@ -1103,6 +1218,7 @@ export function EmployeeForm({
                     />
                   ) : (
                     <input
+                      id={`employee-row-${section}-${def.key}`}
                       className={controlClass}
                       type={def.type || "text"}
                       value={
@@ -1123,12 +1239,12 @@ export function EmployeeForm({
               ))}
             </div>
 
-            {[
+            {!embedded && [
               "family",
               "qualification",
               "experience",
             ].includes(section) && (
-              <label className="mt-4 block text-xs font-semibold text-slate-600">
+              <label className="mt-4 block text-xs font-semibold text-muted-foreground">
                 {section === "family"
                   ? "Family Photo (optional)"
                   : "Supporting Document (optional)"}
@@ -1140,7 +1256,7 @@ export function EmployeeForm({
                       ? ".png,.jpg,.jpeg"
                       : ".pdf,.png,.jpg,.jpeg"
                   }
-                  className="mt-2 block w-full rounded-lg border border-dashed border-blue-200 bg-white p-2 text-xs"
+                  className="mt-2 block w-full rounded-lg border border-dashed border-blue-200 bg-card p-2 text-xs"
                   onChange={(e) =>
                     setRowFiles((prev) => ({
                       ...prev,
@@ -1155,19 +1271,24 @@ export function EmployeeForm({
             <button
               type="button"
               onClick={() =>
-                addRow(section, config.fields)
+                addRow(section, availableFields)
               }
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#252d55] px-4 py-2.5 text-xs font-semibold text-white"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"
             >
               <Plus className="size-4" />
-              Add {config.title}
+              {editingRows[section] ? "Apply changes" : `Add ${config.title}`}
             </button>
+            {embedded && Object.values(draft).some(Boolean) && (
+              <Button type="button" variant="ghost" className="ms-2" onClick={() => clearRowDraft(section)}>
+                Clear entry
+              </Button>
+            )}
           </div>
         )}
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[600px] text-left text-xs">
-            <thead className="bg-[#eaf0fc] text-[#34416f]">
+            <thead className="bg-muted text-foreground">
               <tr>
                 {config.fields
                   .slice(0, 4)
@@ -1207,7 +1328,7 @@ export function EmployeeForm({
               ) : (
                 rows.map((row) => (
                   <React.Fragment key={row.id}>
-                    <tr className="border-t border-slate-100">
+                    <tr className="border-t border-border">
                       {config.fields
                         .slice(0, 4)
                         .map((def) => (
@@ -1239,7 +1360,13 @@ export function EmployeeForm({
                       </td>
 
                       {!readonly && (
-                        <td className="px-3 py-3">
+                        <td className="space-x-2 px-3 py-3">
+                          {embedded && !row.id.startsWith("row-") && (
+                            <Button type="button" variant="ghost" size="sm"
+                              onClick={() => startRowEdit(section, row, fields[0].key)}>
+                              Edit
+                            </Button>
+                          )}
                           <button
                             type="button"
                             onClick={() =>
@@ -1268,7 +1395,7 @@ export function EmployeeForm({
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {config.fields.map((def) => (
                               <div key={def.key}>
-                                <p className="text-[11px] text-slate-500">
+                                <p className="text-[11px] text-muted-foreground">
                                   {def.label}
                                 </p>
 
@@ -1280,7 +1407,7 @@ export function EmployeeForm({
 
                             {row.attachmentName && (
                               <div>
-                                <p className="text-[11px] text-slate-500">
+                                <p className="text-[11px] text-muted-foreground">
                                   Attachment
                                 </p>
 
@@ -1327,34 +1454,43 @@ export function EmployeeForm({
   // ---------------------------------------
 
   function contactTab() {
-    const same =
-      extras.fields.sameAsPresent === "Yes";
+    const same = extras.fields.sameAsPresent === "Yes";
+    const addressControls: FieldSpec[] = embedded
+      ? [...CONTACT_PRESENT, { key: "street", label: "Street" }, { key: "poBox", label: "PO box" }]
+      : CONTACT_PRESENT;
 
     return (
       <div className="space-y-5">
-        <h2 className="text-base font-semibold text-[#252d55]">
+        <h2 className="text-base font-semibold text-[var(--foreground)]">
           Contact Details
         </h2>
 
+        {embedded && renderFields([
+          { key: "email", label: "Work email", type: "email" },
+          { key: "personalEmail", label: "Personal email", type: "email" },
+          { key: "phone", label: "Mobile", type: "tel" },
+          { key: "alternateMobile", label: "Alternate mobile", type: "tel" },
+          { key: "residencePhone", label: "Residence phone", type: "tel" },
+        ])}
         <div className="grid gap-4 xl:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 p-4">
-            <h3 className="mb-4 text-sm font-semibold text-[#252d55]">
+          <section className="rounded-xl border border-border p-4">
+            <h3 className="mb-4 text-sm font-semibold text-[var(--foreground)]">
               Present Address
             </h3>
 
             {renderFields(
-              CONTACT_PRESENT,
+              addressControls,
               "present_"
             )}
           </section>
 
-          <section className="rounded-xl border border-slate-200 p-4">
+          <section className="rounded-xl border border-border p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[#252d55]">
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">
                 Permanent Address
               </h3>
 
-              <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+              <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 <input
                   type="checkbox"
                   disabled={readonly}
@@ -1362,6 +1498,9 @@ export function EmployeeForm({
                   onChange={(e) => {
                     const checked =
                       e.target.checked;
+                    if (embedded && checked) {
+                      addressControls.forEach((field) => editedFields.current.add(`permanent_${field.key}`));
+                    }
 
                     setExtras((prev) => {
                       const fields: Record<
@@ -1375,7 +1514,7 @@ export function EmployeeForm({
                       };
 
                       if (checked) {
-                        CONTACT_PRESENT.forEach(
+                        addressControls.forEach(
                           (f) => {
                             fields[
                               `permanent_${f.key}`
@@ -1406,7 +1545,7 @@ export function EmployeeForm({
               </p>
             ) : (
               renderFields(
-                CONTACT_PRESENT.map((f) => ({
+                addressControls.map((f) => ({
                   ...f,
                   required: false,
                 })),
@@ -1416,7 +1555,7 @@ export function EmployeeForm({
           </section>
         </div>
 
-        <div className="border-t border-slate-100 pt-5">
+        <div className="border-t border-border pt-5">
           {emergencyContacts()}
         </div>
       </div>
@@ -1435,22 +1574,23 @@ export function EmployeeForm({
 
     return (
       <div className="space-y-4">
-        <h3 className="text-sm font-semibold text-[#252d55]">
+        <h3 className="text-sm font-semibold text-[var(--foreground)]">
           Emergency Contacts
         </h3>
 
         {!readonly && (
-          <div className="rounded-xl bg-[#f6f9ff] p-4">
+          <div className="rounded-xl bg-muted/40 p-4">
             <div className="grid gap-4 md:grid-cols-2">
               {CONTACT_EMERGENCY.map((f) => (
                 <div key={f.key}>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label htmlFor={`employee-row-${key}-${f.key}`} className="mb-1 block text-xs font-semibold text-muted-foreground">
                     {f.label}
                     {f.required && " *"}
                   </label>
 
                   {f.type === "select" ? (
                     <select
+                      id={`employee-row-${key}-${f.key}`}
                       value={draft[f.key] || ""}
                       className={controlClass}
                       onChange={(e) =>
@@ -1475,6 +1615,7 @@ export function EmployeeForm({
                     </select>
                   ) : (
                     <input
+                      id={`employee-row-${key}-${f.key}`}
                       type={f.type || "text"}
                       value={draft[f.key] || ""}
                       className={controlClass}
@@ -1501,10 +1642,15 @@ export function EmployeeForm({
                   CONTACT_EMERGENCY
                 )
               }
-              className="mt-4 rounded-xl bg-[#252d55] px-4 py-2 text-xs font-semibold text-white"
+              className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
             >
-              + Add Contact
+              {editingRows[key] ? "Apply changes" : "Add contact"}
             </button>
+            {embedded && Object.values(draft).some(Boolean) && (
+              <Button type="button" variant="ghost" className="ms-2" onClick={() => clearRowDraft(key)}>
+                Clear entry
+              </Button>
+            )}
           </div>
         )}
 
@@ -1513,7 +1659,7 @@ export function EmployeeForm({
             rows.map((row) => (
               <div
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-xs"
               >
                 <span>
                   <strong>{row.name || row.contactName || "Contact"}</strong>
@@ -1522,7 +1668,13 @@ export function EmployeeForm({
                 </span>
 
                 {!readonly && (
-                  <div className="flex flex-col items-end">
+                  <div className="flex items-center gap-2">
+                    {embedded && !row.id.startsWith("row-") && (
+                      <Button type="button" variant="ghost" size="sm"
+                        onClick={() => startRowEdit(key, row, CONTACT_EMERGENCY[0].key)}>
+                        Edit
+                      </Button>
+                    )}
                     <button
                       type="button"
                       className="text-rose-600 font-medium hover:underline text-xs"
@@ -1535,15 +1687,13 @@ export function EmployeeForm({
                     >
                       Remove
                     </button>
-                    <span className="text-[10px] text-slate-400 mt-0.5">
-                      The record is kept in history from {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                    </span>
+
                   </div>
                 )}
               </div>
             ))
           ) : (
-            <p className="rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-400">
+            <p className="rounded-xl border border-dashed border-border p-4 text-xs text-slate-400">
               No emergency contacts added.
             </p>
           )}
@@ -1621,7 +1771,7 @@ export function EmployeeForm({
       label: string,
       type: "text" | "date" = "text"
     ) => (
-      <label className="text-xs font-semibold text-slate-600">
+      <label className="text-xs font-semibold text-muted-foreground">
         {label}
         <input
           type={type}
@@ -1647,7 +1797,7 @@ export function EmployeeForm({
 
     return (
       <div className="space-y-4">
-        <h2 className="text-base font-semibold text-[#252d55]">
+        <h2 className="text-base font-semibold text-[var(--foreground)]">
           Employee Documents
         </h2>
 
@@ -1660,9 +1810,9 @@ export function EmployeeForm({
         </p>
 
         {!readonly && (
-          <div className="rounded-xl border border-blue-100 bg-[#f6f9ff] p-4">
+          <div className="rounded-xl border border-border bg-muted/40 p-4">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Document Type *
 
                 <select
@@ -1687,7 +1837,7 @@ export function EmployeeForm({
                 </select>
               </label>
 
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Linked Family Member
 
                 <select
@@ -1725,7 +1875,7 @@ export function EmployeeForm({
                 "Document Number *"
               )}
 
-              <label className="text-xs font-semibold text-slate-600">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Status
 
                 <select
@@ -1766,7 +1916,7 @@ export function EmployeeForm({
                 "date"
               )}
 
-              <label className="text-xs font-semibold text-slate-600 md:col-span-2 xl:col-span-3">
+              <label className="text-xs font-semibold text-muted-foreground md:col-span-2 xl:col-span-3">
                 Upload File * (PDF/JPG/PNG,
                 max 10 MB)
 
@@ -1774,7 +1924,7 @@ export function EmployeeForm({
                   key={`${docData.documentCode}-${docs.length}`}
                   type="file"
                   accept=".pdf,.png,.jpg,.jpeg"
-                  className="mt-1.5 block w-full rounded-xl border border-dashed border-blue-200 bg-white p-3 text-xs"
+                  className="mt-1.5 block w-full rounded-xl border border-dashed border-blue-200 bg-card p-3 text-xs"
                   onChange={(e) =>
                     setDocFile(
                       e.target.files?.[0] || null
@@ -1787,7 +1937,7 @@ export function EmployeeForm({
             <button
               type="button"
               onClick={addDocument}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#252d55] px-4 py-2.5 text-xs font-semibold text-white"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"
             >
               <Plus className="size-4" />
               Add Document
@@ -1796,7 +1946,7 @@ export function EmployeeForm({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#252d55]">
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">
             Uploaded Document Register
             {" "}({filtered.length})
           </h3>
@@ -1822,9 +1972,9 @@ export function EmployeeForm({
           </select>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[990px] text-left text-xs">
-            <thead className="bg-[#eaf0fc] text-[#34416f]">
+            <thead className="bg-muted text-foreground">
               <tr>
                 {[
                   "Type",
@@ -1868,7 +2018,7 @@ export function EmployeeForm({
                   return (
                     <tr
                       key={doc.id}
-                      className="border-t border-slate-100"
+                      className="border-t border-border"
                     >
                       <td className="px-3 py-3">
                         {doc.documentType}
@@ -1986,11 +2136,11 @@ export function EmployeeForm({
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-lg font-semibold text-[#252d55]">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">
             Assign Employee
           </h2>
 
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Configure department, grade, workplace,
             shift and employment terms.
           </p>
@@ -2048,25 +2198,20 @@ export function EmployeeForm({
           return (
             <section
               key={group.title}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_18px_rgba(30,41,75,.05)]"
+              className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_4px_18px_rgba(30,41,75,.05)]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-[#edf3ff] to-[#f8faff] px-5 py-4">
+              <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-5 py-4">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#252d55]">
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">
                     {group.title}
                   </h3>
 
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {group.description}
                   </p>
                 </div>
 
-                <span
-                  aria-hidden="true"
-                  className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-[#38518b]"
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+
               </div>
 
               <div className="p-5">
@@ -2076,14 +2221,15 @@ export function EmployeeForm({
           );
         })}
 
-        <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-xs leading-relaxed text-blue-800">
+        {lookupError && embedded && <Button type="button" variant="outline" onClick={() => setLookupError(false)}>Retry loading assignment options</Button>}
+        {!embedded && <p className="rounded-xl border border-border bg-blue-50 p-4 text-xs leading-relaxed text-blue-800">
           Assignment category, department, designation,
           grade, vendor and shift are provisional form
           fields. They will use the real OMS master-table
           IDs once the backend is connected. The approval
           role here is a legacy reference only and does
           not grant permissions.
-        </p>
+        </p>}
       </div>
     );
   }
@@ -2113,27 +2259,38 @@ export function EmployeeForm({
     }
 
     if (activeTab === "documents") {
-      return documentsTab();
+      return embedded ? (
+        <EmployeeDocumentsSection
+          mode="edit"
+          employeeId={canonicalEmployeeId || employee.id}
+          canManage={can("EMPLOYEE_DOCUMENT_MANAGE")}
+          canViewSensitive={canViewSensitive}
+        />
+      ) : documentsTab();
     }
 
     if (REPEATING[activeTab]) {
       return repeatingTab(activeTab);
     }
 
-    const fields = SINGLE[activeTab] || [];
+    const fields = embedded && activeTab === "personal"
+      ? [...(SINGLE.overview || []).filter((field) =>
+          ["salutation", "firstName", "middleName", "lastName"].includes(field.key)),
+        ...(SINGLE.personal || [])]
+      : SINGLE[activeTab] || [];
 
     return (
       <div className="space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-[#252d55]">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">
             {TABS.find(
               (x) => x.id === activeTab
             )?.title}
           </h2>
 
-          <p className="mt-1 text-xs text-slate-500">
+          {!embedded && <p className="mt-1 text-xs text-muted-foreground">
             Fields marked * are required for this section.
-          </p>
+          </p>}
         </div>
 
         {renderFields(fields)}
@@ -2149,7 +2306,7 @@ export function EmployeeForm({
           </div>
         )}
 
-        {activeTab === "additional" && (
+        {!embedded && activeTab === "additional" && (
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             Access passwords and national ID numbers
             must not be collected in this browser demo;
@@ -2158,7 +2315,7 @@ export function EmployeeForm({
           </p>
         )}
 
-        {!readonly &&
+        {!embedded && !readonly &&
           !fields.some((f) => f.required) && (
             <button
               type="button"
@@ -2172,7 +2329,7 @@ export function EmployeeForm({
                   },
                 }))
               }
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-[#252d55]"
+              className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-[var(--foreground)]"
             >
               {extras.reviewed[activeTab]
                 ? "Mark as Not Reviewed"
@@ -2332,9 +2489,10 @@ export function EmployeeForm({
   async function save(
     e: React.FormEvent<HTMLFormElement>
   ) {
+    if (e.target !== e.currentTarget) return;
     e.preventDefault();
 
-    if (readonly || saving) return;
+    if (readonly || saving || backendProfile?.archivedOn) return;
 
     if (!employeeId || !backendProfile?.version) {
       setError(
@@ -2344,10 +2502,11 @@ export function EmployeeForm({
     }
 
     setSaving(true);
+    onSavingChange?.(true);
     setError("");
 
     try {
-      if (docFile || docs.length) {
+      if (!embedded && (docFile || docs.length)) {
         throw new Error(
           "EM5 document uploads are paused."
         );
@@ -2362,133 +2521,100 @@ export function EmployeeForm({
         );
       }
 
+      const pendingEntry = Object.keys(drafts).find((section) => Object.values(drafts[section]).some(Boolean));
+      if (pendingEntry) {
+        setActiveTab(pendingEntry === "emergency" ? "contact" : pendingEntry as TabId);
+        throw new Error("Apply or clear the entry you are editing before saving.");
+      }
+
       const changes: Record<string, unknown> = {};
       const fields: Record<string, unknown> = {};
 
-      const original = backendProfile.employee;
-      const oldFields = backendProfile.extras.fields;
-
-      const string = (value: unknown) =>
-        value == null ? "" : String(value);
-
-      const root = (key: string, current: string) => {
-        if (string(original[key]) !== current) {
-          changes[key] = current || null;
-        }
-      };
-
-      const field = (
-        key: string,
-        current: unknown
-      ) => {
-        const previous = oldFields[key];
-
-        if (
-          previous === current ||
-          (previous == null && current === "")
-        ) {
-          return;
-        }
-
-        fields[key] =
-          current === "" ? null : current;
-      };
-
-      root("firstName", valueOf("firstName"));
-      root("middleName", valueOf("middleName"));
-      root("lastName", valueOf("lastName"));
-      root("offerLetter", valueOf("offerLetter"));
-
-      root("dateOfJoin", employee.dateOfJoin);
-
-      root(
-        "employmentType",
-        employee.employmentType || ""
-      );
-
-      root("status", employee.status);
-
-      field("dateOfBirth", employee.dateOfBirth);
-      field("workEmail", employee.email);
-      field("mobile", employee.phone);
-      field("location", employee.location);
-      field("shift", employee.shift);
-      field("siteCode", employee.siteCode || "");
-
-      field(
-        "workArrangement",
-        employee.workArrangement || ""
-      );
-
-      field(
-        "contractEndDate",
-        employee.contractEndDate || ""
-      );
-
-      field("outsourced", employee.outsourced);
-      field("otEligible", employee.otEligible);
-
-      for (
-        const key of [
-          "nationality",
-          "gender",
-          "personalEmail",
-          "alternateMobile",
-          "residencePhone",
-          "orgUnitId",
-          "designationId",
-          "gradeId",
-          "vendorId",
-        ]
-      ) {
-        if (key in extras.fields) {
-          field(key, extras.fields[key]);
+      const lists: Record<string, unknown[]> = {};
+      for (const key of editedFields.current) {
+        const apiKey = fieldAliases[key] || key;
+        const value = editValue(apiKey, valueOf(key));
+        const address = /^(?:present|permanent)_(.+)$/.exec(apiKey);
+        if (rootFields.has(apiKey)) {
+          if (String(backendProfile.employee[apiKey] ?? "") !== String(value ?? "")) changes[apiKey] = value;
+        } else if (profileFields.has(apiKey) || (address && addressFields.has(address[1]))) {
+          if (String(backendProfile.extras.fields[apiKey] ?? "") !== String(value ?? "")) fields[apiKey] = value;
         }
       }
 
-      if (
-        !Object.keys(changes).length &&
-        !Object.keys(fields).length
-      ) {
-        throw new Error(
-          "No supported Employee changes detected."
-        );
+      for (const [section, rows] of Object.entries(extras.lists)) {
+        const listName = section === "emergency" ? "emergencyContacts" : section;
+        if (!listFields[listName] || (embedded && section === "emergencyContacts")) continue;
+        const original = initialLists.current[section] || [];
+        const originalById = new Map(original.map((row) => [row.id, row]));
+        const currentIds = new Set(rows.map((row) => row.id));
+        const operations: unknown[] = original
+          .filter((row) => !currentIds.has(row.id) && !row.id.startsWith("row-"))
+          .map((row) => ({ itemKey: row.id, _delete: true }));
+        for (const row of rows) {
+          const before = originalById.get(row.id);
+          const entry: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(row)) {
+            const apiKey = listAliases[key] || key;
+            if (listFields[listName].includes(apiKey) && (before ? value !== before[key] : Boolean(value))) {
+              entry[apiKey] = editValue(apiKey, value);
+            }
+          }
+          if (Object.keys(entry).length) {
+            operations.push(before ? { ...entry, itemKey: row.id } : entry);
+          }
+        }
+        if (operations.length) lists[listName] = operations;
+      }
+
+      for (const key of ["firstName", "lastName"]) {
+        if (Object.hasOwn(changes, key) && !String(changes[key] || "").trim()) {
+          setActiveTab("personal");
+          document.getElementById(`emp-${key}`)?.focus();
+          throw new Error(key === "firstName" ? "Enter a first name." : "Enter a last name.");
+        }
+      }
+      if (!Object.keys(changes).length && !Object.keys(fields).length && !Object.keys(lists).length) {
+        throw new Error("Make a change before saving.");
       }
 
       if (changeEffectiveDate && changeEffectiveDate < today()) {
         setError("Effective date cannot be in the past.");
-        setSaving(false);
         return;
       }
 
       await updateOmsEmployee(employeeId, {
         version: backendProfile.version,
-        expectedVersion: Number(backendProfile.version),
+        expectedVersion: Number.isInteger(Number(backendProfile.version))
+          ? Number(backendProfile.version)
+          : undefined,
         effectiveDate: changeEffectiveDate,
         reason: changeReason || undefined,
         employee: changes,
-        extras: { fields },
+        extras: { fields, lists },
       });
 
-      router.push(
-        "/app/employees/" +
-          encodeURIComponent(employeeId)
-      );
-
-      router.refresh();
+      if (onSaved) {
+        onSaved(changeEffectiveDate > today());
+      } else {
+        router.push(`/app/employees/${encodeURIComponent(employeeId)}`);
+        router.refresh();
+      }
     } catch (error: unknown) {
       const err = error as { status?: number; code?: string; message?: string };
-      if (err?.status === 409 || err?.code === "VERSION_CONFLICT") {
+      if (err?.code === "VERSION_CONFLICT" || (err?.status === 409 && !err.code)) {
         setConflictError("Changed by someone else, reload");
       } else {
         setError(
-          error instanceof Error
-            ? error.message
-            : "Could not save employee changes."
+          err?.code === "WORK_EMAIL_CHANGE_VIA_IDENTITY"
+            ? "Change this employee’s work email through Portal access on the Overview."
+            : error instanceof Error ? error.message : "Could not save employee changes."
         );
       }
 
+    } finally {
       setSaving(false);
+      onSavingChange?.(false);
     }
   }
 
@@ -2498,7 +2624,7 @@ export function EmployeeForm({
 
   if (!loaded) {
     return (
-      <p className="p-8 text-sm text-slate-500">
+      <p role="status" className="p-8 text-sm text-muted-foreground">
         Loading employee...
       </p>
     );
@@ -2506,16 +2632,87 @@ export function EmployeeForm({
 
   if (notFound) {
     return (
-      <p className="p-8 text-sm text-rose-600">
+      <p role="alert" className="p-8 text-sm text-destructive">
         {profileError || "Employee not found."}{" "}
 
-        <Link
-          className="underline"
-          href="/app/employees"
-        >
-          Back to Employees
-        </Link>
+        {embedded ? (
+          <Button type="button" variant="outline" onClick={reloadProfile}>Try again</Button>
+        ) : (
+          <Link className="underline" href="/app/employees">Back to Employees</Link>
+        )}
       </p>
+    );
+  }
+
+  if (embedded) {
+    return (
+      <form onSubmit={save} className="employee-profile-editor flex min-h-0 flex-1 flex-col bg-background">
+        <div className="border-b border-border px-4 py-3 sm:px-6">
+          <label htmlFor="employee-edit-section" className="mb-1 block text-xs font-medium text-muted-foreground">
+            Section
+          </label>
+          <select
+            id="employee-edit-section"
+            className={controlClass}
+            value={activeTab}
+            disabled={saving}
+            onChange={(event) => switchTab(event.target.value as TabId)}
+          >
+            {visibleTabs.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {tab.id === "overview" ? "Employment" : tab.id === "assign" ? "Job and assignment" :
+                  tab.id === "additional" ? "Additional information" : tab.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div ref={editorBody} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+          {backendProfile?.archivedOn ? (
+            <p role="alert" className="text-sm text-muted-foreground">This employee record is archived.</p>
+          ) : (
+            <fieldset disabled={saving} className="min-w-0 space-y-5">
+              {renderSection()}
+            </fieldset>
+          )}
+        </div>
+        <footer className="space-y-3 border-t border-border bg-card px-4 py-3 sm:px-6">
+          {conflictError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm text-destructive">
+              <span>This employee was updated. Reload to start with the latest record.</span>
+              <Button type="button" variant="outline" onClick={reloadProfile}>Reload record</Button>
+            </div>
+          )}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {!backendProfile?.archivedOn && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground">Effective date and reason</summary>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1">Effective date
+                  <input type="date" min={today()} required disabled={saving} value={changeEffectiveDate} className={controlClass}
+                    onChange={(event) => {
+                      setChangeEffectiveDate(event.target.value);
+                      setError("");
+                    }} />
+                </label>
+                <label className="space-y-1">Reason for change
+                  <input value={changeReason} disabled={saving} className={controlClass}
+                    onChange={(event) => setChangeReason(event.target.value)} />
+                </label>
+              </div>
+            </details>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+              {activeTab === "documents" ? "Close editor" : "Cancel"}
+            </Button>
+            {!backendProfile?.archivedOn && (
+              <Button type="submit" disabled={saving || Boolean(conflictError)}>
+                {saving ? "Saving…" : changeEffectiveDate > today() ? "Schedule changes" : "Save changes"}
+              </Button>
+            )}
+          </div>
+        </footer>
+      </form>
     );
   }
 
@@ -2567,7 +2764,7 @@ export function EmployeeForm({
           {readonly && (
             <Link
               className="rounded-xl bg-[#252d55] px-4 py-2 text-xs font-semibold text-white"
-              href={`${backUrl}/edit`}
+              href={`${backUrl}?edit=personal`}
             >
               Edit Employee
             </Link>

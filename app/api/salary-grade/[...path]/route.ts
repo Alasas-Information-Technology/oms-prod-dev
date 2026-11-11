@@ -1,5 +1,5 @@
-import { NextRequest } from "next/server";
-import { proxyToBackend } from "@/lib/api/backend-proxy";
+import { NextRequest, NextResponse } from "next/server";
+import { proxyToBackend, validateForwarder } from "@/lib/api/backend-proxy";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,11 @@ interface RouteParams {
     path: string[];
   }>;
 }
+
+const SALARY_GRADE_CONFIG = {
+  allowedMethods: ["GET"],
+  allowedPathPrefixes: ["grades", "categories", "steps", "levels"],
+};
 
 function getBackendPath(path: string[]) {
   const safePath = path
@@ -22,45 +27,36 @@ export async function GET(
   { params }: RouteParams,
 ) {
   const { path } = await params;
-
-  return proxyToBackend(
-    request,
-    getBackendPath(path),
-  );
+  const validation = validateForwarder("GET", path, SALARY_GRADE_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
+  return proxyToBackend(request, getBackendPath(path));
 }
 
 export async function POST(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
-
-  return proxyToBackend(
-    request,
-    getBackendPath(path),
-  );
+  const validation = validateForwarder("POST", path, SALARY_GRADE_CONFIG);
+  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
 }
 
 export async function PATCH(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
-
-  return proxyToBackend(
-    request,
-    getBackendPath(path),
-  );
+  const validation = validateForwarder("PATCH", path, SALARY_GRADE_CONFIG);
+  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
 }
 
 export async function DELETE(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
-
-  return proxyToBackend(
-    request,
-    getBackendPath(path),
-  );
+  const validation = validateForwarder("DELETE", path, SALARY_GRADE_CONFIG);
+  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
 }

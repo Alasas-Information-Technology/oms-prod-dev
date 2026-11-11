@@ -12,6 +12,10 @@ type RouteContext = {
 };
 
 function allowed(path: string[], method: string): boolean {
+  if (path.length === 1 && path[0] === 'check-work-email') return method === 'GET';
+  if (path.length === 2 && path[0] === 'portal-access' && path[1] === 'bulk') return method === 'POST';
+  if (path.length === 2 && path[1] === 'portal-access') return method === 'GET';
+  if (path.length === 3 && path[1] === 'portal-access' && ['invitation', 'disable', 'enable', 'change-email', 'correct-code'].includes(path[2])) return method === 'POST';
   if (path.length === 0) {
     return method === "GET" || method === "POST";
   }

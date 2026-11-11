@@ -75,7 +75,6 @@ export function SegmentedChoice({
         role="radiogroup"
         aria-label={label}
         aria-disabled={!!isDisabled}
-        aria-readonly={!!readOnly}
         className={cn(
           "flex flex-wrap items-center gap-2 min-h-11",
           isDisabled ? "opacity-50 pointer-events-none" : ""

@@ -38,7 +38,7 @@ import { SubmitHandler, useForm, FormProvider } from "react-hook-form";
 import Image from "next/image";
 
 const schema = z.object({
-  Username: z.string().min(3, "Username is required"),
+  Username: z.string().min(1, "Work email is required"),
   Password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
@@ -70,13 +70,14 @@ export function LoginForm({
   const onSubmit: SubmitHandler<FormFields> = async (data) => {
     setError(null);
     try {
-      const session = await login(data.Username, data.Password);
+      const sanitizedUsername = data.Username.trim().toLowerCase();
+      const session = await login(sanitizedUsername, data.Password);
       window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
     } catch (err: any) {
       if (err.code === "CONFIRM_REVOKE_OLDEST" || err.message === "CONFIRM_REVOKE_OLDEST") {
         setShowRevokeConfirm(true);
       } else {
-        setError(err.message || "An unexpected error occurred");
+        setError("Invalid work email or password. Please check your credentials.");
       }
     }
   };
@@ -85,12 +86,13 @@ export function LoginForm({
     setIsRevoking(true);
     setError(null);
     try {
-      const session = await login(form.getValues().Username, form.getValues().Password, true);
+      const sanitizedUsername = form.getValues().Username.trim().toLowerCase();
+      const session = await login(sanitizedUsername, form.getValues().Password, true);
       setShowRevokeConfirm(false);
       window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
     } catch (err: any) {
       setShowRevokeConfirm(false);
-      setError(err.message || "An unexpected error occurred");
+      setError("Invalid work email or password. Please check your credentials.");
     } finally {
       setIsRevoking(false);
     }
@@ -127,9 +129,9 @@ export function LoginForm({
                 </AnimatePresence>
                 <RHFInput
                   name="Username"
-                  label="Username"
+                  label="Work email"
                   type="text"
-                  placeholder="Enter username"
+                  placeholder="name@company.com"
                 />
 
                 <RHFInput

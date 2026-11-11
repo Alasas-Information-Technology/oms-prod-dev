@@ -12,15 +12,13 @@
   --accent: #7474C1;
 
   /* Tonal Scales (Spec Section 3.2) */
-  /* Primary (navy) */
-  --primary-dark: #1A1E38;
-  --primary-light: #3B4370;
-  --primary-tint: #E7E9F0;
+  --primary-dark: #3A9796;
+  --primary-light: #6FC9C8;
+  --primary-tint: #E4F5F5;
 
-  /* Secondary (cyan) */
-  --secondary-dark: #3A9796;
-  --secondary-light: #6FC9C8;
-  --secondary-tint: #E4F5F5;
+  --secondary-dark: #1A1E38;
+  --secondary-light: #3B4370;
+  --secondary-tint: #E7E9F0;
 
   /* Accent (indigo) */
   --accent-dark: #5D5DA3;
@@ -119,21 +117,25 @@
   /* Brand Tokens — slightly brightened for dark backgrounds */
   --primary: #5DC8C7;
   --secondary: #8B92C5;
-  /* --secondary: #5DC8C7; */
-  --accent: #9494D8;
+  --accent: #262C50;
 
   /* Tonal Scales */
-  --primary-dark: #A5ABD4;
-  --primary-light: #6B74A8;
-  --primary-tint: #2A2E48;
 
-  --secondary-dark: #6BD4D3;
-  --secondary-light: #4DAFAE;
-  --secondary-tint: #1E3534;
 
-  --accent-dark: #ABABDF;
-  --accent-light: #7E7EBD;
-  --accent-tint: #2C2C42;
+  --primary-dark: #6BD4D3;
+  --primary-light: #4DAFAE;
+  --primary-tint: #1E3534;
+
+
+
+  --secondary-dark: #A5ABD4;
+  --secondary-light: #6B74A8;
+  --secondary-tint: #2A2E48;
+
+
+  --accent-dark: #1A1E38;
+  --accent-light: #3B4370;
+  --accent-tint: #E7E9F0;
 
   /* Neutrals — charcoal scale */
   --background: #121218;

@@ -56,7 +56,7 @@ export function CollectionTable({
             <>
               <span className="mx-1.5 text-muted-foreground">·</span>
               <Link
-                href={addUrl}
+                scroll={false} href={addUrl}
                 className="font-semibold text-primary hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                 aria-label={`Add ${sectionKey}`}
               >

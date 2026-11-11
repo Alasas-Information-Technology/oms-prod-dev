@@ -1,5 +1,5 @@
-import { NextRequest } from "next/server";
-import { proxyToBackend } from "@/lib/api/backend-proxy";
+import { NextRequest, NextResponse } from "next/server";
+import { proxyToBackend, validateForwarder } from "@/lib/api/backend-proxy";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,11 @@ interface RouteParams {
     path: string[];
   }>;
 }
+
+const APPROVAL_CONFIG = {
+  allowedMethods: ["GET", "POST", "PATCH"],
+  allowedPathPrefixes: ["tasks", "instances", "history", "actions", "delegations", "clarifications", "matrix", "inbox"],
+};
 
 function getBackendPath(path: string[]) {
   const safePath = path
@@ -22,6 +27,10 @@ export async function GET(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("GET", path, APPROVAL_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
@@ -30,6 +39,10 @@ export async function POST(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("POST", path, APPROVAL_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
@@ -38,21 +51,27 @@ export async function PATCH(
   { params }: RouteParams,
 ) {
   const { path } = await params;
+  const validation = validateForwarder("PATCH", path, APPROVAL_CONFIG);
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
   return proxyToBackend(request, getBackendPath(path));
 }
 
 export async function PUT(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
-  return proxyToBackend(request, getBackendPath(path));
+  const validation = validateForwarder("PUT", path, APPROVAL_CONFIG);
+  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
 }
 
 export async function DELETE(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
-  return proxyToBackend(request, getBackendPath(path));
+  const validation = validateForwarder("DELETE", path, APPROVAL_CONFIG);
+  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
 }

@@ -102,7 +102,7 @@ export function EmployeeDetailRail({
       >
 
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:overflow-x-auto">
           {/* Completeness Popover Button */}
           <Popover>
             <PopoverTrigger asChild>
@@ -110,7 +110,7 @@ export function EmployeeDetailRail({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 shrink-0 gap-2 border-border/80 bg-background px-3 text-xs font-medium shadow-2xs"
+                className="h-11 shrink-0 gap-2 border-border/80 bg-background px-3 text-xs font-medium shadow-2xs"
                 data-testid="completeness-popover-trigger"
                 aria-label={`Record completeness: ${percentage}% (${completedCount} of ${totalCount} sections complete)`}
               >
@@ -167,10 +167,21 @@ export function EmployeeDetailRail({
             </PopoverContent>
           </Popover>
 
+          <label className="min-w-0 flex-1 sm:hidden">
+            <span className="sr-only">Profile section</span>
+            <select
+              className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              value={activeTab}
+              onChange={(event) => onTabChange(event.target.value as DetailTabKey)}
+            >
+              {visibleItems.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+            </select>
+          </label>
+
           {/* Navigation Items (horizontal scrolling list) */}
           <nav
             aria-label="Profile navigation tabs"
-            className="flex items-center gap-1.5 shrink-0"
+            className="hidden shrink-0 items-center gap-1.5 sm:flex"
           >
             {visibleItems.map((item) => {
               const isSelected = activeTab === item.key;
@@ -183,7 +194,7 @@ export function EmployeeDetailRail({
                   type="button"
                   onClick={() => onTabChange(item.key)}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
                     isSelected
                       ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -244,7 +255,7 @@ export function EmployeeDetailRail({
         {/* Nav groups */}
         <nav
           aria-label="Profile navigation"
-          className="flex flex-col gap-1 bg-card p-2 shadow-xl rounded-3xl"
+          className="flex flex-col gap-1 rounded-xl border border-border/60 bg-card p-2"
         >
           {/* Overview Item */}
           {overviewItem && (
@@ -307,49 +318,21 @@ export function EmployeeDetailRail({
                     )}
                     aria-hidden="true"
                   />
-                  <span className="text-start whitespace-normal leading-5">{item.label}</span>
+                  <span className="text-start whitespace-nowrap leading-5">{item.label}</span>
                 </div>
 
-                {/* Status Indicator: n of m + Icon */}
                 {totalSecs > 0 && (
-                  <div className="flex shrink-0 items-center gap-1.5 text-xs font-mono tabular-nums">
-                    <span
-                      className={cn(
-                        'text-[11px]',
-                        status === 'complete' && 'text-emerald-700 dark:text-emerald-400 font-medium',
-                        status === 'in_progress' && 'text-amber-700 dark:text-amber-400 font-medium',
-                        status === 'not_started' && 'text-muted-foreground',
-                        status === 'locked' && 'text-muted-foreground',
-                      )}
-                    >
-                      {completedSecs} of {totalSecs}
-                    </span>
-
-                    {status === 'complete' && (
-                      <CheckCircle2
-                        className="size-3.5 text-emerald-500 shrink-0"
-                        aria-label="Section complete"
-                      />
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums',
+                      status === 'complete'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : 'bg-muted text-muted-foreground',
                     )}
-                    {status === 'in_progress' && (
-                      <CircleDashed
-                        className="size-3.5 text-amber-500 shrink-0"
-                        aria-label="Section in progress"
-                      />
-                    )}
-                    {status === 'not_started' && (
-                      <Circle
-                        className="size-3.5 text-muted-foreground shrink-0"
-                        aria-label="Section not started"
-                      />
-                    )}
-                    {status === 'locked' && (
-                      <Lock
-                        className="size-3.5 text-muted-foreground shrink-0"
-                        aria-label="Section locked"
-                      />
-                    )}
-                  </div>
+                    aria-label={`${completedSecs} of ${totalSecs} sections complete${status === 'locked' ? ', restricted' : ''}`}
+                  >
+                    {status === 'locked' ? <Lock className="size-3.5" aria-hidden="true" /> : `${completedSecs}/${totalSecs}`}
+                  </span>
                 )}
               </button>
             );
@@ -389,7 +372,7 @@ export function EmployeeDetailRail({
                         )}
                         aria-hidden="true"
                       />
-                      <span className="text-start whitespace-normal leading-5">{item.label}</span>
+                      <span className="text-start whitespace-nowrap leading-5">{item.label}</span>
                     </div>
 
                     {isHistory && versionNo !== null && versionNo !== undefined && (
