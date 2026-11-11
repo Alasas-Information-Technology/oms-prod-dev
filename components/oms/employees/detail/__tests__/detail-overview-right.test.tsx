@@ -238,13 +238,11 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
         />
       );
 
-      // Card displays the exact same numbers
+      // The card shows remaining work; overall progress lives in the rail.
       expect(screen.getByText(/sections to complete/i)).toBeInTheDocument();
       expect(screen.getByText('15')).toBeInTheDocument();
-      expect(screen.getByText(/3 of 18/i)).toBeInTheDocument();
-      expect(screen.getByText(/details missing/i)).toBeInTheDocument();
+      expect(screen.getByText(/Review the missing details/i)).toBeInTheDocument();
       expect(screen.getAllByText('20').length).toBeGreaterThan(0);
-      expect(screen.getByText('17%')).toBeInTheDocument();
 
       // Open "See all 20 missing details" dialog
       const seeAllBtn = screen.getByRole('button', { name: /see all 20 missing details/i });
@@ -274,10 +272,8 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
 
       expect(screen.getByText(/sections to complete/i)).toBeInTheDocument();
       expect(screen.getAllByText('9').length).toBeGreaterThan(0);
-      expect(screen.getByText(/9 of 18/i)).toBeInTheDocument();
-      expect(screen.getByText(/details missing/i)).toBeInTheDocument();
+      expect(screen.getByText(/Review the missing details/i)).toBeInTheDocument();
       expect(screen.getAllByText('11').length).toBeGreaterThan(0);
-      expect(screen.getByText('50%')).toBeInTheDocument();
     });
 
     it('verifies 100% complete employee renders success state with no gap list', () => {
@@ -318,8 +314,7 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
         />
       );
 
-      expect(screen.getByText(/3 of 18/i)).toBeInTheDocument();
-      expect(screen.getByText(/details missing/i)).toBeInTheDocument();
+      expect(screen.getByText(/Review the missing details/i)).toBeInTheDocument();
       expect(screen.getByText('2')).toBeInTheDocument();
     });
 

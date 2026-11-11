@@ -1,5 +1,6 @@
 .workspace {
-  --profile-gap: 20px;
+  --profile-gap: 24px;
+  --profile-link: color-mix(in srgb, var(--primary) 48%, var(--foreground));
   --profile-motion: 150ms;
   --profile-ease: cubic-bezier(.2, .7, .3, 1);
   background: color-mix(in srgb, var(--muted) 30%, var(--background));
@@ -38,7 +39,7 @@
   align-items: start;
 }
 .content section {
-  border-radius: var(--radius-xl, 16px);
+  border-radius: 12px;
   background: var(--card);
 }
 .content section h3 {
@@ -47,7 +48,7 @@
   font-weight: 650;
 }
 .overviewStack > section {
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 4%, transparent);
+  box-shadow: none;
 }
 .sidebar nav button {
   min-height: 44px;
@@ -63,14 +64,14 @@
 }
 @media (min-width: 1280px) {
   .layout {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 284px minmax(0, 1fr);
   }
   .sidebar {
     position: sticky;
     inset-block-start: calc(var(--employee-alert-height, 0px) + 20px);
     max-block-size: calc(100dvh - 96px - var(--employee-alert-height, 0px));
     overflow-y: auto;
-    padding-inline-end: 4px;
+    padding: 2px;
   }
   .workspace :global([data-testid="employee-compact-header"]) { display: none; }
 }
@@ -105,11 +106,11 @@
 }
 .content :global([data-testid^="record-tab-"]) > div:first-child h2 {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 24px;
   line-height: 1.2;
 }
 .content :global([data-testid^="record-tab-"]) > div:first-child {
-  padding-block: 8px 24px;
+  padding-block: 0 20px;
 }
 .sidebar > * { flex-shrink: 0; }
 .content :global([data-testid^="field-row-"]) {
@@ -180,10 +181,10 @@
 
 @container (min-width: 680px) {
   .overviewGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   }
 }
-@container (min-width: 1080px) {
+@container (min-width: 1120px) {
   .overviewGrid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
   }
@@ -193,51 +194,111 @@
 }
 
 .profileHeader {
+  display: grid;
   overflow: clip;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-block-start: 3px solid var(--secondary);
+  border-radius: 14px;
   background: var(--card);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 .profileIdentity {
   display: flex;
-  align-items: center;
-  gap: clamp(16px, 3vw, 28px);
-  padding: clamp(20px, 4vw, 40px);
-  background:
-    radial-gradient(ellipse at 92% 90%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 52%),
-    repeating-linear-gradient(130deg, transparent 0 30px, rgb(255 255 255 / .045) 31px 32px),
-    #202745;
+  align-items: start;
+  gap: 24px;
+  min-width: 0;
+  padding: 24px;
+}
+.profileName {
+  margin-block-start: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.department {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--border);
 }
 .profileActions {
-  padding: 10px clamp(16px, 4vw, 40px);
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
   border-block-start: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 30%, var(--card));
+}
+.editButton {
+  background: var(--foreground);
+  color: var(--background);
+}
+.editButton:hover {
+  background: color-mix(in srgb, var(--foreground) 85%, var(--primary));
 }
 .overviewLabel {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-block-end: -8px;
+  margin-block-end: -10px;
   color: var(--muted-foreground);
 }
 .content h3.overviewLabel {
-  font-size: .75rem;
-  font-weight: 650;
+  font-size: .6875rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-weight: 600;
 }
 .overviewLabel::after {
   content: "";
   flex: 1;
   border-block-end: 1px solid var(--border);
 }
-.overviewStack > section {
-  box-shadow: none;
-}
 .overviewStack > :global([data-testid="todo-card"]) {
   border-block-start: 2px solid var(--primary);
-  background: color-mix(in srgb, var(--primary) 6%, var(--card));
 }
-@media (max-width: 479px) {
-  .profileIdentity {
-    align-items: start;
-    flex-direction: column;
+/* The brand teal is an accent; text links use a darker accessible tint. */
+.content :global(.text-primary) {
+  color: var(--profile-link);
+}
+.sidebar nav button[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+:global([dir="rtl"]) .sidebar nav button[aria-current="page"] {
+  box-shadow: inset -3px 0 0 var(--primary);
+}
+.content :global([data-testid="general-details-cards"]) dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+}
+.content :global([data-testid="general-details-cards"]) dt,
+.content :global([data-testid="general-details-cards"]) dd {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1440px) {
+  .profileHeader {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
+  .profileActions {
+    padding-inline: 0 24px;
+    border: 0;
+    background: transparent;
+  }
+  .profileActions > div {
+    justify-content: end;
+    max-inline-size: 340px;
+  }
+}
+@media (max-width: 639px) {
+  .workspace { --profile-gap: 16px; }
+  .profileIdentity { padding: 20px 16px; gap: 16px; }
+  .profileIdentity > :first-child { width: 48px; height: 48px; }
+  .profileActions { padding: 12px 16px; }
+  .department { border: 0; padding: 0; }
+  .profileActions > div { width: 100%; }
+  .profileActions .editButton { margin-inline-start: auto; }
 }
