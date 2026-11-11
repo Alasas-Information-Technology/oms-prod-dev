@@ -266,6 +266,56 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         },
         items: [
           {
+            id: "sub-new-request",
+            title: "New Request",
+            url: "/app/requests/start",
+            isPermitted: (ctx) => {
+              if (isSuperAdmin(ctx)) return true;
+              if (isPureSystemAdmin(ctx)) return false;
+              return (
+                userHasPermission(ctx.permissions, "REQUISITION.CREATE") ||
+                userHasPermission(ctx.permissions, "REQUISITION_CREATE") ||
+                userHasPermission(ctx.permissions, "REQUEST.CREATE") ||
+                userHasRole(ctx.roles, [
+                  "DEPARTMENT_REQUESTOR",
+                  "REQUESTOR",
+                  "LINE_MANAGER",
+                  "SECTION_HEAD",
+                  "HEAD_OF_DEPARTMENT",
+                  "HOD",
+                  "HR_SPECIALIST",
+                  "HR_MANAGER",
+                  "HR",
+                ])
+              );
+            },
+          },
+          {
+            id: "sub-my-requests",
+            title: "My Requests",
+            url: "/app/requests",
+            // REQUISITION.VIEW, own scope: Anyone who can raise a request
+            isPermitted: (ctx) => {
+              if (isSuperAdmin(ctx)) return true;
+              if (isPureSystemAdmin(ctx)) return false;
+              const hasPerm =
+                userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
+                userHasPermission(ctx.permissions, "REQUISITION.VIEW_OWN") ||
+                userHasPermission(ctx.permissions, "REQUISITION_VIEW_OWN") ||
+                userHasPermission(ctx.permissions, "REQUEST.VIEW") ||
+                userHasPermission(ctx.permissions, "REQUEST.LIST_MINE");
+              const hasEligibleRole = userHasRole(ctx.roles, [
+                "DEPARTMENT_REQUESTOR",
+                "REQUESTOR",
+                "LINE_MANAGER",
+                "SECTION_HEAD",
+                "MAIN_INTERVIEWER",
+                "PANEL_INTERVIEWER",
+              ]);
+              return hasPerm && hasEligibleRole;
+            },
+          },
+          {
             id: "sub-all-requests",
             title: "All Requests",
             url: "/app/requests",
@@ -292,31 +342,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
                 "BUDGET_CONTROLLER",
                 "PROCUREMENT_OFFICER",
                 "PROCUREMENT",
-              ]);
-              return hasPerm && hasEligibleRole;
-            },
-          },
-          {
-            id: "sub-my-requests",
-            title: "My Requests",
-            url: "/app/requests/mine",
-            // REQUISITION.VIEW, own scope: Anyone who can raise a request
-            isPermitted: (ctx) => {
-              if (isSuperAdmin(ctx)) return true;
-              if (isPureSystemAdmin(ctx)) return false;
-              const hasPerm =
-                userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
-                userHasPermission(ctx.permissions, "REQUISITION.VIEW_OWN") ||
-                userHasPermission(ctx.permissions, "REQUISITION_VIEW_OWN") ||
-                userHasPermission(ctx.permissions, "REQUEST.VIEW") ||
-                userHasPermission(ctx.permissions, "REQUEST.LIST_MINE");
-              const hasEligibleRole = userHasRole(ctx.roles, [
-                "DEPARTMENT_REQUESTOR",
-                "REQUESTOR",
-                "LINE_MANAGER",
-                "SECTION_HEAD",
-                "MAIN_INTERVIEWER",
-                "PANEL_INTERVIEWER",
               ]);
               return hasPerm && hasEligibleRole;
             },

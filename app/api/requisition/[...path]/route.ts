@@ -10,8 +10,8 @@ interface RouteParams {
 }
 
 const REQUISITION_CONFIG = {
-  allowedMethods: ["GET", "POST", "PATCH", "PUT"],
-  allowedPathPrefixes: ["requisitions", "templates", "approvals", "workflow", "budget", "salary-grade", "reports", "settings", "request-catalog", "extract"],
+  allowedMethods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
+  allowedPathPrefixes: ["requisitions", "templates", "approvals", "workflow", "budget", "salary-grade", "reports", "settings", "request-catalog", "extract", "requests"],
 };
 
 function getBackendPath(path: string[]) {
@@ -71,10 +71,13 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: RouteParams,
 ) {
   const { path } = await params;
   const validation = validateForwarder("DELETE", path, REQUISITION_CONFIG);
-  return NextResponse.json({ message: validation.message }, { status: validation.status || 405 });
+  if (!validation.ok) {
+    return NextResponse.json({ message: validation.message }, { status: validation.status! });
+  }
+  return proxyToBackend(request, getBackendPath(path));
 }
