@@ -582,3 +582,17 @@ section[data-band-height="list"]>div {
     }
   }
 }
+@keyframes request-advice-factor {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(0.75rem); opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .request-advice-factor {
+    animation: request-advice-factor 900ms ease-in-out infinite alternate;
+  }
+
+  .request-advice-factor:nth-child(even) {
+    animation-delay: 250ms;
+  }
+}

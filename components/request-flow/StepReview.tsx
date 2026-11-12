@@ -21,6 +21,7 @@ interface StepReviewProps {
   advisorName: string;
   validationErrors: Array<{ step: number; field: string; message: string }>;
   onEditStep: (stepNumber: number) => void;
+  advicePendingSave: boolean;
   onGetAdvice: () => void;
 }
 
@@ -36,6 +37,7 @@ export function StepReview({
   advisorName,
   validationErrors,
   onEditStep,
+  advicePendingSave,
   onGetAdvice,
 }: StepReviewProps) {
   // Helper to get option label
@@ -296,7 +298,7 @@ export function StepReview({
 
         <button
           type="button"
-          disabled={!isValid}
+          disabled={!isValid || advicePendingSave}
           onClick={onGetAdvice}
           data-testid="get-advice-button"
           className="inline-flex items-center justify-center gap-2 px-8 h-[44px] rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

@@ -89,3 +89,25 @@ export async function getOpenRequests(limit = 3): Promise<OpenRequisitionItem[]>
     return [];
   }
 }
+
+export async function requestAdvice(id: string, signal: AbortSignal) {
+  const { data } = await api.post<import('./types').RouteAdvice>(
+    `/requisition/requests/${id}/advice`, undefined,
+    { signal, timeout: 0, headers: { 'Idempotency-Key': crypto.randomUUID() } },
+  );
+  return data;
+}
+
+export async function previewRoute(id: string, routeCode: string, signal: AbortSignal) {
+  const { data } = await api.get<import('./types').RoutePreview>(
+    `/requisition/requests/${id}/approval-preview`, { params: { routeCode }, signal },
+  );
+  return data;
+}
+
+export async function submitRoute(id: string, input: import('./types').RouteSubmission, key: string) {
+  const { data } = await api.post<{ id: string }>(
+    `/requisition/requests/${id}/submit`, input, { headers: { 'Idempotency-Key': key } },
+  );
+  return data;
+}

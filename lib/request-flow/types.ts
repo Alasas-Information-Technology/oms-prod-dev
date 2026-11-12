@@ -151,3 +151,42 @@ export interface OpenRequisitionItem {
   routeName?: string | null;
   createdAt?: string;
 }
+
+export interface RouteFit {
+  code: string;
+  name: string;
+  fitPct: number | null;
+}
+
+export interface RouteAdvice {
+  adviceId: string;
+  stale: boolean;
+  askedRoute: string | null;
+  recommendedRoute: string;
+  headline: string;
+  recommended: RouteFit & {
+    fundingClass: string;
+    spendType: string;
+    reasons: string[];
+    startText: string;
+    costModel: string;
+    commitmentText: string;
+    handledBy: { name: string | null; team: string };
+  };
+  asked: (RouteFit & { startText: string; commitmentText: string; costModel: string }) | null;
+  ranking: (RouteFit & { rank: number | null; reason: string | null })[];
+}
+
+export interface RoutePreview {
+  resolvable: boolean;
+  unresolvableStep: { name: string; reason: string } | null;
+  steps: { stage: number; stepKey: string; name: string; approver: { displayName: string } | null }[];
+}
+
+export interface RouteSubmission {
+  expectedVersion: number;
+  adviceId: string | null;
+  decision: 'FOLLOW_ADVICE' | 'KEEP_ASKED' | 'CHOOSE_OTHER' | 'NO_ADVICE';
+  routeCode: string;
+  reason: string | null;
+}

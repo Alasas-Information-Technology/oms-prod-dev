@@ -597,6 +597,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
           )}
 
           {currentStep === 8 && (
+            <>
+            {searchParams.get("adviceChanged") === "1" && (
+              <p role="status">Your request changed. Review it and get fresh advice.</p>
+            )}
             <StepReview
               roleName={roleName}
               needText={needText}
@@ -609,11 +613,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
               advisorName={advisorName}
               validationErrors={stepValidation}
               onEditStep={handleEditFromReview}
+              advicePendingSave={autosaveState !== "SAVED" && autosaveState !== "IDLE"}
               onGetAdvice={() => {
-                // Navigate to advice screen (FR8)
-                router.push(`/app/requests/${draftId}/advice`);
+                router.push(`/app/requests/${draftId}/advice?draft=${versionRef.current}`);
               }}
             />
+            </>
           )}
 
           {/* Bottom Action Bar (Steps 1 to 7) */}
