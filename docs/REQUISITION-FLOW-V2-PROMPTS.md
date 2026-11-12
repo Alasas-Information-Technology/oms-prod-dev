@@ -1,6 +1,6 @@
 # Requisition flow v2: Antigravity prompts, revision 1 (12 Nov 2026)
 
-**What changed.** FR0 to FR8 were run before the tables existed and before the questions became separate masters (spec, revision 1). So the code from FR3 to FR8 is built on the old generic-question design and has never met a database. This file keeps FR0 to FR2 as done, withdraws FR1, and adds **FX0 to FX3** (FX1 is split into FX1, FX1b, FX1b2, FX1b3, FX1c and FX1d) to check the real database, rework the code, and run every test that could not run. Then **FR9 to FR12** continue as before, adjusted.
+**What changed.** FR0 to FR8 were run before the tables existed and before the questions became separate masters (spec, revision 1). So the code from FR3 to FR8 is built on the old generic-question design and has never met a database. This file keeps FR0 to FR2 as done, withdraws FR1, and adds **FX0 to FX3** (FX1 is split into FX1, FX1b, FX1b2, FX1b3, FX1c, FX1d and FX1e) to check the real database, rework the code, and run every test that could not run. Then **FR9 to FR12** continue as before, adjusted.
 
 **How to use.** Paste one prompt at a time into Antigravity, in order. Where a prompt ends with 🛑, Antigravity stops and writes its report; send me the report before you paste the next one.
 
@@ -36,8 +36,9 @@
 | FX1b | Backend part 2: readiness gate, fixtures, old design out, autosave, validate, tests | Partial 12 Nov. Done: readiness runner (48 of 48), fixtures loaded (32 rows), PUT draft and validate wired, draft cost rule, designation limit, 37 database rules checks with rollback proof. Not done: test people, draft tests, revision, old design removal | |
 | FX1b2 | Backend part 2 continued: test people credentials | Partial 12 Nov. Done: the seed and `loginAs` take the password from `E2E_PERSONA_PASSWORD`, no token signing. It stopped there (see FX1b3) | |
 | FX1b3 | Backend part 2 finished: readiness minimums, test people (seed fixed), draft tests, revision | Done 12 Nov (3b35a1f). Readiness 51 of 51; people R1 and R2 sign in; 25 draft tests each passed in some run. A clean full run and three narrow cases are owed (FX1d item 0) | |
-| **FX1c** | Backend part 3: advice input, submit and resubmit, old design out | **Next** | 🛑 |
-| FX1d | Backend part 4: route errors, status codes, closing checks | | 🛑 |
+| FX1c | Backend part 3: advice input, submit and resubmit, old design out | Done 12 Nov (commit hash not in the report; FX1d item 0 checks). A1, A15, A20, S7 to S11, S16, resubmit, brief, one-line pass; scan finds zero old-design matches; zero type errors in the module | |
+| FX1d | Backend part 4: gaps, route errors, status codes, closing checks | Partly done 12 Nov (9d7392f). Done: draft end-to-end 27 of 27 in one clean run, route error details with real preview shape, status codes, process seed re-run (3 definitions, 11 steps, identical twice). Not done: whole-folder run, renames, commit check, E5 provider proof, one type check method | |
+| **FX1e** | Backend part 5: commit check, renames, E5 proof, whole-folder run, type method | **Next** | 🛑 |
 | FX2 | Front-end rework | | |
 | FX3 | Advisor test harness and the tests that did not run | | 🛑 |
 | FR9 | Request page: routing, live, sent back | | 🛑 |
@@ -121,6 +122,34 @@
 | Three narrow cases did not run: the "saved answer deactivated later" check for the other eight masters (only Speed was done), the proof that the reader writes nothing and calls no model in under 50 ms, and the same line id on reuse | FX1d item 0 |
 | The database rules file now expects 51 readiness checks in its setup; its 37 cases were not re-run | FX1d item 3 (whole folder) |
 | Revision tests flip a test request to SENT_BACK with one UPDATE and restore it; the engine's send-back is not exercised | FX3 |
+
+## What FX1c found (12 Nov) and what it changes
+
+| Finding | Change |
+| :--- | :--- |
+| Advice input, hash, validation-before-call and the single `persistSubmission` are in; 14 submit tests pass inside rolled-back transactions with zero rows left; A1, A15 (13 changes, run 2 keeps run 1) and A20 pass | None |
+| The report ends with "commit hash (filled below)" and nothing below | FX1d item 0a: check both checkouts are committed |
+| The backend HEAD at the start was `866d8f1`, not FX1b3's `3b35a1f`, and the report says most of the 13 files that the FX1b scan flagged were already clean ("kept") | FX1d item 0f: list what changed between the two commits, so it is known who migrated them |
+| Only A1, A15 and A20 of the 20 advice tests ran (17 skipped); the other 17 were "retained" but not run | FX1d item 3c runs the whole advice file |
+| The describe names carry prompt ids ("FX1c", "FR5") which house rule 3 forbids | FX1d item 0e |
+| Type counts 137 here against 179 in FX1b3: not comparable, the method differs. Zero errors in the request-flow module, which is what matters | FX1d item 4 states the method once |
+| Line status stays as the engine path sets it; the guard against a second submit checks the header status (the line CHECK has no SUBMITTED value) | None |
+| `E2E_PERSONA_PASSWORD` was not set in this session, though it was in the FX1b3 session. HTTP login tests need it | Set it where every agent session sees it (user environment), before FX1d and FX3 |
+
+## What FX1d found (12 Nov) and what it changes
+
+| Finding | Change |
+| :--- | :--- |
+| The draft end-to-end file passed 27 of 27 in one clean run (516 s) against a non-watch backend on port 4000 | None |
+| Route error details are built by one pure function and used by submit, resubmit and the preview. The real preview for a route F draft by test person R1 showed: LINE_MANAGER NO_HEAD (unit "ZZ_E2E Digital Section"), BUDGET_OWNER NO_OWNER (unit "ZZ_E2E Organization", the walk reached the top), PEOPLE_TEAM NO_HEAD with null unit fields and a message naming HR. That is the expected shape. It also shows what FX3 item 0 must provision | Answers its open question 1: yes, the shape is the proof. FX3 item 0 provides the heads and owners |
+| The ALTER branch FX1 removed from the process seed was for `requisition.tbl_Requisition_Lines.job_family_id`; the seed now stops with error 55620 if the column is missing. The column exists (length 20). No other file was touched | None |
+| The process seed re-run twice: 3 definitions, 3 versions, 11 steps, 3 bindings, identical signature each time (saved script) | None |
+| The status codes are asserted by handler metadata for six handlers; HTTP-level checks are FX3 | None |
+| The report calls itself PENDING for the draft run and the whole-folder run, but also reports the draft run as passed, and the whole-folder run was never done | FX1e item 4 and 6 |
+| The new test file is named `request-flow-fx1d.spec.ts`, a prompt id in a file name (rule 3) | FX1e item 2 |
+| The agent said no stub capture folder exists. It does: `E2E_CAPTURE_DIR`, with `NODE_ENV=test` and `ADVICE_PROVIDER=stub`. It looked for a variable name that does not exist | FX1e item 3; answers its open question 3 |
+| The type checks used only the plain method (137); the two-method comparison I asked for was not done. Front end: 461, two errors in `StepNeed.tsx` (old wizard component) | FX1e item 5; FX2 replaces the component |
+| It did not report the commit check or the list of commits between 3b35a1f and 866d8f1 | FX1e item 1 |
 
 ---
 
@@ -369,7 +398,9 @@ Report FX1b3-report.md: the two database lines, the readiness output, the seed c
 
 ---
 
-## FX1c. Back end rework, part 3: advice input, submit, resubmit, old design out 🛑
+## FX1c. Back end rework, part 3: advice input, submit, resubmit, old design out
+
+**Status (12 Nov): done, with small gaps. Do not paste this prompt again.** A1, A15, A20, S7 to S11, S16, resubmit, brief and one-line passed against the real database, the scan test finds zero old-design matches, and the request-flow module has no type errors. What is left is in FX1d item 0 and the other FX1d items.
 
 ````
 [HOUSE RULES]
@@ -411,29 +442,54 @@ Report FX1c-report.md: one table with every test and its real output (A1, A15, A
 
 ---
 
-## FX1d. Back end rework, part 4: route errors, status codes, closing checks 🛑
+## FX1d. Back end rework, part 4: gaps, route errors, status codes, closing checks
+
+**Status (12 Nov): partly done. Do not paste this prompt again.** FX1d built the route error details, the status codes, the process seed re-run and the draft test gaps (27 of 27 in one clean run). Its report is an unfinished draft; the whole-folder run, the renames, the commit check, the E5 provider proof and the single type check method are in FX1e.
 
 ````
 [HOUSE RULES]
 
 TASK FX1d: CLOSE THE BACK END REWORK. Spec revision 1: sections 9.1, 9.4, 12.3, 12.4.
-Precondition: FX1c is committed and its report shows the scan test with zero matches. Read the FX1 to FX1c reports. Run house rule 13 (npm run check:readiness) and take the type check counts of house rule 14 before you change anything. HOW TO WORK: do all the items, in order. A problem inside an item is solved inside that item; it is not a reason to stop. An item that does not depend on a blocked item is still done. Stop the whole prompt only if E2E_PERSONA_PASSWORD is not set, the connected database is not DIEZ-BUILD-DB, or the schema would need a change (tell me, I write the file). If you run out of room, finish the current item cleanly, commit, and list in the report what is not done and why.
+Precondition: FX1c is done: its report shows the scan test with zero matches. Its report has no commit hash, so item 0a checks that first. Read the FX1 to FX1c reports. Run house rule 13 (npm run check:readiness) and take the type check counts of house rule 14 before you change anything. HOW TO WORK: do all the items, in order. A problem inside an item is solved inside that item; it is not a reason to stop. An item that does not depend on a blocked item is still done. Stop the whole prompt only if E2E_PERSONA_PASSWORD is not set, the connected database is not DIEZ-BUILD-DB, or the schema would need a change (tell me, I write the file). If you run out of room, finish the current item cleanly, commit, and list in the report what is not done and why.
 DO NOT REDO anything from the earlier parts.
 
-0. GAPS LEFT BY FX1b3 (small; do them first). (a) Run oms-backend's request draft end-to-end file in full, as one run, with no watch-mode server running (house rule 16), and print the summary line: all 25 tests must pass in that single run; fix whatever fails (a failure caused by the test setup, such as timeouts or the shared server, is fixed in the setup). (b) The W14 check that a saved answer whose master row is deactivated later is kept and shows NO_LONGER_AVAILABLE: make it table-driven over all nine masters (the fixture row of each master, restored in a finally block), not only Speed. (c) E5: a pure test that the reader returns in under 50 ms for 500 characters of text, and a test that the extract endpoint makes no call to the advice provider (assert on the stub capture folder) and writes nothing. (d) The 2-minute reuse test also asserts that the same LINE id comes back.
+0. GAPS LEFT BY FX1b3 AND FX1c (small; do them first). (a) Run git status and git log -1 in both checkouts. If the FX1c work is not committed, commit it first with the same message style (one commit per checkout) and report the hashes. (a2) Run oms-backend's request draft end-to-end file in full, as one run, with no watch-mode server running (house rule 16), and print the summary line: all 25 tests must pass in that single run; fix whatever fails (a failure caused by the test setup, such as timeouts or the shared server, is fixed in the setup). (b) The W14 check that a saved answer whose master row is deactivated later is kept and shows NO_LONGER_AVAILABLE: make it table-driven over all nine masters (the fixture row of each master, restored in a finally block), not only Speed. (c) E5: a pure test that the reader returns in under 50 ms for 500 characters of text, and a test that the extract endpoint makes no call to the advice provider (assert on the stub capture folder) and writes nothing. (d) The 2-minute reuse test also asserts that the same LINE id comes back. (e) House rule 3: search every test file under src/modules/requisition and test/ for prompt ids (FR, FX) in describe, it, test and file names, and rename them to plain subject names (for example "Request flow submission persistence", "Advisor integration"); list the renames. (f) List the commits between 3b35a1f and 866d8f1 in oms-backend (hash, subject, and the files they changed under src/modules/requisition/request-flow), so it is clear what happened between FX1b3 and FX1c; only list, change nothing.
 
 1. ROUTE_UNRESOLVED (FX1 item 12, not done). A failure to resolve an approver gives 422 ROUTE_UNRESOLVED with error.details = { stepKey, stepName, orgUnitId, orgUnitName, reason }, reason one of NO_OWNER, MANY_OWNERS, NO_HEAD. For a budget owner failure the unit is the one where the walk stopped. For a step that is organisation-wide (people team HR, procurement CON, technology IT) orgUnitId and orgUnitName are null and the message names the function. GET .../approval-preview returns the same shape for a step that fails. One pure function builds details from a resolver failure; the controller, the submit path and the preview all use it.
  Tests: a pure test of that function for the three reasons, for a unit step and for a function step; and a real database read through approval-preview on a ZZ_E2E draft with route F: the live database has no active head for the HR function (FX0), so the people team step is expected to fail with NO_HEAD and null unit fields. Assert the shape of whatever failure comes back and print it. If the live data now resolves every step (DIEZ has provided heads), say so and leave the real-database proof to FX3.
 
 2. HTTP STATUS. POST revision, POST resubmit and POST withdraw return 200 (use @HttpCode(200)); PUT revision stays 200; POST advice stays 200; POST submit stays 201. Update the Swagger decorators to say the same. Test it by reading the handler metadata of the five handlers (this is a metadata test, not an HTTP test; FX3 exercises the codes over HTTP) and print the table.
 
-3. LEFTOVERS FROM FX1. (a) In oms-backend/db/migrations/seed-process-route-flows.sql FX1 removed an ALTER branch for a "readiness column". Say which table and column it was, whether the column exists in the live database, and list every other seed or migration file in the repository that still contains ALTER, CREATE or DROP of a table, column or constraint (list only; edit nothing). Rule 8 forbids this prompt to run such a file. (b) Re-run the process seed script twice more and show that nothing changes (the check FX1 made, as a saved test or script, not an ad hoc /tmp file). (c) Run the whole requisition test folder, not a filter, and show the totals; every failure is fixed if it is in code we own, and reported as it is if it is not.
+3. LEFTOVERS FROM FX1. (a) In oms-backend/db/migrations/seed-process-route-flows.sql FX1 removed an ALTER branch for a "readiness column". Say which table and column it was, whether the column exists in the live database, and list every other seed or migration file in the repository that still contains ALTER, CREATE or DROP of a table, column or constraint (list only; edit nothing). Rule 8 forbids this prompt to run such a file. (b) Re-run the process seed script twice more and show that nothing changes (the check FX1 made, as a saved test or script, not an ad hoc /tmp file). (c) Run the whole requisition test folder, not a filter, and show the totals. That includes the whole advice integration file (20 tests; FX1c ran only A1, A15 and A20): fix or report A2 to A14 and A16 to A19 as they come out; every failure is fixed if it is in code we own, and reported as it is if it is not.
 
-4. TYPE CHECK. Zero errors in every file of src/modules/requisition/request-flow, tests included. Report counts before and after for both checkouts (house rule 14).
+4. TYPE CHECK. Zero errors in every file of src/modules/requisition/request-flow, tests included. FX1b3 reported 179 for the back end with `tsc --noEmit --incremental false` and FX1c reported 137 with `npx tsc --noEmit | grep -c "error TS"`: run both once, say why they differ, and from now on use ONE method (the one that matches the saved baseline file) and name it in every report. Report counts before and after for both checkouts (house rule 14).
 
 5. WHAT MOVES TO FX3. Close the report with a table of every scenario of spec section 12 that needs the real approval engine or HTTP and was therefore not run here (S1 to S6, S12 to S14, C1 to C5, HTTP V1, the status codes over HTTP) and say what each needs.
 
 Report FX1d-report.md: the summary line of the clean full run of item 0, one table with every test and its real output (item 0 b to d, ROUTE_UNRESOLVED, the HTTP status table, the process seed re-run), the answer to item 3a, the whole-folder totals, the type check numbers, the table of item 5, "Differences", open questions. Commit (one commit per checkout you changed). STOP.
+````
+
+---
+
+## FX1e. Back end rework, part 5: closing checks 🛑
+
+````
+[HOUSE RULES]
+
+TASK FX1e: CLOSE THE BACK END REWORK. This is the last back end prompt. FX1d did the route error details, the status codes, the process seed re-run and the draft test gaps (27 of 27 draft end-to-end tests in one clean run), but its report is a draft: it still says PENDING for work that finished, the whole-folder run was never done, and several items of FX1d item 0 and 4 are missing. This prompt finishes them. It changes no behaviour.
+Precondition: read the FX1c and FX1d reports. Run house rule 13 (npm run check:readiness). Set DB_DATABASE=DIEZ-BUILD-DB explicitly on every database command and start your report with the two database lines of FX1b2. HOW TO WORK: do all the items, in order; a problem inside an item is solved inside that item; stop the whole prompt only if E2E_PERSONA_PASSWORD is not set, the connected database is not DIEZ-BUILD-DB, or the schema would need a change. If you run out of room, finish the current item cleanly, commit, and list what is not done and why. Nothing is written as PENDING or TBD in a report: it is a result, NOT RUN with a reason, or it is not in the report.
+
+1. COMMIT STATE. In both checkouts run git status and git log --oneline -15. In oms-backend also list, for each commit from 3b35a1f to HEAD: hash, subject, and the files it changed under src/modules/requisition/request-flow (list only). Say which commit holds the FX1c work and which holds the FX1d work (the FX1d report says some of it is in "prior branch commits" d184d89 and 32d90cd). Commit anything uncommitted, one commit per checkout.
+
+2. NAMES (house rule 3). The FX1d spec file is called request-flow-fx1d.spec.ts. Rename it by its subject (for example route-unresolved.spec.ts, and put the handler status test in its own file if it fits better). Then search every test file under oms-backend/src/modules/requisition and oms-backend/test for FX or FR followed by a digit, "v2" and phase words in file names and in describe, it and test titles (known: "(FX1c)" and "(FR5: ...)" in advice and submit describe titles), and rename them to plain subject names. List every rename. Run the repository lint and print its result.
+
+3. E5 PROVIDER PROOF. FX1d looked for a capture folder variable called ADVICE_STUB_CAPTURE_DIR and concluded none exists. It does exist under another name: the advisor stub of the advice module works only when NODE_ENV=test and ADVICE_PROVIDER=stub, and writes each captured model request into the folder named by E2E_CAPTURE_DIR (the A20 test already reads it). Start the non-watch test backend with those three variables (house rule 16), then: POST extract on a draft leaves the capture folder with no new file and the draft unchanged; a POST advice on the same draft then adds exactly one file (this proves the capture works). Add this to the draft end-to-end file as the E5 check and delete the fallback that only logs. Remove the capture files the test made.
+
+4. WHOLE FOLDER RUN (FX1d item 3c, never done). Scope, so there is no doubt: (i) every Jest suite under oms-backend/src/modules/requisition with the request-flow Jest config; (ii) the draft end-to-end file test/e2e/request-draft.e2e-spec.ts with the e2e config against a non-watch backend (house rule 16); (iii) any other spec under test/e2e or src that touches requisition tables: list them. Run each suite as its own command (the advice file in full, all 20 tests, because FX1c ran only A1, A15 and A20) and print every summary line. Failures in (i) and (ii) are fixed if the cause is in code or tests we own. A failure in a suite of the earlier end-to-end pack that tests the older create flow is not fixed: list it with the one-line reason and the suite name.
+
+5. TYPE CHECK, ONE METHOD. FX1b3 reported 179 for the back end with tsc --noEmit --incremental false; FX1c and FX1d report 137 with tsc --noEmit. Run both once now, both counting lines that contain "error TS", say why they differ, then name the one method that matches the saved baseline file (docs/reports/tsc-baseline-backend.txt) and use only it. Zero errors in src/modules/requisition/request-flow and in the test files you touched. Front end: report the count and the two errors in components/request-flow/StepNeed.tsx; do not fix them (FX2 replaces that component).
+
+6. REPORT. Write docs/reports/FX1e-report.md as the single source of truth for the back end: the two database lines, the commit table of item 1, the renames, the E5 proof, one table of every suite with its summary line and the command, the failures list of item 4, the type check, "Differences", open questions. Add one line at the top of docs/reports/FX1d-report.md pointing to FX1e-report.md. Commit (one commit per checkout). STOP.
 ````
 
 ---
@@ -444,7 +500,7 @@ Report FX1d-report.md: the summary line of the clean full run of item 0, one tab
 [HOUSE RULES]
 
 TASK FX2: WIZARD AND ADVICE SCREENS ON THE NEW CATALOG. Spec revision 1: section 4 (S1 to S5b), 5.2, 5.9, 9.3, rules W1 to W14, U1.
-Precondition: FX1 to FX1d done and committed. The back end must be running against the real database; no mock data anywhere (house rule 6).
+Precondition: FX1 to FX1e done and committed. The back end must be running against the real database; no mock data anywhere (house rule 6).
 Work in the front end only (the folders FX0 step 8 found; URLs are /app/requests/...). Keep the start page, route explorer and advice screens that are still right; change what is listed.
 
 1. TYPES AND API CLIENT (lib/request-flow/): rewrite types.ts and api.ts from the real responses of FX1 (catalog, designations, draft, extract, validate, advice, submit, request). Remove FactorOption, factorCode, optionCode, optionName and everything that belongs to the generic design. No `any` and no non-null assertions to silence the compiler; fix the optional fields properly (for example matchedKeywords). The catalog hook caches the catalog for the page lifetime.
@@ -485,7 +541,7 @@ Report as FX2-report.md with the type check numbers and the real test output. Co
 [HOUSE RULES]
 
 TASK FX3: GIVE THE UI TESTS A STUB ADVISOR AND RUN EVERYTHING THAT WAS NOT RUN. Spec section 12.3 and 12.4, FR5 and FR8.
-Precondition: FX2 done (which needs FX1 to FX1d). FX0 told you where Playwright lives. Run house rule 13 (npm run check:readiness) first.
+Precondition: FX2 done (which needs FX1 to FX1e). FX0 told you where Playwright lives. Run house rule 13 (npm run check:readiness) first.
 
 0. ROUTING DATA AND HELPERS. S1 to S6, S12 to S14 and C1 to C5 need a real approver for every step, and the database has none (FX0, spec 14 items 21 and 22). This is the development database, so provide them here and now; DIEZ's own answers are needed only for production. Two sets of scripts in oms-backend/db/, each idempotent with its cleanup or restore script, guarded and reported as house rule 8 says (rows changed, with before and after values for any existing row):
  a. TEST WORLD (db/fixtures/request-flow-routing-fixtures.sql and request-flow-routing-fixtures-cleanup.sql; npm scripts fixtures:routing-load and fixtures:routing-clean), on the earlier pack's ZZ_E2E world (E1 seed, personas, loginAs; FX1b3 item 2), ZZ_E2E rows only, children first on cleanup: a requester unit whose active primary head is the line manager, under a parent unit with its own head (for C4, where the requester heads the unit and the line manager is the head of the parent); a unit with no head (NO_HEAD); in the open fiscal year, for the requester unit, an active OPEX category with a line and ONE owner and a CAPEX line with ONE owner (the columns FX0 found); one unit with TWO owners (MANY_OWNERS) and one with NONE (NO_OWNER). People: R1 and R2 already exist (roles REQUESTOR, units ZZ_E2E_SEC_DIGI and ZZ_E2E_DEPT_IT, FX1b3). Add the others (line manager, budget owners, HR, procurement and technology heads) with the same seed option (--only), keeping its rules: compare before writing, no settings writes, the test-only identity values the live constraints need (email username, identity exception reason), the password from E2E_PERSONA_PASSWORD.

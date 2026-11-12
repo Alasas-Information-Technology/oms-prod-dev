@@ -1,6 +1,6 @@
 # Requisition flow v2: describe the need, get route advice, approve (10 Nov 2026, revision 1 of 12 Nov)
 
-**Status.** Design for review. Files `requisition-flow-01-tables.sql`, `requisition-flow-02-masters-change.sql` and `requisition-flow-03-seed-views.sql` were run by DIEZ on 12 Nov and FX0 verified the schema (48 of 48 checks). FX1 and FX1b are partly built (catalog, drafts, reader, salary band, route processes, fixtures, readiness runner); FX1c and FX1d finish the back end, then FX2 and FX3. Nothing in this document has been proved end to end through the approval engine yet. The earlier `requisition-flow-02-seed-views.sql` is withdrawn.
+**Status.** Design for review. Files `requisition-flow-01-tables.sql`, `requisition-flow-02-masters-change.sql` and `requisition-flow-03-seed-views.sql` were run by DIEZ on 12 Nov and FX0 verified the schema (48 of 48 checks). FX1 and FX1b are partly built (catalog, drafts, reader, salary band, route processes, fixtures, readiness runner); FX1e finishes the back end, then FX2 and FX3. Nothing in this document has been proved end to end through the approval engine yet. The earlier `requisition-flow-02-seed-views.sql` is withdrawn.
 
 **Built from.** The FLEXIS demo video (the colleague's standalone proof of concept), the FLEXIS functionality document, the table catalogs of 10 Nov (`fae8e190-readme.md`, 148 tables) and 12 Nov (`0045f9e9-attachment.txt`, 153 tables, database `DIEZ-BUILD-DB-rehearsal-20261109`), and the existing OMS design: `OMS_Requisition_v4_Decisions.md`, `APPROVAL-ENGINE-DESIGN.md`, `REQUISITION-E2E-DRAFT-TO-HR.md`, `APPROVALS-HUB-AND-ACTIONS.md`, `REQUISITION-SETTINGS-GUIDE.md`, `NESTJS-STRUCTURE-SIMPLIFICATION.md`.
 
@@ -778,8 +778,9 @@ Prompts are in `REQUISITION-FLOW-V2-PROMPTS.md`. Run in order; 🛑 means stop a
 | FX1b | Backend part 2 | Partial (12 Nov): readiness gate in the repository, fixtures loaded, PUT draft and validate wired, database rules proof |
 | FX1b2 | Backend part 2 continued | Partial (12 Nov): test people take the password from the environment, login only through the real endpoint |
 | FX1b3 | Backend part 2 finished | Done (12 Nov): readiness minimums, test people seed fixed and limited, W, E and V1 tests, revision |
-| FX1c | Backend part 3 🛑 | Advice input and hash, submit and resubmit persistence, old design removed, A1, A15, A20, S7 to S11, S16 |
-| FX1d | Backend part 4 🛑 | Route error details, status codes, process seed re-run, whole-folder run, type check |
+| FX1c | Backend part 3 | Done (12 Nov): advice input and hash, submit and resubmit persistence, old design removed, A1, A15, A20, S7 to S11, S16 |
+| FX1d | Backend part 4 | Partly done (12 Nov): route error details, status codes, process seed re-run, draft test gaps |
+| FX1e | Backend part 5 🛑 | Commit check, renames, E5 provider proof, whole-folder run, one type check method |
 | FX2 | Front-end rework | Wizard and advice screens on the new catalog; type errors |
 | FX3 | Advisor test harness and the tests not yet run 🛑 | Test backend with the stub; routing fixtures (heads, budget owners); S1 to S6, S12 to S14, C1 to C5 and every NOT RUN item of FR2 to FR8 |
 | FR9 | Request page 🛑 | Routing, live, tracking placeholder, sent back, withdraw |
