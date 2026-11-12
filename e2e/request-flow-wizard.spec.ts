@@ -22,7 +22,9 @@ function loadEnvFile(envPath: string) {
 loadEnvFile(path.resolve(__dirname, '../.env'));
 loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 
-const BACKEND = 'http://localhost:4000/api/v1';
+const API_PORT = Number(process.env.E2E_API_PORT || 4100);
+const BACKEND = `http://127.0.0.1:${API_PORT}/api/v1`;
+const COOKIE_HOST = new URL(BACKEND).hostname;
 const ROLE_QUERY = 'ZZ_E2E';
 
 interface CatalogOption {
@@ -92,8 +94,8 @@ async function backend<T>(
 
 async function openWizard(context: BrowserContext, page: Page, token: string) {
   await context.addCookies([
-    { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
-    { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+    { name: 'oms_access_token', value: token, domain: COOKIE_HOST, path: '/' },
+    { name: 'devBypass', value: '1', domain: COOKIE_HOST, path: '/' },
   ]);
   await context.addInitScript((value) => {
     localStorage.setItem('oms_token', value);
@@ -178,8 +180,8 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     token = await loginToken();
     if (testInfo.title.startsWith('W12')) {
       await context.addCookies([
-        { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
-        { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+        { name: 'oms_access_token', value: token, domain: COOKIE_HOST, path: '/' },
+        { name: 'devBypass', value: '1', domain: COOKIE_HOST, path: '/' },
       ]);
     }
   });
@@ -538,8 +540,8 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
 
   test('W12: 390 px shows a progress bar and never scrolls sideways', async ({ context, page }) => {
     await context.addCookies([
-      { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
-      { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+      { name: 'oms_access_token', value: token, domain: COOKIE_HOST, path: '/' },
+      { name: 'devBypass', value: '1', domain: COOKIE_HOST, path: '/' },
     ]);
     await page.setViewportSize({ width: 390, height: 844 });
     const catalog = await backend<Catalog>('/requisition/request-catalog', token);
@@ -642,8 +644,8 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
 
   test('U1: Route explorer facts equal the database and follow a rename', async ({ context, page }) => {
     await context.addCookies([
-      { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
-      { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+      { name: 'oms_access_token', value: token, domain: COOKIE_HOST, path: '/' },
+      { name: 'devBypass', value: '1', domain: COOKIE_HOST, path: '/' },
     ]);
     const rows = runSqlQuery<
       Array<{

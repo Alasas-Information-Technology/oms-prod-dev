@@ -7,7 +7,9 @@
     "build": "node scripts/build-production.cjs",
     "build:raw": "next build",
     "start": "next start --hostname 0.0.0.0",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:unit": "vitest run",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "@animateicons/react": "^0.4.3",

@@ -1,4 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
+import path from 'path';
+
+const apiPort = Number(process.env.E2E_API_PORT || 4100);
+const webPort = Number(process.env.E2E_WEB_PORT || 3100);
+const backendDir = path.resolve(__dirname, process.env.E2E_BACKEND_DIR || '../oms-backend');
+const captureDir = path.resolve(
+  __dirname,
+  process.env.E2E_CAPTURE_DIR || '.test-output/advice-captures',
+);
+
+process.env.E2E_CAPTURE_DIR = captureDir;
+
+const apiOrigin = `http://127.0.0.1:${apiPort}`;
+const webOrigin = `http://127.0.0.1:${webPort}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -9,8 +23,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
+  globalSetup: './e2e/global-setup.ts',
+  globalTeardown: './e2e/global-teardown.ts',
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: webOrigin,
     trace: 'off',
     video: 'off',
     screenshot: 'off',
@@ -25,10 +41,22 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: true,
-    timeout: 120000,
-  },
+  webServer: [
+    {
+      command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
+      url: `${apiOrigin}/api/v1/health`,
+      reuseExistingServer: false,
+      timeout: 240000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+    {
+      command: `BACKEND_BASE_URL=${apiOrigin} E2E_CAPTURE_DIR="${captureDir}" npm run dev -- --port ${webPort} --hostname 127.0.0.1`,
+      url: webOrigin,
+      reuseExistingServer: false,
+      timeout: 180000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
 });
