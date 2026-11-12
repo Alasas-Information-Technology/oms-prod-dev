@@ -69,7 +69,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
       try {
         const [draft, routeCatalog] = await Promise.all([getRequestPage(id), getCatalog()]);
         if (controller.signal.aborted) return;
-        if (draft.version !== expectedVersion || draft.status !== 'DRAFT') {
+        if (draft.status !== 'DRAFT') {
           router.replace(`${review}?adviceChanged=1`);
           return;
         }
@@ -83,7 +83,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
         }
         await new Promise(resolve => setTimeout(resolve, Math.max(0, 2500 - (performance.now() - started))));
         if (controller.signal.aborted) return;
-        if ((await getRequestPage(id)).version !== expectedVersion || result?.stale) {
+        if (result?.stale) {
           if (!controller.signal.aborted) router.replace(`${review}?adviceChanged=1`);
           return;
         }

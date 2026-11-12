@@ -104,6 +104,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const readyRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigatingRef = useRef(false);
   const extractToken = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const reviewToken = useRef(0);
@@ -189,9 +190,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
         }
         setSaveState('ERROR');
         if (retryTimer.current) clearTimeout(retryTimer.current);
-        retryTimer.current = setTimeout(() => {
-          void enqueueSave(stepRef.current);
-        }, RETRY_DELAY);
+        if (!navigatingRef.current) {
+          retryTimer.current = setTimeout(() => {
+            void enqueueSave(stepRef.current);
+          }, RETRY_DELAY);
+        }
       }
     });
     saveQueue.current = task.catch(() => undefined);
@@ -199,7 +202,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [reloadLatest]);
 
   const scheduleSave = useCallback(() => {
-    if (!readyRef.current) return;
+    if (!readyRef.current || navigatingRef.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     setSaveState('SAVING');
     saveTimer.current = setTimeout(() => {
@@ -449,8 +452,25 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   async function handleGetAdvice() {
     if (!review || review.items.length > 0 || hasUnavailable || reviewLoading) return;
-    await enqueueSave(8);
-    router.push(`/app/requests/${draftIdRef.current}/advice?draft=${versionRef.current}`);
+    navigatingRef.current = true;
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+    try {
+      await enqueueSave(8);
+      const id = draftIdRef.current;
+      if (!id) return;
+      const latest = await getRequestPage(id);
+      versionRef.current = latest.version;
+      router.push(`/app/requests/${id}/advice?draft=${latest.version}`);
+    } catch {
+      navigatingRef.current = false;
+    }
   }
 
   async function handleDiscard() {
