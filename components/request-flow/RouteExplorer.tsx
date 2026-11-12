@@ -137,14 +137,14 @@ export function RouteExplorer() {
                     </span>
                   </div>
 
-                  {route.ownerTeam && (
+                  {route.ownerTeamName && (
                     <div className="flex items-center justify-between py-1">
                       <span className="text-muted-foreground flex items-center gap-1.5">
                         <Building className="w-3.5 h-3.5 text-muted-foreground" />
                         <span>Handled by</span>
                       </span>
                       <span className="font-medium text-foreground text-right">
-                        {route.ownerName ? `${route.ownerName} (${route.ownerTeam})` : route.ownerTeam}
+                        {route.ownerTeamName}
                       </span>
                     </div>
                   )}

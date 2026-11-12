@@ -1,314 +1,242 @@
 "use client";
 
 import React from 'react';
-import { RequestQuestion, ContractRoute } from '@/lib/request-flow/types';
-import { Edit2, AlertCircle, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
-
-interface SelectedAnswer {
-  optionCode: string;
-  source: 'USER' | 'EXTRACTED';
-}
+import { AlertCircle, ArrowRight, CheckCircle2, Edit2, Sparkles } from 'lucide-react';
+import type {
+  AnswerKey,
+  ChosenAnswer,
+  RequestCatalog,
+  ValidationItem,
+} from '@/lib/request-flow/types';
+import { ANSWER_LABELS, optionsFor, optionExists } from '@/lib/request-flow/answers';
 
 interface StepReviewProps {
-  roleName: string;
-  needText: string;
-  resources: number;
-  preferredRouteCode: string | null;
-  routes: ContractRoute[];
-  questions: RequestQuestion[];
-  answers: Record<string, SelectedAnswer | undefined>;
+  catalog: RequestCatalog;
+  answers: Record<AnswerKey, ChosenAnswer | null>;
   briefText: string;
   advisorName: string;
-  validationErrors: Array<{ step: number; field: string; message: string }>;
-  onEditStep: (stepNumber: number) => void;
-  advicePendingSave: boolean;
+  items: ValidationItem[];
+  loading: boolean;
+  hasUnavailable: boolean;
+  onEditStep: (step: number) => void;
   onGetAdvice: () => void;
+  advicePendingSave: boolean;
+}
+
+interface SummaryCard {
+  key: string;
+  title: string;
+  step: number;
+  lines: Array<{ label: string | null; value: string; unavailable: boolean }>;
+}
+
+function valueLine(
+  catalog: RequestCatalog,
+  answers: Record<AnswerKey, ChosenAnswer | null>,
+  key: AnswerKey,
+): { label: string | null; value: string; unavailable: boolean } {
+  const chosen = answers[key];
+  if (!chosen) {
+    return { label: ANSWER_LABELS[key], value: 'Not answered', unavailable: false };
+  }
+  const exists = optionExists(catalog, key, chosen.value);
+  return {
+    label: ANSWER_LABELS[key],
+    value: exists ? chosen.label : `${chosen.label} (no longer available)`,
+    unavailable: !exists,
+  };
+}
+
+function buildCards(
+  catalog: RequestCatalog,
+  answers: Record<AnswerKey, ChosenAnswer | null>,
+): SummaryCard[] {
+  return [
+    {
+      key: 'brain',
+      title: 'Brain',
+      step: 2,
+      lines: [
+        valueLine(catalog, answers, 'workType'),
+        valueLine(catalog, answers, 'level'),
+        valueLine(catalog, answers, 'area'),
+      ],
+    },
+    { key: 'location', title: 'Location', step: 3, lines: [valueLine(catalog, answers, 'location')] },
+    { key: 'speed', title: 'Speed', step: 4, lines: [valueLine(catalog, answers, 'speed')] },
+    {
+      key: 'hours',
+      title: 'Working hours',
+      step: 5,
+      lines: [valueLine(catalog, answers, 'hours')],
+    },
+    {
+      key: 'situation',
+      title: 'Situation',
+      step: 6,
+      lines: [valueLine(catalog, answers, 'situation'), valueLine(catalog, answers, 'duration')],
+    },
+    { key: 'cost', title: 'Cost', step: 7, lines: [valueLine(catalog, answers, 'costBasis')] },
+  ];
 }
 
 export function StepReview({
-  roleName,
-  needText,
-  resources,
-  preferredRouteCode,
-  routes,
-  questions,
+  catalog,
   answers,
   briefText,
   advisorName,
-  validationErrors,
+  items,
+  loading,
+  hasUnavailable,
   onEditStep,
-  advicePendingSave,
   onGetAdvice,
+  advicePendingSave,
 }: StepReviewProps) {
-  // Helper to get option label
-  const getLabel = (factorCode: string) => {
-    const ans = answers[factorCode];
-    if (!ans) return null;
-    const q = questions.find((item) => item.factorCode === factorCode);
-    const opt = q?.options.find((o) => o.optionCode === ans.optionCode);
-    return opt?.optionLabel || ans.optionCode;
-  };
-
-  const preferredRoute = routes.find((r) => r.routeCode === preferredRouteCode);
-
-  const isValid = validationErrors.length === 0 && roleName.trim().length >= 3;
+  const cards = buildCards(catalog, answers);
+  const valid = items.length === 0 && !hasUnavailable && !loading;
 
   return (
     <div className="space-y-8" data-testid="step-review-container">
-      {/* Brief Text Preview Card */}
-      <div className="p-6 rounded-xl border border-border bg-card shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider">
-            <Sparkles className="w-4 h-4" />
+      <section className="space-y-3 rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
             <span>Your request brief</span>
           </div>
           <button
             type="button"
             data-testid="edit-brief-link"
             onClick={() => onEditStep(1)}
-            className="text-xs font-medium text-primary hover:underline flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Edit2 className="w-3 h-3" />
+            <Edit2 className="h-3 w-3" aria-hidden="true" />
             <span>Edit need</span>
           </button>
         </div>
-        <p
-          data-testid="brief-text-display"
-          className="text-sm sm:text-base text-foreground font-serif leading-relaxed italic"
-        >
-          &ldquo;{briefText}&rdquo;
-        </p>
-      </div>
+        {loading ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            Checking your request…
+          </p>
+        ) : (
+          <p
+            data-testid="brief-text-display"
+            className="text-sm leading-relaxed text-foreground sm:text-base"
+          >
+            {briefText}
+          </p>
+        )}
+      </section>
 
-      {/* Validation Warning / Missing Items */}
-      {!isValid && (
-        <div
+      {items.length > 0 || hasUnavailable ? (
+        <section
           data-testid="missing-items-box"
-          className="p-4 rounded-xl border border-danger/30 bg-danger/5 space-y-2"
+          className="space-y-2 rounded-xl border border-danger/30 bg-danger/5 p-4"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold text-danger uppercase tracking-wide">
-            <AlertCircle className="w-4 h-4" />
-            <span>Please complete all required items before requesting advice</span>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-danger">
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            <span>Still needed before advice</span>
           </div>
-          <ul className="space-y-1.5 text-xs text-danger">
-            {validationErrors.map((err, i) => (
-              <li key={i} className="flex items-center justify-between">
-                <span>&bull; {err.message}</span>
+          <ul className="space-y-1.5">
+            {items.map((item, index) => (
+              <li
+                key={`${item.question}-${index}`}
+                data-testid={`missing-item-${item.step}`}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs text-danger"
+              >
+                <span>{item.message}</span>
                 <button
                   type="button"
-                  data-testid={`jump-to-step-${err.step}`}
-                  onClick={() => onEditStep(err.step)}
-                  className="font-semibold underline hover:opacity-80 ml-2"
+                  data-testid={`jump-to-step-${item.step}`}
+                  onClick={() => onEditStep(item.step)}
+                  className="min-h-[44px] font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Go to Step {err.step}
+                  Go to step {item.step}
                 </button>
               </li>
             ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Six Summary Cards (Spec 4 S3 Step 8) */}
-      <div className="space-y-3">
-        <h2 className="text-base font-bold text-foreground">Summary details</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* 1. The Need */}
-          <div
-            data-testid="summary-card-need"
-            className="p-4 rounded-xl border border-border bg-card space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  The need
-                </span>
+            {hasUnavailable ? (
+              <li className="flex flex-wrap items-center justify-between gap-2 text-xs text-danger">
+                <span>One answer is no longer available. Choose another.</span>
                 <button
                   type="button"
-                  data-testid="edit-step-1"
-                  onClick={() => onEditStep(1)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span>Edit</span>
-                </button>
-              </div>
-              <div className="font-semibold text-sm text-foreground">{roleName || 'Not specified'}</div>
-              <div className="text-xs text-muted-foreground line-clamp-2">
-                {needText || 'No description provided.'}
-              </div>
-              <div className="text-xs text-muted-foreground pt-1">
-                <span className="font-medium text-foreground">{resources}</span> {resources === 1 ? 'person' : 'people'} &bull; In mind: {preferredRoute ? preferredRoute.routeName : 'Not sure'}
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Scope (Brain) */}
-          <div
-            data-testid="summary-card-scope"
-            className="p-4 rounded-xl border border-border bg-card space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Scope
-                </span>
-                <button
-                  type="button"
-                  data-testid="edit-step-2"
+                  data-testid="jump-to-unavailable"
                   onClick={() => onEditStep(2)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
+                  className="min-h-[44px] font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Edit2 className="w-3 h-3" />
-                  <span>Edit</span>
+                  Review the answers
                 </button>
-              </div>
-              <div className="text-xs space-y-1">
-                <div>Type: <span className="font-medium text-foreground">{getLabel('BRAIN_TYPE') || 'None'}</span></div>
-                <div>Level: <span className="font-medium text-foreground">{getLabel('BRAIN_LEVEL') || 'None'}</span></div>
-                <div>Area: <span className="font-medium text-foreground">{getLabel('BRAIN_AREA') || 'Not specified (Optional)'}</span></div>
-              </div>
-            </div>
-          </div>
+              </li>
+            ) : null}
+          </ul>
+        </section>
+      ) : null}
 
-          {/* 3. Location */}
-          <div
-            data-testid="summary-card-location"
-            className="p-4 rounded-xl border border-border bg-card space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Location
-                </span>
-                <button
-                  type="button"
-                  data-testid="edit-step-3"
-                  onClick={() => onEditStep(3)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span>Edit</span>
-                </button>
-              </div>
-              <div className="font-semibold text-sm text-foreground">
-                {getLabel('LOCATION') || 'None'}
-              </div>
-            </div>
-          </div>
-
-          {/* 4. Speed & Hours */}
-          <div
-            data-testid="summary-card-speed-hours"
-            className="p-4 rounded-xl border border-border bg-card space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Speed & Hours
-                </span>
-                <div className="flex items-center gap-2">
+      <div className="space-y-3">
+        <h2 className="text-base font-bold text-foreground">Summary</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {cards.map((card) => (
+            <section
+              key={card.key}
+              data-testid={`summary-card-${card.key}`}
+              className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {card.title}
+                  </h3>
                   <button
                     type="button"
-                    data-testid="edit-step-4"
-                    onClick={() => onEditStep(4)}
-                    className="text-xs text-primary hover:underline"
+                    data-testid={`edit-step-${card.step}`}
+                    onClick={() => onEditStep(card.step)}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    Speed
-                  </button>
-                  <span>&bull;</span>
-                  <button
-                    type="button"
-                    data-testid="edit-step-5"
-                    onClick={() => onEditStep(5)}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    Hours
+                    <Edit2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Edit</span>
                   </button>
                 </div>
+                <dl className="space-y-1 text-sm">
+                  {card.lines.map((line) => (
+                    <div key={`${card.key}-${line.label}`} className="flex flex-wrap gap-x-2">
+                      {line.label ? (
+                        <dt className="text-muted-foreground">{line.label}:</dt>
+                      ) : null}
+                      <dd
+                        className={line.unavailable ? 'font-medium text-danger' : 'font-medium text-foreground'}
+                      >
+                        {line.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-              <div className="text-xs space-y-1">
-                <div>Speed: <span className="font-medium text-foreground">{getLabel('SPEED') || 'None'}</span></div>
-                <div>Hours: <span className="font-medium text-foreground">{getLabel('HOURS') || 'None'}</span></div>
-              </div>
-            </div>
-          </div>
-
-          {/* 5. Situation & Duration */}
-          <div
-            data-testid="summary-card-situation"
-            className="p-4 rounded-xl border border-border bg-card space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Situation & Duration
-                </span>
-                <button
-                  type="button"
-                  data-testid="edit-step-6"
-                  onClick={() => onEditStep(6)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span>Edit</span>
-                </button>
-              </div>
-              <div className="text-xs space-y-1">
-                <div>Situation: <span className="font-medium text-foreground">{getLabel('SITUATION') || 'None'}</span></div>
-                <div>Duration: <span className="font-medium text-foreground">{getLabel('DURATION') || 'None'}</span></div>
-              </div>
-            </div>
-          </div>
-
-          {/* 6. Cost */}
-          <div
-            data-testid="summary-card-cost"
-            className="p-4 rounded-xl border border-border bg-card space-y-3 flex flex-col justify-between"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Cost preference
-                </span>
-                <button
-                  type="button"
-                  data-testid="edit-step-7"
-                  onClick={() => onEditStep(7)}
-                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span>Edit</span>
-                </button>
-              </div>
-              <div className="font-semibold text-sm text-foreground">
-                {getLabel('COST') || 'None'}
-              </div>
-            </div>
-          </div>
+            </section>
+          ))}
         </div>
       </div>
 
-      {/* Main Action Button */}
-      <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border">
-        <p className="text-xs text-muted-foreground max-w-md">
-          {isValid
-            ? `${advisorName} will evaluate these details against the seven contract routes and compute fit rankings.`
-            : 'All required questions must be answered to request contract route advice.'}
+      <div className="flex flex-col justify-between gap-4 border-t border-border pt-4 sm:flex-row sm:items-center">
+        <p className="max-w-md text-xs text-muted-foreground">
+          {valid
+            ? `${advisorName} will compare these details with the seven routes.`
+            : 'Answer the required questions to request advice.'}
         </p>
-
         <button
           type="button"
-          disabled={!isValid || advicePendingSave}
-          onClick={onGetAdvice}
           data-testid="get-advice-button"
-          className="inline-flex items-center justify-center gap-2 px-8 h-[44px] rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          disabled={!valid || advicePendingSave}
+          onClick={onGetAdvice}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Sparkles className="w-4 h-4" />
+          {valid ? (
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          )}
           <span>Get {advisorName} advice</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>
   );
 }
-

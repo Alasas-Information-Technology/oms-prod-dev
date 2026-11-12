@@ -1,707 +1,694 @@
 /**
- * Playwright E2E Tests for Requisition Flow Front End (FR7)
- * Spec: docs/REQUISITION-FLOW-V2-SPEC.md (§4 S1-S3, Rules R1-R10)
- * Scenarios: W1 to W12, U1
+ * Requisition wizard and route explorer, against the real back end and database.
+ * Spec: docs/REQUISITION-FLOW-V2-SPEC.md (section 4, section 12.1 W1 to W14, U1)
  */
 
 import { test, expect, Page, BrowserContext } from '@playwright/test';
-import * as path from 'path';
 import * as fs from 'fs';
+import * as path from 'path';
 import { runSqlQuery } from './db-helper';
 
-const SCREENSHOT_DIR = path.resolve(__dirname, '../../docs/reports/FR7-screens');
-
 function loadEnvFile(envPath: string) {
-  if (fs.existsSync(envPath)) {
-    const lines = fs.readFileSync(envPath, 'utf8').split('\n');
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const idx = trimmed.indexOf('=');
-      if (idx !== -1) {
-        const k = trimmed.substring(0, idx).trim();
-        const v = trimmed.substring(idx + 1).trim().replace(/^["']|["']$/g, '');
-        if (!process.env[k]) {
-          process.env[k] = v;
-        }
-      }
-    }
+  if (!fs.existsSync(envPath)) return;
+  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) continue;
+    const index = trimmed.indexOf('=');
+    const key = trimmed.slice(0, index).trim();
+    const value = trimmed.slice(index + 1).trim().replace(/^["']|["']$/g, '');
+    if (!process.env[key]) process.env[key] = value;
   }
 }
 loadEnvFile(path.resolve(__dirname, '../.env'));
 loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 
-function ensureScreenshotDir() {
-  if (!fs.existsSync(SCREENSHOT_DIR)) {
-    fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-  }
+const BACKEND = 'http://localhost:4000/api/v1';
+const ROLE_QUERY = 'ZZ_E2E';
+
+interface CatalogOption {
+  code?: string;
+  id?: string;
+  name: string;
 }
 
-async function getAuthToken(): Promise<string> {
-  const username = process.env.E2E_ADMIN_USER;
-  const password = process.env.E2E_ADMIN_PASSWORD;
+interface Catalog {
+  workTypes: CatalogOption[];
+  levels: CatalogOption[];
+  areas: CatalogOption[];
+  locations: CatalogOption[];
+  speeds: CatalogOption[];
+  hours: CatalogOption[];
+  situations: CatalogOption[];
+  durations: CatalogOption[];
+  costBases: CatalogOption[];
+  limits: { maxResources: number; maxNeedLength: number };
+}
 
-  const res = await fetch('http://localhost:4000/api/v1/auth/login', {
+interface DraftPage {
+  id: string;
+  version: number;
+  wizardStep: number;
+  jobTitle?: string;
+  answers: Record<string, { id?: string; code?: string; name: string } | null>;
+}
+
+async function loginToken(): Promise<string> {
+  const response = await fetch(`${BACKEND}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      username,
-      password,
+      username: process.env.E2E_PERSONA_USER,
+      password: process.env.E2E_PERSONA_PASSWORD,
       confirmRevokeOldest: true,
     }),
   });
-
-  if (!res.ok) {
-    throw new Error(`Auth login failed: ${res.status}`);
-  }
-
-  const json = await res.json();
-  const token = json.data?.accessToken;
-  if (!token) throw new Error('No accessToken returned');
+  if (!response.ok) throw new Error(`Login failed: ${response.status}`);
+  const body = (await response.json()) as { data?: { accessToken?: string } };
+  const token = body.data?.accessToken;
+  if (!token) throw new Error('No access token');
   return token;
 }
 
-async function setupContextAuth(context: BrowserContext, page: Page) {
-  const token = await getAuthToken();
+async function backend<T>(
+  endpoint: string,
+  token: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<{ status: number; body: T }> {
+  const response = await fetch(`${BACKEND}${endpoint}`, {
+    method: init.method ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const payload: unknown = await response.json();
+  const unwrapped =
+    payload && typeof payload === 'object' && 'data' in payload
+      ? (payload as { data: unknown }).data
+      : payload;
+  return { status: response.status, body: unwrapped as T };
+}
+
+async function openWizard(context: BrowserContext, page: Page, token: string) {
   await context.addCookies([
     { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
     { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
-    { name: 'oms_access_token', value: token, domain: '127.0.0.1', path: '/' },
-    { name: 'devBypass', value: '1', domain: '127.0.0.1', path: '/' },
   ]);
-    await page.addInitScript((tok) => {
-      (window as any).devBypass = '1';
-    try {
-      localStorage.setItem('oms_token', tok);
-    } catch { }
+  await context.addInitScript((value) => {
+    localStorage.setItem('oms_token', value);
+    (window as unknown as { devBypass: string }).devBypass = '1';
   }, token);
+  await page.goto('/app/requests/new');
+  await expect(page.getByTestId('role-search-input')).toBeVisible({ timeout: 60000 });
+  const match = page.url().match(/\/app\/requests\/([^/]+)\/edit/);
+  if (!match) throw new Error(`No draft id in ${page.url()}`);
+  return match[1];
 }
 
-test.describe('Requisition Flow Front End (FR7: W1 to W12, U1)', () => {
-  test.beforeEach(async ({ context, page }) => {
-    await setupContextAuth(context, page);
+async function pickRole(page: Page, name = 'ZZ_E2E Business Developer') {
+  await page.getByTestId('role-search-input').fill(ROLE_QUERY);
+  const option = page.getByTestId('role-option').filter({ hasText: name }).first();
+  await expect(option).toBeVisible();
+  await option.click();
+  await expect(page.getByTestId('designation-chip-name')).toHaveText(name);
+}
+
+async function waitForSaved(page: Page) {
+  await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
+}
+
+async function continueStep(page: Page) {
+  const button = page.getByTestId('wizard-continue-button');
+  await expect(button).toBeEnabled();
+  await button.click();
+}
+
+async function pickCode(page: Page, key: string, value: string) {
+  await page.getByTestId(`option-card-${key}-${value}`).click();
+}
+
+function firstOption(group: string) {
+  return `${group} [role="radio"]`;
+}
+
+async function completeToReview(
+  page: Page,
+  catalog: Catalog,
+  options: { speed?: string; situation?: string; duration?: string; location?: string } = {},
+) {
+  await pickRole(page);
+  await continueStep(page);
+  await expect(page.getByTestId('step-cards-2')).toBeVisible();
+  await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+  await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+  await continueStep(page);
+  await expect(page.getByTestId('step-cards-3')).toBeVisible();
+  if (options.location) await pickCode(page, 'location', options.location);
+  else await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
+  await continueStep(page);
+  await expect(page.getByTestId('step-cards-4')).toBeVisible();
+  if (options.speed) await pickCode(page, 'speed', options.speed);
+  else await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
+  await continueStep(page);
+  await expect(page.getByTestId('step-cards-5')).toBeVisible();
+  await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
+  await continueStep(page);
+  await expect(page.getByTestId('step-cards-6')).toBeVisible();
+  if (options.situation) await pickCode(page, 'situation', options.situation);
+  else await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
+  if (options.duration) await pickCode(page, 'duration', options.duration);
+  else await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
+  await continueStep(page);
+  await expect(page.getByTestId('step-cards-7')).toBeVisible();
+  await page.locator(firstOption('[data-testid="radiogroup-costBasis"]')).first().click();
+  await continueStep(page);
+  await expect(page.getByTestId('step-review-container')).toBeVisible();
+  await expect(page.getByTestId('brief-text-display')).not.toBeEmpty({ timeout: 60000 });
+}
+
+// The real back end writes every autosave synchronously; each draft operation takes seconds.
+test.describe.configure({ mode: 'serial', timeout: 300000 });
+
+test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
+  let token = '';
+  const draftIds: string[] = [];
+
+  test.beforeEach(async ({ context }, testInfo) => {
+    token = await loginToken();
+    if (testInfo.title.startsWith('W12')) {
+      await context.addCookies([
+        { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
+        { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+      ]);
+    }
   });
 
-  // ---------------------------------------------------------------------------
-  // U1: Route facts equal database rows & dynamic DB reload
-  // ---------------------------------------------------------------------------
-  test('U1: Start page and route explorer facts come from database; dynamic DB reload', async ({
-    page,
-  }) => {
-    // 1. Query database rows for active routes
-    const dbRoutes = runSqlQuery(
-      `SELECT route_code, route_name, description, funding_class, spend_type, start_text, cost_model, commitment_text 
-       FROM masters.tbl_Contract_Routes 
-       WHERE is_active = 1 
-       ORDER BY display_order ASC`,
+  test.afterEach(async () => {
+    for (const id of draftIds.splice(0)) {
+      await backend(`/requisition/requests/${id}`, token, { method: 'DELETE' });
+    }
+  });
+
+  test('W1: New request creates one draft, step 1, one empty line', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await expect(page.getByTestId('requisition-code-badge')).toHaveText(/^REQ-\d{4}-\d{4}$/);
+    await expect(page.getByTestId('role-search-input')).toBeVisible({ timeout: 60000 });
+
+    const header = runSqlQuery<Array<{ requisition_no: string; wizard_step: number; status: string }>>(
+      'SELECT requisition_no, wizard_step, status FROM requisition.tbl_Requisitions WHERE requisition_id = @0',
+      [id],
     );
-    expect(dbRoutes).toHaveLength(7);
+    expect(header).toHaveLength(1);
+    expect(header[0].wizard_step).toBe(1);
+    expect(header[0].status).toBe('DRAFT');
+    await expect(page.getByTestId('requisition-code-badge')).toHaveText(header[0].requisition_no);
 
-    // 2. Open Route Explorer
-    await page.goto('/app/requests/routes');
-    await page.waitForSelector('[data-testid="route-cards-grid"]');
-
-    // Verify all 7 routes match DB facts
-    for (const r of dbRoutes) {
-      const codeEl = page.locator(`[data-testid="route-code-${r.route_code}"]`);
-      await expect(codeEl).toHaveText(r.route_code);
-
-      const nameEl = page.locator(`[data-testid="route-name-${r.route_code}"]`);
-      await expect(nameEl).toHaveText(r.route_name);
-
-      const fundingEl = page.locator(`[data-testid="route-funding-${r.route_code}"]`);
-      await expect(fundingEl).toHaveText(r.funding_class);
-
-      const startEl = page.locator(`[data-testid="route-start-${r.route_code}"]`);
-      await expect(startEl).toHaveText(r.start_text);
-
-      const costEl = page.locator(`[data-testid="route-cost-${r.route_code}"]`);
-      await expect(costEl).toHaveText(r.cost_model);
-
-      const commitEl = page.locator(`[data-testid="route-commitment-${r.route_code}"]`);
-      await expect(commitEl).toHaveText(r.commitment_text);
+    const lines = runSqlQuery<Array<Record<string, unknown>>>(
+      `SELECT line_no, designation_id, category_id, deployment_id, job_family_id, work_type_code,
+              speed_code, hours_code, situation_code, duration_code, cost_basis_code
+       FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0`,
+      [id],
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0].line_no).toBe(1);
+    for (const column of [
+      'designation_id',
+      'category_id',
+      'deployment_id',
+      'job_family_id',
+      'work_type_code',
+      'speed_code',
+      'hours_code',
+      'situation_code',
+      'duration_code',
+      'cost_basis_code',
+    ]) {
+      expect(lines[0][column]).toBeNull();
     }
 
-    // 3. Test renaming a route in test database and seeing new name after reload
-    const testNewName = 'Seasonal Surge Squad';
-    runSqlQuery(
-      `UPDATE masters.tbl_Contract_Routes SET route_name = @0 WHERE route_code = 'X'`,
-      [testNewName],
+    const advice = runSqlQuery<Array<{ n: number }>>(
+      'SELECT COUNT(*) AS n FROM requisition.tbl_Route_Advice WHERE requisition_id = @0',
+      [id],
     );
+    expect(advice[0].n).toBe(0);
+  });
+
+  test('W2: Step 1 limits keep Continue off with a plain message', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    const button = page.getByTestId('wizard-continue-button');
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Pick a role from the list.');
+
+    await pickRole(page);
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveCount(0);
+
+    await page.getByTestId('count-card-2-to-5').click();
+    const exact = page.getByTestId('exact-resources-input');
+    await expect(exact).toHaveValue('2');
+    await exact.fill('0');
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toContainText('1 to');
+
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    await exact.fill(String(catalog.body.limits.maxResources + 1));
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toContainText('1 to');
+
+    const need = page.getByTestId('need-text-input');
+    await need.fill('a'.repeat(catalog.body.limits.maxNeedLength + 1));
+    await expect(need).toHaveValue('a'.repeat(catalog.body.limits.maxNeedLength));
+    await expect(page.getByTestId('need-text-counter')).toHaveText(
+      `${catalog.body.limits.maxNeedLength} / ${catalog.body.limits.maxNeedLength}`,
+    );
+    await exact.fill('2');
+    await expect(button).toBeEnabled();
+  });
+
+  test('W3: Step 1 shows no example chips', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await expect(page.getByTestId('example-chips-group')).toHaveCount(0);
+    await expect(page.getByText(/start from an example/i)).toHaveCount(0);
+    await expect(page.getByText(/example chip/i)).toHaveCount(0);
+  });
+
+  test('W4: Count cards set resources and a typed number moves the card', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await pickRole(page);
+    await expect(page.getByTestId('count-card-1')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('exact-resources-input')).toHaveCount(0);
+
+    await page.getByTestId('count-card-2-to-5').click();
+    await expect(page.getByTestId('exact-resources-input')).toHaveValue('2');
+    await page.getByTestId('exact-resources-input').fill('4');
+    await expect(page.getByTestId('count-card-2-to-5')).toHaveAttribute('aria-checked', 'true');
+
+    await page.getByTestId('exact-resources-input').fill('9');
+    await expect(page.getByTestId('count-card-6-or-more')).toHaveAttribute('aria-checked', 'true');
+
+    await page.getByTestId('count-card-1').click();
+    await expect(page.getByTestId('exact-resources-input')).toHaveCount(0);
+    await expect(page.getByTestId('count-card-1')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('W5: Steps 2 to 7 gate Continue, Back keeps answers, Area is optional', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await pickRole(page);
+    await continueStep(page);
+    const button = page.getByTestId('wizard-continue-button');
+
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose type of work.');
+    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose level.');
+    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+    await expect(button).toBeEnabled();
+    await continueStep(page);
+
+    await expect(page.getByTestId('step-cards-3')).toBeVisible();
+    await expect(button).toBeDisabled();
+    await page.getByTestId('wizard-back-button').click();
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await expect(page.locator(firstOption('[data-testid="radiogroup-workType"]')).first()).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator(firstOption('[data-testid="radiogroup-level"]')).first()).toHaveAttribute('aria-checked', 'true');
+
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
+    await continueStep(page);
+
+    await expect(page.getByTestId('step-cards-6')).toBeVisible();
+    await expect(button).toBeDisabled();
+    await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose how long is it needed.');
+    await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
+    await expect(button).toBeEnabled();
+    await continueStep(page);
+    await expect(page.getByTestId('step-cards-7')).toBeVisible();
+  });
+
+  test('W6: Autosave persists step and answers; refresh resumes', async ({ context, page }) => {
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const workType = catalog.body.workTypes[0];
+    const level = catalog.body.levels[0];
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+
+    await pickRole(page);
+    await page.getByTestId('need-text-input').fill('Coverage for the trade show');
+    await page.getByTestId('count-card-2-to-5').click();
+    await page.getByTestId('exact-resources-input').fill('3');
+    await page.getByTestId('preferred-route-not-sure').click();
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+    await waitForSaved(page);
+
+    await page.reload();
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await expect(page.locator(`[data-testid="option-card-workType-${workType.code}"]`)).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator(`[data-testid="option-card-level-${level.id}"]`)).toHaveAttribute('aria-checked', 'true');
+
+    const header = runSqlQuery<Array<{ wizard_step: number; job_title: string; number_of_positions: number }>>(
+      'SELECT wizard_step, job_title, number_of_positions FROM requisition.tbl_Requisitions WHERE requisition_id = @0',
+      [id],
+    );
+    expect(header[0].wizard_step).toBe(2);
+    expect(header[0].job_title).toBe('ZZ_E2E Business Developer');
+    expect(header[0].number_of_positions).toBe(3);
+
+    const line = runSqlQuery<Array<Record<string, unknown>>>(
+      `SELECT designation_id, category_id, work_type_code FROM requisition.tbl_Requisition_Lines
+       WHERE requisition_id = @0`,
+      [id],
+    );
+    expect(line).toHaveLength(1);
+    expect(line[0].designation_id).not.toBeNull();
+    expect(line[0].category_id).toBe(level.id);
+    expect(line[0].work_type_code).toBe(workType.code);
+  });
+
+  test('W7: Changing an answer replaces the stored value', async ({ context, page }) => {
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const second = catalog.body.workTypes[1];
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await pickRole(page);
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+    await page.getByTestId(`option-card-workType-${second.code}`).click();
+    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+    await waitForSaved(page);
+
+    const lines = runSqlQuery<Array<{ work_type_code: string }>>(
+      'SELECT work_type_code FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0',
+      [id],
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0].work_type_code).toBe(second.code);
+    await expect(page.getByTestId(`option-card-workType-${second.code}`)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('W8: Deactivated option is marked, listed in Review, and blocks advice', async ({ context, page }) => {
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const speed = catalog.body.speeds.find((option) => option.code === 'ZZ_E2E_ON');
+    if (!speed) throw new Error('ZZ_E2E_ON speed fixture is missing');
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
 
     try {
+      await completeToReview(page, catalog, { speed: 'ZZ_E2E_ON' });
+      await waitForSaved(page);
+
+      runSqlQuery('UPDATE masters.tbl_Request_Speed SET is_active = 0 WHERE speed_code = @0', ['ZZ_E2E_ON']);
       await page.reload();
-      await page.waitForSelector('[data-testid="route-cards-grid"]');
-      const updatedNameEl = page.locator(`[data-testid="route-name-X"]`);
-      await expect(updatedNameEl).toHaveText(testNewName);
+      await expect(page.getByTestId('step-review-container')).toBeVisible();
+      await expect(page.getByTestId('summary-card-speed')).toContainText('no longer available');
+      await expect(page.getByTestId('get-advice-button')).toBeDisabled();
+
+      await page.getByTestId('edit-step-4').click();
+      await expect(page.getByTestId('step-cards-4')).toBeVisible();
+      await expect(page.getByTestId('unavailable-badge')).toBeVisible();
+      await expect(page.getByTestId('unavailable-note-speed')).toBeVisible();
+      await expect(page.getByTestId('wizard-continue-button')).toBeDisabled();
     } finally {
-      // Restore original name
-      runSqlQuery(
-        `UPDATE masters.tbl_Contract_Routes SET route_name = 'Seasonal' WHERE route_code = 'X'`,
-      );
-    }
-
-    // Verify restored
-    await page.reload();
-    await page.waitForSelector('[data-testid="route-cards-grid"]');
-    await expect(page.locator(`[data-testid="route-name-X"]`)).toHaveText('Seasonal');
-  });
-
-  // ---------------------------------------------------------------------------
-  // W1: Open New request creates one draft, number set, no lines/advice
-  // ---------------------------------------------------------------------------
-  test('W1: Open New request creates one draft, number set, wizard_step 1, zero factor rows', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    const badge = page.locator('[data-testid="requisition-code-badge"]');
-    await expect(badge).toHaveText(/^REQ-\d{4}-\d{4}$/, { timeout: 15000 });
-    const reqNo = await badge.innerText();
-
-    // Verify DB state
-    const rows = runSqlQuery(
-      `SELECT requisition_id, status, version, wizard_step, org_unit_id, fiscal_year_id 
-       FROM requisition.tbl_Requisitions 
-       WHERE requisition_no = @0`,
-      [reqNo],
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].status).toBe('DRAFT');
-    expect(rows[0].wizard_step).toBe(1);
-    expect(rows[0].version).toBe(1);
-    expect(rows[0].org_unit_id).toBeTruthy();
-    expect(rows[0].fiscal_year_id).toBeTruthy();
-
-    const reqId = rows[0].requisition_id;
-
-    const lines = runSqlQuery(
-      `SELECT COUNT(*) as c FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0`,
-      [reqId],
-    );
-    expect(lines[0].c).toBe(0);
-
-    const factors = runSqlQuery(
-      `SELECT COUNT(*) as c FROM requisition.tbl_Requisition_Factor_Values WHERE requisition_id = @0`,
-      [reqId],
-    );
-    expect(factors[0].c).toBe(0);
-
-    const advice = runSqlQuery(
-      `SELECT COUNT(*) as c FROM requisition.tbl_Route_Advice WHERE requisition_id = @0`,
-      [reqId],
-    );
-    expect(advice[0].c).toBe(0);
-  });
-
-  // ---------------------------------------------------------------------------
-  // W2: Step 1 limits
-  // ---------------------------------------------------------------------------
-  test('W2: Step 1 limits: role under 3 or over 120, need over 500, resources invalid', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
-
-    const continueBtn = page.locator('[data-testid="wizard-continue-button"]');
-    await expect(continueBtn).toBeDisabled();
-
-    // Type 2 characters
-    await page.fill('[data-testid="role-name-input"]', 'AB');
-    await expect(continueBtn).toBeDisabled();
-    await expect(page.locator('[data-testid="step-validation-message"]')).toContainText(
-      'Role must be between 3 and 120 characters',
-    );
-
-    // Type 3 characters -> error cleared
-    await page.fill('[data-testid="role-name-input"]', 'ABC');
-    await expect(continueBtn).toBeEnabled();
-
-    // Need text counter
-    const needInput = page.locator('[data-testid="need-text-input"]');
-    await needInput.fill('Need description text');
-    await expect(page.locator('[data-testid="need-text-counter"]')).toHaveText('21 / 500');
-  });
-
-  // ---------------------------------------------------------------------------
-  // W3: Example chips fill role and need, editable, live box updates
-  // ---------------------------------------------------------------------------
-  test('W3: Example chip fills role and need; both editable; live box triggers suggestions', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="example-chips-group"]');
-
-    // Click Maternity cover chip
-    const chip = page.locator('[data-testid="example-chip-maternity-cover"]');
-    await chip.click();
-
-    // Verify fields populated
-    const roleInput = page.locator('[data-testid="role-name-input"]');
-    await expect(roleInput).toHaveValue('HR Operations Specialist');
-
-    const needInput = page.locator('[data-testid="need-text-input"]');
-    await expect(needInput).toHaveValue(/maternity leave/);
-
-    // Edit field
-    await roleInput.fill('HR Operations Specialist - Team Lead');
-    await expect(roleInput).toHaveValue('HR Operations Specialist - Team Lead');
-
-    // Wait for live suggestions box to appear (brief reader ~600ms)
-    const suggestionBox = page.locator('[data-testid="live-suggestions-box"]');
-    await expect(suggestionBox).toBeVisible({ timeout: 15000 });
-  });
-
-  // ---------------------------------------------------------------------------
-  // W4: Count cards and exact number box (Rule W4)
-  // ---------------------------------------------------------------------------
-  test('W4: Count cards: 1 / 2 to 5 / 6 or more; typing a number moves the card', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="count-card-one"]');
-
-    const cardOne = page.locator('[data-testid="count-card-one"]');
-    const cardBand25 = page.locator('[data-testid="count-card-band-2-5"]');
-    const cardBand6 = page.locator('[data-testid="count-card-band-6-plus"]');
-
-    // Default is 1 person, exact box hidden
-    await expect(cardOne).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('[data-testid="exact-resources-input"]')).toHaveCount(0);
-
-    // Click 2 to 5
-    await cardBand25.click();
-    await expect(cardBand25).toHaveAttribute('aria-checked', 'true');
-    const exactInput = page.locator('[data-testid="exact-resources-input"]');
-    await expect(exactInput).toBeVisible();
-
-    // Type 7: moves card to 6 or more
-    await exactInput.fill('7');
-    await expect(cardBand6).toHaveAttribute('aria-checked', 'true');
-
-    // Type 1: moves card to 1 person
-    await exactInput.fill('1');
-    await expect(cardOne).toHaveAttribute('aria-checked', 'true');
-  });
-
-  // ---------------------------------------------------------------------------
-  // W5: Steps 2 to 7: Continue disabled until answered, Back keeps answers
-  // ---------------------------------------------------------------------------
-  test('W5: Steps 2 to 7: Continue off until required question answered; Back keeps answers', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
-
-    // Fill Step 1
-    await page.fill('[data-testid="role-name-input"]', 'Senior Cloud Architect');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Now on Step 2: Scope
-    await page.waitForSelector('[data-testid="step-cards-2"]');
-    const continueBtn = page.locator('[data-testid="wizard-continue-button"]');
-    await expect(continueBtn).toBeDisabled();
-
-    // Select Type
-    await page.click('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]');
-    await expect(continueBtn).toBeDisabled();
-
-    // Select Level (Area is optional!)
-    await page.click('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]');
-    await expect(continueBtn).toBeEnabled();
-
-    // Advance to Step 3: Location
-    await continueBtn.click();
-    await page.waitForSelector('[data-testid="step-cards-3"]');
-
-    // Click Back -> Step 2
-    await page.click('[data-testid="wizard-back-button"]');
-    await page.waitForSelector('[data-testid="step-cards-2"]');
-
-    // Answers preserved
-    await expect(
-      page.locator('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]'),
-    ).toHaveAttribute('aria-checked', 'true');
-    await expect(
-      page.locator('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]'),
-    ).toHaveAttribute('aria-checked', 'true');
-  });
-
-  // ---------------------------------------------------------------------------
-  // W6: Autosave and resume
-  // ---------------------------------------------------------------------------
-  test('W6: Autosave saves wizard_step; refresh resumes at same step with same answers', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
-
-    await page.fill('[data-testid="role-name-input"]', 'Database Administrator');
-    await page.fill('[data-testid="need-text-input"]', 'Clustering and high availability DBA');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Step 2
-    await page.waitForSelector('[data-testid="step-cards-2"]');
-    await page.click('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]');
-    await page.click('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]');
-
-    // Wait for debounced autosave to complete
-    await expect(page.locator('[data-testid="autosave-indicator"]')).toContainText('Saved', {
-      timeout: 15000,
-    });
-
-    // Refresh page
-    await page.reload();
-    await page.waitForSelector('[data-testid="step-cards-2"]');
-
-    // Verifies resumed at Step 2 with answers
-    await expect(
-      page.locator('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]'),
-    ).toHaveAttribute('aria-checked', 'true');
-    await expect(
-      page.locator('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]'),
-    ).toHaveAttribute('aria-checked', 'true');
-  });
-
-  // ---------------------------------------------------------------------------
-  // W7: Changing an answer replaces row (exactly one row per question in DB)
-  // ---------------------------------------------------------------------------
-  test('W7: Changing an answer replaces the existing row in DB (never two)', async ({ page }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
-
-    const badge = page.locator('[data-testid="requisition-code-badge"]');
-    await expect(badge).toHaveText(/^REQ-\d{4}-\d{4}$/, { timeout: 15000 });
-    const reqNo = await badge.innerText();
-
-    await page.fill('[data-testid="role-name-input"]', 'QA Test Automation Lead');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Step 2
-    await page.waitForSelector('[data-testid="step-cards-2"]');
-
-    // Click Type 1
-    await page.click('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]');
-    await page.waitForTimeout(1000);
-
-    // Click Type 2
-    await page.click('[data-testid="option-card-BRAIN_TYPE-DECISIONS_PEOPLE"]');
-
-    // Poll DB until debounced autosave commits: exactly 1 row for BRAIN_TYPE with updated option
-    await expect
-      .poll(
-        () => {
-          const rows = runSqlQuery(
-            `SELECT option_code FROM requisition.tbl_Requisition_Factor_Values f
-             JOIN requisition.tbl_Requisitions r ON r.requisition_id = f.requisition_id
-             WHERE r.requisition_no = @0 AND f.factor_code = 'BRAIN_TYPE'`,
-            [reqNo],
-          );
-          return rows?.[0]?.option_code;
-        },
-        { timeout: 15000, intervals: [500] },
-      )
-      .toBe('DECISIONS_PEOPLE');
-
-    const factorRows = runSqlQuery(
-      `SELECT option_code FROM requisition.tbl_Requisition_Factor_Values f
-       JOIN requisition.tbl_Requisitions r ON r.requisition_id = f.requisition_id
-       WHERE r.requisition_no = @0 AND f.factor_code = 'BRAIN_TYPE'`,
-      [reqNo],
-    );
-    expect(factorRows).toHaveLength(1);
-  });
-
-  // ---------------------------------------------------------------------------
-  // W8: Option deactivated after saving shows "No longer available"
-  // ---------------------------------------------------------------------------
-  test('W8: Deactivated option shows "No longer available" badge and disables card', async ({
-    page,
-  }) => {
-    // Temporarily deactivate an option in DB
-    runSqlQuery(
-      `UPDATE masters.tbl_Request_Factor_Options SET is_active = 0 WHERE factor_code = 'LOCATION' AND option_code = 'ONSITE'`,
-    );
-
-    try {
-      await page.goto('/app/requests/new');
-      await page.waitForSelector('[data-testid="role-name-input"]');
-      await page.fill('[data-testid="role-name-input"]', 'Site Technician');
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 2
-      await page.waitForSelector('[data-testid="step-cards-2"]');
-      await page.click('[data-testid="option-card-BRAIN_TYPE-HANDS_ON"]');
-      await page.click('[data-testid="option-card-BRAIN_LEVEL-ENTRY"]');
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 3: Location
-      await page.waitForSelector('[data-testid="step-cards-3"]');
-
-      const deactivatedCard = page.locator('[data-testid="option-card-LOCATION-ONSITE"]');
-      await expect(deactivatedCard).toBeDisabled();
-      await expect(page.locator('[data-testid="deactivated-badge-LOCATION"]')).toBeVisible();
-    } finally {
-      // Restore option in DB
-      runSqlQuery(
-        `UPDATE masters.tbl_Request_Factor_Options SET is_active = 1 WHERE factor_code = 'LOCATION' AND option_code = 'ONSITE'`,
-      );
+      runSqlQuery('UPDATE masters.tbl_Request_Speed SET is_active = 1 WHERE speed_code = @0', ['ZZ_E2E_ON']);
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // W9: Review: brief equals template; each Edit link opens right step and returns
-  // ---------------------------------------------------------------------------
-  test('W9: Review brief equals template; Edit links return to step and back to Review', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
+  test('W9: Review shows the server brief and every Edit returns to its step and back', async ({ context, page }) => {
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await completeToReview(page, catalog);
 
-    // Fill all 7 steps
-    await page.fill('[data-testid="role-name-input"]', 'Business Developer');
-    await page.fill('[data-testid="need-text-input"]', 'Expanding enterprise trade relationships.');
-    await page.click('[data-testid="wizard-continue-button"]');
+    const saved = await backend<DraftPage & { briefText: string }>(`/requisition/requests/${id}`, token);
+    await expect(page.getByTestId('brief-text-display')).toHaveText(saved.body.briefText);
 
-    // Step 2: Scope
-    await page.waitForSelector('[data-testid="step-cards-2"]');
-    await page.click('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]');
-    await page.click('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]');
-    await page.click('[data-testid="wizard-continue-button"]');
+    for (const step of [2, 3, 4, 5, 6, 7]) {
+      await page.getByTestId(`edit-step-${step}`).click();
+      await expect(page.getByTestId(`step-cards-${step}`)).toBeVisible();
+      await expect(page.getByText('Editing from Review')).toBeVisible();
+      await page.getByTestId('wizard-back-button').click();
+      await expect(page.getByTestId('step-review-container')).toBeVisible();
+    }
 
-    // Step 3: Location
-    await page.waitForSelector('[data-testid="step-cards-3"]');
-    await page.click('[data-testid="option-card-LOCATION-HYBRID"]');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Step 4: Speed
-    await page.waitForSelector('[data-testid="step-cards-4"]');
-    await page.click('[data-testid="option-card-SPEED-WEEKS_2_4"]');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Step 5: Hours
-    await page.waitForSelector('[data-testid="step-cards-5"]');
-    await page.click('[data-testid="option-card-HOURS-FULL_TIME"]');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Step 6: Situation & Duration
-    await page.waitForSelector('[data-testid="step-cards-6"]');
-    await page.click('[data-testid="option-card-SITUATION-SURGE"]');
-    await page.click('[data-testid="option-card-DURATION-M1_3"]');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Step 7: Cost
-    await page.waitForSelector('[data-testid="step-cards-7"]');
-    await page.click('[data-testid="option-card-COST-HEADCOUNT"]');
-    await page.click('[data-testid="wizard-continue-button"]');
-
-    // Now on Step 8: Review
-    await page.waitForSelector('[data-testid="step-review-container"]');
-    const briefText = page.locator('[data-testid="brief-text-display"]');
-    await expect(briefText).toContainText('1 × Business Developer');
-    await expect(briefText).toContainText('Surge or peak');
-    await expect(briefText).toContainText('Expanding enterprise trade relationships.');
-
-    // Click Edit on Step 1
-    await page.click('[data-testid="edit-step-1"]');
-    await page.waitForSelector('[data-testid="role-name-input"]');
-
-    // Update role
-    await page.fill('[data-testid="role-name-input"]', 'Senior Business Developer');
-
-    // Button should now be "Update & Return to Review"
-    const returnBtn = page.locator('[data-testid="wizard-continue-button"]');
-    await expect(returnBtn).toHaveText(/Return to Review/);
-    await returnBtn.click();
-
-    // Back on Review
-    await page.waitForSelector('[data-testid="step-review-container"]');
-    await expect(briefText).toContainText('1 × Senior Business Developer');
-
-    // Get Advice button is enabled
-    await expect(page.locator('[data-testid="get-advice-button"]')).toBeEnabled();
+    await page.getByTestId('edit-brief-link').click();
+    await expect(page.getByTestId('step-need-container')).toBeVisible();
+    await page.getByTestId('wizard-back-button').click();
+    await expect(page.getByTestId('step-review-container')).toBeVisible();
   });
 
-  // ---------------------------------------------------------------------------
-  // W10: Suggested answer tagged "Suggested from your description"; user click makes USER
-  // ---------------------------------------------------------------------------
-  test('W10: Suggested answer carries tag; becomes USER on click; never overwrites existing', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
+  test('W10: Suggested answers are held in the browser until confirmed', async ({ context, page }) => {
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
 
-    // Click demo chip with keywords
-    await page.click('[data-testid="example-chip-event-crew"]');
-    await page.waitForTimeout(1000);
+    await pickRole(page);
+    await page.getByTestId('need-text-input').fill(
+      'A trade show has brought in a wave of new leads and we need 3 developers to follow them up from next week for about three months',
+    );
+    await expect(page.getByTestId('live-suggestions-box')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('suggestion-item-situation')).toContainText('Surge or peak');
+    await expect(page.getByTestId('suggestion-item-speed')).toContainText('Within days');
+    await expect(page.getByTestId('suggestion-item-duration')).toContainText('1 to 3 months');
+    await expect(page.getByTestId('suggestion-item-workType')).toHaveCount(0);
+    await expect(page.getByTestId('suggestion-item-hours')).toHaveCount(0);
+    await expect(page.getByTestId('suggestion-item-costBasis')).toHaveCount(0);
 
-    // Suggestion box appears
-    const suggestionBox = page.locator('[data-testid="live-suggestions-box"]');
-    await expect(suggestionBox).toBeVisible();
+    await expect(page.getByTestId('count-card-2-to-5')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('exact-resources-input')).toHaveValue('3');
+    await expect(page.getByTestId('count-card-2-to-5')).toContainText('Suggested from your description');
 
-    // Accept suggestion if available
-    const acceptBtn = page.locator('[data-testid^="accept-suggestion-"]').first();
-    if (await acceptBtn.isVisible()) {
-      await acceptBtn.click();
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+    await continueStep(page);
+    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
+    await continueStep(page);
+    await expect(page.getByTestId('step-cards-4')).toBeVisible();
+    await expect(page.getByTestId('option-card-speed-WITHIN_DAYS')).toContainText('Suggested from your description');
+    await expect(page.getByTestId('option-card-speed-WITHIN_DAYS')).toHaveAttribute('aria-checked', 'true');
+
+    await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
+    const unconfirmed = runSqlQuery<Array<{ speed_code: string | null; duration_code: string | null }>>(
+      'SELECT speed_code, duration_code FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0',
+      [id],
+    );
+    expect(unconfirmed[0].speed_code).toBeNull();
+    expect(unconfirmed[0].duration_code).toBeNull();
+
+    await page.getByTestId('option-card-speed-WITHIN_DAYS').click();
+    await waitForSaved(page);
+    const confirmed = runSqlQuery<Array<{ speed_code: string | null }>>(
+      'SELECT speed_code FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0',
+      [id],
+    );
+    expect(confirmed[0].speed_code).toBe('WITHIN_DAYS');
+
+    await page.getByTestId('option-card-speed-WITHIN_DAYS').click();
+    await expect(page.locator('[data-testid="question-group-speed"] [data-testid="suggested-badge"]')).toHaveCount(0);
+    await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
+  });
+
+  test('W11: Cards are keyboard operable, 44 px and never hover-only', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    await pickRole(page);
+    await continueStep(page);
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+
+    const radios = page.locator('[data-testid="radiogroup-workType"] [role="radio"]');
+    await radios.first().focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(2)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(radios.nth(1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(radios.nth(1)).toHaveAttribute('aria-checked', 'true');
+
+    const counts = await page.locator('[role="radio"]').evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().height),
+    );
+    expect(counts.length).toBeGreaterThan(0);
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(44);
+
+    const firstLevel = page.locator('[data-testid="radiogroup-level"] [role="radio"]').first();
+    expect((await firstLevel.innerText()).split('\n').length).toBeGreaterThan(1);
+
+    for (const id of ['wizard-back-button', 'wizard-continue-button']) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // W11: Keyboard and touch: arrow keys, Space/Enter, 44px targets
-  // ---------------------------------------------------------------------------
-  test('W11: Keyboard navigation: Arrow keys move within radiogroup; controls at least 44px', async ({
-    page,
-  }) => {
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
-
-    // Check button target height >= 44px
-    const continueBtn = page.locator('[data-testid="wizard-continue-button"]');
-    const box = await continueBtn.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-
-    // Card buttons height >= 44px
-    const card = page.locator('[data-testid="count-card-one"]');
-    const cardBox = await card.boundingBox();
-    expect(cardBox?.height).toBeGreaterThanOrEqual(44);
-  });
-
-  // ---------------------------------------------------------------------------
-  // W12: 390px wide: rail becomes progress bar, no horizontal scroll
-  // ---------------------------------------------------------------------------
-  test('W12: 390px viewport: rail becomes progress bar; zero horizontal scroll', async ({
-    page,
-  }) => {
+  test('W12: 390 px shows a progress bar and never scrolls sideways', async ({ context, page }) => {
+    await context.addCookies([
+      { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
+      { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+    ]);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/app/requests/new');
-    await page.waitForSelector('[data-testid="role-name-input"]');
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
 
-    // Verify progress bar visible on mobile
-    const progress = page.locator('[role="progressbar"]');
-    await expect(progress).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: /step 1 of 8/i })).toBeVisible();
+    const assertNoScroll = async () => {
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    };
+    await assertNoScroll();
 
-    // Verify no horizontal overflow
-    const hasHorizontalScroll = await page.evaluate(() => {
-      return document.documentElement.scrollWidth > document.documentElement.clientWidth;
-    });
-    expect(hasHorizontalScroll).toBe(false);
+    await pickRole(page);
+    await continueStep(page);
+    await assertNoScroll();
+    for (const step of [2, 3, 4, 5, 6, 7]) {
+      await expect(page.getByTestId(`step-cards-${step}`)).toBeVisible();
+      await assertNoScroll();
+      await page.locator(`[data-testid^="radiogroup-"] [role="radio"]`).first().click();
+      if (step === 2) {
+        await page.locator('[data-testid="radiogroup-level"] [role="radio"]').first().click();
+      }
+      if (step === 6) {
+        await page.locator('[data-testid="radiogroup-duration"] [role="radio"]').first().click();
+      }
+      await continueStep(page);
+    }
+    await expect(page.getByTestId('step-review-container')).toBeVisible();
+    await assertNoScroll();
+    await expect(page.getByRole('progressbar', { name: /step 8 of 8/i })).toBeVisible();
+    void catalog;
   });
 
-  // ---------------------------------------------------------------------------
-  // Visual Screenshots Capture (390px & 1440px)
-  // ---------------------------------------------------------------------------
-  test('Screenshots: Capture 390px and 1440px screenshots of Start, Routes, and Steps 1-8', async ({
-    page,
-  }) => {
-    ensureScreenshotDir();
+  test('W13: Role search filters, needs a real designation, and copies the title', async ({ context, page }) => {
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
+    const search = page.getByTestId('role-search-input');
+    await search.fill(ROLE_QUERY);
+    await expect(page.getByTestId('role-option').first()).toBeVisible();
+    const names = await page.getByTestId('role-option').allInnerTexts();
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(name).toContain(ROLE_QUERY);
+    expect(names.length).toBeLessThanOrEqual(50);
 
-    const viewports = [
-      { name: '1440px', width: 1440, height: 900 },
-      { name: '390px', width: 390, height: 844 },
-    ];
+    await search.fill('zzzz-no-such-role');
+    await expect(page.getByTestId('role-empty')).toHaveText('No role matches. Ask HR to add it.');
+    await search.press('Enter');
+    await expect(page.getByTestId('designation-chip')).toHaveCount(0);
+    await expect(page.getByTestId('wizard-continue-button')).toBeDisabled();
 
-    for (const vp of viewports) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+    await search.fill(ROLE_QUERY);
+    await page.getByTestId('role-option').first().click();
+    await waitForSaved(page);
+    const header = runSqlQuery<Array<{ job_title: string }>>(
+      'SELECT job_title FROM requisition.tbl_Requisitions WHERE requisition_id = @0',
+      [id],
+    );
+    expect(header[0].job_title).toBe('ZZ_E2E Business Developer');
+  });
 
-      // 1. Start Page
-      await page.goto('/app/requests/start');
-      await page.waitForLoadState('networkidle');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `start-page-${vp.name}.png`),
-        fullPage: true,
-      });
+  test('W14: Inactive master rows are not offered and are rejected', async ({ context, page }) => {
+    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+    const id = await openWizard(context, page, token);
+    draftIds.push(id);
 
-      // 2. Route Explorer
-      await page.goto('/app/requests/routes');
-      await page.waitForSelector('[data-testid="route-cards-grid"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `routes-explorer-${vp.name}.png`),
-        fullPage: true,
-      });
+    await pickRole(page);
+    await continueStep(page);
+    await expect(page.getByTestId('option-card-speed-ZZ_E2E_OFF')).toHaveCount(0);
+    await expect(page.getByTestId('option-card-workType-ZZ_E2E_OFF')).toHaveCount(0);
+    await expect(page.getByTestId('option-card-level-ZZ_E2E_RF_RET')).toHaveCount(0);
+    await expect(page.getByTestId('option-card-area-ZZ_E2E_RF_CLOSED')).toHaveCount(0);
+    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+    await continueStep(page);
+    await expect(page.getByTestId('option-card-location-ZZ_E2E_RCL')).toHaveCount(0);
+    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
+    await continueStep(page);
+    await expect(page.getByTestId('option-card-speed-ZZ_E2E_OFF')).toHaveCount(0);
+    await expect(page.getByTestId('option-card-speed-ZZ_E2E_ON')).toHaveCount(1);
 
-      // 3. Wizard Steps 1 to 8
-      await page.goto('/app/requests/new');
-      await page.waitForSelector('[data-testid="role-name-input"]');
+    await waitForSaved(page);
+    const pageState = await backend<DraftPage>(`/requisition/requests/${id}`, token);
+    const rejected = await backend<{ error?: { code?: string } }>(
+      `/requisition/requests/${id}/draft`,
+      token,
+      {
+        method: 'PUT',
+        body: {
+          version: pageState.body.version,
+          wizardStep: 4,
+          answers: { speedCode: 'ZZ_E2E_OFF' },
+        },
+      },
+    );
+    expect(rejected.status).toBe(422);
+    expect(rejected.body.error?.code).toBe('OPTION_NOT_AVAILABLE');
+    void catalog;
+  });
 
-      // Step 1
-      await page.fill('[data-testid="role-name-input"]', 'Business Development Manager');
-      await page.fill('[data-testid="need-text-input"]', 'Driving international enterprise partnership growth.');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-1-need-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
+  test('U1: Route explorer facts equal the database and follow a rename', async ({ context, page }) => {
+    await context.addCookies([
+      { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
+      { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+    ]);
+    const rows = runSqlQuery<
+      Array<{
+        route_code: string;
+        route_name: string;
+        funding_class: string;
+        start_text: string;
+        cost_model: string;
+        commitment_text: string;
+      }>
+    >(
+      `SELECT route_code, route_name, funding_class, start_text, cost_model, commitment_text
+       FROM masters.tbl_Contract_Routes WHERE is_active = 1 ORDER BY display_order ASC`,
+    );
+    expect(rows).toHaveLength(7);
 
-      // Step 2
-      await page.waitForSelector('[data-testid="step-cards-2"]');
-      await page.click('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]');
-      await page.click('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-2-scope-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 3
-      await page.waitForSelector('[data-testid="step-cards-3"]');
-      await page.click('[data-testid="option-card-LOCATION-HYBRID"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-3-location-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 4
-      await page.waitForSelector('[data-testid="step-cards-4"]');
-      await page.click('[data-testid="option-card-SPEED-WEEKS_2_4"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-4-speed-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 5
-      await page.waitForSelector('[data-testid="step-cards-5"]');
-      await page.click('[data-testid="option-card-HOURS-FULL_TIME"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-5-hours-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 6
-      await page.waitForSelector('[data-testid="step-cards-6"]');
-      await page.click('[data-testid="option-card-SITUATION-SURGE"]');
-      await page.click('[data-testid="option-card-DURATION-M1_3"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-6-situation-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 7
-      await page.waitForSelector('[data-testid="step-cards-7"]');
-      await page.click('[data-testid="option-card-COST-HEADCOUNT"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-7-cost-${vp.name}.png`),
-        fullPage: true,
-      });
-      await page.click('[data-testid="wizard-continue-button"]');
-
-      // Step 8
-      await page.waitForSelector('[data-testid="step-review-container"]');
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `step-8-review-${vp.name}.png`),
-        fullPage: true,
-      });
+    await page.goto('/app/requests/routes');
+    await expect(page.getByTestId('route-cards-grid')).toBeVisible();
+    for (const row of rows) {
+      await expect(page.getByTestId(`route-code-${row.route_code}`)).toHaveText(row.route_code);
+      await expect(page.getByTestId(`route-name-${row.route_code}`)).toHaveText(row.route_name);
+      await expect(page.getByTestId(`route-funding-${row.route_code}`)).toHaveText(row.funding_class);
+      await expect(page.getByTestId(`route-start-${row.route_code}`)).toHaveText(String(row.start_text ?? ''));
+      await expect(page.getByTestId(`route-cost-${row.route_code}`)).toHaveText(String(row.cost_model ?? ''));
+      await expect(page.getByTestId(`route-commitment-${row.route_code}`)).toHaveText(
+        String(row.commitment_text ?? ''),
+      );
     }
 
-    // Also copy to oms-prod-dev/docs/reports/FR7-screens
-    const localDir = path.resolve(process.cwd(), 'docs/reports/FR7-screens');
-    if (fs.existsSync(localDir) && localDir !== SCREENSHOT_DIR) {
-      const files = fs.readdirSync(SCREENSHOT_DIR);
-      for (const f of files) {
-        fs.copyFileSync(path.join(SCREENSHOT_DIR, f), path.join(localDir, f));
-      }
+    const original = rows.find((row) => row.route_code === 'X');
+    if (!original) throw new Error('Route X is missing');
+    try {
+      runSqlQuery('UPDATE masters.tbl_Contract_Routes SET route_name = @1 WHERE route_code = @0', [
+        'X',
+        'ZZ_E2E Renamed Route',
+      ]);
+      await page.reload();
+      await expect(page.getByTestId('route-name-X')).toHaveText('ZZ_E2E Renamed Route');
+    } finally {
+      runSqlQuery('UPDATE masters.tbl_Contract_Routes SET route_name = @1 WHERE route_code = @0', [
+        'X',
+        original.route_name,
+      ]);
     }
+    await page.reload();
+    await expect(page.getByTestId('route-name-X')).toHaveText(original.route_name);
   });
 });

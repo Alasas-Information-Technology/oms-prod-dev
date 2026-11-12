@@ -11,7 +11,7 @@ export interface StepDefinition {
 
 export const WIZARD_STEPS: StepDefinition[] = [
   { number: 1, label: 'The need', shortName: 'Need' },
-  { number: 2, label: 'Scope', shortName: 'Scope' },
+  { number: 2, label: 'Brain', shortName: 'Brain' },
   { number: 3, label: 'Location', shortName: 'Location' },
   { number: 4, label: 'Speed', shortName: 'Speed' },
   { number: 5, label: 'Working hours', shortName: 'Hours' },

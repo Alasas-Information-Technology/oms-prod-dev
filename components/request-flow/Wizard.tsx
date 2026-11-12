@@ -1,495 +1,491 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { AlertCircle, ArrowLeft, ArrowRight, RefreshCw, Trash2 } from 'lucide-react';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import {
-  createDraft,
-  getRequestPage,
   autosaveDraft,
-  validateDraft,
+  createDraft,
   discardDraft,
+  extractSuggestions,
+  getRequestPage,
+  readApiError,
+  validateDraft,
 } from '@/lib/request-flow/api';
-import {
-  RequestPagePayload,
-  ExtractedSuggestion,
+import type {
+  AnswerKey,
+  AutosaveDraftInput,
+  ChosenAnswer,
+  DesignationSummary,
+  ExtractSuggestion,
+  RequestCatalog,
+  RequestPage,
+  ValidationItem,
 } from '@/lib/request-flow/types';
-import { buildBriefText } from '@/lib/request-flow/brief';
+import {
+  ANSWER_KEYS,
+  STEP_QUESTIONS,
+  SUGGESTED_QUESTIONS,
+  answersFromPage,
+  draftAnswerInput,
+  emptyAnswers,
+  optionsFor,
+  stepProblems,
+  type AnswersState,
+} from '@/lib/request-flow/answers';
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import { StepNeed } from './StepNeed';
 import { StepCards } from './StepCards';
 import { StepReview } from './StepReview';
 import { DiscardModal } from './DiscardModal';
-import { ArrowLeft, ArrowRight, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
 
 interface WizardProps {
   initialDraftId?: string;
 }
 
+type SaveState = 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'CONFLICT';
+
+interface ReviewState {
+  briefText: string;
+  items: ValidationItem[];
+}
+
+const SAVE_DELAY = 800;
+const RETRY_DELAY = 2500;
+
+function clockTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
 export function Wizard({ initialDraftId }: WizardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialPreferredRoute = searchParams.get('preferredRoute');
+  const { catalog, loading: catalogLoading, error: catalogError } = useCatalog();
 
-  const { routes, questions, hasWizardQuestions, advisorName, maxResources, loading: catalogLoading, error: catalogError } =
-    useCatalog();
-
-  // Core Draft State
-  const [draftId, setDraftId] = useState<string | null>(initialDraftId || null);
-  const [requisitionNo, setRequisitionNo] = useState<string>('');
-  const [version, setVersion] = useState<number>(1);
-  const [currentStep, setCurrentStep] = useState<number>(1);
-  const [returnToReview, setReturnToReview] = useState<boolean>(false);
-
-  // Form Fields
-  const [roleName, setRoleName] = useState<string>('');
-  const [needText, setNeedText] = useState<string>('');
-  const [resources, setResources] = useState<number>(1);
+  const [draftId, setDraftId] = useState<string | null>(initialDraftId ?? null);
+  const [requisitionNo, setRequisitionNo] = useState('');
+  const [step, setStep] = useState(1);
+  const [returnToReview, setReturnToReview] = useState(false);
+  const [designation, setDesignation] = useState<DesignationSummary | null>(null);
+  const [needText, setNeedText] = useState('');
+  const [resources, setResources] = useState(1);
+  const [countTouched, setCountTouched] = useState(false);
   const [preferredRouteCode, setPreferredRouteCode] = useState<string | null>(
-    initialPreferredRoute || null,
+    searchParams.get('preferredRoute'),
   );
+  const [answers, setAnswers] = useState<AnswersState>(emptyAnswers);
+  const [suggestions, setSuggestions] = useState<Partial<Record<AnswerKey, ExtractSuggestion>>>({});
+  const [suggestedCount, setSuggestedCount] = useState<number | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('IDLE');
+  const [savedAt, setSavedAt] = useState('');
+  const [conflictNotice, setConflictNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [review, setReview] = useState<ReviewState | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
 
-  // Factor Answers: factorCode -> { optionCode, source }
-  const [answers, setAnswers] = useState<
-    Record<string, { optionCode: string; source: 'USER' | 'EXTRACTED' }>
-  >({});
+  const draftIdRef = useRef<string | null>(draftId);
+  const versionRef = useRef(1);
+  const stepRef = useRef(1);
+  const designationRef = useRef<DesignationSummary | null>(null);
+  const needRef = useRef('');
+  const resourcesRef = useRef(1);
+  const routeRef = useRef<string | null>(preferredRouteCode);
+  const answersRef = useRef<AnswersState>(emptyAnswers());
+  const countTouchedRef = useRef(false);
+  const initialisedRef = useRef(false);
+  const readyRef = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const extractToken = useRef(0);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const reviewToken = useRef(0);
 
-  // Loading & Autosave status
-  const [initialLoading, setInitialLoading] = useState<boolean>(true);
-  const [autosaveState, setAutosaveState] = useState<
-    'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'CONFLICT'
-  >('IDLE');
-  const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
-  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
-
-  // Discard Modal
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false);
-  const [isDiscarding, setIsDiscarding] = useState(false);
-
-  // Refs for autosave debounce & serialized queue
-  const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isFirstLoadRef = useRef(true);
-  const isSavingRef = useRef(false);
-  const pendingSaveRef = useRef<{ stepOverride?: number } | null>(null);
-  const versionRef = useRef(version);
-  versionRef.current = version;
-
-  const answersRef = useRef(answers);
-  answersRef.current = answers;
-  const roleNameRef = useRef(roleName);
-  roleNameRef.current = roleName;
-  const needTextRef = useRef(needText);
-  needTextRef.current = needText;
-  const resourcesRef = useRef(resources);
-  resourcesRef.current = resources;
-  const preferredRouteRef = useRef(preferredRouteCode);
-  preferredRouteRef.current = preferredRouteCode;
-  const currentStepRef = useRef(currentStep);
-  currentStepRef.current = currentStep;
-  const draftIdRef = useRef(draftId);
-  draftIdRef.current = draftId;
-
-  const [draftLoadError, setDraftLoadError] = useState<string | null>(null);
-
-  // Initialize or resume draft
-  useEffect(() => {
-    if (catalogLoading || catalogError || !hasWizardQuestions) return;
-    let mounted = true;
-
-    async function initDraft() {
-      try {
-        const urlIdMatch =
-          typeof window !== 'undefined'
-            ? window.location.pathname.match(/\/app\/requests\/([^\/]+)\/edit/)
-            : null;
-        const effectiveId = initialDraftId || (urlIdMatch ? urlIdMatch[1] : null);
-
-        if (effectiveId) {
-          // Resume existing draft
-          const page = await getRequestPage(effectiveId);
-          if (!mounted) return;
-
-          if (!Array.isArray(page.answers)) {
-            setDraftLoadError("This draft uses the revised request format. This wizard needs to be updated before it can edit the draft.");
-            return;
-          }
-
-          setDraftId(page.id);
-          draftIdRef.current = page.id;
-          setRequisitionNo(page.requisitionNo);
-          setVersion(page.version);
-          versionRef.current = page.version;
-          setCurrentStep(page.wizardStep || 1);
-          currentStepRef.current = page.wizardStep || 1;
-          setRoleName(page.roleName || '');
-          setNeedText(page.needText || '');
-          setResources(page.resources || 1);
-          setPreferredRouteCode(page.preferredRouteCode || null);
-
-          const answerMap: Record<string, { optionCode: string; source: 'USER' | 'EXTRACTED' }> = {};
-          page.answers.forEach((a) => {
-            answerMap[a.factorCode] = {
-              optionCode: a.optionCode,
-              source: a.source,
-            };
-          });
-          setAnswers(answerMap);
-        } else {
-          // Create new draft or reuse recent empty draft (Rule D2)
-          const newDraft = await createDraft();
-          if (!mounted) return;
-
-          setDraftId(newDraft.id);
-          draftIdRef.current = newDraft.id;
-          setRequisitionNo(newDraft.requisitionNo);
-          setVersion(newDraft.version);
-          versionRef.current = newDraft.version;
-          setCurrentStep(newDraft.wizardStep || 1);
-          currentStepRef.current = newDraft.wizardStep || 1;
-
-          if (typeof window !== 'undefined') {
-            window.history.replaceState(null, '', `/app/requests/${newDraft.id}/edit`);
-          }
-
-          if (initialPreferredRoute) {
-            setPreferredRouteCode(initialPreferredRoute);
-          }
-        }
-      } catch (err: any) {
-        if (!mounted) return;
-        setDraftLoadError('Could not open the draft. Try again.');
-      } finally {
-        if (mounted) {
-          setInitialLoading(false);
-          // Let initial state settle before enabling autosave trigger
-          setTimeout(() => {
-            isFirstLoadRef.current = false;
-          }, 400);
-        }
-      }
-    }
-
-    initDraft();
-
-    return () => {
-      mounted = false;
-    };
-  }, [catalogLoading, catalogError, hasWizardQuestions, initialDraftId, initialPreferredRoute]);
-
-  // Set of factors explicitly answered by user
-  const userAnsweredFactors = useMemo(() => {
-    const set = new Set<string>();
-    Object.entries(answers).forEach(([code, ans]) => {
-      if (ans.source === 'USER') set.add(code);
-    });
-    return set;
-  }, [answers]);
-
-  // Core serialized autosave executor
-  const flushAutosave = useCallback(async (stepOverride?: number) => {
-    const curDraftId = draftIdRef.current;
-    if (!curDraftId || isFirstLoadRef.current) return;
-
-    if (isSavingRef.current) {
-      pendingSaveRef.current = { stepOverride };
-      return;
-    }
-
-    isSavingRef.current = true;
-    setAutosaveState('SAVING');
-
-    try {
-      const factorPayload = Object.entries(answersRef.current).map(([factorCode, ans]) => ({
-        factorCode,
-        optionCode: ans.optionCode,
-        source: ans.source,
-      }));
-
-      const targetStep = stepOverride !== undefined ? stepOverride : currentStepRef.current;
-
-      const res = await autosaveDraft(curDraftId, {
-        version: versionRef.current,
-        wizardStep: targetStep,
-        roleName: roleNameRef.current,
-        needText: needTextRef.current,
-        resources: resourcesRef.current,
-        preferredRouteCode: preferredRouteRef.current,
-        factors: factorPayload,
-      });
-
-      setVersion(res.version);
-      versionRef.current = res.version;
-      setAutosaveState('SAVED');
-
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      setLastSavedTime(`${hh}:${mm}`);
-    } catch (err: any) {
-      if (err?.response?.status === 409 || err?.status === 409) {
-        setAutosaveState('CONFLICT');
-        setConflictMessage('Draft was modified by another session. Please refresh.');
-      } else {
-        setAutosaveState('ERROR');
-      }
-    } finally {
-      isSavingRef.current = false;
-      if (pendingSaveRef.current) {
-        const next = pendingSaveRef.current;
-        pendingSaveRef.current = null;
-        flushAutosave(next.stepOverride);
-      }
-    }
+  const applyAnswers = useCallback((next: AnswersState) => {
+    answersRef.current = next;
+    setAnswers(next);
   }, []);
 
-  // Autosave trigger whenever form changes (Debounced ~800ms)
-  const triggerAutosave = useCallback(
-    (stepOverride?: number) => {
-      if (!draftIdRef.current || isFirstLoadRef.current) return;
+  const applyPage = useCallback((page: RequestPage) => {
+    draftIdRef.current = page.id;
+    versionRef.current = page.version;
+    stepRef.current = page.wizardStep;
+    designationRef.current = page.role
+      ? {
+          id: page.role.id,
+          code: page.role.code,
+          name: page.role.name,
+          summary: null,
+        }
+      : null;
+    needRef.current = page.needText ?? '';
+    resourcesRef.current = page.resources;
+    routeRef.current = page.preferredRouteCode;
 
-      if (autosaveTimeoutRef.current) {
-        clearTimeout(autosaveTimeoutRef.current);
+    setDraftId(page.id);
+    setRequisitionNo(page.requisitionNo);
+    setStep(page.wizardStep);
+    setDesignation(designationRef.current);
+    setNeedText(needRef.current);
+    setResources(page.resources);
+    setPreferredRouteCode(page.preferredRouteCode);
+    setCountTouched(page.resources !== 1);
+    countTouchedRef.current = page.resources !== 1;
+    applyAnswers(answersFromPage(page));
+  }, [applyAnswers]);
+
+  const reloadLatest = useCallback(async () => {
+    const id = draftIdRef.current;
+    if (!id) return;
+    const page = await getRequestPage(id);
+    applyPage(page);
+  }, [applyPage]);
+
+  const enqueueSave = useCallback((stepValue: number): Promise<void> => {
+    const task = saveQueue.current.then(async () => {
+      const id = draftIdRef.current;
+      if (!id) return;
+      setSaveState('SAVING');
+      const payload: AutosaveDraftInput = {
+        version: versionRef.current,
+        wizardStep: stepValue,
+        designationId: designationRef.current?.id ?? null,
+        needText: needRef.current.trim().length > 0 ? needRef.current : null,
+        resources: Math.min(
+          Math.max(1, resourcesRef.current),
+          catalog?.limits.maxResources ?? Math.max(1, resourcesRef.current),
+        ),
+        preferredRouteCode: routeRef.current,
+        answers: draftAnswerInput(answersRef.current),
+      };
+      try {
+        const result = await autosaveDraft(id, payload);
+        versionRef.current = result.version;
+        setSaveState('SAVED');
+        setSavedAt(clockTime(result.savedAt));
+        setConflictNotice(null);
+      } catch (error) {
+        const details = readApiError(error);
+        if (details.code === 'DRAFT_VERSION_CONFLICT') {
+          setSaveState('CONFLICT');
+          setConflictNotice(
+            'This draft was changed in another tab or window. The latest saved version is loaded here.',
+          );
+          try {
+            await reloadLatest();
+          } catch {
+            setConflictNotice(
+              'This draft was changed in another tab or window. Reload the page to see the latest version.',
+            );
+          }
+          return;
+        }
+        setSaveState('ERROR');
+        if (retryTimer.current) clearTimeout(retryTimer.current);
+        retryTimer.current = setTimeout(() => {
+          void enqueueSave(stepRef.current);
+        }, RETRY_DELAY);
       }
+    });
+    saveQueue.current = task.catch(() => undefined);
+    return saveQueue.current;
+  }, [reloadLatest]);
 
-      setAutosaveState('SAVING');
+  const scheduleSave = useCallback(() => {
+    if (!readyRef.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    setSaveState('SAVING');
+    saveTimer.current = setTimeout(() => {
+      void enqueueSave(stepRef.current);
+    }, SAVE_DELAY);
+  }, [enqueueSave]);
 
-      autosaveTimeoutRef.current = setTimeout(() => {
-        flushAutosave(stepOverride);
-      }, 800);
-    },
-    [flushAutosave],
-  );
-
-  // Trigger autosave on field mutations
   useEffect(() => {
-    triggerAutosave();
-  }, [roleName, needText, resources, preferredRouteCode, answers, triggerAutosave]);
+    if (!catalog) return;
+    if (initialisedRef.current) return;
+    initialisedRef.current = true;
 
-  // Handle card option selection
-  const handleSelectOption = (factorCode: string, optionCode: string) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [factorCode]: {
-        optionCode,
-        source: 'USER', // Clicking always makes it user-confirmed
-      },
-    }));
-  };
-
-  // Handle accepting brief reader suggestion (Rule W10)
-  const handleAcceptSuggestion = (suggestion: ExtractedSuggestion) => {
-    // Only accept if not already answered by user
-    if (answers[suggestion.factorCode]?.source === 'USER') return;
-
-    setAnswers((prev) => ({
-      ...prev,
-      [suggestion.factorCode]: {
-        optionCode: suggestion.optionCode,
-        source: 'EXTRACTED', // tagged as suggested
-      },
-    }));
-  };
-
-  // Validation per step
-  const stepValidation = useMemo(() => {
-    const errors: Array<{ step: number; field: string; message: string }> = [];
-
-    // Step 1: The need
-    const trimmedRole = roleName.trim();
-    if (!trimmedRole) {
-      errors.push({ step: 1, field: 'roleName', message: 'Role or task name is required.' });
-    } else if (trimmedRole.length < 3 || trimmedRole.length > 120) {
-      errors.push({ step: 1, field: 'roleName', message: 'Role must be between 3 and 120 characters.' });
-    }
-    if (needText && needText.length > 500) {
-      errors.push({ step: 1, field: 'needText', message: 'Need text cannot exceed 500 characters.' });
-    }
-    if (!resources || resources < 1 || resources > maxResources) {
-      errors.push({ step: 1, field: 'resources', message: `Resources must be between 1 and ${maxResources}.` });
-    }
-
-    // Question options lookup map for active check (Rule W8)
-    const questionMap = new Map(questions.map((q) => [q.factorCode, q]));
-
-    const checkAnswer = (code: string, step: number, label: string) => {
-      const ans = answers[code];
-      if (!ans || !ans.optionCode) {
-        errors.push({ step, field: code, message: `${label} is required.` });
-        return;
+    async function openDraft() {
+      try {
+        if (initialDraftId) {
+          const page = await getRequestPage(initialDraftId);
+          applyPage(page);
+        } else {
+          const created = await createDraft();
+          draftIdRef.current = created.id;
+          versionRef.current = created.version;
+          stepRef.current = created.wizardStep;
+          setDraftId(created.id);
+          setRequisitionNo(created.requisitionNo);
+          setStep(created.wizardStep);
+          window.history.replaceState(null, '', `/app/requests/${created.id}/edit`);
+        }
+      } catch (error) {
+        const details = readApiError(error);
+        setLoadError(details.message ?? 'Could not open the request. Try again.');
+      } finally {
+        setInitialLoading(false);
+        readyRef.current = true;
+        if (routeRef.current) scheduleSave();
       }
-      const q = questionMap.get(code);
-      const opt = q?.options.find((o) => o.optionCode === ans.optionCode);
-      if (opt && !opt.isActive) {
-        errors.push({
-          step,
-          field: code,
-          message: `Selected option '${opt.optionLabel}' is no longer available.`,
-        });
-      }
+    }
+
+    void openDraft();
+  }, [applyPage, catalog, initialDraftId, scheduleSave]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (retryTimer.current) clearTimeout(retryTimer.current);
     };
+  }, []);
 
-    // Step 2: Scope
-    checkAnswer('BRAIN_TYPE', 2, 'Type of work');
-    checkAnswer('BRAIN_LEVEL', 2, 'Seniority level');
-    // BRAIN_AREA is optional, but if answered, check isActive
-    if (answers['BRAIN_AREA']?.optionCode) {
-      const q = questionMap.get('BRAIN_AREA');
-      const opt = q?.options.find((o) => o.optionCode === answers['BRAIN_AREA']?.optionCode);
-      if (opt && !opt.isActive) {
-        errors.push({
-          step: 2,
-          field: 'BRAIN_AREA',
-          message: `Selected area '${opt.optionLabel}' is no longer available.`,
-        });
-      }
-    }
+  const hasUnavailable = useMemo(() => {
+    if (!catalog) return false;
+    return ANSWER_KEYS.some((key) => {
+      const chosen = answers[key];
+      if (!chosen) return false;
+      return !optionsFor(catalog, key).some((option) => option.value === chosen.value);
+    });
+  }, [answers, catalog]);
 
-    // Step 3: Location
-    checkAnswer('LOCATION', 3, 'Work location');
+  const problems = useMemo(() => {
+    if (!catalog) return [];
+    return stepProblems(step, {
+      designationId: designation?.id ?? null,
+      needText,
+      resources,
+      limits: catalog.limits,
+      catalog,
+      answers,
+    });
+  }, [answers, catalog, designation, needText, resources, step]);
 
-    // Step 4: Speed
-    checkAnswer('SPEED', 4, 'Speed to start');
+  const currentStepValid = problems.length === 0;
 
-    // Step 5: Working Hours
-    checkAnswer('HOURS', 5, 'Working hours');
-
-    // Step 6: Situation & Duration (Both required on Step 6!)
-    checkAnswer('SITUATION', 6, 'Situation');
-    checkAnswer('DURATION', 6, 'Duration');
-
-    // Step 7: Cost
-    checkAnswer('COST', 7, 'Cost preference');
-
-    return errors;
-  }, [roleName, needText, resources, maxResources, answers, questions]);
-
-  // Current step errors
-  const currentStepErrors = useMemo(() => {
-    return stepValidation.filter((e) => e.step === currentStep);
-  }, [stepValidation, currentStep]);
-
-  const isCurrentStepValid = currentStepErrors.length === 0;
-
-  // Completed steps calculation
   const completedSteps = useMemo(() => {
-    const set = new Set<number>();
-    for (let s = 1; s <= 7; s++) {
-      if (!stepValidation.some((e) => e.step === s)) {
-        set.add(s);
-      }
+    if (!catalog) return new Set<number>();
+    const completed = new Set<number>();
+    for (let number = 1; number <= 7; number += 1) {
+      const found = stepProblems(number, {
+        designationId: designation?.id ?? null,
+        needText,
+        resources,
+        limits: catalog.limits,
+        catalog,
+        answers,
+      });
+      if (found.length === 0) completed.add(number);
     }
-    if (stepValidation.length === 0 && roleName.trim().length >= 3) {
-      set.add(8);
-    }
-    return set;
-  }, [stepValidation, roleName]);
+    return completed;
+  }, [answers, catalog, designation, needText, resources]);
 
-  // Navigate to step
-  const goToStep = (step: number) => {
-    if (step === currentStep) return;
-    setCurrentStep(step);
-    currentStepRef.current = step;
-    flushAutosave(step);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Handle Continue
-  const handleContinue = () => {
-    if (!isCurrentStepValid) return;
-
-    if (returnToReview) {
-      setReturnToReview(false);
-      goToStep(8);
-    } else if (currentStep < 8) {
-      goToStep(currentStep + 1);
-    }
-  };
-
-  // Handle Back
-  const handleBack = () => {
-    if (returnToReview) {
-      setReturnToReview(false);
-      goToStep(8);
-    } else if (currentStep > 1) {
-      goToStep(currentStep - 1);
-    }
-  };
-
-  // Handle Edit link from Review
-  const handleEditFromReview = (targetStep: number) => {
-    setReturnToReview(true);
-    goToStep(targetStep);
-  };
-
-  // Discard draft
-  const handleConfirmDiscard = async () => {
-    if (!draftId) return;
+  const loadReview = useCallback(async () => {
+    const id = draftIdRef.current;
+    if (!id) return;
+    const token = reviewToken.current + 1;
+    reviewToken.current = token;
+    setReviewLoading(true);
     try {
-      setIsDiscarding(true);
-      await discardDraft(draftId);
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('rasikh_active_draft_id');
-      }
+      await enqueueSave(8);
+      const [page, validation] = await Promise.all([getRequestPage(id), validateDraft(id)]);
+      if (reviewToken.current !== token) return;
+      versionRef.current = page.version;
+      setReview({ briefText: page.briefText, items: validation.items });
+    } catch (error) {
+      if (reviewToken.current !== token) return;
+      const details = readApiError(error);
+      setReview({
+        briefText: '',
+        items: [
+          {
+            question: 'request',
+            step: 1,
+            code: 'REVIEW_UNAVAILABLE',
+            message: details.message ?? 'Could not check the request. Try again.',
+          },
+        ],
+      });
+    } finally {
+      if (reviewToken.current === token) setReviewLoading(false);
+    }
+  }, [enqueueSave]);
+
+  useEffect(() => {
+    if (step !== 8) return;
+    if (!readyRef.current) return;
+    void loadReview();
+  }, [step, loadReview, initialLoading]);
+
+  useEffect(() => {
+    if (!catalog || !designation || !draftId) return;
+    const token = extractToken.current + 1;
+    extractToken.current = token;
+    const timer = setTimeout(() => {
+      extractSuggestions(draftId, designation.id, needText)
+        .then((result) => {
+          if (extractToken.current !== token) return;
+          const found: Partial<Record<AnswerKey, ExtractSuggestion>> = {};
+          for (const suggestion of result.suggestions) {
+            const key = SUGGESTED_QUESTIONS[suggestion.question];
+            if (!key || answersRef.current[key]) continue;
+            found[key] = suggestion;
+          }
+          setSuggestions(found);
+          if (
+            result.resources !== null &&
+            result.resources > 0 &&
+            !countTouchedRef.current
+          ) {
+            const capped = Math.min(result.resources, catalog.limits.maxResources);
+            resourcesRef.current = capped;
+            setResources(capped);
+            setSuggestedCount(capped);
+          }
+        })
+        .catch(() => {
+          if (extractToken.current === token) setSuggestions({});
+        });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [catalog, designation, draftId, needText]);
+
+  function confirmSuggestionsForStep(stepNumber: number): AnswersState {
+    const next: AnswersState = { ...answersRef.current };
+    for (const key of STEP_QUESTIONS[stepNumber] ?? []) {
+      const suggestion = suggestions[key];
+      if (next[key] || !suggestion) continue;
+      const option = optionsFor(catalog as RequestCatalog, key).find(
+        (item) => item.value === suggestion.code,
+      );
+      if (!option) continue;
+      next[key] = { value: option.value, label: option.label, source: 'EXTRACTED' };
+    }
+    applyAnswers(next);
+    return next;
+  }
+
+  function goToStep(nextStep: number) {
+    stepRef.current = nextStep;
+    setStep(nextStep);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (readyRef.current) void enqueueSave(nextStep);
+  }
+
+  function handleContinue() {
+    if (!currentStepValid) return;
+    confirmSuggestionsForStep(step);
+    if (returnToReview) {
+      setReturnToReview(false);
+      goToStep(8);
+      return;
+    }
+    if (step < 8) goToStep(step + 1);
+  }
+
+  function handleBack() {
+    if (returnToReview) {
+      setReturnToReview(false);
+      goToStep(8);
+      return;
+    }
+    if (step > 1) goToStep(step - 1);
+  }
+
+  function handleEditStep(target: number) {
+    setReturnToReview(true);
+    goToStep(target);
+  }
+
+  function handlePickDesignation(picked: DesignationSummary) {
+    designationRef.current = picked;
+    setDesignation(picked);
+    scheduleSave();
+  }
+
+  function handleNeedChange(value: string) {
+    needRef.current = value;
+    setNeedText(value);
+    scheduleSave();
+  }
+
+  function handleResourcesChange(value: number) {
+    const next = Math.max(value, 0);
+    resourcesRef.current = next;
+    setResources(next);
+    setCountTouched(true);
+    countTouchedRef.current = true;
+    setSuggestedCount(null);
+    scheduleSave();
+  }
+
+  function handleRouteChange(value: string | null) {
+    routeRef.current = value;
+    setPreferredRouteCode(value);
+    scheduleSave();
+  }
+
+  function handleSelectAnswer(key: AnswerKey, value: string, label: string) {
+    const next: AnswersState = { ...answersRef.current };
+    next[key] = value === '' ? null : { value, label, source: 'USER' };
+    applyAnswers(next);
+    scheduleSave();
+  }
+
+  function handleAcceptSuggestion(key: AnswerKey, suggestion: ExtractSuggestion) {
+    if (answersRef.current[key]) return;
+    const next: AnswersState = { ...answersRef.current };
+    next[key] = { value: suggestion.code, label: suggestion.label, source: 'EXTRACTED' };
+    applyAnswers(next);
+    scheduleSave();
+  }
+
+  async function handleGetAdvice() {
+    if (!review || review.items.length > 0 || hasUnavailable || reviewLoading) return;
+    await enqueueSave(8);
+    router.push(`/app/requests/${draftIdRef.current}/advice?draft=${versionRef.current}`);
+  }
+
+  async function handleDiscard() {
+    const id = draftIdRef.current;
+    if (!id) return;
+    setDiscarding(true);
+    try {
+      await discardDraft(id);
       router.push('/app/requests');
     } catch {
-      setIsDiscarding(false);
-      setIsDiscardOpen(false);
+      setDiscarding(false);
+      setDiscardOpen(false);
     }
-  };
+  }
 
-  // Computed Brief Text matching Spec 5.4 template
-  const computedBriefText = useMemo(() => {
-    const qMap = new Map(questions.map((q) => [q.factorCode, q]));
-    const getOptLabel = (code: string) => {
-      const optCode = answers[code]?.optionCode;
-      if (!optCode) return undefined;
-      return qMap.get(code)?.options.find((o) => o.optionCode === optCode)?.optionLabel;
-    };
-
-    return buildBriefText({
-      resources,
-      role: roleName,
-      situationLabel: getOptLabel('SITUATION'),
-      speedLabel: getOptLabel('SPEED'),
-      durationLabel: getOptLabel('DURATION'),
-      hoursLabel: getOptLabel('HOURS'),
-      locationLabel: getOptLabel('LOCATION'),
-      levelLabel: getOptLabel('BRAIN_LEVEL'),
-      typeLabel: getOptLabel('BRAIN_TYPE'),
-      areaLabel: getOptLabel('BRAIN_AREA'),
-      costLabel: getOptLabel('COST'),
-      needText,
-    });
-  }, [resources, roleName, needText, answers, questions]);
-
-  // Loading Screen
-  const loadError = catalogError ?? draftLoadError ?? (!catalogLoading && !hasWizardQuestions
-    ? "This wizard needs to be updated to use the revised request catalog."
-    : null);
-
-  if (!loadError && (catalogLoading || initialLoading)) {
+  if (!catalog && !catalogError) {
     return (
-      <div className="w-full max-w-4xl mx-auto px-4 py-16 text-center space-y-3">
-        <div className="inline-block animate-spin text-primary">
-          <RefreshCw className="w-8 h-8" />
-        </div>
-        <p className="text-sm font-medium text-foreground">Preparing requisition draft...</p>
+      <div className="mx-auto w-full max-w-4xl px-4 py-16 text-center">
+        <RefreshCw className="mx-auto h-8 w-8 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+        <p className="mt-3 text-sm font-medium text-foreground">Loading the request catalog…</p>
       </div>
     );
   }
 
-  // Error Screen
-  if (loadError) {
+  const failure = catalogError ?? loadError;
+  if (failure) {
     return (
-      <div className="w-full max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
-        <div className="p-4 rounded-xl bg-danger/10 text-danger text-sm flex items-center justify-center gap-2">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span role="alert">{loadError}</span>
-        </div>
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-16 text-center">
+        <p role="alert" className="rounded-xl bg-danger/10 p-4 text-sm text-danger">
+          {failure}
+        </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="min-h-[44px] px-6 rounded-lg bg-primary text-primary-foreground font-medium text-sm"
+          className="min-h-[44px] rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground"
         >
           Try again
         </button>
@@ -497,192 +493,182 @@ export function Wizard({ initialDraftId }: WizardProps) {
     );
   }
 
+  if (!catalog || initialLoading || !draftId) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-16 text-center">
+        <RefreshCw className="mx-auto h-8 w-8 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+        <p className="mt-3 text-sm font-medium text-foreground">Preparing your draft…</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-6 space-y-6">
-      {/* Top Header Bar */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
+      <header className="flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-3">
           <span
             data-testid="requisition-code-badge"
-            className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-muted text-foreground border border-border"
+            className="rounded border border-border bg-muted px-2.5 py-1 font-mono text-xs font-bold text-foreground"
           >
             {requisitionNo || 'DRAFT'}
           </span>
           <span className="text-xs text-muted-foreground">
-            {returnToReview ? 'Editing from Review' : `Step ${currentStep} of ${WIZARD_STEPS.length}`}
+            {returnToReview ? 'Editing from Review' : `Step ${step} of ${WIZARD_STEPS.length}`}
           </span>
         </div>
 
-        {/* Autosave status indicator & Discard action */}
-        <div className="flex items-center gap-4 text-xs">
-          <div data-testid="autosave-indicator" className="flex items-center gap-1.5 font-medium">
-            {autosaveState === 'SAVING' ? (
-              <span className="text-primary flex items-center gap-1 animate-pulse">
-                <span>Saving...</span>
-              </span>
-            ) : autosaveState === 'SAVED' ? (
-              <span className="text-muted-foreground">
-                Saved {lastSavedTime || 'just now'}
-              </span>
-            ) : autosaveState === 'ERROR' ? (
-              <span className="text-danger flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div data-testid="autosave-indicator" className="flex items-center gap-1.5 font-medium" role="status">
+            {saveState === 'SAVING' ? (
+              <span className="text-primary">Saving…</span>
+            ) : saveState === 'SAVED' ? (
+              <span className="text-muted-foreground">{savedAt ? `Saved ${savedAt}` : 'Saved'}</span>
+            ) : saveState === 'ERROR' ? (
+              <span className="flex items-center gap-1 text-danger">
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Couldn&apos;t save. Retrying</span>
               </span>
-            ) : autosaveState === 'CONFLICT' ? (
-              <span className="text-danger flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>{conflictMessage}</span>
-              </span>
+            ) : saveState === 'CONFLICT' ? (
+              <span className="text-danger">Draft changed elsewhere</span>
             ) : null}
           </div>
 
           <button
             type="button"
             data-testid="discard-draft-button"
-            onClick={() => setIsDiscardOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-danger transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-2 py-1"
+            onClick={() => setDiscardOpen(true)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded px-2 text-xs text-muted-foreground hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Discard</span>
           </button>
         </div>
       </header>
 
-      {/* Version Conflict Warning Banner */}
-      {autosaveState === 'CONFLICT' && (
+      {conflictNotice ? (
         <div
           data-testid="version-conflict-banner"
-          className="p-4 rounded-xl border border-danger/40 bg-danger/10 text-danger flex items-center justify-between text-xs"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-xs text-danger"
         >
-          <span>{conflictMessage || 'Draft was modified by another session. Please refresh.'}</span>
+          <span>{conflictNotice}</span>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-3 py-1.5 rounded bg-danger text-destructive-foreground font-semibold hover:bg-danger/90"
+            className="min-h-[44px] rounded bg-danger px-3 font-semibold text-destructive-foreground"
           >
-            Refresh page
+            Reload the page
           </button>
         </div>
-      )}
+      ) : null}
 
-      {/* Main Body: Left Rail + Step Content */}
-      <div className="flex flex-col lg:flex-row gap-8 items-start">
-        {/* Step Navigation Rail */}
+      <div className="flex flex-col items-start gap-8 lg:flex-row">
         <WizardRail
-          currentStep={currentStep}
+          currentStep={step}
           completedSteps={completedSteps}
-          onStepClick={(step) => {
+          onStepClick={(target) => {
             if (returnToReview) setReturnToReview(false);
-            goToStep(step);
+            goToStep(target);
           }}
         />
 
-        {/* Step Content Container */}
-        <main className="flex-1 w-full min-w-0 space-y-8">
-          {currentStep === 1 && (
+        <main className="w-full min-w-0 flex-1 space-y-8">
+          {step === 1 ? (
             <StepNeed
-              roleName={roleName}
+              catalog={catalog}
+              limits={catalog.limits}
+              designation={designation}
               needText={needText}
               resources={resources}
               preferredRouteCode={preferredRouteCode}
-              routes={routes}
-              questions={questions}
-              advisorName={advisorName}
-              maxResources={maxResources}
-              userAnsweredFactors={userAnsweredFactors}
-              onRoleChange={setRoleName}
-              onNeedChange={setNeedText}
-              onResourcesChange={setResources}
-              onPreferredRouteChange={setPreferredRouteCode}
+              suggestions={suggestions}
+              suggestedCount={suggestedCount}
+              countTouched={countTouched}
+              answers={answers}
+              advisorName={catalog.advisorName}
+              onPickDesignation={handlePickDesignation}
+              onNeedChange={handleNeedChange}
+              onResourcesChange={handleResourcesChange}
+              onPreferredRouteChange={handleRouteChange}
               onAcceptSuggestion={handleAcceptSuggestion}
             />
-          )}
+          ) : null}
 
-          {currentStep >= 2 && currentStep <= 7 && (
+          {step >= 2 && step <= 7 ? (
             <StepCards
-              stepNumber={currentStep}
-              questions={questions}
+              stepNumber={step}
+              catalog={catalog}
               answers={answers}
-              onSelectOption={handleSelectOption}
+              suggestions={suggestions}
+              onSelect={handleSelectAnswer}
             />
-          )}
+          ) : null}
 
-          {currentStep === 8 && (
+          {step === 8 ? (
             <>
-            {searchParams.get("adviceChanged") === "1" && (
-              <p role="status">Your request changed. Review it and get fresh advice.</p>
-            )}
-            <StepReview
-              roleName={roleName}
-              needText={needText}
-              resources={resources}
-              preferredRouteCode={preferredRouteCode}
-              routes={routes}
-              questions={questions}
-              answers={answers}
-              briefText={computedBriefText}
-              advisorName={advisorName}
-              validationErrors={stepValidation}
-              onEditStep={handleEditFromReview}
-              advicePendingSave={autosaveState !== "SAVED" && autosaveState !== "IDLE"}
-              onGetAdvice={() => {
-                router.push(`/app/requests/${draftId}/advice?draft=${versionRef.current}`);
-              }}
-            />
+              {searchParams.get('adviceChanged') === '1' ? (
+                <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
+                  Your request changed. Review it and get fresh advice.
+                </p>
+              ) : null}
+              <StepReview
+                catalog={catalog}
+                answers={answers}
+                briefText={review?.briefText ?? ''}
+                advisorName={catalog.advisorName}
+                items={review?.items ?? []}
+                loading={reviewLoading || review === null}
+                hasUnavailable={hasUnavailable}
+                onEditStep={handleEditStep}
+                onGetAdvice={() => void handleGetAdvice()}
+                advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
+              />
             </>
-          )}
+          ) : null}
 
-          {/* Bottom Action Bar (Steps 1 to 7) */}
-          {currentStep < 8 && (
-            <footer className="pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {step < 8 ? (
+            <footer className="flex flex-col justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
               <div>
-                {currentStep > 1 && (
+                {step > 1 || returnToReview ? (
                   <button
                     type="button"
                     data-testid="wizard-back-button"
                     onClick={handleBack}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     <span>{returnToReview ? 'Cancel to Review' : 'Back'}</span>
                   </button>
-                )}
+                ) : null}
               </div>
 
               <div className="flex flex-col items-end gap-1.5">
                 <button
                   type="button"
                   data-testid="wizard-continue-button"
-                  disabled={!isCurrentStepValid}
+                  disabled={!currentStepValid}
                   onClick={handleContinue}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-8 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span>{returnToReview ? 'Update & Return to Review' : 'Continue'}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>{returnToReview ? 'Update and return to Review' : 'Continue'}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
-
-                {!isCurrentStepValid && currentStepErrors.length > 0 && (
-                  <p
-                    data-testid="step-validation-message"
-                    className="text-xs text-danger text-right"
-                  >
-                    {currentStepErrors[0].message}
+                {!currentStepValid && problems.length > 0 ? (
+                  <p data-testid="step-validation-message" className="text-right text-xs text-danger" role="status">
+                    {problems[0].message}
                   </p>
-                )}
+                ) : null}
               </div>
             </footer>
-          )}
+          ) : null}
         </main>
       </div>
 
-      {/* In-page Discard Confirmation Modal */}
       <DiscardModal
-        isOpen={isDiscardOpen}
-        isDiscarding={isDiscarding}
+        isOpen={discardOpen}
+        isDiscarding={discarding}
         requisitionNo={requisitionNo}
-        onConfirm={handleConfirmDiscard}
-        onCancel={() => setIsDiscardOpen(false)}
+        onConfirm={() => void handleDiscard()}
+        onCancel={() => setDiscardOpen(false)}
       />
     </div>
   );
