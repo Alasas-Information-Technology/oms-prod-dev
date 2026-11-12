@@ -1,3 +1,5 @@
+> Superseded for back-end status by `docs/reports/FX1e-report.md` (commit table, renames, whole-folder run, type-check method, E5 provider proof status).
+
 # FX1d report
 
 ## Scope and preconditions
