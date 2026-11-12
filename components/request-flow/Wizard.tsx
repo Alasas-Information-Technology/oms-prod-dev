@@ -31,7 +31,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const searchParams = useSearchParams();
   const initialPreferredRoute = searchParams.get('preferredRoute');
 
-  const { routes, questions, advisorName, maxResources, loading: catalogLoading, error: catalogError } =
+  const { routes, questions, hasWizardQuestions, advisorName, maxResources, loading: catalogLoading, error: catalogError } =
     useCatalog();
 
   // Core Draft State
@@ -89,8 +89,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const draftIdRef = useRef(draftId);
   draftIdRef.current = draftId;
 
+  const [draftLoadError, setDraftLoadError] = useState<string | null>(null);
+
   // Initialize or resume draft
   useEffect(() => {
+    if (catalogLoading || catalogError || !hasWizardQuestions) return;
     let mounted = true;
 
     async function initDraft() {
@@ -106,6 +109,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
           const page = await getRequestPage(effectiveId);
           if (!mounted) return;
 
+          if (!Array.isArray(page.answers)) {
+            setDraftLoadError("This draft uses the revised request format. This wizard needs to be updated before it can edit the draft.");
+            return;
+          }
+
           setDraftId(page.id);
           draftIdRef.current = page.id;
           setRequisitionNo(page.requisitionNo);
@@ -119,7 +127,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
           setPreferredRouteCode(page.preferredRouteCode || null);
 
           const answerMap: Record<string, { optionCode: string; source: 'USER' | 'EXTRACTED' }> = {};
-          page.answers?.forEach((a) => {
+          page.answers.forEach((a) => {
             answerMap[a.factorCode] = {
               optionCode: a.optionCode,
               source: a.source,
@@ -149,7 +157,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         }
       } catch (err: any) {
         if (!mounted) return;
-        setAutosaveState('ERROR');
+        setDraftLoadError('Could not open the draft. Try again.');
       } finally {
         if (mounted) {
           setInitialLoading(false);
@@ -166,7 +174,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     return () => {
       mounted = false;
     };
-  }, [initialDraftId, initialPreferredRoute]);
+  }, [catalogLoading, catalogError, hasWizardQuestions, initialDraftId, initialPreferredRoute]);
 
   // Set of factors explicitly answered by user
   const userAnsweredFactors = useMemo(() => {
@@ -455,7 +463,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [resources, roleName, needText, answers, questions]);
 
   // Loading Screen
-  if (catalogLoading || initialLoading) {
+  const loadError = catalogError ?? draftLoadError ?? (!catalogLoading && !hasWizardQuestions
+    ? "This wizard needs to be updated to use the revised request catalog."
+    : null);
+
+  if (!loadError && (catalogLoading || initialLoading)) {
     return (
       <div className="w-full max-w-4xl mx-auto px-4 py-16 text-center space-y-3">
         <div className="inline-block animate-spin text-primary">
@@ -467,12 +479,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }
 
   // Error Screen
-  if (catalogError) {
+  if (loadError) {
     return (
       <div className="w-full max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
         <div className="p-4 rounded-xl bg-danger/10 text-danger text-sm flex items-center justify-center gap-2">
           <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{catalogError}</span>
+          <span role="alert">{loadError}</span>
         </div>
         <button
           type="button"

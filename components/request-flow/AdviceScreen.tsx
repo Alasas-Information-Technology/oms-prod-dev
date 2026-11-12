@@ -176,7 +176,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
     return <section className="grid min-h-[60vh] w-full content-center gap-6 px-4 text-center" role="status">
       <h1 className="text-3xl font-semibold">Reading your need</h1>
       <div aria-hidden="true" className="mx-auto flex max-w-xl flex-wrap justify-center gap-2 motion-reduce:hidden">
-        {catalog?.questions.map(question => <span key={question.factorCode} className="request-advice-factor rounded-full border border-border px-3 py-2 text-sm">{question.factorName}</span>)}
+        {catalog?.questions?.map(question => <span key={question.factorCode} className="request-advice-factor rounded-full border border-border px-3 py-2 text-sm">{question.factorName}</span>)}
       </div>
       <div aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-full border border-primary text-primary motion-reduce:hidden">✦</div>
       <div aria-hidden="true" className="mx-auto h-1 w-full max-w-sm rounded-full bg-primary motion-safe:animate-pulse" />

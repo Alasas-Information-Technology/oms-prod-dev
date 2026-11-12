@@ -13,6 +13,7 @@ export function useCatalog() {
   const [routes, setRoutes] = useState<ContractRoute[]>(cachedCatalog?.routes || []);
   const [questions, setQuestions] = useState<RequestQuestion[]>(cachedCatalog?.questions || []);
   const [settings, setSettings] = useState<Record<string, string>>(cachedSettings || {});
+  const [hasWizardQuestions, setHasWizardQuestions] = useState(Array.isArray(cachedCatalog?.questions));
   const [loading, setLoading] = useState<boolean>(!cachedCatalog);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +32,8 @@ export function useCatalog() {
         if (catData) {
           cachedCatalog = catData;
           setRoutes(catData.routes);
-          setQuestions(catData.questions);
+          setHasWizardQuestions(Array.isArray(catData.questions));
+          setQuestions(Array.isArray(catData.questions) ? catData.questions : []);
         }
 
         if (setData) {
@@ -67,6 +69,7 @@ export function useCatalog() {
   return {
     routes,
     questions,
+    hasWizardQuestions,
     settings,
     advisorName,
     maxResources,
