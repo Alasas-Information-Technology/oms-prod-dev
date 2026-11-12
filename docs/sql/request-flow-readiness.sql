@@ -173,3 +173,18 @@ SELECT 'd' AS criterion, 'request master fixture rows' AS item, 'INFO' AS result
          + (SELECT COUNT(*) FROM masters.tbl_Request_Duration WHERE duration_code LIKE 'ZZ[_]E2E%')
          + (SELECT COUNT(*) FROM masters.tbl_Request_Cost_Basis WHERE cost_basis_code LIKE 'ZZ[_]E2E%')
          + (SELECT COUNT(*) FROM masters.tbl_Contract_Routes WHERE route_code LIKE 'ZZ[_]E2E%')) AS detail;
+
+SELECT 'd' AS criterion, 'active designations (minimum 1)' AS item,
+       CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS result,
+       CONCAT('count=', COUNT(*)) AS detail
+FROM masters.tbl_Designation WHERE LOWER(is_active) = 'true' AND is_deleted = 0;
+
+SELECT 'd' AS criterion, 'active grade categories (minimum 1)' AS item,
+       CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS result,
+       CONCAT('count=', COUNT(*)) AS detail
+FROM masters.tbl_Grade_Category WHERE LOWER(is_active) = 'true' AND is_deleted = 0;
+
+SELECT 'd' AS criterion, 'active deployment models (minimum 1)' AS item,
+       CASE WHEN COUNT(*) >= 1 THEN 'PASS' ELSE 'FAIL' END AS result,
+       CONCAT('count=', COUNT(*)) AS detail
+FROM masters.tbl_Deployment_Model WHERE LOWER(is_active) = 'true' AND is_deleted = 0;
