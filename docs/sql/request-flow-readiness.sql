@@ -76,49 +76,49 @@ SELECT 'c' AS criterion, 'FK_Requisition_Lines_Job_Family' AS item, CASE WHEN EX
 SELECT 'c' AS criterion, 'IX_Requisition_Lines_Job_Family' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Lines', 'U') AND name = 'IX_Requisition_Lines_Job_Family') THEN 'PASS' ELSE 'FAIL' END AS result;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Contract_Routes'' AS item, CASE WHEN COUNT(*) = 7 AND SUM(CASE WHEN route_code IN (''F'',''L'',''E'',''X'',''I'',''S'',''AI'') THEN 1 ELSE 0 END) = 7 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 7 AS expected FROM masters.tbl_Contract_Routes;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Contract_Routes'' AS item, CASE WHEN COUNT(*) = 7 AND SUM(CASE WHEN route_code IN (''F'',''L'',''E'',''X'',''I'',''S'',''AI'') THEN 1 ELSE 0 END) = 7 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 7 AS expected FROM masters.tbl_Contract_Routes WHERE route_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Contract_Routes' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Work_Type'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Work_Type;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Work_Type'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Work_Type WHERE work_type_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Request_Work_Type' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Speed'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Speed;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Speed'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Speed WHERE speed_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Request_Speed' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Hours'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Hours;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Hours'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Hours WHERE hours_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Request_Hours' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Situation'' AS item, CASE WHEN COUNT(*) = 6 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 6 AS expected FROM masters.tbl_Request_Situation;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Situation'' AS item, CASE WHEN COUNT(*) = 6 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 6 AS expected FROM masters.tbl_Request_Situation WHERE situation_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Request_Situation' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Duration'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Duration;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Duration'' AS item, CASE WHEN COUNT(*) = 4 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 4 AS expected FROM masters.tbl_Request_Duration WHERE duration_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Request_Duration' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
 
 BEGIN TRY
-    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Cost_Basis'' AS item, CASE WHEN COUNT(*) = 3 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 3 AS expected FROM masters.tbl_Request_Cost_Basis;';
+    EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Request_Cost_Basis'' AS item, CASE WHEN COUNT(*) = 3 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 3 AS expected FROM masters.tbl_Request_Cost_Basis WHERE cost_basis_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY
 BEGIN CATCH
     SELECT 'd' AS criterion, 'masters.tbl_Request_Cost_Basis' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
@@ -164,3 +164,12 @@ END TRY
 BEGIN CATCH
     SELECT 'e' AS criterion, 'requisition.vw_Route_Overrides' AS item, 'FAIL' AS result, ERROR_MESSAGE() AS detail;
 END CATCH;
+
+SELECT 'd' AS criterion, 'request master fixture rows' AS item, 'INFO' AS result,
+       CONCAT('count=', (SELECT COUNT(*) FROM masters.tbl_Request_Work_Type WHERE work_type_code LIKE 'ZZ[_]E2E%')
+         + (SELECT COUNT(*) FROM masters.tbl_Request_Speed WHERE speed_code LIKE 'ZZ[_]E2E%')
+         + (SELECT COUNT(*) FROM masters.tbl_Request_Hours WHERE hours_code LIKE 'ZZ[_]E2E%')
+         + (SELECT COUNT(*) FROM masters.tbl_Request_Situation WHERE situation_code LIKE 'ZZ[_]E2E%')
+         + (SELECT COUNT(*) FROM masters.tbl_Request_Duration WHERE duration_code LIKE 'ZZ[_]E2E%')
+         + (SELECT COUNT(*) FROM masters.tbl_Request_Cost_Basis WHERE cost_basis_code LIKE 'ZZ[_]E2E%')
+         + (SELECT COUNT(*) FROM masters.tbl_Contract_Routes WHERE route_code LIKE 'ZZ[_]E2E%')) AS detail;
