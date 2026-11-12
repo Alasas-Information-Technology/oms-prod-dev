@@ -95,7 +95,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
     async function initDraft() {
       try {
-        const effectiveId = initialDraftId;
+        const urlIdMatch =
+          typeof window !== 'undefined'
+            ? window.location.pathname.match(/\/app\/requests\/([^\/]+)\/edit/)
+            : null;
+        const effectiveId = initialDraftId || (urlIdMatch ? urlIdMatch[1] : null);
 
         if (effectiveId) {
           // Resume existing draft
@@ -103,9 +107,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
           if (!mounted) return;
 
           setDraftId(page.id);
+          draftIdRef.current = page.id;
           setRequisitionNo(page.requisitionNo);
           setVersion(page.version);
+          versionRef.current = page.version;
           setCurrentStep(page.wizardStep || 1);
+          currentStepRef.current = page.wizardStep || 1;
           setRoleName(page.roleName || '');
           setNeedText(page.needText || '');
           setResources(page.resources || 1);
@@ -125,9 +132,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
           if (!mounted) return;
 
           setDraftId(newDraft.id);
+          draftIdRef.current = newDraft.id;
           setRequisitionNo(newDraft.requisitionNo);
           setVersion(newDraft.version);
+          versionRef.current = newDraft.version;
           setCurrentStep(newDraft.wizardStep || 1);
+          currentStepRef.current = newDraft.wizardStep || 1;
 
           if (typeof window !== 'undefined') {
             window.history.replaceState(null, '', `/app/requests/${newDraft.id}/edit`);

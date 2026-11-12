@@ -103,6 +103,10 @@ export async function getAuthSession() {
       scopes: Array.isArray(payload.scopes) ? payload.scopes : [],
       loginSessionId: (payload.loginSessionId as string) || '',
       isSuperAdmin: isSuper,
+      fullName: (payload.fullName as string) || undefined,
+      avatarUrl: (payload.avatarUrl as string) || undefined,
+      department: (payload.department as string) || undefined,
+      employeeId: (payload.employeeId as string) || undefined,
     };
   } catch {
     if (refreshToken) return "REFRESH_REQUIRED";

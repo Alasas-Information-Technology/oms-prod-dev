@@ -15,7 +15,6 @@
 }
 .identity {
   position: relative;
-  grid-column: 1 / -1;
 }
 .sidebar {
   min-width: 0;
@@ -31,6 +30,7 @@
 }
 .overviewGrid, .overviewStack, .overviewSecondary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: var(--profile-gap);
   align-content: start;
@@ -64,13 +64,16 @@
 }
 @media (min-width: 1280px) {
   .layout {
-    grid-template-columns: 284px minmax(0, 1fr);
+    grid-template-columns: 320px minmax(0, 1fr);
   }
-  .sidebar {
+  .profileAside {
     position: sticky;
     inset-block-start: calc(var(--employee-alert-height, 0px) + 20px);
     max-block-size: calc(100dvh - 96px - var(--employee-alert-height, 0px));
+    /* Scroll the whole dossier so identity never squeezes the section list. */
+    grid-template-rows: max-content max-content;
     overflow-y: auto;
+    scroll-padding-block: 8px;
     padding: 2px;
   }
   .workspace :global([data-testid="employee-compact-header"]) { display: none; }
@@ -181,38 +184,41 @@
 
 @container (min-width: 680px) {
   .overviewGrid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
 }
-@container (min-width: 1120px) {
-  .overviewGrid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
-  }
-  .overviewSecondary {
-    display: contents;
-  }
-}
-
 .profileHeader {
   display: grid;
   overflow: clip;
   border: 1px solid var(--border);
-  border-block-start: 3px solid var(--secondary);
-  border-radius: 14px;
+  border-block-start: 0;
+  border-radius: 12px;
   background: var(--card);
   box-shadow: 0 2px 5px color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 .profileIdentity {
   display: flex;
-  align-items: start;
-  gap: 24px;
+  align-items: center;
+  gap: 20px;
   min-width: 0;
-  padding: 24px;
+  padding: 28px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+.profileFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-block-start: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border);
+  inline-size: fit-content;
+  max-inline-size: 100%;
 }
 .profileName {
   margin-block-start: 8px;
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2vw, 1.875rem);
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -.025em;
@@ -247,8 +253,6 @@
 }
 .content h3.overviewLabel {
   font-size: .6875rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
   font-weight: 600;
 }
 .overviewLabel::after {
@@ -278,27 +282,306 @@
 .content :global([data-testid="general-details-cards"]) dd {
   overflow-wrap: anywhere;
 }
-@media (min-width: 1440px) {
-  .profileHeader {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-  .profileActions {
-    padding-inline: 0 24px;
-    border: 0;
-    background: transparent;
-  }
-  .profileActions > div {
-    justify-content: end;
-    max-inline-size: 340px;
-  }
-}
 @media (max-width: 639px) {
   .workspace { --profile-gap: 16px; }
-  .profileIdentity { padding: 20px 16px; gap: 16px; }
-  .profileIdentity > :first-child { width: 48px; height: 48px; }
+  .profileIdentity { --profile-avatar-size: 48px; align-items: start; padding: 20px 16px; gap: 16px; }
   .profileActions { padding: 12px 16px; }
   .department { border: 0; padding: 0; }
-  .profileActions > div { width: 100%; }
-  .profileActions .editButton { margin-inline-start: auto; }
+  .profileActions > div {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .profileActions > div > div { grid-column: 1 / -1; }
+  .profileActions > div > div > button { width: 100%; }
+  .profileActions .editButton { margin: 0; }
+  .content :is(button, a, input, select) { scroll-margin-block-start: 88px; }
+}
+
+.content .journey {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+.journeyHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.journeyAction {
+  min-block-size: 44px;
+}
+.milestones {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 16px;
+}
+.milestones li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.milestones li > svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: 2px;
+  color: var(--profile-link);
+}
+.milestones p {
+  font-weight: 600;
+  font-size: .875rem;
+}
+.milestones span {
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+}
+@container (min-width: 640px) {
+  .milestones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .milestones > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+.workspace :is(button, a, select):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journeyAction svg {
+    transition: translate 170ms ease-out;
+  }
+  .journeyAction:is(:hover, :focus-visible) svg {
+    translate: 3px 0;
+  }
+  :global([dir="rtl"]) .journeyAction:is(:hover, :focus-visible) svg {
+    translate: -3px 0;
+  }
+  .journeyAction:active {
+    scale: .98;
+  }
+}
+
+.operations, .recordDetails {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.operations > h3, .recordDetails > h3 {
+  grid-column: 1 / -1;
+}
+@container (min-width: 680px) {
+  .operations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recordDetails :global([data-testid="general-details-cards"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.sidebar nav {
+  background: transparent;
+  border: 0;
+  padding-inline: 0;
+}
+.sidebar nav button[aria-current="page"] {
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--primary), 0 2px 8px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.overviewGrid > .overviewStack:first-child > section {
+  border-block-start: 2px solid color-mix(in srgb, var(--primary) 65%, var(--border));
+}
+.content :global([data-testid="portal-access-panel"]) {
+  background: color-mix(in srgb, var(--secondary) 5%, var(--card));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profileIdentity > :first-child {
+    animation: profile-enter 360ms var(--profile-ease) both;
+  }
+  .profileName {
+    animation: profile-enter 420ms var(--profile-ease) both;
+  }
+  .profileActions {
+    animation: profile-enter 460ms var(--profile-ease) both;
+  }
+  .content a, .content button {
+    transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+  }
+  .content :is(a, button):active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .content :is(a, button):hover > svg:last-child {
+    translate: 2px 0;
+  }
+  .content :is(a, button) > svg {
+    transition: translate 150ms ease;
+  }
+}
+
+/* Employee dossier: identity and navigation share one persistent column. */
+.profileAside {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.workspaceHeading {
+  padding-block: 8px 24px;
+  border-block-end: 1px solid var(--border);
+}
+.workspaceHeading h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.content section {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.overviewLabel {
+  min-block-size: 28px;
+  margin-block-end: -8px;
+}
+.content h3.overviewLabel {
+  font-size: .75rem;
+  letter-spacing: .015em;
+  text-transform: none;
+}
+.operations {
+  padding-block-start: 12px;
+}
+.content .journey {
+  background: var(--card);
+  border-inline-start: 3px solid var(--primary);
+}
+.milestones li {
+  border: 0;
+  border-radius: 0;
+  border-inline-start: 1px solid var(--border);
+}
+@media (min-width: 1280px) {
+  .workspace { --profile-gap: 32px; }
+  .profileHeader { border: 0; box-shadow: none; }
+  .profileIdentity {
+    --profile-avatar-size: 44px;
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px;
+    background: var(--secondary);
+    color: #fff;
+    border-block-start: 3px solid var(--primary);
+  }
+  .profileIdentity :global(.text-muted-foreground) { color: #c9cddc; }
+  .profileIdentity :global(.text-foreground), .profileName { color: #fff; }
+  .profileName { font-size: 1.75rem; line-height: 1.18; text-wrap: initial; margin-block: 12px; }
+  .profileIdentity > :first-child { position: absolute; inset-inline-end: 20px; inset-block-start: 20px; --tw-ring-color: var(--primary); }
+  .profileIdentity > div:last-child > div:first-child { min-height: 48px; padding-inline-end: 52px; align-content: center; }
+  .profileIdentity > div:last-child { width: 100%; }
+  .sidebar, .sidebar .navigation { overflow: visible; }
+  :global(.dark) .profileIdentity { background: var(--secondary-tint); }
+  .department { border: 0; padding: 0; }
+  .profileFacts { border-color: #ffffff24; gap: 8px; margin-block-start: 16px; padding-block-start: 16px; }
+  .profileActions { padding: 16px; border: 1px solid var(--border); border-block-start: 0; background: var(--card); }
+  .profileActions > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; width: 100%; }
+  .profileActions > div > div { grid-column: 1 / -1; }
+  .profileActions > div > div > button { width: 100%; justify-content: space-between; }
+  .editButton { width: 100%; }
+  .navigation > div:first-child { border: 0; background: transparent; box-shadow: none; padding: 4px 12px 12px; }
+  .sidebar nav { padding-block: 0; }
+  .sidebar nav button { border-radius: 6px; }
+  .content { padding-block-start: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .overviewGrid > .overviewStack { animation: profile-enter 420ms var(--profile-ease) both; }
+  .overviewGrid > .overviewStack:nth-child(2) { animation-delay: 70ms; }
+  .operations, .recordDetails { animation: profile-enter 460ms var(--profile-ease) 110ms both; }
+  .sidebar nav button > svg { transition: color 180ms ease, transform 180ms ease; }
+  .sidebar nav button:hover > svg { transform: translateY(-2px); }
+}
+
+/* Record sections read as labelled work areas, with the data aligned to a grid. */
+.content :global([data-testid^="record-tab-"]) > div:first-child h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  letter-spacing: -.035em;
+}
+.content section[id^="sec-"] {
+  border-block-start: 2px solid var(--border);
+}
+@container (min-width: 850px) {
+  .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 24px;
+    padding: 24px;
+  }
+  .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) > div:first-child {
+    align-content: start;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) > div:first-child h3 {
+    font-size: 1.125rem;
+  }
+  .content section[id^="sec-"]:has(:global([data-testid^="field-row-"])) > div:last-child {
+    min-width: 0;
+    padding-inline-start: 24px;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+
+.actionsDisclosure {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-block-start: 0;
+  background: var(--card);
+}
+.actionsTrigger {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 0;
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: .8125rem;
+  color: var(--foreground);
+}
+.actionsTrigger[data-state="open"] > svg:last-child { rotate: 180deg; }
+.actionsInline.profileActions {
+  width: 100%;
+  padding: 0 16px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.actionsInline.profileActions > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  width: 100%;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+}
+.actionsInline.profileActions > div > div { grid-column: 1 / -1; }
+.actionsInline.profileActions > div > div > button { width: 100%; }
+.actionsInline.profileActions[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .actionsTrigger > svg:last-child { transition: rotate 180ms ease; }
+  .actionsInline[data-state="open"] > div { animation: profile-enter 180ms ease both; }
 }

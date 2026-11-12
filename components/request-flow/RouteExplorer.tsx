@@ -79,11 +79,10 @@ export function RouteExplorer() {
                   </div>
                   <span
                     data-testid={`route-funding-${route.routeCode}`}
-                    className={`text-xs font-bold px-2.5 py-1 rounded-md ${
-                      route.fundingClass === 'CAPEX'
+                    className={`text-xs font-bold px-2.5 py-1 rounded-md ${route.fundingClass === 'CAPEX'
                         ? 'bg-secondary/15 text-secondary'
                         : 'bg-primary/15 text-primary'
-                    }`}
+                      }`}
                   >
                     {route.fundingClass}
                   </span>
@@ -167,4 +166,3 @@ export function RouteExplorer() {
     </div>
   );
 }
-

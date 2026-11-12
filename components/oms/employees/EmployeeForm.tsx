@@ -1,6 +1,7 @@
 
 "use client";
 
+import { SkillRating } from "./form-kit/SkillRating";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1166,7 +1167,17 @@ export function EmployeeForm({
                     )}
                   </label>
 
-                  {def.type === "select" ? (
+                  {section === "skills" && def.key === "rating" ? (
+                    <SkillRating
+                      id={`employee-row-${section}-${def.key}`}
+                      name="employee-skill-rating"
+                      value={draft[def.key]}
+                      onChange={(value) => setDrafts((prev) => ({
+                        ...prev,
+                        [section]: { ...prev[section], [def.key]: value },
+                      }))}
+                    />
+                  ) : def.type === "select" ? (
                     <select
                       id={`employee-row-${section}-${def.key}`}
                       className={controlClass}
@@ -1337,7 +1348,7 @@ export function EmployeeForm({
                             className="max-w-44 truncate px-3 py-3"
                             title={row[def.key]}
                           >
-                            {row[def.key] || "—"}
+                            {section === "skills" && def.key === "rating" ? <SkillRating value={row[def.key]} /> : row[def.key] || "—"}
                           </td>
                         ))}
 
@@ -1400,7 +1411,7 @@ export function EmployeeForm({
                                 </p>
 
                                 <p className="break-words font-semibold">
-                                  {row[def.key] || "—"}
+                                  {section === "skills" && def.key === "rating" ? <SkillRating value={row[def.key]} /> : row[def.key] || "—"}
                                 </p>
                               </div>
                             ))}

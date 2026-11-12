@@ -161,20 +161,20 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         // Dashboard is always visible to any authenticated internal user
         isPermitted: (ctx) => !ctx.isSystemAdmin || true,
       },
-      
-{
-  id: "nav-user-dashboard",
-  title: "User Dashboard",
-  url: "/app/user-dashboard",
-  icon: UserRound,
-},
 
-{
-  id: "nav-schedule",
-  title: "Schedule",
-  url: "/app/schedule",
-  icon: CalendarDays,
-},
+      {
+        id: "nav-user-dashboard",
+        title: "User Dashboard",
+        url: "/app/user-dashboard",
+        icon: UserRound,
+      },
+
+      {
+        id: "nav-schedule",
+        title: "Schedule",
+        url: "/app/schedule",
+        icon: CalendarDays,
+      },
 
 
       {

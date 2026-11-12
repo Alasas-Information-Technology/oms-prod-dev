@@ -243,7 +243,7 @@ export function OrganizationCard({
               className={cn(
                 'text-[11px] font-bold font-mono',
                 isSelf
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary/15 text-foreground'
                   : 'bg-muted text-muted-foreground'
               )}
             >

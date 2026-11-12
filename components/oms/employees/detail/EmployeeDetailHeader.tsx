@@ -4,6 +4,7 @@ import styles from './employee-detail.module.css';
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  ChevronDown,
   Archive,
   History,
   MoreHorizontal,
@@ -18,6 +19,7 @@ import type { EmployeeProfile } from '@/lib/api/employees';
 import type { EmployeeOverviewResponse } from './types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,6 +69,8 @@ export function EmployeeDetailHeader({
   onReinstate,
   onNavigateTab,
 }: EmployeeDetailHeaderProps) {
+  const [actionsOpen, setActionsOpen] = React.useState(false);
+  const actionsTriggerRef = React.useRef<HTMLButtonElement>(null);
   const root = profile.employee || {};
   const fields = profile.extras?.fields || {};
 
@@ -164,8 +168,8 @@ export function EmployeeDetailHeader({
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
-            size={72}
-            className="shrink-0 rounded-full ring-4 ring-muted"
+            size="var(--profile-avatar-size, 72px)"
+            className="shrink-0 rounded-full ring-4 ring-card shadow-sm"
           />
 
           {/* Left: Avatar + Identity + Chips */}
@@ -204,7 +208,7 @@ export function EmployeeDetailHeader({
 
 
             {/* Chips Row */}
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className={styles.profileFacts}>
 
               {/* Employment Type */}
               {employmentType && (
@@ -291,12 +295,40 @@ export function EmployeeDetailHeader({
 
 
         </div>
-        <div className={styles.profileActions}>
+        {(hasVersions || (canEdit && !isArchived) || hasMoreItems) && (
+        <div className={styles.actionsDisclosure}>
+          <Collapsible open={actionsOpen} onOpenChange={setActionsOpen}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return;
+              setActionsOpen(false);
+              actionsTriggerRef.current?.focus();
+            }}
+          >
+            <CollapsibleTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                ref={actionsTriggerRef}
+                className={styles.actionsTrigger}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'mouse') return;
+                  setActionsOpen(true);
+                }}
+              >
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+                Employee actions
+                <ChevronDown className="ms-auto size-4" aria-hidden="true" />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent
+              aria-label="Employee actions"
+              className={cn(styles.profileActions, styles.actionsInline)}
+            >
           {/* Right: Actions */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Version Button (only if versioning exists) */}
             {hasVersions && (
-              <div className="min-w-0 [&>button]:min-h-11 [&>button]:justify-between">
+              <div className="min-w-0 [&>button]:min-h-11">
                 <VersionButtonMenu
                   compact
                   employeeId={id}
@@ -370,7 +402,10 @@ export function EmployeeDetailHeader({
               </DropdownMenu>
             )}
           </div>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
+        )}
       </header>
     </>
   );

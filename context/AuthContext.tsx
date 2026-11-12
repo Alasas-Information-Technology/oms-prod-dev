@@ -375,13 +375,41 @@ export function AuthProvider({
 
 
 
+  useEffect(() => {
+    const handleProfileUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<UserSession>;
+      if (customEvent.detail) {
+        setUser((prev) => (prev ? { ...prev, ...customEvent.detail } : null));
+      } else {
+        try {
+          const cachedProfile = localStorage.getItem("oms_user_profile");
+          if (cachedProfile) {
+            const data = JSON.parse(cachedProfile);
+            setUser((prev) => (prev ? { ...prev, ...data } : null));
+          }
+        } catch {}
+      }
+    };
+
+    window.addEventListener("oms_user_profile_updated", handleProfileUpdate);
+    window.addEventListener("storage", handleProfileUpdate);
+    return () => {
+      window.removeEventListener("oms_user_profile_updated", handleProfileUpdate);
+      window.removeEventListener("storage", handleProfileUpdate);
+    };
+  }, []);
+
   const updateUserProfile = (profileData: Partial<UserSession>) => {
     setUser((prev) => {
       if (!prev) return prev;
       const updated = { ...prev, ...profileData };
       try {
         if (typeof window !== "undefined") {
-          localStorage.setItem("oms_user_profile", JSON.stringify(profileData));
+          const currentCached = localStorage.getItem("oms_user_profile");
+          const existing = currentCached ? JSON.parse(currentCached) : {};
+          const merged = { ...existing, ...profileData };
+          localStorage.setItem("oms_user_profile", JSON.stringify(merged));
+          window.dispatchEvent(new CustomEvent("oms_user_profile_updated", { detail: updated }));
         }
       } catch {}
       return updated;

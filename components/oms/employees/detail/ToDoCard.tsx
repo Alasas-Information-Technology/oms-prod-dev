@@ -5,11 +5,8 @@ import Link from 'next/link';
 import {
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
-  ExternalLink,
   ListTodo,
 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -50,6 +47,7 @@ export function ToDoCard({
 
   const {
     percentage,
+    completedCount,
     totalCount,
     remainingCount,
     missingItems,
@@ -93,7 +91,7 @@ export function ToDoCard({
           </h3>
         </div>
 
-        {!isComplete && <span className="rounded-md bg-muted px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground">{missingItems.length}</span>}
+        {!isComplete && <span aria-label={`${missingItems.length} missing details`} className="rounded-md bg-muted px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground">{missingItems.length}</span>}
       </div>
 
       {/* Complete State */}
@@ -136,15 +134,17 @@ export function ToDoCard({
               {next5Gaps.map((gap) => (
                 <li
                   key={`${gap.sectionKey}-${gap.fieldKey}`}
-                  className="flex items-center justify-between py-2 gap-2"
+                  className="flex min-h-11 items-center justify-between py-2 gap-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="font-medium text-foreground block truncate">
+                    <span className="font-medium text-foreground block break-words">
                       {gap.label}
                     </span>
-                    <span className="text-[11px] text-muted-foreground block truncate">
-                      {gap.sectionTitle}
-                    </span>
+                    {gap.sectionTitle !== gap.label && (
+                      <span className="text-[11px] text-muted-foreground block break-words">
+                        {gap.sectionTitle}
+                      </span>
+                    )}
                   </div>
 
                   {canEdit && !isAsOf && employeeId ? (
@@ -155,7 +155,7 @@ export function ToDoCard({
                           const targetType = gap.fieldKey === 'passport' || gap.label.toLowerCase().includes('passport') ? 'PASSPORT' : 'EMIRATES_ID';
                           onOpenDocumentAdd(targetType);
                         }}
-                        className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        className="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
                         aria-label={`${gap.actionWord} ${gap.label}`}
                       >
                         {gap.actionWord}
@@ -166,7 +166,7 @@ export function ToDoCard({
                           fieldKey: gap.fieldKey,
                           sectionKey: gap.sectionKey,
                         })}
-                        className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        className="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
                         aria-label={`${gap.actionWord} ${gap.label}`}
                       >
                         {gap.actionWord}
@@ -238,7 +238,7 @@ export function ToDoCard({
                     <li
                       key={gap.fieldKey}
                       data-testid="missing-gap-row"
-                      className="flex items-center justify-between py-2 gap-2"
+                      className="flex min-h-11 items-center justify-between py-2 gap-2"
                     >
                       <span className="font-medium text-foreground">
                         {gap.label}

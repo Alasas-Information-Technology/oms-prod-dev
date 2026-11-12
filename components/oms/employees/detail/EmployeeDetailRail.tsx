@@ -196,7 +196,7 @@ export function EmployeeDetailRail({
                   className={cn(
                     'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
                     isSelected
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
+                      ? 'bg-primary/10 text-foreground font-semibold ring-1 ring-inset ring-primary/30'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                   aria-current={isSelected ? 'page' : undefined}
@@ -376,7 +376,7 @@ export function EmployeeDetailRail({
                     </div>
 
                     {isHistory && versionNo !== null && versionNo !== undefined && (
-                      <Badge variant="secondary" className="font-mono text-[10px] tabular-nums px-1.5 py-0">
+                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[10px] tabular-nums px-1.5 py-0">
                         v{versionNo}
                       </Badge>
                     )}

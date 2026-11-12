@@ -66,10 +66,15 @@ async function setupContextAuth(context: BrowserContext, page: Page) {
   await context.addCookies([
     { name: 'oms_access_token', value: token, domain: 'localhost', path: '/' },
     { name: 'devBypass', value: '1', domain: 'localhost', path: '/' },
+    { name: 'oms_access_token', value: token, domain: '127.0.0.1', path: '/' },
+    { name: 'devBypass', value: '1', domain: '127.0.0.1', path: '/' },
   ]);
-  await page.addInitScript(() => {
-    (window as any).devBypass = '1';
-  });
+    await page.addInitScript((tok) => {
+      (window as any).devBypass = '1';
+    try {
+      localStorage.setItem('oms_token', tok);
+    } catch { }
+  }, token);
 }
 
 test.describe('Requisition Flow Front End (FR7: W1 to W12, U1)', () => {
@@ -339,8 +344,10 @@ test.describe('Requisition Flow Front End (FR7: W1 to W12, U1)', () => {
     await page.click('[data-testid="option-card-BRAIN_TYPE-SPECIALIST_ADVICE"]');
     await page.click('[data-testid="option-card-BRAIN_LEVEL-PROFESSIONAL"]');
 
-    // Wait ~1.5s for debounced autosave
-    await page.waitForTimeout(1500);
+    // Wait for debounced autosave to complete
+    await expect(page.locator('[data-testid="autosave-indicator"]')).toContainText('Saved', {
+      timeout: 15000,
+    });
 
     // Refresh page
     await page.reload();

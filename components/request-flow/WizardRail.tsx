@@ -76,22 +76,20 @@ export function WizardRail({ currentStep, completedSteps, onStepClick }: WizardR
                   onClick={() => isClickable && onStepClick(step.number)}
                   disabled={!isClickable}
                   aria-current={isCurrent ? 'step' : undefined}
-                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    isCurrent
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isCurrent
                       ? 'bg-primary/10 text-primary font-semibold'
                       : isCompleted
-                      ? 'text-foreground hover:bg-muted font-medium'
-                      : 'text-muted-foreground/60 cursor-not-allowed'
-                  }`}
+                        ? 'text-foreground hover:bg-muted font-medium'
+                        : 'text-muted-foreground/60 cursor-not-allowed'
+                    }`}
                 >
                   <span
-                    className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold shrink-0 transition-colors ${
-                      isCurrent
+                    className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold shrink-0 transition-colors ${isCurrent
                         ? 'bg-primary text-primary-foreground'
                         : isCompleted
-                        ? 'bg-primary/20 text-primary'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
+                          ? 'bg-primary/20 text-primary'
+                          : 'bg-muted text-muted-foreground'
+                      }`}
                   >
                     {isCompleted && !isCurrent ? (
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -109,4 +107,3 @@ export function WizardRail({ currentStep, completedSteps, onStepClick }: WizardR
     </>
   );
 }
-

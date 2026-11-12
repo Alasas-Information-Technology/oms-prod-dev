@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { render as renderWithTestingLibrary, screen } from '@testing-library/react';
+import { render as renderWithTestingLibrary, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 function render(ui: React.ReactElement) {
@@ -258,6 +258,8 @@ describe('EmployeeDetailHeader Component', () => {
     expect(screen.getByText('DEMO-EM9-002')).toBeDefined();
     expect(screen.getByText('Software Engineer')).toBeDefined();
     expect(screen.getByText('Active')).toBeDefined();
+    expect(screen.queryByText('Edit employee')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Employee actions' }));
     expect(screen.getByText('Edit employee')).toBeDefined();
     expect(screen.getByText(/Version 4/)).toBeDefined();
   });
@@ -272,6 +274,7 @@ describe('EmployeeDetailHeader Component', () => {
 
   it('omits Edit employee when canEdit is false', () => {
     render(<EmployeeDetailHeader profile={partialProfile} canEdit={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Employee actions' }));
     expect(screen.queryByText('Edit employee')).toBeNull();
   });
 });

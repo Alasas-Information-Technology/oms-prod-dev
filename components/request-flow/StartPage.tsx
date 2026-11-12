@@ -222,11 +222,10 @@ export function StartPage() {
                       {route.routeCode}
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        route.fundingClass === 'CAPEX'
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${route.fundingClass === 'CAPEX'
                           ? 'bg-secondary/15 text-secondary'
                           : 'bg-primary/15 text-primary'
-                      }`}
+                        }`}
                     >
                       {route.fundingClass}
                     </span>
@@ -246,4 +245,3 @@ export function StartPage() {
     </div>
   );
 }
-

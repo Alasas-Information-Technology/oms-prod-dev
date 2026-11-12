@@ -1,5 +1,6 @@
 'use client';
 
+import { SkillRating } from "../../form-kit/SkillRating";
 import * as React from 'react';
 import Link from 'next/link';
 import { formatDate } from '@/lib/datetime';
@@ -143,7 +144,7 @@ export function CollectionTable({
                       key={col.key}
                       className="px-3.5 py-2.5 text-foreground font-medium text-start tabular-nums"
                     >
-                      {formatted ?? (
+                      {col.key === "rating" ? <SkillRating value={cellVal} /> : formatted ?? (
                         <span className="text-muted-foreground italic">—</span>
                       )}
                     </td>

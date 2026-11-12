@@ -12,7 +12,8 @@ import { cn } from '@/components/ui/utils';
 import { usePermission } from '@/hooks/usePermission';
 import { cancelScheduledChange, reinstateEmployee } from '@/lib/api/employees';
 import { calculateProfileCompleteness } from '@/lib/employees/form/profile-adapter';
-import { AlertCircle, RefreshCw, RotateCcw } from 'lucide-react';
+import { formatDate } from '@/lib/datetime';
+import { Activity, AlertCircle, ArrowRight, CalendarDays, RefreshCw, RotateCcw } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -60,6 +61,8 @@ export function EmployeeDetailShell({
   const canViewHistory = can('EMPLOYEE_HISTORY_VIEW') || can('EMPLOYEE_VERSION_VIEW');
 
   // Tab State
+  const activityHeadingRef = React.useRef<HTMLHeadingElement>(null);
+  const focusActivityHeading = React.useRef(false);
   const [activeTab, setActiveTab] = React.useState<DetailTabKey>(initialTab);
   const [initialOpenDocType, setInitialOpenDocType] = React.useState<string | null>(null);
 
@@ -198,6 +201,11 @@ export function EmployeeDetailShell({
     return calculateProfileCompleteness(profile);
   }, [profile]);
 
+  const joined = formatDate(String(profile?.employee.dateOfJoin || profile?.extras?.fields?.dateOfJoin || ''));
+  const latestActivity = overview?.activity?.status === 'OK'
+    ? overview.activity.data?.reduce((latest, event) => event.at > latest.at ? event : latest, overview.activity.data[0])
+    : undefined;
+
   // Breadcrumbs for app bar
   const employeeName =
     String(profile?.employee?.fullName || '') ||
@@ -251,6 +259,10 @@ export function EmployeeDetailShell({
 
   React.useEffect(() => {
     document.getElementById('main-content')?.scrollTo({ top: 0 });
+    if (activeTab === 'activity' && focusActivityHeading.current) {
+      activityHeadingRef.current?.focus({ preventScroll: true });
+      focusActivityHeading.current = false;
+    }
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const transition = contentRef.current?.animate?.(
       [{ opacity: 0.82, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
@@ -354,6 +366,7 @@ export function EmployeeDetailShell({
           description={asOfVersion ? 'Retrieving the saved profile for this version.' : 'Retrieving personal details and employment information.'}
         />
       ) : profile && !profileError && (<div className={styles.layout}>
+        <div className={styles.profileAside}>
         <div className={styles.identity} data-enter>
           <EmployeeDetailHeader
             profile={profile}
@@ -390,6 +403,8 @@ export function EmployeeDetailShell({
 
         </div>
 
+        </div>
+
         {/* Content Area */}
         <section
           ref={contentRef}
@@ -411,7 +426,7 @@ export function EmployeeDetailShell({
             />
           ) : activeTab === 'activity' && profile ? (
             <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">Activity</h2>
+              <h2 ref={activityHeadingRef} tabIndex={-1} className="text-xl font-semibold text-foreground">Activity</h2>
               {overviewLoading ? (
                 <EmployeeDetailLoading title="Loading recent activity" description="Retrieving updates recorded for this employee." />
               ) : (
@@ -451,37 +466,20 @@ export function EmployeeDetailShell({
               data-testid="employee-detail-content"
               className="min-w-0"
             >
-              <div className="flex items-center justify-between pb-1">
+              <div className={styles.workspaceHeading}>
                 <div>
                   <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
                     {activeTab === 'overview'
                       ? 'Overview'
                       : activeTab.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Employee details, reporting relationships and recent activity.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">The people, records and activity behind this employee.</p>
                 </div>
               </div>
 
               {/* Overview Tab Content (Zones 1, 2, 3) */}
               {activeTab === 'overview' && profile ? (
                 <div className="mt-5 space-y-5">
-                  {overviewLoading && !overview ? (
-                    <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
-                  ) : (
-                    <div
-                      className={styles.overviewGrid}
-                      data-testid="overview-zone-container"
-                    >
-                      <div className={styles.overviewStack}>
-                        <h3 className={styles.overviewLabel}>Record</h3>
-                        <ToDoCard
-                          completeness={completeness}
-                          employeeId={id}
-                          canEdit={Boolean(canEditCurrent)}
-                          isAsOf={Boolean(asOfVersion)}
-                          onNavigateTab={(tab) => setActiveTab(tab)}
-                          onOpenDocumentAdd={handleOpenDocumentAdd}
-                        />
                   {!asOfVersion && can('EMPLOYEE_USER_LINK') && (
                     <PortalAccessPanel employeeId={canonicalId} compact onChanged={() => {
                       if (canonicalId.toLowerCase() !== id.toLowerCase()) {
@@ -492,16 +490,16 @@ export function EmployeeDetailShell({
                       }
                     }} />
                   )}
-                        <GeneralDetailsCard
-                          profile={profile}
-                          canEdit={Boolean(canEditCurrent)}
-                          isAsOf={Boolean(asOfVersion)}
-                          onNavigateTab={(tab) => setActiveTab(tab)}
-                        />
-                      </div>
-                      <div className={styles.overviewSecondary}>
+                  {overviewLoading && !overview ? (
+                    <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
+                  ) : (
+                    <div
+                      className={styles.overviewGrid}
+                      data-testid="overview-zone-container"
+                    >
+
                         <div className={styles.overviewStack}>
-                          <h3 className={styles.overviewLabel}>Reporting</h3>
+                          <h3 className={styles.overviewLabel}>Team and reporting</h3>
                           <OrganizationCard
                             envelope={overview?.organization}
                             employeeId={id}
@@ -517,34 +515,86 @@ export function EmployeeDetailShell({
                             onRetry={reloadOverview}
                           />
                         </div>
+                      <div className={styles.overviewStack}>
+                        <h3 className={styles.overviewLabel}>Record</h3>
+                        <ToDoCard
+                          completeness={completeness}
+                          employeeId={id}
+                          canEdit={Boolean(canEditCurrent)}
+                          isAsOf={Boolean(asOfVersion)}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                          onOpenDocumentAdd={handleOpenDocumentAdd}
+                        />
 
-                        <div className={styles.overviewStack}>
-                          <h3 className={styles.overviewLabel}>Operations</h3>
-                          <LeaveBalanceCard
-                            envelope={overview?.leave}
-                            employeeId={id}
-                            isAsOf={Boolean(asOfVersion)}
-                            onRetry={reloadOverview}
-                          />
-                          <AttendanceCard
-                            envelope={overview?.attendance}
-                            isAsOf={Boolean(asOfVersion)}
-                            onRetry={reloadOverview}
-                          />
-                          <EfficiencyCard
-                            envelope={overview?.efficiency}
-                            isAsOf={Boolean(asOfVersion)}
-                            onRetry={reloadOverview}
-                          />
-                          <RecentActivityCard
-                            envelope={overview?.activity}
-                            canViewHistory={canViewHistory}
-                            onNavigateTab={(tab) => setActiveTab(tab)}
-                            onRetry={reloadOverview}
-                          />
-                        </div>
+                      </div>
+
+                      <div className={styles.operations}>
+                        <h3 className={styles.overviewLabel}>Work and activity</h3>
+                        <LeaveBalanceCard
+                          envelope={overview?.leave}
+                          employeeId={id}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <AttendanceCard
+                          envelope={overview?.attendance}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <EfficiencyCard
+                          envelope={overview?.efficiency}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <RecentActivityCard
+                          envelope={overview?.activity}
+                          canViewHistory={canViewHistory}
+                          onNavigateTab={(tab) => setActiveTab(tab)}
+                          onRetry={reloadOverview}
+                        />
                       </div>
                     </div>
+                  )}
+                  <div className={styles.recordDetails}>
+                    <h3 className={styles.overviewLabel}>Employee details</h3>
+                    <GeneralDetailsCard
+                      profile={profile}
+                      canEdit={Boolean(canEditCurrent)}
+                      isAsOf={Boolean(asOfVersion)}
+                      onNavigateTab={(tab) => setActiveTab(tab)}
+                    />
+                  </div>
+                  {(joined || latestActivity) && (
+                    <section aria-labelledby="employee-journey-title" className={styles.journey}>
+                      <div className={styles.journeyHeading}>
+                        <h3 id="employee-journey-title">Employment journey</h3>
+                        {latestActivity && (
+                          <Button variant="outline" className={styles.journeyAction} onClick={() => {
+                            focusActivityHeading.current = true;
+                            setActiveTab('activity');
+                          }}>
+                            View activity <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
+                          </Button>
+                        )}
+                      </div>
+                      <ol className={styles.milestones}>
+                        {joined && (
+                          <li>
+                            <CalendarDays aria-hidden="true" />
+                            <div><p>Joined the organization</p><span>{joined}</span></div>
+                          </li>
+                        )}
+                        {latestActivity && (
+                          <li>
+                            <Activity aria-hidden="true" />
+                            <div>
+                              <p>{latestActivity.summary}</p>
+                              <span>Latest recorded activity · <time dateTime={latestActivity.at}>{formatDate(latestActivity.at)}</time></span>
+                            </div>
+                          </li>
+                        )}
+                      </ol>
+                    </section>
                   )}
                 </div>
               ) : (

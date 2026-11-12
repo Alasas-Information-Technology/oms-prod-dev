@@ -101,13 +101,12 @@ export function StepCards({
                       }
                     }}
                     disabled={isDeactivated}
-                    className={`min-h-[44px] p-4 rounded-xl border text-left transition-all relative flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      isDeactivated
+                    className={`min-h-[44px] p-4 rounded-xl border text-left transition-all relative flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isDeactivated
                         ? 'border-border/60 bg-muted/40 opacity-75 cursor-not-allowed'
                         : isSelected
-                        ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                        : 'border-border bg-card hover:bg-muted/50'
-                    }`}
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                          : 'border-border bg-card hover:bg-muted/50'
+                      }`}
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
@@ -155,4 +154,3 @@ export function StepCards({
     </div>
   );
 }
-

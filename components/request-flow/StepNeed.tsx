@@ -280,11 +280,10 @@ export function StepNeed({
             aria-checked={activeBand === 'ONE'}
             data-testid="count-card-one"
             onClick={() => handleBandSelect('ONE')}
-            className={`min-h-[44px] p-4 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              activeBand === 'ONE'
+            className={`min-h-[44px] p-4 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeBand === 'ONE'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary'
                 : 'border-border bg-card hover:bg-muted/50'
-            }`}
+              }`}
           >
             <div className="font-bold text-sm text-foreground">1 person</div>
             <div className="text-xs text-muted-foreground">Individual contributor or specialist</div>
@@ -297,11 +296,10 @@ export function StepNeed({
             aria-checked={activeBand === 'BAND_2_5'}
             data-testid="count-card-band-2-5"
             onClick={() => handleBandSelect('BAND_2_5')}
-            className={`min-h-[44px] p-4 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              activeBand === 'BAND_2_5'
+            className={`min-h-[44px] p-4 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeBand === 'BAND_2_5'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary'
                 : 'border-border bg-card hover:bg-muted/50'
-            }`}
+              }`}
           >
             <div className="font-bold text-sm text-foreground">2 to 5 people</div>
             <div className="text-xs text-muted-foreground">Small project squad or team</div>
@@ -314,11 +312,10 @@ export function StepNeed({
             aria-checked={activeBand === 'BAND_6_PLUS'}
             data-testid="count-card-band-6-plus"
             onClick={() => handleBandSelect('BAND_6_PLUS')}
-            className={`min-h-[44px] p-4 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              activeBand === 'BAND_6_PLUS'
+            className={`min-h-[44px] p-4 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeBand === 'BAND_6_PLUS'
                 ? 'border-primary bg-primary/5 ring-1 ring-primary'
                 : 'border-border bg-card hover:bg-muted/50'
-            }`}
+              }`}
           >
             <div className="font-bold text-sm text-foreground">6 or more</div>
             <div className="text-xs text-muted-foreground">Workforce surge or entire team</div>
@@ -373,11 +370,10 @@ export function StepNeed({
                 aria-checked={isSelected}
                 data-testid={`preferred-route-${route.routeCode}`}
                 onClick={() => onPreferredRouteChange(route.routeCode)}
-                className={`min-h-[44px] p-3 rounded-lg border text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  isSelected
+                className={`min-h-[44px] p-3 rounded-lg border text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected
                     ? 'border-primary bg-primary/10 ring-1 ring-primary'
                     : 'border-border bg-card hover:bg-muted'
-                }`}
+                  }`}
               >
                 <span className="w-6 h-6 rounded bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0">
                   {route.routeCode}
@@ -394,11 +390,10 @@ export function StepNeed({
             aria-checked={preferredRouteCode === null}
             data-testid="preferred-route-not-sure"
             onClick={() => onPreferredRouteChange(null)}
-            className={`min-h-[44px] p-3 rounded-lg border text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              preferredRouteCode === null
+            className={`min-h-[44px] p-3 rounded-lg border text-left transition-all flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${preferredRouteCode === null
                 ? 'border-primary bg-primary/10 ring-1 ring-primary'
                 : 'border-border bg-card hover:bg-muted'
-            }`}
+              }`}
           >
             <span className="w-6 h-6 rounded bg-muted text-muted-foreground text-xs font-bold flex items-center justify-center shrink-0">
               ?
