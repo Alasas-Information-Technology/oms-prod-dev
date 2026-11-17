@@ -39,7 +39,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { DraftManagementModal } from "./DraftManagementModal";
+import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
 import { NextActionButton } from "@/components/approval/NextActionButton";
@@ -848,17 +848,9 @@ export function RequestsList({
         </AnimatePresence>
       </div>
 
-      <DraftManagementModal
+      <RequisitionDraftsDialog
         open={draftManagementOpen}
         onOpenChange={setDraftManagementOpen}
-        userId={personaId || "anonymous"}
-        onResumeDraft={(d) => {
-          setDraftManagementOpen(false);
-          const targetUrl = isMineOnly
-            ? `/app/requests/mine/new?draft=${d.id}`
-            : `/app/requests/new?draft=${d.id}`;
-          router.push(targetUrl);
-        }}
         onDraftsChange={() => {
           listQuery.refetch();
         }}

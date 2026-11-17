@@ -155,6 +155,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
         }
       } catch (error) {
         if (controller.signal.aborted) return;
+        console.error('[AdviceScreen getRequestPage/getCatalog error]:', error);
         setMessage(readApiError(error).message ?? 'Could not load request. Return to Review and try again.');
         setScreen('error');
       }

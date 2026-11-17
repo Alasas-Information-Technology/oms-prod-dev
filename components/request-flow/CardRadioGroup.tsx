@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef, useState } from 'react';
-import styles from './RequestWorksheet.module.css';
 
 export interface CardOption {
   value: string;
@@ -18,7 +17,6 @@ interface CardRadioGroupProps {
   onSelect: (value: string) => void;
   idPrefix: string;
   testId?: string;
-  layout?: 'list' | 'ladder' | 'index' | 'segments' | 'track';
   columns?: 'two' | 'three' | 'four';
 }
 
@@ -34,7 +32,6 @@ export function CardRadioGroup({
   idPrefix,
   testId,
   columns = 'two',
-  layout,
 }: CardRadioGroupProps) {
   const selectedIndex = options.findIndex((option) => option.value === selected);
   const [focusIndex, setFocusIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
@@ -53,7 +50,6 @@ export function CardRadioGroup({
     const wrapped = (nextIndex + options.length) % options.length;
     setFocusIndex(wrapped);
     refs.current[wrapped]?.focus();
-    if (layout) onSelect(options[wrapped].value);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -88,8 +84,7 @@ export function CardRadioGroup({
       role="radiogroup"
       aria-label={ariaLabel}
       data-testid={testId}
-      data-choice-layout={layout}
-      className={layout ? styles.choices : `grid ${gridClass} gap-3`}
+      className={`grid ${gridClass} gap-3`}
     >
       {options.map((option, index) => {
         const isSelected = option.value === selected;
@@ -108,14 +103,11 @@ export function CardRadioGroup({
             onFocus={() => setFocusIndex(index)}
             onClick={() => onSelect(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={layout ? styles.choice : `min-h-[44px] w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              isSelected
-                ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                : 'border-border bg-card hover:bg-muted/50'
-            }`}
+            className={`min-h-[44px] w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected
+              ? 'border-primary bg-primary/10 ring-1 ring-primary'
+              : 'border-border bg-card hover:bg-muted/50'
+              }`}
           >
-            {layout && <span className={styles.radio} aria-hidden="true" />}
-            <span className={layout ? styles.choiceCopy : undefined}>
             <span className="flex items-start justify-between gap-2">
               <span className="text-sm font-semibold text-foreground break-words">{option.label}</span>
               {option.badge ? <span className="shrink-0">{option.badge}</span> : null}
@@ -125,7 +117,6 @@ export function CardRadioGroup({
                 {option.hint}
               </span>
             ) : null}
-            </span>
           </button>
         );
       })}

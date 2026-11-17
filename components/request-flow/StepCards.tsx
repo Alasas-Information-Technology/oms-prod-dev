@@ -18,7 +18,6 @@ import { CardRadioGroup, type CardOption } from './CardRadioGroup';
 import { Card } from '../ui/card';
 
 interface StepCardsProps {
-  presentation?: 'worksheet';
   stepNumber: number;
   catalog: RequestCatalog;
   answers: Record<AnswerKey, ChosenAnswer | null>;
@@ -26,7 +25,6 @@ interface StepCardsProps {
 }
 
 export function StepCards({
-  presentation,
   stepNumber,
   catalog,
   answers,
@@ -40,7 +38,7 @@ export function StepCards({
   ).length;
 
   return (
-    <Card data-worksheet-section={presentation} className="p-4 sm:p-6 space-y-6">
+    <Card className="p-4 sm:p-6 space-y-6">
       {/* Top Question Index for Brain Step (Spec 15.2a) */}
       {stepNumber === 2 && (
         <div className="border-b border-border pb-4 space-y-2">
@@ -56,7 +54,7 @@ export function StepCards({
           <nav
             aria-label="Brain questions index"
             data-testid="brain-index"
-            className={presentation ? "flex flex-wrap items-center gap-x-4" : "hidden sm:flex flex-wrap items-center gap-2"}
+            className="hidden sm:flex flex-wrap items-center gap-2"
           >
             {keys.map((key, idx) => {
               const isOptional = key === 'area';
@@ -70,10 +68,9 @@ export function StepCards({
                   data-answered={isAnswered ? 'true' : 'false'}
                   onClick={() => {
                     const el = document.getElementById(`question-group-${key}`);
-                    el?.scrollIntoView({ behavior: presentation ? 'instant' : 'smooth', block: 'start' });
-                    if (presentation) el?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+                    el?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className={presentation ? "inline-flex min-h-[44px] items-center gap-1.5 border-b border-border text-left text-xs hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" : `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors min-h-[36px] ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors min-h-[36px] ${
                     isAnswered
                       ? 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20'
                       : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -131,7 +128,7 @@ export function StepCards({
               key={key}
               id={`question-group-${key}`}
               data-testid={`question-group-${key}`}
-              className={presentation ? "space-y-3 border-t border-border pt-5" : "space-y-3 pt-2"}
+              className="space-y-3 pt-2"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-bold text-foreground sm:text-lg">
@@ -148,15 +145,6 @@ export function StepCards({
 
               <CardRadioGroup
                 ariaLabel={ANSWER_LABELS[key]}
-                layout={presentation ? (
-                  key === 'level' ? 'ladder'
-                    : key === 'area' || key === 'location' ? 'index'
-                    : key === 'hours' && options.length <= 4 && options.every(({ label }) => label.length <= 20) ? 'segments'
-                    : (key === 'speed' || key === 'duration') &&
-                      options.length > 1 && options.length <= 5 &&
-                      options.every(({ label }) => label.length <= 24 && /\b(?:day|week|month|year)s?\b|immediate/i.test(label)) ? 'track'
-                    : 'list'
-                ) : undefined}
                 options={options}
                 selected={selectedValue}
                 onSelect={(value) => {

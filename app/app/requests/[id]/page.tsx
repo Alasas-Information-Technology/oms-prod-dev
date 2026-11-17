@@ -90,7 +90,8 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
           setIsFlowRequest(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        console.log('[isFlowRequest failed]:', err?.message, err?.response?.status, err?.response?.data);
         if (cancelled) return;
         setIsFlowRequest(false);
       })

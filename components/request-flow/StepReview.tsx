@@ -27,7 +27,6 @@ import { ANSWER_LABELS, optionsFor, optionExists } from '@/lib/request-flow/answ
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 
 interface StepReviewProps {
-  presentation?: 'worksheet';
   catalog: RequestCatalog;
   answers: Record<AnswerKey, ChosenAnswer | null>;
   role?: DesignationSummary | null;
@@ -66,7 +65,6 @@ function valueLine(
 }
 
 export function StepReview({
-  presentation,
   catalog,
   answers,
   role,
@@ -109,13 +107,12 @@ export function StepReview({
   const requestedAmountMinor = budget?.cost?.requestedAmountMinor ?? 0;
 
   return (
-    <div className="space-y-8" data-worksheet-review={presentation} data-testid="step-review-container">
+    <div className="space-y-8" data-testid="step-review-container">
       {/* ============================================================ */}
       {/* 1. TOP BRIEF CARD (Spec 15.7) */}
       {/* ============================================================ */}
       <section
         data-testid="brief-card"
-        data-worksheet-section={presentation}
         className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
@@ -126,7 +123,6 @@ export function StepReview({
           <button
             type="button"
             data-testid="edit-brief-link"
-            aria-label={presentation ? "Edit the need" : undefined}
             onClick={() => onEditStep(1)}
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -188,14 +184,13 @@ export function StepReview({
       {/* ============================================================ */}
       {/* 2. TWO-COLUMN LAYOUT: 3 SECTIONS ON LEFT, SIDE COLUMN ON RIGHT */}
       {/* ============================================================ */}
-      <div data-worksheet-review-body={presentation} className="flex flex-col lg:flex-row gap-8 items-start">
+      <div className="flex flex-col lg:flex-row gap-8 items-start">
         {/* Left Column: 3 Detailed Sections */}
         <div className="w-full min-w-0 flex-1 space-y-6">
           {/* Section 1: The work */}
           <section
             data-testid="section-the-work"
             data-testid-legacy="summary-card-theWork"
-            data-worksheet-section={presentation}
             className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-xs"
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -205,7 +200,6 @@ export function StepReview({
               <button
                 type="button"
                 data-testid="edit-the-work"
-                aria-label={presentation ? "Edit work details" : undefined}
                 data-testid-step="2"
                 onClick={() => onEditStep(2)}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
@@ -240,7 +234,6 @@ export function StepReview({
           <section
             data-testid="section-where-when"
             data-testid-legacy="summary-card-whereWhen"
-            data-worksheet-section={presentation}
             className="rounded-xl border border-border bg-card p-5 space-y-3 shadow-xs"
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -250,7 +243,6 @@ export function StepReview({
               <button
                 type="button"
                 data-testid="edit-where-when"
-                aria-label={presentation ? "Edit where and when" : undefined}
                 data-testid-step="2"
                 onClick={() => onEditStep(2)}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
@@ -297,7 +289,6 @@ export function StepReview({
           <section
             data-testid="section-budget"
             data-testid-legacy="summary-card-budget"
-            data-worksheet-section={presentation}
             className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs"
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -307,7 +298,6 @@ export function StepReview({
               <button
                 type="button"
                 data-testid="edit-budget"
-                aria-label={presentation ? "Edit budget" : undefined}
                 data-testid-step="3"
                 onClick={() => onEditStep(3)}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
@@ -433,7 +423,7 @@ export function StepReview({
           aria-label="Ready for advice panel"
           className="w-full lg:w-84 xl:w-96 lg:shrink-0 space-y-6"
         >
-          <Card data-worksheet-section={presentation} className="p-6 space-y-5 shadow-sm">
+          <Card className="p-6 space-y-5 shadow-sm">
             <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
               Ready for Advice
             </h3>
@@ -507,7 +497,7 @@ export function StepReview({
               </div>
             </div>
 
-            {presentation !== 'worksheet' && <>
+            {/* Primary Action: Get Advice */}
             <Button
               type="button"
               data-testid="get-advice-button"
@@ -552,7 +542,6 @@ export function StepReview({
                 </Button>
               )}
             </div>
-            </>}
           </Card>
         </aside>
       </div>

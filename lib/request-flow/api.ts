@@ -173,6 +173,22 @@ export async function getOpenRequests(limit = 3): Promise<OpenRequisitionItem[]>
     }));
 }
 
+export interface OwnedRequisitionDraft {
+  id: string;
+  code: string;
+  firstDesignation: string | null;
+  lineCount: number;
+  updatedAt: string;
+  expiresAt: string | null;
+}
+
+export async function listOwnedRequisitionDrafts(): Promise<OwnedRequisitionDraft[]> {
+  const response = await api.get<ApiPayload<OwnedRequisitionDraft[]>>('/requisition/drafts');
+  const drafts = unwrap(response.data);
+  if (!Array.isArray(drafts)) throw new Error('Unexpected draft list response');
+  return drafts;
+}
+
 export interface RequisitionDraftItem {
   id: string;
   code: string;

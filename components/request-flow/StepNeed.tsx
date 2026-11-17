@@ -41,7 +41,6 @@ import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
 interface StepNeedProps {
-  presentation?: 'worksheet';
   catalog: RequestCatalog;
   limits: RequestLimits;
   designation: DesignationSummary | null;
@@ -148,7 +147,6 @@ function getQuestionIcon(key: string) {
 }
 
 export function StepNeed({
-  presentation,
   catalog,
   limits,
   designation,
@@ -251,15 +249,15 @@ export function StepNeed({
   }
 
   const presetChips = useMemo(() => {
-    const defaultMilestones = [1, 2, 3, 5, 10, 15, 20];
+    const defaultMilestones = [1, 2, 3, 5, 10];
     return defaultMilestones.filter((n) => n <= limits.maxResources);
   }, [limits.maxResources]);
 
   const suggestionEntries = Object.entries(suggestions) as Array<[AnswerKey, ExtractSuggestion]>;
 
   return (
-    <Card data-worksheet-section={presentation}>
-      {presentation !== 'worksheet' && <CardHeader className='mb-4 flex gap-3 items-center'>
+    <Card>
+      <CardHeader className='mb-4 flex gap-3 items-center'>
         <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
           <MessageCircle className='text-primary' />
         </div>
@@ -268,9 +266,10 @@ export function StepNeed({
           <p className='text-muted-foreground'>Describe it in a way that you tell your collegue. FLEXIS reads it and prefills what it can.</p>
 
         </div>
-      </CardHeader>}
+      </CardHeader>
       <div className="space-y-8" data-testid="step-need-container">
         {/* ── Role or Task Section ─────────────────────────────────── */}
+
         <div className="space-y-2">
           <Label
             htmlFor="role-search-input"
@@ -460,7 +459,10 @@ export function StepNeed({
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/60 max-w-lg shadow-2xs">
+          <div className="
+          flex flex-col sm:flex-row 
+          sm:items-center w-full"
+          >
             <NumberFlowInput
               id="exact-resources-input"
               testId="exact-resources-input"
@@ -497,6 +499,7 @@ export function StepNeed({
               </div>
             )}
           </div>
+
 
           {/* AI Suggested Count if available */}
           {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
@@ -537,7 +540,6 @@ export function StepNeed({
             </p>
           </div>
           <CardRadioGroup
-            layout={presentation === 'worksheet' ? 'list' : undefined}
             ariaLabel="What did you have in mind"
             options={routeOptions(catalog.routes)}
             selected={preferredRouteCode ?? ''}

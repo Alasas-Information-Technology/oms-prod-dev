@@ -9,12 +9,12 @@ interface EditRequestPageProps {
 
 function EditRequestWizard({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
-  return <Wizard initialDraftId={resolvedParams.id} presentation="worksheet" />;
+  return <Wizard key={resolvedParams.id} initialDraftId={resolvedParams.id} />;
 }
 
 export default function EditRequestPage({ params }: EditRequestPageProps) {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Loading your request…</div>}>
+    <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Resuming requisition wizard...</div>}>
       <EditRequestWizard params={params} />
     </Suspense>
   );
