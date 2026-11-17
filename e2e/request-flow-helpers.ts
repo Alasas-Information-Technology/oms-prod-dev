@@ -60,13 +60,14 @@ export async function loginToken(username?: string, password?: string): Promise<
 export async function backend<T>(
   endpoint: string,
   token: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<{ status: number; body: T }> {
   const response = await fetch(`${BACKEND}${endpoint}`, {
     method: init.method ?? 'GET',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
+      ...(init.headers || {}),
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
@@ -167,16 +168,19 @@ export async function createAdviceDraft(
   const designation = roles.body.find(role => role.code === 'ZZ_E2E_RF_BD') ?? roles.body[0];
   if (!designation) throw new Error('No designation fixture available.');
 
+  const level = catalog.body.levels.find(l => l.code === 'ZZ_E2E_RF_PRO') ?? catalog.body.levels[0];
+  const location = catalog.body.locations.find(l => l.code === 'ZZ_E2E_RON') ?? catalog.body.locations[0];
+
   const answers = {
-    categoryId: catalog.body.levels[0].id,
-    deploymentId: catalog.body.locations[0].id,
+    categoryId: level.id,
+    deploymentId: location.id,
     jobFamilyId: catalog.body.areas?.[0]?.id ?? catalog.body.workTypes[0].id,
     workTypeCode: catalog.body.workTypes[0].code,
-    speedCode: catalog.body.speeds[0].code,
-    hoursCode: catalog.body.hours[0].code,
-    situationCode: catalog.body.situations[0].code,
-    durationCode: catalog.body.durations[0].code,
-    costBasisCode: catalog.body.costBases[0].code,
+    speedCode: catalog.body.speeds[0]?.code ?? 'ZZ_E2E_ON',
+    hoursCode: catalog.body.hours[0]?.code ?? 'ZZ_E2E_ON',
+    situationCode: catalog.body.situations[0]?.code ?? 'ZZ_E2E_ON',
+    durationCode: 'M1_3',
+    costBasisCode: catalog.body.costBases[0]?.code ?? 'ZZ_E2E_ON',
   };
 
   const saved = await backend<{ version: number }>(`/requisition/requests/${id}/draft`, token, {
@@ -191,7 +195,43 @@ export async function createAdviceDraft(
       answers,
     },
   });
-  return { id, version: saved.body.version, designationId: designation.id };
+
+  if (saved.status !== 200) {
+    console.error('STEP 1 & 2 SAVE FAILED:', saved.status, JSON.stringify(saved.body));
+  }
+
+  let latestVersion = saved.body?.version ?? created.body.version;
+  const budgetOpt = await backend<{
+    months: number;
+    grades: Array<{ gradeId: string; maxSalaryMinor: number }>;
+    lines: Array<{ budgetLineId: string; code: string }>;
+  }>(`/requisition/requests/${id}/budget-options`, token);
+
+  if (budgetOpt.body?.grades?.length && budgetOpt.body?.lines?.length) {
+    const grade = budgetOpt.body.grades[0];
+    const months = budgetOpt.body.months || 3;
+    const amountMinor = grade.maxSalaryMinor * months;
+    const line =
+      budgetOpt.body.lines.find((l: any) => l.ownerName && (l.availableMinor ?? 0) >= amountMinor) ??
+      budgetOpt.body.lines.find((l: any) => l.code === 'ZZ_E2E_RF_B17_OPEX') ??
+      budgetOpt.body.lines[0];
+    const budgetSaved = await backend<{ version: number }>(`/requisition/requests/${id}/draft`, token, {
+      method: 'PUT',
+      body: {
+        version: latestVersion,
+        budget: {
+          fundingType: 'BUDGETED',
+          grades: [{ gradeId: grade.gradeId, resources: 1 }],
+          lines: [{ budgetLineId: line.budgetLineId, amountMinor }],
+        },
+      },
+    });
+    if (budgetSaved.body?.version) {
+      latestVersion = budgetSaved.body.version;
+    }
+  }
+
+  return { id, version: latestVersion, designationId: designation.id };
 }
 
 export async function openAdvicePage(
@@ -209,6 +249,23 @@ export async function openAdvicePage(
     (window as unknown as { devBypass: string }).devBypass = '1';
   }, token);
   await page.goto(`/app/requests/${draft.id}/advice?draft=${draft.version}`);
+}
+
+export async function openRequestPage(
+  context: BrowserContext,
+  page: Page,
+  token: string,
+  requestId: string,
+) {
+  await context.addCookies([
+    { name: 'oms_access_token', value: token, domain: COOKIE_HOST, path: '/' },
+    { name: 'devBypass', value: '1', domain: COOKIE_HOST, path: '/' },
+  ]);
+  await context.addInitScript((value) => {
+    localStorage.setItem('oms_token', value);
+    (window as unknown as { devBypass: string }).devBypass = '1';
+  }, token);
+  await page.goto(`/app/requests/${requestId}`);
 }
 
 export async function createDraftWithNeed(
