@@ -44,8 +44,8 @@
 | FX3b | Submit and approval through the real engine, the remaining checks, the autosave race | Done. 13 of 13 through the real engine (X, F, AI chains, S5, S6, S12, S13, C4, C5, send back and resubmit, reject, withdraw, V1, status codes); U3, U4 and the autosave race pass. The provider account has no credits, so the real model has never answered | |
 | FR9 | Request page: routing, live, sent back | Run by you; I never received its report. BG0 point 9 checks it. BG4 redesigns the page | 🛑 |
 | FR10 | List, hub and approver context | After BG5. The approver panel also shows the funding type, the lines with amounts and the grades (spec 15.6) | |
-| FR11 | Test suites and integrity checker | After FR10. Includes the budget integrity query of BG2 | |
-| FR12 | Sign-off on a clean database | | 🛑 |
+| FR11 | Test suites and integrity checker | After FR10. Runs the older UI files BG3 and BG4 did not run; adds the budget integrity checks | |
+| FR12 | Sign-off on a clean database: the video scenario on four steps with budget, then the failure paths | After FR11 | 🛑 |
 
 ## Revision 2 (16 Nov): four-step wizard, Budget step with reservation, floating suggestions, redesigned screens
 
@@ -65,10 +65,10 @@
 | :--- | :--- | :--- | :--- |
 | BG0 | both, read-only | Audit | Done 16 Nov. Findings and my decisions are in "What BG0 found" below |
 | BG1 | oms-backend | Budget options, save, validate, cost | Mostly done 16 Nov: options endpoint, save, validate, cost function, setting, four-step resume; 25 new tests and the 14 submit tests pass; readiness 60 of 60. Gaps are in BG2 item 0 |
-| **BG2** (next) | oms-backend | BG1 gaps, then reserve, release and lock, line owners and Finance in the route | 🛑 |
-| **BG3** (can run now, alongside BG2) | oms-prod-dev | Four-step wizard: Brain as one step, step 3 Budget, the floating suggestions panel | |
-| BG4 | oms-prod-dev | Review, Advice and Request page redesign | |
-| BG5 | both | Revision 2 tests end to end | 🛑 |
+| BG2 | oms-backend | BG1 gaps, then reserve, release and lock, line owners and Finance in the route | Run by you; I have not seen its report. BG5 item 0 checks it |
+| BG3 | oms-prod-dev | Four-step wizard: Brain as one step, step 3 Budget, the floating suggestions panel | Run by you; I have not seen its report. BG5 item 0 checks it |
+| BG4 | oms-prod-dev | Review, Advice and Request page redesign | Done 17 Nov: the three screens rebuilt, R-1 to R-3 and the 390 px check pass (4 of 4). No commit hash, type check or command lines in the report; two details to fix (BG5 item 0) |
+| **BG5** (next) | both | Revision 2 tests end to end | 🛑 |
 
 ### What BG0 found (16 Nov) and what I decided
 
@@ -247,7 +247,9 @@ Report BG4-report.md. Commit.
 [HOUSE RULES]
 
 TASK BG5: PROVE REVISION 2 AS A WHOLE. Spec 15.8.
-Precondition: BG1 to BG4 committed. Run npm run check:readiness. Same HOW TO WORK as BG1.
+Precondition: BG1 to BG4 done. Run npm run check:readiness. Same HOW TO WORK as BG1.
+
+0. CHECK BG2 TO BG4 FIRST (small). (a) git status and git log --oneline -10 in both checkouts: list the commit of FR9, BG2, BG3 and BG4; commit anything uncommitted with the matching message. (b) From the BG2 and BG3 reports, list every test or item reported FAIL, SLOW, NOT RUN or not done, and fix those that block the scenario of item 1. (c) BG4 details: the last stage on the request page is labelled "Live" (spec 15.7), not "Live in Market"; the contact card's team name comes from the chosen route's owner_team_name in the route master (house rule 6), never a fixed "Flexible Workforce" in code: search the front end for that string and fix it. (d) Confirm the older FR9 and advice UI files had their selectors updated for the new layout (FR11 runs them); list what was changed. (e) Open the app as test person R1 and walk one request through the four steps by hand (no test): note anything broken in the report.
 
 1. One Playwright scenario through the real UI (the only click-through test of revision 2; FAST TESTS 4 does not apply to it), test back end, real engine, stub advisor: R1 starts a request for the fixture role, types the need, applies two suggestions from the floating panel and dismisses one, answers the Brain step, picks G1 x 2 and G2 x 1 and two budget lines (80,000 and 37,000), reviews, gets advice, goes with Seasonal; the line manager approves; both line owners approve; people team and procurement approve; the request is live and the two amounts are locked (budget_status INITIATION). Assert at each step what the database holds: grades rows, allocations, reserved amounts, the reserve and lock transactions, the tasks. Then the same request type rejected by the second owner: the reservation is released.
 2. The Unbudgeted path over the API (submit, Finance approves, nothing reserved). The mismatch path is covered by BG2 B-13; do not repeat it.
@@ -911,15 +913,15 @@ Report as FR9-report.md with 390 and 1440 screenshots of: in approval (step 1 re
 ````
 [HOUSE RULES]
 
-TASK FR10: Spec section 4 (S7, S8) and 10. Tests U8, C15, and the notification rows.
+TASK FR10: Spec section 4 (S7, S8), 10 and 15.6. Tests U8, C15, and the notification rows. Revision 2 applies (four steps, budget lines, reservation).
 
-1. MY REQUESTS: extend the existing list (no second list): Route chip, status chip with the labels of spec section 3, fit or "Overruled" mark, the existing next-action button, filter by route. The nav item My requests shows a badge with the number of open requests (DRAFT, SUBMITTED, SENT_BACK) equal to the database count (U8). Old requests (created before this flow, with no routeCode) still render with an empty route chip and no error.
+1. MY REQUESTS: extend the existing list (no second list): Route chip, funding type, requested amount, status chip with the labels of spec section 3, fit or "Overruled" mark, the existing next-action button, filter by route. The nav item My requests shows a badge with the number of open requests (DRAFT, SUBMITTED, SENT_BACK) equal to the database count (U8). Old requests (created before this flow, with no routeCode) still render with an empty route chip and no error.
 2. APPROVALS HUB AND INBOX: show the route chip and an "Advice overruled" chip from the engine summary chips; no extra queries per row.
-3. DECISION PANEL for approvers (engine's decision UI, extended through the adapter's detail hook or the existing extension point found in FR0): the brief text, the route and its facts, the advice (recommended route and fit, chosen route and fit, the manager's note), the indicative cost or "Cost not estimated". For BUDGET_OWNER add the available budget of the matching type for the unit (budget.tbl_Budget_Balance.available_amount of the same lines the resolver used), read only; for PEOPLE_TEAM, PROCUREMENT and TECHNOLOGY add the route's start text and commitment. Reject and Send back need a comment (engine rule). Raw model input and output are never shown (V3).
+3. DECISION PANEL for approvers (engine's decision UI, extended through the adapter's detail hook or the existing extension point found in FR0): the brief text, the route and its facts, the advice (recommended route and fit, chosen route and fit, the manager's note), the funding type, the requested amount, the grades with people, and each budget line with its amount and state (reserved, locked or released); for Unbudgeted the requester's reason; the "Budget type differs from the route" mark when it applies (B17). For BUDGET_OWNER show only that owner's own lines first, each with its available amount after this request's reservation, read only; for FINANCE (Unbudgeted) the reason and the requested amount; for PEOPLE_TEAM, PROCUREMENT and TECHNOLOGY add the route's start text and commitment. Reject and Send back need a comment (engine rule). Raw model input and output are never shown (V3).
 4. NOTIFICATIONS: confirm in the test that each event of spec section 10 creates exactly one in-app notification per user (unique on source_event_id and user_id), with the texts of that table.
 5. Type check: zero errors in the files you create or change; project total not above the baseline.
 
-TESTS: U8; C15 (the approver's panel for each of the three processes); V2 (the owner after approval and an unassigned request visible to REQUISITION_VIEW_ALL); V3; notification texts and counts; list rendering of an old request.
+TESTS (FAST TESTS block applies): U8; C15 (the approver's panel for each of the three processes, and for the Finance step of an Unbudgeted request); V2 (the owner after approval and an unassigned request visible to REQUISITION_VIEW_ALL); V3; notification texts and counts; list rendering of an old request.
 
 Report as FR10-report.md. Commit.
 ````
@@ -931,9 +933,9 @@ Report as FR10-report.md. Commit.
 ````
 [HOUSE RULES]
 
-TASK FR11: COMPLETE AND ORGANISE THE TESTS. Spec section 12 is the checklist.
+TASK FR11: COMPLETE AND ORGANISE THE TESTS. Spec sections 12 and 15.8 are the checklist. BG5 already ran the full regression of revision 2; this prompt fills gaps, runs the older UI files that BG3 and BG4 only fixed (the eight-step wizard file, FR9, the advice UI file: rewrite or delete each case for four steps), and organises the commands.
 
-1. COVERAGE MATRIX: create docs/reports/FR11-coverage.md: every row ID of spec section 12 (W1 to W14, E1 to E7, A1 to A20, S1 to S16, C1 to C15, V1 to V3, U1 to U9) with the test file and test name that proves it, or NOT COVERED with the reason. Fill every gap that can be automated. The inherited draft, inbox, delegation, notification and integrity scenarios of REQUISITION-E2E-DRAFT-TO-HR.md must still pass: run that suite and show the result.
+1. COVERAGE MATRIX: create docs/reports/FR11-coverage.md: every row ID of spec section 12 (W1 to W14, E1 to E7, A1 to A20, S1 to S16, C1 to C15, V1 to V3, U1 to U9) and of section 15.8 (B-1 to B-17, W-B, F-1, R-1 to R-3), marking the section 12 IDs that revision 2 replaced with the test file and test name that proves it, or NOT COVERED with the reason. Fill every gap that can be automated. The inherited draft, inbox, delegation, notification and integrity scenarios of REQUISITION-E2E-DRAFT-TO-HR.md must still pass: run that suite and show the result.
 2. COMMANDS: npm scripts (or the repository's equivalent) so a developer can run: unit tests, API integration tests, UI tests (which start the test back end of FX3 themselves), and all of them; each exits non-zero on failure. Document the commands in docs/REQUISITION-FLOW-TESTING.md (no secrets in it), including the stub directive table of FX3.
 3. FIXTURES: the scripts already exist: the grade combinations and request master rows (FX1b item 2), and the test world and dev provisioning (FX3 item 0 a and b, which includes the route owners). Do not build a second set. Add only what this prompt's tests still lack, in the same way (idempotent, with a cleanup or restore script, ZZ_E2E rows for test data), and show that the second run changes 0 rows.
 4. INTEGRITY CHECKER: a read-only SQL script docs/sql/requisition-flow-integrity-check.sql (and a test that runs it) that returns zero rows when everything is consistent and otherwise lists the problem. If the earlier pack already has an integrity checker (FR0 item 20), ADD these checks to it and keep its own (header status equals the rollup of the line, no rows in the legacy approvals table, events never updated) instead of making a second checker. The new checks:
@@ -947,7 +949,10 @@ TASK FR11: COMPLETE AND ORGANISE THE TESTS. Spec section 12 is the checklist.
    - a Route_Choices row count different from the number of submits and resubmits for that request;
    - two active instances for one line;
    - a header with a wrong job_title (not equal to the designation name at submit), reported as a warning;
-   - a DRAFT past wizard_step 8 with a missing required answer, reported as a warning (a submitted request keeps answers whose master row was deactivated later: that is history, not a problem).
+   - the budget checks of docs/sql/request-flow-budget-integrity.sql (BG2), included as they are;
+   - a submitted Budgeted or Unallocated request whose allocations do not add up to its requested amount, or that has no allocation; an Unbudgeted request with an allocation or with no reason;
+   - an approved request of this flow whose line is not INITIATION while it has locked allocations;
+   - a DRAFT past wizard_step 4 with a missing required answer, reported as a warning (a submitted request keeps answers whose master row was deactivated later: that is history, not a problem).
 5. SECRET SCAN: a script that searches the repository (code, docs, reports, test output, logs and .test-output folders) for password-like and key-like strings and for the values of the environment variables named in the house rules (without printing the values; print only file and line). It must find nothing.
 6. LINT AND TYPES: run the repository lint and the name rule; run the type check and compare with the baseline (house rule 14). Show the output.
 
@@ -964,12 +969,12 @@ Report as FR11-report.md with the real output of every command. Commit.
 TASK FR12: SIGN-OFF. Prove the whole flow on a clean state.
 
 1. CLEAN STATE: run the cleanup script of FR11; confirm no ZZ_E2E rows remain; confirm the new tables hold only their seeds (7 routes; request masters 4, 4, 4, 6, 4, 3) plus whatever the user changed (list it). Confirm the four old tables do not exist.
-2. THE VIDEO SCENARIO, end to end through the real UI with the advisor stub returning the video's figures (X 94, I 39, F 22, L 20, E 6, S 6, AI 6): a manager starts a request, picks the role "Business Developer" from the list (the live list has none, so use the fixture "ZZ_E2E Business Developer" and say so), writes the demo need text, picks 1 person and Full Time in mind, accepts the suggestions (Surge or peak, Within days, 1 to 3 months), answers the rest, reviews, gets advice ("You asked for Full Time. You actually need Seasonal."), goes with Seasonal; the request goes to the line manager, the budget owner, then people team and procurement; each approves through the real inbox; the request is live with an owner; positions exist. The cost line shows the estimate from the grade combination (or "Cost not estimated" with the reason). Take 390 and 1440 screenshots at: step 1, step 8, analysing, advice, routing (step 1 reviewing), routing (parallel stage), live. Then repeat with Keep Full Time anyway and show the headcount chain and the Advice overruled chip.
-3. FAILURE PATHS through the UI: advice disabled; rate limit; a budget owner missing; reject; send back and resubmit with a changed route; withdraw.
+2. THE VIDEO SCENARIO, end to end through the real UI with the advisor stub returning the video's figures (X 94, I 39, F 22, L 20, E 6, S 6, AI 6): a manager starts a request, picks the role "Business Developer" (the fixture "ZZ_E2E Business Developer"; say so), writes the demo need text, picks 1 person and Full Time in mind; on the Brain step applies the suggestions from the floating panel (Surge or peak, Within days, 1 to 3 months) and answers the rest; on the Budget step picks a grade and a Budgeted OPEX line; reviews, gets advice ("You asked for Full Time. You actually need Seasonal."), goes with Seasonal; the request goes to the line manager, the line's owner, then people team and procurement; each approves through the real inbox; the request is live with an owner, positions exist, the amount is locked. Take 390 and 1440 screenshots at: step 1, step 2, step 3, step 4 (Review), analysing, advice, request page in approval, live. Then repeat with Keep Full Time anyway and show the headcount chain, the Advice overruled chip and the "Budget type differs from the route" mark.
+3. FAILURE PATHS through the UI: advice disabled; rate limit; a budget line with no owner; a line without enough funds left (BUDGET_NOT_AVAILABLE); an Unbudgeted request approved by Finance; reject (reservation released); send back and resubmit with a changed route; withdraw (reservation released).
 4. RUN EVERYTHING: unit, API, UI, the inherited E2E suite, the integrity checker, the secret scan, lint, the type check against the baseline. Paste the commands and the real summary lines. Anything not run is NOT RUN with the reason.
 5. DATABASE REPORT: row counts of every new table and of the approval tables before and after; the result of the integrity check (must be empty).
-6. FINAL TABLE: every ID of spec section 12 with PASS, FAIL or NOT RUN. No PASS without evidence; no MOCKED test counts for database behaviour.
-7. DIFFERENCES AND OPEN ITEMS: every difference from the spec found during the build, and the status of each open item of spec section 14 (decided, assumed, still open).
+6. FINAL TABLE: every ID of spec sections 12 and 15.8 with PASS, FAIL or NOT RUN (replaced section 12 IDs marked as replaced). No PASS without evidence; no MOCKED test counts for database behaviour.
+7. DIFFERENCES AND OPEN ITEMS: every difference from the spec found during the build, and the status of each open item of spec sections 14 and 15.9 (decided, assumed, still open).
 
 Write docs/reports/FR12-signoff.md. Commit. STOP. Do not delete the test data of the sign-off run; the user wants to look at it. Say exactly how to remove it (the cleanup script).
 ````

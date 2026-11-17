@@ -479,6 +479,8 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const isWithdrawn = page.status === 'WITHDRAWN' || subjectApproval?.status === 'WITHDRAWN';
   const isAutoClosed = page.status === 'AUTO_CLOSED' || subjectApproval?.status === 'EXPIRED';
 
+  const routeOwnerTeam = page.ownerTeamName || chosenRouteInfo?.ownerTeamName || 'Delivery Team';
+
   const fundingTypeLabel =
     page.budget?.fundingType === 'BUDGETED'
       ? 'Budgeted'
@@ -663,8 +665,8 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             <div className="space-y-1">
               <p className="text-base font-semibold text-emerald-950 dark:text-emerald-100">
                 {page.ownerName
-                  ? `${page.requisitionNo} Your request is live. ${page.ownerName} from ${page.ownerTeamName || 'Flexible Workforce'} now owns it.`
-                  : `${page.requisitionNo} Your request is live. The ${page.ownerTeamName || 'Flexible Workforce'} team now owns it.`}
+                  ? `${page.requisitionNo} Your request is live. ${page.ownerName} from ${routeOwnerTeam} now owns it.`
+                  : `${page.requisitionNo} Your request is live. The ${routeOwnerTeam} team now owns it.`}
               </p>
               <p className="text-sm text-emerald-800 dark:text-emerald-300">
                 All approval steps have completed. Positions have been created and handover is underway.
@@ -861,10 +863,10 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                   )}
                 </div>
                 <p className="text-sm font-semibold text-foreground">
-                  Live in Market
+                  Live
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Handover to {page.ownerTeamName || 'Flexible Workforce'}
+                  Handover to {routeOwnerTeam}
                 </p>
               </div>
 
@@ -1165,7 +1167,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                   </div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-                    <span>{page.ownerTeamName || 'Flexible Workforce'}</span>
+                    <span>{routeOwnerTeam}</span>
                   </div>
                   <p className="text-xs text-muted-foreground pt-1 border-t border-border/40">
                     Assigned delivery owner overseeing candidate sourcing and contracting.
@@ -1175,7 +1177,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 <>
                   <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
                     <Building2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                    <span>{page.ownerTeamName || 'Flexible Workforce Team'}</span>
+                    <span>{routeOwnerTeam}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     This dedicated team manages vendor brief distribution, candidate screening, and onboarding upon approval.
