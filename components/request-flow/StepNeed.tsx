@@ -41,6 +41,7 @@ import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
 interface StepNeedProps {
+  presentation?: 'worksheet';
   catalog: RequestCatalog;
   limits: RequestLimits;
   designation: DesignationSummary | null;
@@ -147,6 +148,7 @@ function getQuestionIcon(key: string) {
 }
 
 export function StepNeed({
+  presentation,
   catalog,
   limits,
   designation,
@@ -256,8 +258,8 @@ export function StepNeed({
   const suggestionEntries = Object.entries(suggestions) as Array<[AnswerKey, ExtractSuggestion]>;
 
   return (
-    <Card>
-      <CardHeader className='mb-4 flex gap-3 items-center'>
+    <Card data-worksheet-section={presentation}>
+      {presentation !== 'worksheet' && <CardHeader className='mb-4 flex gap-3 items-center'>
         <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
           <MessageCircle className='text-primary' />
         </div>
@@ -266,7 +268,7 @@ export function StepNeed({
           <p className='text-muted-foreground'>Describe it in a way that you tell your collegue. FLEXIS reads it and prefills what it can.</p>
 
         </div>
-      </CardHeader>
+      </CardHeader>}
       <div className="space-y-8" data-testid="step-need-container">
         {/* ── Role or Task Section ─────────────────────────────────── */}
         <div className="space-y-2">
@@ -535,6 +537,7 @@ export function StepNeed({
             </p>
           </div>
           <CardRadioGroup
+            layout={presentation === 'worksheet' ? 'list' : undefined}
             ariaLabel="What did you have in mind"
             options={routeOptions(catalog.routes)}
             selected={preferredRouteCode ?? ''}

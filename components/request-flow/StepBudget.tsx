@@ -21,6 +21,7 @@ import type {
 import { optionsFor } from '@/lib/request-flow/answers';
 
 interface StepBudgetProps {
+  presentation?: 'worksheet';
   requestId: string;
   catalog: RequestCatalog;
   resources: number;
@@ -54,6 +55,7 @@ export function parseAedToFils(val: string): number {
 }
 
 export function StepBudget({
+  presentation,
   requestId,
   catalog,
   resources,
@@ -245,7 +247,7 @@ export function StepBudget({
       {/* ============================================================ */}
       {/* PART A: GRADES (Spec 15.2 A) */}
       {/* ============================================================ */}
-      <Card className="p-6 space-y-6">
+      <Card data-worksheet-section={presentation} className="p-6 space-y-6">
         <div>
           <h2 className="text-lg font-bold text-foreground">A. Grades & Cost Range</h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -295,7 +297,7 @@ export function StepBudget({
                           isSelected ? 'bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/30'
                         }`}
                       >
-                        <td className="p-3 text-center">
+                        <td data-column="Select" className="p-3 text-center">
                           <input
                             type="checkbox"
                             data-testid={`grade-checkbox-${grade.code}`}
@@ -307,14 +309,16 @@ export function StepBudget({
                             className="w-4 h-4 rounded border-border text-primary focus:ring-primary min-h-[24px] min-w-[24px] cursor-pointer"
                           />
                         </td>
-                        <td className="p-3">
-                          <div className="font-semibold text-foreground">{grade.code}</div>
-                          <div className="text-xs text-muted-foreground">{grade.name}</div>
+                        <td data-column="Grade" className="p-3">
+                          <div>
+                            <div className="font-semibold text-foreground">{grade.code}</div>
+                            <div className="text-xs text-muted-foreground">{grade.name}</div>
+                          </div>
                         </td>
-                        <td className="p-3 font-mono text-xs">
+                        <td data-column="Monthly salary range" className="p-3 font-mono text-xs">
                           {formatFilsToAed(grade.minSalaryMinor)} – {formatFilsToAed(grade.maxSalaryMinor)} / mo
                         </td>
-                        <td className="p-3">
+                        <td data-column="Positions" className="p-3">
                           {isSelected ? (
                             <Input
                               type="number"
@@ -330,7 +334,7 @@ export function StepBudget({
                             <span className="text-xs text-muted-foreground italic">—</span>
                           )}
                         </td>
-                        <td className="p-3 text-right font-mono text-xs font-medium">
+                        <td data-column="Cost" className="p-3 text-right font-mono text-xs font-medium">
                           {isSelected && gradeCost ? (
                             <span>
                               {formatFilsToAed(gradeCost.minCostMinor)} – {formatFilsToAed(gradeCost.maxCostMinor)}
@@ -398,7 +402,7 @@ export function StepBudget({
       {/* ============================================================ */}
       {/* PART B: FUNDING TYPE & BUDGET LINES (Spec 15.2 B) */}
       {/* ============================================================ */}
-      <Card className="p-6 space-y-6">
+      <Card data-worksheet-section={presentation} className="p-6 space-y-6">
         <div>
           <h2 className="text-lg font-bold text-foreground">B. Funding & Budget Allocation</h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -410,7 +414,7 @@ export function StepBudget({
         {/* Funding Type selection */}
         <div className="space-y-3">
           <label className="text-sm font-semibold text-foreground">Funding Type *</label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-testid="funding-type-radiogroup">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-worksheet-funding={presentation} data-testid="funding-type-radiogroup">
             {(
               [
                 { type: 'BUDGETED', title: 'Budgeted', desc: 'Planned requisition from available department line' },
@@ -479,7 +483,7 @@ export function StepBudget({
                           isSelected ? 'bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/30'
                         }`}
                       >
-                        <td className="p-3 text-center">
+                        <td data-column="Pick" className="p-3 text-center">
                           <input
                             type="checkbox"
                             data-testid={`line-checkbox-${line.code}`}
@@ -489,24 +493,28 @@ export function StepBudget({
                             className="w-4 h-4 rounded border-border text-primary focus:ring-primary min-h-[24px] min-w-[24px] cursor-pointer"
                           />
                         </td>
-                        <td className="p-3">
-                          <div className="font-semibold text-foreground">{line.code}</div>
-                          <div className="text-xs text-muted-foreground">{line.name}</div>
+                        <td data-column="Line code and name" className="p-3">
+                          <div>
+                            <div className="font-semibold text-foreground">{line.code}</div>
+                            <div className="text-xs text-muted-foreground">{line.name}</div>
+                          </div>
                         </td>
-                        <td className="p-3 text-xs">
-                          <span className="font-semibold text-foreground">{line.expenseType}</span>
-                          <div className="text-muted-foreground">{line.unitName}</div>
+                        <td data-column="Type / unit" className="p-3 text-xs">
+                          <div>
+                            <span className="font-semibold text-foreground">{line.expenseType}</span>
+                            <div className="text-muted-foreground">{line.unitName}</div>
+                          </div>
                         </td>
-                        <td className="p-3 text-xs">
+                        <td data-column="Owner" className="p-3 text-xs">
                           <div className="flex items-center gap-1.5 text-foreground">
                             <User className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                             <span>{line.ownerName || 'No owner assigned'}</span>
                           </div>
                         </td>
-                        <td className="p-3 text-right font-mono text-xs font-semibold text-foreground">
+                        <td data-column="Available" className="p-3 text-right font-mono text-xs font-semibold text-foreground">
                           {formatFilsToAed(line.availableMinor)}
                         </td>
-                        <td className="p-3 text-right">
+                        <td data-column="Allocated (AED)" className="p-3 text-right">
                           {isSelected ? (
                             <Input
                               type="number"
@@ -590,13 +598,14 @@ export function StepBudget({
       {/* ============================================================ */}
       {/* PART C: COST BASIS (Spec 15.2 C) */}
       {/* ============================================================ */}
-      <Card className="p-6 space-y-4">
+      <Card data-worksheet-section={presentation} className="p-6 space-y-4">
         <div>
           <h2 className="text-lg font-bold text-foreground">C. Cost Basis *</h2>
           <p className="text-sm text-muted-foreground mt-1">Select the cost basis model for this requisition.</p>
         </div>
 
         <CardRadioGroup
+          layout={presentation === 'worksheet' ? 'list' : undefined}
           ariaLabel="Cost basis"
           options={costBasisOptions}
           selected={answers.costBasis?.value ?? null}

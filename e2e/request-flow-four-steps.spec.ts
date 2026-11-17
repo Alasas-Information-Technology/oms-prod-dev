@@ -120,6 +120,17 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     // Verify it landed on Step 2 "Brain" directly
     await expect(page.getByTestId('step-cards-2')).toBeVisible({ timeout: 45000 });
     await expect(page.getByTestId('brain-index')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Work details', exact: true })).toBeVisible();
+    await expect(page.locator('[data-choice-layout="ladder"]')).toHaveCount(1);
+    await expect(page.getByRole('region', { name: 'Requisition wizard navigation' }).locator('[aria-current="step"]')).toHaveCount(1);
+    const ladder = page.locator('[data-choice-layout="ladder"]');
+    const levelOptions = ladder.getByRole('radio');
+    if (await levelOptions.count() > 1) {
+      await levelOptions.first().focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(levelOptions.nth(1)).toBeFocused();
+      await expect(levelOptions.nth(1)).toHaveAttribute('aria-checked', 'true');
+    }
 
     // Capture Screenshot 1: Step 2 at 1440px
     await page.screenshot({ path: path.join(SCREEN_DIR, 'step-2.png'), fullPage: true });
@@ -309,6 +320,19 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     }
   });
 
+  test('Review keeps its primary action in the toolbar and focuses the edited section', async ({ context, page }) => {
+    const draft = await createTestDraft(token, 4, { fillStep2: true });
+    cleanups.push(draft.id);
+    await openDraftAtStep(context, page, token, draft.id);
+
+    const toolbar = page.getByRole('region', { name: 'Requisition wizard navigation' });
+    await expect(toolbar.getByTestId('get-advice-button')).toBeVisible();
+    await expect(page.getByTestId('get-advice-button')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Edit the need' }).click();
+    await expect(page.getByRole('heading', { name: 'The need', exact: true })).toBeFocused();
+    await expect(toolbar.getByTestId('wizard-continue-button')).toHaveText('Update and return to Review');
+  });
+
   test('5. Step 3 responsive at 390px mobile viewport (no horizontal scroll)', async ({ context, page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const draft = await createTestDraft(token, 3, { fillStep2: true });
@@ -323,6 +347,18 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     // Check no unexpected horizontal window overflow
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scrollWidth).toBeLessThanOrEqual(392);
+
+    const toolbar = page.getByRole('region', { name: 'Requisition wizard navigation' });
+    await expect(toolbar.getByRole('button', { name: 'Switch requisition draft' })).toBeVisible();
+    await expect(toolbar.getByTestId('autosave-indicator')).toHaveAttribute('role', 'status');
+    await expect(toolbar.getByRole('button', { name: 'Step 3: Budget' })).toHaveAttribute('aria-current', 'step');
+    const costBasis = page.getByTestId('radiogroup-costBasis').getByRole('radio').first();
+    await costBasis.focus();
+    await expect(costBasis).toBeFocused();
+    const [inputBox, toolbarBox] = await Promise.all([costBasis.boundingBox(), toolbar.boundingBox()]);
+    expect(inputBox).not.toBeNull();
+    expect(toolbarBox).not.toBeNull();
+    expect(inputBox!.y + inputBox!.height).toBeLessThanOrEqual(toolbarBox!.y);
 
     // Capture Screenshot 4: Step 3 at 390px
     await page.screenshot({ path: path.join(SCREEN_DIR, 'step-3-390.png'), fullPage: true });

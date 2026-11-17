@@ -34,6 +34,7 @@ import { Badge } from "../ui/badge";
 export type SaveStatus = "IDLE" | "SAVING" | "SAVED" | "ERROR" | "CONFLICT";
 
 export interface WizardToolbarProps {
+  presentation?: 'worksheet';
   draftId?: string | null;
   requisitionNo?: string | null;
   currentStep: number;
@@ -73,6 +74,7 @@ function formatRelativeTime(dateStr?: string | null): string {
 }
 
 export function WizardToolbar({
+  presentation,
   draftId,
   requisitionNo,
   currentStep,
@@ -168,9 +170,9 @@ export function WizardToolbar({
     <footer
       role="region"
       aria-label="Requisition wizard navigation"
-      className="sticky bottom-4 z-40 w-full px-5"
+      className={presentation ? "relative z-40 w-full shrink-0 border-t border-border bg-background px-3 sm:px-6" : "sticky bottom-4 z-40 w-full px-5"}
     >
-      <div className="mx-auto flex w-full items-center justify-between gap-3 
+      <div data-worksheet-toolbar={presentation} className={presentation ? "mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2" : `mx-auto flex w-full items-center justify-between gap-3
       px-4 py-2.5 sm:px-2 sm:py-3 
       flex-wrap lg:flex-nowrap
       border border-gray-300/50 dark:border-white/5
@@ -180,7 +182,7 @@ export function WizardToolbar({
       shadow-[0_-4px_20px_rgba(0,0,0,0.06)] 
       dark:shadow-[0_-4px_24px_rgba(0,0,0,0.35)]
       rounded-xl
-      transition-all">
+      transition-all`}>
 
         {/* ============================================================== */}
         {/* 1. LEFT: Requisition ID & Quick Draft Switcher & Autosave      */}
@@ -355,13 +357,13 @@ export function WizardToolbar({
           {/* Autosave status indicator */}
           <div
             data-testid="autosave-indicator"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium"
+            className={presentation ? "inline-flex items-center gap-1.5 text-xs font-medium" : "hidden sm:inline-flex items-center gap-1.5 text-xs font-medium"}
             role="status"
             aria-live="polite"
           >
             {saveStatus === "SAVING" && (
               <span className="inline-flex items-center gap-1 text-primary">
-                <RefreshCw className="size-3 animate-spin" />
+                <RefreshCw className="size-3 motion-safe:animate-spin" />
                 <span>Saving…</span>
               </span>
             )}
@@ -395,7 +397,7 @@ export function WizardToolbar({
         {/* ============================================================== */}
         {/* 2. CENTER: Step counter & Step indicator                       */}
         {/* ============================================================== */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {/* Step Pill */}
           <div className="flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-xs font-medium text-foreground">
             <span className="font-semibold text-primary">
@@ -407,12 +409,12 @@ export function WizardToolbar({
             </span>
             <span className="text-muted-foreground/60">•</span>
             <span className="text-muted-foreground font-medium truncate max-w-[130px] sm:max-w-[180px]">
-              {returnToReview ? "Editing from Review" : currentStepDef.label}
+              {returnToReview ? "Editing from Review" : presentation && currentStep === 2 ? "Work details" : currentStepDef.label}
             </span>
           </div>
 
           {/* Mini step dots (tablet/desktop) */}
-          <div className="hidden md:flex items-center gap-1" aria-hidden="true">
+          <div className={presentation ? "flex items-center gap-0.5" : "hidden md:flex items-center gap-1"} aria-hidden={presentation ? undefined : true}>
             {WIZARD_STEPS.slice(0, totalSteps).map((s) => {
               const isCurrent = s.number === currentStep;
               const isCompleted = completedSteps.has(s.number);
@@ -421,15 +423,17 @@ export function WizardToolbar({
                   key={s.number}
                   type="button"
                   onClick={() => onStepClick?.(s.number)}
-                  disabled={!onStepClick}
+                  disabled={!onStepClick || (Boolean(presentation) && s.number > currentStep && !isCompleted)}
+                  aria-current={presentation && isCurrent ? "step" : undefined}
                   className={cn(
-                    "size-2 rounded-full transition-all",
-                    isCurrent && "size-2.5 bg-primary ring-2 ring-primary/30",
-                    !isCurrent && isCompleted && "bg-primary/50 hover:bg-primary",
-                    !isCurrent && !isCompleted && "bg-muted-foreground/25",
+                    presentation ? "size-11 rounded text-xs tabular-nums text-foreground disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" : "size-2 rounded-full transition-all",
+                    isCurrent && (presentation ? "bg-primary text-primary-foreground" : "size-2.5 bg-primary ring-2 ring-primary/30"),
+                    !presentation && !isCurrent && isCompleted && "bg-primary/50 hover:bg-primary",
+                    !presentation && !isCurrent && !isCompleted && "bg-muted-foreground/25",
                   )}
+                  aria-label={presentation ? `Step ${s.number}: ${s.label}` : undefined}
                   title={`Step ${s.number}: ${s.label}`}
-                />
+                >{presentation ? s.number : null}</button>
               );
             })}
           </div>
@@ -438,7 +442,7 @@ export function WizardToolbar({
         {/* ============================================================== */}
         {/* 3. RIGHT: Actions (Advance, Go Back, Discard)                  */}
         {/* ============================================================== */}
-        <div className="flex items-center gap-2 sm:gap-2.5 ml-auto sm:ml-0">
+        <div className={presentation ? "flex min-w-0 flex-wrap items-center justify-end gap-2 ml-auto" : "flex items-center gap-2 sm:gap-2.5 ml-auto sm:ml-0"}>
           {/* Discard Requisition */}
           {onDiscard && (
             <button
@@ -470,7 +474,7 @@ export function WizardToolbar({
           <div className="relative flex flex-col items-end">
             <Button
               type="button"
-              data-testid="wizard-continue-button"
+              data-testid={presentation && currentStep === totalSteps && !returnToReview ? "get-advice-button" : "wizard-continue-button"}
               disabled={continueDisabled}
               onClick={onContinue}
               icon={ArrowRight}
@@ -485,7 +489,7 @@ export function WizardToolbar({
             {continueDisabled && validationMessage && (
               <span
                 data-testid="step-validation-message"
-                className="absolute -top-7 right-0 whitespace-nowrap rounded bg-destructive/90 px-2 py-0.5 text-[10px] font-medium text-destructive-foreground shadow-sm"
+                className={presentation ? "max-w-56 text-right text-xs text-destructive" : "absolute -top-7 right-0 whitespace-nowrap rounded bg-destructive/90 px-2 py-0.5 text-[10px] font-medium text-destructive-foreground shadow-sm"}
                 role="status"
               >
                 {validationMessage}

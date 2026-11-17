@@ -7,6 +7,7 @@ import type { AnswerKey, ExtractSuggestion, ChosenAnswer, RequestCatalog } from 
 import { ANSWER_LABELS, optionsFor } from '@/lib/request-flow/answers';
 
 interface FloatingSuggestionsPanelProps {
+  presentation?: 'worksheet';
   catalog: RequestCatalog;
   suggestions: Partial<Record<AnswerKey, ExtractSuggestion>>;
   answers: Record<AnswerKey, ChosenAnswer | null>;
@@ -15,6 +16,7 @@ interface FloatingSuggestionsPanelProps {
 }
 
 export function FloatingSuggestionsPanel({
+  presentation,
   catalog,
   suggestions,
   answers,
@@ -77,14 +79,14 @@ export function FloatingSuggestionsPanel({
         <aside
           role="region"
           aria-label="Suggestions pill"
-          className="fixed bottom-20 right-6 z-40"
+          className={presentation ? "flex shrink-0 justify-end border-t border-border bg-background px-4 py-1" : "fixed bottom-20 right-6 z-40"}
         >
           <Button
             ref={pillRef}
             data-testid="suggestions-pill"
             aria-label={`${activeSuggestions.length} suggestions available`}
             onClick={() => setIsOpen(true)}
-            className="rounded-full shadow-lg px-4 py-2.5 bg-primary text-primary-foreground flex items-center gap-2 hover:bg-primary/90 min-h-[44px] text-sm font-semibold motion-reduce:transition-none"
+            className={presentation ? "min-h-[44px] gap-2 text-sm" : "rounded-full shadow-lg px-4 py-2.5 bg-primary text-primary-foreground flex items-center gap-2 hover:bg-primary/90 min-h-[44px] text-sm font-semibold motion-reduce:transition-none"}
           >
             <Sparkles className="w-4 h-4 text-amber-300" aria-hidden="true" />
             <span>
@@ -101,7 +103,7 @@ export function FloatingSuggestionsPanel({
           role="region"
           aria-label="Suggestions"
           data-testid="suggestions-panel"
-          className="fixed inset-x-0 bottom-0 sm:bottom-20 sm:right-6 sm:left-auto sm:w-96 bg-card text-card-foreground border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl z-50 flex flex-col max-h-[85vh] sm:max-h-[600px] overflow-hidden motion-reduce:transition-none"
+          className={presentation ? "ml-auto flex max-h-[35dvh] w-full shrink-0 flex-col overflow-hidden border border-border bg-card sm:w-96" : "fixed inset-x-0 bottom-0 sm:bottom-20 sm:right-6 sm:left-auto sm:w-96 bg-card text-card-foreground border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl z-50 flex flex-col max-h-[85vh] sm:max-h-[600px] overflow-hidden motion-reduce:transition-none"}
         >
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted/40">
