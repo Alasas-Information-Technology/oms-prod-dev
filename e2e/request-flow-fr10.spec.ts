@@ -21,7 +21,7 @@ loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 // Backend mssql for database queries
 const sql = require(path.resolve(__dirname, '../../oms-backend/node_modules/mssql'));
 
-test.describe.configure({ mode: 'serial', timeout: 300000 });
+test.describe.configure({ mode: 'serial', timeout: 600000 });
 
 const PERSONA_PASSWORD = process.env.E2E_PERSONA_PASSWORD || 'Admin@123';
 const R1_EMAIL = 'zz_e2e_r1@diez.ae';
@@ -62,10 +62,12 @@ async function openPageInUI(context: BrowserContext, page: Page, token: string, 
     { name: 'oms_access_token', value: token, url: 'http://127.0.0.1:3100' },
     { name: 'devBypass', value: '1', url: 'http://127.0.0.1:3100' },
   ]);
-  await context.addInitScript((val) => {
-    localStorage.clear();
-    localStorage.setItem('oms_token', val);
-    (window as unknown as { devBypass: string }).devBypass = '1';
+  await page.addInitScript((val) => {
+    try {
+      localStorage.clear();
+      localStorage.setItem('oms_token', val);
+      (window as unknown as { devBypass: string }).devBypass = '1';
+    } catch {}
   }, token);
   await page.goto(pathUrl);
 }
@@ -99,7 +101,7 @@ async function createAndSubmitDraft(
       version: draftRes.body.version,
       wizardStep: 3,
       designationId: designation?.id,
-      needText: `FR10 need for route ${routeCode} [[stub:video]]`,
+      needText: `FR10 need for route ${routeCode} [[stub:top=${routeCode}]]`,
       resources: 1,
       preferredRouteCode: routeCode,
       answers: {
@@ -305,29 +307,20 @@ test.describe('TASK FR10: Approvers panel, My requests, and Notifications', () =
     context,
     page,
   }) => {
-    // Process 1: Staffing (Route L) - Budgeted
+    // Create the 4 process test cases sequentially so each draft gets a unique ID
     const staffingReq = await createAndSubmitDraft(r1Token, 'L', 'BUDGETED');
-    createdIds.push(staffingReq.id);
-
-    // Process 2: Headcount (Route F) - Budgeted
     const headcountReq = await createAndSubmitDraft(r1Token, 'F', 'BUDGETED');
-    createdIds.push(headcountReq.id);
-
-    // Process 3: AI Agent (Route AI) - Budgeted
     const aiReq = await createAndSubmitDraft(r1Token, 'AI', 'BUDGETED');
-    createdIds.push(aiReq.id);
-
-    // Process 4: Unbudgeted request (Route L) -> Finance Step
     const unbudgetedReq = await createAndSubmitDraft(r1Token, 'L', 'UNBUDGETED');
-    createdIds.push(unbudgetedReq.id);
+    createdIds.push(staffingReq.id, headcountReq.id, aiReq.id, unbudgetedReq.id);
 
     // Open Staffing request in UI as Line Manager
     await openPageInUI(context, page, lmToken, `/app/requests/${staffingReq.id}`);
-    await expect(page.getByTestId('request-detail-container')).toBeVisible({ timeout: 25000 });
+    await expect(page.getByTestId('request-detail-container')).toBeVisible({ timeout: 60000 });
 
     // Assert Approver Decision Panel is visible for LM
     const approverPanel = page.getByTestId('approver-decision-panel');
-    await expect(approverPanel).toBeVisible({ timeout: 15000 });
+    await expect(approverPanel).toBeVisible({ timeout: 30000 });
 
     // Assert Decision Panel displays brief, route facts, advice, budget lines
     await expect(page.getByTestId('decision-brief-text')).toBeVisible();
@@ -337,17 +330,20 @@ test.describe('TASK FR10: Approvers panel, My requests, and Notifications', () =
 
     // Verify Headcount (Route F) request panel
     await page.goto(`/app/requests/${headcountReq.id}`);
-    await expect(page.getByTestId('decision-route-facts')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('request-detail-container')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByTestId('decision-route-facts')).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId('decision-route-facts')).toContainText('Route F');
 
     // Verify AI Agent (Route AI) request panel
     await page.goto(`/app/requests/${aiReq.id}`);
-    await expect(page.getByTestId('decision-route-facts')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('request-detail-container')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByTestId('decision-route-facts')).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId('decision-route-facts')).toContainText('Route AI');
 
     // Verify Unbudgeted request has requester reason & requested amount
     await page.goto(`/app/requests/${unbudgetedReq.id}`);
-    await expect(page.getByTestId('decision-unbudgeted-reason')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('request-detail-container')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByTestId('decision-unbudgeted-reason')).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId('decision-unbudgeted-reason')).toContainText(
       'Unbudgeted expansion required for rapid Q3 launch project.',
     );

@@ -37,8 +37,8 @@ import type {
 } from '@/lib/request-flow/types';
 import type { RouteScreen } from './types';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
-import { TextShimmer } from '../loading-ui/text-shimmer';
-import LoaderMorphingBlob from '../ui/loader-morphing-blob';
+import { AdviceLoadingDialog } from './AdviceLoadingDialog';
+import styles from './ReviewAdvice.module.css';
 
 function fitText(fit: number | null | undefined): string {
   return typeof fit === 'number' ? `${fit}%` : 'Not scored';
@@ -64,12 +64,12 @@ function FourFacts({
   return (
     <dl
       data-testid="advice-four-facts"
-      className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-muted/40 p-3.5 rounded-xl border border-border"
+      className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
     >
       {entries.map(([label, value]) => (
         <div key={label} className="min-w-0">
           <dt className="text-muted-foreground font-medium">{label}</dt>
-          <dd className="font-semibold text-foreground mt-0.5 truncate">{value || '—'}</dd>
+          <dd className="font-semibold text-foreground mt-0.5 break-words">{value || '—'}</dd>
         </div>
       ))}
     </dl>
@@ -99,7 +99,6 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
 
   useEffect(() => {
     const controller = new AbortController();
-    const started = performance.now();
 
     async function analyse() {
       try {
@@ -124,10 +123,6 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           failure = readApiError(error);
         }
 
-        // Smooth transition duration for analysis animation
-        await new Promise((resolve) =>
-          setTimeout(resolve, Math.max(0, 2000 - (performance.now() - started))),
-        );
         if (controller.signal.aborted) return;
 
         if (result?.stale) {
@@ -266,36 +261,10 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
   const routeFundingClass = route?.fundingClass || 'OPEX';
   const isB17Mismatch = lines.length > 0 && lineExpenseType !== routeFundingClass;
 
-  // Loading animation state
-  if (screen === 'analysing') {
-    return (
-      <section
-        className="grid min-h-[calc(100vh-56px)] w-full content-center gap-2 px-4 text-center items-center"
-        role="status"
-      >
-        <div className="flex justify-center mb-10">
-          <LoaderMorphingBlob variant="aurora" size="lg" />
-        </div>
-        <div className="flex justify-center">
-          <TextShimmer
-            className="text-3xl font-medium font"
-            baseColor="#7474C1"
-            shimmerColor="#4AB7B6"
-            duration={4}
-            spread={3}
-          >
-            Evaluating Route Advice
-          </TextShimmer>
-        </div>
-        <p className="text-sm text-muted-foreground/60 mt-2">
-          {catalog?.advisorName ?? 'The advisor'} is evaluating the 7 delivery routes against your brief.
-        </p>
-      </section>
-    );
-  }
+  if (screen === 'analysing') return <AdviceLoadingDialog />;
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 py-8 space-y-8" data-testid="advice-screen-container">
+    <div className={`w-full max-w-6xl mx-auto px-4 py-8 space-y-8 ${styles.result}`} data-testid="advice-screen-container">
       {/* ============================================================ */}
       {/* 1. VERDICT HEADER WITH REQUISITION NUMBER (Spec 15.7) */}
       {/* ============================================================ */}
@@ -307,7 +276,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <span
               data-testid="requisition-no-badge"
-              className="px-2 py-0.5 rounded bg-muted border border-border font-mono font-bold text-foreground"
+              className="px-2 py-0.5 rounded bg-muted border border-border tabular-nums font-bold text-foreground"
             >
               {draft?.requisitionNo || 'DRAFT'}
             </span>
@@ -324,7 +293,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           <div className="text-xs text-muted-foreground font-medium">Requested allocation:</div>
           <div
             data-testid="requested-amount-display"
-            className="text-lg font-mono font-bold text-primary"
+            className="text-lg tabular-nums font-bold text-primary"
           >
             {formatFilsToAed(requestedAmountMinor)}
           </div>
@@ -638,15 +607,15 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
                       onClick={() => {
                         if (selected !== item.code) choose(item.code);
                       }}
-                      className={`w-full p-3.5 rounded-xl border text-left transition-all min-h-[44px] flex flex-col gap-2 ${
+                      className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${
                         isSelected
-                          ? 'border-primary bg-primary/10 ring-1 ring-primary shadow-xs'
+                          ? 'border-foreground bg-secondary-tint'
                           : 'border-border bg-card hover:bg-muted/40'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-foreground flex items-center gap-2">
-                          <span className="font-mono text-muted-foreground">{item.rank ?? '-'}.</span>
+                          <span className="tabular-nums text-muted-foreground">{item.rank ?? '-'}.</span>
                           <span>{item.name}</span>
                           {item.code === advice.recommendedRoute && (
                             <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary font-bold text-[10px]">
@@ -654,7 +623,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
                             </span>
                           )}
                         </span>
-                        <span className="font-mono font-bold text-foreground">
+                        <span className="tabular-nums font-bold text-foreground">
                           {fitText(item.fitPct)}
                         </span>
                       </div>
@@ -678,6 +647,16 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
                 );
               })}
           </ol>
+        </section>
+      )}
+
+      {advice && selectedFit !== null && (
+        <section className={styles.money} aria-label="Selected route fit">
+          <div className="flex flex-wrap justify-between gap-2">
+            <strong>{route?.routeName ?? selected}</strong>
+            <span>{fitText(selectedFit)} fit</span>
+          </div>
+          <meter aria-label="Advisor fit score" min={0} max={100} value={Math.min(100, Math.max(0, selectedFit))} />
         </section>
       )}
 
@@ -741,7 +720,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
                   >
                     <div className="flex items-center justify-between text-muted-foreground font-semibold">
                       <span>Stage {idx + 1}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted">
+                      <span className="text-[10px] tabular-nums px-1.5 py-0.5 rounded bg-muted">
                         {st.stepKey}
                       </span>
                     </div>

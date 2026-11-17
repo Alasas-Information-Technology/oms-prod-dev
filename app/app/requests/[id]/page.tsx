@@ -96,7 +96,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
         setIsFlowRequest(false);
       })
       .finally(() => {
-        setIsFlowLoading(false);
+        if (!cancelled) {
+          setIsFlowLoading(false);
+        }
       });
     return () => {
       cancelled = true;

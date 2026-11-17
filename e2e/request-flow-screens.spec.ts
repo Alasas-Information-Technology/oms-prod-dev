@@ -107,9 +107,9 @@ test.describe('Requisition Flow Screens Spec 15.7 (BG4)', () => {
     const budgetAmountEl = page.getByTestId('review-requested-amount');
     await expect(budgetAmountEl).toContainText(expectedAed);
 
-    // 2. Side requested amount in Right panel
-    const sideAmountEl = page.getByTestId('side-requested-amount');
-    await expect(sideAmountEl).toContainText(expectedAed);
+    if (expectedRequestedFils > 0) {
+      await expect(page.getByRole('meter', { name: 'Budget line allocation coverage' })).toBeVisible();
+    }
 
     // 3. Funding type matches API
     const fundingTypeEl = page.getByTestId('review-funding-type');

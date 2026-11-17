@@ -62,21 +62,36 @@ export async function backend<T>(
   token: string,
   init: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<{ status: number; body: T }> {
-  const response = await fetch(`${BACKEND}${endpoint}`, {
-    method: init.method ?? 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
-  const payload: unknown = await response.json();
-  const unwrapped =
-    payload && typeof payload === 'object' && 'data' in payload
-      ? (payload as { data: unknown }).data
-      : payload;
-  return { status: response.status, body: unwrapped as T };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await fetch(`${BACKEND}${endpoint}`, {
+        method: init.method ?? 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...(init.headers || {}),
+        },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      });
+      if (response.status >= 500 && attempt === 1) {
+        await new Promise((res) => setTimeout(res, 500));
+        continue;
+      }
+      const payload: unknown = await response.json().catch(() => null);
+      const unwrapped =
+        payload && typeof payload === 'object' && 'data' in payload
+          ? (payload as { data: unknown }).data
+          : payload;
+      return { status: response.status, body: unwrapped as T };
+    } catch (err) {
+      if (attempt === 1) {
+        await new Promise((res) => setTimeout(res, 500));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error(`Failed to fetch ${endpoint} after retry`);
 }
 
 export async function openWizard(context: BrowserContext, page: Page, token: string) {

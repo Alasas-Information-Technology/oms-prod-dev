@@ -1,15 +1,13 @@
 "use client";
 
 import React from 'react';
+import styles from './ReviewAdvice.module.css';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
-  DollarSign,
   Edit2,
-  HelpCircle,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -23,7 +21,7 @@ import type {
   SavedBudgetDetail,
   ValidationItem,
 } from '@/lib/request-flow/types';
-import { ANSWER_LABELS, optionsFor, optionExists } from '@/lib/request-flow/answers';
+import { ANSWER_LABELS, optionExists } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 
 interface StepReviewProps {
@@ -105,15 +103,16 @@ export function StepReview({
   const linesList = budget?.lines || [];
 
   const requestedAmountMinor = budget?.cost?.requestedAmountMinor ?? 0;
+  const allocatedMinor = linesList.reduce((total, line) => total + line.allocatedMinor, 0);
 
   return (
-    <div className="space-y-8" data-testid="step-review-container">
+    <div className={`space-y-6 ${styles.review}`} data-testid="step-review-container">
       {/* ============================================================ */}
       {/* 1. TOP BRIEF CARD (Spec 15.7) */}
       {/* ============================================================ */}
       <section
         data-testid="brief-card"
-        className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4"
+        className={`rounded-2xl p-5 sm:p-7 space-y-4 ${styles.brief}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -184,7 +183,7 @@ export function StepReview({
       {/* ============================================================ */}
       {/* 2. TWO-COLUMN LAYOUT: 3 SECTIONS ON LEFT, SIDE COLUMN ON RIGHT */}
       {/* ============================================================ */}
-      <div className="flex flex-col lg:flex-row gap-8 items-start">
+      <div className={styles.ledger}>
         {/* Left Column: 3 Detailed Sections */}
         <div className="w-full min-w-0 flex-1 space-y-6">
           {/* Section 1: The work */}
@@ -195,7 +194,7 @@ export function StepReview({
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                1. The Work
+                The work
               </h2>
               <button
                 type="button"
@@ -238,7 +237,7 @@ export function StepReview({
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                2. Where and When
+                Where and when
               </h2>
               <button
                 type="button"
@@ -293,7 +292,7 @@ export function StepReview({
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                3. Budget
+                Budget
               </h2>
               <button
                 type="button"
@@ -381,7 +380,7 @@ export function StepReview({
                           {line.name} · {line.ownerName || 'No owner'}
                         </div>
                       </div>
-                      <div className="text-right font-mono font-bold text-foreground">
+                      <div className="text-right tabular-nums font-bold text-foreground">
                         {formatFilsToAed(line.allocatedMinor)}
                       </div>
                     </li>
@@ -404,14 +403,20 @@ export function StepReview({
             )}
 
             {/* Requested allocation summary bar */}
-            <div className="flex items-center justify-between p-3 rounded-lg bg-primary/5 border border-primary/20 text-xs">
+            <div className={styles.money}>
               <span className="font-semibold text-foreground">Requested Allocation Amount</span>
               <span
                 data-testid="review-requested-amount"
-                className="font-mono font-bold text-sm text-primary"
+                className="tabular-nums font-bold text-sm text-primary"
               >
                 {formatFilsToAed(requestedAmountMinor)}
               </span>
+              {requestedAmountMinor > 0 && budget?.fundingType !== 'UNBUDGETED' && (
+                <>
+                  <meter aria-label="Budget line allocation coverage" max={requestedAmountMinor} value={Math.min(allocatedMinor, requestedAmountMinor)} />
+                  <span className="text-sm">{formatFilsToAed(allocatedMinor)} allocated to budget lines</span>
+                </>
+              )}
             </div>
           </section>
         </div>
@@ -421,9 +426,9 @@ export function StepReview({
         {/* ============================================================ */}
         <aside
           aria-label="Ready for advice panel"
-          className="w-full lg:w-84 xl:w-96 lg:shrink-0 space-y-6"
+          className="w-full min-w-0"
         >
-          <Card className="p-6 space-y-5 shadow-sm">
+          <Card className={`p-5 space-y-5 ${styles.rail}`}>
             <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
               Ready for Advice
             </h3>
@@ -484,17 +489,6 @@ export function StepReview({
                   </button>
                 </div>
               ) : null}
-            </div>
-
-            {/* Side requested amount summary */}
-            <div className="p-3.5 rounded-xl bg-muted/40 border border-border text-xs space-y-1">
-              <span className="text-muted-foreground">Requested allocation:</span>
-              <div
-                data-testid="side-requested-amount"
-                className="font-mono text-base font-bold text-foreground"
-              >
-                {formatFilsToAed(requestedAmountMinor)}
-              </div>
             </div>
 
             {/* Primary Action: Get Advice */}

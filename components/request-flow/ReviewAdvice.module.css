@@ -1,0 +1,25 @@
+.dialog > :global([data-slot="dialog-close"]), .dialog > button:last-child { display: none; }
+.signal { display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; border-radius: .75rem; background: var(--primary-tint); color: var(--foreground); }
+.signal svg { box-sizing: content-box; flex: none; padding: .65rem; background: var(--card); border-radius: .625rem; }
+.signal span { width: min(13vw, 4rem); height: 2px; background: var(--border); overflow: hidden; }
+.signal span::before { content: ""; display: block; width: 50%; height: 100%; background: var(--primary); }
+.review { container-type: inline-size; }
+.brief { background: var(--secondary-tint); }
+.rail { background: var(--primary-tint); }
+.ledger { display: grid; gap: 1.5rem; align-items: start; }
+@container (min-width: 720px) {
+  .ledger { grid-template-columns: minmax(0, 1fr) minmax(17rem, 34%); }
+}
+.money { display: grid; gap: .75rem; padding: 1rem; border-radius: .75rem; background: var(--secondary-tint); font-variant-numeric: tabular-nums; }
+.money meter { width: 100%; height: .8rem; accent-color: var(--primary); }
+.routeChoice { transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.routeChoice[aria-pressed="true"] { background: var(--secondary-tint); border-color: var(--foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  .signal span::before { animation: signal 1.4s ease-in-out infinite; }
+  .signal span:nth-of-type(2)::before { animation-delay: .35s; }
+  .routeChoice:active { transform: scale(.99); }
+  .result { animation: arrive 240ms ease-out; }
+}
+@keyframes signal { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+@keyframes arrive { from { transform: translateY(6px); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .routeChoice { transition: none; } }

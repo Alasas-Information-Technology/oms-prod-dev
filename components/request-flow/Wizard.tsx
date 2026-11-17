@@ -43,6 +43,7 @@ import styles from './RequestEditor.module.css';
 import { StepNeed } from './StepNeed';
 import { StepCards } from './StepCards';
 import { StepBudget } from './StepBudget';
+import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import { DiscardModal } from './DiscardModal';
@@ -97,6 +98,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [initialLoading, setInitialLoading] = useState(true);
   const [serverBriefText, setServerBriefText] = useState('');
   const [review, setReview] = useState<ReviewState | null>(null);
+  const [gettingAdvice, setGettingAdvice] = useState(false);
+  const [adviceError, setAdviceError] = useState<string | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -598,8 +601,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [scheduleSave]);
 
   async function handleGetAdvice() {
-    if (!review || review.items.length > 0 || hasUnavailable || reviewLoading) return;
+    if (!review || review.items.length > 0 || hasUnavailable || reviewLoading || navigatingRef.current) return;
     navigatingRef.current = true;
+    setGettingAdvice(true);
+    setAdviceError(null);
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
@@ -611,12 +616,14 @@ export function Wizard({ initialDraftId }: WizardProps) {
     try {
       await enqueueSave(4);
       const id = draftIdRef.current;
-      if (!id) return;
+      if (!id) throw new Error('Missing draft');
       const latest = await getRequestPage(id);
       versionRef.current = latest.version;
       router.push(`/app/requests/${id}/advice?draft=${latest.version}`);
     } catch {
       navigatingRef.current = false;
+      setGettingAdvice(false);
+      setAdviceError('Could not open route advice. Try again.');
     }
   }
 
@@ -673,6 +680,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   return (
     <div className="flex min-h-screen flex-col justify-between">
+      {gettingAdvice && <AdviceLoadingDialog saving />}
       <div className="mx-auto w-full space-y-6 px-4 py-6 pb-28">
         {conflictNotice ? (
           <div
@@ -754,6 +762,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
             {step === 4 ? (
               <>
+                {adviceError && <p role="alert" className="text-sm text-destructive">{adviceError}</p>}
                 {searchParams.get('adviceChanged') === '1' ? (
                   <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
                     Your request changed. Review it and get fresh advice.
