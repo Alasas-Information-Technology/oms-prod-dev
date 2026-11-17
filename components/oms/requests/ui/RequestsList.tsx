@@ -95,8 +95,12 @@ export function RequestsList({
   const initialOrg = searchParams.get("org") || "all";
   const initialDept = searchParams.get("dept") || "all";
   const initialSec = searchParams.get("sec") || "all";
+  const initialRoute = searchParams.get("route") || "all";
   const initialLens = (searchParams.get("lens") as LensType | null) || null;
   const initialSelectedId = searchParams.get("selected") || null;
+  const queryScope = searchParams.get("scope");
+  const activeScope: "all" | "mine" =
+    queryScope === "mine" ? "mine" : queryScope === "all" ? "all" : initialFilter;
 
   const [tab, setTab] = useState<TabType>(resolvedInitialTab);
   const [search, setSearch] = useState(initialSearch);
@@ -104,6 +108,7 @@ export function RequestsList({
   const [orgId, setOrgId] = useState<string>(initialOrg);
   const [deptId, setDeptId] = useState<string>(initialDept);
   const [sectionId, setSectionId] = useState<string>(initialSec);
+  const [routeFilter, setRouteFilter] = useState<string>(initialRoute);
   const [lens, setLens] = useState<LensType | null>(initialLens);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [isSummaryOpen, setIsSummaryOpen] = useState(Boolean(initialSelectedId));
@@ -118,7 +123,7 @@ export function RequestsList({
     return () => clearTimeout(timer);
   }, [search]);
 
-  const isMineOnly = initialFilter === "mine";
+  const isMineOnly = activeScope === "mine";
 
   // Scope filter authorization
   const isScopeFilterEnabled = useMemo(() => {
@@ -140,13 +145,14 @@ export function RequestsList({
     if (orgId !== "all") params.set("org", orgId);
     if (deptId !== "all") params.set("dept", deptId);
     if (sectionId !== "all") params.set("sec", sectionId);
+    if (routeFilter !== "all") params.set("route", routeFilter);
     if (lens) params.set("lens", lens);
     if (selectedId && isSummaryOpen) params.set("selected", selectedId);
 
     const query = params.toString();
     const newUrl = query ? `?${query}` : window.location.pathname;
     window.history.replaceState(null, "", newUrl);
-  }, [tab, debouncedSearch, orgId, deptId, sectionId, lens, selectedId, isSummaryOpen]);
+  }, [tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, selectedId, isSummaryOpen]);
 
   // Handle ESC key to close sheet or deselect
   useEffect(() => {
@@ -167,22 +173,24 @@ export function RequestsList({
   const listQuery = useQuery({
     queryKey: [
       "requisition-list-api",
-      initialFilter,
+      activeScope,
       tab,
       orgId,
       deptId,
       sectionId,
       debouncedSearch,
       lens,
+      routeFilter,
     ],
     queryFn: () =>
       requestsApi.list({
-        scope: initialFilter,
+        scope: activeScope,
         tab,
         organizationId: orgId,
         departmentId: deptId,
         sectionId: sectionId,
         q: debouncedSearch,
+        route: routeFilter !== "all" ? routeFilter : undefined,
         lens:
           lens === "budget"
             ? "consumed"
@@ -291,6 +299,7 @@ export function RequestsList({
     setOrgId("all");
     setDeptId("all");
     setSectionId("all");
+    setRouteFilter("all");
     setLens(null);
   }, []);
 
@@ -299,7 +308,7 @@ export function RequestsList({
     {
       key: "requestNo",
       header: "Request ID",
-      width: "15%",
+      width: "12%",
       render: (_, record) => (
         <span className="whitespace-nowrap font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400">
           {record.requestNo}
@@ -309,17 +318,17 @@ export function RequestsList({
     {
       key: "request",
       header: "Requisition Title",
-      width: "32%",
+      width: "24%",
       render: (_, record) => {
         const title = record.title || "Untitled Request";
         const deptName = record.department?.name || "Digital Security";
 
         return (
-          <div className="flex items-center gap-2.5 min-w-[190px]">
+          <div className="flex items-center gap-2.5 min-w-[170px]">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
               <FileText className="size-4" />
             </span>
-            <div className="min-w-0 max-w-[260px]">
+            <div className="min-w-0 max-w-[240px]">
               <p className="truncate text-xs font-semibold text-[#252d55] dark:text-slate-100" title={title}>
                 {title}
               </p>
@@ -332,9 +341,54 @@ export function RequestsList({
       },
     },
     {
+      key: "route",
+      header: "Route",
+      width: "12%",
+      render: (_, record) => {
+        if (!record.routeCode) {
+          return (
+            <span
+              data-testid="route-chip-empty"
+              className="inline-flex items-center text-xs text-muted-foreground"
+            >
+              —
+            </span>
+          );
+        }
+        return (
+          <span
+            data-testid="route-chip"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
+          >
+            Route {record.routeCode}
+            {record.routeName ? ` · ${record.routeName}` : ""}
+          </span>
+        );
+      },
+    },
+    {
+      key: "funding",
+      header: "Funding",
+      width: "10%",
+      render: (_, record) => {
+        const text = record.fundingType || record.fundingClass;
+        if (!text) {
+          return <span className="text-xs text-muted-foreground">—</span>;
+        }
+        return (
+          <span
+            data-testid="funding-type-chip"
+            className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 capitalize whitespace-nowrap"
+          >
+            {text.toLowerCase().replace(/_/g, " ")}
+          </span>
+        );
+      },
+    },
+    {
       key: "positions",
       header: "Positions",
-      width: "13%",
+      width: "10%",
       render: (_, record) => {
         const requested = record.resources?.requested ?? 1;
         return (
@@ -350,7 +404,7 @@ export function RequestsList({
     {
       key: "amount",
       header: "Amount",
-      width: "16%",
+      width: "12%",
       render: (_, record) => {
         return (
           <div className="flex items-center gap-2 text-left py-0.5">
@@ -365,7 +419,7 @@ export function RequestsList({
     {
       key: "status",
       header: "Status",
-      width: "12%",
+      width: "16%",
       render: (_, record) => {
         let chipLabel = "In Process";
         let pillStyle = "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800";
@@ -376,23 +430,28 @@ export function RequestsList({
           pillStyle = "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700";
           dotStyle = "bg-slate-400";
         } else {
-          const tabCode = record.status?.tab || "IN_PROCESS";
           chipLabel = record.status?.label || "In Process";
-          if (tabCode === "APPROVED") {
+          const tabCode = record.status?.tab || "IN_PROCESS";
+          if (tabCode === "APPROVED" || record.status?.code === "LIVE") {
             pillStyle = "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800";
             dotStyle = "bg-emerald-500";
-          } else if (tabCode === "REJECTED") {
+          } else if (tabCode === "REJECTED" || record.status?.code === "DECLINED") {
             pillStyle = "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800";
             dotStyle = "bg-rose-500";
-          } else if (tabCode === "REQUIRE_ACTION") {
+          } else if (tabCode === "REQUIRE_ACTION" || record.status?.code === "SENT_BACK") {
             pillStyle = "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800";
             dotStyle = "bg-amber-500";
           }
         }
 
+        const isOverruled =
+          record.adviceDecision === "OVERRIDDEN" ||
+          record.adviceDecision === "OVERRULED";
+
         return (
-          <div className="text-left py-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 text-left py-0.5">
             <span
+              data-testid="status-chip"
               className={cn(
                 "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
                 pillStyle
@@ -401,6 +460,24 @@ export function RequestsList({
               <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
               <span>{chipLabel}</span>
             </span>
+
+            {isOverruled ? (
+              <span
+                data-testid="advice-overruled-mark"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-inset ring-amber-300 dark:ring-amber-800 whitespace-nowrap"
+                title="Advice overruled by manager"
+              >
+                Overruled
+              </span>
+            ) : record.fitPct !== null && record.fitPct !== undefined ? (
+              <span
+                data-testid="advice-fit-mark"
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-inset ring-blue-300 dark:ring-blue-800 whitespace-nowrap"
+                title={`${record.fitPct}% fit`}
+              >
+                {record.fitPct}% fit
+              </span>
+            ) : null}
           </div>
         );
       },
@@ -547,8 +624,38 @@ export function RequestsList({
               </Select>
             </div>
 
+            {/* Route */}
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:inline">
+                Route
+              </span>
+              <Select
+                value={routeFilter}
+                onValueChange={(val) => setRouteFilter(val)}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="h-8 min-h-[32px] w-[140px] sm:w-[160px] py-1 px-2.5 text-xs font-medium bg-card border-border/80"
+                  aria-label="Route filter"
+                  data-testid="route-filter-select"
+                >
+                  <SelectValue placeholder="All routes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All routes</SelectItem>
+                  <SelectItem value="F">Route F · Direct hire</SelectItem>
+                  <SelectItem value="L">Route L · Agency temp</SelectItem>
+                  <SelectItem value="E">Route E · Contractor</SelectItem>
+                  <SelectItem value="X">Route X · Statement of work</SelectItem>
+                  <SelectItem value="I">Route I · Interim</SelectItem>
+                  <SelectItem value="S">Route S · Secondment</SelectItem>
+                  <SelectItem value="AI">Route AI · AI digital worker</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             {/* Reset scope */}
-            {(orgId !== "all" || deptId !== "all" || sectionId !== "all") && (
+            {(orgId !== "all" || deptId !== "all" || sectionId !== "all" || routeFilter !== "all") && (
               <Button
                 type="button"
                 variant="ghost"
@@ -557,6 +664,7 @@ export function RequestsList({
                   setOrgId("all");
                   setDeptId("all");
                   setSectionId("all");
+                  setRouteFilter("all");
                 }}
                 className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
               >

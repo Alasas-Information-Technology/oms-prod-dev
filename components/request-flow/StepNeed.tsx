@@ -28,6 +28,7 @@ import type {
   RequestCatalog,
   RequestLimits,
 } from '@/lib/request-flow/types';
+import styles from './RequestEditor.module.css';
 import { CardRadioGroup } from './CardRadioGroup';
 import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import { HaloCard, HaloCardHeader } from '../ui/halo-card';
@@ -41,6 +42,7 @@ import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
 interface StepNeedProps {
+  editDesign?: boolean;
   catalog: RequestCatalog;
   limits: RequestLimits;
   designation: DesignationSummary | null;
@@ -147,6 +149,7 @@ function getQuestionIcon(key: string) {
 }
 
 export function StepNeed({
+  editDesign,
   catalog,
   limits,
   designation,
@@ -438,7 +441,7 @@ export function StepNeed({
               <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Do not type names, personal data or confidential codes.</span>
             </span>
-            <span data-testid="need-text-counter" className="shrink-0 font-mono">
+            <span data-testid="need-text-counter" className="shrink-0 tabular-nums">
               {needText.length} / {limits.maxNeedLength}
             </span>
           </div>
@@ -535,9 +538,19 @@ export function StepNeed({
               <span>What did you have in mind?</span>
               <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
             </Label>
-            <p className="text-xs text-muted-foreground">
-              {advisorName} checks this against all seven routes.
-            </p>
+            {editDesign ? (
+              <div className={styles.advisor}>
+                <span className={styles.questionIcon}><Sparkles size={17} aria-hidden="true" /></span>
+                <div>
+                  <p className="text-sm font-semibold">{advisorName} route guidance</p>
+                  <p className="text-sm text-muted-foreground">
+                    Share a route preference if you have one. {advisorName} checks it against all seven routes.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">{advisorName} checks this against all seven routes.</p>
+            )}
           </div>
           <CardRadioGroup
             ariaLabel="What did you have in mind"
@@ -547,6 +560,7 @@ export function StepNeed({
             idPrefix="preferred-route"
             testId="preferred-route-group"
             columns="four"
+            treatment={editDesign ? "tiles" : undefined}
           />
         </div>
       </div>

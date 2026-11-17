@@ -36,6 +36,12 @@ export interface RequisitionListItemDto {
   allowedActions: ("VIEW" | "EDIT_DRAFT")[];
   nextAction?: NextActionDto | null;
   secondaryActions?: SecondaryActionDto[] | null;
+  routeCode?: string | null;
+  routeName?: string | null;
+  fundingClass?: string | null;
+  fundingType?: string | null;
+  adviceDecision?: string | null;
+  fitPct?: number | null;
 }
 
 export interface RequisitionTabsCountDto {
@@ -86,6 +92,7 @@ export interface RequisitionListParams {
   organizationId?: string;
   departmentId?: string;
   sectionId?: string;
+  route?: string;
   q?: string;
   lens?: "consumed" | "resources" | "salary";
   sort?: string;
@@ -315,6 +322,9 @@ export const requestsApi = {
     if (params.sectionId && params.sectionId !== "all" && params.sectionId !== "your-scope") {
       searchParams.set("sectionId", params.sectionId);
     }
+    if (params.route && params.route !== "all") {
+      searchParams.set("route", params.route);
+    }
     if (params.q?.trim()) {
       searchParams.set("q", params.q.trim());
     }
@@ -395,5 +405,10 @@ export const requestsApi = {
   async validateDraft(id: string): Promise<{ ready: boolean; issues: unknown[] }> {
     const res = await api.post(`/requisition/drafts/${encodeURIComponent(id)}/validate`);
     return res.data;
+  },
+
+  async getOpenCount(): Promise<{ count: number }> {
+    const res = await api.get("/requisition/requests/open-count");
+    return res.data?.data ?? res.data;
   },
 };

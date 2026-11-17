@@ -322,6 +322,7 @@ export interface SubjectApprovalInstance {
     amountMinor?: number;
     currency?: string;
     chips?: string[];
+    attributes?: Record<string, any>;
   };
   level: {
     current: number;
@@ -329,6 +330,12 @@ export interface SubjectApprovalInstance {
   };
   route: ApprovalRouteStep[];
   timeline: ApprovalTimelineEvent[];
+  myTask?: {
+    taskId: string;
+    version: number;
+    allowedActions: string[];
+    commentRequired?: string[];
+  } | null;
 }
 
 export interface DraftAnswerInput {

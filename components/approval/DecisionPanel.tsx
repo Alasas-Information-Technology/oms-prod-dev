@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { MyTaskInfo, DecisionAction } from "@/lib/approval/types";
+import { MyTaskInfo, DecisionAction, ApprovalSummary } from "@/lib/approval/types";
 import { submitDecision, submitBulkDecision, TaskConflictError } from "@/lib/approval/api";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,11 @@ export interface MultiLineApprovalItem {
 interface DecisionPanelProps {
   myTask: MyTaskInfo;
   multiLines?: MultiLineApprovalItem[];
+  summary?: ApprovalSummary;
+  attributes?: Record<string, any>;
+  currentStepKey?: string;
+  stepName?: string;
+  currentUserId?: string;
   autoFocusComment?: boolean;
   onDecisionComplete?: () => void;
   onConflictReload?: () => void;
@@ -43,9 +48,21 @@ interface DecisionPanelProps {
   variant?: "inline" | "sticky" | "card";
 }
 
+function formatFils(minor?: number | null, currency = "AED"): string {
+  if (minor === null || minor === undefined) return "—";
+  const whole = Math.floor(minor / 100);
+  const remainder = Math.abs(minor % 100);
+  return `${currency} ${whole.toLocaleString("en-US")}.${remainder.toString().padStart(2, "0")}`;
+}
+
 export function DecisionPanel({
   myTask,
   multiLines,
+  summary,
+  attributes,
+  currentStepKey,
+  stepName,
+  currentUserId,
   autoFocusComment = false,
   onDecisionComplete,
   onConflictReload,
@@ -72,6 +89,32 @@ export function DecisionPanel({
       setSelectedTaskIds([myTask.taskId]);
     }
   }, [multiLines, myTask.taskId]);
+
+  const attrs = attributes || summary?.attributes;
+  const isBudgetOwnerRole =
+    currentStepKey === "BUDGET_OWNER" ||
+    Boolean(stepName && stepName.toLowerCase().includes("budget owner"));
+  const isFinanceRole =
+    currentStepKey === "FINANCE" ||
+    Boolean(stepName && stepName.toLowerCase().includes("finance"));
+  const isProcurementOrTechOrPeople =
+    ["PEOPLE_TEAM", "PROCUREMENT", "TECHNOLOGY"].includes(currentStepKey || "") ||
+    Boolean(
+      stepName &&
+        ["people", "procurement", "technology"].some((s) =>
+          stepName.toLowerCase().includes(s),
+        ),
+    );
+
+  const sortedBudgetLines = React.useMemo(() => {
+    if (!attrs?.budgetLines || !Array.isArray(attrs.budgetLines)) return [];
+    if (!isBudgetOwnerRole || !currentUserId) return attrs.budgetLines;
+    return [...attrs.budgetLines].sort((a: any, b: any) => {
+      if (a.ownerUserId === currentUserId) return -1;
+      if (b.ownerUserId === currentUserId) return 1;
+      return 0;
+    });
+  }, [attrs?.budgetLines, isBudgetOwnerRole, currentUserId]);
 
   useEffect(() => {
     if (autoFocusComment) {
@@ -239,6 +282,254 @@ export function DecisionPanel({
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* Approver Context & Detail Section (FR10 Spec §4, §10, §15.6) */}
+        {attrs && (
+          <div className="space-y-4 rounded-lg border border-border/80 bg-muted/15 p-4 text-xs">
+            {/* 1. Request Brief & Need Text */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-foreground">Request Brief</span>
+                {attrs.fundingType && (
+                  <span
+                    data-testid="decision-funding-details"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-muted font-medium text-foreground capitalize"
+                  >
+                    <span>Funding: {String(attrs.fundingType).toLowerCase().replace(/_/g, " ")}</span>
+                    <span>·</span>
+                    <span>{formatFils(attrs.requestedAmountMinor)}</span>
+                  </span>
+                )}
+              </div>
+              <p
+                data-testid="decision-brief-text"
+                className="text-foreground leading-relaxed bg-background/80 p-3 rounded-md border border-border/60"
+              >
+                {attrs.briefText || "No brief text provided."}
+              </p>
+              {attrs.needText && (
+                <div className="text-muted-foreground italic border-l-2 border-primary/40 pl-3">
+                  <span className="not-italic font-medium text-[11px] block text-foreground">Manager&apos;s Need:</span>
+                  <span data-testid="decision-need-text">&ldquo;{attrs.needText}&rdquo;</span>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Route Facts & Commitment */}
+            {attrs.route && (
+              <div data-testid="decision-route-facts" className="space-y-2 pt-2 border-t border-border/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-foreground">Route:</span>
+                  <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-bold bg-primary/10 text-primary border border-primary/20">
+                    Route {attrs.route.code} · {attrs.route.name}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+                    {attrs.route.fundingClass || "OPEX"}
+                  </span>
+                  {attrs.route.costModel && (
+                    <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      Cost model: {attrs.route.costModel}
+                    </span>
+                  )}
+                  {attrs.diffFunding && (
+                    <span
+                      data-testid="decision-diff-funding-mark"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+                    >
+                      Budget type differs from the route
+                    </span>
+                  )}
+                </div>
+
+                {/* Additional route facts for People, Procurement, Technology */}
+                {(isProcurementOrTechOrPeople || attrs.route.startsIn || attrs.route.commitment) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    {attrs.route.startsIn && (
+                      <div className="bg-background/60 p-2 rounded border border-border/50">
+                        <span className="text-[11px] text-muted-foreground block font-medium">Start text:</span>
+                        <span className="font-medium text-foreground">{attrs.route.startsIn}</span>
+                      </div>
+                    )}
+                    {attrs.route.commitment && (
+                      <div className="bg-background/60 p-2 rounded border border-border/50">
+                        <span className="text-[11px] text-muted-foreground block font-medium">Commitment:</span>
+                        <span className="font-medium text-foreground">{attrs.route.commitment}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 3. Advice Comparison */}
+            {attrs.advice && (
+              <div data-testid="decision-advice-details" className="space-y-1.5 pt-2 border-t border-border/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-foreground">Route Advice:</span>
+                  <span className="text-muted-foreground">
+                    Recommended: <strong className="text-foreground">Route {attrs.advice.recommendedRoute}</strong> ({attrs.advice.recommendedFit}% fit)
+                  </span>
+                  <span>·</span>
+                  <span className="text-muted-foreground">
+                    Chosen: <strong className="text-foreground">Route {attrs.advice.chosenRoute}</strong> ({attrs.advice.chosenFit}% fit)
+                  </span>
+                  {attrs.advice.isOverruled && (
+                    <span
+                      data-testid="decision-advice-overruled"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+                    >
+                      Advice overruled
+                    </span>
+                  )}
+                </div>
+                {attrs.advice.managerNote && (
+                  <div
+                    data-testid="decision-manager-note"
+                    className="text-xs bg-background/60 p-2 rounded border border-border/50 text-muted-foreground"
+                  >
+                    <strong className="text-foreground font-semibold">Manager note: </strong>
+                    {attrs.advice.managerNote}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 4. Unbudgeted Justification (Finance Role or Unbudgeted Request) */}
+            {(isFinanceRole || attrs.fundingType === "UNBUDGETED") && attrs.additionalBudgetReason && (
+              <div
+                data-testid="decision-unbudgeted-reason"
+                className="space-y-1 pt-2 border-t border-border/60 rounded-md bg-amber-500/5 p-2.5 border border-amber-500/20"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-amber-800 dark:text-amber-300">
+                    Unbudgeted Funding Justification
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    Requested: {formatFils(attrs.requestedAmountMinor)}
+                  </span>
+                </div>
+                <p className="text-foreground leading-relaxed">
+                  {attrs.additionalBudgetReason}
+                </p>
+              </div>
+            )}
+
+            {/* 5. Grades & People */}
+            {attrs.grades && attrs.grades.length > 0 && (
+              <div data-testid="decision-grades-table" className="space-y-1.5 pt-2 border-t border-border/60">
+                <span className="font-semibold text-foreground block">
+                  Designated Grades & Headcount ({attrs.grades.reduce((sum: number, g: any) => sum + (g.resources || 1), 0)} people)
+                </span>
+                <div className="overflow-x-auto rounded border border-border bg-background">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="bg-muted/50 border-b border-border text-muted-foreground">
+                      <tr>
+                        <th className="py-1.5 px-3 font-semibold">Grade</th>
+                        <th className="py-1.5 px-3 font-semibold">Title</th>
+                        <th className="py-1.5 px-3 font-semibold text-center">Headcount</th>
+                        <th className="py-1.5 px-3 font-semibold text-right">Salary Band</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {attrs.grades.map((g: any, idx: number) => (
+                        <tr key={idx} className="hover:bg-muted/20">
+                          <td className="py-1.5 px-3 font-mono font-medium text-foreground">{g.code}</td>
+                          <td className="py-1.5 px-3 text-foreground">{g.name}</td>
+                          <td className="py-1.5 px-3 text-center font-semibold text-foreground tabular-nums">{g.resources}</td>
+                          <td className="py-1.5 px-3 text-right tabular-nums text-muted-foreground">
+                            {formatFils(g.salaryMinMinor)} - {formatFils(g.salaryMaxMinor)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* 6. Budget Lines & Reservation States */}
+            {attrs.budgetLines && attrs.budgetLines.length > 0 && (
+              <div data-testid="decision-budget-lines-table" className="space-y-1.5 pt-2 border-t border-border/60">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-foreground">
+                    Budget Lines & Reservation ({attrs.budgetLines.length} lines)
+                  </span>
+                  {isBudgetOwnerRole && (
+                    <span className="text-[11px] font-medium text-primary">
+                      Reviewing as Budget Owner (read-only)
+                    </span>
+                  )}
+                </div>
+                <div className="overflow-x-auto rounded border border-border bg-background">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="bg-muted/50 border-b border-border text-muted-foreground">
+                      <tr>
+                        <th className="py-1.5 px-3 font-semibold">Line Code</th>
+                        <th className="py-1.5 px-3 font-semibold">Name</th>
+                        <th className="py-1.5 px-3 font-semibold">Owner</th>
+                        <th className="py-1.5 px-3 font-semibold text-right">Allocated</th>
+                        <th className="py-1.5 px-3 font-semibold text-right">Reserved</th>
+                        <th className="py-1.5 px-3 font-semibold text-right">Available after reservation</th>
+                        <th className="py-1.5 px-3 font-semibold text-center">State</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {sortedBudgetLines.map((b: any, idx: number) => {
+                        const isMyLine =
+                          (currentUserId && b.ownerUserId === currentUserId) ||
+                          (isBudgetOwnerRole && idx === 0);
+                        return (
+                          <tr
+                            key={idx}
+                            className={cn(
+                              "hover:bg-muted/20",
+                              isMyLine && "bg-primary/[0.04] font-medium",
+                            )}
+                          >
+                            <td className="py-1.5 px-3 font-mono font-medium text-foreground">
+                              {b.code}
+                              {isMyLine && (
+                                <span className="ml-1 text-[9px] px-1 py-0.2 rounded bg-primary/10 text-primary font-bold">
+                                  Your line
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-1.5 px-3 text-foreground truncate max-w-[120px]">{b.name}</td>
+                            <td className="py-1.5 px-3 text-muted-foreground">{b.ownerName}</td>
+                            <td className="py-1.5 px-3 text-right tabular-nums text-foreground">
+                              {formatFils(b.allocatedMinor)}
+                            </td>
+                            <td className="py-1.5 px-3 text-right tabular-nums text-foreground">
+                              {formatFils(b.reservedMinor)}
+                            </td>
+                            <td
+                              data-testid="budget-owner-available"
+                              className="py-1.5 px-3 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400"
+                            >
+                              {formatFils(b.availableMinor)}
+                            </td>
+                            <td className="py-1.5 px-3 text-center">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
+                                  b.state === "RESERVED" && "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+                                  b.state === "LOCKED" && "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+                                  b.state === "RELEASED" && "bg-slate-500/10 text-slate-700 dark:text-slate-300",
+                                )}
+                              >
+                                {b.state}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

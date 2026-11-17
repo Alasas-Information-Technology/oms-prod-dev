@@ -39,6 +39,39 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { getInboxCounts } from "@/lib/approval";
+import { requestsApi } from "@/lib/requisition/requests-api";
+
+function MyRequestsBadge({ userId }: { userId?: string }) {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let mounted = true;
+    requestsApi
+      .getOpenCount()
+      .then((res) => {
+        if (mounted && typeof res?.count === "number" && res.count > 0) {
+          setCount(res.count);
+        } else if (mounted) {
+          setCount(null);
+        }
+      })
+      .catch(() => {
+        if (mounted) setCount(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  if (!count) return null;
+  return (
+    <span
+      data-testid="my-requests-nav-badge"
+      className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold bg-primary text-primary-foreground tabular-nums ml-auto"
+    >
+      {count}
+    </span>
+  );
+}
 
 function ApprovalsBadge({ personaId, roles }: { personaId?: string, roles?: string[] }) {
   const [count, setCount] = React.useState<number | null>(null);
@@ -227,7 +260,15 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
     const nextOpen: Record<string, boolean> = {};
     navGroups.forEach((group) => {
       group.items.forEach((item) => {
-        if (item.items && item.items.some((sub) => sub.url === activeUrl)) {
+        if (
+          item.items &&
+          item.items.some(
+            (sub) =>
+              sub.url === activeUrl ||
+              activeUrl.split("?")[0] === sub.url.split("?")[0] ||
+              pathname.startsWith(sub.url.split("?")[0]),
+          )
+        ) {
           nextOpen[item.title] = true;
         }
       });
@@ -308,11 +349,11 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const hasSubItems = Boolean(item.items && item.items.length > 0);
-                      const isOpen = Boolean(openItems[item.title]);
-                      const isDirectActive = item.url === activeUrl;
                       const hasActiveChild = Boolean(
-                        item.items && item.items.some((sub) => sub.url === activeUrl)
+                        item.items && item.items.some((sub) => sub.url === activeUrl || pathname.startsWith(sub.url.split("?")[0]))
                       );
+                      const isOpen = openItems[item.title] !== undefined ? openItems[item.title] : hasActiveChild;
+                      const isDirectActive = item.url === activeUrl;
                       const isItemActive = isDirectActive || hasActiveChild;
 
                       if (hasSubItems) {
@@ -436,6 +477,11 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                               {sub.id === "sub-approvals" && (
                                                 <span className="relative z-10">
                                                   <ApprovalsBadge personaId={userContext.userId || ""} roles={userContext.roles} />
+                                                </span>
+                                              )}
+                                              {sub.id === "sub-my-requests" && (
+                                                <span className="relative z-10">
+                                                  <MyRequestsBadge userId={userContext.userId || ""} />
                                                 </span>
                                               )}
                                             </Link>

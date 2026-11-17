@@ -71,10 +71,9 @@ api.interceptors.response.use(
          * Never retry refresh endpoint
          */
         if (
-            originalRequest.url ===
-            "/auth/refresh"
+            originalRequest.url?.includes("/auth/refresh") ||
+            originalRequest.url?.includes("/api/auth/refresh")
         ) {
-
             return Promise.reject(
                 error
             );

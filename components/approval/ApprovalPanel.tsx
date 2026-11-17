@@ -225,6 +225,22 @@ export function ApprovalPanel({
             <DecisionPanel
               myTask={data.myTask}
               multiLines={multiLines}
+              summary={data.summary}
+              attributes={data.summary?.attributes}
+              currentStepKey={
+                data.route.find(
+                  (r) =>
+                    r.state === "PENDING" ||
+                    r.tasks.some((t) => t.status === "PENDING"),
+                )?.stepKey
+              }
+              stepName={
+                data.route.find(
+                  (r) =>
+                    r.state === "PENDING" ||
+                    r.tasks.some((t) => t.status === "PENDING"),
+                )?.name
+              }
               autoFocusComment={autoFocusComment}
               onDecisionComplete={() => {
                 loadApprovalState();

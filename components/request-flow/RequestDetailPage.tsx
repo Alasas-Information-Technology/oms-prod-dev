@@ -23,6 +23,8 @@ import {
   Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
+import { DecisionPanel } from '@/components/approval/DecisionPanel';
 import {
   Dialog,
   DialogContent,
@@ -123,6 +125,7 @@ function getStageCaption(stepKeys: string[], chosenRoute?: string | null): strin
 
 export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const { routes, advisorName } = useCatalog();
 
   const [page, setPage] = useState<RequestPage | null>(initialPage ?? null);
@@ -358,6 +361,44 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       isOverruled,
     };
   }, [page, chosenRouteInfo]);
+
+  const fallbackAttrs = useMemo(() => {
+    if (!page) return undefined;
+    return {
+      briefText: page.briefText || 'Need text and role details for requested position.',
+      needText: page.needText,
+      fundingType: page.budget?.fundingType || 'BUDGETED',
+      requestedAmountMinor:
+        page.budget?.cost?.requestedAmountMinor ?? page.costEstimate?.maxMinor ?? 0,
+      additionalBudgetReason: page.budget?.additionalBudgetReason || null,
+      route: {
+        code: chosenRouteInfo?.routeCode || page.chosenRoute,
+        name: chosenRouteInfo?.routeName || page.chosenRoute,
+        fundingClass: chosenRouteInfo?.fundingClass || 'OPEX',
+        costModel: chosenRouteInfo?.costModel || null,
+        startsIn: chosenRouteInfo?.startText || null,
+        commitment: chosenRouteInfo?.commitmentText || null,
+      },
+      diffFunding: false,
+      advice: {
+        recommendedRoute: page.recommendedRoute || page.chosenRoute || 'F',
+        recommendedFit: 94,
+        chosenRoute: page.chosenRoute || 'F',
+        chosenFit: adviceLogged.fitPct,
+        isOverruled: adviceLogged.isOverruled,
+        managerNote: page.choice?.reason || null,
+      },
+      grades: page.budget?.grades || [],
+      budgetLines: (page.budget?.lines || []).map((l: any) => ({
+        code: l.code || l.budgetLineCode || l.budgetLineId,
+        name: l.name || l.budgetLineName || 'Budget Line',
+        allocatedMinor: l.allocatedMinor || 0,
+        availableMinor: l.availableMinor || 0,
+        ownerUserId: l.ownerUserId,
+        state: 'RESERVED',
+      })),
+    };
+  }, [page, chosenRouteInfo, adviceLogged]);
 
   // Activity events (Spec 15.7: includes Reserved AED x on {line}, Released, Locked, plus engine timeline)
   const activityEvents: ActivityEvent[] = useMemo(() => {
@@ -877,6 +918,37 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           </div>
         )}
       </section>
+
+      {/* Approver Decision Panel when viewer has an actionable pending task */}
+      {subjectApproval?.myTask && (
+        <section data-testid="approver-decision-panel" className="mb-6">
+          <DecisionPanel
+            myTask={subjectApproval.myTask}
+            summary={subjectApproval.summary as any}
+            attributes={subjectApproval.summary?.attributes || fallbackAttrs}
+            currentUserId={user?.userId}
+            currentStepKey={
+              subjectApproval.route.find(
+                (r) =>
+                  r.state === 'PENDING' ||
+                  r.state === 'CURRENT' ||
+                  r.tasks.some((t) => t.status === 'PENDING'),
+              )?.stepKey
+            }
+            stepName={
+              subjectApproval.route.find(
+                (r) =>
+                  r.state === 'PENDING' ||
+                  r.state === 'CURRENT' ||
+                  r.tasks.some((t) => t.status === 'PENDING'),
+              )?.name
+            }
+            onDecisionComplete={() => {
+              window.location.reload();
+            }}
+          />
+        </section>
+      )}
 
       {/* ============================================================ */}
       {/* 4. MAIN TWO-COLUMN CONTENT GRID (Spec 15.7) */}

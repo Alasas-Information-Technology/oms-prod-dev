@@ -199,6 +199,8 @@ export interface HubInstanceRow {
   round: number;
   currentStep?: HubCurrentStep;
   waitingOn: HubWaitingOn[];
+  summary?: ApprovalSummary;
+  chips?: string[];
   submittedAt: string;
   dueAt?: string | null;
   ageDays: number;

@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { AlertTriangle, Check } from 'lucide-react';
+import { AlertTriangle, BriefcaseBusiness, CalendarClock, Check, Clock3, Layers3, LayoutGrid, MapPin, Timer, Workflow } from 'lucide-react';
 import type {
   AnswerKey,
   ChosenAnswer,
@@ -15,9 +15,23 @@ import {
   optionExists,
 } from '@/lib/request-flow/answers';
 import { CardRadioGroup, type CardOption } from './CardRadioGroup';
+import styles from './RequestEditor.module.css';
 import { Card } from '../ui/card';
 
+const questionIcons = {
+  workType: BriefcaseBusiness,
+  level: Layers3,
+  area: LayoutGrid,
+  location: MapPin,
+  speed: Timer,
+  hours: Clock3,
+  situation: Workflow,
+  duration: CalendarClock,
+  costBasis: BriefcaseBusiness,
+};
+
 interface StepCardsProps {
+  editDesign?: boolean;
   stepNumber: number;
   catalog: RequestCatalog;
   answers: Record<AnswerKey, ChosenAnswer | null>;
@@ -25,6 +39,7 @@ interface StepCardsProps {
 }
 
 export function StepCards({
+  editDesign,
   stepNumber,
   catalog,
   answers,
@@ -96,6 +111,7 @@ export function StepCards({
           const chosen = answers[key];
           const selectedValue = chosen?.value ?? (key === 'area' ? '' : null);
           const isOptional = key === 'area';
+          const QuestionIcon = questionIcons[key];
           const options: CardOption[] = optionsFor(catalog, key).map((option) => ({
             value: option.value,
             label: option.label,
@@ -131,7 +147,8 @@ export function StepCards({
               className="space-y-3 pt-2"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-bold text-foreground sm:text-lg">
+                <h2 className={`${editDesign ? "flex flex-wrap items-center gap-2 " : ""}text-base font-bold text-foreground sm:text-lg`}>
+                  {editDesign && <span className={styles.questionIcon}><QuestionIcon size={17} aria-hidden="true" /></span>}
                   {ANSWER_LABELS[key]}{' '}
                   {isOptional ? (
                     <span className="text-xs font-normal uppercase text-muted-foreground">
@@ -144,6 +161,12 @@ export function StepCards({
               </div>
 
               <CardRadioGroup
+                browseCatalog={editDesign && (key === "level" || key === "workType" || key === "location")}
+                treatment={editDesign
+                  ? key === 'level' || key === 'situation' ? 'rows'
+                    : key === 'speed' || key === 'hours' || key === 'duration' ? 'compact'
+                    : 'tiles'
+                  : undefined}
                 ariaLabel={ANSWER_LABELS[key]}
                 options={options}
                 selected={selectedValue}

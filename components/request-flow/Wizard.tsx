@@ -39,6 +39,7 @@ import {
   type AnswersState,
 } from '@/lib/request-flow/answers';
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
+import styles from './RequestEditor.module.css';
 import { StepNeed } from './StepNeed';
 import { StepCards } from './StepCards';
 import { StepBudget } from './StepBudget';
@@ -101,6 +102,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [discarding, setDiscarding] = useState(false);
 
   // Budget state for Step 3
+  const [budgetOptionsLoading, setBudgetOptionsLoading] = useState(true);
+  const [budgetOptionsError, setBudgetOptionsError] = useState<string | null>(null);
+  const [budgetRetry, setBudgetRetry] = useState(0);
   const [budgetOptions, setBudgetOptions] = useState<BudgetOptionsResult | null>(null);
   const [savedBudget, setSavedBudget] = useState<SavedBudgetDetail | null>(null);
   const [budgetInput, setBudgetInput] = useState<BudgetAutosaveInput | null>(null);
@@ -295,19 +299,25 @@ export function Wizard({ initialDraftId }: WizardProps) {
     };
   }, []);
 
-  // Fetch fresh budget options on entering step 3 (ensuring previous answers are flushed to DB first)
+  // Flush answers before loading options; ignore responses after leaving this step.
   useEffect(() => {
-    if (step === 3 && draftId) {
-      void enqueueSave(3)
-        .then(() => getBudgetOptions(draftId))
-        .then((opts) => {
-          setBudgetOptions(opts);
-        })
-        .catch(() => {
-          // ignore error
-        });
-    }
-  }, [step, draftId, enqueueSave]);
+    if (step !== 3 || !draftId) return;
+    let cancelled = false;
+    setBudgetOptionsLoading(true);
+    setBudgetOptionsError(null);
+    void enqueueSave(3)
+      .then(() => getBudgetOptions(draftId))
+      .then((opts) => {
+        if (!cancelled) setBudgetOptions(opts);
+      })
+      .catch(() => {
+        if (!cancelled) setBudgetOptionsError('Could not load grades and budget lines. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setBudgetOptionsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [step, draftId, enqueueSave, budgetRetry]);
 
   const hasUnavailable = useMemo(() => {
     if (!catalog) return false;
@@ -690,9 +700,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
             }}
           />
 
-          <main className="w-full min-w-0 flex-1 space-y-8">
+          <main className={`w-full min-w-0 flex-1 space-y-8 ${initialDraftId ? styles.editor : ""}`}>
             {step === 1 ? (
               <StepNeed
+                editDesign={Boolean(initialDraftId)}
                 catalog={catalog}
                 limits={catalog.limits}
                 designation={designation}
@@ -714,6 +725,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
             {step === 2 ? (
               <StepCards
+                editDesign={Boolean(initialDraftId)}
                 stepNumber={2}
                 catalog={catalog}
                 answers={answers}
@@ -730,6 +742,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 levelName={answers.level?.label}
                 locationName={answers.location?.label}
                 options={budgetOptions}
+                optionsLoading={budgetOptionsLoading}
+                optionsError={budgetOptionsError}
+                onRetryOptions={() => setBudgetRetry((value) => value + 1)}
                 savedBudget={savedBudget}
                 answers={answers}
                 onSelectAnswer={handleSelectAnswer}

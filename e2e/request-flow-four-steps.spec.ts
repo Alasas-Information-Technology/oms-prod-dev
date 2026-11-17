@@ -173,8 +173,21 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     expect(grades.length).toBeGreaterThan(0);
     expect(lines.length).toBeGreaterThan(0);
 
+    let releaseOptions!: () => void;
+    const optionsGate = new Promise<void>((resolve) => { releaseOptions = resolve; });
+    await page.route('**/budget-options', async (route) => {
+      await optionsGate;
+      await route.continue();
+    });
     await openDraftAtStep(context, page, token, draft.id);
     await expect(page.getByTestId('step-budget-container')).toBeVisible({ timeout: 45000 });
+
+    await expect(page.getByTestId('loading-grades')).toBeVisible();
+    await expect(page.getByTestId('loading-budget-lines')).toBeVisible();
+    await expect(page.getByTestId('no-grades-warning')).toHaveCount(0);
+    releaseOptions();
+    await expect(page.getByTestId('loading-grades')).toHaveCount(0);
+    await expect(page.getByTestId('loading-budget-lines')).toHaveCount(0);
 
     // Verify grades table shows the grade codes and salary figures matching the API
     const firstGrade = grades[0];
@@ -206,11 +219,30 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     // Verify Rule B7: line allocation is pre-filled with requested amount
     await expect(page.getByText('Line amounts match requested amount')).toBeVisible();
 
+    // Per-line capacity validation must not be masked by overall funding coverage.
+    const allocationInput = page.getByTestId(`line-allocation-input-${lineToPick.code}`);
+    const originalAllocation = await allocationInput.inputValue();
+    await allocationInput.fill(((lineToPick.availableMinor + 1) / 100).toFixed(2));
+    await expect(allocationInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId(`line-limit-error-${lineToPick.code}`)).toContainText('AED 0.01');
+    await expect(page.getByTestId('budget-line-limit-warning')).toBeVisible();
+    await expect(page.getByText('Line amounts match requested amount')).toHaveCount(0);
+    await allocationInput.fill((lineToPick.availableMinor / 100).toFixed(2));
+    await expect(allocationInput).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.getByTestId('budget-line-limit-warning')).toHaveCount(0);
+    await allocationInput.fill(originalAllocation);
+    await expect(page.locator('[aria-label="Budget analysis"] [data-slot="chart"]')).toHaveCount(2);
+
     // Part C: Pick Cost Basis
     await page.locator('[data-testid="radiogroup-costBasis"] [role="radio"]').first().click();
 
     // Wait for autosave to complete
     await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 30000 });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(() => page.getByTestId('funding-type-card-BUDGETED').evaluate((element) => parseFloat(getComputedStyle(element).transitionDuration))).toBeLessThanOrEqual(0.00001);
+    await expect(page.getByTestId('step-budget-container')).toHaveCSS('animation-name', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     // Capture Screenshot 2: Step 3 at 1440px
     await page.screenshot({ path: path.join(SCREEN_DIR, 'step-3.png'), fullPage: true });

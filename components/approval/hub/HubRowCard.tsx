@@ -121,6 +121,7 @@ export function HubRowCard({
 }: HubRowCardProps) {
   const isActionable = Boolean(item.myTask);
   const dueInfo = formatDueStatus(item.ageDays, item.dueAt, item.overdue);
+  const summaryChips = item.summary?.chips || item.chips || [];
 
   // Link for next action button
   const actionHref = isActionable
@@ -173,6 +174,45 @@ export function HubRowCard({
 
             {/* Status Chip */}
             {getStatusBadge(item.status)}
+
+            {/* Summary Chips (Route, Advice Overruled, etc.) */}
+            {summaryChips.map((chip, idx) => {
+              const lower = chip.toLowerCase();
+              const isOverruled = lower.includes("overruled");
+              const isRoute =
+                chip.startsWith("Route ") ||
+                [
+                  "fixed-term direct hire",
+                  "agency temp",
+                  "direct contractor",
+                  "statement of work",
+                  "interim",
+                  "secondment",
+                  "ai digital worker",
+                  "direct hire",
+                ].some((r) => lower.includes(r));
+              return (
+                <Badge
+                  key={idx}
+                  variant="outline"
+                  data-testid={
+                    isOverruled
+                      ? "chip-advice-overruled"
+                      : isRoute
+                        ? "hub-summary-chip-route"
+                        : `hub-summary-chip-${idx}`
+                  }
+                  className={cn(
+                    "text-xs px-2 py-0.5 font-medium",
+                    isOverruled
+                      ? "border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700"
+                      : "border-border bg-muted/60 text-foreground",
+                  )}
+                >
+                  {chip}
+                </Badge>
+              );
+            })}
 
             {/* Delegation Badge if holding task on behalf of someone */}
             {item.myTask?.actingFor && (

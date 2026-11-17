@@ -7,6 +7,15 @@ const BACKEND_BASE_URL = (process.env.BACKEND_BASE_URL || "http://127.0.0.1:4000
     .replace(/\/+$/, "")
     .replace("://localhost:", "://127.0.0.1:");
 
+interface RefreshResult {
+    status: number;
+    ok: boolean;
+    data: any;
+}
+
+// In-flight refresh promise deduplication to prevent concurrent refresh race conditions
+const inFlightRefreshes = new Map<string, Promise<RefreshResult>>();
+
 export async function POST(request: NextRequest) {
     const forwarded = request.headers.get("x-forwarded-for");
     const ipAddress = forwarded?.split(",")[0]?.trim() || "UNKNOWN";
@@ -23,37 +32,68 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-        const backendResponse = await fetch(`${BACKEND_BASE_URL}/api/v1/auth/refresh`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-forwarded-for": ipAddress,
-                "user-agent": userAgent,
-                "x-device-fingerprint": deviceFingerprint || "",
-            },
-            body: JSON.stringify({
-                refreshToken: token,
-                deviceFingerprint,
-            }),
-            cache: "no-store",
-        });
+        let refreshPromise = inFlightRefreshes.get(token);
 
-        const contentType = backendResponse.headers.get("content-type") || "";
-        let data: any = null;
+        if (!refreshPromise) {
+            refreshPromise = (async () => {
+                try {
+                    const backendResponse = await fetch(`${BACKEND_BASE_URL}/api/v1/auth/refresh`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "x-forwarded-for": ipAddress,
+                            "user-agent": userAgent,
+                            "x-device-fingerprint": deviceFingerprint || "",
+                        },
+                        body: JSON.stringify({
+                            refreshToken: token,
+                            deviceFingerprint,
+                        }),
+                        cache: "no-store",
+                    });
 
-        if (contentType.includes("application/json")) {
-            data = await backendResponse.json();
-        } else {
-            const rawText = await backendResponse.text();
-            console.error(`[Refresh Proxy Error]: Backend at ${BACKEND_BASE_URL} returned non-JSON response (${backendResponse.status}):`, rawText.slice(0, 300));
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: `Backend service at ${BACKEND_BASE_URL} returned non-JSON response (${backendResponse.status}). Ensure backend is running on the expected port.`,
-                },
-                { status: backendResponse.status || 502 }
-            );
+                    const contentType = backendResponse.headers.get("content-type") || "";
+                    let data: any = null;
+
+                    if (contentType.includes("application/json")) {
+                        data = await backendResponse.json();
+                    } else {
+                        const rawText = await backendResponse.text();
+                        console.error(`[Refresh Proxy Error]: Backend at ${BACKEND_BASE_URL} returned non-JSON response (${backendResponse.status}):`, rawText.slice(0, 300));
+                        return {
+                            status: backendResponse.status || 502,
+                            ok: false,
+                            data: {
+                                success: false,
+                                message: `Backend service at ${BACKEND_BASE_URL} returned non-JSON response (${backendResponse.status}). Ensure backend is running on the expected port.`,
+                            },
+                        };
+                    }
+
+                    return {
+                        status: backendResponse.status,
+                        ok: backendResponse.ok,
+                        data,
+                    };
+                } catch (fetchError: any) {
+                    console.error("[Refresh Proxy Fetch Error]:", fetchError);
+                    return {
+                        status: 500,
+                        ok: false,
+                        data: { success: false, message: "Failed to connect to authentication service" },
+                    };
+                } finally {
+                    // Retain in map for 5 seconds to gracefully coalesce rapid concurrent bursts from multiple tabs/interceptors
+                    setTimeout(() => {
+                        inFlightRefreshes.delete(token);
+                    }, 5000);
+                }
+            })();
+
+            inFlightRefreshes.set(token, refreshPromise);
         }
+
+        const { status, ok, data } = await refreshPromise;
 
         // Check for concurrent refresh response
         if (data?.code === "CONCURRENT_REFRESH" || data?.error?.code === "CONCURRENT_REFRESH") {
@@ -64,7 +104,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Check for replay attack detection
-        if (backendResponse.status === 403 || data?.code === "REFRESH_TOKEN_REPLAY" || data?.error?.code === "REFRESH_TOKEN_REPLAY") {
+        if (data?.code === "REFRESH_TOKEN_REPLAY" || data?.error?.code === "REFRESH_TOKEN_REPLAY") {
             const response = NextResponse.json(
                 { success: false, message: "Security violation detected" },
                 { status: 403 }
@@ -74,9 +114,15 @@ export async function POST(request: NextRequest) {
             return response;
         }
 
-        if (!backendResponse.ok) {
+        if (!ok) {
             const errorPayload = data?.error || data || { message: "Invalid refresh token" };
-            return NextResponse.json(errorPayload, { status: backendResponse.status });
+            const response = NextResponse.json(errorPayload, { status });
+            // If session is revoked or token is expired/invalid, clear auth cookies
+            if (status === 401 || status === 403) {
+                response.cookies.delete("oms_access_token");
+                response.cookies.delete("oms_refresh_token");
+            }
+            return response;
         }
 
         const refreshResult = data?.data || data;
