@@ -94,6 +94,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [conflictNotice, setConflictNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [serverBriefText, setServerBriefText] = useState('');
   const [review, setReview] = useState<ReviewState | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -158,6 +159,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setNeedText(needRef.current);
     setResources(page.resources);
     setPreferredRouteCode(page.preferredRouteCode);
+    setServerBriefText(page.briefText || '');
     setCountTouched(page.resources !== 1);
     countTouchedRef.current = page.resources !== 1;
     applyAnswers(answersFromPage(page));
@@ -740,13 +742,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 <StepReview
                   catalog={catalog}
                   answers={answers}
-                  briefText={review?.briefText ?? ''}
+                  role={designation}
+                  roleName={designation?.name}
+                  resources={resources}
+                  preferredRouteCode={preferredRouteCode}
+                  needText={needText}
+                  briefText={review?.briefText ?? serverBriefText}
+                  budget={savedBudget}
                   advisorName={catalog.advisorName}
                   items={review?.items ?? []}
                   loading={reviewLoading || review === null}
                   hasUnavailable={hasUnavailable}
                   onEditStep={handleEditStep}
                   onGetAdvice={() => void handleGetAdvice()}
+                  onBack={handleBack}
+                  onDiscard={() => setDiscardOpen(true)}
                   advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
                 />
               </>

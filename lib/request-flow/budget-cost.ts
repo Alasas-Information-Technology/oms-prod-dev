@@ -101,3 +101,22 @@ export function budgetCost(
     reserveMonths,
   };
 }
+
+export function formatFilsToAed(fils: number | null | undefined): string {
+  if (typeof fils !== 'number' || !Number.isFinite(fils)) return 'AED 0.00';
+  const sign = fils < 0 ? '-' : '';
+  const absFils = Math.abs(fils);
+  const dirhams = Math.floor(absFils / 100);
+  const remFils = absFils % 100;
+  return `${sign}AED ${dirhams.toLocaleString('en-US')}.${remFils.toString().padStart(2, '0')}`;
+}
+
+export function parseAedToFils(val: string): number {
+  const clean = val.replace(/[^0-9.]/g, '');
+  if (!clean) return 0;
+  const parts = clean.split('.');
+  const dirhams = parseInt(parts[0] || '0', 10);
+  const filsStr = (parts[1] || '').padEnd(2, '0').slice(0, 2);
+  const fils = parseInt(filsStr || '0', 10);
+  return dirhams * 100 + fils;
+}

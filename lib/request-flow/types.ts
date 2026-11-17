@@ -266,6 +266,7 @@ export interface RequestPage {
   ownerTeamName?: string | null;
   approvedAt?: string | null;
   round?: number | null;
+  activity?: Array<{ type: string; description: string; date: string }> | null;
 }
 
 export interface ApprovalStepTask {

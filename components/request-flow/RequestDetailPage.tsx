@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -8,19 +8,19 @@ import {
   Clock,
   AlertTriangle,
   XCircle,
-  ArrowRight,
-  ShieldCheck,
-  UserCheck,
-  Building2,
-  Calendar,
-  Sparkles,
   RotateCcw,
   FileText,
   AlertCircle,
-  HelpCircle,
-  ExternalLink,
+  Building2,
   ChevronRight,
+  ChevronDown,
   Check,
+  DollarSign,
+  UserCheck,
+  Sparkles,
+  ShieldCheck,
+  Layers,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,7 +43,6 @@ import type {
   SubjectApprovalInstance,
   ApprovalRouteStep,
   ApprovalTimelineEvent,
-  ApprovalStepTask,
 } from '@/lib/request-flow/types';
 
 interface RequestDetailPageProps {
@@ -60,46 +59,23 @@ interface GroupedStageRow {
   status: 'Reviewing' | 'Waiting' | 'Approved' | 'Not needed';
 }
 
-interface TimelineEntry {
+interface ActivityEvent {
   id: string;
   at: string;
   title: string;
   detail?: string | null;
   actor?: string | null;
   comment?: string | null;
-  type: 'advice' | 'choice' | 'engine';
-}
-
-function getStageCaption(stepKeys: string[], chosenRoute?: string | null): string | null {
-  if (stepKeys.includes('LINE_MANAGER')) {
-    return 'Confirms the need';
-  }
-  if (stepKeys.includes('BUDGET_OWNER')) {
-    return chosenRoute === 'F' ? 'CAPEX headcount check' : 'OPEX budget check';
-  }
-  const hasPeople = stepKeys.includes('PEOPLE_TEAM');
-  const hasProcurement = stepKeys.includes('PROCUREMENT');
-  const hasTech = stepKeys.includes('TECHNOLOGY');
-
-  if (hasPeople && hasProcurement) {
-    return 'Vendor and policy check';
-  }
-  if (hasTech && hasProcurement) {
-    return 'Technology and vendor check';
-  }
-  if (hasTech && !hasProcurement) {
-    return 'Technology and vendor check';
-  }
-  if (hasPeople && !hasProcurement) {
-    return 'Vendor and policy check';
-  }
-  return null;
+  badge?: string;
+  badgeVariant?: 'default' | 'success' | 'warning' | 'muted';
 }
 
 function formatFilsToAed(fils: number | null | undefined): string {
-  if (typeof fils !== 'number' || !Number.isFinite(fils)) return '';
-  const aed = fils / 100;
-  return `AED ${aed.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (typeof fils !== 'number' || !Number.isFinite(fils)) return 'AED 0.00';
+  const wholeAed = Math.floor(fils / 100);
+  const remainderFils = Math.abs(fils % 100);
+  const filsStr = remainderFils.toString().padStart(2, '0');
+  return `AED ${wholeAed.toLocaleString('en-US')}.${filsStr}`;
 }
 
 function formatDisplayDate(dateStr: string | null | undefined): string {
@@ -124,6 +100,27 @@ function formatDisplayTime(dateStr: string | null | undefined): string {
   }
 }
 
+function getStageCaption(stepKeys: string[], chosenRoute?: string | null): string | null {
+  if (stepKeys.includes('LINE_MANAGER')) {
+    return 'Confirms the need';
+  }
+  if (stepKeys.includes('BUDGET_OWNER')) {
+    return chosenRoute === 'F' ? 'CAPEX headcount check' : 'OPEX budget check';
+  }
+  if (stepKeys.includes('FINANCE')) {
+    return 'Finance review and allocation';
+  }
+  const hasPeople = stepKeys.includes('PEOPLE_TEAM');
+  const hasProcurement = stepKeys.includes('PROCUREMENT');
+  const hasTech = stepKeys.includes('TECHNOLOGY');
+
+  if (hasPeople && hasProcurement) return 'Vendor and policy check';
+  if (hasTech && hasProcurement) return 'Technology and vendor check';
+  if (hasTech) return 'Technology check';
+  if (hasPeople) return 'People policy check';
+  return null;
+}
+
 export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const router = useRouter();
   const { routes, advisorName } = useCatalog();
@@ -131,7 +128,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const [page, setPage] = useState<RequestPage | null>(initialPage ?? null);
   const [subjectApproval, setSubjectApproval] = useState<SubjectApprovalInstance | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(!initialPage);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // Withdraw dialog state
@@ -143,6 +139,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   // Editing / revision loading state
   const [isOpeningRevision, setIsOpeningRevision] = useState(false);
 
+  // Collapsible tracking placeholder
+  const [isTrackingExpanded, setIsTrackingExpanded] = useState(false);
+
   const withdrawInputId = useId();
 
   // Load request page and approval instance
@@ -151,7 +150,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     setLoadError(null);
     try {
       const pageData = await getRequestPage(id);
-      // Drafts should open in the wizard
+      // Drafts open in the wizard
       if (pageData.status === 'DRAFT') {
         router.replace(`/app/requests/${id}/edit`);
         return;
@@ -163,27 +162,25 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           const approval = await getSubjectApproval(pageData.lineId);
           setSubjectApproval(approval);
         } catch {
-          // If subject approval is not yet created or fails, pageData still renders
+          // If approval is not yet created, page still renders
         }
       }
     } catch (err: any) {
       setLoadError(err?.message || 'Failed to load request');
     } finally {
       if (!isSilent) setIsLoading(false);
-      setIsRefreshing(false);
     }
   }, [id, router]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadData(Boolean(initialPage));
+  }, [loadData, initialPage]);
 
-  // Polling every 10s while document is visible, stops when instance ends (U5)
+  // Polling every 10s while document is visible, stops when terminal state reached
   useEffect(() => {
     const lineId = page?.lineId;
     if (!lineId) return;
 
-    // Check if instance is already in a terminal end state
     const terminalStatuses = ['APPROVED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'CANCELLED'];
     if (subjectApproval && terminalStatuses.includes(subjectApproval.status)) {
       return;
@@ -193,14 +190,10 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     }
 
     const interval = setInterval(async () => {
-      // Only poll when page/document is visible
       if (document.hidden) return;
-
       try {
         const updatedApproval = await getSubjectApproval(lineId);
         setSubjectApproval(updatedApproval);
-
-        // If status completed/ended, refresh the main page to sync status & owner
         if (terminalStatuses.includes(updatedApproval.status)) {
           const updatedPage = await getRequestPage(id);
           setPage(updatedPage);
@@ -230,7 +223,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     const routeSteps: ApprovalRouteStep[] = subjectApproval?.route || [];
     if (!routeSteps.length) return [];
 
-    // Group steps by stage
     const stageMap = new Map<number, ApprovalRouteStep[]>();
     for (const step of routeSteps) {
       const list = stageMap.get(step.stage) || [];
@@ -247,10 +239,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       const name = steps.map((s) => s.name).join(' and ');
       const caption = getStageCaption(stepKeys, page?.chosenRoute || page?.preferredRouteCode);
 
-      // Determine stage status
       let status: GroupedStageRow['status'] = 'Waiting';
       const allDone = steps.every((s) => s.state === 'DONE');
-      const anyPending = steps.some((s) => s.state === 'PENDING');
+      const anyPending = steps.some((s) => s.state === 'PENDING' || s.state === 'CURRENT');
       const allSkipped = steps.every((s) => s.state === 'SKIPPED' || s.state === 'NOT_REQUIRED');
 
       if (allDone) {
@@ -263,7 +254,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         status = 'Waiting';
       }
 
-      // Determine who it is waiting on
       let waitingOn: string | null = null;
       if (status === 'Reviewing') {
         const pendingTasks = steps.flatMap((s) => s.tasks).filter((t) => t.status === 'PENDING');
@@ -308,6 +298,15 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     return rows;
   }, [subjectApproval?.route, page?.chosenRoute, page?.preferredRouteCode]);
 
+  // Current stage computation for step count chip
+  const stageStats = useMemo(() => {
+    if (!groupedStages.length) return { current: 1, total: 3 };
+    const currentIndex = groupedStages.findIndex((s) => s.status === 'Reviewing');
+    const total = groupedStages.length;
+    const current = currentIndex >= 0 ? currentIndex + 1 : total;
+    return { current, total };
+  }, [groupedStages]);
+
   // Derived sent back details
   const sentBackInfo = useMemo(() => {
     if (page?.status !== 'SENT_BACK' && subjectApproval?.status !== 'SENT_BACK') {
@@ -319,7 +318,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     const comment = sentBackEvent?.comment || 'Please update your answers and resubmit.';
     const round = (page?.round && page.round > 1) ? page.round : 2;
     return { approverName, comment, round };
-  }, [page?.status, page?.round, subjectApproval?.status, subjectApproval?.timeline, subjectApproval?.round]);
+  }, [page?.status, page?.round, subjectApproval?.status, subjectApproval?.timeline]);
 
   // Derived rejected details
   const rejectedInfo = useMemo(() => {
@@ -330,7 +329,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     const rejectedEvent = [...timeline].reverse().find((e) => e.type === 'REJECTED' || e.type === 'TASK_REJECTED');
     const approverName = rejectedEvent?.actor?.name || 'Approver';
     const comment = rejectedEvent?.comment || 'Request was declined.';
-    // Step name
     let stepName = 'Approver';
     const route = subjectApproval?.route || [];
     for (const step of route) {
@@ -341,34 +339,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     }
     return { approverName, comment, stepName };
   }, [page?.status, subjectApproval?.status, subjectApproval?.timeline, subjectApproval?.route]);
-
-  // Derived approver list for tracking stepper
-  const approvedApprovers = useMemo(() => {
-    const list: Array<{ name: string; dateStr: string }> = [];
-    const timeline = subjectApproval?.timeline || [];
-    for (const e of timeline) {
-      if (e.type === 'TASK_APPROVED' && e.actor?.name) {
-        list.push({
-          name: e.actor.name,
-          dateStr: formatDisplayDate(e.at),
-        });
-      }
-    }
-    // If timeline doesn't have names, check route step tasks
-    if (list.length === 0 && subjectApproval?.route) {
-      for (const step of subjectApproval.route) {
-        for (const task of step.tasks) {
-          if (task.status === 'APPROVED' && (task.decidedBy?.name || task.assignee?.name)) {
-            list.push({
-              name: task.decidedBy?.name || task.assignee.name,
-              dateStr: formatDisplayDate(task.decidedAt),
-            });
-          }
-        }
-      }
-    }
-    return list;
-  }, [subjectApproval]);
 
   // Advice logged details
   const adviceLogged = useMemo(() => {
@@ -389,47 +359,60 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     };
   }, [page, chosenRouteInfo]);
 
-  // Chronological activity timeline
-  const activityTimeline: TimelineEntry[] = useMemo(() => {
-    const entries: TimelineEntry[] = [];
+  // Activity events (Spec 15.7: includes Reserved AED x on {line}, Released, Locked, plus engine timeline)
+  const activityEvents: ActivityEvent[] = useMemo(() => {
+    const events: ActivityEvent[] = [];
 
-    // Advice event
-    if (page?.adviceSummary) {
-      entries.push({
-        id: `advice-${page.adviceSummary.adviceId}`,
-        at: page.approvedAt ? 'Initial step' : 'Phase 1',
-        title: `${advisorName} advice logged`,
-        detail: `Recommended ${recommendedRouteInfo?.routeName || page.recommendedRoute || 'Route'} at ${adviceLogged.fitPct}% fit`,
-        type: 'advice',
-      });
+    // 1. Budget transactions from page.activity
+    if (page?.activity && Array.isArray(page.activity)) {
+      for (const [idx, item] of page.activity.entries()) {
+        events.push({
+          id: `budget-act-${idx}-${item.date}`,
+          at: item.date,
+          title: item.description,
+          detail: 'Budget allocation ledger',
+          badge: item.type === 'BUDGET_RESERVED' ? 'Reserved' : item.type === 'BUDGET_RELEASED' ? 'Released' : 'Locked',
+          badgeVariant: item.type === 'BUDGET_RESERVED' ? 'default' : item.type === 'BUDGET_RELEASED' ? 'muted' : 'success',
+        });
+      }
     }
 
-    // Submission choice event
-    if (page?.chosenRoute) {
-      const decisionLabel = adviceLogged.isOverruled ? 'Advice overruled' : 'Followed advice';
-      entries.push({
-        id: `choice-${page.id}`,
-        at: page.approvedAt ? 'Submitted' : 'Phase 2',
-        title: `Submitted with ${chosenRouteInfo?.routeName || page.chosenRoute}`,
-        detail: `Decision: ${decisionLabel}`,
-        type: 'choice',
-      });
-    }
-
-    // Engine timeline events
+    // 2. Engine timeline events
     const timeline = subjectApproval?.timeline || [];
     for (const [idx, ev] of timeline.entries()) {
-      entries.push({
+      events.push({
         id: `engine-${idx}-${ev.at}`,
         at: ev.at,
         title: ev.text || ev.type,
         actor: ev.actor?.name,
         comment: ev.comment,
-        type: 'engine',
+        badge: 'Governance',
       });
     }
 
-    return entries;
+    // 3. Advice and Choice events
+    if (page?.chosenRoute) {
+      const decisionLabel = adviceLogged.isOverruled ? 'Advice overruled' : 'Followed advice';
+      events.push({
+        id: `choice-${page.id}`,
+        at: page.approvedAt || 'Submission',
+        title: `Submitted with ${chosenRouteInfo?.routeName || page.chosenRoute}`,
+        detail: `Decision: ${decisionLabel}`,
+        badge: 'Requester',
+      });
+    }
+
+    if (page?.adviceSummary) {
+      events.push({
+        id: `advice-${page.adviceSummary.adviceId}`,
+        at: 'Advice run',
+        title: `${advisorName} advice logged`,
+        detail: `Recommended ${recommendedRouteInfo?.routeName || page.recommendedRoute || 'Route'} at ${adviceLogged.fitPct}% fit`,
+        badge: 'Advisor',
+      });
+    }
+
+    return events;
   }, [page, subjectApproval?.timeline, advisorName, recommendedRouteInfo, chosenRouteInfo, adviceLogged]);
 
   // Handle Edit Request on Sent Back
@@ -439,7 +422,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       await openRevision(id);
       router.push(`/app/requests/${id}/edit`);
     } catch {
-      // If revision fails, still route to edit
       router.push(`/app/requests/${id}/edit`);
     } finally {
       setIsOpeningRevision(false);
@@ -464,14 +446,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       setWithdrawError(err?.response?.data?.message || err?.message || 'Failed to withdraw request.');
     } finally {
       setIsWithdrawing(false);
-    }
-  };
-
-  // Scroll to tracking placeholder on "Track it" click
-  const handleTrackIt = () => {
-    const el = document.getElementById('tracking-stepper');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
@@ -505,59 +479,41 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const isWithdrawn = page.status === 'WITHDRAWN' || subjectApproval?.status === 'WITHDRAWN';
   const isAutoClosed = page.status === 'AUTO_CLOSED' || subjectApproval?.status === 'EXPIRED';
 
-  // Status badge presentation
-  const getStatusBadge = () => {
-    if (isLive) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Live</span>
-        </span>
-      );
-    }
-    if (isSentBack) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Sent back</span>
-        </span>
-      );
-    }
-    if (isRejected) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-          <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Rejected</span>
-        </span>
-      );
-    }
-    if (isWithdrawn) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Withdrawn</span>
-        </span>
-      );
-    }
-    if (isAutoClosed) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
-          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Closed, no action</span>
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>In approval</span>
-      </span>
-    );
+  const fundingTypeLabel =
+    page.budget?.fundingType === 'BUDGETED'
+      ? 'Budgeted'
+      : page.budget?.fundingType === 'UNALLOCATED'
+      ? 'Unallocated'
+      : page.budget?.fundingType === 'UNBUDGETED'
+      ? 'Unbudgeted'
+      : 'Funding unset';
+
+  const requestedAmountMinor =
+    page.budget?.cost?.requestedAmountMinor ??
+    page.costEstimate?.maxMinor ??
+    0;
+
+  // Determine line reservation state in words (Spec 15.7: Reserved, Locked after approval, Released, Not reserved)
+  const getLineReservationStatus = (line: any) => {
+    if (page.budget?.fundingType === 'UNBUDGETED') return 'Not reserved';
+    if (isLive) return 'Locked after approval';
+    if (isRejected || isWithdrawn || isAutoClosed) return 'Released';
+    if (line.reservedMinor && line.reservedMinor > 0) return 'Reserved';
+    if (line.allocatedMinor && line.allocatedMinor > 0) return 'Reserved';
+    return 'Reserved';
+  };
+
+  const getLineDecisionLabel = (decision?: string | null) => {
+    if (decision === 'APPROVED') return 'Approved';
+    if (decision === 'REJECTED') return 'Rejected';
+    return 'Pending';
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-8 space-y-8">
-      {/* Breadcrumb & Navigation */}
+    <div className="w-full max-w-6xl mx-auto px-4 py-8 space-y-8" data-testid="request-detail-container">
+      {/* ============================================================ */}
+      {/* 1. BREADCRUMB & HEADER WITH CHIPS (Spec 15.7) */}
+      {/* ============================================================ */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/app/requests" className="hover:text-foreground transition-colors min-h-[44px] inline-flex items-center">
           Requests
@@ -568,35 +524,108 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         </span>
       </nav>
 
-      {/* Top Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
-        <div className="space-y-2">
+      {/* Header Container */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display">
               {page.roleName || page.role?.name || 'Requisition Request'}
             </h1>
-            {getStatusBadge()}
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted border border-border">
-              {page.requisitionNo}
+            <span className="text-sm font-semibold text-muted-foreground">
+              · {page.resources} {page.resources === 1 ? 'position' : 'positions'}
             </span>
-            {chosenRouteInfo && (
-              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-secondary/10 text-secondary font-medium">
-                Route: {chosenRouteInfo.routeName} ({chosenRouteInfo.fundingClass})
+          </div>
+
+          {/* Chips per Spec 15.7: status with step count, route, advice fit, funding type */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {/* Status with step count chip */}
+            <span
+              data-testid="chip-status"
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold border ${
+                isLive
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                  : isSentBack
+                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                  : isRejected
+                  ? 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+                  : isWithdrawn || isAutoClosed
+                  ? 'bg-muted text-muted-foreground border-border'
+                  : 'bg-primary/10 text-primary border-primary/20'
+              }`}
+            >
+              {isLive ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Live</span>
+                </>
+              ) : isSentBack ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sent back</span>
+                </>
+              ) : isRejected ? (
+                <>
+                  <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Rejected</span>
+                </>
+              ) : isWithdrawn ? (
+                <>
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Withdrawn</span>
+                </>
+              ) : isAutoClosed ? (
+                <>
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Closed, no action</span>
+                </>
+              ) : (
+                <>
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>In approval · Step {stageStats.current} of {stageStats.total}</span>
+                </>
+              )}
+            </span>
+
+            {/* Route chip */}
+            <span
+              data-testid="chip-route"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary/15 text-foreground font-medium border border-border"
+            >
+              Route: <strong>{chosenRouteInfo?.routeName || page.chosenRoute || 'Standard'}</strong>
+            </span>
+
+            {/* Advice followed or overruled chip with fit % */}
+            <span
+              data-testid="chip-advice-fit"
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium border ${
+                adviceLogged.isOverruled
+                  ? 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                  : 'bg-primary/10 text-primary border-primary/20'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {adviceLogged.isOverruled ? 'Overruled advice' : 'Followed advice'} ({adviceLogged.fitPct}%)
               </span>
-            )}
-            <span>
-              {page.resources} {page.resources === 1 ? 'position' : 'positions'}
+            </span>
+
+            {/* Funding type chip */}
+            <span
+              data-testid="chip-funding-type"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted text-muted-foreground font-medium border border-border"
+            >
+              <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Funding: <strong>{fundingTypeLabel}</strong></span>
             </span>
           </div>
         </div>
 
-        {/* Header Action Buttons */}
+        {/* Header Action Buttons: Withdraw & Edit */}
         <div className="flex flex-wrap items-center gap-3">
           {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
             <Button
               variant="outline"
+              data-testid="withdraw-request-button"
               onClick={() => setIsWithdrawOpen(true)}
               className="min-h-[44px] border-border text-foreground hover:bg-muted"
             >
@@ -607,6 +636,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           {isSentBack && (
             <Button
               variant="default"
+              data-testid="edit-request-button"
               onClick={handleEditRequest}
               disabled={isOpeningRevision}
               className="min-h-[44px] gap-2 font-medium"
@@ -616,10 +646,11 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             </Button>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* BANNERS SECTION */}
-      {/* 1. Live Banner */}
+      {/* ============================================================ */}
+      {/* 2. BANNERS SECTION (Live, Sent back, Rejected, Withdrawn) */}
+      {/* ============================================================ */}
       {isLive && (
         <section
           aria-label="Request Live Announcement"
@@ -642,7 +673,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           </div>
           <Button
             variant="outline"
-            onClick={handleTrackIt}
+            onClick={() => setIsTrackingExpanded(true)}
             className="min-h-[44px] shrink-0 border-emerald-400 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40"
           >
             Track it
@@ -650,7 +681,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         </section>
       )}
 
-      {/* 2. Sent Back Banner */}
       {isSentBack && sentBackInfo && (
         <section
           aria-label="Request Sent Back Announcement"
@@ -689,7 +719,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         </section>
       )}
 
-      {/* 3. Rejected Banner */}
       {isRejected && rejectedInfo && (
         <section
           aria-label="Request Rejected Announcement"
@@ -709,7 +738,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         </section>
       )}
 
-      {/* 4. Withdrawn Banner */}
       {isWithdrawn && (
         <section
           aria-label="Request Withdrawn Announcement"
@@ -721,286 +749,417 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           <div className="space-y-1">
             <p className="text-base font-semibold text-foreground">This request has been withdrawn</p>
             <p className="text-sm text-muted-foreground">
-              The requisition workflow was withdrawn by the requester. No further approvals or hiring actions will take place.
+              The requisition workflow was withdrawn by the requester. Reserved funds have been released.
             </p>
           </div>
         </section>
       )}
 
-      {/* 5. Closed Banner */}
-      {isAutoClosed && (
-        <section
-          aria-label="Request Auto-closed Announcement"
-          className="rounded-2xl border border-border bg-muted/40 p-6 flex items-start gap-4 shadow-xs"
-        >
-          <div className="p-2.5 rounded-xl bg-muted text-muted-foreground shrink-0">
-            <Clock className="w-6 h-6" aria-hidden="true" />
+      {/* ============================================================ */}
+      {/* 3. ROW OF APPROVAL STAGES (Spec 15.7) */}
+      {/* ============================================================ */}
+      <section
+        data-testid="approval-stages-row"
+        aria-label="Approval Stages"
+        className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-primary" aria-hidden="true" />
+            <h2 className="text-base font-bold text-foreground">Approval Stages</h2>
           </div>
-          <div className="space-y-1">
-            <p className="text-base font-semibold text-foreground">Closed with no action</p>
-            <p className="text-sm text-muted-foreground">
-              This request expired automatically after remaining inactive past the approval SLA window.
-            </p>
+          <span className="text-xs text-muted-foreground">
+            Stage {stageStats.current} of {stageStats.total} · Refreshes automatically
+          </span>
+        </div>
+
+        {groupedStages.length === 0 ? (
+          <div className="py-6 text-center text-sm text-muted-foreground border border-dashed border-border rounded-xl">
+            Approval stage preview is pending instance initialization.
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {groupedStages.map((stageRow) => {
+              const isCurrent = stageRow.status === 'Reviewing';
+              const isDone = stageRow.status === 'Approved';
+              const isSkipped = stageRow.status === 'Not needed';
 
-      {/* MAIN TWO-COLUMN CONTENT GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* LEFT COLUMN: Routing Panel & Tracking Stepper & Request Brief */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* ROUTING PANEL (Spec 4 S6) */}
-          <section
-            aria-labelledby="routing-panel-title"
-            className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-xs space-y-6"
-          >
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                Built-in governance
-              </span>
-              <h2 id="routing-panel-title" className="text-xl sm:text-2xl font-bold text-foreground font-display mt-1">
-                Routing your request for approval
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Approval steps configured for {chosenRouteInfo?.routeName || page.chosenRoute || 'this route'}.
-                Refreshes automatically while open.
-              </p>
-            </div>
-
-            {/* Stages Table / Rows */}
-            <div className="space-y-3">
-              {groupedStages.length === 0 ? (
-                <div className="py-8 text-center text-muted-foreground text-sm border border-dashed border-border rounded-xl">
-                  Approval chain preview is pending instance initialisation.
-                </div>
-              ) : (
-                groupedStages.map((stageRow) => {
-                  const isCurrent = stageRow.status === 'Reviewing';
-                  const isDone = stageRow.status === 'Approved';
-                  const isSkipped = stageRow.status === 'Not needed';
-
-                  return (
-                    <div
-                      key={`stage-${stageRow.stage}`}
-                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border transition-all ${
-                        isCurrent
-                          ? 'border-primary/50 bg-primary/5 shadow-2xs'
-                          : isDone
-                          ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20'
-                          : isSkipped
-                          ? 'border-border/60 bg-muted/20 opacity-70'
-                          : 'border-border bg-card hover:bg-muted/10'
-                      }`}
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-foreground">
-                            {stageRow.name}
-                          </span>
-                          {stageRow.caption && (
-                            <span className="text-xs text-muted-foreground">
-                              — {stageRow.caption}
-                            </span>
-                          )}
-                        </div>
-                        {stageRow.waitingOn && (
-                          <p className="text-xs font-medium text-muted-foreground">
-                            {stageRow.waitingOn}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Status indicator: written as text, not colour only */}
-                      <div className="shrink-0">
-                        {stageRow.status === 'Reviewing' && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary text-primary-foreground">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground animate-pulse motion-reduce:animate-none" />
-                            <span>Reviewing</span>
-                          </span>
-                        )}
-                        {stageRow.status === 'Approved' && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Approved</span>
-                          </span>
-                        )}
-                        {stageRow.status === 'Waiting' && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">
-                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Waiting</span>
-                          </span>
-                        )}
-                        {stageRow.status === 'Not needed' && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-muted/60 text-muted-foreground border border-border/60">
-                            <span>Not needed</span>
-                          </span>
-                        )}
-                      </div>
+              return (
+                <div
+                  key={`stage-${stageRow.stage}`}
+                  data-testid={`stage-item-${stageRow.stage}`}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className={`rounded-xl border p-4 space-y-2 flex flex-col justify-between transition-all ${
+                    isCurrent
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary shadow-xs'
+                      : isDone
+                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20'
+                      : isSkipped
+                      ? 'border-border/60 bg-muted/20 opacity-60'
+                      : 'border-border bg-card hover:bg-muted/10'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        Stage {stageRow.stage}
+                      </span>
+                      {isCurrent && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground">
+                          Current
+                        </span>
+                      )}
+                      {isDone && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          Approved
+                        </span>
+                      )}
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-
-          {/* TRACKING PLACEHOLDER (Spec 4 S6: 6-step stepper) */}
-          <section
-            id="tracking-stepper"
-            aria-labelledby="tracking-stepper-title"
-            className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-xs space-y-6"
-          >
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Lifecycle & Delivery
-              </span>
-              <h2 id="tracking-stepper-title" className="text-xl font-bold text-foreground font-display mt-1">
-                Request tracking
-              </h2>
-            </div>
-
-            {/* Stepper container */}
-            <div className="space-y-4">
-              {/* Step 1: Approved (Real) */}
-              <div className="rounded-xl border border-primary/30 bg-primary/[0.03] p-4 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center">
-                      1
-                    </span>
-                    <span className="text-base font-semibold text-foreground">Approved</span>
-                  </div>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    Active
-                  </span>
-                </div>
-
-                {/* Approved details & approver list */}
-                <div className="pl-10 space-y-2 text-xs sm:text-sm">
-                  {approvedApprovers.length > 0 ? (
-                    <div className="space-y-1">
-                      <p className="font-medium text-foreground">Approvers:</p>
-                      <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                        {approvedApprovers.map((appr, idx) => (
-                          <li key={`appr-${idx}`}>
-                            {appr.name} {appr.dateStr ? `— ${appr.dateStr}` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : (
-                    <p className="text-muted-foreground">
-                      Approval governance verified by DIEZ engine.
+                    <p className="text-sm font-semibold text-foreground line-clamp-1">
+                      {stageRow.name}
                     </p>
-                  )}
+                    {stageRow.caption && (
+                      <p className="text-xs text-muted-foreground line-clamp-1">
+                        {stageRow.caption}
+                      </p>
+                    )}
+                  </div>
 
-                  {/* Advisor advice log line */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-muted-foreground">
-                      {advisorName} advice logged: {adviceLogged.routeName} at {adviceLogged.fitPct}% fit
-                    </span>
-                    {adviceLogged.isOverruled && (
-                      <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                        Advice overruled
+                  <div className="pt-2 border-t border-border/40 text-xs">
+                    {stageRow.waitingOn ? (
+                      <span className="text-muted-foreground block truncate">
+                        {stageRow.waitingOn}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground/70 block">
+                        {stageRow.status}
                       </span>
                     )}
                   </div>
                 </div>
+              );
+            })}
+
+            {/* Live final stage representation */}
+            <div
+              data-testid="stage-item-live"
+              className={`rounded-xl border p-4 space-y-2 flex flex-col justify-between ${
+                isLive
+                  ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 shadow-xs'
+                  : 'border-border/60 bg-muted/20 opacity-60'
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Final
+                  </span>
+                  {isLive && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm font-semibold text-foreground">
+                  Live in Market
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Handover to {page.ownerTeamName || 'Flexible Workforce'}
+                </p>
               </div>
 
-              {/* Step 2 to 6: Greyed out placeholders with "Next release", not links */}
-              {[
-                { stepNo: 2, label: 'Brief to vendors' },
-                { stepNo: 3, label: 'Shortlist' },
-                { stepNo: 4, label: 'Interviews' },
-                { stepNo: 5, label: 'Contract' },
-                { stepNo: 6, label: 'Hired' },
-              ].map((step) => (
-                <div
-                  key={`step-${step.stepNo}`}
-                  className="rounded-xl border border-border/50 bg-muted/20 p-4 flex items-center justify-between opacity-60 cursor-not-allowed select-none"
-                  aria-disabled="true"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-full bg-muted text-muted-foreground font-medium text-xs flex items-center justify-center border border-border">
-                      {step.stepNo}
-                    </span>
-                    <span className="text-sm font-medium text-foreground">{step.label}</span>
-                  </div>
-                  <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-medium border border-border/80">
-                    Next release
-                  </span>
-                </div>
-              ))}
+              <div className="pt-2 border-t border-border/40 text-xs text-muted-foreground">
+                {isLive ? 'Approved and locked' : 'Awaiting all approvals'}
+              </div>
             </div>
-          </section>
+          </div>
+        )}
+      </section>
 
-          {/* REQUEST BRIEF CARD */}
+      {/* ============================================================ */}
+      {/* 4. MAIN TWO-COLUMN CONTENT GRID (Spec 15.7) */}
+      {/* ============================================================ */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* LEFT COLUMN: Brief, Budget, Other Answers */}
+        <div className="lg:col-span-2 space-y-8">
+          {/* A. BRIEF CARD */}
           <section
-            aria-labelledby="brief-summary-title"
-            className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-xs space-y-4"
+            data-testid="request-brief-card"
+            aria-labelledby="brief-card-title"
+            className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4"
           >
-            <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
-              <h2 id="brief-summary-title" className="text-lg font-bold text-foreground font-display">
-                Your request brief
-              </h2>
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-primary" aria-hidden="true" />
+                <h2 id="brief-card-title" className="text-base font-bold text-foreground">
+                  Request Brief
+                </h2>
+              </div>
+              <span className="text-xs font-medium text-muted-foreground">
+                Requisition #{page.requisitionNo}
+              </span>
             </div>
 
             <p className="text-sm text-foreground leading-relaxed bg-muted/30 p-4 rounded-xl border border-border/60">
               {page.briefText || 'No brief summary available.'}
             </p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs">
-              <div className="p-3 rounded-lg border border-border bg-card">
-                <span className="text-muted-foreground block">Resources</span>
-                <span className="font-semibold text-foreground text-sm mt-0.5 block">
-                  {page.resources} {page.resources === 1 ? 'person' : 'people'}
+            {page.needText && (
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Manager&apos;s Words
+                </span>
+                <p className="text-xs text-muted-foreground italic border-l-2 border-primary/40 pl-3">
+                  &ldquo;{page.needText}&rdquo;
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* B. BUDGET CARD (Spec 15.7: Lines with owner, requested amount, reserved/released, decision, grades table) */}
+          <section
+            data-testid="request-budget-card"
+            aria-labelledby="budget-card-title"
+            className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-primary" aria-hidden="true" />
+                <div>
+                  <h2 id="budget-card-title" className="text-base font-bold text-foreground">
+                    Budget & Coverage
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Funding classification: <strong>{fundingTypeLabel}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <span className="text-xs text-muted-foreground block">Requested amount</span>
+                <span
+                  data-testid="request-budget-amount"
+                  className="text-lg font-bold text-primary font-mono"
+                >
+                  {formatFilsToAed(requestedAmountMinor)}
                 </span>
               </div>
-              <div className="p-3 rounded-lg border border-border bg-card">
+            </div>
+
+            {/* Unbudgeted Reason Alert if UNBUDGETED */}
+            {page.budget?.fundingType === 'UNBUDGETED' && (
+              <div
+                data-testid="request-unbudgeted-reason"
+                className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2"
+              >
+                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 text-xs font-bold uppercase tracking-wider">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+                  <span>Unbudgeted Requisition Reason</span>
+                </div>
+                <p className="text-sm text-amber-950 dark:text-amber-100 font-medium">
+                  {page.budget.additionalBudgetReason || 'No operational justification recorded.'}
+                </p>
+                <p className="text-xs text-amber-800 dark:text-amber-300">
+                  This request routes directly to Finance for budget allocation approval rather than standard cost-center owners.
+                </p>
+              </div>
+            )}
+
+            {/* Grades Table */}
+            {page.budget?.grades && page.budget.grades.length > 0 && (
+              <div className="space-y-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
+                  Designated Grades & Headcount
+                </span>
+                <div className="overflow-x-auto rounded-xl border border-border">
+                  <table
+                    data-testid="request-grades-table"
+                    className="w-full text-left text-xs text-foreground"
+                  >
+                    <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase">
+                      <tr>
+                        <th scope="col" className="p-3">Grade</th>
+                        <th scope="col" className="p-3">Positions</th>
+                        <th scope="col" className="p-3">Salary Range (Monthly)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {page.budget.grades.map((grade) => (
+                        <tr key={grade.gradeId} className="hover:bg-muted/20">
+                          <td className="p-3 font-semibold text-foreground">
+                            {grade.code} — {grade.name}
+                          </td>
+                          <td className="p-3 font-mono">
+                            {grade.resources} {grade.resources === 1 ? 'person' : 'people'}
+                          </td>
+                          <td className="p-3 font-mono text-muted-foreground">
+                            {formatFilsToAed(grade.salaryMinMinor)} – {formatFilsToAed(grade.salaryMaxMinor)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Budget Lines Table */}
+            <div className="space-y-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
+                Selected Budget Lines
+              </span>
+
+              {(!page.budget?.lines || page.budget.lines.length === 0) ? (
+                <div className="p-4 rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
+                  {page.budget?.fundingType === 'UNBUDGETED'
+                    ? 'No budget lines allocated (Unbudgeted request awaiting Finance allocation).'
+                    : 'No budget lines attached.'}
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-border">
+                  <table
+                    data-testid="request-budget-lines-table"
+                    className="w-full text-left text-xs text-foreground"
+                  >
+                    <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase">
+                      <tr>
+                        <th scope="col" className="p-3">Budget Line</th>
+                        <th scope="col" className="p-3">Cost Center Owner</th>
+                        <th scope="col" className="p-3">Amount</th>
+                        <th scope="col" className="p-3">Reservation State</th>
+                        <th scope="col" className="p-3">Owner Decision</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {page.budget.lines.map((line) => {
+                        const reservationState = getLineReservationStatus(line);
+                        const decisionLabel = getLineDecisionLabel(line.decision);
+
+                        return (
+                          <tr key={line.budgetLineId} data-testid={`budget-line-row-${line.code}`} className="hover:bg-muted/20">
+                            <td className="p-3">
+                              <span className="font-semibold text-foreground block">{line.code}</span>
+                              <span className="text-[11px] text-muted-foreground block">{line.name}</span>
+                            </td>
+                            <td className="p-3 font-medium text-foreground">
+                              {line.ownerName || 'Finance'}
+                            </td>
+                            <td className="p-3 font-mono font-semibold text-foreground" data-testid="line-amount">
+                              {formatFilsToAed(line.allocatedMinor || line.reservedMinor || 0)}
+                            </td>
+                            <td className="p-3" data-testid="line-reservation-status">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                  reservationState === 'Locked after approval'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : reservationState === 'Reserved'
+                                    ? 'bg-primary/10 text-primary'
+                                    : reservationState === 'Released'
+                                    ? 'bg-muted text-muted-foreground'
+                                    : 'bg-muted text-muted-foreground'
+                                }`}
+                              >
+                                {reservationState}
+                              </span>
+                            </td>
+                            <td className="p-3" data-testid="line-owner-decision">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                  decisionLabel === 'Approved'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : decisionLabel === 'Rejected'
+                                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                    : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                                }`}
+                              >
+                                {decisionLabel}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* C. OTHER ANSWERS (Work, Where & When) */}
+          <section
+            data-testid="request-other-answers"
+            aria-labelledby="other-answers-title"
+            className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4"
+          >
+            <div className="flex items-center gap-2 border-b border-border pb-3">
+              <Layers className="w-4 h-4 text-primary" aria-hidden="true" />
+              <h2 id="other-answers-title" className="text-base font-bold text-foreground">
+                Operational Details
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+              <div className="p-3 rounded-lg border border-border bg-muted/20">
+                <span className="text-muted-foreground block">Work Type</span>
+                <span className="font-semibold text-foreground text-sm mt-0.5 block truncate">
+                  {page.answers.workType?.name || 'Standard'}
+                </span>
+              </div>
+              <div className="p-3 rounded-lg border border-border bg-muted/20">
                 <span className="text-muted-foreground block">Location</span>
                 <span className="font-semibold text-foreground text-sm mt-0.5 block truncate">
                   {page.answers.location?.name || 'On-site'}
                 </span>
               </div>
-              <div className="p-3 rounded-lg border border-border bg-card">
+              <div className="p-3 rounded-lg border border-border bg-muted/20">
+                <span className="text-muted-foreground block">Grade Level</span>
+                <span className="font-semibold text-foreground text-sm mt-0.5 block truncate">
+                  {page.answers.level?.name || 'Professional'}
+                </span>
+              </div>
+              <div className="p-3 rounded-lg border border-border bg-muted/20">
                 <span className="text-muted-foreground block">Speed</span>
                 <span className="font-semibold text-foreground text-sm mt-0.5 block truncate">
                   {page.answers.speed?.name || 'Standard'}
                 </span>
               </div>
-              <div className="p-3 rounded-lg border border-border bg-card">
-                <span className="text-muted-foreground block">Indicative Cost</span>
+              <div className="p-3 rounded-lg border border-border bg-muted/20">
+                <span className="text-muted-foreground block">Hours</span>
                 <span className="font-semibold text-foreground text-sm mt-0.5 block truncate">
-                  {page.costEstimate.estimated && page.costEstimate.maxMinor
-                    ? formatFilsToAed(page.costEstimate.maxMinor)
-                    : 'Cost not estimated'}
+                  {page.answers.hours?.name || 'Standard full-time'}
+                </span>
+              </div>
+              <div className="p-3 rounded-lg border border-border bg-muted/20">
+                <span className="text-muted-foreground block">Duration</span>
+                <span className="font-semibold text-foreground text-sm mt-0.5 block truncate">
+                  {page.answers.duration?.name || '1-3 months'}
                 </span>
               </div>
             </div>
           </section>
         </div>
 
-        {/* RIGHT COLUMN / RIGHT RAIL (Spec 4 S6: Contact & Activity timeline) */}
+        {/* RIGHT COLUMN: Dedicated Support & Activity Timeline */}
         <div className="space-y-8">
-          {/* Card 1: Your {advisorName} contact */}
+          {/* Card 1: Your Contact */}
           <section
-            aria-labelledby="advisor-contact-title"
+            data-testid="request-contact-card"
+            aria-labelledby="contact-card-title"
             className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4"
           >
             <div className="space-y-1">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Dedicated Support
               </span>
-              <h2 id="advisor-contact-title" className="text-lg font-bold text-foreground font-display">
-                Your {advisorName} contact
+              <h2 id="contact-card-title" className="text-base font-bold text-foreground">
+                Your Support Contact
               </h2>
             </div>
 
             <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-2">
               {isLive && page.ownerName ? (
                 <>
-                  <div className="flex items-center gap-2 text-foreground font-semibold">
+                  <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
                     <UserCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                     <span>{page.ownerName}</span>
                   </div>
@@ -1009,62 +1168,143 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                     <span>{page.ownerTeamName || 'Flexible Workforce'}</span>
                   </div>
                   <p className="text-xs text-muted-foreground pt-1 border-t border-border/40">
-                    Assigned request owner overseeing delivery and candidate onboarding.
+                    Assigned delivery owner overseeing candidate sourcing and contracting.
                   </p>
                 </>
               ) : (
                 <>
-                  <div className="flex items-center gap-2 text-foreground font-semibold">
+                  <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
                     <Building2 className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                    <span>{page.ownerTeamName || 'Flexible Workforce team'}</span>
+                    <span>{page.ownerTeamName || 'Flexible Workforce Team'}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    This team will manage candidate sourcing, vendor brief distribution, and contracting once approved.
+                    This dedicated team manages vendor brief distribution, candidate screening, and onboarding upon approval.
                   </p>
                 </>
               )}
             </div>
           </section>
 
-          {/* Card 2: Activity Timeline (in time order) */}
+          {/* Card 2: Activity List (Spec 15.7: includes Reserved AED x on {line}, Released, etc.) */}
           <section
-            aria-labelledby="activity-timeline-title"
+            data-testid="request-activity-list"
+            aria-labelledby="activity-title"
             className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h2 id="activity-timeline-title" className="text-lg font-bold text-foreground font-display">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 id="activity-title" className="text-base font-bold text-foreground">
                 Activity
               </h2>
-              <span className="text-xs text-muted-foreground">Chronological</span>
+              <span className="text-xs text-muted-foreground">Audit Log</span>
             </div>
 
-            <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
-              {activityTimeline.map((item) => (
-                <div key={item.id} className="relative group text-xs sm:text-sm">
-                  {/* Timeline dot */}
-                  <span className="absolute -left-6 top-1.5 w-4 h-4 rounded-full border-2 border-background bg-primary" />
-
-                  <div className="space-y-0.5">
-                    <p className="font-semibold text-foreground">{item.title}</p>
-                    {item.detail && <p className="text-xs text-muted-foreground">{item.detail}</p>}
+            {activityEvents.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4 text-center">
+                No activity recorded yet.
+              </p>
+            ) : (
+              <div className="relative pl-5 space-y-5 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
+                {activityEvents.map((item) => (
+                  <div key={item.id} data-testid="activity-item" className="relative text-xs space-y-1">
+                    <span className="absolute -left-5 top-1 w-3 h-3 rounded-full border-2 border-background bg-primary" />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-foreground">{item.title}</p>
+                      {item.badge && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-muted text-muted-foreground">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                    {item.detail && <p className="text-muted-foreground">{item.detail}</p>}
                     {item.actor && (
-                      <p className="text-xs font-medium text-foreground/80">By: {item.actor}</p>
+                      <p className="text-muted-foreground font-medium">By: {item.actor}</p>
                     )}
                     {item.comment && (
-                      <blockquote className="text-xs text-muted-foreground italic border-l border-primary/40 pl-2 mt-1">
+                      <blockquote className="italic border-l border-primary/40 pl-2 text-muted-foreground">
                         &ldquo;{item.comment}&rdquo;
                       </blockquote>
                     )}
-                    <span className="text-[11px] text-muted-foreground block pt-0.5">
+                    <span className="text-[11px] text-muted-foreground/70 block">
                       {formatDisplayDate(item.at)} {formatDisplayTime(item.at)}
                     </span>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </div>
+
+      {/* ============================================================ */}
+      {/* 5. COLLAPSIBLE TRACKING PLACEHOLDER (Spec 4 S6, Spec 15.7) */}
+      {/* ============================================================ */}
+      <section
+        id="tracking-stepper"
+        data-testid="tracking-stepper"
+        aria-labelledby="tracking-title"
+        className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4"
+      >
+        <button
+          type="button"
+          onClick={() => setIsTrackingExpanded(!isTrackingExpanded)}
+          className="w-full flex items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg py-1 min-h-[44px]"
+        >
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block">
+              Lifecycle Tracking
+            </span>
+            <h2 id="tracking-title" className="text-lg font-bold text-foreground font-display">
+              Request Delivery Pipeline
+            </h2>
+          </div>
+          <ChevronDown
+            className={`w-5 h-5 text-muted-foreground transition-transform duration-200 ${
+              isTrackingExpanded ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {isTrackingExpanded && (
+          <div className="space-y-3 pt-2">
+            <div className="rounded-xl border border-primary/30 bg-primary/[0.03] p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center">
+                  1
+                </span>
+                <span className="text-sm font-semibold text-foreground">Approved Governance</span>
+              </div>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                {isLive ? 'Live' : 'Active'}
+              </span>
+            </div>
+
+            {[
+              { stepNo: 2, label: 'Brief to vendors' },
+              { stepNo: 3, label: 'Candidate Shortlist' },
+              { stepNo: 4, label: 'Interviews' },
+              { stepNo: 5, label: 'Contracting' },
+              { stepNo: 6, label: 'Candidate Placed' },
+            ].map((step) => (
+              <div
+                key={`step-${step.stepNo}`}
+                className="rounded-xl border border-border/50 bg-muted/20 p-4 flex items-center justify-between opacity-60 cursor-not-allowed select-none"
+                aria-disabled="true"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-full bg-muted text-muted-foreground font-medium text-xs flex items-center justify-center border border-border">
+                    {step.stepNo}
+                  </span>
+                  <span className="text-sm font-medium text-foreground">{step.label}</span>
+                </div>
+                <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-medium border border-border/80">
+                  Next release
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* WITHDRAW CONFIRMATION DIALOG */}
       <Dialog open={isWithdrawOpen} onOpenChange={setIsWithdrawOpen}>
@@ -1072,7 +1312,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           <DialogHeader>
             <DialogTitle>Withdraw request</DialogTitle>
             <DialogDescription>
-              Are you sure you want to withdraw this request? The approval instance will be stopped immediately. This action cannot be undone.
+              Are you sure you want to withdraw this request? The approval instance will be stopped immediately and reserved budget will be released.
             </DialogDescription>
           </DialogHeader>
 
