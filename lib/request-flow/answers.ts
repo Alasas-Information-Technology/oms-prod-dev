@@ -48,13 +48,30 @@ export const SUGGESTED_QUESTIONS: Record<string, AnswerKey> = {
   costBasis: 'costBasis',
 };
 
+export const BRAIN_QUESTIONS: AnswerKey[] = [
+  'workType',
+  'level',
+  'area',
+  'location',
+  'speed',
+  'hours',
+  'situation',
+  'duration',
+];
+
+export const BRAIN_REQUIRED_QUESTIONS: AnswerKey[] = [
+  'workType',
+  'level',
+  'location',
+  'speed',
+  'hours',
+  'situation',
+  'duration',
+];
+
 export const STEP_QUESTIONS: Record<number, AnswerKey[]> = {
-  2: ['workType', 'level', 'area'],
-  3: ['location'],
-  4: ['speed'],
-  5: ['hours'],
-  6: ['situation', 'duration'],
-  7: ['costBasis'],
+  2: BRAIN_QUESTIONS,
+  3: ['costBasis'],
 };
 
 export const REQUIRED_ANSWERS: AnswerKey[] = [

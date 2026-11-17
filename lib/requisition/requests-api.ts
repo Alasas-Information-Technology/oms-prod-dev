@@ -275,7 +275,16 @@ export interface SubmitResponseDto {
     budgetStatus: string;
     cost: number;
   }>;
-  route: Array<any>;
+  route: Array<Record<string, unknown>>;
+}
+
+export interface DraftListItemDto {
+  id: string;
+  code: string;
+  firstDesignation: string | null;
+  lineCount: number;
+  updatedAt: string;
+  expiresAt: string | null;
 }
 
 export const requestsApi = {
@@ -345,6 +354,11 @@ export const requestsApi = {
     return res.data;
   },
 
+  async listDrafts(): Promise<DraftListItemDto[]> {
+    const res = await api.get<DraftListItemDto[]>("/requisition/drafts");
+    return res.data;
+  },
+
   async createDraft(payload?: CreateDraftPayload): Promise<DraftDocumentDto> {
     const res = await api.post("/requisition/drafts", payload || {});
     return res.data;
@@ -373,12 +387,12 @@ export const requestsApi = {
     return res.data;
   },
 
-  async preview(payload: any): Promise<{ lines: any[]; summary: any; route: any[] }> {
+  async preview(payload: unknown): Promise<{ lines: unknown[]; summary: unknown; route: unknown[] }> {
     const res = await api.post("/requisition/preview", payload);
     return res.data;
   },
 
-  async validateDraft(id: string): Promise<{ ready: boolean; issues: any[] }> {
+  async validateDraft(id: string): Promise<{ ready: boolean; issues: unknown[] }> {
     const res = await api.post(`/requisition/drafts/${encodeURIComponent(id)}/validate`);
     return res.data;
   },

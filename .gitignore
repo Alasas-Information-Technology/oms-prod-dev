@@ -46,3 +46,4 @@ test-results/
 /docs/evidence/identity/private/
 
 .test-output/
+.next-test/

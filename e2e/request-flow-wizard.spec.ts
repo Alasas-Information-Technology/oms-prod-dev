@@ -144,27 +144,27 @@ async function completeToReview(
   await expect(page.getByTestId('step-cards-2')).toBeVisible();
   await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
   await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
-  await continueStep(page);
-  await expect(page.getByTestId('step-cards-3')).toBeVisible();
   if (options.location) await pickCode(page, 'location', options.location);
   else await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
-  await continueStep(page);
-  await expect(page.getByTestId('step-cards-4')).toBeVisible();
   if (options.speed) await pickCode(page, 'speed', options.speed);
   else await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
-  await continueStep(page);
-  await expect(page.getByTestId('step-cards-5')).toBeVisible();
   await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
-  await continueStep(page);
-  await expect(page.getByTestId('step-cards-6')).toBeVisible();
   if (options.situation) await pickCode(page, 'situation', options.situation);
   else await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
   if (options.duration) await pickCode(page, 'duration', options.duration);
   else await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
   await continueStep(page);
-  await expect(page.getByTestId('step-cards-7')).toBeVisible();
+
+  await expect(page.getByTestId('step-budget-container')).toBeVisible();
+  const gradeCheckboxes = page.locator('[data-testid^="grade-checkbox-"]');
+  if ((await gradeCheckboxes.count()) > 0) {
+    await gradeCheckboxes.first().click();
+  }
+  await page.getByTestId('funding-type-card-UNBUDGETED').click();
+  await page.getByTestId('additional-budget-reason').fill('Special project required by business unit director for Q3.');
   await page.locator(firstOption('[data-testid="radiogroup-costBasis"]')).first().click();
   await continueStep(page);
+
   await expect(page.getByTestId('step-review-container')).toBeVisible();
   await expect(page.getByTestId('brief-text-display')).not.toBeEmpty({ timeout: 60000 });
 }
@@ -420,8 +420,8 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
       await expect(page.getByTestId('summary-card-speed')).toContainText('no longer available');
       await expect(page.getByTestId('get-advice-button')).toBeDisabled();
 
-      await page.getByTestId('edit-step-4').click();
-      await expect(page.getByTestId('step-cards-4')).toBeVisible();
+      await page.getByTestId('edit-step-2').click();
+      await expect(page.getByTestId('step-cards-2')).toBeVisible();
       await expect(page.getByTestId('unavailable-badge')).toBeVisible();
       await expect(page.getByTestId('unavailable-note-speed')).toBeVisible();
       await expect(page.getByTestId('wizard-continue-button')).toBeDisabled();
@@ -439,9 +439,13 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     const saved = await backend<DraftPage & { briefText: string }>(`/requisition/requests/${id}`, token);
     await expect(page.getByTestId('brief-text-display')).toHaveText(saved.body.briefText);
 
-    for (const step of [2, 3, 4, 5, 6, 7]) {
+    for (const step of [2, 3]) {
       await page.getByTestId(`edit-step-${step}`).click();
-      await expect(page.getByTestId(`step-cards-${step}`)).toBeVisible();
+      if (step === 2) {
+        await expect(page.getByTestId('step-cards-2')).toBeVisible();
+      } else {
+        await expect(page.getByTestId('step-budget-container')).toBeVisible();
+      }
       await expect(page.getByText('Editing from Review')).toBeVisible();
       await page.getByTestId('wizard-back-button').click();
       await expect(page.getByTestId('step-review-container')).toBeVisible();
@@ -462,7 +466,9 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await page.getByTestId('need-text-input').fill(
       'A trade show has brought in a wave of new leads and we need 3 developers to follow them up from next week for about three months',
     );
-    await expect(page.getByTestId('live-suggestions-box')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('suggestions-pill')).toBeVisible({ timeout: 30000 });
+    await page.getByTestId('suggestions-pill').click();
+    await expect(page.getByTestId('suggestions-panel')).toBeVisible();
     await expect(page.getByTestId('suggestion-item-situation')).toContainText('Surge or peak');
     await expect(page.getByTestId('suggestion-item-speed')).toContainText('Within days');
     await expect(page.getByTestId('suggestion-item-duration')).toContainText('1 to 3 months');

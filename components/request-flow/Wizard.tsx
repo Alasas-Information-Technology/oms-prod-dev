@@ -2,13 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, ArrowLeft, ArrowRight, RefreshCw, Trash2 } from 'lucide-react';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import {
   autosaveDraft,
+  autosaveRevision,
   createDraft,
   discardDraft,
   extractSuggestions,
+  getBudgetOptions,
   getRequestPage,
   readApiError,
   validateDraft,
@@ -16,11 +17,14 @@ import {
 import type {
   AnswerKey,
   AutosaveDraftInput,
+  BudgetAutosaveInput,
+  BudgetOptionsResult,
   ChosenAnswer,
   DesignationSummary,
   ExtractSuggestion,
   RequestCatalog,
   RequestPage,
+  SavedBudgetDetail,
   ValidationItem,
 } from '@/lib/request-flow/types';
 import {
@@ -37,8 +41,12 @@ import {
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import { StepNeed } from './StepNeed';
 import { StepCards } from './StepCards';
+import { StepBudget } from './StepBudget';
 import { StepReview } from './StepReview';
+import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import { DiscardModal } from './DiscardModal';
+import { WizardToolbar } from './WizardToolbar';
+import SidebarInsetLoader from '../ui/sidebarinsetloader';
 
 interface WizardProps {
   initialDraftId?: string;
@@ -91,6 +99,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
 
+  // Budget state for Step 3
+  const [budgetOptions, setBudgetOptions] = useState<BudgetOptionsResult | null>(null);
+  const [savedBudget, setSavedBudget] = useState<SavedBudgetDetail | null>(null);
+  const [budgetInput, setBudgetInput] = useState<BudgetAutosaveInput | null>(null);
+
   const draftIdRef = useRef<string | null>(draftId);
   const versionRef = useRef(1);
   const stepRef = useRef(1);
@@ -99,6 +112,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const resourcesRef = useRef(1);
   const routeRef = useRef<string | null>(preferredRouteCode);
   const answersRef = useRef<AnswersState>(emptyAnswers());
+  const budgetInputRef = useRef<BudgetAutosaveInput | null>(null);
+  const savedBudgetRef = useRef<SavedBudgetDetail | null>(null);
   const countTouchedRef = useRef(false);
   const initialisedRef = useRef(false);
   const readyRef = useRef(false);
@@ -108,6 +123,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const extractToken = useRef(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const reviewToken = useRef(0);
+  const isRevisionRef = useRef(false);
+  const enqueueSaveRef = useRef<(stepValue: number) => Promise<void>>(() => Promise.resolve());
 
   const applyAnswers = useCallback((next: AnswersState) => {
     answersRef.current = next;
@@ -115,16 +132,20 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, []);
 
   const applyPage = useCallback((page: RequestPage) => {
+    if (page.status === 'SENT_BACK') {
+      isRevisionRef.current = true;
+    }
     draftIdRef.current = page.id;
     versionRef.current = page.version;
-    stepRef.current = page.wizardStep;
+    const initialStep = page.status === 'SENT_BACK' ? 4 : Math.min(4, Math.max(1, page.wizardStep));
+    stepRef.current = initialStep;
     designationRef.current = page.role
       ? {
-          id: page.role.id,
-          code: page.role.code,
-          name: page.role.name,
-          summary: null,
-        }
+        id: page.role.id,
+        code: page.role.code,
+        name: page.role.name,
+        summary: null,
+      }
       : null;
     needRef.current = page.needText ?? '';
     resourcesRef.current = page.resources;
@@ -132,7 +153,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
     setDraftId(page.id);
     setRequisitionNo(page.requisitionNo);
-    setStep(page.wizardStep);
+    setStep(initialStep);
     setDesignation(designationRef.current);
     setNeedText(needRef.current);
     setResources(page.resources);
@@ -140,6 +161,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setCountTouched(page.resources !== 1);
     countTouchedRef.current = page.resources !== 1;
     applyAnswers(answersFromPage(page));
+
+    savedBudgetRef.current = page.budget ?? null;
+    setSavedBudget(page.budget ?? null);
+    if (page.budget) {
+      const bInput: BudgetAutosaveInput = {
+        fundingType: page.budget.fundingType,
+        additionalBudgetReason: page.budget.additionalBudgetReason,
+        grades: page.budget.cost?.grades
+          ?.filter((g) => Boolean(g.gradeId))
+          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })),
+        lines: page.budget.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })),
+      };
+      budgetInputRef.current = bInput;
+      setBudgetInput(bInput);
+    }
   }, [applyAnswers]);
 
   const reloadLatest = useCallback(async () => {
@@ -165,9 +201,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
         ),
         preferredRouteCode: routeRef.current,
         answers: draftAnswerInput(answersRef.current),
+        budget: budgetInputRef.current,
       };
       try {
-        const result = await autosaveDraft(id, payload);
+        const result = isRevisionRef.current
+          ? await autosaveRevision(id, payload)
+          : await autosaveDraft(id, payload);
         versionRef.current = result.version;
         setSaveState('SAVED');
         setSavedAt(clockTime(result.savedAt));
@@ -192,14 +231,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
         if (retryTimer.current) clearTimeout(retryTimer.current);
         if (!navigatingRef.current) {
           retryTimer.current = setTimeout(() => {
-            void enqueueSave(stepRef.current);
+            void enqueueSaveRef.current(stepRef.current);
           }, RETRY_DELAY);
         }
       }
     });
     saveQueue.current = task.catch(() => undefined);
     return saveQueue.current;
-  }, [reloadLatest]);
+  }, [reloadLatest, catalog]);
+
+  useEffect(() => {
+    enqueueSaveRef.current = enqueueSave;
+  }, [enqueueSave]);
 
   const scheduleSave = useCallback(() => {
     if (!readyRef.current || navigatingRef.current) return;
@@ -250,6 +293,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
     };
   }, []);
 
+  // Fetch fresh budget options on entering step 3
+  useEffect(() => {
+    if (step === 3 && draftId) {
+      void getBudgetOptions(draftId)
+        .then((opts) => {
+          setBudgetOptions(opts);
+        })
+        .catch(() => {
+          // ignore error
+        });
+    }
+  }, [step, draftId]);
+
   const hasUnavailable = useMemo(() => {
     if (!catalog) return false;
     return ANSWER_KEYS.some((key) => {
@@ -271,12 +327,62 @@ export function Wizard({ initialDraftId }: WizardProps) {
     });
   }, [answers, catalog, designation, needText, resources, step]);
 
-  const currentStepValid = problems.length === 0;
+  const budgetProblems = useMemo(() => {
+    if (step !== 3) return [];
+    const step3Problems: { key: string; message: string }[] = [];
+
+    // Part A: Grades
+    if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
+      const grades =
+        budgetInput?.grades ??
+        (savedBudget?.cost?.grades
+          ?.filter((g) => Boolean(g.gradeId))
+          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })) ?? []);
+      const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
+      if (grades.length === 0) {
+        step3Problems.push({ key: 'grades', message: 'Select at least one grade.' });
+      } else if (totalPos !== resources) {
+        step3Problems.push({
+          key: 'grades',
+          message: `Positions across grades must add up to exactly ${resources}.`,
+        });
+      }
+    }
+
+    // Part B: Funding
+    const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+    if (!currentFunding) {
+      step3Problems.push({ key: 'fundingType', message: 'Choose a funding type.' });
+    } else if (currentFunding === 'UNBUDGETED') {
+      const reason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+      if (!reason || reason.trim().length < 20) {
+        step3Problems.push({
+          key: 'reason',
+          message: 'Reason for unbudgeted request must be at least 20 characters.',
+        });
+      }
+    } else {
+      const lines =
+        budgetInput?.lines ??
+        (savedBudget?.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })) ?? []);
+      if (lines.length === 0) {
+        step3Problems.push({ key: 'lines', message: 'Select at least one budget line.' });
+      }
+    }
+
+    return step3Problems;
+  }, [step, budgetInput, savedBudget, budgetOptions, resources]);
+
+  const allProblems = useMemo(() => {
+    return [...problems, ...budgetProblems];
+  }, [problems, budgetProblems]);
+
+  const currentStepValid = allProblems.length === 0;
 
   const completedSteps = useMemo(() => {
     if (!catalog) return new Set<number>();
     const completed = new Set<number>();
-    for (let number = 1; number <= 7; number += 1) {
+    for (let number = 1; number <= 3; number += 1) {
       const found = stepProblems(number, {
         designationId: designation?.id ?? null,
         needText,
@@ -285,10 +391,41 @@ export function Wizard({ initialDraftId }: WizardProps) {
         catalog,
         answers,
       });
-      if (found.length === 0) completed.add(number);
+      if (number === 3) {
+        const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+        const currentGrades =
+          budgetInput?.grades ??
+          (savedBudget?.cost?.grades
+            ?.filter((g) => Boolean(g.gradeId))
+            .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })) ?? []);
+        const currentLines =
+          budgetInput?.lines ??
+          (savedBudget?.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })) ?? []);
+        const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+
+        let bValid = true;
+        if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
+          const totalPos = currentGrades.reduce((sum, g) => sum + g.resources, 0);
+          if (totalPos !== resources) bValid = false;
+        }
+        if (!currentFunding) {
+          bValid = false;
+        } else if (currentFunding === 'UNBUDGETED') {
+          if (!reasonValid(currentReason)) bValid = false;
+        } else {
+          if (currentLines.length === 0) bValid = false;
+        }
+        if (found.length === 0 && bValid) completed.add(number);
+      } else {
+        if (found.length === 0) completed.add(number);
+      }
     }
     return completed;
-  }, [answers, catalog, designation, needText, resources]);
+  }, [answers, catalog, designation, needText, resources, budgetInput, savedBudget, budgetOptions]);
+
+  function reasonValid(r: string): boolean {
+    return r.trim().length >= 20 && r.trim().length <= 1000;
+  }
 
   const loadReview = useCallback(async () => {
     const id = draftIdRef.current;
@@ -296,8 +433,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
     const token = reviewToken.current + 1;
     reviewToken.current = token;
     setReviewLoading(true);
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
     try {
-      await enqueueSave(8);
+      await enqueueSave(4);
       const [page, validation] = await Promise.all([getRequestPage(id), validateDraft(id)]);
       if (reviewToken.current !== token) return;
       versionRef.current = page.version;
@@ -322,7 +463,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [enqueueSave]);
 
   useEffect(() => {
-    if (step !== 8) return;
+    if (step !== 4) return;
     if (!readyRef.current) return;
     void loadReview();
   }, [step, loadReview, initialLoading]);
@@ -360,43 +501,27 @@ export function Wizard({ initialDraftId }: WizardProps) {
     return () => clearTimeout(timer);
   }, [catalog, designation, draftId, needText]);
 
-  function confirmSuggestionsForStep(stepNumber: number): AnswersState {
-    const next: AnswersState = { ...answersRef.current };
-    for (const key of STEP_QUESTIONS[stepNumber] ?? []) {
-      const suggestion = suggestions[key];
-      if (next[key] || !suggestion) continue;
-      const option = optionsFor(catalog as RequestCatalog, key).find(
-        (item) => item.value === suggestion.code,
-      );
-      if (!option) continue;
-      next[key] = { value: option.value, label: option.label, source: 'EXTRACTED' };
-    }
-    applyAnswers(next);
-    return next;
-  }
-
   function goToStep(nextStep: number) {
     stepRef.current = nextStep;
     setStep(nextStep);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (readyRef.current) void enqueueSave(nextStep);
+    if (readyRef.current && nextStep !== 4) void enqueueSave(nextStep);
   }
 
   function handleContinue() {
     if (!currentStepValid) return;
-    confirmSuggestionsForStep(step);
     if (returnToReview) {
       setReturnToReview(false);
-      goToStep(8);
+      goToStep(4);
       return;
     }
-    if (step < 8) goToStep(step + 1);
+    if (step < 4) goToStep(step + 1);
   }
 
   function handleBack() {
     if (returnToReview) {
       setReturnToReview(false);
-      goToStep(8);
+      goToStep(4);
       return;
     }
     if (step > 1) goToStep(step - 1);
@@ -442,13 +567,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
     scheduleSave();
   }
 
-  function handleAcceptSuggestion(key: AnswerKey, suggestion: ExtractSuggestion) {
-    if (answersRef.current[key]) return;
+  function handleApplySuggestion(key: AnswerKey, value: string, label: string) {
     const next: AnswersState = { ...answersRef.current };
-    next[key] = { value: suggestion.code, label: suggestion.label, source: 'EXTRACTED' };
+    next[key] = { value, label, source: 'EXTRACTED' };
     applyAnswers(next);
     scheduleSave();
   }
+
+  const handleBudgetChange = useCallback((nextBudget: BudgetAutosaveInput) => {
+    budgetInputRef.current = nextBudget;
+    setBudgetInput(nextBudget);
+    scheduleSave();
+  }, [scheduleSave]);
 
   async function handleGetAdvice() {
     if (!review || review.items.length > 0 || hasUnavailable || reviewLoading) return;
@@ -462,7 +592,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       retryTimer.current = null;
     }
     try {
-      await enqueueSave(8);
+      await enqueueSave(4);
       const id = draftIdRef.current;
       if (!id) return;
       const latest = await getRequestPage(id);
@@ -488,10 +618,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   if (!catalog && !catalogError) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-16 text-center">
-        <RefreshCw className="mx-auto h-8 w-8 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
-        <p className="mt-3 text-sm font-medium text-foreground">Loading the request catalog…</p>
-      </div>
+      <SidebarInsetLoader
+        label='Loading the request catalog'
+        sublabel='Please wait while we load data from the request catalog'
+        placement="below-header"
+        variant='grid' />
     );
   }
 
@@ -515,173 +646,161 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   if (!catalog || initialLoading || !draftId) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-16 text-center">
-        <RefreshCw className="mx-auto h-8 w-8 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
-        <p className="mt-3 text-sm font-medium text-foreground">Preparing your draft…</p>
-      </div>
+      <SidebarInsetLoader
+        label='Preparing your draft'
+        sublabel='Please wait while we prepare your draft'
+        placement="below-header"
+        variant='grid' />
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
-      <header className="flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap items-center gap-3">
-          <span
-            data-testid="requisition-code-badge"
-            className="rounded border border-border bg-muted px-2.5 py-1 font-mono text-xs font-bold text-foreground"
+    <div className="flex min-h-screen flex-col justify-between">
+      <div className="mx-auto w-full space-y-6 px-4 py-6 pb-28">
+        {conflictNotice ? (
+          <div
+            data-testid="version-conflict-banner"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-xs text-danger"
           >
-            {requisitionNo || 'DRAFT'}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {returnToReview ? 'Editing from Review' : `Step ${step} of ${WIZARD_STEPS.length}`}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-xs">
-          <div data-testid="autosave-indicator" className="flex items-center gap-1.5 font-medium" role="status">
-            {saveState === 'SAVING' ? (
-              <span className="text-primary">Saving…</span>
-            ) : saveState === 'SAVED' ? (
-              <span className="text-muted-foreground">{savedAt ? `Saved ${savedAt}` : 'Saved'}</span>
-            ) : saveState === 'ERROR' ? (
-              <span className="flex items-center gap-1 text-danger">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Couldn&apos;t save. Retrying</span>
-              </span>
-            ) : saveState === 'CONFLICT' ? (
-              <span className="text-danger">Draft changed elsewhere</span>
-            ) : null}
+            <span>{conflictNotice}</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="min-h-[44px] rounded bg-danger px-3 font-semibold text-destructive-foreground"
+            >
+              Reload the page
+            </button>
           </div>
+        ) : null}
 
-          <button
-            type="button"
-            data-testid="discard-draft-button"
-            onClick={() => setDiscardOpen(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded px-2 text-xs text-muted-foreground hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Discard</span>
-          </button>
-        </div>
-      </header>
+        <div className="flex flex-col items-start gap-8 lg:flex-row">
+          <WizardRail
+            currentStep={step}
+            completedSteps={completedSteps}
+            onStepClick={(target) => {
+              if (returnToReview) setReturnToReview(false);
+              goToStep(target);
+            }}
+          />
 
-      {conflictNotice ? (
-        <div
-          data-testid="version-conflict-banner"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-xs text-danger"
-        >
-          <span>{conflictNotice}</span>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="min-h-[44px] rounded bg-danger px-3 font-semibold text-destructive-foreground"
-          >
-            Reload the page
-          </button>
-        </div>
-      ) : null}
+          <main className="w-full min-w-0 flex-1 space-y-8">
+            {step === 1 ? (
+              <StepNeed
+                catalog={catalog}
+                limits={catalog.limits}
+                designation={designation}
+                needText={needText}
+                resources={resources}
+                preferredRouteCode={preferredRouteCode}
+                suggestions={suggestions}
+                suggestedCount={suggestedCount}
+                countTouched={countTouched}
+                answers={answers}
+                advisorName={catalog.advisorName}
+                onPickDesignation={handlePickDesignation}
+                onNeedChange={handleNeedChange}
+                onResourcesChange={handleResourcesChange}
+                onPreferredRouteChange={handleRouteChange}
+                onAcceptSuggestion={(key, s) => handleApplySuggestion(key, s.code, s.label)}
+              />
+            ) : null}
 
-      <div className="flex flex-col items-start gap-8 lg:flex-row">
-        <WizardRail
-          currentStep={step}
-          completedSteps={completedSteps}
-          onStepClick={(target) => {
-            if (returnToReview) setReturnToReview(false);
-            goToStep(target);
-          }}
-        />
-
-        <main className="w-full min-w-0 flex-1 space-y-8">
-          {step === 1 ? (
-            <StepNeed
-              catalog={catalog}
-              limits={catalog.limits}
-              designation={designation}
-              needText={needText}
-              resources={resources}
-              preferredRouteCode={preferredRouteCode}
-              suggestions={suggestions}
-              suggestedCount={suggestedCount}
-              countTouched={countTouched}
-              answers={answers}
-              advisorName={catalog.advisorName}
-              onPickDesignation={handlePickDesignation}
-              onNeedChange={handleNeedChange}
-              onResourcesChange={handleResourcesChange}
-              onPreferredRouteChange={handleRouteChange}
-              onAcceptSuggestion={handleAcceptSuggestion}
-            />
-          ) : null}
-
-          {step >= 2 && step <= 7 ? (
-            <StepCards
-              stepNumber={step}
-              catalog={catalog}
-              answers={answers}
-              suggestions={suggestions}
-              onSelect={handleSelectAnswer}
-            />
-          ) : null}
-
-          {step === 8 ? (
-            <>
-              {searchParams.get('adviceChanged') === '1' ? (
-                <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
-                  Your request changed. Review it and get fresh advice.
-                </p>
-              ) : null}
-              <StepReview
+            {step === 2 ? (
+              <StepCards
+                stepNumber={2}
                 catalog={catalog}
                 answers={answers}
-                briefText={review?.briefText ?? ''}
-                advisorName={catalog.advisorName}
-                items={review?.items ?? []}
-                loading={reviewLoading || review === null}
-                hasUnavailable={hasUnavailable}
-                onEditStep={handleEditStep}
-                onGetAdvice={() => void handleGetAdvice()}
-                advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
+                onSelect={handleSelectAnswer}
               />
-            </>
-          ) : null}
+            ) : null}
 
-          {step < 8 ? (
-            <footer className="flex flex-col justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
-              <div>
-                {step > 1 || returnToReview ? (
-                  <button
-                    type="button"
-                    data-testid="wizard-back-button"
-                    onClick={handleBack}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                    <span>{returnToReview ? 'Cancel to Review' : 'Back'}</span>
-                  </button>
-                ) : null}
-              </div>
+            {step === 3 ? (
+              <StepBudget
+                requestId={draftId}
+                catalog={catalog}
+                resources={resources}
+                roleName={designation?.name}
+                levelName={answers.level?.label}
+                locationName={answers.location?.label}
+                options={budgetOptions}
+                savedBudget={savedBudget}
+                answers={answers}
+                onSelectAnswer={handleSelectAnswer}
+                onBudgetChange={handleBudgetChange}
+              />
+            ) : null}
 
-              <div className="flex flex-col items-end gap-1.5">
-                <button
-                  type="button"
-                  data-testid="wizard-continue-button"
-                  disabled={!currentStepValid}
-                  onClick={handleContinue}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-primary px-8 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span>{returnToReview ? 'Update and return to Review' : 'Continue'}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-                {!currentStepValid && problems.length > 0 ? (
-                  <p data-testid="step-validation-message" className="text-right text-xs text-danger" role="status">
-                    {problems[0].message}
+            {step === 4 ? (
+              <>
+                {searchParams.get('adviceChanged') === '1' ? (
+                  <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
+                    Your request changed. Review it and get fresh advice.
                   </p>
                 ) : null}
-              </div>
-            </footer>
-          ) : null}
-        </main>
+                <StepReview
+                  catalog={catalog}
+                  answers={answers}
+                  briefText={review?.briefText ?? ''}
+                  advisorName={catalog.advisorName}
+                  items={review?.items ?? []}
+                  loading={reviewLoading || review === null}
+                  hasUnavailable={hasUnavailable}
+                  onEditStep={handleEditStep}
+                  onGetAdvice={() => void handleGetAdvice()}
+                  advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
+                />
+              </>
+            ) : null}
+          </main>
+        </div>
       </div>
+
+      <FloatingSuggestionsPanel
+        catalog={catalog}
+        suggestions={suggestions}
+        answers={answers}
+        onApply={handleApplySuggestion}
+        onJumpToQuestion={(key) => {
+          if (STEP_QUESTIONS[2]?.includes(key) && step !== 2) {
+            goToStep(2);
+          } else if (key === 'costBasis' && step !== 3) {
+            goToStep(3);
+          }
+        }}
+      />
+
+      <WizardToolbar
+        draftId={draftId}
+        requisitionNo={requisitionNo}
+        currentStep={step}
+        totalSteps={WIZARD_STEPS.length}
+        returnToReview={returnToReview}
+        saveStatus={saveState}
+        savedAt={savedAt}
+        continueDisabled={
+          step === 4
+            ? reviewLoading || review === null || hasUnavailable || (review?.items ? review.items.length > 0 : false) || saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'
+            : !currentStepValid
+        }
+        continueLabel={
+          returnToReview
+            ? 'Update and return to Review'
+            : step === 4
+              ? reviewLoading
+                ? 'Evaluating routes…'
+                : 'Get route advice'
+              : 'Continue'
+        }
+        validationMessage={!currentStepValid && allProblems.length > 0 ? allProblems[0].message : null}
+        completedSteps={completedSteps}
+        onBack={handleBack}
+        onContinue={step === 4 ? () => void handleGetAdvice() : handleContinue}
+        onDiscard={() => setDiscardOpen(true)}
+        onStepClick={(target) => {
+          if (returnToReview) setReturnToReview(false);
+          goToStep(target);
+        }}
+      />
 
       <DiscardModal
         isOpen={discardOpen}

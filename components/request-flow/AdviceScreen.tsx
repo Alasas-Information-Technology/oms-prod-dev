@@ -9,6 +9,7 @@ import {
   readApiError,
   requestAdvice,
   submitRoute,
+  resubmitRoute,
 } from '@/lib/request-flow/api';
 import type {
   ContractRoute,
@@ -17,6 +18,10 @@ import type {
   RoutePreview,
   RouteSubmission,
 } from '@/lib/request-flow/types';
+import type { RouteScreen } from './types';
+import { TextShimmer } from '../loading-ui/text-shimmer';
+import LoaderMorphingBlob from '../ui/loader-morphing-blob';
+import { ProcessingTrace } from '../processing-trace';
 
 const button = 'min-h-11 rounded-lg border border-border px-4 py-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const primary = `${button} bg-primary text-primary-foreground`;
@@ -50,8 +55,11 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
   const [attempt, setAttempt] = useState(0);
   const [catalog, setCatalog] = useState<RequestCatalog>();
   const [advice, setAdvice] = useState<RouteAdvice>();
-  const [screen, setScreen] = useState<'analysing' | 'advice' | 'unavailable' | 'error'>('analysing');
+  const [screen, setScreen] = useState<RouteScreen>('analysing');
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+
   const [selected, setSelected] = useState('');
+  const [isSentBack, setIsSentBack] = useState(false);
   const [note, setNote] = useState('');
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -69,9 +77,12 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
       try {
         const [draft, routeCatalog] = await Promise.all([getRequestPage(id), getCatalog()]);
         if (controller.signal.aborted) return;
-        if (draft.status !== 'DRAFT') {
+        if (draft.status !== 'DRAFT' && draft.status !== 'SENT_BACK') {
           router.replace(`${review}?adviceChanged=1`);
           return;
+        }
+        if (draft.status === 'SENT_BACK') {
+          setIsSentBack(true);
         }
         setCatalog(routeCatalog);
         let result: RouteAdvice | undefined;
@@ -97,9 +108,9 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           setDeadline(Date.now() + failure.retryAfterSeconds * 1000);
           setMessage(
             failure.message ??
-              (failure.status === 429
-                ? 'Too many advice requests. You can wait or choose a route now.'
-                : 'Advice is unavailable. Try again or choose a route yourself.'),
+            (failure.status === 429
+              ? 'Too many advice requests. You can wait or choose a route now.'
+              : 'Advice is unavailable. Try again or choose a route yourself.'),
           );
           setScreen('unavailable');
         } else {
@@ -146,7 +157,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
     setMessage('');
     const decision: RouteSubmission['decision'] = !advice ? 'NO_ADVICE'
       : code === advice.recommendedRoute ? 'FOLLOW_ADVICE'
-      : code === advice.askedRoute ? 'KEEP_ASKED' : 'CHOOSE_OTHER';
+        : code === advice.askedRoute ? 'KEEP_ASKED' : 'CHOOSE_OTHER';
     const input: RouteSubmission = {
       expectedVersion,
       adviceId: advice?.adviceId ?? null,
@@ -157,7 +168,9 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
     const body = JSON.stringify(input);
     if (submitKey.current?.body !== body) submitKey.current = { body, key: crypto.randomUUID() };
     try {
-      const result = await submitRoute(id, input, submitKey.current.key);
+      const result = isSentBack
+        ? await resubmitRoute(id, input, submitKey.current.key)
+        : await submitRoute(id, input, submitKey.current.key);
       router.replace(`/app/requests/${result.id}`);
     } catch (error) {
       const details = readApiError(error);
@@ -197,15 +210,20 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
 
   if (screen === 'analysing') {
     return (
-      <section className="grid min-h-[60vh] w-full content-center gap-6 px-4 text-center" role="status">
-        <h1 className="text-3xl font-semibold">Reading your need</h1>
-        <p className="text-sm text-muted-foreground">
+      <section className="grid min-h-[calc(100vh-56px)] w-full content-center gap-2 px-4 text-center items-center" role="status">
+
+        <div className="flex justify-center mb-10">
+          <LoaderMorphingBlob variant="aurora" size="lg" />
+        </div>
+        <div className="flex justify-center">
+          <TextShimmer className="text-3xl font-medium font" baseColor='#7474C1' shimmerColor='#4AB7B6' duration={4} spread={3} >
+            Reading Your Need
+          </TextShimmer>
+        </div>
+        <p className="text-sm text-muted-foreground/50">
           {catalog?.advisorName ?? 'The advisor'} is comparing your answers with the seven routes.
         </p>
-        <div aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-full border border-primary text-primary motion-reduce:hidden">
-          ✦
-        </div>
-        <div aria-hidden="true" className="mx-auto h-1 w-full max-w-sm rounded-full bg-primary motion-safe:animate-pulse" />
+
       </section>
     );
   }
@@ -339,7 +357,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
       <div className="flex flex-wrap gap-2">
         {route && (
           <button type="button" className={primary} disabled={pending || !preview?.resolvable} onClick={() => void submit(route.routeCode)}>
-            Go with {route.routeName}
+            {isSentBack ? `Resubmit with ${route.routeName}` : `Go with ${route.routeName}`}
           </button>
         )}
         {asked && (
@@ -349,7 +367,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
             disabled={pending || !preview?.resolvable || !previews[asked.code]?.resolvable}
             onClick={() => void submit(asked.code)}
           >
-            Keep {asked.name} anyway
+            {isSentBack ? `Resubmit with ${asked.name}` : `Keep ${asked.name} anyway`}
           </button>
         )}
         <button type="button" className={button} disabled={pending} onClick={() => router.replace(review)}>

@@ -1,6 +1,6 @@
 # Requisition flow v2: describe the need, get route advice, approve (10 Nov 2026, revision 1 of 12 Nov)
 
-**Status.** Design for review. Files `requisition-flow-01-tables.sql`, `requisition-flow-02-masters-change.sql` and `requisition-flow-03-seed-views.sql` were run by DIEZ on 12 Nov and FX0 verified the schema (48 of 48 checks). FX1 and FX1b are partly built (catalog, drafts, reader, salary band, route processes, fixtures, readiness runner); FX1e finishes the back end, then FX2 and FX3. Nothing in this document has been proved end to end through the approval engine yet. The earlier `requisition-flow-02-seed-views.sql` is withdrawn.
+**Status.** Revision 2 of 16 Nov 2026: section 15 (four-step wizard, Budget step with reservation and lock, floating suggestions, three redesigned screens) wins where it differs from sections 1 to 14. Built and proved so far (revision 1): back end, 8-step wizard, advice, submit and approval through the real engine (FX3b, 13 of 13), request page (FR9). Revision 2 is not built. File 04 was run by DIEZ on 16 Nov; file 05 (clean-up) is written and has not been run.
 
 **Built from.** The FLEXIS demo video (the colleague's standalone proof of concept), the FLEXIS functionality document, the table catalogs of 10 Nov (`fae8e190-readme.md`, 148 tables) and 12 Nov (`0045f9e9-attachment.txt`, 153 tables, database `DIEZ-BUILD-DB-rehearsal-20261109`), and the existing OMS design: `OMS_Requisition_v4_Decisions.md`, `APPROVAL-ENGINE-DESIGN.md`, `REQUISITION-E2E-DRAFT-TO-HR.md`, `APPROVALS-HUB-AND-ACTIONS.md`, `REQUISITION-SETTINGS-GUIDE.md`, `NESTJS-STRUCTURE-SIMPLIFICATION.md`.
 
@@ -780,7 +780,14 @@ Prompts are in `REQUISITION-FLOW-V2-PROMPTS.md`. Run in order; 🛑 means stop a
 | FX1b3 | Backend part 2 finished | Done (12 Nov): readiness minimums, test people seed fixed and limited, W, E and V1 tests, revision |
 | FX1c | Backend part 3 | Done (12 Nov): advice input and hash, submit and resubmit persistence, old design removed, A1, A15, A20, S7 to S11, S16 |
 | FX1d | Backend part 4 | Partly done (12 Nov): route error details, status codes, process seed re-run, draft test gaps |
-| FX1e | Backend part 5 🛑 | Commit check, renames, E5 provider proof, whole-folder run, one type check method |
+| FX1e | Backend part 5 | Done (12 Nov): back end closed; 119 request-flow tests and 27 draft end-to-end tests pass. E5 provider proof moves to FX3 |
+| D1 to D3 | Demo path | Demo data and approvers, wizard and advice screens, request page and approver path; test suites follow in FX2, FX3, FR9 to FR12 |
+| BG0 | Revision 2 audit 🛑 | Read-only: budget and grade endpoints and data, engine support for several approvers on one step |
+| BG1 | Budget back end 1 🛑 | Options, save, validate, cost |
+| BG2 | Budget back end 2 🛑 | Reserve and release, budget line owners and Finance in the route |
+| BG3 | Budget step and floating suggestions | Front end |
+| BG4 | Review, Advice and Request page redesign | Front end |
+| BG5 | Revision 2 tests 🛑 | B-1 to B-14, F-1, R-1 to R-3 end to end |
 | FX2 | Front-end rework | Wizard and advice screens on the new catalog; type errors |
 | FX3 | Advisor test harness and the tests not yet run 🛑 | Test backend with the stub; routing fixtures (heads, budget owners); S1 to S6, S12 to S14, C1 to C5 and every NOT RUN item of FR2 to FR8 |
 | FR9 | Request page 🛑 | Routing, live, tracking placeholder, sent back, withdraw |
@@ -863,3 +870,139 @@ Prompts are in `REQUISITION-FLOW-V2-PROMPTS.md`. Run in order; 🛑 means stop a
 | Salary benchmark by role and category | The grade combination (`grade.tbl_Grade_Benifit`) and the salary range on `masters.tbl_Grades` |
 | One function-calling tool, temperature 0.2, route ids checked against the database, null score for omitted routes, scores clamped, rate limit 10 a minute, manager text as data | Kept (section 6) |
 | Factors `brain_skills`, `work_location`, `urgency`, `working_hours`, `situation`, `budget_type` | Type of work (`Request_Work_Type`), level (`Grade_Category`), area (`Job_Family`); location (`Deployment_Model`); speed (`Request_Speed`) and duration (`Request_Duration`); hours (`Request_Hours`); situation (`Request_Situation`); cost (`Request_Cost_Basis`) |
+
+---
+
+## 15. Revision 2 (16 Nov 2026): four-step wizard, Budget step with reservation, floating suggestions, three screens redesigned
+
+Decided by DIEZ on 16 Nov. Where this section differs from sections 1 to 14, this section wins. The source for the funding types is the OMS technical proposal, Stage 1 ("Budgeted items, Unallocated, Unbudgeted" and "immediately reserves the required funds"). The proposed layouts are on the design canvas "Requisition Flow Screens" (five artboards); if DIEZ exports them as images they go in `docs/design/requisition-flow/`. Section 15.7 is the binding description.
+
+### 15.1 What changes
+
+| Before (revision 1) | Now (revision 2) |
+| :--- | :--- |
+| 8 wizard steps: The need, Brain, Location, Speed, Working hours, Situation, Cost, Review | **4 steps: The need, Brain, Budget, Review.** Brain holds everything that was in steps 2 to 6 (15.2a) |
+| Step 7 "Cost": one question, the cost basis | Step 3 **"Budget"**: grades with people per grade, the funding type, budget lines with an amount per line, and the cost basis. It comes before the advice (decided 16 Nov) |
+| The manager does not pick grades; cost is a band from all grades of the combination (R11, R16) | The manager picks one or more grades and a number of people for each. `tbl_Requisition_Line_Grades` is written |
+| Route F uses 12 months, route AI has no estimate (R13) | **One cost for every route**: the months of the Duration answer. The figure the manager sees in step 7 is the figure that is reserved |
+| Nothing is reserved; `budget_status` stays `UNALLOCATED` (R25) | The amounts are **reserved on submit**, **locked on final approval** (line `budget_status` `INITIATION`), and released when the request is rejected, withdrawn or closed |
+| The budget owner is found by walking up the units (7.3) | The budget approvers are the **owners of the selected budget lines**; all must approve. Unbudgeted requests go to **Finance** instead |
+| A suggestion pre-selects a card in the form (S3, W10) | Suggestions live in a **floating panel**; the form is never pre-filled |
+| Review, Advice and Request page layouts of section 4 | Redesigned (15.7) |
+
+Unchanged: the seven routes, the advisor and its input and hash (budget choices are not sent to the model and do not make advice stale), the nine other answers, the request statuses, the approval engine.
+
+### 15.2a Step 2 "Brain"
+
+One step, one screen, eight questions in this order, each a card group under its own heading: **Type of work**, **Level**, **Area** (optional, with "No specific area"), **Location**, **Speed**, **Working hours**, **Situation**, **How long is it needed**. Masters, labels, hints and the active-row rules are unchanged (section 4 S3 and 5.9). A short index at the top of the step lists the eight questions with a tick for each answered one and jumps to it. Continue is off until the seven required ones are answered, and its message names the first missing question. On a phone the questions stack and the index becomes a "5 of 7 answered" line.
+
+`wizard_step` now runs 1 to 4 (the column's check of 1 to 8 stays). **Resume rule:** a draft opens at its saved step, capped at 4, and never past the first step that `/validate` reports as incomplete. This also places drafts saved under the 8-step wizard. Validate items carry the new step numbers: 1 the need, 2 Brain, 3 Budget.
+
+### 15.2 Step 3 "Budget"
+
+Three parts on one screen, in this order.
+
+**A. Grades.** The grades offered are the active, not deleted grade combinations (`grade.tbl_Grade_Benifit`) for the request's designation, level and location, joined to active grades that have both salaries. The manager ticks one or more and types the people for each.
+- **B1** The people across the ticked grades must add up to the request's number of people. Each ticked grade has 1 or more.
+- **B2** Months = `planning_months` of the Duration answer. Cost per grade = people x salary x months, as a range (minimum salary to maximum salary). **Full cost** = the sum of the maximum figures. **Requested amount** (what the lines must cover and what is reserved) = the full cost, unless the setting `budget_reserve_max_months` is above 0 and below the months: then it is the same sum over that many months, and the screens show both figures ("Full cost AED x for 24 months; AED y reserved now for 12 months"). Default 0: the whole duration (decided 16 Nov: simple rule, configurable). All arithmetic in integer fils.
+- **B3** If no grade is offered for the role, level and location, the step cannot be completed. The screen says "No grades are set up for {role}, {level}, {location}. Ask HR to add them, or change the level or location." (This replaces "Cost not estimated": a reservation needs an amount.)
+- **B4** Changing the role, level, location, number of people or duration after grades were saved clears the grades and the line amounts, and step 3 shows as incomplete again.
+
+**B. Where the money comes from.** One of three, required:
+
+| Funding type | Meaning | What the manager does |
+| :--- | :--- | :--- |
+| `BUDGETED` | The need was planned | Picks one or more budget lines and an amount for each |
+| `UNALLOCATED` | Not planned, but the unit has free budget | The same |
+| `UNBUDGETED` | No budget exists | Picks no line. Writes why additional budget is needed (20 to 1000 characters) |
+
+- **B5** Lines offered: active, not deleted lines of the open fiscal year that belong to the requester's unit or a unit above it. Each shows its code, name, type (CAPEX or OPEX, from its category), owner and the amount available. Budgeted and Unallocated offer the same lines; the type is the manager's declaration.
+- **B6** The year's budget of a line is `budget.tbl_Budget_Lines.annual_budget` (empty counts as 0). Balance rows (`budget.tbl_Budget_Balance`, one per line and period) hold only the movements. Available = annual budget minus the reserved, locked and consumed amounts summed over the line's balance rows. The `budget_amount` of a balance row is not used by this flow. (Decided after BG0, 16 Nov: the balance table was empty and no code wrote it.)
+- **B7** Each picked line has an amount above zero and not above its available amount. The amounts add up exactly to the requested amount. The first line picked is pre-filled with the whole amount.
+- **B8** Options are read fresh from the server each time the step opens and after every change that affects them. Nothing is cached in the browser.
+
+**C. Cost basis.** The existing question (`masters.tbl_Request_Cost_Basis`), unchanged.
+
+### 15.3 Storage
+
+SQL file `requisition-flow-04-budget-step.sql` (**run by DIEZ on 16 Nov**) adds 7 columns and 1 index; errors 55701 and 55702. `requisition-flow-05-cleanup.sql` (16 Nov) removes the nine proof-of-concept tables from `dbo`, two stray columns from `auth.tbl_Users`, and re-checks the budget line to org unit foreign key; it is housekeeping and the flow does not depend on it. Catalog of 16 Nov: `masters.tbl_Job_Family` now needs a `family_code` and has no `created_at`; the fixtures must supply the code.
+
+| Data | Where |
+| :--- | :--- |
+| Grades and people | `requisition.tbl_Requisition_Line_Grades`: one row per grade with `resources` (new), `salary_grade_id`, `salary_min`, `salary_max` copied at save |
+| Funding type, reason | `requisition.tbl_Requisitions.funding_type` (new), `additional_budget_reason` (new). `funding_route` is not used |
+| Lines and amounts | `requisition.tbl_Requisition_Budget_Allocations`: one row per line, `allocated_amount` |
+| Reservation | the same row: `reserved_amount`, `reserved_period_id`, `reserved_at`, `released_at` (new); `budget.tbl_Budget_Balance.reserved_amount`; one row per movement in `budget.tbl_Budget_Transactions` |
+| Cost | line `months`, `max_salary` (highest of the picked grades), `line_cost` (requested amount); header `salary_min`, `salary_max`, `estimated_budget` (requested amount) |
+
+New setting in the registry: `budget_reserve_max_months` (group BUDGET, int, default 0, allowed 0 to 120, takes effect on the next save): 0 reserves the whole duration.
+
+Grades, funding type and allocations are saved by the draft autosave (replace the set in the same transaction) so a refresh keeps them.
+
+### 15.4 API
+
+- `GET /requisition/requests/:id/budget-options` (owner): `{ months, resources, grades: [{ gradeId, salaryGradeId, code, name, minSalaryMinor, maxSalaryMinor }], fiscalYear, lines: [{ budgetLineId, code, name, expenseType, unitName, ownerName, availableMinor }] }`. No cache header.
+- Draft and revision autosave payload gains `budget`: `{ fundingType, additionalBudgetReason, grades: [{ gradeId, resources }], lines: [{ budgetLineId, amountMinor }] }`. Absent = unchanged; `null` clears the whole block. The server works out every amount; the client never sends a cost.
+- `GET /requisition/requests/:id` returns the saved budget block with the computed cost per grade, the requested amount, `covered` (true when rules B1 to B7 hold) and, after submit, each line's reserved amount and its owner's decision.
+- `POST .../validate` adds items for step 3: `GRADES_MISSING`, `GRADES_COUNT_MISMATCH`, `NO_GRADES_AVAILABLE`, `FUNDING_TYPE_MISSING`, `LINES_MISSING`, `LINE_AMOUNT_INVALID`, `LINES_TOTAL_MISMATCH`, `LINE_OVER_AVAILABLE`, `LINE_NOT_AVAILABLE`, `REASON_MISSING`.
+- New submit errors: `409 BUDGET_NOT_AVAILABLE` (details: line code, available, asked) and `422 BUDGET_PERIOD_MISSING` (no open period holds today for a picked line).
+
+### 15.5 Reservation
+
+- **B9 On submit and resubmit**, inside the submit transaction and before the engine is called, for each allocation: lock the budget line and all its balance rows; if the line's available amount (B6) is less than the amount, stop with `BUDGET_NOT_AVAILABLE` and nothing is written; add the amount to `reserved_amount` of the balance row for the period that holds today (Asia/Dubai), creating the row if the line has none for that period; write one transaction row (requisition id, line, period, amount, type reserve); stamp the allocation. Unbudgeted requests reserve nothing.
+- **B10 Release**: when the request is rejected, withdrawn or closed with no action, and at the start of a resubmit (before reserving again), each reserved allocation is released: balance down, a release transaction row, allocation `reserved_amount` 0 and `released_at` set. Releasing twice changes nothing.
+- **B11** A sent-back request keeps its reservation until it is resubmitted, withdrawn or closed.
+- **B11a Lock on approval.** In the same transaction as the last approval, each reserved allocation moves from reserved to locked: on its balance row `reserved_amount` down and `locked_amount` up by the amount, one transaction row (type lock), and the line's `budget_status` becomes `INITIATION`. The allocation keeps `reserved_amount` as the amount held and is not released. Unbudgeted requests lock nothing and stay `UNALLOCATED`. What happens to locked money later (in process, allocated, consumed, or released on cancellation) belongs to the later budget phase.
+- **B12** If the engine call fails, the whole submit rolls back, reservation included.
+- **B13** Per line and period, reserve minus release minus lock transactions equals the balance row's `reserved_amount` share for those requests, and lock transactions equal its `locked_amount` share; the integrity checker tests it.
+
+### 15.6 Approval
+
+- **B14** For Budgeted and Unallocated, the `BUDGET_OWNER` step goes to the distinct owners of the picked lines, as one step in the engine's `ALL` mode, resolved by a new resolver `CONTEXT_USERS` that reads the list `budgetOwnerUserIds` from the context (the existing `CONTEXT_USER` takes one id): every owner must approve, and one rejection rejects the step. A line with no owner stops submit with `ROUTE_UNRESOLVED` (`NO_OWNER`, naming the line). The engine's self-approval and duplicate rules apply.
+- **B15** For Unbudgeted, the `BUDGET_OWNER` step is replaced (step `condition_json` on `fundingType`) by a `FINANCE` step (the head of the unit with function code `FIN`), caption "Additional budget request". The proposal also asks for HR approval: routes L, E, X, I, S and F already include the people team; route AI does not, and none is added (open item 23).
+- **B16** The engine context carries `fundingType` and the budget owner ids; the three route processes get a new version with the conditional steps. The summary chips gain the funding type.
+- **B17** If the picked lines' type does not match the chosen route's funding class (for example OPEX lines and route F), the advice screen shows a warning and approvers see "Budget type differs from the route". It does not block.
+
+### 15.7 Screens
+
+**Floating suggestions (replaces the in-form suggestions of S3).** Shown on steps 1 to 3. A pill at the bottom right of the wizard, "{advisor} · n suggestions", opens a panel that floats over the page corner and never moves the form. Each suggestion shows the question (and jumps to it in the Brain step when clicked), the suggested answer, the phrase it came from, and **Apply** and **Dismiss**. **Apply all** applies the rest. Apply saves the answer through the normal autosave and marks it "Applied". A suggestion for a question that already has an answer is shown as "You answered {x}" with **Replace**; nothing is replaced without that click. The panel can be minimised; its state is kept for the session. On a phone it is a bottom sheet. It is a labelled region, reachable by keyboard, closes on Escape and returns focus to the pill. The advice itself is not part of the panel.
+
+**Review (step 4).** The brief card at the top (role, people, the route in mind, the server's brief text, the manager's own words). Three sections with **Edit**: The work; Where and when; Budget (funding type, grades, cost basis, lines and amounts, requested amount, covered or not). A side column: "Ready for advice" checklist built from `/validate`, the requested amount, **Get {advisor} advice**, Back, Discard draft.
+
+**Advice.** A verdict header with the request number. Left: the selected route with its fit ring, reasons and four facts; below it the asked-versus-advised table with the rows Starts in, Commitment and Your budget lines (match or warning, B17). Right: the ranking of the seven routes. Then "Who will approve" as a row of stages (budget line owners named by line, or Finance). An action bar: Edit request, Keep {asked} anyway, Go with {route}. The cost is shown once (requested amount); it does not differ by route.
+
+**Request page.** Header: request number, role and people, chips for status with the step count, route, advice followed or overruled, funding type; Withdraw. A row of approval stages (the engine's stages plus Live), the current one marked. Left: brief, Budget (each line with owner, requested amount, reserved or released, and that owner's decision; the grades table), the other answers. Right: the contact card and the activity list (which now includes "Reserved AED x on {line}" and "Released").
+
+### 15.8 Tests (added to section 12)
+
+| ID | Scenario | Expected |
+| :--- | :--- | :--- |
+| B-1 | Options for the fixture role, level, location | Grades G1 and G2 only (inactive, deleted and no-salary grades absent); lines of the unit and its parents with the available amount equal to the balance rows |
+| B-2 | G1 x 2 and G2 x 1, 3 months, salaries 10,000 to 12,000 and 11,000 to 15,000 | Cost 93,000.00 to 117,000.00; requested 11700000 fils |
+| B-3 | People do not add up; no grade ticked; no grade offered | `GRADES_COUNT_MISMATCH`; `GRADES_MISSING`; `NO_GRADES_AVAILABLE` |
+| B-4 | Lines total not equal to requested; amount above available; a line of another unit; Unbudgeted with a 5 character reason | `LINES_TOTAL_MISMATCH`; `LINE_OVER_AVAILABLE`; `LINE_NOT_AVAILABLE`; `REASON_MISSING` |
+| B-5 | Change the number of people after saving grades | Grades and amounts cleared; step 3 incomplete |
+| B-6 | Submit Budgeted with two lines (80,000 and 37,000) | Balance reserved up by those amounts; two reserve transactions; allocations stamped; available down |
+| B-7 | Two requests race for the last funds of a line | One succeeds; the other `409 BUDGET_NOT_AVAILABLE`, still a draft, nothing reserved |
+| B-8 | Reject; withdraw; auto-close | Reservation released once; balances back to the start; release transactions written |
+| B-9 | Send back, change the lines, resubmit | Old reservation released, new one made, net equals the new amounts |
+| B-10 | Engine fails inside submit | Nothing reserved |
+| B-11 | Two lines with different owners | Both owners get a task; the stage completes only when both approve |
+| B-12 | Unbudgeted | No reservation; Finance step in place of the budget owner; reason shown to approvers |
+| B-13 | OPEX lines, route F chosen | Warning on the advice screen; chip for approvers; submit works |
+| B-14 | Budget choices changed after advice | Advice is not stale |
+| B-15 | Final approval of a Budgeted request | Reserved moves to locked on the same balance rows; lock transactions written; line `budget_status` `INITIATION`; Unbudgeted stays `UNALLOCATED` |
+| B-16 | `budget_reserve_max_months` 12, duration planned at 24 | Full cost for 24 months shown; requested and reserved amount for 12; lines must add up to the 12-month figure. Setting 0: whole duration |
+| B-17 | A line with annual budget 200,000.00 and 150,000.00 reserved in an earlier period; a line with no annual budget | Available 50,000.00: a 50,000.00 request reserves in today's period, 50,000.01 is refused; the line with no budget offers 0 |
+| W-B | Brain step | Eight questions on one screen; Continue off until the seven required are answered and names the first missing; index ticks follow the answers; a draft saved at old step 6 opens at the first incomplete step |
+| F-1 | Floating panel | Form never pre-filled; Apply saves; Replace needed over an existing answer; Dismiss and minimise persist for the session; keyboard and Escape work; bottom sheet at 390 px |
+| R-1 to R-3 | Review, Advice, Request page | Every figure equals the database; layouts match the approved canvas at 390 and 1440 px |
+
+Tests replaced: S7 to S10 and S16 (cost band rules), W10 (in-form suggestions), W5 (one step per question; now W-B). S7's figures become B-2. Wherever section 12 says step 8 or "steps 2 to 7", read the four steps of 15.2a.
+
+### 15.9 Open items added
+
+23. **Unbudgeted on route AI**: the proposal asks for HR and Finance approval; route AI has no people team step. Default: Finance only.
+24. **Budgeted versus Unallocated**: no data distinguishes the lines. Default: same lines, the type is a declaration shown to approvers.
+25. **After the lock.** This build goes as far as `INITIATION` with the amount in `locked_amount`. The later stages (In process, Allocated, Locked, Consumed) and releasing locked money on cancellation are the later budget phase. Note the naming: the balance column `locked_amount` is used at `INITIATION`; the line stage called `LOCKED` comes later.
+26. **Period and fiscal year.** BG0 found periods only for January and March 2026; development adds the missing months by a dev seed, production needs Finance to keep periods open. The reservation is booked in the period that holds the submit date and checked against the line's total for the open fiscal year. An engagement that runs past the fiscal year is reserved in full from this year's line unless `budget_reserve_max_months` is set (B2). Reserving only this year's share by start date is not built. Confirm with Finance.

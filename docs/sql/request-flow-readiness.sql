@@ -75,6 +75,30 @@ SELECT 'c' AS criterion, 'FK_Requisition_Lines_Job_Family' AS item, CASE WHEN EX
 
 SELECT 'c' AS criterion, 'IX_Requisition_Lines_Job_Family' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Lines', 'U') AND name = 'IX_Requisition_Lines_Job_Family') THEN 'PASS' ELSE 'FAIL' END AS result;
 
+SELECT 'c' AS criterion, 'tbl_Requisition_Line_Grades.resources' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Line_Grades', 'U') AND name = 'resources') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisitions.funding_type' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisitions', 'U') AND name = 'funding_type') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisitions.additional_budget_reason' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisitions', 'U') AND name = 'additional_budget_reason') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.reserved_amount' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'reserved_amount') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.reserved_period_id' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'reserved_period_id') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.reserved_at' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'reserved_at') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.released_at' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'released_at') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'IX_Budget_Transactions_Requisition' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('budget.tbl_Budget_Transactions', 'U') AND name = 'IX_Budget_Transactions_Requisition') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'f' AS criterion, 'open period holds today' AS item, CASE WHEN EXISTS (
+    SELECT 1
+    FROM masters.tbl_Budget_Period bp
+    JOIN masters.tbl_Fiscal_Year fy ON bp.fiscal_year_id = fy.fiscal_year_id
+    WHERE fy.status = 'OPEN' AND bp.status = 'OPEN' AND bp.is_delete = 0
+      AND CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+04:00') AS DATE) BETWEEN bp.start_date AND bp.end_date
+) THEN 'PASS' ELSE 'FAIL' END AS result;
+
 BEGIN TRY
     EXEC sys.sp_executesql N'SELECT ''d'' AS criterion, ''masters.tbl_Contract_Routes'' AS item, CASE WHEN COUNT(*) = 7 AND SUM(CASE WHEN route_code IN (''F'',''L'',''E'',''X'',''I'',''S'',''AI'') THEN 1 ELSE 0 END) = 7 THEN ''PASS'' ELSE ''FAIL'' END AS result, COUNT(*) AS actual, 7 AS expected FROM masters.tbl_Contract_Routes WHERE route_code NOT LIKE ''ZZ[_]E2E%'';';
 END TRY

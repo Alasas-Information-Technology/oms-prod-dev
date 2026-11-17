@@ -1,18 +1,5 @@
 "use client";
 
-import { cn } from "@/components/ui/utils";
-import { motion, AnimatePresence } from "motion/react";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,19 +10,31 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader
+} from "@/components/ui/card";
 import {
   Field,
-  FieldDescription,
   FieldGroup,
-  FieldSeparator,
+  FieldSeparator
 } from "@/components/ui/field";
+import { cn } from "@/components/ui/utils";
+import { useAuth } from "@/context/AuthContext";
+import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import RHFInput from "@/components/ui/formfields/RHFInput";
 
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SubmitHandler, useForm, FormProvider } from "react-hook-form";
-import Image from "next/image";
+import { LoaderPinwheel } from "lucide-react";
+import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
+import { z } from "zod";
+import { InfinityLoop } from "../loading-ui/infinity";
 
 const schema = z.object({
   Username: z.string().min(1, "Work email is required"),
@@ -151,7 +150,7 @@ export function LoginForm({
 
                 <Field>
                   <Button type="submit" size="lg" disabled={isSubmitting}>
-                    {isSubmitting ? "Logging in..." : "Login"}
+                    {isSubmitting ? <span className="flex item-center!"><InfinityLoop className="mr-2 h-16 w-20 mt-0.75" />Logging in...</span> : "Login"}
                   </Button>
                 </Field>
 
@@ -197,7 +196,7 @@ export function LoginForm({
               disabled={isRevoking}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isRevoking ? "Signing Out Oldest..." : "Yes, Sign Out Oldest"}
+              {isRevoking ? <span className="flex item-center!"><InfinityLoop className="mr-2 h-16 w-20 mt-0.75" />Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

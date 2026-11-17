@@ -37,7 +37,6 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        channel: 'chrome',
       },
     },
   ],
@@ -45,15 +44,15 @@ export default defineConfig({
     {
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       timeout: 240000,
       stdout: 'pipe',
       stderr: 'pipe',
     },
     {
-      command: `BACKEND_BASE_URL=${apiOrigin} E2E_CAPTURE_DIR="${captureDir}" npm run dev -- --port ${webPort} --hostname 127.0.0.1`,
+      command: `NEXT_DIST_DIR=.next-test BACKEND_BASE_URL=${apiOrigin} E2E_CAPTURE_DIR="${captureDir}" npm run dev -- --port ${webPort} --hostname 127.0.0.1`,
       url: webOrigin,
-      reuseExistingServer: false,
+      reuseExistingServer: true,
       timeout: 180000,
       stdout: 'pipe',
       stderr: 'pipe',

@@ -19,6 +19,8 @@ import type {
   RouteSubmission,
   RouteSubmissionResult,
   ValidationResult,
+  SubjectApprovalInstance,
+  BudgetOptionsResult,
 } from './types';
 
 type ApiPayload<T> = T | { success: boolean; data: T };
@@ -115,6 +117,19 @@ export async function getRequestPage(id: string): Promise<RequestPage> {
   return unwrap(res.data);
 }
 
+export async function getBudgetOptions(id: string): Promise<BudgetOptionsResult> {
+  const res = await api.get<ApiPayload<BudgetOptionsResult>>(
+    `/requisition/requests/${id}/budget-options`,
+    {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+      },
+    },
+  );
+  return unwrap(res.data);
+}
+
 export async function validateDraft(id: string): Promise<ValidationResult> {
   const res = await api.post<ApiPayload<ValidationResult>>(
     `/requisition/requests/${id}/validate`,
@@ -158,6 +173,100 @@ export async function getOpenRequests(limit = 3): Promise<OpenRequisitionItem[]>
     }));
 }
 
+export interface RequisitionDraftItem {
+  id: string;
+  code: string;
+  roleName?: string;
+  lineCount?: number;
+  status: string;
+  updatedAt?: string;
+  createdAt?: string;
+  routeCode?: string | null;
+  routeName?: string | null;
+}
+
+export async function fetchRequisitionDrafts(limit = 10): Promise<RequisitionDraftItem[]> {
+  const draftsMap = new Map<string, RequisitionDraftItem>();
+
+  // 1. Primary: Fetch from dedicated server drafts API (/requisition/drafts)
+  try {
+    const res = await api.get<ApiPayload<Array<{
+      id: string;
+      code: string;
+      firstDesignation?: string | null;
+      lineCount?: number;
+      updatedAt?: string;
+      expiresAt?: string | null;
+    }>>>('/requisition/drafts');
+    const items = unwrap(res.data);
+    if (Array.isArray(items)) {
+      for (const d of items) {
+        if (!d.id) continue;
+        draftsMap.set(d.id, {
+          id: d.id,
+          code: d.code || 'DRAFT',
+          roleName: d.firstDesignation || (d.lineCount ? `${d.lineCount} position${d.lineCount > 1 ? 's' : ''}` : 'Untitled Draft'),
+          lineCount: d.lineCount,
+          status: 'DRAFT',
+          updatedAt: d.updatedAt,
+        });
+      }
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+
+  // 2. Secondary: Fetch active open requests (/requisition/requests)
+  try {
+    const open = await getOpenRequests(limit);
+    for (const req of open) {
+      if (!req.id) continue;
+      const existing = draftsMap.get(req.id);
+      if (!existing) {
+        draftsMap.set(req.id, {
+          id: req.id,
+          code: req.requisitionNo || 'DRAFT',
+          roleName: req.roleName || 'Untitled Request',
+          status: req.status || 'DRAFT',
+          routeCode: req.routeCode,
+          routeName: req.routeName,
+          createdAt: req.createdAt ?? undefined,
+          updatedAt: req.createdAt ?? undefined,
+        });
+      } else {
+        if (req.routeName && !existing.routeName) existing.routeName = req.routeName;
+        if (req.routeCode && !existing.routeCode) existing.routeCode = req.routeCode;
+      }
+    }
+  } catch {
+    // Non-blocking
+  }
+
+  // 3. Fallback: Browser local draft repository
+  if (typeof window !== 'undefined') {
+    try {
+      const { localDraftRepository } = await import('@/lib/requisition/repository');
+      const local = await localDraftRepository.list();
+      for (const d of local) {
+        if (!d.id || draftsMap.has(d.id)) continue;
+        const firstLine = d.lines?.[0];
+        draftsMap.set(d.id, {
+          id: d.id,
+          code: d.code || 'DRAFT',
+          roleName: firstLine?.designationName || d.justification || 'Draft Requisition',
+          lineCount: d.lines?.length || 0,
+          status: d.status || 'DRAFT',
+          updatedAt: d.updatedAt,
+        });
+      }
+    } catch {
+      // Ignored
+    }
+  }
+
+  return Array.from(draftsMap.values());
+}
+
 export async function requestAdvice(id: string, signal: AbortSignal): Promise<RouteAdvice> {
   const res = await api.post<ApiPayload<RouteAdvice>>(
     `/requisition/requests/${id}/advice`,
@@ -188,6 +297,61 @@ export async function submitRoute(
     `/requisition/requests/${id}/submit`,
     input,
     { headers: { 'Idempotency-Key': idempotencyKey } },
+  );
+  return unwrap(res.data);
+}
+
+export async function resubmitRoute(
+  id: string,
+  input: RouteSubmission,
+  idempotencyKey: string,
+): Promise<RouteSubmissionResult> {
+  const res = await api.post<ApiPayload<RouteSubmissionResult>>(
+    `/requisition/requests/${id}/resubmit`,
+    input,
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  );
+  return unwrap(res.data);
+}
+
+export async function openRevision(
+  id: string,
+): Promise<RequestPage> {
+  const res = await api.post<ApiPayload<RequestPage>>(
+    `/requisition/requests/${id}/revision`,
+  );
+  return unwrap(res.data);
+}
+
+export async function autosaveRevision(
+  id: string,
+  input: AutosaveDraftInput,
+): Promise<AutosaveDraftResult> {
+  const res = await api.put<ApiPayload<AutosaveDraftResult>>(
+    `/requisition/requests/${id}/revision`,
+    input,
+  );
+  return unwrap(res.data);
+}
+
+export async function withdrawRequest(
+  id: string,
+  reason: string,
+  idempotencyKey: string,
+): Promise<{ id: string; status: string; withdrawnAt: string }> {
+  const res = await api.post<ApiPayload<{ id: string; status: string; withdrawnAt: string }>>(
+    `/requisition/requests/${id}/withdraw`,
+    { reason },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  );
+  return unwrap(res.data);
+}
+
+export async function getSubjectApproval(
+  lineId: string,
+): Promise<SubjectApprovalInstance> {
+  const res = await api.get<ApiPayload<SubjectApprovalInstance>>(
+    `/approval/subjects/REQUISITION_LINE/${lineId}`,
   );
   return unwrap(res.data);
 }

@@ -1,23 +1,21 @@
 "use client";
 
+import { Banknote, Brain, Check, Clock, FileChartColumnIncreasing, Gauge, Layers, MapPin, MessageCircle } from 'lucide-react';
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Card } from '../ui/card';
 
 export interface StepDefinition {
   number: number;
   label: string;
   shortName: string;
+  icon?: React.ComponentType<{ className?: string }>;
 }
 
 export const WIZARD_STEPS: StepDefinition[] = [
-  { number: 1, label: 'The need', shortName: 'Need' },
-  { number: 2, label: 'Brain', shortName: 'Brain' },
-  { number: 3, label: 'Location', shortName: 'Location' },
-  { number: 4, label: 'Speed', shortName: 'Speed' },
-  { number: 5, label: 'Working hours', shortName: 'Hours' },
-  { number: 6, label: 'Situation', shortName: 'Situation' },
-  { number: 7, label: 'Cost', shortName: 'Cost' },
-  { number: 8, label: 'Review', shortName: 'Review' },
+  { number: 1, label: 'The need', shortName: 'Need', icon: MessageCircle },
+  { number: 2, label: 'Brain', shortName: 'Brain', icon: Brain },
+  { number: 3, label: 'Budget', shortName: 'Budget', icon: Banknote },
+  { number: 4, label: 'Review', shortName: 'Review', icon: FileChartColumnIncreasing },
 ];
 
 interface WizardRailProps {
@@ -31,9 +29,13 @@ export function WizardRail({ currentStep, completedSteps, onStepClick }: WizardR
   const progressPct = Math.round(((currentStep - 1) / (WIZARD_STEPS.length - 1)) * 100);
 
   return (
-    <>
+    <Card className='sticky top-5 p-2! py-4! bg-secondary'>
+
       {/* Mobile progress bar (at 390px and small viewports) */}
-      <div className="lg:hidden w-full bg-card border-b border-border py-3 px-4 sticky top-0 z-20 space-y-2">
+      <div
+        className="lg:hidden w-full bg-card border-b border-border 
+      py-3 px-4 sticky top-0 z-20 space-y-2"
+      >
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-foreground">
             Step {currentStep} of {WIZARD_STEPS.length}: {currentStepDef.label}
@@ -58,9 +60,9 @@ export function WizardRail({ currentStep, completedSteps, onStepClick }: WizardR
       {/* Desktop Left Rail (at 1024px and wider) */}
       <nav
         aria-label="Wizard Steps"
-        className="hidden lg:block w-64 shrink-0 pr-6 border-r border-border space-y-2 select-none"
+        className="hidden lg:block w-64 shrink-0 space-y-2 select-none"
       >
-        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-3 mb-4">
+        <div className="text-xs font-semibold uppercase tracking-wider text-white px-3 mb-4">
           Request progress
         </div>
         <ol className="space-y-1">
@@ -76,25 +78,26 @@ export function WizardRail({ currentStep, completedSteps, onStepClick }: WizardR
                   onClick={() => isClickable && onStepClick(step.number)}
                   disabled={!isClickable}
                   aria-current={isCurrent ? 'step' : undefined}
-                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isCurrent
-                      ? 'bg-primary/10 text-primary font-semibold'
+                  className={`w-full min-h-[44px] hover:bg-primary/60 flex items-center gap-3 px-3 py-2 rounded-lg text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring 
+                    ${isCurrent
+                      ? 'text-primary font-semibold'
                       : isCompleted
-                        ? 'text-foreground hover:bg-muted font-medium'
-                        : 'text-muted-foreground/60 cursor-not-allowed'
+                        ? 'text-white hover:bg-muted font-medium'
+                        : 'text-muted/60 cursor-not-allowed'
                     }`}
                 >
                   <span
-                    className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold shrink-0 transition-colors ${isCurrent
-                        ? 'bg-primary text-primary-foreground'
-                        : isCompleted
-                          ? 'bg-primary/20 text-primary'
-                          : 'bg-muted text-muted-foreground'
+                    className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold shrink-0 transition-colors ${isCurrent
+                      ? 'bg-primary text-white'
+                      : isCompleted
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-muted-foreground text-muted'
                       }`}
                   >
                     {isCompleted && !isCurrent ? (
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
                     ) : (
-                      step.number
+                      step?.icon ? <step.icon className='size-4' /> : step.number
                     )}
                   </span>
                   <span className="truncate">{step.label}</span>
@@ -104,6 +107,6 @@ export function WizardRail({ currentStep, completedSteps, onStepClick }: WizardR
           })}
         </ol>
       </nav>
-    </>
+    </Card>
   );
 }

@@ -116,8 +116,8 @@
 .dark {
   /* Brand Tokens — slightly brightened for dark backgrounds */
   --primary: #5DC8C7;
-  --secondary: #8B92C5;
-  --accent: #262C50;
+  --secondary: #262C50;
+  --accent: #8B92C5;
 
   /* Tonal Scales */
 
@@ -582,9 +582,17 @@ section[data-band-height="list"]>div {
     }
   }
 }
+
 @keyframes request-advice-factor {
-  from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(0.75rem); opacity: 0.45; }
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(0.75rem);
+    opacity: 0.45;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

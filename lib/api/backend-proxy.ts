@@ -89,6 +89,9 @@ export async function proxyToBackend(
     unwrapEnvelope?: boolean;
   }
 ): Promise<NextResponse> {
+  console.log("🚀 ~ proxyToBackend ~ backendPath:", backendPath)
+
+
   const query =
     new URLSearchParams(
       request.nextUrl.searchParams
@@ -112,11 +115,11 @@ export async function proxyToBackend(
         cache: "no-store",
         ...(
           request.method !== "GET" &&
-          request.method !== "HEAD"
+            request.method !== "HEAD"
             ? {
-                body:
-                  await request.text(),
-              }
+              body:
+                await request.text(),
+            }
             : {}
         ),
       }
@@ -171,7 +174,7 @@ export async function proxyToBackend(
 
     const object =
       payload &&
-      typeof payload === "object"
+        typeof payload === "object"
         ? payload as Record<string, unknown>
         : null;
 

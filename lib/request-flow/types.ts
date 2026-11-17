@@ -136,12 +136,96 @@ export interface RequestRole {
   name: string;
 }
 
+export type FundingType = 'BUDGETED' | 'UNALLOCATED' | 'UNBUDGETED';
+
+export interface BudgetOptionGrade {
+  gradeId: string;
+  salaryGradeId: string;
+  code: string;
+  name: string;
+  minSalaryMinor: number;
+  maxSalaryMinor: number;
+}
+
+export interface BudgetOptionLine {
+  budgetLineId: string;
+  code: string;
+  name: string;
+  expenseType: string;
+  unitName: string;
+  ownerName: string | null;
+  availableMinor: number;
+}
+
+export interface BudgetOptionsResult {
+  months: number | null;
+  fullCostMonths: number | null;
+  reserveMonths: number | null;
+  resources: number;
+  grades: BudgetOptionGrade[];
+  fiscalYear: string;
+  lines: BudgetOptionLine[];
+}
+
+export interface BudgetAutosaveGradeInput {
+  gradeId: string;
+  resources: number;
+}
+
+export interface BudgetAutosaveLineInput {
+  budgetLineId: string;
+  amountMinor: number;
+}
+
+export interface BudgetAutosaveInput {
+  fundingType?: FundingType | null;
+  additionalBudgetReason?: string | null;
+  grades?: BudgetAutosaveGradeInput[];
+  lines?: BudgetAutosaveLineInput[];
+}
+
+export interface SavedBudgetLineDetail {
+  budgetLineId: string;
+  code: string;
+  name: string;
+  expenseType: string;
+  unitName: string;
+  ownerName: string | null;
+  ownerUserId: string | null;
+  availableMinor: number;
+  allocatedMinor: number;
+  reservedMinor?: number | null;
+  releasedMinor?: number | null;
+  decision?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+}
+
+export interface SavedBudgetGradeDetail {
+  gradeId: string;
+  salaryGradeId: string;
+  code: string;
+  name: string;
+  resources: number;
+  salaryMinMinor: number;
+  salaryMaxMinor: number;
+}
+
+export interface SavedBudgetDetail {
+  fundingType: FundingType | null;
+  additionalBudgetReason: string | null;
+  cost: import('./budget-cost').BudgetCostResult;
+  lines: SavedBudgetLineDetail[];
+  grades?: SavedBudgetGradeDetail[];
+  covered: boolean;
+}
+
 export interface RequestPage {
   id: string;
+  lineId?: string | null;
   requisitionNo: string;
   version: number;
   wizardStep: number;
   role: RequestRole | null;
+  roleName?: string | null;
   needText: string | null;
   resources: number;
   preferredRouteCode: string | null;
@@ -151,11 +235,99 @@ export interface RequestPage {
   briefText: string;
   costEstimated: boolean;
   costEstimate: CostEstimate;
+  budget?: SavedBudgetDetail | null;
   status: string;
   statusLabel: string;
   canEdit: boolean;
   canWithdraw: boolean;
   nextAction: string;
+  adviceSummary?: {
+    adviceId: string;
+    runNo: number;
+    scores: Array<{
+      routeCode: string;
+      fitPct: number | null;
+      rank: number | null;
+      reason: string | null;
+    }>;
+    stale: boolean;
+  } | null;
+  choice?: {
+    decision: string;
+    reason: string | null;
+  } | null;
+  approvalSummary?: {
+    instanceId: string;
+    status: string;
+    round: number;
+  } | null;
+  handlerUserId?: string | null;
+  ownerName?: string | null;
+  ownerTeamName?: string | null;
+  approvedAt?: string | null;
+  round?: number | null;
+}
+
+export interface ApprovalStepTask {
+  assignee: {
+    id: string;
+    name: string;
+  };
+  status: string;
+  decidedAt: string | null;
+  decidedBy: {
+    id: string;
+    name: string;
+  } | null;
+  actedViaDelegation: boolean;
+  comment: string | null;
+}
+
+export interface ApprovalRouteStep {
+  stage: number;
+  stepKey: string;
+  name: string;
+  kind?: string;
+  state: 'DONE' | 'CURRENT' | 'QUEUED' | 'WAITING' | 'SKIPPED' | 'NOT_REQUIRED' | 'UPCOMING' | 'PENDING';
+  skippedReason?: string | null;
+  tasks: ApprovalStepTask[];
+}
+
+export interface ApprovalTimelineEvent {
+  at: string;
+  type: string;
+  actor: {
+    id: string;
+    name: string;
+  };
+  text: string;
+  comment: string | null;
+  round: number;
+}
+
+export interface SubjectApprovalInstance {
+  instanceId: string;
+  status: string;
+  round: number;
+  submittedAt: string;
+  expiresAt: string | null;
+  requester: {
+    id: string;
+    name: string;
+  };
+  summary: {
+    title?: string;
+    subtitle?: string;
+    amountMinor?: number;
+    currency?: string;
+    chips?: string[];
+  };
+  level: {
+    current: number;
+    of: number;
+  };
+  route: ApprovalRouteStep[];
+  timeline: ApprovalTimelineEvent[];
 }
 
 export interface DraftAnswerInput {
@@ -178,12 +350,14 @@ export interface AutosaveDraftInput {
   resources?: number;
   preferredRouteCode?: string | null;
   answers?: DraftAnswerInput;
+  budget?: BudgetAutosaveInput | null;
 }
 
 export interface AutosaveDraftResult {
   version: number;
   wizardStep: number;
   savedAt: string;
+  budgetCleared?: boolean;
 }
 
 export interface ValidationItem {

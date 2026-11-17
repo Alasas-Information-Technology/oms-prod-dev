@@ -86,10 +86,19 @@ export default async function globalSetup(): Promise<void> {
   await mkdir(stateDir, { recursive: true });
   await writeFile(stateFile, JSON.stringify(previous, null, 2), 'utf8');
 
-  const update = await fetch(`${apiOrigin}/requisition/settings`, {
+  let update = await fetch(`${apiOrigin}/requisition/settings`, {
     method: 'PUT',
     headers,
     body: JSON.stringify(SETTINGS),
   });
+  if (update.status === 401) {
+    const freshToken = await adminToken();
+    headers.Authorization = `Bearer ${freshToken}`;
+    update = await fetch(`${apiOrigin}/requisition/settings`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(SETTINGS),
+    });
+  }
   if (!update.ok) throw new Error(`Raising advice limits returned HTTP ${update.status}.`);
 }

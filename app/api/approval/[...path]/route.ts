@@ -11,7 +11,7 @@ interface RouteParams {
 
 const APPROVAL_CONFIG = {
   allowedMethods: ["GET", "POST", "PATCH"],
-  allowedPathPrefixes: ["tasks", "instances", "history", "actions", "delegations", "clarifications", "matrix", "inbox"],
+  allowedPathPrefixes: ["tasks", "instances", "history", "actions", "delegations", "clarifications", "matrix", "inbox", "subjects"],
 };
 
 function getBackendPath(path: string[]) {

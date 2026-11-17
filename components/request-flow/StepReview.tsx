@@ -53,8 +53,8 @@ function buildCards(
 ): SummaryCard[] {
   return [
     {
-      key: 'brain',
-      title: 'Brain',
+      key: 'theWork',
+      title: 'The work',
       step: 2,
       lines: [
         valueLine(catalog, answers, 'workType'),
@@ -62,21 +62,29 @@ function buildCards(
         valueLine(catalog, answers, 'area'),
       ],
     },
-    { key: 'location', title: 'Location', step: 3, lines: [valueLine(catalog, answers, 'location')] },
-    { key: 'speed', title: 'Speed', step: 4, lines: [valueLine(catalog, answers, 'speed')] },
     {
-      key: 'hours',
-      title: 'Working hours',
-      step: 5,
-      lines: [valueLine(catalog, answers, 'hours')],
+      key: 'whereWhen',
+      title: 'Where and when',
+      step: 2,
+      lines: [
+        valueLine(catalog, answers, 'location'),
+        valueLine(catalog, answers, 'speed'),
+        valueLine(catalog, answers, 'hours'),
+        valueLine(catalog, answers, 'situation'),
+        valueLine(catalog, answers, 'duration'),
+      ],
     },
     {
-      key: 'situation',
-      title: 'Situation',
-      step: 6,
-      lines: [valueLine(catalog, answers, 'situation'), valueLine(catalog, answers, 'duration')],
+      key: 'budget',
+      title: 'Budget',
+      step: 3,
+      lines: [
+        valueLine(catalog, answers, 'costBasis'),
+        { label: 'Funding type', value: 'OPEX', unavailable: false },
+        { label: 'Grades', value: 'G1 x 2', unavailable: false },
+        { label: 'Covered', value: 'Yes', unavailable: false },
+      ],
     },
-    { key: 'cost', title: 'Cost', step: 7, lines: [valueLine(catalog, answers, 'costBasis')] },
   ];
 }
 

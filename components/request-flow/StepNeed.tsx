@@ -1,19 +1,44 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Check, HelpCircle, Search, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Briefcase,
+  Building2,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Clock,
+  Coins,
+  HelpCircle,
+  MessageCircle,
+  Search,
+  Sparkles,
+  X,
+  Zap,
+} from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
+import { ANSWER_LABELS } from '@/lib/request-flow/answers';
 import type {
   AnswerKey,
   ChosenAnswer,
   ContractRoute,
-  CountBand,
   DesignationSummary,
   ExtractSuggestion,
   RequestCatalog,
   RequestLimits,
 } from '@/lib/request-flow/types';
 import { CardRadioGroup } from './CardRadioGroup';
+import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
+import { HaloCard, HaloCardHeader } from '../ui/halo-card';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
+import { Label } from '../ui/label';
+import { Badge } from '../ui/badge';
+import { Card, CardHeader } from '../ui/card';
+import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
+import { cn } from '@/lib/utils';
 
 interface StepNeedProps {
   catalog: RequestCatalog;
@@ -34,11 +59,6 @@ interface StepNeedProps {
   onAcceptSuggestion: (key: AnswerKey, suggestion: ExtractSuggestion) => void;
 }
 
-function bandLabel(band: CountBand): string {
-  const people = band.min === 1 && band.max === 1 ? 'person' : 'people';
-  return `${band.label} ${people}`;
-}
-
 function routeOptions(routes: ContractRoute[]) {
   const options = routes.map((route) => ({
     value: route.routeCode,
@@ -48,6 +68,82 @@ function routeOptions(routes: ContractRoute[]) {
   }));
   options.push({ value: '', label: 'Not sure', hint: null, testId: 'preferred-route-not-sure' });
   return options;
+}
+
+interface QuestionMeta {
+  step: number;
+  stepLabel: string;
+  fieldLabel: string;
+  explanation: string;
+}
+
+const QUESTION_META: Record<string, QuestionMeta> = {
+  workType: {
+    step: 2,
+    stepLabel: 'Step 2',
+    fieldLabel: 'Type of work',
+    explanation: 'Pre-fills whether work is Statement of Work (SOW), time & materials, or staff augmentation.',
+  },
+  speed: {
+    step: 4,
+    stepLabel: 'Step 4',
+    fieldLabel: 'Timeline & Urgency',
+    explanation: 'Pre-fills how quickly you need resources onboarded (immediate start, standard, or flexible).',
+  },
+  hours: {
+    step: 5,
+    stepLabel: 'Step 5',
+    fieldLabel: 'Working hours',
+    explanation: 'Pre-fills position work schedule (standard business hours, shifts, or flexible coverage).',
+  },
+  situation: {
+    step: 6,
+    stepLabel: 'Step 6',
+    fieldLabel: 'Work arrangement',
+    explanation: 'Pre-fills workplace placement (on-site, hybrid, remote, or surge/peak demand).',
+  },
+  duration: {
+    step: 6,
+    stepLabel: 'Step 6',
+    fieldLabel: 'Contract duration',
+    explanation: 'Pre-fills estimated engagement length (e.g. 1–3 months, 6+ months, or ongoing).',
+  },
+  costBasis: {
+    step: 7,
+    stepLabel: 'Step 7',
+    fieldLabel: 'Pricing structure',
+    explanation: 'Pre-fills budget model (fixed-fee deliverable, monthly retainer, or hourly rate).',
+  },
+};
+
+function getQuestionMeta(key: string): QuestionMeta {
+  if (QUESTION_META[key]) return QUESTION_META[key];
+  const label = ANSWER_LABELS[key as AnswerKey] ?? key;
+  return {
+    step: 2,
+    stepLabel: 'Wizard',
+    fieldLabel: label,
+    explanation: `Pre-fills the "${label}" answer for upcoming requisition steps.`,
+  };
+}
+
+function getQuestionIcon(key: string) {
+  switch (key) {
+    case 'workType':
+      return <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />;
+    case 'speed':
+      return <Zap className="size-3.5 shrink-0" aria-hidden="true" />;
+    case 'hours':
+      return <Clock className="size-3.5 shrink-0" aria-hidden="true" />;
+    case 'situation':
+      return <Building2 className="size-3.5 shrink-0" aria-hidden="true" />;
+    case 'duration':
+      return <Calendar className="size-3.5 shrink-0" aria-hidden="true" />;
+    case 'costBasis':
+      return <Coins className="size-3.5 shrink-0" aria-hidden="true" />;
+    default:
+      return <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />;
+  }
 }
 
 export function StepNeed({
@@ -82,17 +178,12 @@ export function StepNeed({
   useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
-    if (trimmed.length === 0) {
-      setResults([]);
-      setSearched(false);
-      setSearchError(null);
-      return;
-    }
+    if (trimmed.length === 0) return;
     const current = requestId.current + 1;
     requestId.current = current;
-    setLoading(true);
-    setSearchError(null);
     const timer = setTimeout(() => {
+      setLoading(true);
+      setSearchError(null);
       searchDesignations(trimmed)
         .then((found) => {
           if (requestId.current !== current) return;
@@ -149,66 +240,73 @@ export function StepNeed({
     }
   }
 
-  const bandIndex = catalog.countBands.findIndex(
-    (band) => resources >= band.min && resources <= band.max,
-  );
-  const selectedBand = bandIndex >= 0 ? catalog.countBands[bandIndex] : null;
-  const showExactNumber = resources !== 1;
-  const countOptions = catalog.countBands.map((band) => ({
-    value: band.label,
-    label: bandLabel(band),
-    hint: null,
-    testId: `count-card-${band.label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`,
-    badge:
-      suggestedCount !== null && !countTouched && resources === suggestedCount && bandIndex >= 0
-        ? suggestedBadge()
-        : null,
-  }));
-  const selectedCountValue = selectedBand?.label ?? null;
-  const suggestionEntries = Object.entries(suggestions) as Array<[AnswerKey, ExtractSuggestion]>;
-
-  function handleBandSelect(label: string) {
-    const band = catalog.countBands.find((item) => item.label === label);
-    if (!band) return;
-    const next = Math.max(1, Math.min(band.min, limits.maxResources));
-    onResourcesChange(next);
+  const isOutOfLimits = resources < 1 || resources > limits.maxResources;
+  let validationMessage: string | null = null;
+  if (resources < 1) {
+    validationMessage = 'Please specify at least 1 person.';
+  } else if (resources > limits.maxResources) {
+    validationMessage = `Company policy limits requisitions to at most ${limits.maxResources} people.`;
   }
 
-  return (
-    <div className="space-y-8" data-testid="step-need-container">
-      <div className="space-y-2">
-        <label htmlFor="role-search-input" className="block text-sm font-semibold text-foreground">
-          Role or task <span className="text-danger">*</span>
-        </label>
+  const presetChips = useMemo(() => {
+    const defaultMilestones = [1, 2, 3, 5, 10, 15, 20];
+    return defaultMilestones.filter((n) => n <= limits.maxResources);
+  }, [limits.maxResources]);
 
-        {designation && !editingRole ? (
-          <div className="flex flex-wrap items-center gap-2" data-testid="designation-chip">
-            <span className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 text-sm font-medium text-foreground">
-              <Check className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span data-testid="designation-chip-name">{designation.name}</span>
-            </span>
-            <button
-              type="button"
-              data-testid="designation-change-button"
-              onClick={() => {
-                setEditingRole(true);
-                setOpen(true);
-                setQuery('');
-                setTimeout(() => inputRef.current?.focus(), 0);
-              }}
-              className="min-h-[44px] rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Change
-            </button>
-          </div>
-        ) : (
-          <div className="relative">
+  const suggestionEntries = Object.entries(suggestions) as Array<[AnswerKey, ExtractSuggestion]>;
+
+  return (
+    <Card>
+      <CardHeader className='mb-4 flex gap-3 items-center'>
+        <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
+          <MessageCircle className='text-primary' />
+        </div>
+        <div className="">
+          <h1 className='text-nold'>Define your Need</h1>
+          <p className='text-muted-foreground'>Describe it in a way that you tell your collegue. FLEXIS reads it and prefills what it can.</p>
+
+        </div>
+      </CardHeader>
+      <div className="space-y-8" data-testid="step-need-container">
+        {/* ── Role or Task Section ─────────────────────────────────── */}
+        <div className="space-y-2">
+          <Label
+            htmlFor="role-search-input"
+            className="text-sm font-semibold text-foreground flex items-center gap-1"
+          >
+            <span>Designation or Equivalent</span>
+            <span className="text-destructive">*</span>
+          </Label>
+
+          {designation && !editingRole ? (
+            <div className="flex flex-wrap items-center gap-2" data-testid="designation-chip">
+              <Badge
+                variant="default"
+                tone="accent"
+                className="min-h-[40px] rounded-full px-4 text-sm font-medium gap-2 border-primary/40 bg-primary/10 text-foreground shadow-2xs"
+              >
+                <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span data-testid="designation-chip-name">{designation.name}</span>
+              </Badge>
+              <Button
+                type="button"
+                variant="link"
+                effect="underline"
+                size="sm"
+                data-testid="designation-change-button"
+                onClick={() => {
+                  setEditingRole(true);
+                  setOpen(true);
+                  setQuery('');
+                  setTimeout(() => inputRef.current?.focus(), 0);
+                }}
+              >
+                Change
+              </Button>
+            </div>
+          ) : (
             <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
+              <Input
                 ref={inputRef}
                 id="role-search-input"
                 data-testid="role-search-input"
@@ -225,215 +323,228 @@ export function StepNeed({
                 autoComplete="off"
                 value={query}
                 onChange={(event) => {
-                  setQuery(event.target.value);
+                  const val = event.target.value;
+                  setQuery(val);
                   setOpen(true);
+                  if (val.trim().length === 0) {
+                    setResults([]);
+                    setSearched(false);
+                    setSearchError(null);
+                  }
                 }}
                 onFocus={() => setOpen(true)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Search a role by name"
-                className="h-[44px] w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                startIcon={<Search className="h-4 w-4" />}
+                inputSize="md"
+                className="h-[44px] bg-card text-foreground"
               />
+
+              {open && query.trim().length > 0 ? (
+                <Card
+                  padding="none"
+                  surface="glass"
+                  className="absolute z-20 mt-1 w-full overflow-hidden border border-border/80 shadow-xl"
+                >
+                  {loading ? (
+                    <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
+                      Searching roles…
+                    </p>
+                  ) : searchError ? (
+                    <p className="px-4 py-3 text-sm text-destructive" role="alert">
+                      {searchError}
+                    </p>
+                  ) : results.length === 0 && searched ? (
+                    <p className="px-4 py-3 text-sm text-muted-foreground" data-testid="role-empty">
+                      No role matches. Ask HR to add it.
+                    </p>
+                  ) : (
+                    <ul
+                      id="role-listbox"
+                      role="listbox"
+                      aria-label="Roles"
+                      className="max-h-72 overflow-y-auto divide-y divide-border/30"
+                    >
+                      {results.map((option, index) => (
+                        <li
+                          key={option.id}
+                          id={`role-option-${option.id}`}
+                          role="option"
+                          aria-selected={index === activeIndex}
+                          data-testid="role-option"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => pick(option)}
+                          onMouseEnter={() => setActiveIndex(index)}
+                          className={cn(
+                            "cursor-pointer px-4 py-3 text-sm transition-colors",
+                            index === activeIndex ? "bg-primary/10 text-primary" : "hover:bg-muted/50 text-foreground"
+                          )}
+                        >
+                          <span className="block font-medium">{option.name}</span>
+                          {option.summary ? (
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {option.summary}
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              ) : null}
+
+              {editingRole ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="designation-cancel-button"
+                  onClick={() => {
+                    setEditingRole(false);
+                    setOpen(false);
+                  }}
+                  className="mt-2 h-auto p-0 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-transparent"
+                >
+                  <X className="h-4 w-4 mr-1" aria-hidden="true" />
+                  <span>Keep the current role</span>
+                </Button>
+              ) : null}
             </div>
-
-            {open && query.trim().length > 0 ? (
-              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-card shadow-lg">
-                {loading ? (
-                  <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                    Searching roles…
-                  </p>
-                ) : searchError ? (
-                  <p className="px-4 py-3 text-sm text-danger" role="alert">
-                    {searchError}
-                  </p>
-                ) : results.length === 0 && searched ? (
-                  <p className="px-4 py-3 text-sm text-muted-foreground" data-testid="role-empty">
-                    No role matches. Ask HR to add it.
-                  </p>
-                ) : (
-                  <ul
-                    id="role-listbox"
-                    role="listbox"
-                    aria-label="Roles"
-                    className="max-h-72 overflow-y-auto"
-                  >
-                    {results.map((option, index) => (
-                      <li
-                        key={option.id}
-                        id={`role-option-${option.id}`}
-                        role="option"
-                        aria-selected={index === activeIndex}
-                        data-testid="role-option"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => pick(option)}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        className={`cursor-pointer px-4 py-3 text-sm ${
-                          index === activeIndex ? 'bg-primary/10' : 'bg-card'
-                        }`}
-                      >
-                        <span className="block font-medium text-foreground">{option.name}</span>
-                        {option.summary ? (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {option.summary}
-                          </span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : null}
-
-            {editingRole ? (
-              <button
-                type="button"
-                data-testid="designation-cancel-button"
-                onClick={() => {
-                  setEditingRole(false);
-                  setOpen(false);
-                }}
-                className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-muted-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-                <span>Keep the current role</span>
-              </button>
-            ) : null}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <label htmlFor="need-text-input" className="block text-sm font-semibold text-foreground">
-          The need <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
-        </label>
-        <textarea
-          id="need-text-input"
-          data-testid="need-text-input"
-          value={needText}
-          maxLength={limits.maxNeedLength}
-          rows={4}
-          onChange={(event) => onNeedChange(event.target.value)}
-          placeholder="What needs to be delivered, and by when?"
-          className="w-full resize-none rounded-lg border border-border bg-card p-3.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-        <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <span className="flex items-center gap-1">
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Do not type names, personal data or confidential codes.</span>
-          </span>
-          <span data-testid="need-text-counter" className="shrink-0 font-mono">
-            {needText.length} / {limits.maxNeedLength}
-          </span>
+          )}
         </div>
-      </div>
 
-      {suggestionEntries.length > 0 ? (
-        <div
-          data-testid="live-suggestions-box"
-          className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{advisorName} picked up from your description</span>
+        {/* ── The Need Description Section ─────────────────────────── */}
+        <div className="space-y-2">
+          <Label
+            htmlFor="need-text-input"
+            className="text-sm font-semibold text-foreground flex items-center gap-1.5"
+          >
+            <span>The need</span>
+            <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+          </Label>
+          <Textarea
+            id="need-text-input"
+            data-testid="need-text-input"
+            value={needText}
+            maxLength={limits.maxNeedLength}
+            rows={4}
+            onChange={(event) => onNeedChange(event.target.value)}
+            placeholder="What needs to be delivered, and by when?"
+            className="resize-none bg-card text-sm"
+          />
+          <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
+            <span className="flex items-center gap-1">
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Do not type names, personal data or confidential codes.</span>
+            </span>
+            <span data-testid="need-text-counter" className="shrink-0 font-mono">
+              {needText.length} / {limits.maxNeedLength}
+            </span>
           </div>
-          <ul className="space-y-2">
-            {suggestionEntries.map(([key, suggestion]) => (
-              <li
-                key={key}
-                data-testid={`suggestion-item-${key}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-foreground">{suggestion.label}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Matched: {suggestion.matched.join(', ')}
-                  </p>
-                </div>
-                {answers[key] ? (
-                  <span className="text-[11px] italic text-muted-foreground">Answered</span>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid={`accept-suggestion-${key}`}
-                    onClick={() => onAcceptSuggestion(key, suggestion)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Use this</span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
         </div>
-      ) : null}
 
-      <div className="space-y-3">
-        <span className="block text-sm font-semibold text-foreground">
-          How many people? <span className="text-danger">*</span>
-        </span>
-        <CardRadioGroup
-          ariaLabel="How many people"
-          options={countOptions}
-          selected={selectedCountValue}
-          onSelect={handleBandSelect}
-          idPrefix="count-band"
-          testId="count-band-group"
-          columns="three"
-        />
+        {/* ── Resource Count Section ────────────────────────────────── */}
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label
+              htmlFor="exact-resources-input"
+              className="text-sm font-semibold text-foreground flex items-center gap-1"
+            >
+              <span>How many people?</span>
+              <span className="text-destructive">*</span>
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Specify the number of headcount positions needed for this requisition.
+            </p>
+          </div>
 
-        {showExactNumber ? (
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <label htmlFor="exact-resources-input" className="text-xs font-medium text-foreground">
-              How many exactly?
-            </label>
-            <input
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-border/60 max-w-lg shadow-2xs">
+            <NumberFlowInput
               id="exact-resources-input"
-              data-testid="exact-resources-input"
-              type="number"
-              inputMode="numeric"
+              testId="exact-resources-input"
+              value={resources}
               min={1}
               max={limits.maxResources}
-              value={resources}
-              onChange={(event) => {
-                const parsed = Number.parseInt(event.target.value, 10);
-                onResourcesChange(Number.isNaN(parsed) ? 0 : parsed);
-              }}
-              className="h-[44px] w-24 rounded-lg border border-border bg-card px-3 font-mono text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onChange={onResourcesChange}
+              ariaLabel="resources"
+              error={isOutOfLimits}
             />
-            <span className="text-xs text-muted-foreground">Up to {limits.maxResources}</span>
+
+            {/* Quick Headcount Preset Chips */}
+            {presetChips.length > 0 && (
+              <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
+                {presetChips.map((num) => {
+                  const isSelected = resources === num;
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => onResourcesChange(num)}
+                      className={cn(
+                        "px-3 py-1.5 rounded-xl text-xs font-semibold tabular-nums border transition-all cursor-pointer hover:-translate-y-0.5 active:scale-95 shadow-2xs",
+                        isSelected
+                          ? "bg-primary text-primary-foreground border-primary shadow-xs scale-105"
+                          : "bg-card hover:bg-muted text-foreground border-border/80 hover:border-primary/40"
+                      )}
+                      aria-pressed={isSelected}
+                    >
+                      {num}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        ) : null}
-      </div>
 
-      <div className="space-y-3">
-        <div className="space-y-1">
-          <span className="block text-sm font-semibold text-foreground">
-            What did you have in mind?{' '}
-            <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
-          </span>
-          <p className="text-xs text-muted-foreground">
-            {advisorName} checks this against all seven routes.
-          </p>
+          {/* AI Suggested Count if available */}
+          {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
+            <div className="flex items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => onResourcesChange(suggestedCount)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+              >
+                <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Suggested from description: {suggestedCount} {suggestedCount === 1 ? 'person' : 'people'}</span>
+              </button>
+            </div>
+          ) : null}
+
+          {/* Validation & helper feedback */}
+          {validationMessage ? (
+            <p className="text-xs font-medium text-destructive flex items-center gap-1.5 pt-0.5" role="alert">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{validationMessage}</span>
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground pt-0.5">
+              Allowed range: 1 to {limits.maxResources} {limits.maxResources === 1 ? 'person' : 'people'}
+            </p>
+          )}
         </div>
-        <CardRadioGroup
-          ariaLabel="What did you have in mind"
-          options={routeOptions(catalog.routes)}
-          selected={preferredRouteCode ?? ''}
-          onSelect={(value) => onPreferredRouteChange(value === '' ? null : value)}
-          idPrefix="preferred-route"
-          testId="preferred-route-group"
-          columns="four"
-        />
-      </div>
-    </div>
-  );
-}
 
-function suggestedBadge() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-      <Sparkles className="h-3 w-3" aria-hidden="true" />
-      <span>Suggested from your description</span>
-    </span>
+        {/* ── Preferred Route Section ───────────────────────────────── */}
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <span>What did you have in mind?</span>
+              <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {advisorName} checks this against all seven routes.
+            </p>
+          </div>
+          <CardRadioGroup
+            ariaLabel="What did you have in mind"
+            options={routeOptions(catalog.routes)}
+            selected={preferredRouteCode ?? ''}
+            onSelect={(value) => onPreferredRouteChange(value === '' ? null : value)}
+            idPrefix="preferred-route"
+            testId="preferred-route-group"
+            columns="four"
+          />
+        </div>
+      </div>
+    </Card >
   );
 }

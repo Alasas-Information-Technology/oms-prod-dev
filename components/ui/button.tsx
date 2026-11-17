@@ -1,13 +1,13 @@
-
 "use client";
 
 import * as React from "react";
 import { Slot, Slottable } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { cn } from "./utils";
 
 const buttonVariants = cva(
-  "group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px]",
+  "group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] cursor-pointer disabled:cursor-not-allowed",
   {
     variants: {
       variant: {
@@ -74,19 +74,17 @@ const buttonVariants = cva(
   }
 );
 
-
-
-
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
   VariantProps<typeof buttonVariants> {
   asChild?: boolean;
-  icon?: React.ComponentType<any>;
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }> | React.ReactNode;
   iconPlacement?: "left" | "right";
+  iconOnly?: boolean;
+  loading?: boolean;
   tooltip?: string;
   tooltipText?: string;
 }
-
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
@@ -95,9 +93,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       variant,
       effect,
       size,
-      icon: Icon,
-      iconPlacement,
+      icon,
+      iconPlacement = "left",
+      iconOnly = false,
       asChild = false,
+      loading = false,
+      disabled,
+      tooltip,
+      tooltipText,
       children,
       type = "button",
       ...props
@@ -105,14 +108,33 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const Comp = asChild ? Slot : "button";
+    const isIconOnly = Boolean(
+      iconOnly ||
+      size === "icon" ||
+      size === "icon-sm" ||
+      size === "icon-lg" ||
+      size === "icon-xl"
+    );
 
     const renderIcon = (placement: "left" | "right") => {
-      if (!Icon || iconPlacement !== placement) {
+      if (!icon || iconPlacement !== placement) {
         return null;
       }
 
+      const iconElement = React.isValidElement(icon) ? (
+        icon
+      ) : typeof icon === "function" ||
+        (typeof icon === "object" && icon !== null && "$$typeof" in (icon as unknown as Record<string, unknown>)) ? (
+        React.createElement(icon as React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>, {
+          "aria-hidden": "true",
+          className: "size-4 shrink-0",
+        })
+      ) : (
+        (icon as React.ReactNode)
+      );
+
       if (effect !== "expandIcon") {
-        return <Icon aria-hidden="true" />;
+        return iconElement;
       }
 
       return (
@@ -124,26 +146,80 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               : "grid w-0 translate-x-full place-items-center overflow-hidden pl-0 opacity-0 transition-all duration-200 group-hover:w-5 group-hover:translate-x-0 group-hover:pl-2 group-hover:opacity-100"
           }
         >
-          <Icon />
+          {iconElement}
         </span>
       );
     };
 
-    return (
+    const renderChildren = () => {
+      if (loading && isIconOnly) {
+        return null;
+      }
+      return asChild ? <Slottable>{children}</Slottable> : children;
+    };
+
+    const buttonElement = (
       <Comp
         ref={ref}
-        className={cn(buttonVariants({ variant, effect, size }), className)}
+        data-slot="button"
+        aria-busy={loading ? true : undefined}
+        disabled={disabled || loading}
+        className={cn(
+          buttonVariants({ variant, effect, size }),
+          loading && "opacity-70 pointer-events-none cursor-not-allowed",
+          className
+        )}
         {...(!asChild ? { type } : {})}
         {...props}
       >
-        {renderIcon("left")}
-        <Slottable>{children}</Slottable>
-        {renderIcon("right")}
+        {loading && (
+          <svg
+            className="animate-spin size-4 shrink-0"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+          </svg>
+        )}
+        {!loading && renderIcon("left")}
+        {renderChildren()}
+        {!loading && renderIcon("right")}
       </Comp>
     );
+
+    const effectiveTooltip =
+      tooltip ||
+      tooltipText ||
+      (isIconOnly && typeof props["aria-label"] === "string" ? props["aria-label"] : undefined);
+
+    if (effectiveTooltip) {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>{buttonElement}</TooltipTrigger>
+          <TooltipContent>{effectiveTooltip}</TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    return buttonElement;
   }
 );
 
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
+export default Button;
