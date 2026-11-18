@@ -143,7 +143,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const [isOpeningRevision, setIsOpeningRevision] = useState(false);
 
   // Collapsible tracking placeholder
-  const [isTrackingExpanded, setIsTrackingExpanded] = useState(false);
+  const [isTrackingExpanded, setIsTrackingExpanded] = useState(true);
 
   const withdrawInputId = useId();
 
@@ -1236,7 +1236,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 Dedicated Support
               </span>
               <h2 id="contact-card-title" className="text-base font-bold text-foreground">
-                Your Support Contact
+                Your {advisorName} contact
               </h2>
             </div>
 
@@ -1356,7 +1356,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center">
                   1
                 </span>
-                <span className="text-sm font-semibold text-foreground">Approved Governance</span>
+                <span className="text-sm font-semibold text-foreground">Approved</span>
               </div>
               <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                 {isLive ? 'Live' : 'Active'}
@@ -1365,10 +1365,10 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
 
             {[
               { stepNo: 2, label: 'Brief to vendors' },
-              { stepNo: 3, label: 'Candidate Shortlist' },
+              { stepNo: 3, label: 'Shortlist' },
               { stepNo: 4, label: 'Interviews' },
-              { stepNo: 5, label: 'Contracting' },
-              { stepNo: 6, label: 'Candidate Placed' },
+              { stepNo: 5, label: 'Contract' },
+              { stepNo: 6, label: 'Hired' },
             ].map((step) => (
               <div
                 key={`step-${step.stepNo}`}

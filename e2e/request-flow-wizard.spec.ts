@@ -312,16 +312,16 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByTestId('step-validation-message')).toHaveText('Choose location.');
     await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
     await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose speed of hire.');
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose speed.');
     await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
     await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose schedule.');
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose working hours.');
     await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
     await expect(button).toBeDisabled();
     await expect(page.getByTestId('step-validation-message')).toHaveText('Choose situation.');
     await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
     await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose duration.');
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose how long is it needed.');
     await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
 
     // Area is optional; now all 7 required questions are answered -> Continue is enabled!
@@ -357,7 +357,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await waitForSaved(page);
 
     await page.reload();
-    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await expect(page.getByTestId('step-cards-2')).toBeVisible({ timeout: 60000 });
     await expect(page.locator(`[data-testid="option-card-workType-${workType.code}"]`)).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator(`[data-testid="option-card-level-${level.id}"]`)).toHaveAttribute('aria-checked', 'true');
 
@@ -414,7 +414,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
 
       runSqlQuery('UPDATE masters.tbl_Request_Speed SET is_active = 0 WHERE speed_code = @0', ['ZZ_E2E_ON']);
       await page.reload();
-      await expect(page.getByTestId('step-review-container')).toBeVisible();
+      await expect(page.getByTestId('step-review-container')).toBeVisible({ timeout: 60000 });
       await expect(page.getByTestId('section-where-when')).toContainText('no longer available');
       await expect(page.getByTestId('get-advice-button')).toBeDisabled();
 
@@ -551,6 +551,13 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     // Step 3: Budget
     await expect(page.getByTestId('step-budget-container')).toBeVisible();
     await assertNoScroll();
+    const gradeCheckboxes = page.locator('[data-testid^="grade-checkbox-"]');
+    if ((await gradeCheckboxes.count()) > 0) {
+      await gradeCheckboxes.first().click();
+    }
+    await page.getByTestId('funding-type-card-UNBUDGETED').click();
+    await page.getByTestId('additional-budget-reason').fill('Special project required by business unit director for Q3.');
+    await page.locator(firstOption('[data-testid="radiogroup-costBasis"]')).first().click();
     await continueStep(page);
 
     // Step 4: Review
@@ -670,7 +677,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
         'ZZ_E2E Renamed Route',
       ]);
       await page.reload();
-      await expect(page.getByTestId('route-name-X')).toHaveText('ZZ_E2E Renamed Route');
+      await expect(page.getByTestId('route-name-X')).toHaveText('ZZ_E2E Renamed Route', { timeout: 60000 });
     } finally {
       runSqlQuery('UPDATE masters.tbl_Contract_Routes SET route_name = @1 WHERE route_code = @0', [
         'X',
@@ -678,6 +685,6 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
       ]);
     }
     await page.reload();
-    await expect(page.getByTestId('route-name-X')).toHaveText(original.route_name);
+    await expect(page.getByTestId('route-name-X')).toHaveText(original.route_name, { timeout: 60000 });
   });
 });

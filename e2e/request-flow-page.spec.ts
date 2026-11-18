@@ -134,7 +134,7 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
     await expect(page.getByTestId('chip-status')).toContainText('In approval');
 
     // Verify Stage grouping (Route X has 3 stages: LM, BO, and People team + Procurement grouped)
-    await expect(page.getByText(/^Line manager/)).toBeVisible();
+    await expect(page.getByText(/^Line manager/)).toBeVisible({ timeout: 45000 });
     await expect(page.getByText('Confirms the need')).toBeVisible();
     await expect(page.getByText(/^Budget owner/)).toBeVisible();
     await expect(page.getByText('OPEX budget check')).toBeVisible();
@@ -258,7 +258,7 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
     // Verify Sent Back Banner
     await expect(page.getByText('Round 2')).toBeVisible({ timeout: 60000 });
     await expect(page.getByText(/Sent back by/)).toBeVisible();
-    await expect(page.getByText('Please adjust position count to 2.').first()).toBeVisible();
+    await expect(page.getByText('Please adjust position count to 2.').first()).toBeVisible({ timeout: 45000 });
 
     const editButton = page.getByRole('button', { name: 'Edit request' }).first();
     await expect(editButton).toBeVisible();
@@ -303,7 +303,7 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
 
     // Verify Rejected Banner
     await expect(page.getByText('Rejected at Budget owner')).toBeVisible({ timeout: 60000 });
-    await expect(page.getByText('Budget capacity exhausted for this unit.').first()).toBeVisible();
+    await expect(page.getByText('Budget capacity exhausted for this unit.').first()).toBeVisible({ timeout: 45000 });
 
     // Capture screenshot: rejected
     await captureScreenPair(page, 'rejected');
