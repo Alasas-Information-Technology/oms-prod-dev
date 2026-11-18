@@ -27,7 +27,7 @@ test.describe.configure({ mode: 'serial', timeout: 120000 });
 
 const SCREEN_DIR = path.resolve(__dirname, '../docs/reports/BG4-screens');
 const R1_USER = 'zz_e2e_r1@diez.ae';
-const R1_PASS = process.env.E2E_PERSONA_PASSWORD || 'Admin@123';
+const R1_PASS = process.env.E2E_PERSONA_PASSWORD!;
 
 function formatFilsToAed(fils: number | null | undefined): string {
   if (typeof fils !== 'number' || !Number.isFinite(fils)) return 'AED 0.00';

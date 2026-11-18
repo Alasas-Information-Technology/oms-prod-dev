@@ -23,7 +23,7 @@ test.describe.configure({ mode: 'serial', timeout: 120000 });
 
 const SCREEN_DIR = path.resolve(__dirname, '../docs/reports/BG3-screens');
 const R1_USER = 'zz_e2e_r1@diez.ae';
-const R1_PASS = process.env.E2E_PERSONA_PASSWORD || 'Admin@123';
+const R1_PASS = process.env.E2E_PERSONA_PASSWORD!;
 
 async function openDraftAtStep(context: BrowserContext, page: Page, token: string, draftId: string) {
   await context.clearCookies();

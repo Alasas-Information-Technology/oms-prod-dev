@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
  */
 
 const ADMIN_USER = process.env.E2E_ADMIN_USER || "admin";
-const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || "Admin@123";
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || "";
 const EMPLOYEE_ID = process.env.E2E_DOC_EMPLOYEE_ID || "1A472EED-3FA5-4A2C-AED4-36005C240CB6";
 const FIXTURES = resolve(process.cwd(), "..", "oms-backend", "test", "fixtures", "documents");
 const CONTRACTS = join(process.cwd(), "test", "contracts", "analyze");

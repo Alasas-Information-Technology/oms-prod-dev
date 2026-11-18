@@ -23,7 +23,7 @@ const sql = require(path.resolve(__dirname, '../../oms-backend/node_modules/mssq
 
 test.describe.configure({ mode: 'serial', timeout: 600000 });
 
-const PERSONA_PASSWORD = process.env.E2E_PERSONA_PASSWORD || 'Admin@123';
+const PERSONA_PASSWORD = process.env.E2E_PERSONA_PASSWORD!;
 const R1_EMAIL = 'zz_e2e_r1@diez.ae';
 const LM_EMAIL = 'zz_e2e_line_manager@diez.ae';
 const BO1_EMAIL = 'zz_e2e_budget_owner@diez.ae';

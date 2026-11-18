@@ -18,7 +18,7 @@ import * as fs from 'fs';
  */
 
 const ADMIN_USER = process.env.E2E_ADMIN_USER || process.env.E2E_ADMIN_USERNAME || 'admin';
-const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'Admin@123';
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || '';
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 const EVIDENCE_DIR = path.resolve(process.cwd(), '../docs/evidence/employee-documents');
 

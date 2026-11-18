@@ -199,10 +199,13 @@ export async function createAdviceDraft(
     costBasisCode: catalog.body.costBases[0]?.code ?? 'ZZ_E2E_ON',
   };
 
+  const currentReq = await backend<{ version: number }>(`/requisition/requests/${id}`, token);
+  const currentVersion = currentReq.body?.version ?? created.body.version;
+
   const saved = await backend<{ version: number }>(`/requisition/requests/${id}/draft`, token, {
     method: 'PUT',
     body: {
-      version: created.body.version,
+      version: currentVersion,
       wizardStep: 4,
       designationId: designation.id,
       needText: options.need,
@@ -216,7 +219,8 @@ export async function createAdviceDraft(
     console.error('STEP 1 & 2 SAVE FAILED:', saved.status, JSON.stringify(saved.body));
   }
 
-  let latestVersion = saved.body?.version ?? created.body.version;
+  const afterSave = await backend<{ version: number }>(`/requisition/requests/${id}`, token);
+  let latestVersion = afterSave.body?.version ?? saved.body?.version ?? currentVersion;
   const budgetOpt = await backend<{
     months: number;
     grades: Array<{ gradeId: string; maxSalaryMinor: number }>;

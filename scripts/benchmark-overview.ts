@@ -7,7 +7,7 @@ const JWT_SECRET = new TextEncoder().encode(
 
 async function getAdminToken(): Promise<string> {
   const adminUser = process.env.E2E_ADMIN_USER || 'admin';
-  const adminPass = process.env.E2E_ADMIN_PASSWORD || 'Admin@123';
+  const adminPass = process.env.E2E_ADMIN_PASSWORD || '';
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
