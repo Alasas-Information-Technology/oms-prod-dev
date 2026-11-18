@@ -71,40 +71,42 @@ api.interceptors.response.use(
          * Never retry refresh endpoint
          */
         if (
-            originalRequest.url ===
-            "/auth/refresh"
+            originalRequest.url?.includes("/auth/refresh") ||
+            originalRequest.url?.includes("/api/auth/refresh")
         ) {
-
             return Promise.reject(
                 error
             );
         }
 
         /**
-         * Only refresh expired tokens
+         * Refresh on TOKEN_EXPIRED or any unexplained 401
+         * (backend may send a plain 401 with no code if the
+         * token expired before the guard could attach a code).
+         *
+         * Only skip refresh for codes that explicitly signal
+         * something other than expiry: session revoked, bad
+         * credentials, etc.
          */
-        if (
-            code !== "TOKEN_EXPIRED"
-        ) {
+        const NON_REFRESH_CODES = new Set([
+            "INVALID_CREDENTIALS",
+            "SESSION_REVOKED",
+            "REFRESH_TOKEN_REPLAY",
+            "ACCOUNT_LOCKED",
+            "ACCOUNT_INACTIVE",
+        ]);
 
+        if (code && NON_REFRESH_CODES.has(code)) {
             if (
-                typeof window !==
-                "undefined" &&
-                window.location.pathname !==
-                "/login" &&
-                window.location.pathname !==
-                "/" &&
+                typeof window !== "undefined" &&
+                window.location.pathname !== "/login" &&
+                window.location.pathname !== "/" &&
                 !window.location.pathname.startsWith("/app/test-detail") &&
                 !document.cookie.includes("devBypass=1")
             ) {
-
-                window.location.href =
-                    "/login";
+                window.location.href = "/login";
             }
-
-            return Promise.reject(
-                error
-            );
+            return Promise.reject(error);
         }
 
 

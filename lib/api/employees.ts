@@ -587,12 +587,11 @@ export function updateOmsEmployee(
     };
   }
 ) {
-  const payload = {
-    ...body,
-    expectedVersion:
-      body.expectedVersion ??
-      (body.version !== undefined ? Number(body.version) : undefined),
-  };
+  const numericVersion = typeof body.version === "number" ||
+    (typeof body.version === "string" && /^\d+$/.test(body.version))
+    ? Number(body.version)
+    : undefined;
+  const payload = { ...body, expectedVersion: body.expectedVersion ?? numericVersion };
 
   // The backend accepts either `version` (Base64 row_version) or
   // `expectedVersion` (integer). Remove `version` when expectedVersion
@@ -1009,4 +1008,84 @@ export async function downloadEmployeeExcel(
       objectUrl
     );
   }, 1000);
+}
+
+export type PortalAccess = {
+  employeeId: string;
+  employeeCode: string;
+  hasLogin: boolean;
+  userId?: string | null;
+  username?: string | null;
+  workEmail?: string | null;
+  status: string;
+  invitationExpiresAt: string | null;
+  invitationExpired: boolean;
+  lastSignInAt: string | null;
+  disabledReason: string | null;
+  deliveryPending: boolean;
+};
+export function getPortalAccess(id: string) {
+  return json<PortalAccess>(`/${encodeURIComponent(id)}/portal-access`);
+}
+export function sendPortalInvitation(
+  id: string,
+  resend = false,
+  requestId = crypto.randomUUID(),
+) {
+  return json<{ result: string; portalAccess: PortalAccess }>(
+    `/${encodeURIComponent(id)}/portal-access/invitation`,
+    { method: 'POST', body: JSON.stringify({ requestId, resend }) },
+  );
+}
+export function disablePortalAccess(id: string, reason: string) {
+  return json<{ success: boolean; portalAccess: PortalAccess }>(
+    `/${encodeURIComponent(id)}/portal-access/disable`,
+    { method: 'POST', body: JSON.stringify({ reason }) },
+  );
+}
+export function enablePortalAccess(id: string, reason?: string) {
+  return json<{ success: boolean; portalAccess: PortalAccess }>(
+    `/${encodeURIComponent(id)}/portal-access/enable`,
+    { method: 'POST', body: JSON.stringify({ reason }) },
+  );
+}
+export function changeWorkEmail(id: string, newEmail: string, reason: string) {
+  return json<{ success: boolean; message: string; portalAccess: PortalAccess }>(
+    `/${encodeURIComponent(id)}/portal-access/change-email`,
+    { method: 'POST', body: JSON.stringify({ newEmail, reason }) },
+  );
+}
+export function correctEmployeeCode(
+  id: string,
+  employeeCode: string,
+  reason: string,
+) {
+  return json<{ success: boolean; message: string; portalAccess: PortalAccess }>(
+    `/${encodeURIComponent(id)}/portal-access/correct-code`,
+    { method: 'POST', body: JSON.stringify({ employeeCode, reason }) },
+  );
+}
+export function checkWorkEmail(email: string) {
+  return json<{ available: boolean; reason?: string }>(
+    `/check-work-email?email=${encodeURIComponent(email)}`,
+  );
+}
+export type PortalBulkResult = {
+  dryRun: boolean;
+  batchId: string | null;
+  rows: { employeeId: string; employeeCode: string; result: string }[];
+  counts: Record<string, number>;
+  nextCursor: string | null;
+};
+export function portalAccessBulk(body: {
+  action: 'PROVISION' | 'INVITE';
+  apply?: boolean;
+  batchId?: string;
+  cursor?: string;
+  employeeIds?: string[];
+}) {
+  return json<PortalBulkResult>('/portal-access/bulk', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }

@@ -39,6 +39,39 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { getInboxCounts } from "@/lib/approval";
+import { requestsApi } from "@/lib/requisition/requests-api";
+
+function MyRequestsBadge({ userId }: { userId?: string }) {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let mounted = true;
+    requestsApi
+      .getOpenCount()
+      .then((res) => {
+        if (mounted && typeof res?.count === "number" && res.count > 0) {
+          setCount(res.count);
+        } else if (mounted) {
+          setCount(null);
+        }
+      })
+      .catch(() => {
+        if (mounted) setCount(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  if (!count) return null;
+  return (
+    <span
+      data-testid="my-requests-nav-badge"
+      className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold bg-primary text-primary-foreground tabular-nums ml-auto"
+    >
+      {count}
+    </span>
+  );
+}
 
 function ApprovalsBadge({ personaId, roles }: { personaId?: string, roles?: string[] }) {
   const [count, setCount] = React.useState<number | null>(null);
@@ -62,7 +95,7 @@ function ApprovalsBadge({ personaId, roles }: { personaId?: string, roles?: stri
 
   if (!count || count <= 0) return null;
   return (
-    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-secondary text-[#101432] text-[11px] font-bold px-1.5 shadow-sm">
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-[#101432] text-[11px] font-bold px-1.5 shadow-sm">
       {count}
     </span>
   );
@@ -145,7 +178,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
               isSuperAdmin: isSuper,
             };
           }
-        } catch {}
+        } catch { }
       }
 
       // Client-side demo fallback
@@ -227,7 +260,15 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
     const nextOpen: Record<string, boolean> = {};
     navGroups.forEach((group) => {
       group.items.forEach((item) => {
-        if (item.items && item.items.some((sub) => sub.url === activeUrl)) {
+        if (
+          item.items &&
+          item.items.some(
+            (sub) =>
+              sub.url === activeUrl ||
+              activeUrl.split("?")[0] === sub.url.split("?")[0] ||
+              pathname.startsWith(sub.url.split("?")[0]),
+          )
+        ) {
           nextOpen[item.title] = true;
         }
       });
@@ -246,7 +287,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
       {...props}
     >
       <SidebarContent
-        className="pb-6 px-0 overflow-y-auto bg-[#282c52]! bg-cover bg-center bg-no-repeat"
+        className="pb-6 px-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[#282c52] dark:bg-accent-dark bg-cover bg-center bg-no-repeat"
       // style={{ backgroundImage: "url('/images/sidebar-image.jpg')" }}
       >
 
@@ -262,7 +303,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
           </Link>
           {
             isCollapsed ? "" : (
-              <span className="font-semibold text-base text-primary-foreground">RASIKH</span>
+              <span className="font-semibold text-base text-card">RASIKH</span>
 
             )
           }
@@ -297,7 +338,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                       {isGroupActive && (
                         <span
                           aria-hidden="true"
-                          className="w-[2px] h-3.5 rounded-sm bg-secondary -ml-2 shrink-0"
+                          className="w-[2px] h-3.5 rounded-sm bg-primary -ml-2 shrink-0"
                         />
                       )}
                       <span>{group.groupLabel}</span>
@@ -308,11 +349,11 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const hasSubItems = Boolean(item.items && item.items.length > 0);
-                      const isOpen = Boolean(openItems[item.title]);
-                      const isDirectActive = item.url === activeUrl;
                       const hasActiveChild = Boolean(
-                        item.items && item.items.some((sub) => sub.url === activeUrl)
+                        item.items && item.items.some((sub) => sub.url === activeUrl || pathname.startsWith(sub.url.split("?")[0]))
                       );
+                      const isOpen = openItems[item.title] !== undefined ? openItems[item.title] : hasActiveChild;
+                      const isDirectActive = item.url === activeUrl;
                       const isItemActive = isDirectActive || hasActiveChild;
 
                       if (hasSubItems) {
@@ -338,7 +379,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                     {isItemActive && (
                                       <motion.div
                                         layoutId="sidebar-pill-collapsed"
-                                        className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                        className="absolute inset-0 rounded-md bg-primary shadow-sm pointer-events-none"
                                         transition={{
                                           type: "spring",
                                           stiffness: 380,
@@ -381,7 +422,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                   {isItemActive && (
                                     <motion.div
                                       layoutId="sidebar-pill-expanded"
-                                      className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                      className="absolute inset-0 rounded-md bg-primary shadow-sm pointer-events-none"
                                       transition={{
                                         type: "spring",
                                         stiffness: 380,
@@ -423,7 +464,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                               {isSubActive && (
                                                 <motion.div
                                                   layoutId="sidebar-sub-pill"
-                                                  className="absolute inset-0 rounded-md bg-secondary/20 shadow-2xs pointer-events-none"
+                                                  className="absolute inset-0 rounded-md bg-primary/20 shadow-2xs pointer-events-none"
                                                   transition={{
                                                     type: "spring",
                                                     stiffness: 380,
@@ -436,6 +477,11 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                               {sub.id === "sub-approvals" && (
                                                 <span className="relative z-10">
                                                   <ApprovalsBadge personaId={userContext.userId || ""} roles={userContext.roles} />
+                                                </span>
+                                              )}
+                                              {sub.id === "sub-my-requests" && (
+                                                <span className="relative z-10">
+                                                  <MyRequestsBadge userId={userContext.userId || ""} />
                                                 </span>
                                               )}
                                             </Link>
@@ -478,7 +524,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                             {isDirectActive && (
                               <motion.div
                                 layoutId={isCollapsed ? "sidebar-pill-collapsed" : "sidebar-pill-expanded"}
-                                className="absolute inset-0 rounded-md bg-secondary shadow-sm pointer-events-none"
+                                className="absolute inset-0 rounded-md bg-primary shadow-sm pointer-events-none"
                                 transition={{
                                   type: "spring",
                                   stiffness: 380,

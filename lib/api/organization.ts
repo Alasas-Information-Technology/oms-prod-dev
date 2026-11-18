@@ -74,6 +74,16 @@ export const orgUnitsApi = {
   },
 
   /**
+   * Preview employee transfer effects (copies, ending roles, head positions, tasks to review).
+   */
+  getTransferPreview: async (employeeId: string, targetUnitId: string) => {
+    const response = await api.get('/organization/units/transfer-preview', {
+      params: { employeeId, targetUnitId },
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
    * Retrieves full visible organization hierarchy as a nested tree.
    */
   getTree: async (): Promise<OrgUnitTreeNodeDto[]> => {
@@ -355,3 +365,6 @@ export const orgResolutionApi = {
     return response.data;
   },
 };
+
+export const organizationApi = orgUnitsApi;
+

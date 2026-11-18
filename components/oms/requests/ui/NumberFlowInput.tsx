@@ -14,6 +14,10 @@ export interface NumberFlowInputProps {
   onChange: (value: number) => void;
   ariaLabel?: string;
   className?: string;
+  id?: string;
+  testId?: string;
+  "data-testid"?: string;
+  error?: boolean;
 }
 
 export function NumberFlowInput({
@@ -25,6 +29,10 @@ export function NumberFlowInput({
   onChange,
   ariaLabel = "Number input",
   className,
+  id,
+  testId,
+  "data-testid": dataTestId,
+  error,
 }: NumberFlowInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [animated, setAnimated] = useState(true);
@@ -57,7 +65,8 @@ export function NumberFlowInput({
   return (
     <div
       className={cn(
-        "group inline-flex items-center rounded-xl border border-border/80 bg-card dark:bg-background font-heading font-black text-xl text-foreground shadow-2xs transition-all focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/20",
+        "group inline-flex items-center rounded-xl border border-border/80 bg-card dark:bg-background font-heading font-black text-xl text-foreground shadow-2xs transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
+        error && "border-destructive focus-within:border-destructive focus-within:ring-destructive/20",
         className
       )}
     >
@@ -67,7 +76,7 @@ export function NumberFlowInput({
         aria-label={`Decrease ${ariaLabel}`}
         disabled={value <= min}
         onPointerDown={handleAdjust(-step)}
-        className="flex size-11 items-center justify-center rounded-l-xl text-muted-foreground transition-all duration-150 hover:bg-secondary/10 hover:text-secondary active:scale-90 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
+        className="flex size-11 items-center justify-center rounded-l-xl text-muted-foreground transition-all duration-150 hover:bg-muted/80 hover:text-foreground active:scale-90 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
       >
         <Minus className="size-4" strokeWidth={2.5} />
       </button>
@@ -75,12 +84,15 @@ export function NumberFlowInput({
       <div className="relative grid min-w-16 items-center justify-items-center px-2 [grid-template-areas:'overlap'] *:[grid-area:overlap]">
         <input
           ref={inputRef}
+          id={id}
+          data-testid={testId || dataTestId}
           type="number"
           min={min}
           max={max}
           value={value ?? ""}
           onChange={handleInput}
           aria-label={ariaLabel}
+          aria-invalid={error ? true : undefined}
           style={{ fontKerning: "none" }}
           className={cn(
             "w-full bg-transparent py-2 text-center font-[inherit] text-transparent outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",

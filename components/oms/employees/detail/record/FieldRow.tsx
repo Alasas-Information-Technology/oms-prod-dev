@@ -92,7 +92,7 @@ export function FieldRow({
               <>
                 <span className="mx-1 text-muted-foreground not-italic">·</span>
                 <Link
-                  href={fixUrl}
+                  scroll={false} href={fixUrl}
                   className="font-semibold text-primary not-italic hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                   aria-label={`${actionWord} ${label}`}
                 >

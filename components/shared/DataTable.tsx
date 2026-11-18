@@ -89,6 +89,7 @@ export interface DataTableProps<T = any> {
   onPageChange?: (page: number) => void; // 1-indexed target page
   onPageSizeChange?: (pageSize: number) => void;
   hidePagination?: boolean;
+  embedded?: boolean;
 
   // High-Performance Features
   enableSearch?: boolean;
@@ -122,6 +123,7 @@ export function DataTable<T = any>({
   onPageChange,
   onPageSizeChange,
   hidePagination = false,
+  embedded = false,
   enableSearch = false,
   searchPlaceholder = "Search records...",
   globalFilterFields,
@@ -319,8 +321,13 @@ export function DataTable<T = any>({
   const hasToolbar = enableSearch || enableExport;
 
   return (
-    <div className={cn("flex flex-col gap-3.5", className)}>
-
+    <div
+      className={cn(
+        "flex flex-col",
+        embedded ? "h-full w-full gap-0 min-h-0" : "gap-3.5",
+        className
+      )}
+    >
       {/* Top Toolbar */}
       {hasToolbar && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)]">
@@ -338,21 +345,30 @@ export function DataTable<T = any>({
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             {enableExport && (
-              <button
+              <Button
                 type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors shadow-2xs cursor-pointer"
+                variant="outline"
+                size="sm"
+                className="h-9 gap-2 rounded-xl border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 shadow-2xs"
                 onClick={() => handleExport(table.getFilteredRowModel().rows.map(r => r.original))}
               >
                 <Download size={14} />
                 Export CSV
-              </button>
+              </Button>
             )}
           </div>
         </div>
       )}
 
-      {/* Table Container - matching Employee Directory standard */}
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card">
+      {/* Table Container */}
+      <div
+        className={cn(
+          "min-w-0 overflow-hidden",
+          embedded
+            ? "bg-transparent flex-1 flex flex-col justify-between"
+            : "rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
+        )}
+      >
         <Table className="w-full border-collapse text-left">
           <TableHeader className="bg-[#e9effb] dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/60 sticky top-0 z-10">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -486,14 +502,20 @@ export function DataTable<T = any>({
           </TableBody>
         </Table>
 
-        {/* Footer row with record count & pagination matching Employee Directory standard */}
+        {/* Footer row with record count & pagination */}
         {!hidePagination && (
-          <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div
+            className={cn(
+              "px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400",
+              embedded ? "bg-transparent mt-auto" : "bg-white dark:bg-slate-900/80"
+            )}
+          >
             <div className="flex flex-wrap items-center gap-3">
               {pageSizeOptions.length > 1 && (
                 <div className="flex items-center gap-2">
                   <span>Rows:</span>
                   <select
+                    aria-label="Rows per page"
                     value={activePageSize}
                     onChange={e => {
                       const newSize = Number(e.target.value);
@@ -548,8 +570,10 @@ export function DataTable<T = any>({
 
                 return (
                   <>
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       aria-label="Previous page"
                       disabled={!canPrev}
                       onClick={() => {
@@ -559,17 +583,19 @@ export function DataTable<T = any>({
                           table.previousPage();
                         }
                       }}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-[#34416f] dark:text-slate-200 shadow-sm transition-colors hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="size-8 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#34416f] dark:text-slate-200 shadow-2xs hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700"
                     >
                       <ChevronLeft className="size-4" />
-                    </button>
+                    </Button>
 
                     <span className="px-1 text-xs font-medium text-[#252d55] dark:text-slate-200">
                       Page {currentPage + 1} of {totalPgs}
                     </span>
 
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       aria-label="Next page"
                       disabled={!canNext}
                       onClick={() => {
@@ -579,10 +605,10 @@ export function DataTable<T = any>({
                           table.nextPage();
                         }
                       }}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-[#34416f] dark:text-slate-200 shadow-sm transition-colors hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="size-8 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#34416f] dark:text-slate-200 shadow-2xs hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700"
                     >
                       <ChevronRight className="size-4" />
-                    </button>
+                    </Button>
                   </>
                 );
               })()}

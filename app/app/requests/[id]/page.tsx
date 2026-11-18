@@ -49,6 +49,9 @@ import { BudgetMeter } from "@/components/oms/requests/ui/BudgetMeter";
 import { PositionsTab } from "@/components/oms/requests/ui/PositionsTab";
 import { cn } from "@/lib/utils";
 import { RequestLine, RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
+import { RequestDetailPage } from "@/components/request-flow/RequestDetailPage";
+import { getRequestPage } from "@/lib/request-flow/api";
+import type { RequestPage } from "@/lib/request-flow/types";
 
 export default function RequestDetail(props: { params?: Promise<{ id: string }> | { id: string } }) {
   const routeParams = useParams<{ id: string }>();
@@ -64,6 +67,43 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const [activePersonaId, setActivePersonaId] = useState<string>("usr-omar");
   const [summaryData, setSummaryData] = useState<RequisitionSummaryResponseDto | null>(null);
   const [isSummaryLoading, setIsSummaryLoading] = useState<boolean>(true);
+
+  // Request flow detection (Spec 4 S6)
+  const [flowPage, setFlowPage] = useState<RequestPage | null>(null);
+  const [isFlowLoading, setIsFlowLoading] = useState<boolean>(true);
+  const [isFlowRequest, setIsFlowRequest] = useState<boolean>(false);
+
+  React.useEffect(() => {
+    if (!requestIdParam) {
+      setIsFlowLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setIsFlowLoading(true);
+    getRequestPage(requestIdParam)
+      .then((data) => {
+        if (cancelled) return;
+        if (data && data.requisitionNo) {
+          setFlowPage(data);
+          setIsFlowRequest(true);
+        } else {
+          setIsFlowRequest(false);
+        }
+      })
+      .catch((err) => {
+        console.log('[isFlowRequest failed]:', err?.message, err?.response?.status, err?.response?.data);
+        if (cancelled) return;
+        setIsFlowRequest(false);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsFlowLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [requestIdParam]);
 
   React.useEffect(() => {
     setActivePersonaId(getActivePersonaId());
@@ -166,6 +206,19 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
   const personaRole = user?.roles?.[0] || "Requestor";
   const isPermitted = request ? (rawRequest ? canViewRequisition(activePersonaId, personaRole, rawRequest) : true) : false;
+
+  if (isFlowLoading) {
+    return (
+      <div className="min-h-[500px] flex flex-col items-center justify-center p-6 text-center space-y-4" role="status">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+        <p className="text-muted-foreground font-medium text-base">Loading request details…</p>
+      </div>
+    );
+  }
+
+  if (isFlowRequest && flowPage && requestIdParam) {
+    return <RequestDetailPage id={requestIdParam} initialPage={flowPage} />;
+  }
 
   const isLoading = (rawIsLoading || isSummaryLoading) || !requestIdParam;
 

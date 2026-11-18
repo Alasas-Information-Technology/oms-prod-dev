@@ -37,12 +37,13 @@ export function YesNoSwitch({
   showRequired = true,
 }: YesNoSwitchProps) {
   const isDisabled = disabled || readOnly;
+  const switchId = React.useId();
 
   return (
     <div className="space-y-1.5">
       {/* Label with switch */}
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-[#1a1f3d]">
+        <label htmlFor={switchId} className="text-sm font-medium text-[#1a1f3d]">
           {label}
           {showRequired && req ? (
             <span className="ml-1 text-xs font-semibold text-rose-600">*</span>
@@ -50,6 +51,8 @@ export function YesNoSwitch({
         </label>
         <div className="flex items-center gap-3 min-h-11">
           <SwitchPrimitive.Root
+            id={switchId}
+            aria-label={label}
             disabled={isDisabled}
             aria-disabled={isDisabled ? "true" : undefined}
             checked={value === "yes"}

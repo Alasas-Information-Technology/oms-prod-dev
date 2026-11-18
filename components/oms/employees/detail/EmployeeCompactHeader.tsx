@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/utils';
 import { photoUrl } from '@/lib/employee-documents/photo';
@@ -12,6 +13,8 @@ import type { EmployeeOverviewResponse } from './types';
 
 export interface EmployeeCompactHeaderProps {
   profile: EmployeeProfile;
+  routeId?: string;
+  canonicalEmployeeId?: string;
   overview?: EmployeeOverviewResponse | null;
   visible: boolean;
   canEdit?: boolean;
@@ -26,6 +29,8 @@ export interface EmployeeCompactHeaderProps {
  */
 export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
   profile,
+  routeId,
+  canonicalEmployeeId,
   overview,
   visible,
   canEdit,
@@ -37,7 +42,7 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
 
   const root = profile?.employee || {};
   const fields = profile?.extras?.fields || {};
-  const employeeId = String(root.id || root.employeeId || '');
+  const employeeId = String(canonicalEmployeeId || root.id || root.employeeId || '');
   const employeeCode = String(root.employeeId || fields.employeeId || '');
   const fullName =
     String(root.fullName || '') ||
@@ -66,13 +71,13 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
       aria-label="Sticky employee summary"
       data-testid="employee-compact-header"
       className={cn(
-        'fixed top-0 inset-x-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md px-4 sm:px-6 py-2.5 shadow-sm transition-all',
+        'fixed top-14 inset-x-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur-md px-4 sm:px-6 py-2.5 shadow-sm transition-[opacity,transform] duration-150 motion-reduce:transition-none',
         className
       )}
     >
       <div className="max-w-[1720px] mx-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <Avatar className="size-8 shrink-0">
+          <Avatar className="size-10 shrink-0">
             {avatarSrc && (
               <AvatarImage
                 src={avatarSrc}
@@ -80,7 +85,7 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
                 className="size-full object-cover"
               />
             )}
-            <AvatarFallback className="text-[11px] font-bold font-mono">
+            <AvatarFallback className="text-xs font-bold font-mono">
               {getInitials(fullName)}
             </AvatarFallback>
           </Avatar>
@@ -93,18 +98,24 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
                   {employeeCode}
                 </span>
               )}
-              <Badge variant="outline" className={cn('text-[10px] px-1.5 py-0', statusColor)}>
+              <Badge variant="outline" className={cn('text-xs px-1.5 py-0', statusColor)}>
                 {rawStatus === 'ACTIVE' ? 'Active' : rawStatus === 'ON_LEAVE' ? 'On leave' : 'Inactive'}
               </Badge>
             </div>
             {(designation || department) && (
-              <p className="text-[11px] text-muted-foreground truncate hidden md:block">
+              <p className="text-xs text-muted-foreground truncate hidden md:block">
                 {[designation, department].filter(Boolean).join(' · ')}
               </p>
             )}
           </div>
         </div>
 
+        <div className="flex shrink-0 items-center gap-2">
+        {canEdit && !overview?.archived && (
+          <Button asChild size="sm">
+            <Link href={`/app/employees/${encodeURIComponent(routeId || employeeId)}?edit=personal`} scroll={false}>Edit employee</Link>
+          </Button>
+        )}
         {canViewHistory && onOpenVersions && (
           <button
             type="button"
@@ -114,6 +125,7 @@ export const EmployeeCompactHeader: React.FC<EmployeeCompactHeaderProps> = ({
             History & Versions
           </button>
         )}
+        </div>
       </div>
     </aside>
   );

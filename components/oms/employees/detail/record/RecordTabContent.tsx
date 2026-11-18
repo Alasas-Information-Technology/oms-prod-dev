@@ -27,6 +27,7 @@ export interface RecordTabContentProps {
   profile: EmployeeProfile;
   completeness: ProfileCompletenessSummary;
   employeeId: string;
+  canonicalEmployeeId?: string;
   canEdit: boolean;
   asOfVersion?: string | null;
   hasVersions: boolean;
@@ -81,6 +82,7 @@ export function RecordTabContent({
   profile,
   completeness,
   employeeId,
+  canonicalEmployeeId = employeeId,
   canEdit,
   asOfVersion,
   hasVersions,
@@ -191,7 +193,7 @@ export function RecordTabContent({
               className="gap-1.5 min-h-9"
               data-testid="edit-section-btn"
             >
-              <Link href={employeeFixLink(employeeId, tabKey)}>
+              <Link scroll={false} href={employeeFixLink(employeeId, tabKey)}>
                 <Pencil className="size-3.5" aria-hidden="true" />
                 Edit this section
               </Link>
@@ -232,13 +234,13 @@ export function RecordTabContent({
                       </p>
                     </div>
                     <AvatarUploader
-                      employeeId={employeeId}
+                      employeeId={canonicalEmployeeId}
                       fullName={
-                        root.fullName ||
+                        String(root.fullName || '') ||
                         [root.firstName, root.middleName, root.lastName].filter(Boolean).join(' ') ||
                         'Employee'
                       }
-                      currentPhotoVersion={root.photoVersion || (root as any).photoFileId || f.photoVersion}
+                      currentPhotoVersion={String(root.photoVersion || root.photoFileId || f.photoVersion || '') || undefined}
                       currentPhotoUrl={(root.photoUrl as string) || (f.photoUrl as string)}
                       canEdit={canEdit && !asOfVersion}
                       mode="edit"
@@ -800,7 +802,7 @@ export function RecordTabContent({
           {tabKey === 'documents' && (
             <EmployeeDocumentsSection
               mode={canEdit && !asOfVersion ? "edit" : "view"}
-              employeeId={employeeId}
+              employeeId={canonicalEmployeeId}
               canManage={canEdit && !asOfVersion && can("EMPLOYEE_DOCUMENT_MANAGE")}
               canViewSensitive={canViewSensitive}
               initialOpenType={initialOpenDocType}

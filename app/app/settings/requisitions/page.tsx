@@ -49,6 +49,13 @@ const DEFAULT_SETTINGS = {
   draftRetentionDays: REQUISITION_SETTINGS.draftRetentionDays,
   minJustification: 30,
   starterSentences: [...REQUISITION_SETTINGS.starterSentences],
+  // ADVICE settings (Spec 9.5)
+  adviceEnabled: true,
+  advisorDisplayName: "FLEXIS",
+  adviceCacheMinutes: 10,
+  adviceRatePerMinute: 10,
+  adviceDailyLimitPerUser: 30,
+  adviceModelTimeoutSeconds: 25,
 };
 
 export default function RequisitionSettingsPage() {
@@ -62,38 +69,93 @@ export default function RequisitionSettingsPage() {
   const [minJustification, setMinJustification] = useState(DEFAULT_SETTINGS.minJustification);
   const [starterSentences, setStarterSentences] = useState<string[]>(DEFAULT_SETTINGS.starterSentences);
 
+  // ADVICE settings state (Spec 9.5)
+  const [adviceEnabled, setAdviceEnabled] = useState(DEFAULT_SETTINGS.adviceEnabled);
+  const [advisorDisplayName, setAdvisorDisplayName] = useState(DEFAULT_SETTINGS.advisorDisplayName);
+  const [adviceCacheMinutes, setAdviceCacheMinutes] = useState(DEFAULT_SETTINGS.adviceCacheMinutes);
+  const [adviceRatePerMinute, setAdviceRatePerMinute] = useState(DEFAULT_SETTINGS.adviceRatePerMinute);
+  const [adviceDailyLimitPerUser, setAdviceDailyLimitPerUser] = useState(DEFAULT_SETTINGS.adviceDailyLimitPerUser);
+  const [adviceModelTimeoutSeconds, setAdviceModelTimeoutSeconds] = useState(DEFAULT_SETTINGS.adviceModelTimeoutSeconds);
+
   // Baseline snapshot for dirty detection
   const [savedBaseline, setSavedBaseline] = useState(DEFAULT_SETTINGS);
   const [newStarterInput, setNewStarterInput] = useState("");
 
-  // Load persisted preferences from localStorage on mount
+  // Load persisted preferences from localStorage or API on mount
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const resolved = {
-          includeFinance: parsed.includeFinance ?? DEFAULT_SETTINGS.includeFinance,
-          maxResources: Number(parsed.maxResources) || DEFAULT_SETTINGS.maxResources,
-          maxMonths: Number(parsed.maxMonths) || DEFAULT_SETTINGS.maxMonths,
-          draftRetentionDays: Number(parsed.draftRetentionDays) || DEFAULT_SETTINGS.draftRetentionDays,
-          minJustification: Number(parsed.minJustification) || DEFAULT_SETTINGS.minJustification,
-          starterSentences:
-            Array.isArray(parsed.starterSentences) && parsed.starterSentences.length > 0
-              ? parsed.starterSentences
-              : DEFAULT_SETTINGS.starterSentences,
-        };
+    let isMounted = true;
+
+    async function initSettings() {
+      let resolved = { ...DEFAULT_SETTINGS };
+
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          resolved = {
+            ...resolved,
+            includeFinance: parsed.includeFinance ?? DEFAULT_SETTINGS.includeFinance,
+            maxResources: Number(parsed.maxResources) || DEFAULT_SETTINGS.maxResources,
+            maxMonths: Number(parsed.maxMonths) || DEFAULT_SETTINGS.maxMonths,
+            draftRetentionDays: Number(parsed.draftRetentionDays) || DEFAULT_SETTINGS.draftRetentionDays,
+            minJustification: Number(parsed.minJustification) || DEFAULT_SETTINGS.minJustification,
+            starterSentences:
+              Array.isArray(parsed.starterSentences) && parsed.starterSentences.length > 0
+                ? parsed.starterSentences
+                : DEFAULT_SETTINGS.starterSentences,
+            adviceEnabled: parsed.adviceEnabled ?? DEFAULT_SETTINGS.adviceEnabled,
+            advisorDisplayName: parsed.advisorDisplayName ?? DEFAULT_SETTINGS.advisorDisplayName,
+            adviceCacheMinutes: Number(parsed.adviceCacheMinutes) ?? DEFAULT_SETTINGS.adviceCacheMinutes,
+            adviceRatePerMinute: Number(parsed.adviceRatePerMinute) ?? DEFAULT_SETTINGS.adviceRatePerMinute,
+            adviceDailyLimitPerUser: Number(parsed.adviceDailyLimitPerUser) ?? DEFAULT_SETTINGS.adviceDailyLimitPerUser,
+            adviceModelTimeoutSeconds: Number(parsed.adviceModelTimeoutSeconds) ?? DEFAULT_SETTINGS.adviceModelTimeoutSeconds,
+          };
+        }
+      } catch {
+        // Fallback silently
+      }
+
+      // Try fetching server-side ADVICE settings if available
+      try {
+        const res = await fetch("/api/requisition/settings");
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.ADVICE)) {
+            const adviceMap = new Map(data.ADVICE.map((item: { key: string; value: unknown }) => [item.key, item.value]));
+            if (adviceMap.has("advice_enabled")) resolved.adviceEnabled = Boolean(adviceMap.get("advice_enabled"));
+            if (adviceMap.has("advisor_display_name")) resolved.advisorDisplayName = String(adviceMap.get("advisor_display_name"));
+            if (adviceMap.has("advice_cache_minutes")) resolved.adviceCacheMinutes = Number(adviceMap.get("advice_cache_minutes"));
+            if (adviceMap.has("advice_rate_per_minute")) resolved.adviceRatePerMinute = Number(adviceMap.get("advice_rate_per_minute"));
+            if (adviceMap.has("advice_daily_limit_per_user")) resolved.adviceDailyLimitPerUser = Number(adviceMap.get("advice_daily_limit_per_user"));
+            if (adviceMap.has("advice_model_timeout_seconds")) resolved.adviceModelTimeoutSeconds = Number(adviceMap.get("advice_model_timeout_seconds"));
+          }
+        }
+      } catch {
+        // Ignore API error on mount
+      }
+
+      if (isMounted) {
         setIncludeFinance(resolved.includeFinance);
         setMaxResources(resolved.maxResources);
         setMaxMonths(resolved.maxMonths);
         setRetentionDays(resolved.draftRetentionDays);
         setMinJustification(resolved.minJustification);
         setStarterSentences(resolved.starterSentences);
+        setAdviceEnabled(resolved.adviceEnabled);
+        setAdvisorDisplayName(resolved.advisorDisplayName);
+        setAdviceCacheMinutes(resolved.adviceCacheMinutes);
+        setAdviceRatePerMinute(resolved.adviceRatePerMinute);
+        setAdviceDailyLimitPerUser(resolved.adviceDailyLimitPerUser);
+        setAdviceModelTimeoutSeconds(resolved.adviceModelTimeoutSeconds);
         setSavedBaseline(resolved);
       }
-    } catch {
-      // Fallback silently to defaults
     }
+
+    initSettings();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Compute dirty changes
@@ -117,14 +179,69 @@ export default function RequisitionSettingsPage() {
     if (JSON.stringify(starterSentences) !== JSON.stringify(savedBaseline.starterSentences)) {
       changes.push("Starter Prompts");
     }
+    if (adviceEnabled !== savedBaseline.adviceEnabled) {
+      changes.push("Advisor Status");
+    }
+    if (advisorDisplayName !== savedBaseline.advisorDisplayName) {
+      changes.push("Advisor Name");
+    }
+    if (adviceCacheMinutes !== savedBaseline.adviceCacheMinutes) {
+      changes.push("Advisor Cache");
+    }
+    if (adviceRatePerMinute !== savedBaseline.adviceRatePerMinute) {
+      changes.push("Advisor Rate Limit");
+    }
+    if (adviceDailyLimitPerUser !== savedBaseline.adviceDailyLimitPerUser) {
+      changes.push("Advisor Daily Limit");
+    }
+    if (adviceModelTimeoutSeconds !== savedBaseline.adviceModelTimeoutSeconds) {
+      changes.push("Advisor Timeout");
+    }
     return changes;
-  }, [includeFinance, maxResources, maxMonths, retentionDays, minJustification, starterSentences, savedBaseline]);
+  }, [
+    includeFinance,
+    maxResources,
+    maxMonths,
+    retentionDays,
+    minJustification,
+    starterSentences,
+    adviceEnabled,
+    advisorDisplayName,
+    adviceCacheMinutes,
+    adviceRatePerMinute,
+    adviceDailyLimitPerUser,
+    adviceModelTimeoutSeconds,
+    savedBaseline,
+  ]);
 
   const isDirty = dirtyChanges.length > 0;
 
   // Handlers
   const handleSave = () => {
-    startTransition(() => {
+    // Validate ADVICE settings ranges
+    const cleanAdvisorName = advisorDisplayName.trim();
+    if (cleanAdvisorName.length < 2 || cleanAdvisorName.length > 20) {
+      toast.error("Advisor Display Name must be between 2 and 20 characters.");
+      return;
+    }
+    if (adviceCacheMinutes < 0 || adviceCacheMinutes > 120) {
+      toast.error("Advice Cache must be between 0 and 120 minutes.");
+      return;
+    }
+    if (adviceRatePerMinute < 1 || adviceRatePerMinute > 60) {
+      toast.error("Advice Rate Limit must be between 1 and 60 requests per minute.");
+      return;
+    }
+    if (adviceDailyLimitPerUser < 1 || adviceDailyLimitPerUser > 500) {
+      toast.error("Advice Daily Limit must be between 1 and 500 requests per day.");
+      return;
+    }
+    if (adviceModelTimeoutSeconds < 5 || adviceModelTimeoutSeconds > 60) {
+      toast.error("Advice Model Timeout must be between 5 and 60 seconds.");
+      return;
+    }
+
+    startTransition(async () => {
       const payload = {
         includeFinance,
         maxResources,
@@ -132,12 +249,40 @@ export default function RequisitionSettingsPage() {
         draftRetentionDays: retentionDays,
         minJustification,
         starterSentences,
+        adviceEnabled,
+        advisorDisplayName: cleanAdvisorName,
+        adviceCacheMinutes,
+        adviceRatePerMinute,
+        adviceDailyLimitPerUser,
+        adviceModelTimeoutSeconds,
       };
+
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+
+        // Sync ADVICE settings with backend API if accessible
+        try {
+          await fetch("/api/requisition/settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              settings: [
+                { key: "advice_enabled", value: adviceEnabled },
+                { key: "advisor_display_name", value: cleanAdvisorName },
+                { key: "advice_cache_minutes", value: adviceCacheMinutes },
+                { key: "advice_rate_per_minute", value: adviceRatePerMinute },
+                { key: "advice_daily_limit_per_user", value: adviceDailyLimitPerUser },
+                { key: "advice_model_timeout_seconds", value: adviceModelTimeoutSeconds },
+              ],
+            }),
+          });
+        } catch {
+          // Local fallback succeeded even if proxy failed
+        }
+
         setSavedBaseline(payload);
         toast.success("Settings saved successfully", {
-          description: "New requisition rules and routing policies are now in effect.",
+          description: "New requisition rules and advisor policies are now in effect.",
         });
       } catch {
         toast.error("Could not save settings", {
@@ -154,6 +299,12 @@ export default function RequisitionSettingsPage() {
     setRetentionDays(savedBaseline.draftRetentionDays);
     setMinJustification(savedBaseline.minJustification);
     setStarterSentences(savedBaseline.starterSentences);
+    setAdviceEnabled(savedBaseline.adviceEnabled);
+    setAdvisorDisplayName(savedBaseline.advisorDisplayName);
+    setAdviceCacheMinutes(savedBaseline.adviceCacheMinutes);
+    setAdviceRatePerMinute(savedBaseline.adviceRatePerMinute);
+    setAdviceDailyLimitPerUser(savedBaseline.adviceDailyLimitPerUser);
+    setAdviceModelTimeoutSeconds(savedBaseline.adviceModelTimeoutSeconds);
     toast.info("Changes discarded", {
       description: "Restored your previously saved configuration.",
     });
@@ -166,6 +317,12 @@ export default function RequisitionSettingsPage() {
     setRetentionDays(DEFAULT_SETTINGS.draftRetentionDays);
     setMinJustification(DEFAULT_SETTINGS.minJustification);
     setStarterSentences([...DEFAULT_SETTINGS.starterSentences]);
+    setAdviceEnabled(DEFAULT_SETTINGS.adviceEnabled);
+    setAdvisorDisplayName(DEFAULT_SETTINGS.advisorDisplayName);
+    setAdviceCacheMinutes(DEFAULT_SETTINGS.adviceCacheMinutes);
+    setAdviceRatePerMinute(DEFAULT_SETTINGS.adviceRatePerMinute);
+    setAdviceDailyLimitPerUser(DEFAULT_SETTINGS.adviceDailyLimitPerUser);
+    setAdviceModelTimeoutSeconds(DEFAULT_SETTINGS.adviceModelTimeoutSeconds);
     toast.info("Defaults loaded", {
       description: "Standard values loaded. Click 'Save Preferences' in the bottom toolbar to apply.",
     });
@@ -875,6 +1032,194 @@ export default function RequisitionSettingsPage() {
               </button>
             </div>
           )}
+        </section>
+
+        {/* ─── Section 5: Route Advisor Configuration (ADVICE Group, Spec 9.5) ─ */}
+        <section className="rounded-lg border border-border/80 bg-card p-6 shadow-2xs space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/80">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-5 text-primary shrink-0" />
+                <h2 className="text-base sm:text-lg font-bold text-foreground">
+                  Route Advisor Policies (ADVICE)
+                </h2>
+                <Badge variant="outline" className="text-[10px] font-bold text-primary border-primary/20 bg-primary/10">
+                  Spec 9.5
+                </Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Configure the route recommendation engine, caching windows, and per-user throttling limits.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <Switch
+                id="advice-enabled-toggle"
+                checked={adviceEnabled}
+                onCheckedChange={setAdviceEnabled}
+                aria-label="Toggle Route Advisor"
+              />
+              <Label htmlFor="advice-enabled-toggle" className="text-xs font-bold cursor-pointer">
+                {adviceEnabled ? (
+                  <span className="text-emerald-700 bg-emerald-500/10 dark:text-emerald-400 px-2 py-0.5 rounded-md">
+                    Advisor Active
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                    Advisor Inactive
+                  </span>
+                )}
+              </Label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Advisor Display Name */}
+            <div className="p-5 rounded-lg border border-border/80 bg-surface-2/30 space-y-3 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <Label htmlFor="advisor-name-input" className="text-sm font-bold text-foreground">
+                  Advisor Display Name
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Public brand name presented to hiring managers in routing cards (2–20 characters).
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Input
+                  id="advisor-name-input"
+                  value={advisorDisplayName}
+                  maxLength={20}
+                  onChange={(e) => setAdvisorDisplayName(e.target.value)}
+                  className="min-h-[44px] rounded-md bg-card border-border/80 text-sm font-semibold"
+                  placeholder="FLEXIS"
+                />
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>Default: FLEXIS</span>
+                  <span>{advisorDisplayName.length} / 20 chars</span>
+                </div>
+              </div>
+              <p className="text-[11px] text-muted-foreground/90 pt-2 border-t border-border/60 flex items-center gap-1.5">
+                <Info className="size-3.5 text-primary shrink-0" />
+                <span>Rendered in catalog and suggestion chips.</span>
+              </p>
+            </div>
+
+            {/* Advice Cache Minutes */}
+            <div className="p-5 rounded-lg border border-border/80 bg-surface-2/30 space-y-3 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-bold text-foreground">
+                  Recommendation Cache TTL
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Minutes to retain recommendation answers for identical question payloads (0–120 min).
+                </p>
+              </div>
+              <div className="space-y-2">
+                <NumberFlowInput
+                  value={adviceCacheMinutes}
+                  min={0}
+                  max={120}
+                  step={5}
+                  suffix="min"
+                  onChange={setAdviceCacheMinutes}
+                  ariaLabel="Recommendation Cache TTL in minutes"
+                  className="w-full justify-between min-h-[44px] rounded-lg bg-card border-border/80 text-lg font-bold"
+                />
+                <p className="text-[11px] text-muted-foreground">0 disables caching (forces live reasoning)</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground/90 pt-2 border-t border-border/60 flex items-center gap-1.5">
+                <Info className="size-3.5 text-primary shrink-0" />
+                <span>Default: 10 min. Reduces inference overhead.</span>
+              </p>
+            </div>
+
+            {/* Rate Limit Per Minute */}
+            <div className="p-5 rounded-lg border border-border/80 bg-surface-2/30 space-y-3 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-bold text-foreground">
+                  Rate Limit Per Minute
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Maximum advisor requests permitted per user every sixty seconds (1–60 req/min).
+                </p>
+              </div>
+              <div className="space-y-2">
+                <NumberFlowInput
+                  value={adviceRatePerMinute}
+                  min={1}
+                  max={60}
+                  step={5}
+                  suffix="/min"
+                  onChange={setAdviceRatePerMinute}
+                  ariaLabel="Rate limit per minute"
+                  className="w-full justify-between min-h-[44px] rounded-lg bg-card border-border/80 text-lg font-bold"
+                />
+                <p className="text-[11px] text-muted-foreground">Protects advisor engine from rapid spamming</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground/90 pt-2 border-t border-border/60 flex items-center gap-1.5">
+                <Info className="size-3.5 text-primary shrink-0" />
+                <span>Default: 10 / min. Excess requests queued.</span>
+              </p>
+            </div>
+
+            {/* Daily Limit Per User */}
+            <div className="p-5 rounded-lg border border-border/80 bg-surface-2/30 space-y-3 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-bold text-foreground">
+                  Daily Limit Per User
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Maximum advisory queries permitted per employee in a single calendar day (1–500).
+                </p>
+              </div>
+              <div className="space-y-2">
+                <NumberFlowInput
+                  value={adviceDailyLimitPerUser}
+                  min={1}
+                  max={500}
+                  step={10}
+                  suffix="/day"
+                  onChange={setAdviceDailyLimitPerUser}
+                  ariaLabel="Daily limit per user"
+                  className="w-full justify-between min-h-[44px] rounded-lg bg-card border-border/80 text-lg font-bold"
+                />
+                <p className="text-[11px] text-muted-foreground">Resets at midnight UTC</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground/90 pt-2 border-t border-border/60 flex items-center gap-1.5">
+                <Info className="size-3.5 text-primary shrink-0" />
+                <span>Default: 30 / day. Ensures fair quota sharing.</span>
+              </p>
+            </div>
+
+            {/* Model Timeout Seconds */}
+            <div className="p-5 rounded-lg border border-border/80 bg-surface-2/30 space-y-3 flex flex-col justify-between">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-bold text-foreground">
+                  Model Timeout Seconds
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Hard cutoff duration before falling back directly to deterministic rules (5–60 sec).
+                </p>
+              </div>
+              <div className="space-y-2">
+                <NumberFlowInput
+                  value={adviceModelTimeoutSeconds}
+                  min={5}
+                  max={60}
+                  step={5}
+                  suffix="sec"
+                  onChange={setAdviceModelTimeoutSeconds}
+                  ariaLabel="Model timeout seconds"
+                  className="w-full justify-between min-h-[44px] rounded-lg bg-card border-border/80 text-lg font-bold"
+                />
+                <p className="text-[11px] text-muted-foreground">Guarantees UI responsiveness under high load</p>
+              </div>
+              <p className="text-[11px] text-muted-foreground/90 pt-2 border-t border-border/60 flex items-center gap-1.5">
+                <Info className="size-3.5 text-primary shrink-0" />
+                <span>Default: 25 seconds (Range: 5–60).</span>
+              </p>
+            </div>
+          </div>
         </section>
       </main>
 

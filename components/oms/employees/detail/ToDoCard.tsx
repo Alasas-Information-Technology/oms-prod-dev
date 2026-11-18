@@ -5,11 +5,8 @@ import Link from 'next/link';
 import {
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
-  ExternalLink,
   ListTodo,
 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -73,12 +70,6 @@ export function ToDoCard({
     return map;
   }, [missingItems]);
 
-  // Circular ring geometry
-  const radius = 26;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset =
-    circumference - (circumference * Math.min(Math.max(percentage, 0), 100)) / 100;
-
   return (
     <section
       aria-labelledby="todo-card-title"
@@ -100,9 +91,7 @@ export function ToDoCard({
           </h3>
         </div>
 
-        <span className="text-[11px] font-mono tabular-nums text-muted-foreground font-medium">
-          {percentage}% complete
-        </span>
+        {!isComplete && <span aria-label={`${missingItems.length} missing details`} className="rounded-md bg-muted px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground">{missingItems.length}</span>}
       </div>
 
       {/* Complete State */}
@@ -118,56 +107,18 @@ export function ToDoCard({
             This record is complete
           </p>
           <p className="text-xs text-muted-foreground max-w-xs">
-            All 18 sections and required identity details have been captured.
+            All {totalCount} sections and required identity details have been captured.
           </p>
         </div>
       ) : (
         <>
-          {/* Ring + Summary Stats */}
-          <div className="mt-4 flex items-center gap-4">
-            {/* SVG Ring Progress */}
-            <div className="relative flex size-16 shrink-0 items-center justify-center">
-              <svg className="size-16 -rotate-90 transform" viewBox="0 0 64 64">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r={radius}
-                  strokeWidth="5"
-                  className="stroke-muted"
-                  fill="transparent"
-                />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r={radius}
-                  strokeWidth="5"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  className={cn(
-                    'transition-all duration-500',
-                    percentage === 100
-                      ? 'stroke-emerald-500'
-                      : 'stroke-primary'
-                  )}
-                  fill="transparent"
-                />
-              </svg>
-              <span className="absolute font-mono text-xs font-bold tabular-nums text-foreground">
-                {percentage}%
-              </span>
-            </div>
-
-            {/* Description */}
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-foreground">
-                <span className="tabular-nums">{remainingCount}</span> sections to complete
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                <span className="tabular-nums font-semibold">{completedCount} of {totalCount}</span> sections complete ·{' '}
-                <span className="tabular-nums font-semibold">{missingItems.length}</span> details missing
-              </p>
-            </div>
+          <div className="mt-4">
+            <p className="text-sm font-semibold text-foreground">
+              <span className="tabular-nums">{remainingCount}</span> sections to complete
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+              Review the missing details below to keep this record up to date.
+            </p>
           </div>
 
           {/* Next 5 Gaps List */}
@@ -183,15 +134,17 @@ export function ToDoCard({
               {next5Gaps.map((gap) => (
                 <li
                   key={`${gap.sectionKey}-${gap.fieldKey}`}
-                  className="flex items-center justify-between py-2 gap-2"
+                  className="flex min-h-11 items-center justify-between py-2 gap-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="font-medium text-foreground block truncate">
+                    <span className="font-medium text-foreground block break-words">
                       {gap.label}
                     </span>
-                    <span className="text-[11px] text-muted-foreground block truncate">
-                      {gap.sectionTitle}
-                    </span>
+                    {gap.sectionTitle !== gap.label && (
+                      <span className="text-[11px] text-muted-foreground block break-words">
+                        {gap.sectionTitle}
+                      </span>
+                    )}
                   </div>
 
                   {canEdit && !isAsOf && employeeId ? (
@@ -202,18 +155,18 @@ export function ToDoCard({
                           const targetType = gap.fieldKey === 'passport' || gap.label.toLowerCase().includes('passport') ? 'PASSPORT' : 'EMIRATES_ID';
                           onOpenDocumentAdd(targetType);
                         }}
-                        className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        className="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
                         aria-label={`${gap.actionWord} ${gap.label}`}
                       >
                         {gap.actionWord}
                       </button>
                     ) : (
                       <Link
-                        href={employeeFixLink(employeeId, {
+                        scroll={false} href={employeeFixLink(employeeId, {
                           fieldKey: gap.fieldKey,
                           sectionKey: gap.sectionKey,
                         })}
-                        className="shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        className="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
                         aria-label={`${gap.actionWord} ${gap.label}`}
                       >
                         {gap.actionWord}
@@ -285,7 +238,7 @@ export function ToDoCard({
                     <li
                       key={gap.fieldKey}
                       data-testid="missing-gap-row"
-                      className="flex items-center justify-between py-2 gap-2"
+                      className="flex min-h-11 items-center justify-between py-2 gap-2"
                     >
                       <span className="font-medium text-foreground">
                         {gap.label}
@@ -307,7 +260,7 @@ export function ToDoCard({
                           </button>
                         ) : (
                           <Link
-                            href={employeeFixLink(employeeId, {
+                            scroll={false} href={employeeFixLink(employeeId, {
                               fieldKey: gap.fieldKey,
                               sectionKey: gap.sectionKey,
                             })}

@@ -243,7 +243,7 @@ export function OrganizationCard({
               className={cn(
                 'text-[11px] font-bold font-mono',
                 isSelf
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary/15 text-foreground'
                   : 'bg-muted text-muted-foreground'
               )}
             >
@@ -436,7 +436,7 @@ export function OrganizationCard({
               <span className="font-medium">No reporting manager</span>
               {canEdit && !isAsOf && (
                 <Link
-                  href={employeeFixLink(employeeId, 'reportingManager')}
+                  scroll={false} href={employeeFixLink(employeeId, 'reportingManager')}
                   className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:text-amber-950 p-1 -m-1"
                 >
                   <UserPlus className="size-3" aria-hidden="true" />

@@ -116,7 +116,7 @@ export function formReducer(
       // Automatic mirror of present address to permanent address if sameAsPresent === "Yes"
       if (key.startsWith("present_") && updatedFields.sameAsPresent === "Yes") {
         const permKey = `permanent_${key.slice("present_".length)}`;
-        updatedFields[permKey] = value;
+        updatedFields[permKey] = value == null ? "" : String(value);
       }
 
       return {

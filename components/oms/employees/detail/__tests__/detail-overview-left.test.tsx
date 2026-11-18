@@ -218,7 +218,7 @@ describe('DV4: Overview Left Zone & General Details', () => {
       expect(screen.getByText('No reporting manager')).toBeInTheDocument();
       const assignLink = screen.getByRole('link', { name: /assign/i });
       expect(assignLink).toBeInTheDocument();
-      expect(assignLink.getAttribute('href')).toContain('/app/employees/EMP-001/edit?tab=assign#reportingManager');
+      expect(assignLink.getAttribute('href')).toContain('/app/employees/EMP-001?edit=assign&field=reportingManager');
     });
 
     it('omits Assign link when viewer does not have edit permission or is in as-of mode', () => {
@@ -481,7 +481,7 @@ describe('DV4: Overview Left Zone & General Details', () => {
       expect(screen.getByText('This employee has no reporting manager')).toBeInTheDocument();
       const fixLink = screen.getByRole('link', { name: /fix/i });
       expect(fixLink).toBeInTheDocument();
-      expect(fixLink.getAttribute('href')).toContain('/app/employees/EMP-001/edit?tab=assign#reportingManager');
+      expect(fixLink.getAttribute('href')).toContain('/app/employees/EMP-001?edit=assign&field=reportingManager');
     });
 
     it('renders segmented control when multiple routes are configured', () => {
@@ -626,7 +626,7 @@ describe('DV4: Overview Left Zone & General Details', () => {
 
       const addLink = screen.getByRole('link', { name: /add personal email/i });
       expect(addLink).toBeInTheDocument();
-      expect(addLink.getAttribute('href')).toContain('/app/employees/DEMO-EM9-002/edit?tab=contact#personalEmail');
+      expect(addLink.getAttribute('href')).toContain('/app/employees/DEMO-EM9-002?edit=contact&field=personalEmail');
     });
 
     it('omits Add link when viewer cannot edit or is in as-of mode', () => {
@@ -721,22 +721,22 @@ describe('DV4: Overview Left Zone & General Details', () => {
   describe('employeeFixLink helper', () => {
     it('resolves field keys to target tabs and anchor hashes', () => {
       expect(employeeFixLink('EMP-100', 'dateOfBirth')).toBe(
-        '/app/employees/EMP-100/edit?tab=personal#dateOfBirth'
+        '/app/employees/EMP-100?edit=personal&field=dateOfBirth'
       );
       expect(employeeFixLink('EMP-100', 'workEmail')).toBe(
-        '/app/employees/EMP-100/edit?tab=contact#workEmail'
+        '/app/employees/EMP-100?edit=contact&field=workEmail'
       );
       expect(employeeFixLink('EMP-100', 'reportingManager')).toBe(
-        '/app/employees/EMP-100/edit?tab=assign#reportingManager'
+        '/app/employees/EMP-100?edit=assign&field=reportingManager'
       );
       expect(employeeFixLink('EMP-100', 'maritalStatus')).toBe(
-        '/app/employees/EMP-100/edit?tab=additional#maritalStatus'
+        '/app/employees/EMP-100?edit=personal&field=maritalStatus'
       );
     });
 
     it('resolves section strings to tab query without hash', () => {
       expect(employeeFixLink('EMP-100', 'additional')).toBe(
-        '/app/employees/EMP-100/edit?tab=additional'
+        '/app/employees/EMP-100?edit=additional'
       );
     });
 
@@ -746,7 +746,7 @@ describe('DV4: Overview Left Zone & General Details', () => {
           fieldKey: 'visaNumber',
           sectionKey: 'documents',
         })
-      ).toBe('/app/employees/EMP-100/edit?tab=documents#visaNumber');
+      ).toBe('/app/employees/EMP-100?edit=documents&field=visaNumber');
     });
   });
 });

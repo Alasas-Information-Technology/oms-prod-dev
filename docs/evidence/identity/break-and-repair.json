@@ -1,0 +1,121 @@
+[
+  {
+    "check": "EMPLOYEE_WITHOUT_ACCOUNT",
+    "brokenHow": "Set linked_employee_id = NULL on user A",
+    "fired": true,
+    "repairedBy": "Restored linked_employee_id on user A",
+    "cleared": true
+  },
+  {
+    "check": "PERSON_ACCOUNT_WITHOUT_EMPLOYEE",
+    "brokenHow": "Set linked_employee_id = NULL and exception = NULL on user B",
+    "fired": true,
+    "repairedBy": "Re-linked employee ID on user B",
+    "cleared": true
+  },
+  {
+    "check": "ACTIVE_ACCOUNT_INACTIVE_EMPLOYEE",
+    "brokenHow": "Set employee status = INACTIVE while user remains active",
+    "fired": true,
+    "repairedBy": "Reinstated employee status = ACTIVE",
+    "cleared": true
+  },
+  {
+    "check": "EMPLOYEE_WITHOUT_ORG_UNIT",
+    "brokenHow": "Set assignment org_unit_id = NULL on employee B",
+    "fired": true,
+    "repairedBy": "Restored valid org_unit_id on assignment",
+    "cleared": true
+  },
+  {
+    "check": "ACCOUNT_ORG_DIFFERS_FROM_EMPLOYEE_ORG",
+    "brokenHow": "Set user org_unit_id to Unit B while assignment is Unit A",
+    "fired": true,
+    "repairedBy": "Nightly projection resync (aligned user org to Unit A)",
+    "cleared": true
+  },
+  {
+    "check": "ACCOUNT_PRIMARY_UNIT_MISSING",
+    "brokenHow": "Removed primary org unit assignment from tbl_User_Org_Unit_Assignment",
+    "fired": true,
+    "repairedBy": "Nightly projection repaired primary unit assignment",
+    "cleared": true
+  },
+  {
+    "check": "ROLE_ROW_WITHOUT_USER_OR_ROLE",
+    "brokenHow": "Inserted orphaned role grant with nonexistent role ID",
+    "fired": true,
+    "repairedBy": "Deleted orphaned role grant and re-validated FK constraint",
+    "cleared": true
+  },
+  {
+    "check": "OPEN_TASK_FOR_UNAVAILABLE_USER",
+    "brokenHow": "Assigned pending approval task to disabled user",
+    "fired": true,
+    "repairedBy": "Re-assigned task and restored user status",
+    "cleared": true
+  },
+  {
+    "check": "UNIT_HEAD_NOT_ACTIVE_EMPLOYEE",
+    "brokenHow": "Set unit manager linked employee status to INACTIVE",
+    "fired": true,
+    "repairedBy": "Reinstated unit manager employee status to ACTIVE",
+    "cleared": true
+  },
+  {
+    "check": "REPORTING_MANAGER_NOT_ACTIVE",
+    "brokenHow": "Set reporting manager to inactive employee",
+    "fired": true,
+    "repairedBy": "Cleared inactive reporting manager and restored manager status",
+    "cleared": true
+  },
+  {
+    "check": "EMPLOYEE_WITHOUT_WORK_EMAIL",
+    "brokenHow": "Cleared work_email on contact record for employee B",
+    "fired": true,
+    "repairedBy": "Restored work_email on contact record",
+    "cleared": true
+  },
+  {
+    "check": "USERNAME_IS_NOT_SIGN_IN_EMAIL",
+    "brokenHow": "Updated Username to differ from Email on user B",
+    "fired": true,
+    "repairedBy": "Aligned Username back to Email and re-validated constraint",
+    "cleared": true
+  },
+  {
+    "check": "SIGN_IN_EMAIL_DIFFERS_FROM_WORK_EMAIL",
+    "brokenHow": "Updated contact work_email without updating user login email",
+    "fired": true,
+    "repairedBy": "Realigned contact work_email to user login email",
+    "cleared": true
+  },
+  {
+    "check": "EMPLOYEE_STATUS_DIFFERS_FROM_CORE_COPY",
+    "brokenHow": "Altered Core copy employment_status to INACTIVE while header is ACTIVE",
+    "fired": true,
+    "repairedBy": "Nightly job copy-drift repair aligned Core copy with header",
+    "cleared": true
+  },
+  {
+    "check": "UNIT_WITH_TWO_ACTIVE_HEADS",
+    "brokenHow": "Inserted duplicate active HEAD in tbl_Org_Unit_Manager for Unit A",
+    "fired": true,
+    "repairedBy": "Deactivated second HEAD manager record and rebuilt index",
+    "cleared": true
+  },
+  {
+    "check": "DELEGATION_WITH_UNAVAILABLE_USER",
+    "brokenHow": "Created delegation from inactive user",
+    "fired": true,
+    "repairedBy": "Ended delegation and reactivated user",
+    "cleared": true
+  },
+  {
+    "check": "ACCOUNT_TYPE_RULE_BROKEN",
+    "brokenHow": "Assigned vendor_id to INTERNAL user account",
+    "fired": true,
+    "repairedBy": "Removed vendor_id from INTERNAL account",
+    "cleared": true
+  }
+]

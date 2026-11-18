@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   Archive,
   ArrowRightLeft,
   ChevronRight,
@@ -27,6 +28,7 @@ import { ArchiveUnitDialog } from "@/components/organization/ArchiveUnitDialog";
 import { DeleteUnitDialog } from "@/components/organization/DeleteUnitDialog";
 import { ManagerAssignmentPanel } from "@/components/organization/ManagerAssignmentPanel";
 import { MoveUnitDialog } from "@/components/organization/MoveUnitDialog";
+import { TransferEmployeeDialog } from "@/components/organization/TransferEmployeeDialog";
 import { OrgUnitForm } from "@/components/organization/OrgUnitForm";
 import { ColumnDef, DataTable } from "@/components/shared/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -196,6 +198,8 @@ export function OrgUnitDetailView({
   const [isArchiveOpen, setIsArchiveOpen] = React.useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [isAddChildOpen, setIsAddChildOpen] = React.useState(false);
+  const [isTransferOpen, setIsTransferOpen] = React.useState(false);
+  const [transferEmployee, setTransferEmployee] = React.useState<{ id: string; name: string } | null>(null);
 
   // Data Queries
   const {
@@ -526,6 +530,14 @@ export function OrgUnitDetailView({
                   <span>Move {typeName.toLowerCase()}</span>
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem
+                onClick={() => setIsTransferOpen(true)}
+                className="gap-2 text-xs font-medium cursor-pointer rounded-lg py-2"
+                data-testid="transfer-member-action"
+              >
+                <ArrowRightLeft className="size-4 text-indigo-600 dark:text-indigo-400" />
+                <span>Transfer employee (preview effects)</span>
+              </DropdownMenuItem>
               {can(ORG_PERMISSIONS.UPDATE) && (
                 <DropdownMenuItem
                   onClick={() => setIsArchiveOpen(true)}
@@ -670,21 +682,25 @@ export function OrgUnitDetailView({
                       </div>
                       <div className="min-w-0 flex-1">
                         {isHeadAssigned ? (
-                          <>
-                            <p className="text-sm font-semibold text-foreground truncate">
+                          <div data-testid="unit-head-card">
+                            <p className="text-sm font-semibold text-foreground truncate" data-testid="unit-head-name">
                               {headPerson}
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5 truncate">
                               {headRole} · Since {formatDisplayDate(effectiveHeadSince) || "Active"}
                             </p>
-                          </>
+                          </div>
                         ) : (
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-muted-foreground font-normal">No one in charge</span>
+                          <div data-testid="unit-vacancy-banner" className="flex items-center gap-2 p-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs">
+                            <AlertTriangle className="size-4 text-amber-600 shrink-0" />
+                            <div className="min-w-0">
+                              <span className="font-semibold block">Position Vacant</span>
+                              <span className="text-amber-800 text-2xs">No active leader assigned to this unit.</span>
+                            </div>
                             <button
                               type="button"
                               onClick={() => setActiveTab("people")}
-                              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                              className="ml-auto text-xs font-semibold text-primary hover:underline cursor-pointer"
                             >
                               Assign leader
                             </button>
@@ -796,10 +812,11 @@ export function OrgUnitDetailView({
                       <div className="space-y-0.5">
                         <button
                           type="button"
+                          aria-label={`Open department ${budgetOwner.name || budgetOwner.code}`}
                           onClick={() => onNavigateUnit?.(budgetOwner.orgUnitId)}
                           className="text-xs font-semibold text-foreground hover:text-primary transition-colors hover:underline text-left"
                         >
-                          {budgetOwner.name}
+                          {budgetOwner.name || budgetOwner.code || "Department"}
                         </button>
                         <p className="font-mono text-[11px] text-muted-foreground">
                           {budgetOwner.code}
@@ -860,10 +877,11 @@ export function OrgUnitDetailView({
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <button
                                     type="button"
+                                    aria-label={`Open unit ${node.name || node.code || node.orgUnitId}`}
                                     onClick={() => onNavigateUnit?.(node.orgUnitId)}
                                     className="text-xs font-semibold text-foreground hover:text-primary transition-colors hover:underline text-left leading-snug"
                                   >
-                                    {node.name}
+                                    {node.name || node.code || "Organization Unit"}
                                   </button>
                                   {!hasHead && (
                                     <span
@@ -1085,6 +1103,18 @@ export function OrgUnitDetailView({
           } else {
             router.push("/app/administration/master-data/organization");
           }
+        }}
+      />
+
+      <TransferEmployeeDialog
+        open={isTransferOpen}
+        onOpenChange={setIsTransferOpen}
+        employeeId={transferEmployee?.id || membersList?.[0]?.userId || ""}
+        employeeName={transferEmployee?.name || membersList?.[0]?.displayName}
+        currentUnitId={unit.orgUnitId}
+        currentUnitName={unit.name}
+        onSuccess={() => {
+          refetchUnit();
         }}
       />
     </div>

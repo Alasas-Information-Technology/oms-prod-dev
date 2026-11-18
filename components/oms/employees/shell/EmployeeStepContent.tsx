@@ -25,7 +25,8 @@ import {
   type CountryOption,
   type EntityOption,
 } from "@/components/oms/employees/form-kit";
-import { Lock, Plus, Trash2, Pencil, Star } from "lucide-react";
+import { Lock, Plus, Trash2, Pencil, Star, CheckCircle2 } from "lucide-react";
+import { checkWorkEmail } from "@/lib/api/employees";
 import { getFieldValue } from "@/lib/employees/form/progress-engine";
 
 type Missing = RequiredFieldMissing;
@@ -117,6 +118,176 @@ function SelectField({ label, value, onChange, values, required, fieldKey, disab
 
 function ToggleField({ label, value, onChange, required, disabled }: { label: string; value: boolean; onChange: (value: boolean) => void; required?: boolean; disabled?: boolean }) {
   return <YesNoSwitch label={label} value={value ? "yes" : "no"} onChange={next => onChange(next === "yes")} required={required} disabled={disabled} />;
+}
+
+function WorkEmailFieldWithAccountPreview({
+  value,
+  onChange,
+  disabled,
+  readOnly,
+  mode,
+  sendInvite,
+  onToggleSendInvite,
+  serverError,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  readOnly?: boolean;
+  mode?: string;
+  sendInvite: boolean;
+  onToggleSendInvite: (val: boolean) => void;
+  serverError?: string;
+}) {
+  const [liveError, setLiveError] = React.useState<string | null>(null);
+  const [checking, setChecking] = React.useState(false);
+  const [isAvailable, setIsAvailable] = React.useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    const trimmed = (value || "").trim().toLowerCase();
+    if (!trimmed) {
+      setLiveError("Enter a valid work email.");
+      setIsAvailable(null);
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmed)) {
+      setLiveError("Enter a valid work email.");
+      setIsAvailable(null);
+      return;
+    }
+
+    setLiveError(null);
+    setChecking(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await checkWorkEmail(trimmed);
+        if (!res.available) {
+          setLiveError(
+            res.reason || "This work email is already used by someone else: choose a different work email."
+          );
+          setIsAvailable(false);
+        } else {
+          setLiveError(null);
+          setIsAvailable(true);
+        }
+      } catch (err: any) {
+        setIsAvailable(null);
+      } finally {
+        setChecking(false);
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [value]);
+
+  const displayError = serverError || liveError;
+
+  return (
+    <div className="space-y-4">
+      <div className="min-w-0 space-y-1.5">
+        <label htmlFor="field-workEmail" className="block text-sm font-medium text-slate-800">
+          Work email
+          <span aria-hidden="true" className="ml-1 text-rose-700">*</span>
+          <span className="sr-only"> required</span>
+        </label>
+        <div className="relative">
+          <input
+            id="field-workEmail"
+            data-testid="field-workEmail"
+            type="email"
+            autoComplete="work email"
+            value={value || ""}
+            placeholder="name@company.com"
+            disabled={disabled}
+            readOnly={readOnly}
+            onChange={(e) => onChange(e.target.value)}
+            aria-invalid={!!displayError}
+            aria-describedby={displayError ? "field-workEmail-error" : undefined}
+            className="min-h-11 h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition-all duration-150 focus-visible:border-[#252d55] focus-visible:ring-2 focus-visible:ring-[#252d55]/30 disabled:bg-slate-100 read-only:bg-slate-50 hover:border-slate-400"
+          />
+          {checking && (
+            <span className="absolute right-3 top-3 text-xs text-slate-400 animate-pulse">
+              Checking uniqueness…
+            </span>
+          )}
+        </div>
+        {displayError && (
+          <p id="field-workEmail-error" role="alert" className="text-sm text-rose-700 font-medium">
+            {displayError}
+          </p>
+        )}
+        {!displayError && isAvailable && (
+          <p className="text-sm text-emerald-700 font-medium flex items-center gap-1">
+            <CheckCircle2 className="size-4 inline" /> Work email is available.
+          </p>
+        )}
+      </div>
+
+      {mode === "create" && (
+        <div
+          data-testid="account-preview-card"
+          className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between border-b border-blue-200/70 pb-2">
+            <div>
+              <h4 className="text-sm font-semibold text-[#252d55]">
+                Sign-in & Portal Access Preview
+              </h4>
+              <p className="text-xs text-slate-600">
+                Created in the same transaction as the employee record.
+              </p>
+            </div>
+            <span
+              data-testid="preview-account-status"
+              className={`px-2.5 py-1 text-xs font-bold rounded-full uppercase tracking-wider ${
+                sendInvite
+                  ? "bg-blue-100 text-blue-800 border border-blue-300"
+                  : "bg-amber-100 text-amber-800 border border-amber-300"
+              }`}
+            >
+              {sendInvite ? "INVITED" : "NOT_ACTIVATED"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <span className="font-semibold text-slate-600 block">Sign-in name</span>
+              <span data-testid="preview-signin-name" className="text-sm font-mono text-slate-900 font-medium">
+                {value ? value.trim().toLowerCase() : "(will be set to work email)"}
+              </span>
+            </div>
+            <div>
+              <span className="font-semibold text-slate-600 block">Assigned Role</span>
+              <span data-testid="preview-role" className="inline-block mt-0.5 px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-semibold font-mono text-xs">
+                EMPLOYEE
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-blue-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <label htmlFor="invitation-toggle" className="text-xs font-semibold text-slate-800 block cursor-pointer">
+                Send invitation email upon creation
+              </label>
+              <p className="text-2xs text-slate-500">
+                {sendInvite
+                  ? "A 7-day one-time secure activation link will be mailed to the work email."
+                  : "Login is created with status NOT_ACTIVATED. Invitation can be sent later."}
+              </p>
+            </div>
+            <YesNoSwitch
+              id="invitation-toggle"
+              label="Send invitation email upon creation"
+              value={sendInvite ? "yes" : "no"}
+              onChange={(val) => onToggleSendInvite(val === "yes")}
+              disabled={disabled || readOnly}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Card({ section, status, children, locked }: { section: SectionDef; status: SectionState; children: React.ReactNode; locked?: boolean }) {
@@ -417,8 +588,21 @@ function SectionFields({ section, state, missing, mode }: { section: FormSection
     );
     case "contact": return (
       <div className="space-y-5">
+        <WorkEmailFieldWithAccountPreview
+          value={get("work_email") || get("workEmail")}
+          onChange={value => {
+            set("work_email", value);
+            set("workEmail", value);
+            setEmp("email", value);
+          }}
+          disabled={readOnly}
+          readOnly={readOnly}
+          mode={mode}
+          sendInvite={get("sendInvitationImmediately") !== "No"}
+          onToggleSendInvite={checked => set("sendInvitationImmediately", checked ? "Yes" : "No")}
+          serverError={error("workEmail")}
+        />
         <Fields>
-          <TextField label="Work email" fieldKey="workEmail" type="email" required autoComplete="work email" value={get("work_email") || get("workEmail")} errorText={error("workEmail")} onChange={value => { set("work_email", value); set("workEmail", value); setEmp("email", value); }} disabled={readOnly} />
           <TextField label="Personal email" type="email" value={get("personal_email")} onChange={value => set("personal_email", value)} />
           <TextField label="Present flat / unit" disabled={readOnly} required value={get("present_flat")} onChange={value => set("present_flat", value)} />
           <TextField label="Present building" disabled={readOnly} required value={get("present_building")} onChange={value => set("present_building", value)} />

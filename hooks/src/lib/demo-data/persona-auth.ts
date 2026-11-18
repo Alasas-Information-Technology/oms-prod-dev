@@ -308,16 +308,6 @@ export async function switchPersona(personaId: string): Promise<void> {
     })
   );
 
-  // 3. Server-side cookie synchronization
-  try {
-    await fetch("/api/demo/set-persona", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ personaId: person.id, token }),
-    });
-  } catch (err) {
-    console.warn("Failed to notify /api/demo/set-persona:", err);
-  }
 
   // 4. Portal navigation check
   const currentPath = window.location.pathname;

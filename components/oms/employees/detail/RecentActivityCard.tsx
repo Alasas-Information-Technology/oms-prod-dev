@@ -23,6 +23,7 @@ export interface RecentActivityCardProps {
   onNavigateTab?: (tab: DetailTabKey) => void;
   onRetry?: () => void;
   className?: string;
+  limit?: number;
 }
 
 export function RecentActivityCard({
@@ -31,6 +32,7 @@ export function RecentActivityCard({
   onNavigateTab,
   onRetry,
   className,
+  limit = 4,
 }: RecentActivityCardProps) {
   // TASK 6: FORBIDDEN section renders nothing (card absent)
   if (!envelope || envelope.status === 'FORBIDDEN') {
@@ -85,7 +87,7 @@ export function RecentActivityCard({
 
   // OK State (or NOT_CONNECTED fallback)
   const events = envelope.data || [];
-  const visibleEvents = events.slice(0, 4);
+  const visibleEvents = events.slice(0, limit);
 
   const handleViewFullHistory = () => {
     if (!onNavigateTab) return;

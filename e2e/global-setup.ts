@@ -1,0 +1,104 @@
+import { existsSync, readFileSync } from 'fs';
+import { mkdir, writeFile } from 'fs/promises';
+import path from 'path';
+
+function loadEnvFile(envPath: string) {
+  if (!existsSync(envPath)) return;
+  for (const line of readFileSync(envPath, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || !trimmed.includes('=')) continue;
+    const index = trimmed.indexOf('=');
+    const key = trimmed.slice(0, index).trim();
+    const value = trimmed.slice(index + 1).trim().replace(/^["']|["']$/g, '');
+    if (!process.env[key]) process.env[key] = value;
+  }
+}
+
+loadEnvFile(path.resolve(__dirname, '../.env'));
+loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
+
+const apiPort = Number(process.env.E2E_API_PORT || 4100);
+const apiOrigin = `http://127.0.0.1:${apiPort}/api/v1`;
+const stateDir = path.resolve(__dirname, '../.test-output');
+const stateFile = path.join(stateDir, 'advice-settings.json');
+
+const SETTINGS = {
+  advice_rate_per_minute: 60,
+  advice_daily_limit_per_user: 500,
+};
+
+async function waitForApi(): Promise<void> {
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${apiOrigin}/health`);
+      if (response.ok) return;
+    } catch {
+      // not ready yet
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error('The test API did not become ready.');
+}
+
+async function adminToken(): Promise<string> {
+  const username = process.env.E2E_ADMIN_USER;
+  const password = process.env.E2E_ADMIN_PASSWORD;
+  if (!username || !password) {
+    throw new Error('Set E2E_ADMIN_USER and E2E_ADMIN_PASSWORD before running the UI tests.');
+  }
+  const response = await fetch(`${apiOrigin}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, confirmRevokeOldest: true }),
+  });
+  if (!response.ok) throw new Error(`Admin login returned HTTP ${response.status}.`);
+  const body = await response.json();
+  const token = body.data?.accessToken ?? body.accessToken ?? body.token;
+  if (typeof token !== 'string' || token.length === 0) {
+    throw new Error('Admin login did not return an access token.');
+  }
+  return token;
+}
+
+export default async function globalSetup(): Promise<void> {
+  await waitForApi();
+  const token = await adminToken();
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  const current = await fetch(`${apiOrigin}/requisition/settings`, { headers });
+  if (!current.ok) throw new Error(`Reading advice settings returned HTTP ${current.status}.`);
+  const body = await current.json();
+  const groups = body.data?.groups ?? body.groups ?? {};
+  const previous: Record<string, unknown> = {};
+  for (const group of Object.values(groups) as Array<Array<{ key: string; value: unknown }>>) {
+    for (const setting of group) {
+      if (setting.key in SETTINGS) previous[setting.key] = setting.value;
+    }
+  }
+
+  for (const [key, value] of Object.entries(previous)) {
+    if (value === undefined || value === null) {
+      delete previous[key];
+    }
+  }
+
+  await mkdir(stateDir, { recursive: true });
+  await writeFile(stateFile, JSON.stringify(previous, null, 2), 'utf8');
+
+  let update = await fetch(`${apiOrigin}/requisition/settings`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(SETTINGS),
+  });
+  if (update.status === 401) {
+    const freshToken = await adminToken();
+    headers.Authorization = `Bearer ${freshToken}`;
+    update = await fetch(`${apiOrigin}/requisition/settings`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(SETTINGS),
+    });
+  }
+  if (!update.ok) throw new Error(`Raising advice limits returned HTTP ${update.status}.`);
+}

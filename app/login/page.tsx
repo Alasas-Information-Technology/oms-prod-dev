@@ -23,7 +23,7 @@ export default function LoginPage() {
       </div>
 
       {/* Top 50vh Brand Banner */}
-      <div className="absolute left-0 top-0 w-full h-[50vh] bg-primary! dark:bg-primary px-6 sm:px-10 pt-24 sm:pt-28 pb-8 text-primary-foreground! z-0">
+      <div className="absolute left-0 top-0 w-full h-[50vh] bg-secondary dark:bg-secondary px-6 sm:px-10 pt-24 sm:pt-28 pb-8 text-primary-foreground! z-0">
         <div className="max-w-xl">
 
           <div className="max-w-lg">

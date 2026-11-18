@@ -1,21 +1,14 @@
-
-import { EmployeeForm } from "@/components/oms/employees/EmployeeForm";
+import { redirect } from 'next/navigation';
 
 type Props = {
-  params: Promise<{
-    employeeId: string;
-  }>;
+  params: Promise<{ employeeId: string }>;
+  searchParams: Promise<{ tab?: string; field?: string }>;
 };
 
-export default async function EditEmployeePage({
-  params,
-}: Props) {
+export default async function EditEmployeePage({ params, searchParams }: Props) {
   const { employeeId } = await params;
-
-  return (
-    <EmployeeForm
-      employeeId={employeeId}
-      mode="edit"
-    />
-  );
+  const { tab, field } = await searchParams;
+  const query = new URLSearchParams({ edit: tab || 'personal' });
+  if (field) query.set('field', field);
+  redirect(`/app/employees/${encodeURIComponent(employeeId)}?${query}`);
 }

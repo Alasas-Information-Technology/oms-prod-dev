@@ -1,12 +1,20 @@
 "use client";
 
-import { RequestBuilder } from "@/components/oms/requests/ui/RequestBuilder";
-import { RequisitionDevRoleProvider } from "@/components/oms/requests/foundation/requisition-dev-role.context";
+import { Suspense } from 'react';
+import { Wizard } from '@/components/request-flow/Wizard';
+import SidebarInsetLoader from '@/components/ui/sidebarinsetloader';
 
-export default function CreateResourceRequestPage() {
+export default function CreateRequestWizardPage() {
   return (
-    <RequisitionDevRoleProvider>
-      <RequestBuilder />
-    </RequisitionDevRoleProvider>
+    <Suspense fallback={
+      <SidebarInsetLoader
+        label='Loading requisition wizard'
+        sublabel='Please wait while we boot up the requisition wizard'
+        placement="below-header"
+        variant='grid' />
+    }
+    >
+      <Wizard />
+    </Suspense>
   );
 }

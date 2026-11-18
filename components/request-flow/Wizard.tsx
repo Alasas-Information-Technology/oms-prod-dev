@@ -1,0 +1,846 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCatalog } from '@/lib/request-flow/use-catalog';
+import {
+  autosaveDraft,
+  autosaveRevision,
+  createDraft,
+  discardDraft,
+  extractSuggestions,
+  getBudgetOptions,
+  getRequestPage,
+  readApiError,
+  validateDraft,
+} from '@/lib/request-flow/api';
+import type {
+  AnswerKey,
+  AutosaveDraftInput,
+  BudgetAutosaveInput,
+  BudgetOptionsResult,
+  ChosenAnswer,
+  DesignationSummary,
+  ExtractSuggestion,
+  RequestCatalog,
+  RequestPage,
+  SavedBudgetDetail,
+  ValidationItem,
+} from '@/lib/request-flow/types';
+import {
+  ANSWER_KEYS,
+  STEP_QUESTIONS,
+  SUGGESTED_QUESTIONS,
+  answersFromPage,
+  draftAnswerInput,
+  emptyAnswers,
+  optionsFor,
+  stepProblems,
+  type AnswersState,
+} from '@/lib/request-flow/answers';
+import { WizardRail, WIZARD_STEPS } from './WizardRail';
+import styles from './RequestEditor.module.css';
+import { StepNeed } from './StepNeed';
+import { StepCards } from './StepCards';
+import { StepBudget } from './StepBudget';
+import { AdviceLoadingDialog } from './AdviceLoadingDialog';
+import { StepReview } from './StepReview';
+import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
+import { DiscardModal } from './DiscardModal';
+import { WizardToolbar } from './WizardToolbar';
+import SidebarInsetLoader from '../ui/sidebarinsetloader';
+
+interface WizardProps {
+  initialDraftId?: string;
+}
+
+type SaveState = 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'CONFLICT';
+
+interface ReviewState {
+  briefText: string;
+  items: ValidationItem[];
+}
+
+const SAVE_DELAY = 800;
+const RETRY_DELAY = 2500;
+
+function clockTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function Wizard({ initialDraftId }: WizardProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { catalog, loading: catalogLoading, error: catalogError } = useCatalog();
+
+  const [draftId, setDraftId] = useState<string | null>(initialDraftId ?? null);
+  const [requisitionNo, setRequisitionNo] = useState('');
+  const [step, setStep] = useState(1);
+  const [returnToReview, setReturnToReview] = useState(false);
+  const [designation, setDesignation] = useState<DesignationSummary | null>(null);
+  const [needText, setNeedText] = useState('');
+  const [resources, setResources] = useState(1);
+  const [countTouched, setCountTouched] = useState(false);
+  const [preferredRouteCode, setPreferredRouteCode] = useState<string | null>(
+    searchParams.get('preferredRoute'),
+  );
+  const [answers, setAnswers] = useState<AnswersState>(emptyAnswers);
+  const [suggestions, setSuggestions] = useState<Partial<Record<AnswerKey, ExtractSuggestion>>>({});
+  const [suggestedCount, setSuggestedCount] = useState<number | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('IDLE');
+  const [savedAt, setSavedAt] = useState('');
+  const [conflictNotice, setConflictNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [serverBriefText, setServerBriefText] = useState('');
+  const [review, setReview] = useState<ReviewState | null>(null);
+  const [gettingAdvice, setGettingAdvice] = useState(false);
+  const [adviceError, setAdviceError] = useState<string | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+
+  // Budget state for Step 3
+  const [budgetOptionsLoading, setBudgetOptionsLoading] = useState(true);
+  const [budgetOptionsError, setBudgetOptionsError] = useState<string | null>(null);
+  const [budgetRetry, setBudgetRetry] = useState(0);
+  const [budgetOptions, setBudgetOptions] = useState<BudgetOptionsResult | null>(null);
+  const [savedBudget, setSavedBudget] = useState<SavedBudgetDetail | null>(null);
+  const [budgetInput, setBudgetInput] = useState<BudgetAutosaveInput | null>(null);
+
+  const draftIdRef = useRef<string | null>(draftId);
+  const versionRef = useRef(1);
+  const stepRef = useRef(1);
+  const designationRef = useRef<DesignationSummary | null>(null);
+  const needRef = useRef('');
+  const resourcesRef = useRef(1);
+  const routeRef = useRef<string | null>(preferredRouteCode);
+  const answersRef = useRef<AnswersState>(emptyAnswers());
+  const budgetInputRef = useRef<BudgetAutosaveInput | null>(null);
+  const savedBudgetRef = useRef<SavedBudgetDetail | null>(null);
+  const countTouchedRef = useRef(false);
+  const initialisedRef = useRef(false);
+  const readyRef = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigatingRef = useRef(false);
+  const extractToken = useRef(0);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const reviewToken = useRef(0);
+  const isRevisionRef = useRef(false);
+  const enqueueSaveRef = useRef<(stepValue: number) => Promise<void>>(() => Promise.resolve());
+
+  const applyAnswers = useCallback((next: AnswersState) => {
+    answersRef.current = next;
+    setAnswers(next);
+  }, []);
+
+  const applyPage = useCallback((page: RequestPage) => {
+    if (page.status === 'SENT_BACK') {
+      isRevisionRef.current = true;
+    }
+    draftIdRef.current = page.id;
+    versionRef.current = page.version;
+    const initialStep = page.status === 'SENT_BACK' ? 4 : Math.min(4, Math.max(1, page.wizardStep));
+    stepRef.current = initialStep;
+    designationRef.current = page.role
+      ? {
+        id: page.role.id,
+        code: page.role.code,
+        name: page.role.name,
+        summary: null,
+      }
+      : null;
+    needRef.current = page.needText ?? '';
+    resourcesRef.current = page.resources;
+    routeRef.current = page.preferredRouteCode;
+
+    setDraftId(page.id);
+    setRequisitionNo(page.requisitionNo);
+    setStep(initialStep);
+    setDesignation(designationRef.current);
+    setNeedText(needRef.current);
+    setResources(page.resources);
+    setPreferredRouteCode(page.preferredRouteCode);
+    setServerBriefText(page.briefText || '');
+    setCountTouched(page.resources !== 1);
+    countTouchedRef.current = page.resources !== 1;
+    applyAnswers(answersFromPage(page));
+
+    savedBudgetRef.current = page.budget ?? null;
+    setSavedBudget(page.budget ?? null);
+    if (page.budget) {
+      const bInput: BudgetAutosaveInput = {
+        fundingType: page.budget.fundingType,
+        additionalBudgetReason: page.budget.additionalBudgetReason,
+        grades: page.budget.cost?.grades
+          ?.filter((g) => Boolean(g.gradeId))
+          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })),
+        lines: page.budget.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })),
+      };
+      budgetInputRef.current = bInput;
+      setBudgetInput(bInput);
+    }
+  }, [applyAnswers]);
+
+  const reloadLatest = useCallback(async () => {
+    const id = draftIdRef.current;
+    if (!id) return;
+    const page = await getRequestPage(id);
+    applyPage(page);
+  }, [applyPage]);
+
+  const enqueueSave = useCallback((stepValue: number): Promise<void> => {
+    const task = saveQueue.current.then(async () => {
+      const id = draftIdRef.current;
+      if (!id) return;
+      setSaveState('SAVING');
+      const payload: AutosaveDraftInput = {
+        version: versionRef.current,
+        wizardStep: stepValue,
+        designationId: designationRef.current?.id ?? null,
+        needText: needRef.current.trim().length > 0 ? needRef.current : null,
+        resources: Math.min(
+          Math.max(1, resourcesRef.current),
+          catalog?.limits.maxResources ?? Math.max(1, resourcesRef.current),
+        ),
+        preferredRouteCode: routeRef.current,
+        answers: draftAnswerInput(answersRef.current),
+        budget: budgetInputRef.current,
+      };
+      try {
+        const result = isRevisionRef.current
+          ? await autosaveRevision(id, payload)
+          : await autosaveDraft(id, payload);
+        versionRef.current = result.version;
+        setSaveState('SAVED');
+        setSavedAt(clockTime(result.savedAt));
+        setConflictNotice(null);
+      } catch (error) {
+        const details = readApiError(error);
+        if (details.code === 'DRAFT_VERSION_CONFLICT') {
+          setSaveState('CONFLICT');
+          setConflictNotice(
+            'This draft was changed in another tab or window. The latest saved version is loaded here.',
+          );
+          try {
+            await reloadLatest();
+          } catch {
+            setConflictNotice(
+              'This draft was changed in another tab or window. Reload the page to see the latest version.',
+            );
+          }
+          return;
+        }
+        setSaveState('ERROR');
+        if (retryTimer.current) clearTimeout(retryTimer.current);
+        if (!navigatingRef.current) {
+          retryTimer.current = setTimeout(() => {
+            void enqueueSaveRef.current(stepRef.current);
+          }, RETRY_DELAY);
+        }
+      }
+    });
+    saveQueue.current = task.catch(() => undefined);
+    return saveQueue.current;
+  }, [reloadLatest, catalog]);
+
+  useEffect(() => {
+    enqueueSaveRef.current = enqueueSave;
+  }, [enqueueSave]);
+
+  const scheduleSave = useCallback(() => {
+    if (!readyRef.current || navigatingRef.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    setSaveState('SAVING');
+    saveTimer.current = setTimeout(() => {
+      void enqueueSave(stepRef.current);
+    }, SAVE_DELAY);
+  }, [enqueueSave]);
+
+  useEffect(() => {
+    if (!catalog) return;
+    if (initialisedRef.current) return;
+    initialisedRef.current = true;
+
+    async function openDraft() {
+      try {
+        if (initialDraftId) {
+          const page = await getRequestPage(initialDraftId);
+          applyPage(page);
+        } else {
+          const created = await createDraft();
+          draftIdRef.current = created.id;
+          versionRef.current = created.version;
+          stepRef.current = created.wizardStep;
+          setDraftId(created.id);
+          setRequisitionNo(created.requisitionNo);
+          setStep(created.wizardStep);
+          window.history.replaceState(null, '', `/app/requests/${created.id}/edit`);
+        }
+      } catch (error) {
+        const details = readApiError(error);
+        setLoadError(details.message ?? 'Could not open the request. Try again.');
+      } finally {
+        setInitialLoading(false);
+        readyRef.current = true;
+        if (routeRef.current) scheduleSave();
+      }
+    }
+
+    void openDraft();
+  }, [applyPage, catalog, initialDraftId, scheduleSave]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+    };
+  }, []);
+
+  // Flush answers before loading options; ignore responses after leaving this step.
+  useEffect(() => {
+    if (step !== 3 || !draftId) return;
+    let cancelled = false;
+    setBudgetOptionsLoading(true);
+    setBudgetOptionsError(null);
+    void enqueueSave(3)
+      .then(() => getBudgetOptions(draftId))
+      .then((opts) => {
+        if (!cancelled) setBudgetOptions(opts);
+      })
+      .catch(() => {
+        if (!cancelled) setBudgetOptionsError('Could not load grades and budget lines. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setBudgetOptionsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [step, draftId, enqueueSave, budgetRetry]);
+
+  const hasUnavailable = useMemo(() => {
+    if (!catalog) return false;
+    return ANSWER_KEYS.some((key) => {
+      const chosen = answers[key];
+      if (!chosen) return false;
+      return !optionsFor(catalog, key).some((option) => option.value === chosen.value);
+    });
+  }, [answers, catalog]);
+
+  const problems = useMemo(() => {
+    if (!catalog) return [];
+    return stepProblems(step, {
+      designationId: designation?.id ?? null,
+      needText,
+      resources,
+      limits: catalog.limits,
+      catalog,
+      answers,
+    });
+  }, [answers, catalog, designation, needText, resources, step]);
+
+  const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+  const currentGrades = useMemo(() => budgetInput?.grades ?? savedBudget?.cost?.grades
+    ?.filter((grade) => Boolean(grade.gradeId))
+    .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources })) ?? [], [budgetInput?.grades, savedBudget?.cost?.grades]);
+  const currentLines = useMemo(() => budgetInput?.lines ?? savedBudget?.lines
+    ?.map((line) => ({ budgetLineId: line.budgetLineId, amountMinor: line.allocatedMinor })) ?? [], [budgetInput?.lines, savedBudget?.lines]);
+  const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+
+  const budgetProblems = useMemo(() => {
+    if (step !== 3) return [];
+    const step3Problems: { key: string; message: string }[] = [];
+
+    // Part A: Grades
+    if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
+      const grades = currentGrades;
+      const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
+      if (grades.length === 0) {
+        step3Problems.push({ key: 'grades', message: 'Select at least one grade.' });
+      } else if (totalPos !== resources) {
+        step3Problems.push({
+          key: 'grades',
+          message: `Positions across grades must add up to exactly ${resources}.`,
+        });
+      }
+    }
+
+    // Part B: Funding
+    if (!currentFunding) {
+      step3Problems.push({ key: 'fundingType', message: 'Choose a funding type.' });
+    } else if (currentFunding === 'UNBUDGETED') {
+      const reason = currentReason;
+      if (!reason || reason.trim().length < 20) {
+        step3Problems.push({
+          key: 'reason',
+          message: 'Reason for unbudgeted request must be at least 20 characters.',
+        });
+      }
+    } else {
+      const lines = currentLines;
+      if (lines.length === 0) {
+        step3Problems.push({ key: 'lines', message: 'Select at least one budget line.' });
+      }
+    }
+
+    return step3Problems;
+  }, [step, currentFunding, currentGrades, currentLines, currentReason, budgetOptions, resources]);
+
+  const allProblems = useMemo(() => {
+    return [...problems, ...budgetProblems];
+  }, [problems, budgetProblems]);
+
+  const currentStepValid = allProblems.length === 0;
+
+  const completedSteps = useMemo(() => {
+    if (!catalog) return new Set<number>();
+    const completed = new Set<number>();
+    for (let number = 1; number <= 3; number += 1) {
+      const found = stepProblems(number, {
+        designationId: designation?.id ?? null,
+        needText,
+        resources,
+        limits: catalog.limits,
+        catalog,
+        answers,
+      });
+      if (number === 3) {
+        let bValid = true;
+        if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
+          const totalPos = currentGrades.reduce((sum, g) => sum + g.resources, 0);
+          if (totalPos !== resources) bValid = false;
+        }
+        if (!currentFunding) {
+          bValid = false;
+        } else if (currentFunding === 'UNBUDGETED') {
+          if (!reasonValid(currentReason)) bValid = false;
+        } else {
+          if (currentLines.length === 0) bValid = false;
+        }
+        if (found.length === 0 && bValid) completed.add(number);
+      } else {
+        if (found.length === 0) completed.add(number);
+      }
+    }
+    return completed;
+  }, [answers, catalog, designation, needText, resources, currentFunding, currentGrades, currentLines, currentReason, budgetOptions]);
+
+  function reasonValid(r: string): boolean {
+    return r.trim().length >= 20 && r.trim().length <= 1000;
+  }
+
+  const loadReview = useCallback(async () => {
+    const id = draftIdRef.current;
+    if (!id) return;
+    const token = reviewToken.current + 1;
+    reviewToken.current = token;
+    setReviewLoading(true);
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    try {
+      await enqueueSave(4);
+      const [page, validation] = await Promise.all([getRequestPage(id), validateDraft(id)]);
+      if (reviewToken.current !== token) return;
+      versionRef.current = page.version;
+      setReview({ briefText: page.briefText, items: validation.items });
+    } catch (error) {
+      if (reviewToken.current !== token) return;
+      const details = readApiError(error);
+      setReview({
+        briefText: '',
+        items: [
+          {
+            question: 'request',
+            step: 1,
+            code: 'REVIEW_UNAVAILABLE',
+            message: details.message ?? 'Could not check the request. Try again.',
+          },
+        ],
+      });
+    } finally {
+      if (reviewToken.current === token) setReviewLoading(false);
+    }
+  }, [enqueueSave]);
+
+  useEffect(() => {
+    if (step !== 4) return;
+    if (!readyRef.current) return;
+    void loadReview();
+  }, [step, loadReview, initialLoading]);
+
+  useEffect(() => {
+    if (!catalog || !designation || !draftId) return;
+    const token = extractToken.current + 1;
+    extractToken.current = token;
+    const timer = setTimeout(() => {
+      extractSuggestions(draftId, designation.id, needText)
+        .then((result) => {
+          if (extractToken.current !== token) return;
+          const found: Partial<Record<AnswerKey, ExtractSuggestion>> = {};
+          for (const suggestion of result.suggestions) {
+            const key = SUGGESTED_QUESTIONS[suggestion.question];
+            if (!key || answersRef.current[key]) continue;
+            found[key] = suggestion;
+          }
+          setSuggestions(found);
+          if (
+            result.resources !== null &&
+            result.resources > 0 &&
+            !countTouchedRef.current
+          ) {
+            const capped = Math.min(result.resources, catalog.limits.maxResources);
+            resourcesRef.current = capped;
+            setResources(capped);
+            setSuggestedCount(capped);
+          }
+        })
+        .catch(() => {
+          if (extractToken.current === token) setSuggestions({});
+        });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [catalog, designation, draftId, needText]);
+
+  function goToStep(nextStep: number) {
+    stepRef.current = nextStep;
+    setStep(nextStep);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (readyRef.current && nextStep !== 4) void enqueueSave(nextStep);
+  }
+
+  function handleContinue() {
+    if (!currentStepValid) return;
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (returnToReview) {
+      setReturnToReview(false);
+      goToStep(4);
+      return;
+    }
+    if (step < 4) goToStep(step + 1);
+  }
+
+  function handleBack() {
+    if (returnToReview) {
+      setReturnToReview(false);
+      goToStep(4);
+      return;
+    }
+    if (step > 1) goToStep(step - 1);
+  }
+
+  function handleEditStep(target: number) {
+    setReturnToReview(true);
+    goToStep(target);
+  }
+
+  function handlePickDesignation(picked: DesignationSummary) {
+    designationRef.current = picked;
+    setDesignation(picked);
+    scheduleSave();
+  }
+
+  function handleNeedChange(value: string) {
+    needRef.current = value;
+    setNeedText(value);
+    scheduleSave();
+  }
+
+  function handleResourcesChange(value: number) {
+    const next = Math.max(value, 0);
+    resourcesRef.current = next;
+    setResources(next);
+    setCountTouched(true);
+    countTouchedRef.current = true;
+    setSuggestedCount(null);
+    scheduleSave();
+  }
+
+  function handleRouteChange(value: string | null) {
+    routeRef.current = value;
+    setPreferredRouteCode(value);
+    scheduleSave();
+  }
+
+  function handleSelectAnswer(key: AnswerKey, value: string, label: string) {
+    const next: AnswersState = { ...answersRef.current };
+    next[key] = value === '' ? null : { value, label, source: 'USER' };
+    applyAnswers(next);
+    scheduleSave();
+  }
+
+  function handleApplySuggestion(key: AnswerKey, value: string, label: string) {
+    const next: AnswersState = { ...answersRef.current };
+    next[key] = { value, label, source: 'EXTRACTED' };
+    applyAnswers(next);
+    scheduleSave();
+  }
+
+  const handleBudgetChange = useCallback((nextBudget: BudgetAutosaveInput) => {
+    budgetInputRef.current = nextBudget;
+    setBudgetInput(nextBudget);
+    scheduleSave();
+  }, [scheduleSave]);
+
+  async function handleGetAdvice() {
+    if (!review || review.items.length > 0 || hasUnavailable || reviewLoading || navigatingRef.current) return;
+    navigatingRef.current = true;
+    setGettingAdvice(true);
+    setAdviceError(null);
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+    try {
+      await enqueueSave(4);
+      const id = draftIdRef.current;
+      if (!id) throw new Error('Missing draft');
+      const latest = await getRequestPage(id);
+      versionRef.current = latest.version;
+      router.push(`/app/requests/${id}/advice?draft=${latest.version}`);
+    } catch {
+      navigatingRef.current = false;
+      setGettingAdvice(false);
+      setAdviceError('Could not open route advice. Try again.');
+    }
+  }
+
+  async function handleDiscard() {
+    const id = draftIdRef.current;
+    if (!id) return;
+    setDiscarding(true);
+    try {
+      await discardDraft(id);
+      router.push('/app/requests');
+    } catch {
+      setDiscarding(false);
+      setDiscardOpen(false);
+    }
+  }
+
+  if (!catalog && !catalogError) {
+    return (
+      <SidebarInsetLoader
+        label='Loading the request catalog'
+        sublabel='Please wait while we load data from the request catalog'
+        placement="below-header"
+        variant='grid' />
+    );
+  }
+
+  const failure = catalogError ?? loadError;
+  if (failure) {
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-16 text-center">
+        <p role="alert" className="rounded-xl bg-danger/10 p-4 text-sm text-danger">
+          {failure}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="min-h-[44px] rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!catalog || initialLoading || !draftId) {
+    return (
+      <SidebarInsetLoader
+        label='Preparing your draft'
+        sublabel='Please wait while we prepare your draft'
+        placement="below-header"
+        variant='grid' />
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col justify-between">
+
+      {gettingAdvice && <AdviceLoadingDialog saving />}
+
+      <div className="mx-auto w-full space-y-6 px-4 py-6 pb-28">
+        {conflictNotice ? (
+          <div
+            data-testid="version-conflict-banner"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-xs text-danger"
+          >
+            <span>{conflictNotice}</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="min-h-[44px] rounded bg-danger px-3 font-semibold text-destructive-foreground"
+            >
+              Reload the page
+            </button>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col items-start gap-8 lg:flex-row">
+          <WizardRail
+            currentStep={step}
+            completedSteps={completedSteps}
+            answers={answers}
+            onStepClick={(target) => {
+              if (returnToReview) setReturnToReview(false);
+              goToStep(target);
+            }}
+          />
+
+          <main className={`w-full min-w-0 flex-1 space-y-8 ${initialDraftId ? styles.editor : ""}`}>
+            {step === 1 ? (
+              <StepNeed
+                editDesign={Boolean(initialDraftId)}
+                catalog={catalog}
+                limits={catalog.limits}
+                designation={designation}
+                needText={needText}
+                resources={resources}
+                preferredRouteCode={preferredRouteCode}
+                suggestions={suggestions}
+                suggestedCount={suggestedCount}
+                countTouched={countTouched}
+                answers={answers}
+                advisorName={catalog.advisorName}
+                onPickDesignation={handlePickDesignation}
+                onNeedChange={handleNeedChange}
+                onResourcesChange={handleResourcesChange}
+                onPreferredRouteChange={handleRouteChange}
+                onAcceptSuggestion={(key, s) => handleApplySuggestion(key, s.code, s.label)}
+              />
+            ) : null}
+
+            {step === 2 ? (
+              <StepCards
+                editDesign={Boolean(initialDraftId)}
+                stepNumber={2}
+                catalog={catalog}
+                answers={answers}
+                onSelect={handleSelectAnswer}
+              />
+            ) : null}
+
+            {step === 3 ? (
+              <StepBudget
+                requestId={draftId}
+                catalog={catalog}
+                resources={resources}
+                roleName={designation?.name}
+                levelName={answers.level?.label}
+                locationName={answers.location?.label}
+                options={budgetOptions}
+                optionsLoading={budgetOptionsLoading}
+                optionsError={budgetOptionsError}
+                onRetryOptions={() => setBudgetRetry((value) => value + 1)}
+                savedBudget={savedBudget}
+                answers={answers}
+                onSelectAnswer={handleSelectAnswer}
+                onBudgetChange={handleBudgetChange}
+              />
+            ) : null}
+
+            {step === 4 ? (
+              <>
+                {adviceError && <p role="alert" className="text-sm text-destructive">{adviceError}</p>}
+                {searchParams.get('adviceChanged') === '1' ? (
+                  <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
+                    Your request changed. Review it and get fresh advice.
+                  </p>
+                ) : null}
+                <StepReview
+                  catalog={catalog}
+                  answers={answers}
+                  role={designation}
+                  roleName={designation?.name}
+                  resources={resources}
+                  preferredRouteCode={preferredRouteCode}
+                  needText={needText}
+                  briefText={review?.briefText ?? serverBriefText}
+                  budget={savedBudget}
+                  advisorName={catalog.advisorName}
+                  items={review?.items ?? []}
+                  loading={reviewLoading || review === null}
+                  hasUnavailable={hasUnavailable}
+                  onEditStep={handleEditStep}
+                  onGetAdvice={() => void handleGetAdvice()}
+                  onBack={handleBack}
+                  onDiscard={() => setDiscardOpen(true)}
+                  advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
+                />
+              </>
+            ) : null}
+          </main>
+        </div>
+      </div>
+
+      <FloatingSuggestionsPanel
+        catalog={catalog}
+        suggestions={suggestions}
+        answers={answers}
+        onApply={handleApplySuggestion}
+        onJumpToQuestion={(key) => {
+          if (STEP_QUESTIONS[2]?.includes(key) && step !== 2) {
+            goToStep(2);
+          } else if (key === 'costBasis' && step !== 3) {
+            goToStep(3);
+          }
+        }}
+      />
+
+      <WizardToolbar
+        draftId={draftId}
+        requisitionNo={requisitionNo}
+        currentStep={step}
+        totalSteps={WIZARD_STEPS.length}
+        returnToReview={returnToReview}
+        saveStatus={saveState}
+        savedAt={savedAt}
+        continueDisabled={
+          step === 4
+            ? reviewLoading || review === null || hasUnavailable || (review?.items ? review.items.length > 0 : false) || saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'
+            : !currentStepValid
+        }
+        continueLabel={
+          returnToReview
+            ? 'Update and return to Review'
+            : step === 4
+              ? reviewLoading
+                ? 'Evaluating routes…'
+                : 'Get route advice'
+              : 'Continue'
+        }
+        validationMessage={!currentStepValid && allProblems.length > 0 ? allProblems[0].message : null}
+        completedSteps={completedSteps}
+        onBack={handleBack}
+        onContinue={step === 4 ? () => void handleGetAdvice() : handleContinue}
+        onDiscard={() => setDiscardOpen(true)}
+        onStepClick={(target) => {
+          if (returnToReview) setReturnToReview(false);
+          goToStep(target);
+        }}
+      />
+
+      <DiscardModal
+        isOpen={discardOpen}
+        isDiscarding={discarding}
+        requisitionNo={requisitionNo}
+        onConfirm={() => void handleDiscard()}
+        onCancel={() => setDiscardOpen(false)}
+      />
+    </div>
+  );
+}

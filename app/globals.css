@@ -7,20 +7,19 @@
 
 :root {
   /* Brand Tokens (Spec Section 3.1) */
-  --primary: #262C50;
-  --secondary: #4AB7B6;
+  /* --primary: #262C50; */
+  --primary: #4AB7B6;
+  --secondary: #262C50;
   --accent: #7474C1;
 
   /* Tonal Scales (Spec Section 3.2) */
-  /* Primary (navy) */
-  --primary-dark: #1A1E38;
-  --primary-light: #3B4370;
-  --primary-tint: #E7E9F0;
+  --primary-dark: #3A9796;
+  --primary-light: #6FC9C8;
+  --primary-tint: #E4F5F5;
 
-  /* Secondary (cyan) */
-  --secondary-dark: #3A9796;
-  --secondary-light: #6FC9C8;
-  --secondary-tint: #E4F5F5;
+  --secondary-dark: #1A1E38;
+  --secondary-light: #3B4370;
+  --secondary-tint: #E7E9F0;
 
   /* Accent (indigo) */
   --accent-dark: #5D5DA3;
@@ -117,22 +116,27 @@
 /* ─── Dark Mode ───────────────────────────────────────────────────── */
 .dark {
   /* Brand Tokens — slightly brightened for dark backgrounds */
-  --primary: #8B92C5;
-  --secondary: #5DC8C7;
-  --accent: #9494D8;
+  --primary: #5DC8C7;
+  --secondary: #262C50;
+  --accent: #8B92C5;
 
   /* Tonal Scales */
-  --primary-dark: #A5ABD4;
-  --primary-light: #6B74A8;
-  --primary-tint: #2A2E48;
 
-  --secondary-dark: #6BD4D3;
-  --secondary-light: #4DAFAE;
-  --secondary-tint: #1E3534;
 
-  --accent-dark: #ABABDF;
-  --accent-light: #7E7EBD;
-  --accent-tint: #2C2C42;
+  --primary-dark: #6BD4D3;
+  --primary-light: #4DAFAE;
+  --primary-tint: #1E3534;
+
+
+
+  --secondary-dark: #A5ABD4;
+  --secondary-light: #6B74A8;
+  --secondary-tint: #2A2E48;
+
+
+  --accent-dark: #1A1E38;
+  --accent-light: #3B4370;
+  --accent-tint: #E7E9F0;
 
   /* Neutrals — charcoal scale */
   --background: #121218;
@@ -577,5 +581,27 @@ section[data-band-height="list"]>div {
     100% {
       background-position: 0% 50%;
     }
+  }
+}
+
+@keyframes request-advice-factor {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(0.75rem);
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .request-advice-factor {
+    animation: request-advice-factor 900ms ease-in-out infinite alternate;
+  }
+
+  .request-advice-factor:nth-child(even) {
+    animation-delay: 250ms;
   }
 }

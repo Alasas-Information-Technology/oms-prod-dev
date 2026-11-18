@@ -1,0 +1,546 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Employee profile component review</title><link rel="stylesheet" href="global.css"><link rel="stylesheet" href="fonts.css"><style>._workspace_3f5e58 {
+  --profile-gap: 24px;
+  --profile-link: color-mix(in srgb, var(--primary) 48%, var(--foreground));
+  --profile-motion: 150ms;
+  --profile-ease: cubic-bezier(.2, .7, .3, 1);
+  background: color-mix(in srgb, var(--muted) 30%, var(--background));
+}
+._layout_3f5e58 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--profile-gap);
+  align-items: start;
+  max-inline-size: 1680px;
+  margin-inline: auto;
+}
+._identity_3f5e58 {
+  position: relative;
+}
+._sidebar_3f5e58 {
+  min-width: 0;
+}
+._navigation_3f5e58 {
+  gap: 12px;
+  position: static !important;
+  width: 100% !important;
+  max-height: none !important;
+}
+._content_3f5e58 {
+  container-type: inline-size;
+}
+._overviewGrid_3f5e58, ._overviewStack_3f5e58, ._overviewSecondary_3f5e58 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--profile-gap);
+  align-content: start;
+}
+._overviewGrid_3f5e58 {
+  align-items: start;
+}
+._content_3f5e58 section {
+  border-radius: 12px;
+  background: var(--card);
+}
+._content_3f5e58 section h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 650;
+}
+._overviewStack_3f5e58 > section {
+  box-shadow: none;
+}
+._sidebar_3f5e58 nav button {
+  min-height: 44px;
+}
+._sidebar_3f5e58 nav button[aria-current="page"] {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
+  color: var(--foreground);
+}
+._workspace_3f5e58 :is(button, a, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (min-width: 1280px) {
+  ._layout_3f5e58 {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+  ._profileAside_3f5e58 {
+    position: sticky;
+    inset-block-start: calc(var(--employee-alert-height, 0px) + 20px);
+    max-block-size: calc(100dvh - 96px - var(--employee-alert-height, 0px));
+    /* Scroll the whole dossier so identity never squeezes the section list. */
+    grid-template-rows: max-content max-content;
+    overflow-y: auto;
+    scroll-padding-block: 8px;
+    padding: 2px;
+  }
+  ._workspace_3f5e58 [data-testid="employee-compact-header"] { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ._identity_3f5e58[data-enter] {
+    animation: profile-enter 240ms var(--profile-ease) both;
+  }
+  ._workspace_3f5e58 :is(button, a)[data-slot="button"],
+  ._sidebar_3f5e58 nav button {
+    transition: background-color var(--profile-motion), color var(--profile-motion),
+      box-shadow var(--profile-motion), translate var(--profile-motion) var(--profile-ease);
+  }
+  ._workspace_3f5e58 :is(button, a)[data-slot="button"]:active:not(:disabled),
+  ._sidebar_3f5e58 nav button:active {
+    translate: 0 1px;
+  }
+  ._sidebar_3f5e58 [role="progressbar"] > div {
+    transition: transform 320ms var(--profile-ease);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  ._workspace_3f5e58 :is(button, a)[data-slot="button"]:hover:not(:active, :disabled) {
+    translate: 0 -1px;
+  }
+}
+@keyframes profile-enter {
+  from { opacity: .72; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+._content_3f5e58 [data-testid="general-details-cards"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+._content_3f5e58 [data-testid^="record-tab-"] > div:first-child h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+}
+._content_3f5e58 [data-testid^="record-tab-"] > div:first-child {
+  padding-block: 0 20px;
+}
+._sidebar_3f5e58 > * { flex-shrink: 0; }
+._content_3f5e58 [data-testid^="field-row-"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-block: 14px;
+  min-width: 0;
+}
+._content_3f5e58 [data-testid^="field-row-"] > div { text-align: start; }
+@container (min-width: 650px) {
+  ._content_3f5e58 section[id^="sec-"] > div:last-child > div:has(> [data-testid^="field-row-"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  ._content_3f5e58 section[id^="sec-"] > div:last-child > div:has(> [data-testid^="field-row-"]) > div:not([data-testid^="field-row-"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+._content_3f5e58 section > div:first-child {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+._content_3f5e58 section > div:first-child > div {
+  min-width: 0;
+}
+
+/* The app bar is outside the page scroll container, so top: 0 sits below it. */
+._alerts_3f5e58 {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin-block: 0 !important;
+  margin-inline: -16px;
+  background: var(--background);
+}
+._alerts_3f5e58:empty { display: none; }
+._workspace_3f5e58:has(> ._alerts_3f5e58:not(:empty)) { padding-top: 0; }
+._alerts_3f5e58 > [data-testid="employee-detail-banners"] { gap: 0; }
+._alerts_3f5e58 [data-testid="as-of-version-banner"],
+._alerts_3f5e58 [data-testid="archived-record-banner"],
+._alerts_3f5e58 > [role="alert"] {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding: 5px 16px;
+  gap: 6px 12px;
+}
+._alerts_3f5e58 [data-testid="scheduled-changes-container"] {
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 640px) {
+  ._alerts_3f5e58 { margin-inline: -24px; }
+  ._alerts_3f5e58 [data-testid="as-of-version-banner"],
+  ._alerts_3f5e58 [data-testid="archived-record-banner"],
+  ._alerts_3f5e58 [data-testid="scheduled-changes-container"],
+  ._alerts_3f5e58 > [role="alert"] { padding-inline: 24px; }
+}
+
+._alerts_3f5e58 [data-testid="as-of-version-banner"] > button,
+._alerts_3f5e58 [data-testid="archived-record-banner"] > button {
+  height: 28px;
+  min-height: 28px;
+  padding-block: 0;
+}
+
+@container (min-width: 680px) {
+  ._overviewGrid_3f5e58 {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+._profileHeader_3f5e58 {
+  display: grid;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-block-start: 0;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+._profileIdentity_3f5e58 {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 28px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+._profileFacts_3f5e58 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-block-start: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--border);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+._profileName_3f5e58 {
+  margin-block-start: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+._department_3f5e58 {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--border);
+}
+._profileActions_3f5e58 {
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+  border-block-start: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 30%, var(--card));
+}
+._editButton_3f5e58 {
+  background: var(--foreground);
+  color: var(--background);
+}
+._editButton_3f5e58:hover {
+  background: color-mix(in srgb, var(--foreground) 85%, var(--primary));
+}
+._overviewLabel_3f5e58 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-end: -10px;
+  color: var(--muted-foreground);
+}
+._content_3f5e58 h3._overviewLabel_3f5e58 {
+  font-size: .6875rem;
+  font-weight: 600;
+}
+._overviewLabel_3f5e58::after {
+  content: "";
+  flex: 1;
+  border-block-end: 1px solid var(--border);
+}
+._overviewStack_3f5e58 > [data-testid="todo-card"] {
+  border-block-start: 2px solid var(--primary);
+}
+/* The brand teal is an accent; text links use a darker accessible tint. */
+._content_3f5e58 .text-primary {
+  color: var(--profile-link);
+}
+._sidebar_3f5e58 nav button[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+[dir="rtl"] ._sidebar_3f5e58 nav button[aria-current="page"] {
+  box-shadow: inset -3px 0 0 var(--primary);
+}
+._content_3f5e58 [data-testid="general-details-cards"] dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+}
+._content_3f5e58 [data-testid="general-details-cards"] dt,
+._content_3f5e58 [data-testid="general-details-cards"] dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  ._workspace_3f5e58 { --profile-gap: 16px; }
+  ._profileIdentity_3f5e58 { --profile-avatar-size: 48px; align-items: start; padding: 20px 16px; gap: 16px; }
+  ._profileActions_3f5e58 { padding: 12px 16px; }
+  ._department_3f5e58 { border: 0; padding: 0; }
+  ._profileActions_3f5e58 > div {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  ._profileActions_3f5e58 > div > div { grid-column: 1 / -1; }
+  ._profileActions_3f5e58 > div > div > button { width: 100%; }
+  ._profileActions_3f5e58 ._editButton_3f5e58 { margin: 0; }
+  ._content_3f5e58 :is(button, a, input, select) { scroll-margin-block-start: 88px; }
+}
+
+._content_3f5e58 ._journey_3f5e58 {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+._journeyHeading_3f5e58 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+._journeyAction_3f5e58 {
+  min-block-size: 44px;
+}
+._milestones_3f5e58 {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 16px;
+}
+._milestones_3f5e58 li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+._milestones_3f5e58 li > svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: 2px;
+  color: var(--profile-link);
+}
+._milestones_3f5e58 p {
+  font-weight: 600;
+  font-size: .875rem;
+}
+._milestones_3f5e58 span {
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+}
+@container (min-width: 640px) {
+  ._milestones_3f5e58 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  ._milestones_3f5e58 > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+._workspace_3f5e58 :is(button, a, select):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ._journeyAction_3f5e58 svg {
+    transition: translate 170ms ease-out;
+  }
+  ._journeyAction_3f5e58:is(:hover, :focus-visible) svg {
+    translate: 3px 0;
+  }
+  [dir="rtl"] ._journeyAction_3f5e58:is(:hover, :focus-visible) svg {
+    translate: -3px 0;
+  }
+  ._journeyAction_3f5e58:active {
+    scale: .98;
+  }
+}
+
+._operations_3f5e58, ._recordDetails_3f5e58 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+._operations_3f5e58 > h3, ._recordDetails_3f5e58 > h3 {
+  grid-column: 1 / -1;
+}
+@container (min-width: 680px) {
+  ._operations_3f5e58 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  ._recordDetails_3f5e58 [data-testid="general-details-cards"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+._sidebar_3f5e58 nav {
+  background: transparent;
+  border: 0;
+  padding-inline: 0;
+}
+._sidebar_3f5e58 nav button[aria-current="page"] {
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--primary), 0 2px 8px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+._overviewGrid_3f5e58 > ._overviewStack_3f5e58:first-child > section {
+  border-block-start: 2px solid color-mix(in srgb, var(--primary) 65%, var(--border));
+}
+._content_3f5e58 [data-testid="portal-access-panel"] {
+  background: color-mix(in srgb, var(--secondary) 5%, var(--card));
+}
+@media (prefers-reduced-motion: no-preference) {
+  ._profileIdentity_3f5e58 > :first-child {
+    animation: profile-enter 360ms var(--profile-ease) both;
+  }
+  ._profileName_3f5e58 {
+    animation: profile-enter 420ms var(--profile-ease) both;
+  }
+  ._profileActions_3f5e58 {
+    animation: profile-enter 460ms var(--profile-ease) both;
+  }
+  ._content_3f5e58 a, ._content_3f5e58 button {
+    transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+  }
+  ._content_3f5e58 :is(a, button):active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  ._content_3f5e58 :is(a, button):hover > svg:last-child {
+    translate: 2px 0;
+  }
+  ._content_3f5e58 :is(a, button) > svg {
+    transition: translate 150ms ease;
+  }
+}
+
+/* Employee dossier: identity and navigation share one persistent column. */
+._profileAside_3f5e58 {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+._workspaceHeading_3f5e58 {
+  padding-block: 8px 24px;
+  border-block-end: 1px solid var(--border);
+}
+._workspaceHeading_3f5e58 h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+._content_3f5e58 section {
+  border-radius: 8px;
+  box-shadow: none;
+}
+._overviewLabel_3f5e58 {
+  min-block-size: 28px;
+  margin-block-end: -8px;
+}
+._content_3f5e58 h3._overviewLabel_3f5e58 {
+  font-size: .75rem;
+  letter-spacing: .015em;
+  text-transform: none;
+}
+._operations_3f5e58 {
+  padding-block-start: 12px;
+}
+._content_3f5e58 ._journey_3f5e58 {
+  background: var(--card);
+  border-inline-start: 3px solid var(--primary);
+}
+._milestones_3f5e58 li {
+  border: 0;
+  border-radius: 0;
+  border-inline-start: 1px solid var(--border);
+}
+@media (min-width: 1280px) {
+  ._workspace_3f5e58 { --profile-gap: 32px; }
+  ._profileHeader_3f5e58 { border: 0; box-shadow: none; }
+  ._profileIdentity_3f5e58 {
+    --profile-avatar-size: 44px;
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px;
+    background: var(--secondary);
+    color: #fff;
+    border-block-start: 3px solid var(--primary);
+  }
+  ._profileIdentity_3f5e58 .text-muted-foreground { color: #c9cddc; }
+  ._profileIdentity_3f5e58 .text-foreground, ._profileName_3f5e58 { color: #fff; }
+  ._profileName_3f5e58 { font-size: 1.75rem; line-height: 1.18; text-wrap: initial; margin-block: 12px; }
+  ._profileIdentity_3f5e58 > :first-child { position: absolute; inset-inline-end: 20px; inset-block-start: 20px; --tw-ring-color: var(--primary); }
+  ._profileIdentity_3f5e58 > div:last-child > div:first-child { min-height: 48px; padding-inline-end: 52px; align-content: center; }
+  ._profileIdentity_3f5e58 > div:last-child { width: 100%; }
+  ._sidebar_3f5e58, ._sidebar_3f5e58 ._navigation_3f5e58 { overflow: visible; }
+  .dark ._profileIdentity_3f5e58 { background: var(--secondary-tint); }
+  ._department_3f5e58 { border: 0; padding: 0; }
+  ._profileFacts_3f5e58 { border-color: #ffffff24; gap: 8px; margin-block-start: 16px; padding-block-start: 16px; }
+  ._profileActions_3f5e58 { padding: 16px; border: 1px solid var(--border); border-block-start: 0; background: var(--card); }
+  ._profileActions_3f5e58 > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; width: 100%; }
+  ._profileActions_3f5e58 > div > div { grid-column: 1 / -1; }
+  ._profileActions_3f5e58 > div > div > button { width: 100%; justify-content: space-between; }
+  ._editButton_3f5e58 { width: 100%; }
+  ._navigation_3f5e58 > div:first-child { border: 0; background: transparent; box-shadow: none; padding: 4px 12px 12px; }
+  ._sidebar_3f5e58 nav { padding-block: 0; }
+  ._sidebar_3f5e58 nav button { border-radius: 6px; }
+  ._content_3f5e58 { padding-block-start: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ._overviewGrid_3f5e58 > ._overviewStack_3f5e58 { animation: profile-enter 420ms var(--profile-ease) both; }
+  ._overviewGrid_3f5e58 > ._overviewStack_3f5e58:nth-child(2) { animation-delay: 70ms; }
+  ._operations_3f5e58, ._recordDetails_3f5e58 { animation: profile-enter 460ms var(--profile-ease) 110ms both; }
+  ._sidebar_3f5e58 nav button > svg { transition: color 180ms ease, transform 180ms ease; }
+  ._sidebar_3f5e58 nav button:hover > svg { transform: translateY(-2px); }
+}
+
+/* Record sections read as labelled work areas, with the data aligned to a grid. */
+._content_3f5e58 [data-testid^="record-tab-"] > div:first-child h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  letter-spacing: -.035em;
+}
+._content_3f5e58 section[id^="sec-"] {
+  border-block-start: 2px solid var(--border);
+}
+@container (min-width: 850px) {
+  ._content_3f5e58 section[id^="sec-"]:has([data-testid^="field-row-"]) {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 24px;
+    padding: 24px;
+  }
+  ._content_3f5e58 section[id^="sec-"]:has([data-testid^="field-row-"]) > div:first-child {
+    align-content: start;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  ._content_3f5e58 section[id^="sec-"]:has([data-testid^="field-row-"]) > div:first-child h3 {
+    font-size: 1.125rem;
+  }
+  ._content_3f5e58 section[id^="sec-"]:has([data-testid^="field-row-"]) > div:last-child {
+    min-width: 0;
+    padding-inline-start: 24px;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+ :root{--font-display:Urbanist,sans-serif;--font-ui:"Google Sans Flex",sans-serif;}body{margin:0;}@media(min-width:640px){body{padding-inline-start:56px}}.review-appbar{height:56px;border-bottom:1px solid var(--border);padding:16px 24px;font-size:14px;background:var(--card);}</style></head><body><div class="review-appbar">Workforce Directory / Employee profile</div><div class="_workspace_3f5e58 min-h-full space-y-5 px-4 py-5 sm:px-6" style="--employee-alert-height: 0px;"><div class="sticky z-30 h-0 !my-0" style="top: var(--employee-alert-height, 0px);"></div><div class="_alerts_3f5e58"></div><div class="_layout_3f5e58"><div class="_profileAside_3f5e58"><div class="_identity_3f5e58" data-enter="true"><header data-testid="employee-detail-header" class="_profileHeader_3f5e58"><div class="_profileIdentity_3f5e58"><div class="relative inline-block group shrink-0 rounded-full ring-4 ring-card shadow-sm"><button type="button" class="relative flex min-h-[44px] min-w-[44px] items-center justify-center overflow-hidden rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" style="width: var(--profile-avatar-size, 72px); height: var(--profile-avatar-size, 72px);" aria-label="Change profile photo for Suyog Pazhayapurayil Sanjeevan"><span data-slot="avatar" data-size="default" class="group/avatar relative flex shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten size-full"><span data-slot="avatar-fallback" class="flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs bg-slate-100 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">SS</span></span><div class="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-camera mb-0.5 size-4" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg><span class="text-[10px] font-semibold leading-none">Change</span></div></button></div><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><span class="font-mono tabular-nums text-xs tracking-wide text-muted-foreground">DEMO-EM9-002</span><span data-slot="badge" class="justify-center px-2 py-0.5 w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none [a&amp;]:hover:bg-muted/60 inline-flex items-center gap-1.5 rounded-full border text-xs font-medium bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40"><span class="size-1.5 rounded-full shrink-0 bg-emerald-500"></span>Active</span></div><h1 class="_profileName_3f5e58">Suyog Pazhayapurayil Sanjeevan</h1><div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-relaxed text-muted-foreground"><span class="font-medium text-foreground text-sm">Software Engineer</span><span class="_department_3f5e58">Client &amp; Community Relations</span></div><div class="_profileFacts_3f5e58"><span class="font-normal text-xs text-muted-foreground capitalize">permanent</span><span data-slot="badge" class="inline-flex items-center justify-center rounded-md border px-2 py-0.5 w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 gap-1.5 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none dark:bg-muted/40 bg-transparent [a&amp;]:hover:bg-muted/60 dark:border-white/10 border-white/25 font-normal text-xs text-muted-foreground capitalize">Dubai</span><span class="text-xs leading-relaxed text-muted-foreground tabular-nums">Joined 3 Aug 2025 · 1 yr 3 mo</span></div></div></div><div class="_profileActions_3f5e58"><div class="flex flex-wrap items-center gap-2"><div class="min-w-0 [&amp;>button]:min-h-11"><button class="group inline-flex items-center justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] border border-border/80 bg-card text-foreground hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40 rounded-md [&amp;_svg]:size-3.5 gap-1.5 font-mono font-medium tabular-nums shadow-2xs h-7 min-h-[28px] px-2 text-[11px]" type="button" data-testid="version-button-menu-trigger" aria-label="Version 14 · Current" id="radix-_r_6_" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-slot="dropdown-menu-trigger"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-history size-3.5 text-muted-foreground shrink-0" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg><span>Version 14</span><span class="text-[10px] text-muted-foreground font-sans">· Current</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3 text-muted-foreground ms-0.5 shrink-0" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><a aria-label="Edit employee" title="Edit employee" class="group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-white/10 h-8 px-3 text-xs rounded-md gap-1.5 [&amp;_svg]:size-3.5 _editButton_3f5e58 min-h-11 shrink-0" href="/app/employees/emp-101?edit=personal"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil size-3.5" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg><span>Edit employee</span></a><button class="group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] border border-border/80 bg-card text-foreground hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40 p-0 rounded-md [&amp;_svg]:size-4 size-11 shadow-2xs" type="button" aria-label="More employee actions" id="radix-_r_8_" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-slot="dropdown-menu-trigger"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis size-4" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></div></div></header><div class="absolute bottom-0 h-px w-full pointer-events-none" aria-hidden="true"></div></div><div class="_sidebar_3f5e58"><aside aria-label="Employee navigation strip" class="flex min-[1280px]:hidden w-full flex-col gap-2 rounded-xl border border-border/70 bg-card p-2 shadow-2xs sticky top-[64px] z-20 _navigation_3f5e58" data-testid="employee-detail-rail-horizontal"><div class="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:overflow-x-auto"><button class="group inline-flex items-center justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] border text-foreground hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40 rounded-md [&amp;_svg]:size-3.5 h-11 shrink-0 gap-2 border-border/80 bg-background px-3 text-xs font-medium shadow-2xs" type="button" data-testid="completeness-popover-trigger" aria-label="Record completeness: 17% (3 of 18 sections complete)" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-_r_a_" data-state="closed" data-slot="popover-trigger"><div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-primary" aria-hidden="true"></span><span class="font-semibold text-foreground">Completeness</span><span class="font-mono font-bold tabular-nums text-foreground">17%</span><span class="text-muted-foreground tabular-nums">(3/18)</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3 text-muted-foreground ms-0.5" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><label class="min-w-0 flex-1 sm:hidden"><span class="sr-only">Profile section</span><select class="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"><option value="overview">Overview</option><option value="personal">Personal Information</option><option value="career">Career &amp; Records</option><option value="family">Family &amp; Sponsorship</option><option value="documents">Documents</option><option value="benefits">Benefits &amp; Assets</option><option value="assignment">Job &amp; Assignment</option><option value="activity">Activity</option><option value="history">History</option></select></label><nav aria-label="Profile navigation tabs" class="hidden shrink-0 items-center gap-1.5 sm:flex"><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer bg-primary/10 text-foreground font-semibold ring-1 ring-inset ring-primary/30" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house size-3.5 shrink-0" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span>Overview</span></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round size-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg><span>Personal Information</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dashed size-3 text-amber-500 shrink-0" aria-label="Section in progress"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-briefcase-business size-3.5 shrink-0" aria-hidden="true"><path d="M12 12h.01"></path><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path><path d="M22 13a18.15 18.15 0 0 1-20 0"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg><span>Career &amp; Records</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dashed size-3 text-amber-500 shrink-0" aria-label="Section in progress"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users-round size-3.5 shrink-0" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path></svg><span>Family &amp; Sponsorship</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dashed size-3 text-amber-500 shrink-0" aria-label="Section in progress"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text size-3.5 shrink-0" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span>Documents</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dashed size-3 text-amber-500 shrink-0" aria-label="Section in progress"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card size-3.5 shrink-0" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Benefits &amp; Assets</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dashed size-3 text-amber-500 shrink-0" aria-label="Section in progress"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2 lucide-building-2 size-3.5 shrink-0" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg><span>Job &amp; Assignment</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dashed size-3 text-amber-500 shrink-0" aria-label="Section in progress"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path></svg></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity size-3.5 shrink-0" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg><span>Activity</span></button><button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-history size-3.5 shrink-0" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg><span>History</span></button></nav></div></aside><aside aria-label="Employee sections navigation" class="hidden min-[1280px]:flex min-[1280px]:w-[328px] min-[1280px]:shrink-0 flex-col gap-5 sticky top-[64px] z-20 self-start max-h-[calc(100vh-72px)] overflow-y-auto no-scrollbar _navigation_3f5e58" data-testid="employee-detail-rail-vertical"><div class="rounded-xl border border-border/70 bg-card p-4 shadow-2xs"><div class="flex items-center justify-between text-xs"><span class="font-semibold text-muted-foreground text-sm">Record completeness</span><span class="font-mono font-bold tabular-nums text-foreground">17%</span></div><div class="mt-2.5"><div aria-valuemax="100" aria-valuemin="0" role="progressbar" data-state="indeterminate" data-max="100" data-slot="progress" class="relative overflow-hidden rounded-full dark:bg-muted/40 border border-border/40 h-1.5 w-full bg-muted" aria-label="Record completeness"><div data-state="indeterminate" data-max="100" data-slot="progress-indicator" class="bg-primary h-full w-full flex-1 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] rounded-full" style="transform: translateX(-83%);"></div></div></div><p class="mt-2 text-xs text-muted-foreground tabular-nums leading-relaxed">3 of 18 sections complete · 15 left</p></div><nav aria-label="Profile navigation" class="flex flex-col gap-1 rounded-xl border border-border/60 bg-card p-2"><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors text-start cursor-pointer bg-primary/10 text-primary font-semibold" aria-current="page"><div class="flex items-center gap-2.5 min-w-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house size-4 shrink-0 transition-colors text-primary" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span class="truncate">Overview</span></div></button><div class="pt-3 pb-1"><span class="px-3 text-xs font-semibold text-muted-foreground">Record</span></div><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg><span class="text-start whitespace-nowrap leading-5">Personal Information</span></div><span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums bg-muted text-muted-foreground" aria-label="2 of 4 sections complete">2/4</span></button><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-briefcase-business size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><path d="M12 12h.01"></path><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path><path d="M22 13a18.15 18.15 0 0 1-20 0"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg><span class="text-start whitespace-nowrap leading-5">Career &amp; Records</span></div><span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums bg-muted text-muted-foreground" aria-label="0 of 5 sections complete">0/5</span></button><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users-round size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"></path><circle cx="10" cy="8" r="5"></circle><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"></path></svg><span class="text-start whitespace-nowrap leading-5">Family &amp; Sponsorship</span></div><span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums bg-muted text-muted-foreground" aria-label="0 of 2 sections complete">0/2</span></button><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span class="text-start whitespace-nowrap leading-5">Documents</span></div><span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums bg-muted text-muted-foreground" aria-label="0 of 1 sections complete">0/1</span></button><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span class="text-start whitespace-nowrap leading-5">Benefits &amp; Assets</span></div><span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums bg-muted text-muted-foreground" aria-label="0 of 2 sections complete">0/2</span></button><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2 lucide-building-2 size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg><span class="text-start whitespace-nowrap leading-5">Job &amp; Assignment</span></div><span class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums bg-muted text-muted-foreground" aria-label="0 of 2 sections complete">0/2</span></button><div class="pt-3 pb-1"><span class="px-3 text-xs font-semibold text-muted-foreground">Audit</span></div><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg><span class="text-start whitespace-nowrap leading-5">Activity</span></div></button><button type="button" class="group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors text-start cursor-pointer text-muted-foreground hover:bg-muted/70 hover:text-foreground"><div class="flex items-center gap-2.5 min-w-0 me-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-history size-4 shrink-0 transition-colors text-muted-foreground" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg><span class="text-start whitespace-nowrap leading-5">History</span></div><span data-slot="badge" class="inline-flex items-center justify-center rounded-md border font-medium w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 gap-1.5 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none dark:bg-muted/40 border-border/90 [a&amp;]:hover:bg-muted/60 dark:border-white/10 bg-muted text-muted-foreground font-mono text-[10px] tabular-nums px-1.5 py-0">v14</span></button></nav></aside></div></div><section aria-label="Employee detail tab content" class="_content_3f5e58 min-w-0 flex-1"><div id="employee-detail-content-zone" data-testid="employee-detail-content" class="min-w-0"><div class="_workspaceHeading_3f5e58"><div><h2 class="font-display text-2xl font-semibold tracking-tight text-foreground">Overview</h2><p class="mt-2 text-sm text-muted-foreground">The people, records and activity behind this employee.</p></div></div><div class="mt-5 space-y-5"><section class="rounded-xl border border-border bg-card px-4 py-3" aria-label="Portal access panel" data-testid="portal-access-panel"><div class="flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-key-round size-4 text-muted-foreground" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg><h3 class="text-sm font-semibold text-foreground">Portal access</h3><span class="text-xs text-muted-foreground">Active</span></div><button class="group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] border border-border/80 bg-card text-foreground shadow-2xs hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40 h-8 px-3 rounded-md gap-1.5 [&amp;_svg]:size-3.5 text-xs" type="button" data-testid="open-portal-access-sheet-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-_r_b_" data-state="closed" data-slot="sheet-trigger">Manage access</button></div></section><div class="_overviewGrid_3f5e58" data-testid="overview-zone-container"><div class="_overviewStack_3f5e58"><h3 class="_overviewLabel_3f5e58">Team and reporting</h3><section aria-labelledby="org-card-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="organization-card"><div class="border-b border-border/50 pb-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><h3 id="org-card-title" class="text-sm font-bold tracking-tight text-foreground">Organization</h3></div><div class="flex items-center gap-2"><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] border border-border/80 bg-card text-foreground shadow-2xs hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40 rounded-md [&amp;_svg]:size-3.5 h-8 min-h-[32px] px-2 text-xs font-semibold gap-1 inline-flex items-center" type="button" aria-label="Full chart"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize2 lucide-maximize-2 size-3.5" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="hidden sm:inline">Full chart</span></button></div></div><nav aria-label="Organization unit path" class="flex items-center gap-1 text-[11px] text-muted-foreground flex-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2 lucide-building-2 size-3.5 text-muted-foreground shrink-0" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg><span class="">Dubai Silicon Oasis</span><span class="text-muted-foreground mx-0.5">›</span><span class="font-semibold text-foreground">Community Engagement</span></nav><div class="relative pt-1"><div class="relative"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="Find a person in organization" placeholder="Find a person in directory…" class="h-8 w-full rounded-lg border border-border/70 bg-muted/30 ps-8 pe-3 text-xs text-foreground placeholder:text-muted-foreground outline-hidden focus:border-primary focus:ring-1 focus:ring-primary/40 transition-colors" type="text" value=""></div></div></div><ol aria-label="Reporting hierarchy" class="mt-4 space-y-1 text-xs"><li class="mb-2"><div class="flex items-center justify-between rounded-xl border border-dashed border-amber-300 bg-amber-50/50 dark:border-amber-900/60 dark:bg-amber-950/20 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"><span class="font-medium">No reporting manager</span><a class="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:text-amber-950 p-1 -m-1" href="/app/employees/emp-101?edit=assign&amp;field=reportingManager"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-plus size-3" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>Assign</a></div></li><li class="relative"><div class="group relative flex items-center justify-between gap-3 rounded-xl border p-2.5 text-xs transition-all border-primary bg-primary/5 ring-1 ring-primary/40 shadow-2xs" aria-current="true"><div class="flex items-center gap-2.5 min-w-0"><span data-slot="avatar" data-size="default" class="group/avatar relative flex rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten size-7 shrink-0"><span data-slot="avatar-fallback" class="flex size-full items-center justify-center rounded-full group-data-[size=sm]/avatar:text-xs text-[11px] font-bold font-mono bg-primary/15 text-foreground">SS</span></span><div class="min-w-0"><a class="font-bold text-foreground hover:text-primary hover:underline underline-offset-2 block truncate" href="/app/employees/emp-101">Suyog Pazhayapurayil Sanjeevan</a><span class="text-[11px] text-muted-foreground block truncate">Software Engineer</span></div></div><div class="flex items-center gap-1.5 shrink-0"><span data-slot="badge" class="inline-flex items-center justify-center rounded-md border w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 gap-1.5 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none dark:border-white/10 border-primary/25 bg-primary/10 text-primary [a&amp;]:hover:bg-primary/20 dark:bg-primary/20 dark:text-primary-foreground px-1.5 py-0 text-[10px] font-semibold tracking-wide">This employee</span></div></div><div class="ms-5 h-4 w-px bg-border/80 my-0.5" aria-hidden="true"></div></li><li class="relative"><div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1"><span>Direct Reports (0)</span></div><div class="rounded-xl border border-dashed border-border/80 p-3 text-center text-xs text-muted-foreground" data-testid="no-direct-reports">No direct reports</div></li></ol></section><section aria-labelledby="approval-route-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="approval-route-not-connected"><div class="flex items-center justify-between border-b border-border/50 pb-3"><div class="flex items-center gap-2"><h3 id="approval-route-title" class="text-sm font-bold tracking-tight text-foreground">Approval route</h3></div><span data-slot="badge" class="inline-flex items-center justify-center rounded-md border px-2 py-0.5 w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 gap-1.5 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none dark:bg-muted/40 border-border/90 bg-transparent [a&amp;]:hover:bg-muted/60 dark:border-white/10 text-[11px] font-normal text-muted-foreground">Not connected</span></div><div class="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><p class="leading-relaxed">The approval route is not yet connected to this employee record.</p></div></section></div><div class="_overviewStack_3f5e58"><h3 class="_overviewLabel_3f5e58">Record</h3><section aria-labelledby="todo-card-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="todo-card"><div class="flex items-center justify-between border-b border-border/50 pb-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-todo size-4 text-primary shrink-0" aria-hidden="true"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><rect x="3" y="4" width="6" height="6" rx="1"></rect></svg><h3 id="todo-card-title" class="text-sm font-bold tracking-tight text-foreground">To do</h3></div><span aria-label="16 missing details" class="rounded-md bg-muted px-2 py-1 text-xs font-mono tabular-nums text-muted-foreground">16</span></div><div class="mt-4"><p class="text-sm font-semibold text-foreground"><span class="tabular-nums">15</span> sections to complete</p><p class="mt-1 text-xs text-muted-foreground leading-relaxed">Review the missing details below to keep this record up to date.</p></div><div class="mt-4 border-t border-border/40 pt-3"><p class="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">Next to complete</p><ul aria-label="Pending details to complete" class="divide-y divide-border/30 text-xs"><li class="flex min-h-11 items-center justify-between py-2 gap-2"><div class="min-w-0 flex-1"><span class="font-medium text-foreground block break-words">Documents</span></div><button type="button" class="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1" aria-label="Upload Documents">Upload</button></li><li class="flex min-h-11 items-center justify-between py-2 gap-2"><div class="min-w-0 flex-1"><span class="font-medium text-foreground block break-words">Religious Leave</span></div><a class="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1" aria-label="Add Religious Leave" href="/app/employees/emp-101?edit=religiousLeave&amp;field=religiousLeave">Add</a></li><li class="flex min-h-11 items-center justify-between py-2 gap-2"><div class="min-w-0 flex-1"><span class="font-medium text-foreground block break-words">Languages</span></div><a class="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1" aria-label="Add Languages" href="/app/employees/emp-101?edit=languages&amp;field=languages">Add</a></li><li class="flex min-h-11 items-center justify-between py-2 gap-2"><div class="min-w-0 flex-1"><span class="font-medium text-foreground block break-words">Marital Status</span><span class="text-[11px] text-muted-foreground block break-words">Additional</span></div><a class="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1" aria-label="Choose Marital Status" href="/app/employees/emp-101?edit=personal&amp;field=maritalStatus">Choose</a></li><li class="flex min-h-11 items-center justify-between py-2 gap-2"><div class="min-w-0 flex-1"><span class="font-medium text-foreground block break-words">Awards</span></div><a class="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1" aria-label="Add Awards" href="/app/employees/emp-101?edit=awards&amp;field=awards">Add</a></li></ul><div class="mt-3 pt-2 border-t border-border/40"><button class="group inline-flex items-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] dark:hover:bg-muted/50 rounded-md gap-1.5 [&amp;_svg]:size-3.5 h-8 min-h-[32px] w-full text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 justify-between px-2" type="button"><span>See all <span class="tabular-nums font-bold">16</span> missing details</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div></div></section></div><div class="_operations_3f5e58"><h3 class="_overviewLabel_3f5e58">Work and activity</h3><section aria-labelledby="leave-card-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="leave-card"><div class="flex items-center justify-between border-b border-border/50 pb-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tree-palm size-4 text-primary shrink-0" aria-hidden="true"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"></path><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"></path><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35"></path><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"></path></svg><h3 id="leave-card-title" class="text-sm font-bold tracking-tight text-foreground">Leave balance</h3></div><a class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1" aria-label="Open leave workspace" href="/app/leave"><span>Open leave</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a></div><div class="mt-4 space-y-3.5"><div class="space-y-1.5"><div class="flex items-baseline justify-between text-xs"><span class="font-semibold text-foreground">Sick Leave</span><span class="font-mono text-xs tabular-nums text-foreground"><span class="font-bold">13</span> of <span class="font-bold">15</span> days left</span></div><div role="progressbar" aria-label="Sick Leave balance" aria-valuenow="13" aria-valuemin="0" aria-valuemax="15" class="h-2 w-full overflow-hidden rounded-full bg-muted/60"><div class="h-full rounded-full transition-all duration-300 bg-primary" style="width: 86.66666666666667%;"></div></div></div></div><div class="mt-4 border-t border-border/40 pt-3 text-xs"><p class="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">Upcoming leave (next 30 days)</p><p class="text-muted-foreground text-xs italic">No leave booked in the next 30 days</p></div></section><section aria-labelledby="attendance-card-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="attendance-card"><div class="flex items-center justify-between border-b border-border/50 pb-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock size-4 text-primary shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><h3 id="attendance-card-title" class="text-sm font-bold tracking-tight text-foreground">Attendance</h3></div><span data-slot="badge" class="inline-flex items-center justify-center rounded-md border px-2 py-0.5 w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 gap-1.5 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none dark:bg-muted/40 border-border/90 bg-transparent [a&amp;]:hover:bg-muted/60 dark:border-white/10 text-[11px] font-normal text-muted-foreground">Not connected</span></div><div class="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><p class="leading-relaxed">Attendance data source is not connected. An administrator must connect a biometric punch or time clock integration before records appear here.</p></div></section><section aria-labelledby="efficiency-card-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="efficiency-card"><div class="flex items-center justify-between border-b border-border/50 pb-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-gauge size-4 text-primary shrink-0" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg><h3 id="efficiency-card-title" class="text-sm font-bold tracking-tight text-foreground">Efficiency</h3></div><span data-slot="badge" class="inline-flex items-center justify-center rounded-md border px-2 py-0.5 w-fit whitespace-nowrap shrink-0 [&amp;>svg]:size-3 gap-1.5 [&amp;>svg]:pointer-events-none outline-none [a&amp;]:focus-visible:ring-2 [a&amp;]:focus-visible:ring-primary/40 [a&amp;]:focus-visible:ring-offset-1 transition-all duration-150 ease-out select-none dark:bg-muted/40 border-border/90 bg-transparent [a&amp;]:hover:bg-muted/60 dark:border-white/10 text-[11px] font-normal text-muted-foreground">Not connected</span></div><div class="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><p class="leading-relaxed">Efficiency tracking is not connected to this tenant. Operational velocity and punctuality models must be configured before metrics appear here.</p></div></section><section aria-labelledby="recent-activity-title" class="flex flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs" data-testid="recent-activity-card"><div class="flex items-center justify-between border-b border-border/50 pb-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity size-4 text-primary shrink-0" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg><h3 id="recent-activity-title" class="text-sm font-bold tracking-tight text-foreground">Recent activity</h3></div><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-8 min-h-[32px] px-2 text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 inline-flex items-center gap-1" type="button" aria-label="View full history"><span>View full history</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div><div class="py-6 text-center text-xs text-muted-foreground italic">No changes recorded yet</div></section></div></div><div class="_recordDetails_3f5e58"><h3 class="_overviewLabel_3f5e58">Employee details</h3><div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="general-details-cards"><section aria-labelledby="card-title-employment" class="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-shadow hover:shadow-xs"><div class="flex items-center justify-between border-b border-border/50 pb-3"><h3 id="card-title-employment" class="text-sm font-bold tracking-tight text-foreground">Employment</h3><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] hover:bg-muted/70 dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-8 min-h-[32px] px-2 text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1" type="button" aria-label="Open Employment tab"><span>Open</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div><dl id="card-fields-employment" class="mt-3 divide-y divide-border/30 text-xs flex-1"><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Joining Date</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="font-medium text-foreground">3 Aug 2025</span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Employment Type</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="font-medium text-foreground">PERMANENT</span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Company Name</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="font-medium text-foreground">DIEZ Corporation</span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Reporting Manager</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Reporting Manager" href="/app/employees/DEMO-EM9-002?edit=assign&amp;field=reportingManager">Add</a></span></dd></div></dl><div class="pt-3 border-t border-border/40 mt-1 flex items-center justify-between"><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-9 min-h-[36px] px-2 text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 inline-flex items-center gap-1.5" type="button" aria-expanded="false" aria-controls="card-fields-employment"><span>Show <span class="tabular-nums font-semibold">4</span> more fields</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3.5" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><span class="text-[11px] font-mono tabular-nums text-muted-foreground">8 fields</span></div></section><section aria-labelledby="card-title-personal" class="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-shadow hover:shadow-xs"><div class="flex items-center justify-between border-b border-border/50 pb-3"><h3 id="card-title-personal" class="text-sm font-bold tracking-tight text-foreground">Personal Information</h3><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] hover:bg-muted/70 dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-8 min-h-[32px] px-2 text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1" type="button" aria-label="Open Personal Information tab"><span>Open</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div><dl id="card-fields-personal" class="mt-3 divide-y divide-border/30 text-xs flex-1"><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Date of Birth</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Date of Birth" href="/app/employees/DEMO-EM9-002?edit=personal&amp;field=dateOfBirth">Add</a></span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Gender</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Gender" href="/app/employees/DEMO-EM9-002?edit=personal&amp;field=gender">Add</a></span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Nationality</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Nationality" href="/app/employees/DEMO-EM9-002?edit=personal&amp;field=nationality">Add</a></span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Religion</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Religion" href="/app/employees/DEMO-EM9-002?edit=personal&amp;field=religion">Add</a></span></dd></div></dl><div class="pt-3 border-t border-border/40 mt-1 flex items-center justify-between"><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-9 min-h-[36px] px-2 text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 inline-flex items-center gap-1.5" type="button" aria-expanded="false" aria-controls="card-fields-personal"><span>Show <span class="tabular-nums font-semibold">4</span> more fields</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3.5" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><span class="text-[11px] font-mono tabular-nums text-muted-foreground">8 fields</span></div></section><section aria-labelledby="card-title-contact" class="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-shadow hover:shadow-xs"><div class="flex items-center justify-between border-b border-border/50 pb-3"><h3 id="card-title-contact" class="text-sm font-bold tracking-tight text-foreground">Contact Information</h3><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] hover:bg-muted/70 dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-8 min-h-[32px] px-2 text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1" type="button" aria-label="Open Contact Information tab"><span>Open</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div><dl id="card-fields-contact" class="mt-3 divide-y divide-border/30 text-xs flex-1"><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Work Email</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="font-medium text-foreground">demo.em9.002@example.invalid</span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Personal Email</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Personal Email" href="/app/employees/DEMO-EM9-002?edit=contact&amp;field=personalEmail">Add</a></span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Mobile</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Mobile" href="/app/employees/DEMO-EM9-002?edit=contact&amp;field=mobile">Add</a></span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Alternative Phone</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Alternative Phone" href="/app/employees/DEMO-EM9-002?edit=contact&amp;field=alternateMobile">Add</a></span></dd></div></dl><div class="pt-3 border-t border-border/40 mt-1 flex items-center justify-between"><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-9 min-h-[36px] px-2 text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 inline-flex items-center gap-1.5" type="button" aria-expanded="false" aria-controls="card-fields-contact"><span>Show <span class="tabular-nums font-semibold">2</span> more fields</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3.5" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><span class="text-[11px] font-mono tabular-nums text-muted-foreground">6 fields</span></div></section><section aria-labelledby="card-title-work-location" class="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-shadow hover:shadow-xs"><div class="flex items-center justify-between border-b border-border/50 pb-3"><h3 id="card-title-work-location" class="text-sm font-bold tracking-tight text-foreground">Work Location</h3><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] hover:bg-muted/70 dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-8 min-h-[32px] px-2 text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1" type="button" aria-label="Open Work Location tab"><span>Open</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div><dl id="card-fields-work-location" class="mt-3 divide-y divide-border/30 text-xs flex-1"><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Office Location</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="font-medium text-foreground">Dubai</span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Business Unit</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="font-medium text-foreground">ZZ_E2E Business Unit</span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Section</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Section" href="/app/employees/DEMO-EM9-002?edit=assign&amp;field=section">Add</a></span></dd></div><div class="flex items-baseline justify-between py-2.5 gap-2"><dt class="text-muted-foreground font-medium shrink-0">Site Code</dt><dd class="text-end font-normal text-foreground min-w-0 break-words"><span class="inline-flex items-center gap-1"><span class="italic text-muted-foreground">Not provided</span><span class="text-muted-foreground" aria-hidden="true">·</span><a class="font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm" aria-label="Add Site Code" href="/app/employees/DEMO-EM9-002?edit=assign&amp;field=siteCode">Add</a></span></dd></div></dl><div class="pt-3 border-t border-border/40 mt-1 flex items-center justify-between"><button class="group justify-center whitespace-nowrap select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] dark:hover:bg-muted/50 rounded-md [&amp;_svg]:size-3.5 h-9 min-h-[36px] px-2 text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 inline-flex items-center gap-1.5" type="button" aria-expanded="false" aria-controls="card-fields-work-location"><span>Show <span class="tabular-nums font-semibold">2</span> more fields</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3.5" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><span class="text-[11px] font-mono tabular-nums text-muted-foreground">6 fields</span></div></section></div></div><section aria-labelledby="employee-journey-title" class="_journey_3f5e58"><div class="_journeyHeading_3f5e58"><h3 id="employee-journey-title">Employment journey</h3></div><ol class="_milestones_3f5e58"><li><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></svg><div><p>Joined the organization</p><span>3 Aug 2025</span></div></li></ol></section></div></div></section></div></div></body></html>

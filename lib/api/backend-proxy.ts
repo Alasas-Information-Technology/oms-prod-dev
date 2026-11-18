@@ -60,6 +60,28 @@ export function buildBackendHeaders(
   return headers;
 }
 
+export interface ForwarderConfig {
+  allowedMethods: string[];
+  allowedPathPrefixes?: string[];
+}
+
+export function validateForwarder(
+  method: string,
+  path: string[] | undefined,
+  config: ForwarderConfig
+): { ok: boolean; status?: number; message?: string } {
+  if (!config.allowedMethods.includes(method.toUpperCase())) {
+    return { ok: false, status: 405, message: `Method ${method} not allowed for this forwarder.` };
+  }
+  if (config.allowedPathPrefixes && config.allowedPathPrefixes.length > 0) {
+    const prefix = path && path.length > 0 ? path[0]?.toLowerCase() : "";
+    if (prefix && !config.allowedPathPrefixes.includes(prefix)) {
+      return { ok: false, status: 404, message: `Route /${(path || []).join('/')} not found in forwarder allow-list.` };
+    }
+  }
+  return { ok: true };
+}
+
 export async function proxyToBackend(
   request: NextRequest,
   backendPath: string,
@@ -67,6 +89,9 @@ export async function proxyToBackend(
     unwrapEnvelope?: boolean;
   }
 ): Promise<NextResponse> {
+  console.log("🚀 ~ proxyToBackend ~ backendPath:", backendPath)
+
+
   const query =
     new URLSearchParams(
       request.nextUrl.searchParams
@@ -90,11 +115,11 @@ export async function proxyToBackend(
         cache: "no-store",
         ...(
           request.method !== "GET" &&
-          request.method !== "HEAD"
+            request.method !== "HEAD"
             ? {
-                body:
-                  await request.text(),
-              }
+              body:
+                await request.text(),
+            }
             : {}
         ),
       }
@@ -149,7 +174,7 @@ export async function proxyToBackend(
 
     const object =
       payload &&
-      typeof payload === "object"
+        typeof payload === "object"
         ? payload as Record<string, unknown>
         : null;
 

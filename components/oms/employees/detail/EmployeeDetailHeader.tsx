@@ -1,10 +1,11 @@
 'use client';
 
+import styles from './employee-detail.module.css';
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Archive,
   ChevronDown,
+  Archive,
   History,
   MoreHorizontal,
   Pencil,
@@ -18,6 +19,7 @@ import type { EmployeeProfile } from '@/lib/api/employees';
 import type { EmployeeOverviewResponse } from './types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,15 +32,16 @@ import {
   formatTenure,
   getContractChipInfo,
   getProbationChipInfo,
-  getInitials,
 } from '@/lib/datetime';
 import { cn } from '@/components/ui/utils';
 
 import { VersionButtonMenu } from './VersionButtonMenu';
-import { Card } from '@/components/ui/card';
+
 
 export interface EmployeeDetailHeaderProps {
   profile: EmployeeProfile;
+  routeId?: string;
+  canonicalEmployeeId?: string;
   overview?: EmployeeOverviewResponse | null;
   canEdit?: boolean;
   canArchive?: boolean;
@@ -53,6 +56,8 @@ export interface EmployeeDetailHeaderProps {
 
 export function EmployeeDetailHeader({
   profile,
+  routeId,
+  canonicalEmployeeId,
   overview,
   canEdit = true,
   canArchive = false,
@@ -64,10 +69,12 @@ export function EmployeeDetailHeader({
   onReinstate,
   onNavigateTab,
 }: EmployeeDetailHeaderProps) {
+  const [actionsOpen, setActionsOpen] = React.useState(false);
+  const actionsTriggerRef = React.useRef<HTMLButtonElement>(null);
   const root = profile.employee || {};
   const fields = profile.extras?.fields || {};
 
-  const id = String(root.id || root.employeeId || '');
+  const id = String(canonicalEmployeeId || root.id || root.employeeId || '');
   const { data: documentRequirements = [] } = useRequirements(id || undefined);
 
   // Mandatory document requirement warnings for header chip
@@ -151,13 +158,9 @@ export function EmployeeDetailHeader({
     <>
       <header
         data-testid="employee-detail-header"
-        className="relative w-full rounded-2xl border border-border/70 bg-card p-5 sm:p-5 shadow-xs"
+        className={styles.profileHeader}
       >
-
-        <div className="absolute top-0 rounded-xl rounded-b-none left-0 bg-red-200 h-20 w-full" />
-
-        <div className="flex flex-col gap-3 lg:items-start lg:justify-between relative">
-
+        <div className={styles.profileIdentity}>
           <AvatarUploader
             employeeId={id}
             fullName={fullName}
@@ -165,8 +168,8 @@ export function EmployeeDetailHeader({
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
-            size={96}
-            className="shrink-0"
+            size="var(--profile-avatar-size, 72px)"
+            className="shrink-0 rounded-full ring-4 ring-card shadow-sm"
           />
 
           {/* Left: Avatar + Identity + Chips */}
@@ -174,9 +177,9 @@ export function EmployeeDetailHeader({
           {/* Details */}
           <div className="min-w-0 flex-1">
 
-            <div className='flex flex-1 justify-between items-center'>
+            <div className="flex flex-wrap items-center gap-2">
               {employeeCode && (
-                <span className="font-semibold tabular-nums text-xs text-foreground/70">
+                <span className="font-mono tabular-nums text-xs tracking-wide text-muted-foreground">
                   {employeeCode}
                 </span>
               )}
@@ -193,43 +196,40 @@ export function EmployeeDetailHeader({
 
 
             {/* Title */}
-            <h1 className="textxl font-bold tracking-tight text-foreground sm:text-2xl break-words leading-tight">
+            <h1 className={styles.profileName}>
               {fullName}
             </h1>
 
             {/* Line 2: code · designation · department */}
-            <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
-              {designation && <span className="font-semibold text-foreground/85 text-xs uppercase">{designation}</span>}
-              {(employeeCode || designation) && department && (
-                <span aria-hidden="true" className="text-muted-foreground font-semibold">·</span>
-              )}
-              {department && <span className='font-semibold text-foreground/85 text-xs uppercase'>{department}</span>}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-relaxed text-muted-foreground">
+              {designation && <span className="font-medium text-foreground text-sm">{designation}</span>}
+              {department && <span className={styles.department}>{department}</span>}
             </div>
 
 
             {/* Chips Row */}
-            <div className="mt-3 flex flex-wrap items-center gap-1 items-center">
+            <div className={styles.profileFacts}>
 
               {/* Employment Type */}
               {employmentType && (
-                <span className="font-normal text-xs text-foreground/80">
-                  {employmentType.replace(/_/g, ' ')}
+                <span className="font-normal text-xs text-muted-foreground capitalize">
+                  {employmentType.toLowerCase().replace(/_/g, ' ')}
                 </span>
               )}
 
               {/* Location */}
-              {/* {location && (
-              <Badge variant="outline" className="font-normal text-xs text-foreground/80">
-                {location}
-              </Badge>
-            )} */}
+              {location && (
+                <Badge variant="outline" className="border-white/25 font-normal text-xs text-muted-foreground capitalize">
+                  {location}
+                </Badge>
+              )}
 
               {/* Joined + Tenure */}
-              {employmentType && formattedJoin ? <span className=""> | </span> : ""}
+
 
 
               {formattedJoin && (
-                <span className="font-normal text-xs text-foreground/80 tabular-nums">
+                <span className="text-xs leading-relaxed text-muted-foreground tabular-nums">
                   Joined {formattedJoin}
                   {tenure ? ` · ${tenure}` : ''}
                 </span>
@@ -249,7 +249,7 @@ export function EmployeeDetailHeader({
                     'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums',
                     contractChip.isAmber
                       ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                      : 'border-border/80 bg-muted/50 text-foreground/80',
+                      : 'border-border bg-muted text-foreground',
                   )}
                 >
                   {contractChip.label}
@@ -258,7 +258,7 @@ export function EmployeeDetailHeader({
 
               {/* Probation */}
               {probationText && (
-                <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-800 tabular-nums dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300">
+                <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
                   {probationText}
                 </span>
               )}
@@ -295,102 +295,118 @@ export function EmployeeDetailHeader({
 
 
         </div>
-        <div className="flex flex-1 gap-3">
-          {hasVersions && (
-            <VersionButtonMenu
-              compact
-              employeeId={id}
-              currentVersionNo={currentVersionNo}
-              viewingVersionNo={versionData?.viewing}
-              isCurrentVersion={isCurrentVersion}
-              canViewHistory={canViewHistory}
-              onSelectVersion={onSelectVersion || ((_v) => { })}
-              onOpenAllVersions={onOpenVersions}
-            />
-          )}
-        </div>
+        {(hasVersions || (canEdit && !isArchived) || hasMoreItems) && (
+        <div className={styles.actionsDisclosure}>
+          <Collapsible open={actionsOpen} onOpenChange={setActionsOpen}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return;
+              setActionsOpen(false);
+              actionsTriggerRef.current?.focus();
+            }}
+          >
+            <CollapsibleTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                ref={actionsTriggerRef}
+                className={styles.actionsTrigger}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'mouse') return;
+                  setActionsOpen(true);
+                }}
+              >
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+                Employee actions
+                <ChevronDown className="ms-auto size-4" aria-hidden="true" />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent
+              aria-label="Employee actions"
+              className={cn(styles.profileActions, styles.actionsInline)}
+            >
+          {/* Right: Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Version Button (only if versioning exists) */}
+            {hasVersions && (
+              <div className="min-w-0 [&>button]:min-h-11">
+                <VersionButtonMenu
+                  compact
+                  employeeId={id}
+                  currentVersionNo={currentVersionNo}
+                  viewingVersionNo={versionData?.viewing}
+                  isCurrentVersion={isCurrentVersion}
+                  canViewHistory={canViewHistory}
+                  onSelectVersion={onSelectVersion || ((_v) => { })}
+                  onOpenAllVersions={onOpenVersions}
+                />
+              </div>
+            )}
 
+            {/* Edit employee (absent when not permitted) */}
+            {canEdit && !isArchived && (
+              <Button asChild size="sm" className={cn(styles.editButton, "min-h-11 shrink-0")}>
+                <Link href={`/app/employees/${encodeURIComponent(routeId || id)}?edit=personal`} scroll={false} aria-label="Edit employee" title="Edit employee">
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  <span>Edit employee</span>
+                </Link>
+              </Button>
+            )}
 
-      </header>
-
-      <Card className=''>
-        {/* Right: Actions */}
-        <div className="flex flex-wrap shrink-0 sm:self-auto">
-          {/* Version Button (only if versioning exists) */}
-          {hasVersions && (
-            <VersionButtonMenu
-              compact
-              employeeId={id}
-              currentVersionNo={currentVersionNo}
-              viewingVersionNo={versionData?.viewing}
-              isCurrentVersion={isCurrentVersion}
-              canViewHistory={canViewHistory}
-              onSelectVersion={onSelectVersion || ((_v) => { })}
-              onOpenAllVersions={onOpenVersions}
-            />
-          )}
-
-          {/* Edit employee (absent when not permitted) */}
-          {canEdit && !isArchived && (
-            <Button asChild size="sm" className="h-9 gap-1.5 shadow-2xs">
-              <Link href={`/app/employees/${encodeURIComponent(id)}/edit`}>
-                <Pencil className="size-3.5" aria-hidden="true" />
-                <span>Edit employee</span>
-              </Link>
-            </Button>
-          )}
-
-          {/* More Menu */}
-          {hasMoreItems && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="size-9 shadow-2xs"
-                  aria-label="More employee actions"
-                >
-                  <MoreHorizontal className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                {canViewHistory && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      if (onNavigateTab) onNavigateTab('history');
-                      else if (onOpenVersions) onOpenVersions();
-                    }}
+            {/* More Menu */}
+            {hasMoreItems && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="size-11 shadow-2xs"
+                    aria-label="More employee actions"
                   >
-                    <History className="size-4 me-2 text-muted-foreground" />
-                    <span>View full history</span>
-                  </DropdownMenuItem>
-                )}
-
-                {canRollback && isArchived && onReinstate && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={onReinstate} className="text-emerald-600 dark:text-emerald-400">
-                      <RotateCcw className="size-4 me-2" />
-                      <span>Reinstate employee</span>
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  {canViewHistory && (
+                    <DropdownMenuItem
+                      onClick={() => {
+                        if (onNavigateTab) onNavigateTab('history');
+                        else if (onOpenVersions) onOpenVersions();
+                      }}
+                    >
+                      <History className="size-4 me-2 text-muted-foreground" />
+                      <span>View full history</span>
                     </DropdownMenuItem>
-                  </>
-                )}
+                  )}
 
-                {canArchive && !isArchived && onArchive && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={onArchive} className="text-destructive focus:text-destructive">
-                      <Archive className="size-4 me-2" />
-                      <span>Archive employee</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                  {canRollback && isArchived && onReinstate && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={onReinstate} className="text-emerald-600 dark:text-emerald-400">
+                        <RotateCcw className="size-4 me-2" />
+                        <span>Reinstate employee</span>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                  {canArchive && !isArchived && onArchive && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={onArchive} className="text-destructive focus:text-destructive">
+                        <Archive className="size-4 me-2" />
+                        <span>Archive employee</span>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+            </CollapsibleContent>
+          </Collapsible>
         </div>
-      </Card>
+        )}
+      </header>
     </>
   );
 }

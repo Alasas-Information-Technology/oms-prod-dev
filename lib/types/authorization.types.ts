@@ -152,6 +152,11 @@ export interface UserProfileDto {
 export interface UserSummaryDto {
   userId: string;
   employeeId?: string | null;
+  linkedEmployeeId?: string | null;
+  linkedEmployeeCode?: string | null;
+  linkedEmployeeName?: string | null;
+  identityExceptionReason?: string | null;
+  derivedStatus?: string;
   username: string;
   email: string;
   userType: UserType | string;
@@ -179,6 +184,9 @@ export interface UserListQueryDto {
   role?: string;
   hasNoRole?: boolean;
   status?: 'ACTIVE' | 'INACTIVE' | 'INVITED' | 'LOCKED' | string;
+  derivedStatus?: string;
+  hasException?: boolean;
+  noEmployee?: boolean;
   userType?: UserType | string;
   vendorId?: string;
   isActive?: boolean;

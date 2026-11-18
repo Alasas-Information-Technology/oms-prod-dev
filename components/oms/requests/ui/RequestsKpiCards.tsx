@@ -81,7 +81,7 @@ export function RequestsKpiCard({
       onClick={onClick}
       aria-pressed={isActive}
       className={cn(
-        "group relative flex flex-col justify-between text-left p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
+        "group relative flex flex-col justify-between text-left p-3 sm:p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
         "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
         isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
         onClick && "cursor-pointer",
@@ -89,18 +89,18 @@ export function RequestsKpiCard({
       )}
     >
       {/* Top Row: Title on Left, Tinted Icon Badge on Top-Right */}
-      <div className="flex items-start justify-between gap-3 w-full">
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate leading-snug">
+      <div className="flex items-start justify-between gap-2 w-full">
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-snug">
           {title}
         </span>
         <span
           className={cn(
-            "size-8 rounded-md flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs",
+            "size-6 sm:size-8 rounded-md flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs",
             iconBg,
             iconColor
           )}
         >
-          <Icon aria-hidden="true" className="size-4.5" />
+          <Icon aria-hidden="true" className="size-3.5 sm:size-4.5" />
         </span>
       </div>
 
@@ -174,7 +174,7 @@ export function RequestsKpiCards({
   }, [providedKpis, requests]);
 
   const formattedConsumed = (kpis.budgetConsumed?.amount || 0) / 100;
-  const rawAllocated = (kpis.budgetConsumed as any)?.requested ?? (kpis.budgetConsumed as any)?.allocated ?? 0;
+  const rawAllocated = kpis.budgetConsumed?.requested ?? kpis.budgetConsumed?.allocated ?? 0;
   const formattedAllocated = rawAllocated / 100;
   const formattedSalary = (kpis.averageSalary?.amount || 0) / 100;
 
@@ -235,7 +235,7 @@ export function RequestsKpiCards({
 
   return (
     <section aria-label="Key Performance Indicators" className={className}>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         {cards.map((card) => {
           const isLensActive = lens === card.id;
           return (

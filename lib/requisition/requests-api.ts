@@ -36,6 +36,12 @@ export interface RequisitionListItemDto {
   allowedActions: ("VIEW" | "EDIT_DRAFT")[];
   nextAction?: NextActionDto | null;
   secondaryActions?: SecondaryActionDto[] | null;
+  routeCode?: string | null;
+  routeName?: string | null;
+  fundingClass?: string | null;
+  fundingType?: string | null;
+  adviceDecision?: string | null;
+  fitPct?: number | null;
 }
 
 export interface RequisitionTabsCountDto {
@@ -86,6 +92,7 @@ export interface RequisitionListParams {
   organizationId?: string;
   departmentId?: string;
   sectionId?: string;
+  route?: string;
   q?: string;
   lens?: "consumed" | "resources" | "salary";
   sort?: string;
@@ -275,7 +282,16 @@ export interface SubmitResponseDto {
     budgetStatus: string;
     cost: number;
   }>;
-  route: Array<any>;
+  route: Array<Record<string, unknown>>;
+}
+
+export interface DraftListItemDto {
+  id: string;
+  code: string;
+  firstDesignation: string | null;
+  lineCount: number;
+  updatedAt: string;
+  expiresAt: string | null;
 }
 
 export const requestsApi = {
@@ -305,6 +321,9 @@ export const requestsApi = {
     }
     if (params.sectionId && params.sectionId !== "all" && params.sectionId !== "your-scope") {
       searchParams.set("sectionId", params.sectionId);
+    }
+    if (params.route && params.route !== "all") {
+      searchParams.set("route", params.route);
     }
     if (params.q?.trim()) {
       searchParams.set("q", params.q.trim());
@@ -345,6 +364,11 @@ export const requestsApi = {
     return res.data;
   },
 
+  async listDrafts(): Promise<DraftListItemDto[]> {
+    const res = await api.get<DraftListItemDto[]>("/requisition/drafts");
+    return res.data;
+  },
+
   async createDraft(payload?: CreateDraftPayload): Promise<DraftDocumentDto> {
     const res = await api.post("/requisition/drafts", payload || {});
     return res.data;
@@ -373,13 +397,18 @@ export const requestsApi = {
     return res.data;
   },
 
-  async preview(payload: any): Promise<{ lines: any[]; summary: any; route: any[] }> {
+  async preview(payload: unknown): Promise<{ lines: unknown[]; summary: unknown; route: unknown[] }> {
     const res = await api.post("/requisition/preview", payload);
     return res.data;
   },
 
-  async validateDraft(id: string): Promise<{ ready: boolean; issues: any[] }> {
+  async validateDraft(id: string): Promise<{ ready: boolean; issues: unknown[] }> {
     const res = await api.post(`/requisition/drafts/${encodeURIComponent(id)}/validate`);
     return res.data;
+  },
+
+  async getOpenCount(): Promise<{ count: number }> {
+    const res = await api.get("/requisition/requests/open-count");
+    return res.data?.data ?? res.data;
   },
 };

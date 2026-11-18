@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { usePermission } from "@/hooks/usePermission";
 import { cn } from "@/lib/utils";
+import { getPerson } from "@/src/lib/demo-data";
 import {
     ChevronRight,
     Loader2,
@@ -31,22 +32,24 @@ import {
     Palette,
     HelpCircle,
     ChevronDown,
+    Check,
+    Copy,
+    Shield,
     type LucideIcon,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
-import { useState } from "react";
-import { faker } from "@faker-js/faker";
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 // ─── Theme Configurations ──────────────────────────────────────────────────
 
 const ICON_THEMES = {
-    primary: "bg-primary/10 text-primary group-hover:bg-primary/40! group-hover:text-white!",
-    emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-600/40 group-hover:text-white!",
-    indigo: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600/40 group-hover:text-white!",
-    rose: "bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600/40 group-hover:text-white!",
-    amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:bg-amber-600/40 group-hover:text-white!",
-    purple: "bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:bg-purple-600/40 group-hover:text-white!",
+    primary: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground",
+    emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white",
+    indigo: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white",
+    rose: "bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white",
+    amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:bg-amber-600 group-hover:text-white",
+    purple: "bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:bg-purple-600 group-hover:text-white",
 } as const;
 
 // ─── Helper Functions ───────────────────────────────────────────────────────
@@ -63,9 +66,45 @@ function getInitials(name?: string | null, email?: string | null): string {
         return parts[0].substring(0, 2).toUpperCase();
     }
     if (email && email.trim()) {
-        return email.trim().substring(0, 2).toUpperCase();
+        const clean = email.trim().split("@")[0];
+        return clean.substring(0, 2).toUpperCase();
     }
     return "U";
+}
+
+/**
+ * Formats a raw role string into a human-friendly Title Case name.
+ */
+function formatRoleName(role?: string | null): string {
+    if (!role) return "Operations";
+    return role
+        .replace(/^ROLE_/i, "")
+        .split(/[_\-\s]+/)
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(" ");
+}
+
+/**
+ * Derives a human-friendly name from an email address when no display name exists.
+ */
+function deriveNameFromEmail(email?: string | null): string {
+    if (!email) return "Authorized User";
+    const localPart = email.split("@")[0];
+    return localPart
+        .split(/[\._\-]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        .join(" ");
+}
+
+interface LocalUserProfile {
+    fullName?: string;
+    email?: string;
+    role?: string;
+    department?: string;
+    employeeId?: string;
+    avatarUrl?: string;
 }
 
 // ─── Subcomponents ─────────────────────────────────────────────────────────
@@ -73,9 +112,12 @@ function getInitials(name?: string | null, email?: string | null): string {
 export interface AccountTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     displayName: string;
     initials: string;
+    avatarUrl?: string;
+    userRole?: string;
     isVendor?: boolean;
     companyName?: string;
     showLabel?: boolean;
+    isOpen?: boolean;
 }
 
 export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTriggerProps>(
@@ -83,9 +125,12 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
         {
             displayName,
             initials,
+            avatarUrl,
+            userRole,
             isVendor = false,
             companyName,
             showLabel = false,
+            isOpen = false,
             className,
             ...props
         },
@@ -96,11 +141,14 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 ref={ref}
                 type="button"
                 aria-label="User Account Menu"
+                aria-expanded={isOpen}
+                aria-haspopup="menu"
                 className={cn(
-                    "group relative flex items-center outline-hidden transition-all duration-150 select-none cursor-pointer",
+                    "group relative flex items-center outline-none transition-all duration-150 select-none cursor-pointer",
+                    "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-lg",
                     showLabel
-                        ? "gap-2.5 pl-1.5 pr-2.5 py-1 rounded-md border border-transparent hover:border-border/70 hover:bg-muted/60 text-foreground"
-                        : "justify-center p-1 rounded-md hover:bg-muted/60 outline-none",
+                        ? "gap-2.5 pl-1.5 pr-2.5 py-1 rounded-lg border border-transparent hover:border-border/60 hover:bg-muted/60 text-foreground"
+                        : "justify-center p-1 rounded-lg hover:bg-muted/60",
                     className
                 )}
                 {...props}
@@ -112,7 +160,13 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                             isVendor ? "border-teal-500/40" : "border-border/80"
                         )}
                     >
-                        <AvatarImage src="" alt={displayName} />
+                        {avatarUrl ? (
+                            <AvatarImage
+                                src={avatarUrl}
+                                alt={displayName}
+                                className="object-cover"
+                            />
+                        ) : null}
                         <AvatarFallback
                             className={cn(
                                 "font-semibold text-xs tracking-wider",
@@ -124,21 +178,32 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                             {initials}
                         </AvatarFallback>
                     </Avatar>
-                    {/* Online Presence Indicator */}
-                    <span className="absolute bottom-0 right-0 size-2 rounded-full bg-emerald-500 ring-2 ring-background" />
+                    {/* Live Online Presence Indicator */}
+                    <span
+                        className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-background shadow-xs"
+                        aria-hidden="true"
+                    />
                 </div>
+
                 {showLabel && (
                     <div className="hidden sm:flex flex-col text-left pr-0.5 min-w-0">
                         <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[130px]">
-                            {companyName || displayName}
+                            {displayName}
                         </span>
                         <span className="text-[11px] text-muted-foreground leading-tight truncate max-w-[130px]">
-                            {displayName}
+                            {companyName || userRole || "Member"}
                         </span>
                     </div>
                 )}
+
                 {showLabel && (
-                    <ChevronDown className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
+                    <ChevronDown
+                        className={cn(
+                            "size-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-200 shrink-0",
+                            isOpen && "rotate-180"
+                        )}
+                        aria-hidden="true"
+                    />
                 )}
             </button>
         );
@@ -147,13 +212,17 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
 
 AccountTrigger.displayName = "AccountTrigger";
 
-interface AccountHeaderProps {
+export interface AccountHeaderProps {
     displayName: string;
     displayEmail: string;
     userRole: string;
     initials: string;
+    avatarUrl?: string;
     isVendor?: boolean;
+    isSuper?: boolean;
     companyName?: string;
+    department?: string;
+    employeeId?: string;
 }
 
 export function AccountHeader({
@@ -161,81 +230,154 @@ export function AccountHeader({
     displayEmail,
     userRole,
     initials,
+    avatarUrl,
     isVendor = false,
+    isSuper = false,
     companyName,
+    department,
+    employeeId,
 }: AccountHeaderProps) {
+    const [copied, setCopied] = useState(false);
 
-    const image = faker.image.personPortrait();
+    const handleCopyEmail = useCallback((e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!displayEmail) return;
+        navigator.clipboard.writeText(displayEmail);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    }, [displayEmail]);
 
     return (
         <div
             className={cn(
-                "relative overflow-hidden p-2.5 mb-1 rounded-tl-[12px] rounded-tr-[12px] border flex items-center gap-3 transition-colors",
-                `bg-cover bg-center bg-no-repeat h-80`,
+                "relative overflow-hidden p-3.5 rounded-lg border transition-all duration-200",
                 isVendor
-                    ? "bg-teal-500/10 border-teal-500/25 dark:bg-teal-950/30 dark:border-teal-500/30"
-                    : "bg-primary/20 border-none"
+                    ? "bg-linear-to-br from-teal-500/10 via-emerald-500/5 to-card border-teal-500/25 dark:border-teal-500/30"
+                    : isSuper
+                        ? "bg-linear-to-br from-amber-500/10 via-primary/5 to-card border-amber-500/25 dark:border-amber-500/30"
+                        : "bg-linear-to-br from-primary/10 via-primary/5 to-card border-border/70"
             )}
-            style={{
-                backgroundImage: `url('${image}')`,
-            }}
         >
-            <div className="absolute inset-0 bg-gradient-to-t from-card  via-transparent! to-transparent pointer-events-none" />
+            {/* Subtle background decorative accent glow */}
+            <div
+                className={cn(
+                    "absolute -top-10 -right-10 size-28 rounded-full blur-2xl pointer-events-none opacity-40",
+                    isVendor
+                        ? "bg-teal-500/30"
+                        : isSuper
+                            ? "bg-amber-500/30"
+                            : "bg-primary/25"
+                )}
+                aria-hidden="true"
+            />
 
-            {/* <div className="relative shrink-0 z-10">
-                <Avatar
-                    className={cn(
-                        "size-10 border shadow-xs",
-                        isVendor ? "border-teal-500/40" : "border-border/60"
-                    )}
-                >
-                    <AvatarImage src={image} alt={displayName} />
-                    <AvatarFallback
+            <div className="relative z-10 flex items-start gap-3">
+                {/* Real-time User Photo / Avatar */}
+                <div className="relative shrink-0">
+                    <Avatar
                         className={cn(
-                            "font-bold text-sm",
+                            "size-12 rounded-full border-2 shadow-sm",
                             isVendor
-                                ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
-                                : "bg-linear-to-br from-primary to-primary/80 text-primary-foreground"
+                                ? "border-teal-500/50"
+                                : isSuper
+                                    ? "border-amber-500/50 ring-2 ring-amber-500/20"
+                                    : "border-primary/40 ring-2 ring-primary/15"
                         )}
                     >
-                        {initials}
-                    </AvatarFallback>
-                </Avatar>
-                <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-emerald-500 ring-2 ring-muted" />
-            </div> */}
+                        {avatarUrl ? (
+                            <AvatarImage
+                                src={avatarUrl}
+                                alt={displayName}
+                                className="object-cover"
+                            />
+                        ) : null}
+                        <AvatarFallback
+                            className={cn(
+                                "font-bold text-sm tracking-wider select-none",
+                                isVendor
+                                    ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
+                                    : isSuper
+                                        ? "bg-linear-to-br from-amber-500 to-amber-700 text-white"
+                                        : "bg-linear-to-br from-primary/95 to-primary/80 text-primary-foreground"
+                            )}
+                        >
+                            {initials}
+                        </AvatarFallback>
+                    </Avatar>
 
-            <div className=" z-10 flex flex-col min-w-0 flex-1 absolute bottom-4 left-4">
-                <h3
-                    className="text-2xl font-semibold"
-                    title={displayName}
-                >
-                    {displayName?.split(" ")?.length > 2 ? displayName.split(" ")[0] + " " + displayName.split(" ")[1] + "..." : displayName}
-                </h3>
-                <span
-                    className={cn(
-                        "shrink-0 text-[10px] font-semibold uppercase tracking-wide",
-                        isVendor
-                            ? "text-teal-700 dark:text-teal-300"
-                            : "text-primary"
-                    )}
-                >
-                    {userRole}
-                </span>
-
-                {companyName && (
+                    {/* Online indicator dot */}
                     <span
-                        className="text-[15px] font-medium text-teal-600 dark:text-teal-400 truncate"
-                        title={companyName}
-                    >
-                        {companyName}
-                    </span>
-                )}
-                <span
-                    className="text-[15px] text-muted-foreground truncate"
-                    title={displayEmail}
-                >
-                    {displayEmail}
-                </span>
+                        className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 ring-2 ring-background shadow-xs"
+                        title="Active session"
+                        aria-hidden="true"
+                    />
+                </div>
+
+                {/* Identity & Metadata Details */}
+                <div className="flex-1 min-w-0 pr-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <h3
+                            className="text-sm font-bold text-foreground leading-tight truncate max-w-[170px]"
+                            title={displayName}
+                        >
+                            {displayName}
+                        </h3>
+
+                        {/* Semantic Role Badge */}
+                        <span
+                            className={cn(
+                                "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border",
+                                isVendor
+                                    ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
+                                    : isSuper
+                                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                                        : "bg-primary/15 text-primary border-primary/25"
+                            )}
+                        >
+                            {isSuper && <Shield className="size-2.5 shrink-0" aria-hidden="true" />}
+                            {userRole}
+                        </span>
+                    </div>
+
+                    {/* Email with 1-click copy affordance */}
+                    {displayEmail && (
+                        <button
+                            type="button"
+                            onClick={handleCopyEmail}
+                            title="Click to copy email address"
+                            className="group/copy flex items-center gap-1 mt-1 text-xs text-muted-foreground hover:text-foreground transition-colors max-w-full text-left cursor-pointer"
+                        >
+                            <span className="truncate max-w-[170px]">{displayEmail}</span>
+                            {copied ? (
+                                <Check className="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                            ) : (
+                                <Copy className="size-3 opacity-0 group-hover/copy:opacity-80 transition-opacity shrink-0" aria-hidden="true" />
+                            )}
+                        </button>
+                    )}
+
+                    {/* Department or Company Metadata */}
+                    <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        {(companyName || department) && (
+                            <span
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/90 truncate max-w-[180px]"
+                                title={companyName || department}
+                            >
+                                <Building2 className="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+                                {companyName || department}
+                            </span>
+                        )}
+
+                        {employeeId && (
+                            <span
+                                className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-muted/80 text-muted-foreground border border-border/50 shrink-0"
+                                title={`Employee ID: ${employeeId}`}
+                            >
+                                {employeeId}
+                            </span>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -262,7 +404,7 @@ export function AccountMenuItem({
 }: AccountMenuItemProps) {
     return (
         <DropdownMenuItem
-            className="group flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-all duration-150 hover:bg-primary/20! focus:bg-primary/10!"
+            className="group flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors duration-150 hover:bg-muted/70 focus:bg-muted/80"
             onClick={onClick}
         >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -272,10 +414,10 @@ export function AccountMenuItem({
                         ICON_THEMES[iconTheme] || ICON_THEMES.primary
                     )}
                 >
-                    <Icon className="size-3.5" />
+                    <Icon className="size-3.5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col text-left min-w-0">
-                    <span className="text-foreground group-hover:text-foreground font-medium truncate">
+                    <span className="text-foreground font-medium truncate">
                         {title}
                     </span>
                     <span className="text-[11px] text-muted-foreground truncate">{subtitle}</span>
@@ -284,7 +426,10 @@ export function AccountMenuItem({
             {badge ? (
                 badge
             ) : showChevron ? (
-                <ChevronRight className="size-3.5 text-muted-foreground/50 group-hover:text-foreground group-hover:translate-x-0.5 transition-all duration-150 shrink-0 ml-2" />
+                <ChevronRight
+                    className="size-3.5 text-muted-foreground/50 group-hover:text-foreground group-hover:translate-x-0.5 transition-all duration-150 shrink-0 ml-2"
+                    aria-hidden="true"
+                />
             ) : null}
         </DropdownMenuItem>
     );
@@ -301,17 +446,16 @@ export function AccountLogoutItem({ isLoggingOut, onLogout }: AccountLogoutItemP
             variant="destructive"
             disabled={isLoggingOut}
             className={cn(
-                "group flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-all duration-150",
-                "text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 dark:hover:text-rose-300",
-                "focus:bg-rose-50 dark:focus:bg-rose-950/30 focus:text-rose-700 dark:focus:text-rose-300"
+                "group flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors duration-150",
+                "text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 focus:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300"
             )}
             onClick={onLogout}
         >
             <div className="flex items-center justify-center size-7 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white transition-colors duration-150 shrink-0">
                 {isLoggingOut ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                    <LogOut className="size-3.5" />
+                    <LogOut className="size-3.5" aria-hidden="true" />
                 )}
             </div>
             <div className="flex flex-col text-left">
@@ -328,7 +472,7 @@ export function AccountLogoutItem({ isLoggingOut, onLogout }: AccountLogoutItemP
 
 // ─── Main Component ────────────────────────────────────────────────────────
 
-type Props = {
+export type AccountDropdownProps = {
     trigger?: React.ReactNode;
     defaultOpen?: boolean;
     align?: "start" | "center" | "end";
@@ -342,77 +486,117 @@ export function AccountDropdown({
     align = "end",
     portal,
     showLabel,
-}: Props) {
+}: AccountDropdownProps) {
+    const router = useRouter();
+    const pathname = usePathname();
     const { user, logout } = useAuth();
     const { can } = usePermission();
 
-    let router: any = null;
-    try {
-        router = useRouter();
-    } catch { }
-
-    let pathname: string | null = null;
-    try {
-        pathname = usePathname();
-    } catch { }
-
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [open, setOpen] = useState(defaultOpen || false);
+    const [localProfile, setLocalProfile] = useState<LocalUserProfile | null>(null);
+
+    // Sync reactive updates from localStorage & storage/custom events
+    useEffect(() => {
+        const readLocalProfile = () => {
+            try {
+                if (typeof window !== "undefined") {
+                    const cached = localStorage.getItem("oms_user_profile");
+                    if (cached) {
+                        setLocalProfile(JSON.parse(cached));
+                    }
+                }
+            } catch { }
+        };
+
+        readLocalProfile();
+
+        const handleSync = () => readLocalProfile();
+        window.addEventListener("oms_user_profile_updated", handleSync);
+        window.addEventListener("storage", handleSync);
+        return () => {
+            window.removeEventListener("oms_user_profile_updated", handleSync);
+            window.removeEventListener("storage", handleSync);
+        };
+    }, []);
 
     const isVendorPortal =
         portal === "vendor" ||
         (portal === undefined && (pathname?.startsWith("/vendor") || user?.userType === "VENDOR"));
 
-    // Helper to format a friendly name from email when username/fullName are absent
-    const deriveNameFromEmail = (email?: string) => {
-        if (!email) return "Administrator";
-        const localPart = email.split("@")[0];
-        return localPart
-            .split(/[\._\-]+/)
-            .filter(Boolean)
-            .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-            .join(" ");
-    };
+    // Find demo persona match for canonical fallback data if applicable
+    const demoPerson = useMemo(() => {
+        if (!user) return null;
+        if (user.userId) {
+            const byId = getPerson(user.userId);
+            if (byId) return byId;
+        }
+        if (user.username) {
+            const byUser = getPerson(user.username) || getPerson(`usr-${user.username.toLowerCase()}`);
+            if (byUser) return byUser;
+        }
+        return null;
+    }, [user]);
 
-    // Derived display values synced with User Profile
+    // ── Derived Real Data ───────────────────────────────────────────────────
+
     const displayName =
         user?.fullName ||
+        localProfile?.fullName ||
+        demoPerson?.name ||
         (user?.username && user.username.trim()
             ? user.username.charAt(0).toUpperCase() + user.username.slice(1)
-            : isVendorPortal
-                ? "Layla Hassan"
-                : deriveNameFromEmail(user?.email));
+            : deriveNameFromEmail(user?.email || localProfile?.email));
 
     const displayEmail =
-        user?.email || (isVendorPortal ? "layla.hassan@falcontech.ae" : "user@diez.ae");
+        user?.email ||
+        localProfile?.email ||
+        demoPerson?.email ||
+        "";
 
     const isSuper =
         user?.username?.toLowerCase() === "admin" ||
         user?.roles?.includes("SUPER_ADMIN") ||
         user?.roles?.includes("SUPERADMIN") ||
-        Boolean((user as any)?.isSuperAdmin);
+        Boolean(user?.isSuperAdmin);
 
     const rawRole = isSuper
         ? "SUPER_ADMIN"
-        : user?.roles?.[0] || user?.userType || (isVendorPortal ? "Vendor Coordinator" : "Internal");
+        : user?.roles?.[0] || localProfile?.role || demoPerson?.role || user?.userType || (isVendorPortal ? "Vendor Representative" : "Internal");
 
     const userRole = isSuper
         ? "Super Administrator"
-        : rawRole === "VENDOR"
-            ? "Vendor Coordinator"
-            : rawRole
-                .split("_")
-                .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-                .join(" ");
+        : formatRoleName(rawRole);
+
+    const department =
+        user?.department ||
+        localProfile?.department ||
+        demoPerson?.departmentName ||
+        (isVendorPortal ? undefined : "Operations Management");
 
     const companyName = isVendorPortal
-        ? user?.department || "Falcon Tech Resourcing LLC"
+        ? user?.department || localProfile?.department || "Falcon Tech Resourcing LLC"
         : undefined;
 
-    const initials =
-        isVendorPortal && !user?.fullName && !user?.username
-            ? "LH"
-            : getInitials(displayName, displayEmail);
+    const employeeId =
+        user?.employeeId ||
+        localProfile?.employeeId ||
+        (demoPerson?.id ? `EMP-${demoPerson.id.replace("usr-", "").toUpperCase().slice(0, 5)}` : undefined);
+
+    const initials = getInitials(displayName, displayEmail);
+
+    // ── Realtime Photo Resolution ───────────────────────────────────────────
+    // Priority:
+    // 1. user.avatarUrl (live session from login or JWT)
+    // 2. localProfile.avatarUrl (updated via My Profile page)
+    // 3. Demo person canonical avatarUrl (e.g. /avatars/mariam.jpg)
+    // 4. Realtime API photo endpoint if employeeId/userId exists
+    const candidateId = user?.employeeId || user?.userId;
+    const realtimePhoto =
+        (user?.avatarUrl && user.avatarUrl.trim()) ||
+        (localProfile?.avatarUrl && localProfile.avatarUrl.trim()) ||
+        demoPerson?.avatarUrl ||
+        (candidateId && candidateId.length > 3 ? `/api/workforce/employees/${candidateId}/photo?size=256` : undefined);
 
     // Permission check for Administration menu item
     const canAccessAdmin =
@@ -428,11 +612,7 @@ export function AccountDropdown({
         try {
             setIsLoggingOut(true);
             await logout();
-            if (router) {
-                router.push("/login");
-            } else if (typeof window !== "undefined") {
-                window.location.href = "/login";
-            }
+            router.push("/login");
         } catch (error) {
             console.error("Logout failed, enforcing local cleanup:", error);
             if (typeof window !== "undefined") {
@@ -454,11 +634,7 @@ export function AccountDropdown({
 
     const handleNavigate = (path: string) => {
         setOpen(false);
-        if (router) {
-            router.push(path);
-        } else if (typeof window !== "undefined") {
-            window.location.href = path;
-        }
+        router.push(path);
     };
 
     return (
@@ -468,9 +644,12 @@ export function AccountDropdown({
                     <AccountTrigger
                         displayName={displayName}
                         initials={initials}
+                        avatarUrl={realtimePhoto}
+                        userRole={userRole}
                         isVendor={isVendorPortal}
                         companyName={companyName}
                         showLabel={showLabel}
+                        isOpen={open}
                     />
                 )}
             </DropdownMenuTrigger>
@@ -479,19 +658,25 @@ export function AccountDropdown({
                 align={align}
                 sideOffset={8}
                 className={cn(
-                    "w-80 p-1.5 bg-card border border-border/70 shadow-xl",
+                    "w-84 sm:w-88 p-1.5 bg-popover/95 backdrop-blur-md border border-border/80 shadow-2xl rounded-xl",
                     "origin-top-right transition-all duration-200 ease-out"
                 )}
             >
-                {/* ── User Header Card ── */}
+                {/* ── User Header Card with Real Data & Realtime Photo ── */}
                 <AccountHeader
                     displayName={displayName}
                     displayEmail={displayEmail}
                     userRole={userRole}
                     initials={initials}
+                    avatarUrl={realtimePhoto}
                     isVendor={isVendorPortal}
+                    isSuper={isSuper}
                     companyName={companyName}
+                    department={department}
+                    employeeId={employeeId}
                 />
+
+                <div className="h-1.5" aria-hidden="true" />
 
                 {isVendorPortal ? (
                     /* ── Main Navigation Group for Vendor Portal ── */
@@ -511,7 +696,7 @@ export function AccountDropdown({
                             iconTheme="emerald"
                             onClick={() => handleNavigate("/vendor/documents")}
                             badge={
-                                <span className="px-1.5 py-0.5 rounded text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                     Verified
                                 </span>
                             }
@@ -541,7 +726,7 @@ export function AccountDropdown({
                             onClick={() => handleNavigate("/vendor/support")}
                         />
 
-                        <DropdownMenuSeparator className="my-1 bg-border/50" />
+                        <DropdownMenuSeparator className="my-1.5 bg-border/60" />
 
                         <AccountMenuItem
                             icon={Palette}
@@ -570,7 +755,7 @@ export function AccountDropdown({
                                 iconTheme="emerald"
                                 onClick={() => handleNavigate("/app/profile?tab=sessions")}
                                 badge={
-                                    <span className="px-1.5 py-0.5 rounded text-[15px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                         Active
                                     </span>
                                 }
@@ -608,18 +793,18 @@ export function AccountDropdown({
                             />
                         </DropdownMenuGroup>
 
-                        <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+                        <DropdownMenuSeparator className="my-1.5 bg-border/60" />
 
                         {/* ── Primitives & Demos Submenu Section ── */}
                         <DropdownMenuGroup className="space-y-0.5">
                             <DropdownMenuSub>
-                                <DropdownMenuSubTrigger className="group flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-all duration-150 hover:bg-amber-500/15! focus:bg-amber-500/10!">
+                                <DropdownMenuSubTrigger className="group flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors duration-150 hover:bg-muted/70 focus:bg-muted/80">
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <div className="flex items-center justify-center size-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-150 shrink-0">
-                                            <Sparkles className="size-3.5" />
+                                            <Sparkles className="size-3.5" aria-hidden="true" />
                                         </div>
                                         <div className="flex flex-col text-left min-w-0">
-                                            <span className="text-foreground group-hover:text-foreground font-medium truncate">
+                                            <span className="text-foreground font-medium truncate">
                                                 Primitives & UI Demos
                                             </span>
                                             <span className="text-[11px] text-muted-foreground truncate">
@@ -634,7 +819,7 @@ export function AccountDropdown({
 
                                 <DropdownMenuSubContent
                                     sideOffset={8}
-                                    className="w-76 p-1.5 rounded-lg bg-popover border border-border/70 shadow-xl space-y-0.5"
+                                    className="w-76 p-1.5 rounded-xl bg-popover/95 backdrop-blur-md border border-border/80 shadow-2xl space-y-0.5"
                                 >
                                     <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                                         Living Primitives Showcases
@@ -672,7 +857,7 @@ export function AccountDropdown({
                                         onClick={() => handleNavigate("/app/administration/master-data/breadcrumb-demo")}
                                     />
 
-                                    <DropdownMenuSeparator className="my-1 bg-border/50" />
+                                    <DropdownMenuSeparator className="my-1.5 bg-border/60" />
 
                                     <AccountMenuItem
                                         icon={Palette}
@@ -700,7 +885,7 @@ export function AccountDropdown({
                     </>
                 )}
 
-                <DropdownMenuSeparator className="my-1.5 bg-border/50" />
+                <DropdownMenuSeparator className="my-1.5 bg-border/60" />
 
                 {/* ── Sign Out Action ── */}
                 <AccountLogoutItem
