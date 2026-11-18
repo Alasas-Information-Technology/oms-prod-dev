@@ -180,7 +180,8 @@ export async function createAdviceDraft(
     '/requisition/request-catalog/designations?q=ZZ_E2E_RF_BD&limit=5',
     token,
   );
-  const designation = roles.body.find(role => role.code === 'ZZ_E2E_RF_BD') ?? roles.body[0];
+  const rolesList = Array.isArray(roles.body) ? roles.body : (roles.body as any)?.items ?? (roles.body as any)?.data ?? [];
+  const designation = rolesList.find((role: any) => role.code === 'ZZ_E2E_RF_BD') ?? rolesList[0];
   if (!designation) throw new Error('No designation fixture available.');
 
   const level = catalog.body.levels.find(l => l.code === 'ZZ_E2E_RF_PRO') ?? catalog.body.levels[0];
@@ -202,7 +203,7 @@ export async function createAdviceDraft(
     method: 'PUT',
     body: {
       version: created.body.version,
-      wizardStep: 8,
+      wizardStep: 4,
       designationId: designation.id,
       needText: options.need,
       resources: 1,

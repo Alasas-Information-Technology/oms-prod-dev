@@ -1,16 +1,11 @@
 "use client";
 
+import { NextActionButton } from "@/components/approval/NextActionButton";
 import { Amount } from "@/components/budget/Amount";
-import styles from "@/components/oms/salary-grade/SalaryGrade.module.css";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
-import {
-  HaloTabs,
-  HaloTabsIndicator,
-  HaloTabsList,
-  HaloTabsTrigger,
-} from "@/components/ui/halo-tabs";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -18,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   requestsApi,
   type RequisitionListItemDto,
@@ -26,53 +22,42 @@ import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
+  ChevronDown,
   ChevronRight,
   FileStack,
   FileText,
   FilterX,
+  Network,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
-import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
 import { RequestsKpiCards } from "./RequestsKpiCards";
+import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
-import { NextActionButton } from "@/components/approval/NextActionButton";
 
 export interface RequestsListProps {
-  requests?: any[];
   personaRole?: string;
   personaId?: string;
   initialFilter?: "all" | "mine";
-  isLoading?: boolean;
 }
 
-type TabType = "approved" | "inProcess" | "rejected" | "requireAction";
 type LensType = "requisitions" | "budget" | "resources" | "salary";
 
 const TABS = [
-  {
-    label: "Approved",
-    value: "approved",
-  },
-  {
-    label: "In Process",
-    value: "inProcess",
-  },
-  {
-    label: "Rejected",
-    value: "rejected",
-  },
-  {
-    label: "Require further action",
-    value: "requireAction",
-  },
-];
+  { label: "Approved", value: "approved" },
+  { label: "In Process", value: "inProcess" },
+  { label: "Rejected", value: "rejected" },
+  { label: "Require further action", value: "requireAction" },
+] as const;
+
+type TabType = (typeof TABS)[number]["value"];
 
 export function RequestsList({
   personaRole = "REQUESTOR",
@@ -81,6 +66,7 @@ export function RequestsList({
 }: RequestsListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const scopeHeadingId = useId();
 
   // Read initial values from URL query parameters
   const rawTab = searchParams.get("tab");
@@ -89,7 +75,6 @@ export function RequestsList({
   else if (rawTab === "rejected") resolvedInitialTab = "rejected";
   else if (rawTab === "requireAction" || rawTab === "needs-my-action" || rawTab === "waiting")
     resolvedInitialTab = "requireAction";
-  else resolvedInitialTab = "inProcess";
 
   const initialSearch = searchParams.get("q") || "";
   const initialOrg = searchParams.get("org") || "all";
@@ -125,17 +110,9 @@ export function RequestsList({
 
   const isMineOnly = activeScope === "mine";
 
-  // Scope filter authorization
-  const isScopeFilterEnabled = useMemo(() => {
-    return (
-      personaRole === "Admin" ||
-      personaRole === "ADMIN" ||
-      personaRole === "Global HR Manager" ||
-      personaRole === "GLOBAL_HR_MANAGER" ||
-      personaId === "usr-deepak" ||
-      personaId === "usr-admin"
-    );
-  }, [personaRole, personaId]);
+  const isScopeFilterEnabled =
+    ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole) ||
+    ["usr-deepak", "usr-admin"].includes(personaId);
 
   // URL state synchronization
   useEffect(() => {
@@ -241,12 +218,7 @@ export function RequestsList({
   });
 
   const items = listQuery.data?.items || [];
-  const tabCounts = listQuery.data?.tabs || {
-    approved: 0,
-    inProcess: 0,
-    rejected: 0,
-    requireAction: 0,
-  };
+  const tabCounts = listQuery.data?.tabs;
   const kpis = listQuery.data?.kpis || {
     requisitions: { count: 0, overBudget: null },
     budgetConsumed: { amount: 0, requested: 0 },
@@ -255,13 +227,46 @@ export function RequestsList({
   };
 
   const scopeMetadata = listQuery.data?.scope;
-  const isOrgDisabled = !isScopeFilterEnabled || scopeMetadata?.organizationFixed;
-  const isDeptDisabled = !isScopeFilterEnabled || scopeMetadata?.departmentFixed;
-  const isSecDisabled = !isScopeFilterEnabled || scopeMetadata?.sectionFixed;
-
-  const orgOptions = orgsQuery.data || [];
-  const deptOptions = deptsQuery.data || [];
-  const secOptions = sectionsQuery.data || [];
+  const scopeFields = [
+    {
+      label: "Organization",
+      value: orgId,
+      fixed: scopeMetadata?.organizationFixed,
+      options: orgsQuery.data ?? [],
+      onChange: (value: string) => {
+        setOrgId(value);
+        setDeptId("all");
+        setSectionId("all");
+      },
+    },
+    {
+      label: "Department",
+      value: deptId,
+      fixed: scopeMetadata?.departmentFixed,
+      options: deptsQuery.data ?? [],
+      onChange: (value: string) => {
+        setDeptId(value);
+        setSectionId("all");
+      },
+    },
+    {
+      label: "Section",
+      value: sectionId,
+      fixed: scopeMetadata?.sectionFixed,
+      options: sectionsQuery.data ?? [],
+      onChange: setSectionId,
+    },
+  ];
+  const editableScopeFields = scopeFields.filter(
+    ({ fixed }) => isScopeFilterEnabled && !fixed
+  );
+  const selectedScope = editableScopeFields
+    .map(({ options, value }) => options.find(({ id }) => id === value)?.name)
+    .filter(Boolean)
+    .join(" / ");
+  const hasSelectedScope = editableScopeFields.some(({ value }) => value !== "all");
+  const hasToolbarFilters =
+    scopeFields.some(({ value }) => value !== "all") || routeFilter !== "all";
 
   // Keep selectedId valid when summary pane is open
   useEffect(() => {
@@ -293,15 +298,19 @@ export function RequestsList({
     [isMineOnly, router]
   );
 
-  const handleClearFilters = useCallback(() => {
-    setSearch("");
-    setDebouncedSearch("");
+  const resetToolbarFilters = useCallback(() => {
     setOrgId("all");
     setDeptId("all");
     setSectionId("all");
     setRouteFilter("all");
-    setLens(null);
   }, []);
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setLens(null);
+    resetToolbarFilters();
+  };
 
   // Table columns: Essential live data matching Employee Directory standard
   const columns: ColumnDef<RequisitionListItemDto>[] = [
@@ -511,266 +520,198 @@ export function RequestsList({
   ];
 
   return (
-    <div className={`${styles.workspace} min-h-full bg-card dark:bg-background flex flex-col`}>
-      {/* Scope Bar */}
-
-
-      <div className="sticky top-0 z-20 w-full border-b border-border/80 bg-background/95 backdrop-blur-md shadow-2xs">
-        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full">
-            {/* Organization */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:inline">
-                Organization
-              </span>
-              <Select
-                value={isOrgDisabled ? "your-scope" : orgId}
-                onValueChange={(val) => {
-                  setOrgId(val);
-                  setDeptId("all");
-                  setSectionId("all");
-                }}
-                disabled={isOrgDisabled}
-              >
-                <SelectTrigger
-                  size="sm"
-                  className="h-8 min-h-[32px] w-[140px] sm:w-[160px] py-1 px-2.5 text-xs font-medium bg-card border-border/80"
-                  aria-label="Organization scope"
-                >
-                  <SelectValue placeholder="All" />
-                </SelectTrigger>
-                <SelectContent>
-                  {isOrgDisabled && (
-                    <SelectItem value="your-scope" disabled>
-                      Your scope
-                    </SelectItem>
-                  )}
-                  <SelectItem value="all">All</SelectItem>
-                  {orgOptions.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Department */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:inline">
-                Department
-              </span>
-              <Select
-                value={isDeptDisabled ? "your-scope" : deptId}
-                onValueChange={(val) => {
-                  setDeptId(val);
-                  setSectionId("all");
-                }}
-                disabled={isDeptDisabled}
-              >
-                <SelectTrigger
-                  size="sm"
-                  className="h-8 min-h-[32px] w-[150px] sm:w-[170px] py-1 px-2.5 text-xs font-medium bg-card border-border/80"
-                  aria-label="Department scope"
-                >
-                  <SelectValue placeholder="All" />
-                </SelectTrigger>
-                <SelectContent>
-                  {isDeptDisabled && (
-                    <SelectItem value="your-scope" disabled>
-                      Your scope
-                    </SelectItem>
-                  )}
-                  <SelectItem value="all">All</SelectItem>
-                  {deptOptions.map((d) => (
-                    <SelectItem key={d.id} value={d.id}>
-                      {d.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Section */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:inline">
-                Section
-              </span>
-              <Select
-                value={isSecDisabled ? "your-scope" : sectionId}
-                onValueChange={setSectionId}
-                disabled={isSecDisabled}
-              >
-                <SelectTrigger
-                  size="sm"
-                  className="h-8 min-h-[32px] w-[140px] sm:w-[160px] py-1 px-2.5 text-xs font-medium bg-card border-border/80"
-                  aria-label="Section scope"
-                >
-                  <SelectValue placeholder="All" />
-                </SelectTrigger>
-                <SelectContent>
-                  {isSecDisabled && (
-                    <SelectItem value="your-scope" disabled>
-                      Your scope
-                    </SelectItem>
-                  )}
-                  <SelectItem value="all">All</SelectItem>
-                  {secOptions.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Route */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:inline">
-                Route
-              </span>
-              <Select
-                value={routeFilter}
-                onValueChange={(val) => setRouteFilter(val)}
-              >
-                <SelectTrigger
-                  size="sm"
-                  className="h-8 min-h-[32px] w-[140px] sm:w-[160px] py-1 px-2.5 text-xs font-medium bg-card border-border/80"
-                  aria-label="Route filter"
-                  data-testid="route-filter-select"
-                >
-                  <SelectValue placeholder="All routes" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All routes</SelectItem>
-                  <SelectItem value="F">Route F · Direct hire</SelectItem>
-                  <SelectItem value="L">Route L · Agency temp</SelectItem>
-                  <SelectItem value="E">Route E · Contractor</SelectItem>
-                  <SelectItem value="X">Route X · Statement of work</SelectItem>
-                  <SelectItem value="I">Route I · Interim</SelectItem>
-                  <SelectItem value="S">Route S · Secondment</SelectItem>
-                  <SelectItem value="AI">Route AI · AI digital worker</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Reset scope */}
-            {(orgId !== "all" || deptId !== "all" || sectionId !== "all" || routeFilter !== "all") && (
+    <div className="flex min-h-full w-full min-w-0 flex-col bg-card dark:bg-background">
+      <div className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur-md">
+        <div
+          role="group"
+          aria-label="Requisition toolbar"
+          className="mx-auto flex w-full max-w-[1680px] flex-nowrap items-center gap-1.5 px-3 py-2 sm:gap-2 sm:px-6 lg:px-8"
+        >
+          <Popover>
+            <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setOrgId("all");
-                  setDeptId("all");
-                  setSectionId("all");
-                  setRouteFilter("all");
-                }}
-                className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                variant="outline"
+                aria-label="Organization scope"
+                title={selectedScope || "Organization scope"}
+                className={cn(
+                  "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
+                  hasSelectedScope && "border-primary/50 bg-primary/5"
+                )}
               >
-                Reset scope
+                <Network aria-hidden="true" className="size-4 text-primary" />
+                <span className="truncate sm:hidden">Scope</span>
+                <span className="hidden truncate sm:block">
+                  {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
+                </span>
+                <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground sm:block" />
               </Button>
-            )}
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              sideOffset={8}
+              aria-labelledby={scopeHeadingId}
+              className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
+            >
+              <h2 id={scopeHeadingId} className="text-sm font-semibold">
+                Organization scope
+              </h2>
+              {scopeFields.map(({ label, value, fixed, options, onChange }) => {
+                const disabled = !isScopeFilterEnabled || fixed;
+                const fieldId = `${scopeHeadingId}-${label}`;
+                return (
+                  <div key={label} className="grid gap-1.5">
+                    <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
+                      {label}
+                    </label>
+                    <Select
+                      value={disabled ? "your-scope" : value}
+                      onValueChange={onChange}
+                      disabled={disabled}
+                    >
+                      <SelectTrigger id={fieldId} size="lg" className="min-w-0 bg-card text-sm">
+                        <SelectValue placeholder="All" />
+                      </SelectTrigger>
+                      <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                        {disabled && <SelectItem value="your-scope" disabled>Your scope</SelectItem>}
+                        <SelectItem value="all">All</SelectItem>
+                        {options.map(({ id, name }) => (
+                          <SelectItem key={id} value={id}>{name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
 
-            <div className="flex flex-1" />
-
-            <Button
-              type="button"
-              variant="outline"
+          <Select value={routeFilter} onValueChange={setRouteFilter}>
+            <SelectTrigger
               size="sm"
-              onClick={() => setDraftManagementOpen(true)}
-              className="h-9 px-3 text-xs font-semibold border-border/80 text-foreground hover:bg-muted/60 cursor-pointer flex items-center gap-1.5"
+              className="h-10 w-28 min-w-0 shrink bg-card sm:w-44"
+              aria-label="Route filter"
+              data-testid="route-filter-select"
             >
-              <FileStack className="size-4 text-primary" />
-              <span>Drafts</span>
-            </Button>
+              <SelectValue placeholder="All routes" />
+            </SelectTrigger>
+            <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+              <SelectItem value="all">All routes</SelectItem>
+              <SelectItem value="F">Route F · Direct hire</SelectItem>
+              <SelectItem value="L">Route L · Agency temp</SelectItem>
+              <SelectItem value="E">Route E · Contractor</SelectItem>
+              <SelectItem value="X">Route X · Statement of work</SelectItem>
+              <SelectItem value="I">Route I · Interim</SelectItem>
+              <SelectItem value="S">Route S · Secondment</SelectItem>
+              <SelectItem value="AI">Route AI · AI digital worker</SelectItem>
+            </SelectContent>
+          </Select>
 
+          {hasToolbarFilters && (
             <Button
               type="button"
-              effect="expandIcon"
-              icon={Plus}
-              iconPlacement="left"
-              onClick={() =>
-                router.push(isMineOnly ? "/app/requests/mine/new" : "/app/requests/new")
-              }
+              variant="ghost"
+              onClick={resetToolbarFilters}
+              aria-label="Reset scope"
+              title="Reset scope and route"
+              className="size-11 shrink-0 p-0 text-muted-foreground"
             >
-              Add New Requisition
+              <RotateCcw aria-hidden="true" className="size-4" />
             </Button>
-          </div>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setDraftManagementOpen(true)}
+            aria-label="Drafts"
+            title="Drafts"
+            className="ml-auto min-w-11 shrink-0 px-2.5 sm:px-3"
+          >
+            <FileStack aria-hidden="true" className="size-4 text-primary" />
+            <span className="hidden sm:inline">Drafts</span>
+          </Button>
+
+          <Button
+            type="button"
+            aria-label="Add New Requisition"
+            title="Add New Requisition"
+            className="min-w-11 shrink-0 px-2.5 sm:px-4"
+            onClick={() =>
+              router.push(isMineOnly ? "/app/requests/mine/new" : "/app/requests/new")
+            }
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            <span className="hidden lg:inline">Add New Requisition</span>
+            <span className="hidden sm:inline lg:hidden">New</span>
+          </Button>
         </div>
       </div>
 
       {/* Main Workspace Body */}
-      <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-6 p-4 md:p-6 lg:p-8 flex-1">
+      <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-1 flex-col gap-4 p-3 sm:gap-6 sm:p-6 lg:p-8">
         {/* KPI Cards: Connected directly to API KPIs */}
         <RequestsKpiCards
           kpis={kpis}
           lens={lens}
-          onLensChange={(value) => setLens(value)}
+          onLensChange={setLens}
         />
 
-        {/* Filter and Search Bar matching Employee Directory standard */}
-        <section
-          aria-label="Requisition filters"
-          className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 overflow-hidden">
-            <HaloTabs
-              className="w-full! mt-0.5"
+        <section aria-label="Requisition filters" className="@container rounded-lg border border-border/80 bg-card p-3">
+          <div className="flex min-w-0 flex-col gap-3 @[48rem]:flex-row @[48rem]:items-center">
+            <Tabs
+              activationMode="manual"
+              className="min-w-0 flex-1"
               value={tab}
               onValueChange={(value) => {
-                if (
-                  typeof value === "string" &&
-                  ["approved", "inProcess", "rejected", "requireAction"].includes(value)
-                ) {
-                  setTab(value as TabType);
-                  setSearch("");
-                  setDebouncedSearch("");
-                }
+                const nextTab = TABS.find((item) => item.value === value);
+                if (!nextTab) return;
+                setTab(nextTab.value);
+                setSearch("");
+                setDebouncedSearch("");
               }}
             >
-              <HaloTabsList variant="underline" className="border-none!">
-                {TABS.map((item, index) => {
-                  const count = tabCounts[item.value as keyof typeof tabCounts] ?? 0;
-                  return (
-                    <HaloTabsTrigger
-                      className="cursor-pointer text-xs sm:text-sm font-semibold text-[#252d55] dark:text-slate-200"
-                      value={item.value}
-                      key={index}
-                      onClick={() => setTab(item.value as TabType)}
-                    >
-                      {item.label}
-                      <span className="text-muted-foreground font-normal ml-0.5">
-                        ({count})
-                      </span>
-                    </HaloTabsTrigger>
-                  );
-                })}
-                <HaloTabsIndicator variant="underline" className="bottom-[-3]" />
-              </HaloTabsList>
-            </HaloTabs>
+              <TabsList
+                aria-label="Requisition status"
+                className="grid grid-cols-2 gap-1 overflow-visible border-none @[32rem]:flex @[32rem]:gap-2"
+              >
+                {TABS.map(({ label, value }) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    className="min-h-11 min-w-0 justify-start gap-1.5 whitespace-normal rounded-md px-2.5 py-2 text-start text-sm leading-tight hover:bg-muted/50 focus-visible:ring-inset data-[state=active]:bg-muted/60 @[32rem]:shrink-0"
+                  >
+                    {label}
+                    <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+                      ({tabCounts?.[value] ?? 0})
+                    </span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
 
-            {/* Search on right */}
-            <div className="relative min-w-0 sm:max-w-xs w-full">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              <input
+            <div className="min-w-0 @[48rem]:w-56 @[48rem]:shrink-0">
+              <Input
                 aria-label="Search Requests"
                 type="search"
+                inputSize="lg"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search requests..."
-                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-9 text-xs text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-blue-400"
+                className="pr-11 [&::-webkit-search-cancel-button]:hidden"
+                startIcon={<Search aria-hidden="true" />}
+                endIcon={search && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label="Clear search"
+                    onClick={() => setSearch("")}
+                    className="-mr-3 size-11 p-0"
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                )}
               />
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
             </div>
           </div>
         </section>
@@ -780,11 +721,11 @@ export function RequestsList({
           aria-label="Requisitions table workspace"
           className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
         >
-          <div className="flex gap-0 items-stretch xl:h-[780px]">
+          <div className={cn("flex items-stretch", items.length > 0 && "xl:h-[780px]")}>
             <div className="flex-1 min-w-0 h-full flex flex-col">
               {listQuery.isError ? (
                 /* Inline Error State per Task 2 (Never fall back to mock) */
-                <div className="h-full rounded-xl border border-rose-500/30 bg-rose-500/5 p-12 text-center flex flex-col items-center justify-center gap-3">
+                <div className="h-full rounded-xl border border-rose-500/30 bg-rose-500/5 p-6 text-center sm:p-12 flex flex-col items-center justify-center gap-3">
                   <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
                     <AlertCircle className="size-6" />
                   </div>
@@ -809,7 +750,7 @@ export function RequestsList({
                 </div>
               ) : items.length === 0 && !listQuery.isLoading ? (
                 /* Empty state */
-                <div className="h-full p-12 text-center flex flex-col items-center justify-center gap-3">
+                <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:p-12">
                   <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
                     <FilterX className="size-6" />
                   </div>

@@ -119,6 +119,7 @@ export type AiOrbProps = Omit<ComponentProps<"span">, "aria-hidden" | "aria-labe
   decorative?: boolean;
   colorToken?: string;
   settleMs?: number;
+  paused?: boolean;
 };
 function useSettled(state: AiOrbState, settles: boolean, settleMs: number) {
   const [settledState, setSettledState] = useState<AiOrbState | null>(null);
@@ -130,7 +131,7 @@ function useSettled(state: AiOrbState, settles: boolean, settleMs: number) {
   }, [settleMs, settles, state]);
   return settles && settledState === state;
 }
-export function AiOrb({ state, size = "lg", label, decorative = false, colorToken, settleMs = 5000, className, ...rest }: AiOrbProps) {
+export function AiOrb({ state, size = "lg", label, decorative = false, colorToken, settleMs = 5000, paused = false, className, ...rest }: AiOrbProps) {
   const visual = VISUALS[state];
   const reduced = useReducedMotion() ?? false;
   const settled = useSettled(state, visual.settles, settleMs);
@@ -144,7 +145,7 @@ export function AiOrb({ state, size = "lg", label, decorative = false, colorToke
       {mounted ? (
         <AnimatePresence initial={false}>
           <motion.span animate={{ opacity: 1 }} className="absolute inset-0" exit={{ opacity: 0 }} initial={{ opacity: 0 }} key={`${visual.orb}-${visual.tone}`} transition={reduced ? { duration: 0 } : { duration: 0.2 }}>
-            <ThinkingOrb aria-hidden color={color} dotSize={preset.dot} paused={visual.paused || reduced || settled} size={preset.px} speed={visual.speed} state={visual.orb} />
+            <ThinkingOrb aria-hidden color={color} dotSize={preset.dot} paused={paused || visual.paused || reduced || settled} size={preset.px} speed={visual.speed} state={visual.orb} />
           </motion.span>
         </AnimatePresence>
       ) : null}

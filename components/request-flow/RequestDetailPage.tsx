@@ -849,12 +849,22 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                       </span>
                       {isCurrent && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-primary-foreground">
-                          Current
+                          Reviewing
                         </span>
                       )}
                       {isDone && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                           Approved
+                        </span>
+                      )}
+                      {!isCurrent && !isDone && !isSkipped && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground">
+                          Waiting
+                        </span>
+                      )}
+                      {isSkipped && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground">
+                          Not needed
                         </span>
                       )}
                     </div>

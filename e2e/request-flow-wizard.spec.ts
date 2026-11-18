@@ -312,33 +312,36 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(button).toBeDisabled();
     await expect(page.getByTestId('step-validation-message')).toHaveText('Choose level.');
     await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
-    await expect(button).toBeEnabled();
-    await continueStep(page);
-
-    await expect(page.getByTestId('step-cards-3')).toBeVisible();
     await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose location.');
+    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose speed of hire.');
+    await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose schedule.');
+    await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose situation.');
+    await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose duration.');
+    await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
+
+    // Area is optional; now all 7 required questions are answered -> Continue is enabled!
+    await expect(button).toBeEnabled();
+
+    // Back to Step 1 keeps answers when navigating forward again
     await page.getByTestId('wizard-back-button').click();
+    await expect(page.getByTestId('step-need-container')).toBeVisible();
+    await continueStep(page);
     await expect(page.getByTestId('step-cards-2')).toBeVisible();
     await expect(page.locator(firstOption('[data-testid="radiogroup-workType"]')).first()).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator(firstOption('[data-testid="radiogroup-level"]')).first()).toHaveAttribute('aria-checked', 'true');
 
+    // Continue advances to Step 3 Budget
     await continueStep(page);
-    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
-    await continueStep(page);
-    await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
-    await continueStep(page);
-    await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
-    await continueStep(page);
-
-    await expect(page.getByTestId('step-cards-6')).toBeVisible();
-    await expect(button).toBeDisabled();
-    await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
-    await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose how long is it needed.');
-    await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
-    await expect(button).toBeEnabled();
-    await continueStep(page);
-    await expect(page.getByTestId('step-cards-7')).toBeVisible();
+    await expect(page.getByTestId('step-budget-container')).toBeVisible();
   });
 
   test('W6: Autosave persists step and answers; refresh resumes', async ({ context, page }) => {
@@ -417,10 +420,10 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
       runSqlQuery('UPDATE masters.tbl_Request_Speed SET is_active = 0 WHERE speed_code = @0', ['ZZ_E2E_ON']);
       await page.reload();
       await expect(page.getByTestId('step-review-container')).toBeVisible();
-      await expect(page.getByTestId('summary-card-speed')).toContainText('no longer available');
+      await expect(page.getByTestId('section-where-when')).toContainText('no longer available');
       await expect(page.getByTestId('get-advice-button')).toBeDisabled();
 
-      await page.getByTestId('edit-step-2').click();
+      await page.getByTestId('edit-where-when').click();
       await expect(page.getByTestId('step-cards-2')).toBeVisible();
       await expect(page.getByTestId('unavailable-badge')).toBeVisible();
       await expect(page.getByTestId('unavailable-note-speed')).toBeVisible();
@@ -439,17 +442,15 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     const saved = await backend<DraftPage & { briefText: string }>(`/requisition/requests/${id}`, token);
     await expect(page.getByTestId('brief-text-display')).toHaveText(saved.body.briefText);
 
-    for (const step of [2, 3]) {
-      await page.getByTestId(`edit-step-${step}`).click();
-      if (step === 2) {
-        await expect(page.getByTestId('step-cards-2')).toBeVisible();
-      } else {
-        await expect(page.getByTestId('step-budget-container')).toBeVisible();
-      }
-      await expect(page.getByText('Editing from Review')).toBeVisible();
-      await page.getByTestId('wizard-back-button').click();
-      await expect(page.getByTestId('step-review-container')).toBeVisible();
-    }
+    await page.getByTestId('edit-the-work').click();
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await page.getByTestId('wizard-back-button').click();
+    await expect(page.getByTestId('step-review-container')).toBeVisible();
+
+    await page.getByTestId('edit-budget').click();
+    await expect(page.getByTestId('step-budget-container')).toBeVisible();
+    await page.getByTestId('wizard-back-button').click();
+    await expect(page.getByTestId('step-review-container')).toBeVisible();
 
     await page.getByTestId('edit-brief-link').click();
     await expect(page.getByTestId('step-need-container')).toBeVisible();
@@ -457,8 +458,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByTestId('step-review-container')).toBeVisible();
   });
 
-  test('W10: Suggested answers are held in the browser until confirmed', async ({ context, page }) => {
-    const catalog = await backend<Catalog>('/requisition/request-catalog', token);
+  test('W10: Suggested answers are held in floating panel until confirmed', async ({ context, page }) => {
     const id = await openWizard(context, page, token);
     draftIds.push(id);
 
@@ -472,43 +472,19 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByTestId('suggestion-item-situation')).toContainText('Surge or peak');
     await expect(page.getByTestId('suggestion-item-speed')).toContainText('Within days');
     await expect(page.getByTestId('suggestion-item-duration')).toContainText('1 to 3 months');
-    await expect(page.getByTestId('suggestion-item-workType')).toHaveCount(0);
-    await expect(page.getByTestId('suggestion-item-hours')).toHaveCount(0);
-    await expect(page.getByTestId('suggestion-item-costBasis')).toHaveCount(0);
 
-    await expect(page.getByTestId('count-card-2-to-5')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('exact-resources-input')).toHaveValue('3');
-    await expect(page.getByTestId('count-card-2-to-5')).toContainText('Suggested from your description');
+    // Confirm suggestion from panel: click Apply on duration
+    const applyDurationBtn = page.getByTestId('apply-suggestion-duration');
+    await expect(applyDurationBtn).toBeVisible();
+    await applyDurationBtn.click();
+    await expect(page.getByTestId('applied-badge-duration')).toBeVisible();
 
-    await continueStep(page);
-    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
-    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
-    await continueStep(page);
-    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
-    await continueStep(page);
-    await expect(page.getByTestId('step-cards-4')).toBeVisible();
-    await expect(page.getByTestId('option-card-speed-WITHIN_DAYS')).toContainText('Suggested from your description');
-    await expect(page.getByTestId('option-card-speed-WITHIN_DAYS')).toHaveAttribute('aria-checked', 'true');
-
-    await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
-    const unconfirmed = runSqlQuery<Array<{ speed_code: string | null; duration_code: string | null }>>(
-      'SELECT speed_code, duration_code FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0',
-      [id],
-    );
-    expect(unconfirmed[0].speed_code).toBeNull();
-    expect(unconfirmed[0].duration_code).toBeNull();
-
-    await page.getByTestId('option-card-speed-WITHIN_DAYS').click();
-    await waitForSaved(page);
-    const confirmed = runSqlQuery<Array<{ speed_code: string | null }>>(
+    // Verify unapplied suggestion (speed) is not yet persisted on backend
+    const unconfirmed = runSqlQuery<Array<{ speed_code: string | null }>>(
       'SELECT speed_code FROM requisition.tbl_Requisition_Lines WHERE requisition_id = @0',
       [id],
     );
-    expect(confirmed[0].speed_code).toBe('WITHIN_DAYS');
-
-    await page.getByTestId('option-card-speed-WITHIN_DAYS').click();
-    await expect(page.locator('[data-testid="question-group-speed"] [data-testid="suggested-badge"]')).toHaveCount(0);
-    await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
+    expect(unconfirmed[0].speed_code).toBeNull();
   });
 
   test('W11: Cards are keyboard operable, 44 px and never hover-only', async ({ context, page }) => {

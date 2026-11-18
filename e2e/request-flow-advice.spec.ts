@@ -56,7 +56,7 @@ test.describe('Advice screen with the deterministic stub', () => {
 
     const started = Date.now();
     await openAdvicePage(context, page, token, differing);
-    await expect(page.getByRole('heading', { name: 'Reading your need' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Preparing your route recommendation|Reading your need/ })).toBeVisible();
     await screenshot(page, 'analysing');
 
     await expect(page.getByRole('heading', { name: /^You asked for .*You actually need/ })).toBeVisible({ timeout: 60000 });

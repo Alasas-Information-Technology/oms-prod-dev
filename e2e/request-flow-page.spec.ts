@@ -129,9 +129,9 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
     // Open Request Page
     await openRequestPage(context, page, r1Token, draft.id);
 
-    // Verify S6 Eyebrow & Title
-    await expect(page.getByText('Built-in governance')).toBeVisible({ timeout: 60000 });
-    await expect(page.getByRole('heading', { name: 'Routing your request for approval' })).toBeVisible();
+    // Verify Request Detail Container & Status Chip
+    await expect(page.getByTestId('request-detail-container')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByTestId('chip-status')).toContainText('In approval');
 
     // Verify Stage grouping (Route X has 3 stages: LM, BO, and People team + Procurement grouped)
     await expect(page.getByText(/^Line manager/)).toBeVisible();

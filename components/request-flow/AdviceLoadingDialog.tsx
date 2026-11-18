@@ -18,7 +18,7 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
       >
         <div className={styles.analysisHeader}>
           <div className={styles.orbFrame}>
-            <AiOrb decorative size="lg" state={paused ? 'error' : saving ? 'thinking' : 'reasoning'} colorToken="--foreground" />
+            <AiOrb decorative size="lg" state={saving ? 'thinking' : 'reasoning'} paused={paused} colorToken="--foreground" />
           </div>
           <div>
             <DialogTitle className={styles.analysisTitle}>Preparing your route recommendation</DialogTitle>

@@ -12,9 +12,9 @@ const paddingMap = {
 
 const surfaceMap = {
   default:
-    "bg-card text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs dark:border-white/[0.08] dark:shadow-none",
+    "bg-card text-card-foreground border border-border/40 shadow-lg hover:shadow-sm dark:border-white/[0.05] dark:shadow-none",
   solid:
-    "bg-card text-card-foreground border border-border/80 shadow-2xs hover:shadow-xs dark:border-white/[0.08]",
+    "bg-card text-card-foreground border border-border/40 shadow-lg hover:shadow-sm dark:border-white/[0.05]",
   glass:
     "bg-card/75 backdrop-blur-md text-card-foreground border border-border/60 shadow-xs hover:shadow-sm dark:bg-card/40 dark:border-white/[0.08]",
   bordered:

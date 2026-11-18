@@ -119,7 +119,8 @@ export function StepReview({
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             <span>Your Request Brief</span>
           </div>
-          <button
+          <Button
+            variant="ghost"
             type="button"
             data-testid="edit-brief-link"
             onClick={() => onEditStep(1)}
@@ -127,7 +128,7 @@ export function StepReview({
           >
             <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Edit need</span>
-          </button>
+          </Button>
         </div>
 
         {/* Brief metadata chips */}
@@ -196,7 +197,8 @@ export function StepReview({
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 The work
               </h2>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 data-testid="edit-the-work"
                 data-testid-step="2"
@@ -205,7 +207,7 @@ export function StepReview({
               >
                 <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Edit</span>
-              </button>
+              </Button>
             </div>
             <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
@@ -239,7 +241,8 @@ export function StepReview({
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Where and when
               </h2>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 data-testid="edit-where-when"
                 data-testid-step="2"
@@ -248,7 +251,7 @@ export function StepReview({
               >
                 <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Edit</span>
-              </button>
+              </Button>
             </div>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div>
@@ -294,7 +297,8 @@ export function StepReview({
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Budget
               </h2>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 data-testid="edit-budget"
                 data-testid-step="3"
@@ -303,7 +307,7 @@ export function StepReview({
               >
                 <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Edit</span>
-              </button>
+              </Button>
             </div>
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -462,14 +466,15 @@ export function StepReview({
                         className="flex items-start justify-between gap-2 text-danger"
                       >
                         <span className="leading-snug">{item.message}</span>
-                        <button
+                        <Button
+                          variant="ghost"
                           type="button"
                           data-testid={`jump-to-step-${item.step}`}
                           onClick={() => onEditStep(item.step)}
                           className="font-bold underline shrink-0 hover:text-danger/80 min-h-[32px] inline-flex items-center"
                         >
                           Step {item.step}
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -479,14 +484,15 @@ export function StepReview({
               {hasUnavailable ? (
                 <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
                   <span>An answer is no longer active.</span>
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     data-testid="jump-to-unavailable"
                     onClick={() => onEditStep(2)}
                     className="font-bold underline shrink-0 hover:text-amber-800 min-h-[32px] inline-flex items-center"
                   >
                     Fix in Step 2
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -511,8 +517,8 @@ export function StepReview({
             {/* Secondary actions: Back and Discard */}
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
               <Button
-                type="button"
                 variant="ghost"
+                type="button"
                 size="sm"
                 data-testid="review-back-button"
                 onClick={() => (onBack ? onBack() : onEditStep(3))}
@@ -524,8 +530,8 @@ export function StepReview({
 
               {onDiscard && (
                 <Button
-                  type="button"
                   variant="ghost"
+                  type="button"
                   size="sm"
                   data-testid="review-discard-button"
                   onClick={onDiscard}

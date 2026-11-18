@@ -10,10 +10,11 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CardRadioGroup, type CardOption } from './CardRadioGroup';
-import { budgetCost, type BudgetCostResult } from '@/lib/request-flow/budget-cost';
+import { budgetCost, formatFilsToAed, parseAedToFils, type BudgetCostResult } from '@/lib/request-flow/budget-cost';
 import type {
   AnswerKey,
   BudgetAutosaveInput,
@@ -43,24 +44,7 @@ interface StepBudgetProps {
   onBudgetChange: (budget: BudgetAutosaveInput) => void;
 }
 
-export function formatFilsToAed(fils: number | null | undefined): string {
-  if (typeof fils !== 'number' || !Number.isFinite(fils)) return 'AED 0.00';
-  const sign = fils < 0 ? '-' : '';
-  const absFils = Math.abs(fils);
-  const dirhams = Math.floor(absFils / 100);
-  const remFils = absFils % 100;
-  return `${sign}AED ${dirhams.toLocaleString('en-US')}.${remFils.toString().padStart(2, '0')}`;
-}
-
-export function parseAedToFils(val: string): number {
-  const clean = val.replace(/[^0-9.]/g, '');
-  if (!clean) return 0;
-  const parts = clean.split('.');
-  const dirhams = parseInt(parts[0] || '0', 10);
-  const filsStr = (parts[1] || '').padEnd(2, '0').slice(0, 2);
-  const fils = parseInt(filsStr || '0', 10);
-  return dirhams * 100 + fils;
-}
+export { formatFilsToAed, parseAedToFils } from '@/lib/request-flow/budget-cost';
 
 function BudgetDataLoading({ label }: { label: string }) {
   return (
@@ -102,11 +86,9 @@ export function StepBudget({
   // Grade map: gradeId -> resources placed
   const [selectedGrades, setSelectedGrades] = useState<Record<string, number>>(() => {
     if (savedBudget?.cost?.grades?.length) {
-      const map: Record<string, number> = {};
-      for (const g of savedBudget.cost.grades) {
-        if (g.gradeId) map[g.gradeId] = g.resources;
-      }
-      return map;
+      return Object.fromEntries(savedBudget.cost.grades
+        .filter((grade) => grade.gradeId)
+        .map((grade) => [grade.gradeId!, grade.resources]));
     }
     return {};
   });
@@ -124,11 +106,7 @@ export function StepBudget({
   // Budget line allocations: lineId -> amount in fils
   const [lineAllocations, setLineAllocations] = useState<Record<string, number>>(() => {
     if (savedBudget?.lines?.length) {
-      const map: Record<string, number> = {};
-      for (const l of savedBudget.lines) {
-        map[l.budgetLineId] = l.allocatedMinor;
-      }
-      return map;
+      return Object.fromEntries(savedBudget.lines.map((line) => [line.budgetLineId, line.allocatedMinor]));
     }
     return {};
   });
@@ -141,18 +119,13 @@ export function StepBudget({
         setReason(savedBudget.additionalBudgetReason || '');
       }
       if (savedBudget.cost?.grades?.length) {
-        const map: Record<string, number> = {};
-        for (const g of savedBudget.cost.grades) {
-          if (g.gradeId) map[g.gradeId] = g.resources;
-        }
-        setSelectedGrades(map);
+        setSelectedGrades(Object.fromEntries(savedBudget.cost.grades
+          .filter((grade) => grade.gradeId)
+          .map((grade) => [grade.gradeId!, grade.resources])));
       }
       if (savedBudget.lines?.length) {
-        const map: Record<string, number> = {};
-        for (const l of savedBudget.lines) {
-          map[l.budgetLineId] = l.allocatedMinor;
-        }
-        setLineAllocations(map);
+        setLineAllocations(Object.fromEntries(savedBudget.lines
+          .map((line) => [line.budgetLineId, line.allocatedMinor])));
       }
     }
   }, [savedBudget]);
@@ -219,7 +192,7 @@ export function StepBudget({
   };
 
   // Grade toggle / change handlers
-  const handleGradeToggle = (gradeId: string, minSal: number, maxSal: number) => {
+  const handleGradeToggle = (gradeId: string) => {
     const current = selectedGrades[gradeId];
     const next = { ...selectedGrades };
     if (current !== undefined) {
@@ -386,13 +359,12 @@ export function StepBudget({
                             }`}
                           >
                             <td className="p-3 text-center">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 data-testid={`grade-checkbox-${grade.code}`}
                                 aria-label={`Select grade ${grade.code}`}
                                 checked={isSelected}
-                                onChange={() =>
-                                  handleGradeToggle(grade.gradeId, grade.minSalaryMinor, grade.maxSalaryMinor)
+                                onCheckedChange={() =>
+                                  handleGradeToggle(grade.gradeId)
                                 }
                                 className="w-4 h-4 rounded border-border text-primary focus:ring-primary min-h-[24px] min-w-[24px] cursor-pointer"
                               />
@@ -526,12 +498,11 @@ export function StepBudget({
                             }`}
                           >
                             <td className="p-3 text-center">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 data-testid={`line-checkbox-${line.code}`}
                                 aria-label={`Select line ${line.code}`}
                                 checked={isSelected}
-                                onChange={() => handleLineToggle(line)}
+                                onCheckedChange={() => handleLineToggle(line)}
                                 className="w-4 h-4 rounded border-border text-primary focus:ring-primary min-h-[24px] min-w-[24px] cursor-pointer"
                               />
                             </td>

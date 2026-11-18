@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { AlertTriangle, BriefcaseBusiness, CalendarClock, Check, Clock3, Layers3, LayoutGrid, MapPin, Timer, Workflow } from 'lucide-react';
+import { AlertTriangle, Brain, BriefcaseBusiness, CalendarClock, Check, Clock3, Layers3, LayoutGrid, MapPin, Timer, Workflow } from 'lucide-react';
 import type {
   AnswerKey,
   ChosenAnswer,
@@ -16,7 +16,7 @@ import {
 } from '@/lib/request-flow/answers';
 import { CardRadioGroup, type CardOption } from './CardRadioGroup';
 import styles from './RequestEditor.module.css';
-import { Card } from '../ui/card';
+import { Card, CardHeader } from '../ui/card';
 
 const questionIcons = {
   workType: BriefcaseBusiness,
@@ -54,55 +54,25 @@ export function StepCards({
 
   return (
     <Card className="p-4 sm:p-6 space-y-6">
-      {/* Top Question Index for Brain Step (Spec 15.2a) */}
+      <CardHeader className='mb-4 flex gap-3 items-center'>
+        <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
+          <Brain className='text-primary' />
+        </div>
+        <div className="">
+          <h1 className='text-nold'>The Brain</h1>
+          <p className='text-muted-foreground'>Answer a few questions about what you need.</p>
+
+        </div>
+      </CardHeader>
+      {/* Mobile Question Counter for Brain Step */}
       {stepNumber === 2 && (
-        <div className="border-b border-border pb-4 space-y-2">
-          {/* Mobile counter: e.g. "5 of 7 answered" */}
+        <div className="lg:hidden border-b border-border pb-3">
           <div
             data-testid="brain-mobile-progress"
-            className="sm:hidden text-xs font-semibold text-muted-foreground"
+            className="text-xs font-semibold text-muted-foreground"
           >
             <span className="text-foreground">{answeredRequiredCount}</span> of {BRAIN_REQUIRED_QUESTIONS.length} required answered
           </div>
-
-          {/* Desktop horizontal jump index */}
-          <nav
-            aria-label="Brain questions index"
-            data-testid="brain-index"
-            className="hidden sm:flex flex-wrap items-center gap-2"
-          >
-            {keys.map((key, idx) => {
-              const isOptional = key === 'area';
-              const isAnswered = answers[key] !== null && answers[key]?.value !== '';
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  data-testid={`brain-index-item-${key}`}
-                  data-answered={isAnswered ? 'true' : 'false'}
-                  onClick={() => {
-                    const el = document.getElementById(`question-group-${key}`);
-                    el?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors min-h-[36px] ${
-                    isAnswered
-                      ? 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                  }`}
-                >
-                  <span className="font-mono text-[10px] text-muted-foreground">{idx + 1}.</span>
-                  <span>{ANSWER_LABELS[key]}</span>
-                  {isOptional && (
-                    <span className="text-[10px] uppercase opacity-70">(opt)</span>
-                  )}
-                  {isAnswered && (
-                    <Check className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
         </div>
       )}
 
@@ -144,7 +114,7 @@ export function StepCards({
               key={key}
               id={`question-group-${key}`}
               data-testid={`question-group-${key}`}
-              className="space-y-3 pt-2"
+              className="space-y-3 pt-2 scroll-mt-6"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className={`${editDesign ? "flex flex-wrap items-center gap-2 " : ""}text-base font-bold text-foreground sm:text-lg`}>
@@ -165,7 +135,7 @@ export function StepCards({
                 treatment={editDesign
                   ? key === 'level' || key === 'situation' ? 'rows'
                     : key === 'speed' || key === 'hours' || key === 'duration' ? 'compact'
-                    : 'tiles'
+                      : 'tiles'
                   : undefined}
                 ariaLabel={ANSWER_LABELS[key]}
                 options={options}

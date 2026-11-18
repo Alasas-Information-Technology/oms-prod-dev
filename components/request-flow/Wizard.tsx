@@ -343,17 +343,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
     });
   }, [answers, catalog, designation, needText, resources, step]);
 
+  const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+  const currentGrades = useMemo(() => budgetInput?.grades ?? savedBudget?.cost?.grades
+    ?.filter((grade) => Boolean(grade.gradeId))
+    .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources })) ?? [], [budgetInput?.grades, savedBudget?.cost?.grades]);
+  const currentLines = useMemo(() => budgetInput?.lines ?? savedBudget?.lines
+    ?.map((line) => ({ budgetLineId: line.budgetLineId, amountMinor: line.allocatedMinor })) ?? [], [budgetInput?.lines, savedBudget?.lines]);
+  const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+
   const budgetProblems = useMemo(() => {
     if (step !== 3) return [];
     const step3Problems: { key: string; message: string }[] = [];
 
     // Part A: Grades
     if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
-      const grades =
-        budgetInput?.grades ??
-        (savedBudget?.cost?.grades
-          ?.filter((g) => Boolean(g.gradeId))
-          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })) ?? []);
+      const grades = currentGrades;
       const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
       if (grades.length === 0) {
         step3Problems.push({ key: 'grades', message: 'Select at least one grade.' });
@@ -366,11 +370,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
 
     // Part B: Funding
-    const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
     if (!currentFunding) {
       step3Problems.push({ key: 'fundingType', message: 'Choose a funding type.' });
     } else if (currentFunding === 'UNBUDGETED') {
-      const reason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+      const reason = currentReason;
       if (!reason || reason.trim().length < 20) {
         step3Problems.push({
           key: 'reason',
@@ -378,16 +381,14 @@ export function Wizard({ initialDraftId }: WizardProps) {
         });
       }
     } else {
-      const lines =
-        budgetInput?.lines ??
-        (savedBudget?.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })) ?? []);
+      const lines = currentLines;
       if (lines.length === 0) {
         step3Problems.push({ key: 'lines', message: 'Select at least one budget line.' });
       }
     }
 
     return step3Problems;
-  }, [step, budgetInput, savedBudget, budgetOptions, resources]);
+  }, [step, currentFunding, currentGrades, currentLines, currentReason, budgetOptions, resources]);
 
   const allProblems = useMemo(() => {
     return [...problems, ...budgetProblems];
@@ -408,17 +409,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
         answers,
       });
       if (number === 3) {
-        const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
-        const currentGrades =
-          budgetInput?.grades ??
-          (savedBudget?.cost?.grades
-            ?.filter((g) => Boolean(g.gradeId))
-            .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })) ?? []);
-        const currentLines =
-          budgetInput?.lines ??
-          (savedBudget?.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })) ?? []);
-        const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
-
         let bValid = true;
         if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
           const totalPos = currentGrades.reduce((sum, g) => sum + g.resources, 0);
@@ -437,7 +427,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       }
     }
     return completed;
-  }, [answers, catalog, designation, needText, resources, budgetInput, savedBudget, budgetOptions]);
+  }, [answers, catalog, designation, needText, resources, currentFunding, currentGrades, currentLines, currentReason, budgetOptions]);
 
   function reasonValid(r: string): boolean {
     return r.trim().length >= 20 && r.trim().length <= 1000;
@@ -680,7 +670,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   return (
     <div className="flex min-h-screen flex-col justify-between">
+
       {gettingAdvice && <AdviceLoadingDialog saving />}
+
       <div className="mx-auto w-full space-y-6 px-4 py-6 pb-28">
         {conflictNotice ? (
           <div
@@ -702,6 +694,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
           <WizardRail
             currentStep={step}
             completedSteps={completedSteps}
+            answers={answers}
             onStepClick={(target) => {
               if (returnToReview) setReturnToReview(false);
               goToStep(target);
