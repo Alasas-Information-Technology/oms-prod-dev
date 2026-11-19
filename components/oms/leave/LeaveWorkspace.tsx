@@ -63,6 +63,7 @@ import {
   cancelLeaveRequest,
   createLeaveRequest,
   getLeaveFormContext,
+  getLeaveRequestById,
   getLeaveTypes,
   previewLeaveRequest,
   resubmitLeaveRequest,
@@ -78,6 +79,7 @@ import {
   type TeamAvailabilityResponse,
 } from "@/lib/api/leave-management";
 import { cn } from "@/lib/utils";
+import { LeaveApprovalDetailSheet } from "./LeaveApprovalDetailSheet";
 
 // =====================================================
 // DATA & TYPES
@@ -376,6 +378,10 @@ export function LeaveWorkspace() {
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [lastSubmitted, setLastSubmitted] =
     React.useState<LeaveRequestItem | null>(null);
+  const [inspectedApprovedLeave, setInspectedApprovedLeave] =
+    React.useState<LeaveRequestItem | null>(null);
+  const [inspectedDetailLoading, setInspectedDetailLoading] =
+    React.useState(false);
 
   // Load form context (types, balances, holidays, team, route, history)
   const loadFormContext = React.useCallback(async () => {
@@ -564,9 +570,68 @@ export function LeaveWorkspace() {
     };
   }, [startDate, endDate, previewData, holidays, isHalfDay]);
 
+  // Approved leave dates map (yyyy-MM-dd -> LeaveRequestItem) for logged-in user
+  const approvedLeaveMap = React.useMemo(() => {
+    const map = new Map<string, LeaveRequestItem>();
+    for (const req of myRequests) {
+      const status = (req.requestStatus || "").trim().toUpperCase();
+      const effective = (req.effectiveStatusLabel || "").trim().toUpperCase();
+      const isApproved =
+        status === "APPROVED" ||
+        status === "COMPLETED" ||
+        effective === "APPROVED";
+      if (!isApproved) continue;
+      if (editingRequest && req.leaveRequestId === editingRequest.leaveRequestId) {
+        continue;
+      }
+      if (!req.startDate || !req.endDate) continue;
+      const start = new Date(`${req.startDate.trim().slice(0, 10)}T00:00:00`);
+      const end = new Date(`${req.endDate.trim().slice(0, 10)}T00:00:00`);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) continue;
+      const [rangeStart, rangeEnd] = start <= end ? [start, end] : [end, start];
+      for (const day of eachDayOfInterval({ start: rangeStart, end: rangeEnd })) {
+        map.set(format(day, "yyyy-MM-dd"), req);
+      }
+    }
+    return map;
+  }, [myRequests, editingRequest]);
+
+  // Clear default/selected startDate if it lands on an already-approved leave date
+  React.useEffect(() => {
+    if (!startDate || approvedLeaveMap.size === 0) return;
+    const startIso = format(startDate, "yyyy-MM-dd");
+    if (approvedLeaveMap.has(startIso)) {
+      setStartDate(null);
+      setEndDate(null);
+    }
+  }, [approvedLeaveMap, startDate]);
+
+  const openApprovedLeaveDrawer = React.useCallback(
+    async (req: LeaveRequestItem) => {
+      setInspectedApprovedLeave(req);
+      setInspectedDetailLoading(true);
+      try {
+        const full = await getLeaveRequestById(req.leaveRequestId);
+        setInspectedApprovedLeave(full);
+      } catch {
+        // Keep summary item if full detail fetch fails
+      } finally {
+        setInspectedDetailLoading(false);
+      }
+    },
+    []
+  );
+
   // Calendar Click Handler
   const handleDateClick = React.useCallback(
     (clicked: Date) => {
+      const clickedIso = format(clicked, "yyyy-MM-dd");
+      const existingApproved = approvedLeaveMap.get(clickedIso);
+      if (existingApproved) {
+        void openApprovedLeaveDrawer(existingApproved);
+        return;
+      }
+
       if (!startDate || (startDate && endDate)) {
         setStartDate(clicked);
         setEndDate(null);
@@ -575,6 +640,18 @@ export function LeaveWorkspace() {
           setStartDate(clicked);
           setEndDate(null);
         } else {
+          const hasApprovedInRange = eachDayOfInterval({
+            start: startDate,
+            end: clicked,
+          }).some((day) => approvedLeaveMap.has(format(day, "yyyy-MM-dd")));
+
+          if (hasApprovedInRange) {
+            toast.error(
+              "Selected date range overlaps with an already approved leave. Please choose dates outside approved leave periods."
+            );
+            return;
+          }
+
           setEndDate(clicked);
           if (!isSameDay(clicked, startDate)) {
             setIsHalfDay(false);
@@ -582,7 +659,7 @@ export function LeaveWorkspace() {
         }
       }
     },
-    [startDate, endDate]
+    [startDate, endDate, approvedLeaveMap, openApprovedLeaveDrawer]
   );
 
   // Real File Upload Handler -> saves to <LEAVE_DOCUMENT_ROOT>/leaveDocument/<employeeId>
@@ -1345,6 +1422,7 @@ export function LeaveWorkspace() {
                         startDate={startDate}
                         endDate={endDate}
                         holidayDates={holidayDateSet}
+                        approvedLeaveMap={approvedLeaveMap}
                         onSelect={handleDateClick}
                       />
 
@@ -1358,6 +1436,7 @@ export function LeaveWorkspace() {
                         startDate={startDate}
                         endDate={endDate}
                         holidayDates={holidayDateSet}
+                        approvedLeaveMap={approvedLeaveMap}
                         onSelect={handleDateClick}
                       />
                     </div>
@@ -1379,6 +1458,10 @@ export function LeaveWorkspace() {
                       <div className="flex items-center gap-1.5">
                         <span className="size-2 rounded-full bg-slate-300 dark:bg-slate-600" />
                         <span>Non-working day</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="size-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900" />
+                        <span>Approved Leave</span>
                       </div>
                     </div>
                   </div>
@@ -2463,6 +2546,20 @@ export function LeaveWorkspace() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* APPROVED LEAVE DETAILS RIGHT-SIDE DRAWER */}
+      <LeaveApprovalDetailSheet
+        request={inspectedApprovedLeave}
+        detailLoading={inspectedDetailLoading}
+        open={inspectedApprovedLeave !== null}
+        onOpenChange={(open) => {
+          if (!open) setInspectedApprovedLeave(null);
+        }}
+        decisionComment=""
+        onDecisionCommentChange={() => {}}
+        deciding={false}
+        onDecision={() => {}}
+        onWithdraw={() => {}}
+      />
     </div>
   );
 }
@@ -2480,6 +2577,7 @@ interface MonthViewProps {
   startDate: Date | null;
   endDate: Date | null;
   holidayDates?: Set<string>;
+  approvedLeaveMap?: Map<string, LeaveRequestItem>;
   onSelect: (date: Date) => void;
 }
 
@@ -2492,6 +2590,7 @@ function MonthView({
   startDate,
   endDate,
   holidayDates,
+  approvedLeaveMap,
   onSelect,
 }: MonthViewProps) {
   const monthTitle = format(month, "MMMM yyyy");
@@ -2557,9 +2656,32 @@ function MonthView({
         {days.map((d) => {
           const dateObj = new Date(year, monthIdx, d);
           const isoStr = format(dateObj, "yyyy-MM-dd");
-          const isStart = startDate && isSameDay(dateObj, startDate);
-          const isEnd = endDate && isSameDay(dateObj, endDate);
+          const approvedInfo = approvedLeaveMap?.get(isoStr);
+          const isApprovedLeave = Boolean(approvedInfo);
+          const approvedStartIso = approvedInfo?.startDate
+            ? approvedInfo.startDate.trim().slice(0, 10)
+            : "";
+          const approvedEndIso = approvedInfo?.endDate
+            ? approvedInfo.endDate.trim().slice(0, 10)
+            : "";
+          const isApprovedSingle =
+            isApprovedLeave && approvedStartIso === approvedEndIso;
+          const isApprovedStart =
+            isApprovedLeave && !isApprovedSingle && isoStr === approvedStartIso;
+          const isApprovedEnd =
+            isApprovedLeave && !isApprovedSingle && isoStr === approvedEndIso;
+          const isApprovedMiddle =
+            isApprovedLeave &&
+            !isApprovedSingle &&
+            !isApprovedStart &&
+            !isApprovedEnd;
+
+          const isStart =
+            !isApprovedLeave && startDate && isSameDay(dateObj, startDate);
+          const isEnd =
+            !isApprovedLeave && endDate && isSameDay(dateObj, endDate);
           const isInRange =
+            !isApprovedLeave &&
             startDate &&
             endDate &&
             isAfter(dateObj, startDate) &&
@@ -2571,8 +2693,25 @@ function MonthView({
             <div
               key={`day-${d}`}
               onClick={() => onSelect(dateObj)}
+              title={
+                approvedInfo
+                  ? `Approved: ${approvedInfo.leaveTypeName || "Leave"} (${approvedInfo.requestNumber}) — Click to view details`
+                  : undefined
+              }
               className={cn(
-                "relative flex h-7 items-center justify-center cursor-pointer select-none",
+                "relative flex h-7 cursor-pointer items-center justify-center select-none",
+                isApprovedMiddle &&
+                  "bg-emerald-100/90 dark:bg-emerald-950/60",
+                isApprovedMiddle &&
+                  dateObj.getDay() === 0 &&
+                  "rounded-l-full",
+                isApprovedMiddle &&
+                  dateObj.getDay() === 6 &&
+                  "rounded-r-full",
+                isApprovedStart &&
+                  "rounded-l-full bg-emerald-100/90 dark:bg-emerald-950/60",
+                isApprovedEnd &&
+                  "rounded-r-full bg-emerald-100/90 dark:bg-emerald-950/60",
                 isInRange && "bg-blue-100/80 dark:bg-blue-900/40",
                 isStart &&
                   endDate &&
@@ -2587,21 +2726,31 @@ function MonthView({
               <span
                 className={cn(
                   "flex size-6 items-center justify-center text-[11px] transition-colors",
-                  (isStart || isEnd) &&
+                  (isApprovedSingle || isApprovedStart || isApprovedEnd) &&
+                    "rounded-full bg-emerald-600 font-bold text-white shadow-xs",
+                  isApprovedMiddle &&
+                    "font-semibold text-emerald-900 dark:text-emerald-200",
+                  !isApprovedLeave &&
+                    (isStart || isEnd) &&
                     "rounded-full bg-blue-600 font-bold text-white shadow-xs",
-                  isInRange && "font-semibold text-blue-900 dark:text-blue-100",
-                  !isStart &&
+                  !isApprovedLeave &&
+                    isInRange &&
+                    "font-semibold text-blue-900 dark:text-blue-100",
+                  !isApprovedLeave &&
+                    !isStart &&
                     !isEnd &&
                     !isInRange &&
                     isCurrent &&
                     "rounded-full ring-1 ring-blue-500 font-semibold text-blue-600",
-                  !isStart &&
+                  !isApprovedLeave &&
+                    !isStart &&
                     !isEnd &&
                     !isInRange &&
                     !isCurrent &&
                     isWknd &&
                     "text-slate-400 hover:rounded-full hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-slate-800",
-                  !isStart &&
+                  !isApprovedLeave &&
+                    !isStart &&
                     !isEnd &&
                     !isInRange &&
                     !isCurrent &&
