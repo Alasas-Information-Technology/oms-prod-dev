@@ -174,7 +174,7 @@ export function RequestsKpiCards({
   }, [providedKpis, requests]);
 
   const formattedConsumed = (kpis.budgetConsumed?.amount || 0) / 100;
-  const rawAllocated = kpis.budgetConsumed?.requested ?? kpis.budgetConsumed?.allocated ?? 0;
+  const rawAllocated = (kpis.budgetConsumed as any)?.requested ?? (kpis.budgetConsumed as any)?.allocated ?? 0;
   const formattedAllocated = rawAllocated / 100;
   const formattedSalary = (kpis.averageSalary?.amount || 0) / 100;
 

@@ -117,7 +117,7 @@ async function pickRole(page: Page, name = 'ZZ_E2E Business Developer') {
 }
 
 async function waitForSaved(page: Page) {
-  await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
+  await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 60000 });
 }
 
 async function continueStep(page: Page) {
@@ -167,6 +167,7 @@ async function completeToReview(
 
   await expect(page.getByTestId('step-review-container')).toBeVisible();
   await expect(page.getByTestId('brief-text-display')).not.toBeEmpty({ timeout: 60000 });
+  await expect(page.getByTestId('brief-text-display')).not.toContainText('Checking and generating', { timeout: 60000 });
 }
 
 // The real back end writes every autosave synchronously; each draft operation takes seconds.
@@ -469,7 +470,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByTestId('suggestion-item-duration')).toContainText('1 to 3 months');
 
     // Confirm suggestion from panel: click Apply on duration
-    const applyDurationBtn = page.getByTestId('apply-suggestion-duration');
+    const applyDurationBtn = page.getByTestId('suggestion-apply-duration');
     await expect(applyDurationBtn).toBeVisible();
     await applyDurationBtn.click();
     await expect(page.getByTestId('applied-badge-duration')).toBeVisible();

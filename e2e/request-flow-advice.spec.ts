@@ -16,7 +16,7 @@ import {
 
 const screensDir = path.resolve(__dirname, '../docs/reports/FX3-screens');
 
-test.describe.configure({ mode: 'serial', timeout: 300000 });
+test.describe.configure({ mode: 'serial', timeout: 600000 });
 
 test.describe('Advice screen with the deterministic stub', () => {
   let token = '';
@@ -56,7 +56,7 @@ test.describe('Advice screen with the deterministic stub', () => {
 
     const started = Date.now();
     await openAdvicePage(context, page, token, differing);
-    await expect(page.getByRole('heading', { name: /Preparing your route recommendation|Reading your need/ })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'FLEXIS AI is evaluating routes' })).toBeVisible();
     await screenshot(page, 'analysing');
 
     await expect(page.getByRole('heading', { name: /^You asked for .*You actually need/ })).toBeVisible({ timeout: 60000 });

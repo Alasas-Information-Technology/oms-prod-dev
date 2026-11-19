@@ -6,6 +6,12 @@
 @container (min-width: 720px) {
   .ledger { grid-template-columns: minmax(0, 1fr) minmax(17rem, 34%); }
 }
+.decisionPane { min-width: 0; align-self: start; }
+@media (min-width: 1280px) and (min-height: 850px) {
+  @container (min-width: 720px) {
+    .decisionPane { position: sticky; top: 1rem; max-height: calc(100dvh - 12rem); overflow-y: auto; }
+  }
+}
 .money { display: grid; gap: .75rem; padding: 1rem; border-radius: .75rem; background: var(--secondary-tint); font-variant-numeric: tabular-nums; }
 .money meter { width: 100%; height: .8rem; accent-color: var(--primary); }
 .routeChoice { transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }

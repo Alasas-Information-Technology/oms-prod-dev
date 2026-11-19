@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -9,18 +8,12 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  Clock,
   Edit2,
-  HelpCircle,
-  RotateCcw,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
-  getCatalog,
-  getRequestPage,
   previewRoute,
   readApiError,
   requestAdvice,
@@ -28,7 +21,6 @@ import {
   submitRoute,
 } from '@/lib/request-flow/api';
 import type {
-  ContractRoute,
   RequestCatalog,
   RequestPage,
   RouteAdvice,
@@ -37,7 +29,6 @@ import type {
 } from '@/lib/request-flow/types';
 import type { RouteScreen } from './types';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
-import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import styles from './ReviewAdvice.module.css';
 
 function fitText(fit: number | null | undefined): string {
@@ -64,7 +55,7 @@ function FourFacts({
   return (
     <dl
       data-testid="advice-four-facts"
-      className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
+      className="grid grid-cols-2 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
     >
       {entries.map(([label, value]) => (
         <div key={label} className="min-w-0">
@@ -76,17 +67,22 @@ function FourFacts({
   );
 }
 
-export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVersion: number }) {
+export function AdviceScreen({ draft, catalog, onSelectRoute, onEdit, onRefresh }: {
+  draft: RequestPage;
+  catalog: RequestCatalog;
+  onSelectRoute: (code: string) => void;
+  onEdit: (step: number) => void;
+  onRefresh: () => void;
+}) {
   const router = useRouter();
-  const editUrl = `/app/requests/${id}/edit`;
+  const id = draft.id;
+  const isSentBack = draft.status === 'SENT_BACK';
+  const [adoptedRoute, setAdoptedRoute] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [catalog, setCatalog] = useState<RequestCatalog>();
-  const [draft, setDraft] = useState<RequestPage | null>(null);
   const [advice, setAdvice] = useState<RouteAdvice>();
   const [screen, setScreen] = useState<RouteScreen>('analysing');
 
   const [selected, setSelected] = useState('');
-  const [isSentBack, setIsSentBack] = useState(false);
   const [note, setNote] = useState('');
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -102,19 +98,6 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
 
     async function analyse() {
       try {
-        const [loadedDraft, routeCatalog] = await Promise.all([getRequestPage(id), getCatalog()]);
-        if (controller.signal.aborted) return;
-        setDraft(loadedDraft);
-        setCatalog(routeCatalog);
-
-        if (loadedDraft.status !== 'DRAFT' && loadedDraft.status !== 'SENT_BACK') {
-          router.replace(`${editUrl}?adviceChanged=1`);
-          return;
-        }
-        if (loadedDraft.status === 'SENT_BACK') {
-          setIsSentBack(true);
-        }
-
         let result: RouteAdvice | undefined;
         let failure = readApiError(null);
         try {
@@ -126,7 +109,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
         if (controller.signal.aborted) return;
 
         if (result?.stale) {
-          router.replace(`${editUrl}?adviceChanged=1`);
+          onRefresh();
           return;
         }
 
@@ -150,7 +133,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
         }
       } catch (error) {
         if (controller.signal.aborted) return;
-        console.error('[AdviceScreen getRequestPage/getCatalog error]:', error);
+        console.error('[AdviceScreen analysis error]:', error);
         setMessage(readApiError(error).message ?? 'Could not load request. Return to Review and try again.');
         setScreen('error');
       }
@@ -158,7 +141,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
 
     void analyse();
     return () => controller.abort();
-  }, [attempt, editUrl, expectedVersion, id, router]);
+  }, [attempt, id, onRefresh]);
 
   useEffect(() => {
     if (!deadline) return;
@@ -202,7 +185,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           : 'CHOOSE_OTHER';
 
     const input: RouteSubmission = {
-      expectedVersion,
+      expectedVersion: draft.version,
       adviceId: advice?.adviceId ?? null,
       routeCode: code,
       decision,
@@ -220,8 +203,8 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
     } catch (error) {
       const details = readApiError(error);
       setErrorCode(details.code);
-      if (details.code === 'ADVICE_STALE' || details.code === 'DRAFT_VERSION_CONFLICT') {
-        router.replace(`${editUrl}?adviceChanged=1`);
+      if (details.code === 'ADVICE_STALE' || details.code === 'DRAFT_VERSION_CONFLICT' || details.code === 'REVISION_VERSION_CONFLICT') {
+        onRefresh();
         return;
       }
       if (
@@ -240,6 +223,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
 
   function choose(code: string) {
     setPreviews({});
+    setAdoptedRoute(null);
     setSelected(code);
   }
 
@@ -261,16 +245,16 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
   const routeFundingClass = route?.fundingClass || 'OPEX';
   const isB17Mismatch = lines.length > 0 && lineExpenseType !== routeFundingClass;
 
-  if (screen === 'analysing') return <AdviceLoadingDialog />;
+  if (screen === 'analysing') return <Card className="p-5"><p role="status">FLEXIS AI is evaluating routes…</p></Card>;
 
   return (
-    <div className={`w-full max-w-6xl mx-auto px-4 py-8 space-y-8 ${styles.result}`} data-testid="advice-screen-container">
+    <div className={`w-full min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 break-words ${styles.result}`} data-testid="advice-screen-container" aria-label="FLEXIS AI advice">
       {/* ============================================================ */}
       {/* 1. VERDICT HEADER WITH REQUISITION NUMBER (Spec 15.7) */}
       {/* ============================================================ */}
       <header
         data-testid="advice-verdict-header"
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6"
+        className="flex flex-col justify-between gap-4 border-b border-border pb-6"
       >
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -283,9 +267,9 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
             <span>·</span>
             <span>Route Evaluation</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display">
+          <h2 className="text-2xl  font-bold tracking-tight text-foreground font-display">
             {advice?.headline ?? (screen === 'error' ? 'Could not evaluate advice' : 'Advice unavailable')}
-          </h1>
+          </h2>
         </div>
 
         {/* Single requested amount display (Spec 15.7) */}
@@ -305,7 +289,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
         <section
           role="alert"
           data-testid="advice-error-banner"
-          className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-xs sm:text-sm text-destructive flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-xs sm:text-sm text-destructive flex flex-col justify-between gap-3"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-destructive" />
@@ -320,7 +304,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
               variant="outline"
               size="sm"
               data-testid="edit-budget-error-link"
-              onClick={() => router.push(`${editUrl}?step=3`)}
+              onClick={() => onEdit(3)}
               className="shrink-0 min-h-[36px] border-destructive/40 text-destructive hover:bg-destructive/10"
             >
               <Edit2 className="w-3.5 h-3.5 mr-1.5" />
@@ -331,9 +315,9 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
       )}
 
       {/* Unavailable screen state */}
-      {screen === 'unavailable' && (
+      {(screen === 'unavailable' || screen === 'error') && (
         <Card className="p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-foreground">Choose a route yourself</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -400,7 +384,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           data-testid="selected-route-panel"
           className="rounded-2xl border border-primary/20 bg-card p-6 shadow-sm space-y-5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex flex-col justify-between gap-4 border-b border-border pb-4">
             <div className="flex items-center gap-4">
               {/* Fit Ring SVG */}
               <div className="relative grid size-18 place-items-center shrink-0" data-testid="fit-ring">
@@ -703,7 +687,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
               Could not resolve approver chain. Select another route or return to Review.
             </p>
           ) : (
-            <div data-testid="who-will-approve-stages" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div data-testid="who-will-approve-stages" className="grid grid-cols-1 gap-3">
               {preview.steps.map((st, idx) => {
                 const isBudgetOwnerStep = st.stepKey === 'BUDGET_OWNER';
                 // Show line codes for budget owners per Spec 15.7
@@ -768,7 +752,7 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
           variant="outline"
           data-testid="edit-request-button"
           disabled={pending}
-          onClick={() => router.replace(editUrl)}
+          onClick={() => onEdit(1)}
           className="min-h-[44px]"
         >
           <Edit2 className="w-4 h-4 mr-2" />
@@ -782,10 +766,10 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
               variant="outline"
               data-testid="keep-asked-button"
               disabled={pending || !preview?.resolvable || !previews[asked.code]?.resolvable}
-              onClick={() => void submit(asked.code)}
-              className="min-h-[44px]"
+              onClick={() => { choose(asked.code); setAdoptedRoute(asked.code); onSelectRoute(asked.code); }}
+              className="min-h-11 max-w-full whitespace-normal"
             >
-              {isSentBack ? `Resubmit with ${asked.name}` : `Keep ${asked.name} anyway`}
+              {`Keep ${asked.name}`}
             </Button>
           )}
 
@@ -794,11 +778,16 @@ export function AdviceScreen({ id, expectedVersion }: { id: string; expectedVers
               type="button"
               data-testid="go-with-route-button"
               disabled={pending || !preview?.resolvable}
-              onClick={() => void submit(route.routeCode)}
-              className="min-h-[44px] gap-2 font-semibold shadow-sm"
+              onClick={() => { setAdoptedRoute(route.routeCode); onSelectRoute(route.routeCode); }}
+              className="min-h-11 max-w-full whitespace-normal gap-2 font-semibold shadow-sm"
             >
-              <span>{isSentBack ? `Resubmit with ${route.routeName}` : `Go with ${route.routeName}`}</span>
+              <span>{recommended ? 'Use recommended route' : `Use ${route.routeName}`}</span>
               <ArrowRight className="w-4 h-4" />
+            </Button>
+          )}
+          {adoptedRoute === selected && preview?.resolvable && (
+            <Button type="button" disabled={pending} onClick={() => void submit(selected)} className="min-h-11">
+              {isSentBack ? 'Resubmit requisition' : 'Submit requisition'}
             </Button>
           )}
         </div>

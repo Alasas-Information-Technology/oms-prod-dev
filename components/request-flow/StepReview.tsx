@@ -32,7 +32,7 @@ interface StepReviewProps {
   resources: number;
   preferredRouteCode?: string | null;
   needText?: string | null;
-  briefText: string;
+  advicePanel?: React.ReactNode;
   budget?: SavedBudgetDetail | null;
   advisorName: string;
   items: ValidationItem[];
@@ -70,7 +70,7 @@ export function StepReview({
   resources = 1,
   preferredRouteCode,
   needText,
-  briefText,
+  advicePanel,
   budget,
   advisorName,
   items,
@@ -103,90 +103,70 @@ export function StepReview({
   const linesList = budget?.lines || [];
 
   const requestedAmountMinor = budget?.cost?.requestedAmountMinor ?? 0;
-  const allocatedMinor = linesList.reduce((total, line) => total + line.allocatedMinor, 0);
+
 
   return (
     <div className={`space-y-6 ${styles.review}`} data-testid="step-review-container">
-      {/* ============================================================ */}
-      {/* 1. TOP BRIEF CARD (Spec 15.7) */}
-      {/* ============================================================ */}
-      <section
-        data-testid="brief-card"
-        className={`rounded-2xl p-5 sm:p-7 space-y-4 ${styles.brief}`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>Your Request Brief</span>
-          </div>
-          <Button
-            variant="ghost"
-            type="button"
-            data-testid="edit-brief-link"
-            onClick={() => onEditStep(1)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Edit need</span>
-          </Button>
-        </div>
-
-        {/* Brief metadata chips */}
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="font-semibold text-foreground bg-muted px-2.5 py-1 rounded-md">
-            Role: <strong className="text-primary font-bold">{displayRoleName}</strong>
-          </span>
-          <span className="text-muted-foreground bg-muted px-2.5 py-1 rounded-md">
-            Positions: <strong className="text-foreground">{resources}</strong>
-          </span>
-          <span className="text-muted-foreground bg-muted px-2.5 py-1 rounded-md">
-            Route in mind:{' '}
-            <strong className="text-foreground">
-              {preferredRoute ? preferredRoute.routeName : preferredRouteCode || 'Not sure yet'}
-            </strong>
-          </span>
-        </div>
-
-        {/* Server's generated brief text */}
-        <div className="space-y-1">
-          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Synthesised Summary
-          </div>
-          {loading && !briefText ? (
-            <p
-              data-testid="brief-text-display"
-              className="text-sm text-muted-foreground animate-pulse"
-              role="status"
-            >
-              Checking and generating summary…
-            </p>
-          ) : (
-            <p
-              data-testid="brief-text-display"
-              className="text-sm leading-relaxed text-foreground font-medium sm:text-base"
-            >
-              {briefText || 'Brief summary not available.'}
-            </p>
-          )}
-        </div>
-
-        {/* Manager's own words */}
-        {needText && needText.trim().length > 0 && (
-          <div className="space-y-1 pt-2 border-t border-border/60">
-            <div className="text-xs text-muted-foreground">In your words:</div>
-            <p className="text-xs text-muted-foreground/90 italic bg-muted/30 p-3 rounded-lg">
-              &ldquo;{needText}&rdquo;
-            </p>
-          </div>
-        )}
-      </section>
-
-      {/* ============================================================ */}
-      {/* 2. TWO-COLUMN LAYOUT: 3 SECTIONS ON LEFT, SIDE COLUMN ON RIGHT */}
-      {/* ============================================================ */}
       <div className={styles.ledger}>
-        {/* Left Column: 3 Detailed Sections */}
-        <div className="w-full min-w-0 flex-1 space-y-6">
+        <div className="min-w-0 space-y-6">
+          <section
+            data-testid="brief-card"
+            className={`rounded-2xl p-5 sm:p-7 space-y-4 ${styles.brief}`}
+          >
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]">
+              <div>
+                <dt className="text-sm text-muted-foreground">Role</dt>
+                <dd className="break-words text-xl font-semibold text-foreground">{displayRoleName}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">Positions</dt>
+                <dd className="text-xl font-semibold tabular-nums text-foreground">{resources}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">Selected route</dt>
+                <dd className="break-words text-xl font-semibold text-foreground">
+                  {preferredRoute?.routeName ?? preferredRouteCode ?? 'No route selected'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <h2>Request brief</h2>
+              </div>
+              <Button
+                variant="ghost"
+                type="button"
+                data-testid="edit-brief-link"
+                onClick={() => onEditStep(1)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Edit need</span>
+              </Button>
+            </div>
+
+            <ul data-testid="brief-text-display" className="list-disc space-y-2 pl-5 text-sm leading-relaxed">
+              {(['situation', 'speed', 'duration', 'hours', 'location', 'level', 'workType', 'area'] as const)
+                .filter((key) => answers[key])
+                .map((key) => {
+                  const item = valueLine(catalog, answers, key);
+                  return <li key={key}><strong>{item.label}</strong> · {item.value}</li>;
+                })}
+            </ul>
+
+            {/* Manager's own words */}
+            {needText && needText.trim().length > 0 && (
+              <div className="space-y-1 pt-2 border-t border-border/60">
+                <div className="text-xs text-muted-foreground">In your words:</div>
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground bg-muted/30 p-3 rounded-lg">
+                  &ldquo;{needText}&rdquo;
+                </p>
+              </div>
+            )}
+          </section>
+
           {/* Section 1: The work */}
           <section
             data-testid="section-the-work"
@@ -336,15 +316,6 @@ export function StepReview({
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Cost Basis</dt>
-                <dd
-                  data-testid="review-cost-basis"
-                  className="font-semibold text-sm text-foreground mt-0.5"
-                >
-                  {valueLine(catalog, answers, 'costBasis').value}
-                </dd>
-              </div>
-              <div>
                 <dt className="text-muted-foreground">Covered Status</dt>
                 <dd
                   data-testid="review-covered-status"
@@ -368,7 +339,7 @@ export function StepReview({
             {/* Budget Lines list */}
             {linesList.length > 0 && (
               <div className="pt-2 border-t border-border/60 space-y-2">
-                <div className="text-xs font-semibold text-foreground">Allocated Budget Lines</div>
+                <div className="text-xs font-semibold text-foreground">Selected budget line</div>
                 <ul
                   data-testid="review-budget-lines"
                   className="divide-y divide-border/60 border border-border rounded-lg overflow-hidden text-xs"
@@ -383,9 +354,6 @@ export function StepReview({
                         <div className="text-muted-foreground text-[11px]">
                           {line.name} · {line.ownerName || 'No owner'}
                         </div>
-                      </div>
-                      <div className="text-right tabular-nums font-bold text-foreground">
-                        {formatFilsToAed(line.allocatedMinor)}
                       </div>
                     </li>
                   ))}
@@ -406,21 +374,11 @@ export function StepReview({
               </div>
             )}
 
-            {/* Requested allocation summary bar */}
             <div className={styles.money}>
-              <span className="font-semibold text-foreground">Requested Allocation Amount</span>
-              <span
-                data-testid="review-requested-amount"
-                className="tabular-nums font-bold text-sm text-primary"
-              >
+              <span className="font-semibold text-foreground">Calculated request amount</span>
+              <span data-testid="review-requested-amount" className="tabular-nums font-semibold">
                 {formatFilsToAed(requestedAmountMinor)}
               </span>
-              {requestedAmountMinor > 0 && budget?.fundingType !== 'UNBUDGETED' && (
-                <>
-                  <meter aria-label="Budget line allocation coverage" max={requestedAmountMinor} value={Math.min(allocatedMinor, requestedAmountMinor)} />
-                  <span className="text-sm">{formatFilsToAed(allocatedMinor)} allocated to budget lines</span>
-                </>
-              )}
             </div>
           </section>
         </div>
@@ -429,9 +387,28 @@ export function StepReview({
         {/* Right Column: "Ready for advice" Side Panel (Spec 15.7) */}
         {/* ============================================================ */}
         <aside
-          aria-label="Ready for advice panel"
-          className="w-full min-w-0"
+          aria-label="Budget and FLEXIS AI advice"
+          className={styles.decisionPane}
         >
+          <Card className="mb-4 space-y-3 p-4 sm:p-5" data-testid="review-budget-availability">
+            <h2 className="text-base font-semibold">Budget available</h2>
+            {budget?.fundingType === 'UNBUDGETED' ? (
+              <p className="text-sm text-muted-foreground">Additional budget requested. Finance will review this request.</p>
+            ) : linesList.length === 1 ? (
+              <div className="space-y-2 text-sm">
+                <p className="break-words font-medium">{linesList[0].code} · {linesList[0].name}</p>
+                <p className="text-xl font-semibold tabular-nums">{formatFilsToAed(linesList[0].availableMinor)}</p>
+                <p className="text-muted-foreground">Requested {formatFilsToAed(requestedAmountMinor)}</p>
+                {!!linesList[0].reservedMinor && <p className="text-muted-foreground">Already reserved {formatFilsToAed(linesList[0].reservedMinor)}</p>}
+                {requestedAmountMinor > linesList[0].availableMinor + (linesList[0].reservedMinor ?? 0) && (
+                  <p className="text-destructive">Shortfall {formatFilsToAed(requestedAmountMinor - linesList[0].availableMinor - (linesList[0].reservedMinor ?? 0))}</p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{loading ? 'Checking budget…' : 'Select one budget line to see its available balance.'}</p>
+            )}
+          </Card>
+          {advicePanel ?? (
           <Card className={`p-5 space-y-5 ${styles.rail}`}>
             <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
               Ready for Advice
@@ -543,6 +520,7 @@ export function StepReview({
               )}
             </div>
           </Card>
+          )}
         </aside>
       </div>
     </div>

@@ -178,6 +178,7 @@ export interface BudgetAutosaveLineInput {
 }
 
 export interface BudgetAutosaveInput {
+  selectedBudgetLineId?: string | null;
   fundingType?: FundingType | null;
   additionalBudgetReason?: string | null;
   grades?: BudgetAutosaveGradeInput[];

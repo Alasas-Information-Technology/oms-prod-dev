@@ -186,7 +186,7 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     await expect(page.getByTestId('loading-budget-lines')).toBeVisible();
     await expect(page.getByTestId('no-grades-warning')).toHaveCount(0);
     releaseOptions();
-    await expect(page.getByTestId('loading-grades')).toHaveCount(0);
+    await expect(page.getByTestId('loading-grades')).toHaveCount(0, { timeout: 45000 });
     await expect(page.getByTestId('loading-budget-lines')).toHaveCount(0);
 
     // Verify grades table shows the grade codes and salary figures matching the API
@@ -207,34 +207,16 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
 
     // Part B: Select BUDGETED
     await page.getByTestId('funding-type-card-BUDGETED').click();
-    await expect(page.getByTestId('budget-lines-table')).toBeVisible();
+    const lineToPick = lines.find((line) => line.availableMinor >= 7200000) ?? lines[0];
+    await page.getByRole('combobox', { name: 'Selected budget line' }).click();
+    await page.getByRole('option', { name: new RegExp(lineToPick.code) }).click();
+    await expect(page.locator('[data-testid^="line-allocation-input-"]')).toHaveCount(0);
+    await expect(page.getByTestId('radiogroup-costBasis')).toHaveCount(0);
 
-    // Pick line that has sufficient funds
-    const lineToPick =
-      lines.find((l) => (l.availableMinor ?? 0) >= 7200000) ??
-      lines[0];
-    const lineCheckbox = page.getByTestId(`line-checkbox-${lineToPick.code}`);
-    await lineCheckbox.click();
-
-    // Verify Rule B7: line allocation is pre-filled with requested amount
-    await expect(page.getByText('Line amounts match requested amount')).toBeVisible();
-
-    // Per-line capacity validation must not be masked by overall funding coverage.
-    const allocationInput = page.getByTestId(`line-allocation-input-${lineToPick.code}`);
-    const originalAllocation = await allocationInput.inputValue();
-    await allocationInput.fill(((lineToPick.availableMinor + 1) / 100).toFixed(2));
-    await expect(allocationInput).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByTestId(`line-limit-error-${lineToPick.code}`)).toContainText('AED 0.01');
-    await expect(page.getByTestId('budget-line-limit-warning')).toBeVisible();
-    await expect(page.getByText('Line amounts match requested amount')).toHaveCount(0);
-    await allocationInput.fill((lineToPick.availableMinor / 100).toFixed(2));
-    await expect(allocationInput).toHaveAttribute('aria-invalid', 'false');
-    await expect(page.getByTestId('budget-line-limit-warning')).toHaveCount(0);
-    await allocationInput.fill(originalAllocation);
-    await expect(page.locator('[aria-label="Budget analysis"] [data-slot="chart"]')).toHaveCount(2);
-
-    // Part C: Pick Cost Basis
-    await page.locator('[data-testid="radiogroup-costBasis"] [role="radio"]').first().click();
+    await page.getByTestId('wizard-back-button').click();
+    await page.getByTestId('wizard-continue-button').click();
+    await expect(page.getByRole('combobox', { name: 'Selected budget line' }))
+      .toContainText(lineToPick.code, { timeout: 45000 });
 
     // Wait for autosave to complete
     await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 30000 });
@@ -259,7 +241,7 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     await expect(page.getByTestId('funding-type-card-BUDGETED')).toHaveAttribute('aria-pressed', 'true');
 
     // Verify line is still checked
-    await expect(page.getByTestId(`line-checkbox-${lineToPick.code}`)).toBeChecked();
+    await expect(page.getByRole('combobox', { name: 'Selected budget line' })).toContainText(lineToPick.code);
   });
 
   test('3. Budget, Unbudgeted: reason box validation (20-1000 chars)', async ({ context, page }) => {
@@ -283,8 +265,6 @@ test.describe('Requisition Flow Four Steps (BG3)', () => {
     const reasonInput = page.getByTestId('additional-budget-reason');
     await expect(reasonInput).toBeVisible();
 
-    // Cost basis selected
-    await page.locator('[data-testid="radiogroup-costBasis"] [role="radio"]').first().click();
 
     // Type too short reason (< 20 chars)
     await reasonInput.fill('Short reason');

@@ -1,8 +1,8 @@
 "use client";
 
 import { useReducedMotion } from 'motion/react';
-import React, { useState, useEffect, useMemo, useId } from 'react';
-import { AlertTriangle, Banknote, Building2, Check, User, CircleAlert } from 'lucide-react';
+import React, { useMemo, useId } from 'react';
+import { AlertTriangle, Banknote, Building2, Check, CircleAlert } from 'lucide-react';
 import styles from './BudgetStep.module.css';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -13,23 +13,16 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { CardRadioGroup, type CardOption } from './CardRadioGroup';
-import { budgetCost, formatFilsToAed, parseAedToFils, type BudgetCostResult } from '@/lib/request-flow/budget-cost';
+import { budgetCost, formatFilsToAed, type BudgetCostResult } from '@/lib/request-flow/budget-cost';
 import type {
-  AnswerKey,
   BudgetAutosaveInput,
-  BudgetOptionLine,
   BudgetOptionsResult,
-  ChosenAnswer,
   FundingType,
-  RequestCatalog,
   SavedBudgetDetail,
 } from '@/lib/request-flow/types';
-import { optionsFor } from '@/lib/request-flow/answers';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface StepBudgetProps {
-  requestId: string;
-  catalog: RequestCatalog;
   resources: number;
   roleName?: string;
   levelName?: string;
@@ -39,8 +32,7 @@ interface StepBudgetProps {
   optionsError?: string | null;
   onRetryOptions?: () => void;
   savedBudget: SavedBudgetDetail | null;
-  answers: Record<AnswerKey, ChosenAnswer | null>;
-  onSelectAnswer: (key: AnswerKey, value: string, label: string) => void;
+  draftBudget: BudgetAutosaveInput | null;
   onBudgetChange: (budget: BudgetAutosaveInput) => void;
 }
 
@@ -64,8 +56,6 @@ function BudgetDataLoading({ label }: { label: string }) {
 }
 
 export function StepBudget({
-  requestId,
-  catalog,
   resources,
   roleName = 'Role',
   levelName = 'Level',
@@ -75,60 +65,22 @@ export function StepBudget({
   optionsError = null,
   onRetryOptions,
   savedBudget,
-  answers,
-  onSelectAnswer,
+  draftBudget,
   onBudgetChange,
 }: StepBudgetProps) {
   const reasonHelpId = useId();
   const reducedMotion = useReducedMotion();
 
-  // Part A: Grades state
-  // Grade map: gradeId -> resources placed
-  const [selectedGrades, setSelectedGrades] = useState<Record<string, number>>(() => {
-    if (savedBudget?.cost?.grades?.length) {
-      return Object.fromEntries(savedBudget.cost.grades
-        .filter((grade) => grade.gradeId)
-        .map((grade) => [grade.gradeId!, grade.resources]));
-    }
-    return {};
-  });
-
-  // Part B: Funding type state
-  const [fundingType, setFundingType] = useState<FundingType | null>(() => {
-    return savedBudget?.fundingType ?? null;
-  });
-
-  // Reason for UNBUDGETED
-  const [reason, setReason] = useState<string>(() => {
-    return savedBudget?.additionalBudgetReason ?? '';
-  });
-
-  // Budget line allocations: lineId -> amount in fils
-  const [lineAllocations, setLineAllocations] = useState<Record<string, number>>(() => {
-    if (savedBudget?.lines?.length) {
-      return Object.fromEntries(savedBudget.lines.map((line) => [line.budgetLineId, line.allocatedMinor]));
-    }
-    return {};
-  });
-
-  // Sync from savedBudget when it loads or refreshes
-  useEffect(() => {
-    if (savedBudget) {
-      if (savedBudget.fundingType) setFundingType(savedBudget.fundingType);
-      if (savedBudget.additionalBudgetReason !== undefined) {
-        setReason(savedBudget.additionalBudgetReason || '');
-      }
-      if (savedBudget.cost?.grades?.length) {
-        setSelectedGrades(Object.fromEntries(savedBudget.cost.grades
-          .filter((grade) => grade.gradeId)
-          .map((grade) => [grade.gradeId!, grade.resources])));
-      }
-      if (savedBudget.lines?.length) {
-        setLineAllocations(Object.fromEntries(savedBudget.lines
-          .map((line) => [line.budgetLineId, line.allocatedMinor])));
-      }
-    }
-  }, [savedBudget]);
+  const grades = draftBudget?.grades ?? savedBudget?.grades;
+  const selectedGrades = useMemo(
+    () => Object.fromEntries((grades ?? []).map(({ gradeId, resources }) => [gradeId, resources])),
+    [grades],
+  );
+  const fundingType = draftBudget ? draftBudget.fundingType ?? null : savedBudget?.fundingType ?? null;
+  const reason = draftBudget ? draftBudget.additionalBudgetReason ?? '' : savedBudget?.additionalBudgetReason ?? '';
+  const selectedLineId = draftBudget?.selectedBudgetLineId !== undefined
+    ? draftBudget.selectedBudgetLineId ?? ''
+    : savedBudget?.lines.length === 1 ? savedBudget.lines[0].budgetLineId : '';
 
   const planningMonths = options?.months ?? 3;
 
@@ -149,15 +101,9 @@ export function StepBudget({
   const requestedAmountMinor = costCalculation.requestedAmountMinor;
   const totalTickedResources = Object.values(selectedGrades).reduce((a, b) => a + b, 0);
 
-  const totalAllocatedFils = Object.values(lineAllocations).reduce((sum, amount) => sum + amount, 0);
-  const fundingDifference = requestedAmountMinor - totalAllocatedFils;
   const fullCostMax = costCalculation.fullCostMaxMinor;
   const fullCostMin = costCalculation.fullCostMinMinor;
   const showFundingCoverage = fundingType === 'BUDGETED' || fundingType === 'UNALLOCATED';
-
-  const overdrawnLines = showFundingCoverage
-    ? (options?.lines ?? []).filter((line) => (lineAllocations[line.budgetLineId] ?? 0) > line.availableMinor)
-    : [];
   const gradeChartData = costCalculation.grades.map((grade) => ({
     name: options?.grades.find((item) => item.gradeId === grade.gradeId)?.code ?? 'Saved grade',
     minimum: grade.minCostMinor / 100,
@@ -170,24 +116,17 @@ export function StepBudget({
     nextGrades: Record<string, number>,
     nextFunding: FundingType | null,
     nextReason: string,
-    nextLines: Record<string, number>,
+    nextLineId: string,
   ) => {
     const gradesPayload = Object.entries(nextGrades)
-      .filter(([_, count]) => count > 0)
+      .filter(([, count]) => count > 0)
       .map(([gradeId, count]) => ({ gradeId, resources: count }));
-
-    const linesPayload =
-      nextFunding === 'UNBUDGETED'
-        ? []
-        : Object.entries(nextLines)
-            .filter(([_, amt]) => amt > 0)
-            .map(([budgetLineId, amountMinor]) => ({ budgetLineId, amountMinor }));
 
     onBudgetChange({
       fundingType: nextFunding,
       additionalBudgetReason: nextFunding === 'UNBUDGETED' ? nextReason : null,
       grades: gradesPayload,
-      lines: linesPayload,
+      selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
     });
   };
 
@@ -202,59 +141,25 @@ export function StepBudget({
       const remaining = Math.max(1, resources - totalTickedResources);
       next[gradeId] = remaining;
     }
-    setSelectedGrades(next);
-    emitChange(next, fundingType, reason, lineAllocations);
+
+    emitChange(next, fundingType, reason, selectedLineId);
   };
 
   const handleGradeCountChange = (gradeId: string, countStr: string) => {
     const count = parseInt(countStr, 10);
     const validCount = isNaN(count) || count < 1 ? 1 : count;
     const next = { ...selectedGrades, [gradeId]: validCount };
-    setSelectedGrades(next);
-    emitChange(next, fundingType, reason, lineAllocations);
+
+    emitChange(next, fundingType, reason, selectedLineId);
   };
 
   // Funding type handler
   const handleFundingTypeChange = (ft: FundingType) => {
-    setFundingType(ft);
-    let nextLines = lineAllocations;
-    if (ft === 'UNBUDGETED') {
-      nextLines = {};
-      setLineAllocations({});
-    }
-    emitChange(selectedGrades, ft, reason, nextLines);
-  };
 
-  // Line allocation toggle / amount change handlers
-  const handleLineToggle = (line: BudgetOptionLine) => {
-    const current = lineAllocations[line.budgetLineId];
-    const next = { ...lineAllocations };
-    if (current !== undefined) {
-      delete next[line.budgetLineId];
-    } else {
-      // If first line picked, pre-fill with whole requested amount (Rule B7)
-      const existingSum = Object.values(lineAllocations).reduce((a, b) => a + b, 0);
-      const needed = Math.max(0, requestedAmountMinor - existingSum);
-      next[line.budgetLineId] = needed > 0 ? needed : line.availableMinor;
-    }
-    setLineAllocations(next);
-    emitChange(selectedGrades, fundingType, reason, next);
-  };
+    const nextLineId = ft === 'UNBUDGETED' ? '' : selectedLineId;
 
-  const handleLineAmountChange = (budgetLineId: string, aedInput: string) => {
-    const fils = parseAedToFils(aedInput);
-    const next = { ...lineAllocations, [budgetLineId]: fils };
-    setLineAllocations(next);
-    emitChange(selectedGrades, fundingType, reason, next);
+    emitChange(selectedGrades, ft, reason, nextLineId);
   };
-
-  // Part C: Cost basis options
-  const costBasisOptions: CardOption[] = optionsFor(catalog, 'costBasis').map((opt) => ({
-    value: opt.value,
-    label: opt.label,
-    hint: opt.hint,
-    testId: `option-card-costBasis-${opt.value}`,
-  }));
 
   const dataReady = !optionsLoading && !optionsError;
   const noGradesAvailable = !options?.grades || options.grades.length === 0;
@@ -463,98 +368,28 @@ export function StepBudget({
 
             {/* Case 1: BUDGETED or UNALLOCATED -> Lines table */}
             {optionsLoading ? <BudgetDataLoading label="budget lines" /> : dataReady && showFundingCoverage && (
-              <div className="space-y-4 pt-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">Available Budget Lines</h3>
-                  <span className="text-xs text-muted-foreground">Fiscal Year: {options?.fiscalYear || 'Open'}</span>
-                </div>
+              <div className="space-y-2">
+                <label htmlFor={reasonHelpId + '-line'} className="text-sm font-semibold">Selected budget line</label>
+                {savedBudget && savedBudget.lines.length > 1 && !selectedLineId && (
+                  <p className="text-sm text-muted-foreground">This draft used multiple lines. Choose one to continue.</p>
+                )}
+                <Select value={selectedLineId} onValueChange={(id) => {
 
-                <div tabIndex={0} role="region" aria-label="Available budget lines" className="overflow-x-auto border border-border rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
-                  <table className="w-full text-left text-sm" data-testid="budget-lines-table">
-                    <thead className="bg-muted/50 border-b border-border text-xs uppercase text-muted-foreground font-semibold">
-                      <tr>
-                        <th scope="col" className="p-3 w-12 text-center">Pick</th>
-                        <th scope="col" className="p-3">Line Code & Name</th>
-                        <th scope="col" className="p-3">Type / Unit</th>
-                        <th scope="col" className="p-3">Owner</th>
-                        <th scope="col" className="p-3 text-right">Available</th>
-                        <th scope="col" className="p-3 w-40 text-right">Allocated (AED)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {options?.lines?.map((line) => {
-                        const isSelected = lineAllocations[line.budgetLineId] !== undefined;
-                        const allocatedFils = lineAllocations[line.budgetLineId] ?? 0;
-                        const allocatedAed = (allocatedFils / 100).toFixed(2);
-                        const excess = allocatedFils - line.availableMinor;
-                        const errorId = `line-limit-${line.budgetLineId}`;
-
-                        return (
-                          <tr
-                            key={line.budgetLineId}
-                            data-testid={`line-row-${line.code}`}
-                            className={`transition-colors ${
-                              isSelected ? 'bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/30'
-                            }`}
-                          >
-                            <td className="p-3 text-center">
-                              <Checkbox
-                                data-testid={`line-checkbox-${line.code}`}
-                                aria-label={`Select line ${line.code}`}
-                                checked={isSelected}
-                                onCheckedChange={() => handleLineToggle(line)}
-                                className="w-4 h-4 rounded border-border text-primary focus:ring-primary min-h-[24px] min-w-[24px] cursor-pointer"
-                              />
-                            </td>
-                            <td className="p-3">
-                              <div className="font-semibold text-foreground">{line.code}</div>
-                              <div className="text-xs text-muted-foreground">{line.name}</div>
-                            </td>
-                            <td className="p-3 text-xs">
-                              <span className="font-semibold text-foreground">{line.expenseType}</span>
-                              <div className="text-muted-foreground">{line.unitName}</div>
-                            </td>
-                            <td className="p-3 text-xs">
-                              <div className="flex items-center gap-1.5 text-foreground">
-                                <User className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-                                <span>{line.ownerName || 'No owner assigned'}</span>
-                              </div>
-                            </td>
-                            <td className="p-3 text-right tabular-nums text-xs font-semibold text-foreground">
-                              {formatFilsToAed(line.availableMinor)}
-                            </td>
-                            <td className="p-3 text-right">
-                              {isSelected ? (
-                                <>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  min={0.01}
-                                  data-testid={`line-allocation-input-${line.code}`}
-                                  aria-label={`Allocation amount for line ${line.code}`}
-                                  aria-invalid={excess > 0}
-                                  aria-describedby={excess > 0 ? errorId : undefined}
-                                  value={allocatedAed}
-                                  onChange={(e) => handleLineAmountChange(line.budgetLineId, e.target.value)}
-                                  className="w-32 h-9 min-h-[36px] ml-auto text-right tabular-nums text-sm"
-                                />
-                                {excess > 0 && (
-                                  <p id={errorId} role="alert" className="mt-2 text-xs text-destructive" data-testid={`line-limit-error-${line.code}`}>
-                                    Exceeds available budget by {formatFilsToAed(excess)}. Reduce this amount or use another line.
-                                  </p>
-                                )}
-                                </>
-                              ) : (
-                                <span className="text-xs text-muted-foreground italic">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
+                  emitChange(selectedGrades, fundingType, reason, id);
+                }}>
+                  <SelectTrigger id={reasonHelpId + '-line'} size="lg" disabled={requestedAmountMinor <= 0} className="min-w-0 text-sm">
+                    <SelectValue placeholder="Choose a budget line" />
+                  </SelectTrigger>
+                  <SelectContent className="max-w-[calc(100vw-2rem)]">
+                    {options?.lines.map((line) => (
+                      <SelectItem key={line.budgetLineId} value={line.budgetLineId}>
+                        {line.code} · {line.name} · {formatFilsToAed(line.availableMinor)} available
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!options?.lines.length && <p className="text-sm text-muted-foreground">No eligible budget lines are available.</p>}
+                <p className="text-sm text-muted-foreground">The calculated amount is reserved when you submit.</p>
               </div>
             )}
 
@@ -575,8 +410,8 @@ export function StepBudget({
                   value={reason}
                   onChange={(e) => {
                     const nextVal = e.target.value;
-                    setReason(nextVal);
-                    emitChange(selectedGrades, fundingType, nextVal, lineAllocations);
+
+                    emitChange(selectedGrades, fundingType, nextVal, selectedLineId);
                   }}
                   rows={4}
                   className="resize-y min-h-[100px] text-sm"
@@ -591,28 +426,6 @@ export function StepBudget({
             )}
           </Card>
 
-          {/* ============================================================ */}
-          {/* PART C: COST BASIS (Spec 15.2 C) */}
-          {/* ============================================================ */}
-          <Card className="space-y-4 p-4 sm:p-6">
-            <div>
-              <h2 className="text-lg font-bold text-foreground">C. Cost Basis *</h2>
-              <p className="text-sm text-muted-foreground mt-1">Select the cost basis model for this requisition.</p>
-            </div>
-
-            <CardRadioGroup
-              treatment="compact"
-              ariaLabel="Cost basis"
-              options={costBasisOptions}
-              selected={answers.costBasis?.value ?? null}
-              onSelect={(value) => {
-                const option = costBasisOptions.find((o) => o.value === value);
-                onSelectAnswer('costBasis', value, option?.label ?? value);
-              }}
-              idPrefix="answer-costBasis"
-              testId="radiogroup-costBasis"
-            />
-          </Card>
         </div>
         <aside className={styles.analysis} aria-label="Budget analysis">
           {dataReady && !noGradesAvailable && (
@@ -640,38 +453,6 @@ export function StepBudget({
               {options?.reserveMonths && options.reserveMonths < planningMonths ? (
                 <p className={styles.caption} data-testid="reserve-cost-notice">Allocation reserves {options.reserveMonths} months of the full cost.</p>
               ) : null}
-            </section>
-          )}
-          {dataReady && showFundingCoverage && (
-            <section className={styles.chart} aria-label="Funding coverage">
-              <div className={styles.chartHeader}><h3>Funding coverage</h3><span>AED</span></div>
-              <ChartContainer config={{ amount: { label: 'Amount', color: 'var(--foreground)' } }} className="w-full aspect-auto h-36 mt-4">
-                <BarChart accessibilityLayer layout="vertical" data={[
-                  { name: 'Requested', amount: requestedAmountMinor / 100, fill: 'var(--foreground)' },
-                  { name: 'Allocated', amount: totalAllocatedFils / 100, fill: overdrawnLines.length ? 'var(--destructive)' : 'var(--primary)' },
-                ]} margin={{ right: 12 }}>
-                  <CartesianGrid horizontal={false} />
-                  <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width={70} />
-                  <XAxis type="number" tickFormatter={compactAed} tickLine={false} axisLine={false} />
-                  <ChartTooltip content={<ChartTooltipContent formatter={(value) => formatFilsToAed(Math.round(Number(value) * 100))} />} />
-                  <Bar dataKey="amount" radius={3} maxBarSize={18} isAnimationActive={reducedMotion === false} animationDuration={350} animationEasing="ease-out" />
-                </BarChart>
-              </ChartContainer>
-              <dl className={styles.summary}>
-                <div><dt>Allocated</dt><dd>{formatFilsToAed(totalAllocatedFils)}</dd></div>
-                <div><dt>{fundingDifference >= 0 ? 'Still to allocate' : 'Over allocated'}</dt><dd>{formatFilsToAed(Math.abs(fundingDifference))}</dd></div>
-              </dl>
-              <div aria-live="polite" className="mt-4">
-                {overdrawnLines.length > 0 ? (
-                  <Alert variant="destructive" data-testid="budget-line-limit-warning">
-                    <AlertTriangle aria-hidden="true" />
-                    <AlertTitle className="line-clamp-none">Budget line limit exceeded</AlertTitle>
-                    <AlertDescription>{overdrawnLines.map((line) => line.code).join(', ')}: reduce allocations to the available balance or split funding across other lines.</AlertDescription>
-                  </Alert>
-                ) : requestedAmountMinor > 0 && fundingDifference === 0 ? (
-                  <p className={styles.match}><Check size={16} aria-hidden="true" /> Line amounts match requested amount</p>
-                ) : <p className={styles.caption}>{requestedAmountMinor === 0 ? 'Select grades to set the requested amount.' : fundingDifference > 0 ? 'Allocate the remaining amount to budget lines.' : 'Reduce allocations to match the requested amount.'}</p>}
-              </div>
             </section>
           )}
         </aside>
