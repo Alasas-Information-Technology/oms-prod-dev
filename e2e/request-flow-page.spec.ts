@@ -138,7 +138,7 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
     await expect(page.getByText('Confirms the need')).toBeVisible();
     await expect(page.getByText(/^Budget owner/)).toBeVisible();
     await expect(page.getByText('OPEX budget check')).toBeVisible();
-    await expect(page.getByText(/^People team and Procurement/)).toBeVisible();
+    await expect(page.getByText(/^(People|HR) team and Procurement/)).toBeVisible();
     await expect(page.getByText('Vendor and policy check')).toBeVisible();
 
     // Verify Status text (not color only)
@@ -176,8 +176,8 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
     await openRequestPage(context, page, r1Token, draft.id);
 
     // Verify: Parallel stage row is "Reviewing" because Procurement has not yet approved
-    await expect(page.getByText(/^People team and Procurement/)).toBeVisible({ timeout: 60000 });
-    const parallelRow = page.locator('div', { has: page.getByText(/^People team and Procurement/) }).first();
+    await expect(page.getByText(/^(People|HR) team and Procurement/)).toBeVisible({ timeout: 60000 });
+    const parallelRow = page.locator('div', { has: page.getByText(/^(People|HR) team and Procurement/) }).first();
     await expect(parallelRow.getByText('Reviewing').first()).toBeVisible();
 
     // Capture screenshot: parallel stage

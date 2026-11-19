@@ -151,7 +151,7 @@ test.describe('Requisition Flow Screens Spec 15.7 (BG4)', () => {
     await expect(summary).toContainText(expectedAed);
     await expect(summary.getByRole('columnheader', { name: 'FLEXIS advice' })).toBeVisible();
     await summary.getByText('Brain parameters', { exact: true }).click();
-    await expect(summary.getByRole('cell', { name: 'Not assessed separately' })).toHaveCount(8);
+    await expect(summary.getByRole('table').first().getByRole('row')).toHaveCount(9);
     await page.getByText('Compare all routes', { exact: true }).click();
     const rankingList = page.getByTestId('routes-ranking-list');
     for (const item of sharedAdvice.ranking) {

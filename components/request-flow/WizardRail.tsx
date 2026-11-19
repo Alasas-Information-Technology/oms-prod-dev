@@ -15,7 +15,7 @@ export interface StepDefinition {
 }
 
 export const WIZARD_STEPS: StepDefinition[] = [
-  { number: 1, label: 'The need', shortName: 'Need', icon: MessageCircle },
+  { number: 1, label: 'The Need', shortName: 'Need', icon: MessageCircle },
   { number: 2, label: 'Brain', shortName: 'Brain', icon: Brain },
   { number: 3, label: 'Budget', shortName: 'Budget', icon: Banknote },
   { number: 4, label: 'Review', shortName: 'Review', icon: FileChartColumnIncreasing },

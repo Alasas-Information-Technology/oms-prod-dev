@@ -30,6 +30,7 @@ import {
 } from "@/lib/request-flow/api";
 import { WIZARD_STEPS } from "./WizardRail";
 import { Badge } from "../ui/badge";
+import AiOrb from "../ui/ai-orb";
 
 export type SaveStatus = "IDLE" | "SAVING" | "SAVED" | "ERROR" | "CONFLICT";
 
@@ -474,11 +475,26 @@ export function WizardToolbar({
                 data-testid="wizard-continue-button"
                 disabled={continueDisabled}
                 onClick={onContinue}
-                icon={ArrowRight}
+                icon={currentStep === 4 ? "" : ArrowRight}
                 iconPlacement="right"
                 size="lg"
-                className={`inline-flex min-h-[44px] h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 sm:px-7 text-sm font-semibold hover:bg-primary/92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all shadow-sm active:scale-[0.98] ${currentStep === totalSteps ? "text-foreground dark:text-primary-foreground" : "text-primary-foreground"}`}
+                className={`
+                  inline-flex min-h-[44px]
+                   h-11 items-center justify-center gap-1.5 
+                   rounded-lg bg-primary px-5 sm:px-7 text-sm 
+                   font-semibold hover:bg-primary/92 
+                   focus-visible:outline-none focus-visible:ring-2 
+                   focus-visible:ring-ring focus-visible:ring-offset-2 
+                   disabled:cursor-not-allowed disabled:opacity-50 
+                   transition-all shadow-sm active:scale-[0.98] 
+                   ${currentStep === totalSteps ? "text-foreground dark:text-primary-foreground" : "text-primary-foreground"}`}
               >
+                {currentStep === 4 && <AiOrb
+                  state={continueDisabled ? 'thinking' : 'idle'}
+                  colorToken='primary-foreground'
+                  size="sm"
+                  decorative
+                />}
                 <span>{continueLabel || defaultContinueLabel}</span>
               </Button>
 

@@ -7,8 +7,8 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Edit2,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -25,6 +25,8 @@ import type {
 import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
+import AiOrb from '../ui/ai-orb';
+import { cn } from '@/lib/utils';
 
 interface StepReviewProps {
   catalog: RequestCatalog;
@@ -52,6 +54,118 @@ function answerValue(catalog: RequestCatalog, key: AnswerKey, chosen: ChosenAnsw
   if (!chosen) return 'Not answered';
   const option = optionsFor(catalog, key).find((item) => item.value === chosen.value);
   return option?.label ?? `${chosen.label} (no longer available)`;
+}
+
+function getAdvisedBrainValue(
+  key: AnswerKey,
+  catalog: RequestCatalog,
+  answers: Record<AnswerKey, ChosenAnswer | null>,
+  advice: RouteAdvice | null,
+): React.ReactNode {
+  if (!advice) return null;
+
+  const rec = advice.recommended;
+  const code = (rec.code || '').toUpperCase();
+  const userChosen = answers[key];
+  const userText = answerValue(catalog, key, userChosen);
+  const hasUserAnswer = userChosen != null && userText !== 'Not answered';
+
+  switch (key) {
+    case 'speed':
+      return rec.startText ? (
+        <span className="font-semibold text-foreground">{rec.startText}</span>
+      ) : (
+        'Standard route timeline'
+      );
+
+    case 'duration':
+      return rec.commitmentText ? (
+        <span className="font-semibold text-foreground">{rec.commitmentText}</span>
+      ) : (
+        'Standard engagement'
+      );
+
+    case 'workType':
+      return rec.costModel ? (
+        <span>
+          <span className="font-semibold text-foreground">{rec.name}</span>{' '}
+          <span className="text-xs text-muted-foreground">({rec.costModel})</span>
+        </span>
+      ) : (
+        <span className="font-semibold text-foreground">{rec.name}</span>
+      );
+
+    case 'situation':
+      if (code === 'L') return 'Project / Defined term';
+      if (code === 'F') return 'Permanent core capacity';
+      if (code === 'E' || code === 'X') return 'Specialized / Seasonal surge';
+      if (code === 'I') return 'Interim vacancy cover';
+      if (code === 'S' || code === 'D') return 'Managed service / Milestone';
+      if (code === 'AI') return 'Process automation';
+      return hasUserAnswer ? `${userText} (aligned with ${rec.name})` : 'Aligned with route';
+
+    case 'hours':
+      if (code === 'AI') return '24/7 continuous operation';
+      if (code === 'S' || code === 'D' || code === 'X') return 'Flexible / deliverable schedule';
+      return hasUserAnswer ? `${userText} (standard)` : 'Full time standard';
+
+    case 'location':
+      return hasUserAnswer ? (
+        <span className="inline-flex items-center gap-1.5 flex-wrap">
+          <span>{userText}</span>
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="size-3" aria-hidden="true" />
+            <span>Supported</span>
+          </span>
+        </span>
+      ) : (
+        'As required'
+      );
+
+    case 'level':
+      return hasUserAnswer ? (
+        <span className="inline-flex items-center gap-1.5 flex-wrap">
+          <span>{userText}</span>
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="size-3" aria-hidden="true" />
+            <span>Confirmed</span>
+          </span>
+        </span>
+      ) : (
+        'As specified'
+      );
+
+    case 'area':
+      return hasUserAnswer ? (
+        <span className="inline-flex items-center gap-1.5 flex-wrap">
+          <span>{userText}</span>
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="size-3" aria-hidden="true" />
+            <span>Confirmed</span>
+          </span>
+        </span>
+      ) : (
+        'As specified'
+      );
+
+    default:
+      return 'Aligned';
+  }
+}
+
+type ComparisonRow = [string, React.ReactNode, React.ReactNode];
+
+function routeFit(score: number | null | undefined) {
+  if (score == null || !Number.isFinite(score)) return 'Not scored';
+
+  return (
+    <div className={styles.fit}>
+      <span>{score}%</span>
+      <div className={styles.track} aria-hidden="true">
+        <div className={styles.fill} style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+      </div>
+    </div>
+  );
 }
 
 export function StepReview({
@@ -96,28 +210,36 @@ export function StepReview({
   const linesList = budget?.lines || [];
 
   const requestedAmountMinor = budget?.cost?.requestedAmountMinor ?? 0;
-
+  const singleLine = linesList.length === 1 ? linesList[0] : undefined;
+  const fundingCapacity = singleLine && Number.isFinite(singleLine.availableMinor)
+    ? singleLine.availableMinor + (singleLine.reservedMinor ?? 0)
+    : null;
+  const coverage = fundingCapacity !== null && Number.isFinite(fundingCapacity)
+    && Number.isFinite(requestedAmountMinor) && requestedAmountMinor > 0
+    ? Math.max(0, Math.min(100, fundingCapacity / requestedAmountMinor * 100))
+    : null;
 
   const asked = advice?.askedRoute === advice?.recommendedRoute ? advice?.recommended : advice?.asked;
   const selectedRouteName = preferredRoute?.routeName ?? asked?.name ?? preferredRouteCode ?? 'No route selected';
-  const routeRows = [
+  const timeToStart = preferredRoute?.startText ?? asked?.startText ?? 'Not specified';
+  const routeRows: ComparisonRow[] = [
     ['Route', selectedRouteName, advice?.recommended.name],
     ...(advice ? [
-      ['Route fit', asked?.fitPct != null ? `${asked.fitPct}%` : 'Not scored', advice.recommended.fitPct != null ? `${advice.recommended.fitPct}%` : 'Not scored'],
+      ['Route fit', routeFit(asked?.fitPct), routeFit(advice.recommended.fitPct)],
       ['Time to start', asked?.startText ?? preferredRoute?.startText, advice.recommended.startText],
       ['Commitment', asked?.commitmentText ?? preferredRoute?.commitmentText, advice.recommended.commitmentText],
       ['Cost model', asked?.costModel ?? preferredRoute?.costModel, advice.recommended.costModel],
-    ] : []),
+    ] satisfies ComparisonRow[] : []),
   ];
-  const brainRows = BRAIN_QUESTIONS.map((key) => [
+  const brainRows = BRAIN_QUESTIONS.map<ComparisonRow>((key) => [
     ANSWER_LABELS[key],
     answerValue(catalog, key, answers[key]),
-    'Not assessed separately',
+    getAdvisedBrainValue(key, catalog, answers, advice),
   ]);
 
-  function comparison(rows: (string | null | undefined)[][]) {
+  function comparison(rows: ComparisonRow[], adviceId?: string) {
     return (
-      <table className={styles.comparison} data-advice={Boolean(advice)}>
+      <table key={adviceId} className={styles.comparison} data-advice={Boolean(advice)} data-result={Boolean(adviceId)}>
         <thead>
           <tr>
             <th scope="col">Parameter</th>
@@ -155,11 +277,16 @@ export function StepReview({
                 <Button
                   type="button"
                   data-testid="get-advice-button"
-                  className="min-h-11 text-foreground dark:text-primary-foreground"
+                  className="min-h-11"
                   onClick={onGetAdvice}
                   disabled={!valid || advicePendingSave}
                 >
-                  <AiBlobWarpAvatar /> Get FLEXIS advice<ArrowRight aria-hidden="true" />
+                  <AiOrb
+                    state={advicePendingSave ? 'thinking' : 'idle'}
+                    colorToken='#ffffff'
+                    size="sm"
+                    decorative
+                  /> Get FLEXIS advice
                 </Button>
               )}
             </div>
@@ -169,12 +296,15 @@ export function StepReview({
               ['Role', displayRoleName],
               ['Positions', resources],
               ['Selected route', selectedRouteName],
+              ['Time to start (from route)', timeToStart],
               ['Budget type', budget?.fundingType?.toLowerCase() ?? 'Not specified'],
               ['Requested amount', budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="font-semibold first-letter:uppercase">{value}</dd>
+                <dd className={cn("font-semibold first-letter:uppercase", {
+                  'text-green-600': label === 'Requested amount',
+                })}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -195,9 +325,30 @@ export function StepReview({
                 </div>
               </li>)}
             </ul> : <p className="text-muted-foreground">No budget line selected</p>}
+            {coverage !== null && (
+              <div className={styles.coverage} data-covered={coverage === 100}>
+                <div className={styles.coverageLabel}>
+                  <span>Funding coverage</span>
+                  <span>{Math.floor(coverage)}% of request covered</span>
+                </div>
+                <div className={styles.track} aria-hidden="true">
+                  <div className={styles.fill} style={{ width: `${coverage}%` }} />
+                </div>
+              </div>
+            )}
           </div>
-          {comparison(advice ? routeRows : brainRows)}
-          {advice && <details><summary className="cursor-pointer py-2 text-sm font-semibold">Brain parameters</summary>{comparison(brainRows)}</details>}
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Brain parameters</h3>
+            {comparison(brainRows, advice?.adviceId)}
+          </div>
+          {advice && (
+            <details>
+              <summary className={`${styles.disclosure} py-2 text-sm font-semibold`}>
+                Route comparison<ChevronDown aria-hidden="true" />
+              </summary>
+              {comparison(routeRows)}
+            </details>
+          )}
           <div className="flex flex-wrap justify-between gap-2">
             <Button variant="ghost" className="min-h-11" onClick={() => onEditStep(2)}><Edit2 aria-hidden="true" />Edit Brain answers</Button>
           </div>
@@ -207,11 +358,13 @@ export function StepReview({
           <div><p className="text-sm text-muted-foreground">Recommended route</p><h3 className="text-xl font-semibold">{advice.recommended.name}</h3></div>
           {advice.recommended.fitPct != null && <p className="font-semibold">{advice.recommended.fitPct}% fit</p>}
           <p className="text-sm">{advice.headline}</p>
-          <ul className="list-disc space-y-2 pl-5 text-sm">{advice.recommended.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
+          <ul className={`${styles.reasons} list-disc space-y-2 pl-5 text-sm`}>{advice.recommended.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
         </aside>}
         {advicePanel}
         <details className="rounded-xl border border-border bg-card">
-          <summary className="cursor-pointer p-4 font-semibold">Budget details</summary>
+          <summary className={`${styles.disclosure} p-4 font-semibold`}>
+            Budget details<ChevronDown aria-hidden="true" />
+          </summary>
           {/* Section 3: Budget */}
           <section
             data-testid="section-budget"

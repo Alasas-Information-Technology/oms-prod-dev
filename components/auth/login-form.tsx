@@ -197,7 +197,7 @@ export function LoginForm({
               disabled={isRevoking}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isRevoking ? <span className="flex item-center!"><Loader variant="morph" size={24} label="Signing Out Oldest..." />Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
+              {isRevoking ? <span className="flex item-center!"><Loader variant="scramble" size={16} label="Signing Out Oldest..." className="mr-3" />Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

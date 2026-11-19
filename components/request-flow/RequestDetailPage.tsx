@@ -119,7 +119,7 @@ function getStageCaption(stepKeys: string[], chosenRoute?: string | null): strin
   if (hasPeople && hasProcurement) return 'Vendor and policy check';
   if (hasTech && hasProcurement) return 'Technology and vendor check';
   if (hasTech) return 'Technology check';
-  if (hasPeople) return 'People policy check';
+  if (hasPeople) return 'HR policy check';
   return null;
 }
 
@@ -239,7 +239,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     for (const stage of sortedStages) {
       const steps = stageMap.get(stage) || [];
       const stepKeys = steps.map((s) => s.stepKey);
-      const name = steps.map((s) => s.name).join(' and ');
+      const name = steps
+        .map((s) => (s.stepKey === 'PEOPLE_TEAM' || s.name?.toLowerCase() === 'people team' ? 'HR team' : s.name))
+        .join(' and ');
       const caption = getStageCaption(stepKeys, page?.chosenRoute || page?.preferredRouteCode);
 
       let status: GroupedStageRow['status'] = 'Waiting';
@@ -336,7 +338,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     const route = subjectApproval?.route || [];
     for (const step of route) {
       if (step.tasks.some((t) => t.status === 'REJECTED')) {
-        stepName = step.name;
+        stepName = step.stepKey === 'PEOPLE_TEAM' || step.name?.toLowerCase() === 'people team' ? 'HR team' : step.name;
         break;
       }
     }
@@ -946,12 +948,16 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
               )?.stepKey
             }
             stepName={
-              subjectApproval.route.find(
-                (r) =>
-                  r.state === 'PENDING' ||
-                  r.state === 'CURRENT' ||
-                  r.tasks.some((t) => t.status === 'PENDING'),
-              )?.name
+              (() => {
+                const step = subjectApproval.route.find(
+                  (r) =>
+                    r.state === 'PENDING' ||
+                    r.state === 'CURRENT' ||
+                    r.tasks.some((t) => t.status === 'PENDING'),
+                );
+                if (!step) return undefined;
+                return step.stepKey === 'PEOPLE_TEAM' || step.name?.toLowerCase() === 'people team' ? 'HR team' : step.name;
+              })()
             }
             onDecisionComplete={() => {
               window.location.reload();

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
+  ChevronDown,
   Edit2,
   User,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   submitRoute,
 } from '@/lib/request-flow/api';
 import type {
+  AdviceDecision,
   RequestCatalog,
   RequestPage,
   RouteAdvice,
@@ -77,6 +79,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
   const id = draft.id;
   const isSentBack = draft.status === 'SENT_BACK';
   const [adoptedRoute, setAdoptedRoute] = useState<string | null>(null);
+  const [adoptedDecision, setAdoptedDecision] = useState<AdviceDecision | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [advice, setAdvice] = useState<RouteAdvice>();
   const [screen, setScreen] = useState<RouteScreen>('analysing');
@@ -153,7 +156,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
 
   // Load preview for selected route
   const recommendedCode = advice?.recommendedRoute;
-  const askedCode = advice?.askedRoute !== advice?.recommendedRoute ? advice?.askedRoute : null;
+  const askedCode = advice?.askedRoute ?? draft?.preferredRouteCode ?? null;
   useEffect(() => {
     if (!selected) return;
     const controller = new AbortController();
@@ -177,13 +180,15 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
     setMessage('');
     setErrorCode(null);
 
-    const decision: RouteSubmission['decision'] = !advice
-      ? 'NO_ADVICE'
-      : code === advice.recommendedRoute
-        ? 'FOLLOW_ADVICE'
-        : code === advice.askedRoute
-          ? 'KEEP_ASKED'
-          : 'CHOOSE_OTHER';
+    const decision: RouteSubmission['decision'] = adoptedDecision ?? (
+      !advice
+        ? 'NO_ADVICE'
+        : code === advice.recommendedRoute
+          ? 'FOLLOW_ADVICE'
+          : code === advice.askedRoute
+            ? 'KEEP_ASKED'
+            : 'CHOOSE_OTHER'
+    );
 
     const input: RouteSubmission = {
       expectedVersion: draft.version,
@@ -224,18 +229,21 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
 
   function choose(code: string) {
     setAdoptedRoute(null);
+    setAdoptedDecision(null);
     setSelected(code);
   }
 
-  function adopt(code: string) {
+  function adopt(code: string, decision: AdviceDecision = 'FOLLOW_ADVICE') {
     if (code !== selected) choose(code);
     setAdoptedRoute(code);
+    setAdoptedDecision(decision);
   }
 
   const routes = catalog?.routes ?? [];
   const route = routes.find((r) => r.routeCode === selected);
   const recommended = selected === advice?.recommendedRoute;
-  const asked = advice?.askedRoute !== advice?.recommendedRoute ? advice?.asked : null;
+  const asked = advice?.asked ?? (askedCode ? routes.find((r) => r.routeCode === askedCode) : null);
+  const isSameRoute = Boolean(asked && advice && asked.code === advice.recommendedRoute);
   const preview = previews[selected];
 
 
@@ -247,7 +255,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
   if (screen === 'analysing') return <AdviceLoadingDialog />;
 
   return (
-    <div className={`w-full min-w-0 space-y-4 ${styles.result}`} data-testid="advice-screen-container">
+    <div className={"w-full min-w-0 space-y-4"} data-testid="advice-screen-container">
       {/* Error alert messages */}
       {message && (
         <section
@@ -367,12 +375,13 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
               type="button"
               variant="outline"
               data-testid="keep-asked-button"
-              disabled={pending || !previews[asked.code]?.resolvable}
-              aria-pressed={adoptedRoute === asked.code}
-              onClick={() => adopt(asked.code)}
-              className="min-h-11 max-w-full whitespace-normal"
+              disabled={pending || (previews[asked.code] && !previews[asked.code]?.resolvable)}
+              aria-pressed={adoptedDecision === 'KEEP_ASKED'}
+              onClick={() => adopt(asked.code, 'KEEP_ASKED')}
+              className={`${styles.decision} min-h-11 max-w-full whitespace-normal`}
             >
-              {`Keep ${asked.name}`}
+              {isSameRoute ? `Keep selected (${asked.name})` : `Keep ${asked.name}`}
+              <Check className={styles.decisionCheck} aria-hidden="true" />
             </Button>
           )}
 
@@ -381,31 +390,51 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
               type="button"
               data-testid="go-with-route-button"
               disabled={pending || !previews[advice.recommendedRoute]?.resolvable}
-              aria-pressed={adoptedRoute === advice.recommendedRoute}
-              onClick={() => adopt(advice.recommendedRoute)}
-              className="min-h-11 max-w-full whitespace-normal gap-2 font-semibold text-foreground dark:text-primary-foreground"
+              aria-pressed={adoptedDecision === 'FOLLOW_ADVICE'}
+              onClick={() => adopt(advice.recommendedRoute, 'FOLLOW_ADVICE')}
+              className={`${styles.decision} min-h-11 max-w-full whitespace-normal gap-2 font-semibold text-foreground dark:text-primary-foreground`}
             >
-              Use recommended route<ArrowRight aria-hidden="true" />
+              Proceed with recommendation{adoptedDecision === 'FOLLOW_ADVICE' ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
             </Button>
           )}
           {route && !recommended && selected !== asked?.code && (
-            <Button type="button" disabled={pending || !preview?.resolvable} aria-pressed={adoptedRoute === selected} onClick={() => adopt(selected)} className="min-h-11 text-foreground dark:text-primary-foreground">
-              Use {route.routeName}
+            <Button
+              type="button"
+              disabled={pending || !preview?.resolvable}
+              aria-pressed={adoptedDecision === 'CHOOSE_OTHER'}
+              onClick={() => adopt(selected, 'CHOOSE_OTHER')}
+              className={`${styles.decision} min-h-11 max-w-full whitespace-normal text-foreground dark:text-primary-foreground`}
+            >
+              Use {route.routeName}<Check className={styles.decisionCheck} aria-hidden="true" />
             </Button>
           )}
           {adoptedRoute === selected && preview?.resolvable && (
-            <Button type="button" disabled={pending} onClick={() => void submit(selected)} className="min-h-11 text-foreground dark:text-primary-foreground">
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => void submit(selected)}
+              className="min-h-11 text-foreground dark:text-primary-foreground"
+            >
               {isSentBack ? 'Resubmit requisition' : 'Submit requisition'}
             </Button>
           )}
         </div>
       </footer>
-      <p role="status" className="text-sm font-semibold">{adoptedRoute && `${route?.routeName ?? adoptedRoute} selected for submission.`}</p>
+      <p role="status" className="text-sm font-semibold">
+        {adoptedRoute &&
+          (isSameRoute
+            ? adoptedDecision === 'KEEP_ASKED'
+              ? `${route?.routeName ?? adoptedRoute} (keeping your parameters) selected for submission.`
+              : `${route?.routeName ?? adoptedRoute} (with FLEXIS recommendation) selected for submission.`
+            : `${route?.routeName ?? adoptedRoute} selected for submission.`)}
+      </p>
 
       {advice && (
         <details className="rounded-xl border border-border bg-card p-4">
-          <summary className="cursor-pointer font-semibold">Compare all routes</summary>
-          <ol data-testid="routes-ranking-list" className="space-y-2">
+          <summary className={`${styles.disclosure} font-semibold`}>
+            Compare all routes<ChevronDown aria-hidden="true" />
+          </summary>
+          <ol data-testid="routes-ranking-list" className="mt-3 space-y-2">
             {[...advice.ranking]
               .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
               .map((item) => {
@@ -427,7 +456,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-foreground flex items-center gap-2">
+                        <span className="font-bold text-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="tabular-nums text-muted-foreground">{item.rank ?? '-'}.</span>
                           <span>{item.name}</span>
                           {item.code === advice.recommendedRoute && (
@@ -444,7 +473,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
                       {item.fitPct !== null && (
                         <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
                           <div
-                            className="bg-primary h-full rounded-full transition-all"
+                            className="bg-primary h-full rounded-full"
                             style={{ width: `${Math.max(0, Math.min(100, item.fitPct))}%` }}
                           />
                         </div>

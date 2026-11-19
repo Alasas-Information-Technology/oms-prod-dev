@@ -101,7 +101,7 @@ export function DecisionPanel({
     ["PEOPLE_TEAM", "PROCUREMENT", "TECHNOLOGY"].includes(currentStepKey || "") ||
     Boolean(
       stepName &&
-        ["people", "procurement", "technology"].some((s) =>
+        ["people", "hr", "procurement", "technology"].some((s) =>
           stepName.toLowerCase().includes(s),
         ),
     );

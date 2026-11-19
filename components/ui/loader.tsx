@@ -25,14 +25,13 @@ export type LoaderVariant =
   | "helix"
   | "percent";
 
-const GRADIENT_CLASSES = "bg-linear-to-br from-secondary via-primary to-accent";
+const GRADIENT_CLASSES = "bg-linear-to-br from-accent to-secondary";
 
 function ThemeGradient({ id }: { id: string }) {
   return (
     <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor="var(--secondary)" />
-      <stop offset="50%" stopColor="var(--primary)" />
-      <stop offset="100%" stopColor="var(--accent)" />
+      <stop offset="0%" stopColor="var(--accent)" />
+      <stop offset="100%" stopColor="var(--secondary)" />
     </linearGradient>
   );
 }
@@ -400,8 +399,8 @@ function Scramble({ size, speed, reduce }: PartProps) {
             i < reveal
               ? SCRAMBLE_TARGET[i]
               : SCRAMBLE_GLYPHS[
-                  Math.floor(Math.random() * SCRAMBLE_GLYPHS.length)
-                ];
+              Math.floor(Math.random() * SCRAMBLE_GLYPHS.length)
+              ];
         }
         setText(s);
         tick++;
@@ -495,11 +494,11 @@ function Newton({ size, speed, reduce }: PartProps) {
               reduce || !move
                 ? undefined
                 : {
-                    duration: speed * 1.5,
-                    ease: EASE_IN_OUT,
-                    repeat: Infinity,
-                    times: move.times,
-                  }
+                  duration: speed * 1.5,
+                  ease: EASE_IN_OUT,
+                  repeat: Infinity,
+                  times: move.times,
+                }
             }
           />
         );
@@ -526,10 +525,10 @@ function Helix({ size, speed, reduce }: PartProps) {
                 reduce
                   ? { opacity: [0.4, 1, 0.4] }
                   : {
-                      x: [amp, -amp, amp],
-                      scale: [1, 0.5, 1],
-                      opacity: [1, 0.45, 1],
-                    }
+                    x: [amp, -amp, amp],
+                    scale: [1, 0.5, 1],
+                    opacity: [1, 0.45, 1],
+                  }
               }
               transition={{
                 duration: speed,
@@ -545,10 +544,10 @@ function Helix({ size, speed, reduce }: PartProps) {
                 reduce
                   ? { opacity: [0.4, 1, 0.4] }
                   : {
-                      x: [-amp, amp, -amp],
-                      scale: [0.5, 1, 0.5],
-                      opacity: [0.45, 1, 0.45],
-                    }
+                    x: [-amp, amp, -amp],
+                    scale: [0.5, 1, 0.5],
+                    opacity: [0.45, 1, 0.45],
+                  }
               }
               transition={{
                 duration: speed,

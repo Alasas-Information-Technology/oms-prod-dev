@@ -65,7 +65,9 @@ function routeOptions(routes: ContractRoute[]) {
   const options = routes.map((route) => ({
     value: route.routeCode,
     label: route.routeName,
-    hint: route.tagline,
+    hint: route.startText
+      ? `${route.tagline ? `${route.tagline} · ` : ''}Starts in ${route.startText}`
+      : route.tagline,
     testId: `preferred-route-${route.routeCode}`,
   }));
   options.push({ value: '', label: 'Not sure', hint: null, testId: 'preferred-route-not-sure' });
@@ -266,7 +268,7 @@ export function StepNeed({
         </div>
         <div className="">
           <h1 className='text-nold'>Define your Need</h1>
-          <p className='text-muted-foreground'>Describe it in a way that you tell your collegue. FLEXIS reads it and prefills what it can.</p>
+          <p className='text-muted-foreground'>Define your outsource workforce requirements.</p>
 
         </div>
       </CardHeader>
@@ -562,6 +564,23 @@ export function StepNeed({
             columns="four"
             treatment={editDesign ? "tiles" : undefined}
           />
+          {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
+            <div
+              className="rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground flex items-center gap-2"
+              data-testid="preferred-route-start-time-info"
+            >
+              <Clock className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                Standard time to start for <strong>{catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName}</strong>:
+                {' '}
+                <strong className="text-foreground">
+                  {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
+                </strong>
+                {' '}
+                (from contract route standard)
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </Card >
