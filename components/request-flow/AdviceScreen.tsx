@@ -21,6 +21,7 @@ import {
   submitRoute,
 } from '@/lib/request-flow/api';
 import type {
+  AdviceAsked,
   AdviceDecision,
   RequestCatalog,
   RequestPage,
@@ -68,9 +69,10 @@ function FourFacts({
   );
 }
 
-export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
+export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh }: {
   draft: RequestPage;
   catalog: RequestCatalog;
+  initialAdvice?: RouteAdvice | null;
   onAdvice: (result: RouteAdvice) => void;
   onEdit: (step: number) => void;
   onRefresh: () => void;
@@ -81,10 +83,10 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
   const [adoptedRoute, setAdoptedRoute] = useState<string | null>(null);
   const [adoptedDecision, setAdoptedDecision] = useState<AdviceDecision | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [advice, setAdvice] = useState<RouteAdvice>();
-  const [screen, setScreen] = useState<RouteScreen>('analysing');
+  const [advice, setAdvice] = useState<RouteAdvice | undefined>(initialAdvice ?? undefined);
+  const [screen, setScreen] = useState<RouteScreen>(initialAdvice ? 'advice' : 'analysing');
 
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(initialAdvice?.recommendedRoute ?? '');
   const [note, setNote] = useState('');
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -96,6 +98,9 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
   const submitKey = useRef<{ body: string; key: string } | null>(null);
 
   useEffect(() => {
+    if (attempt === 0 && initialAdvice) {
+      return;
+    }
     const controller = new AbortController();
 
     async function analyse() {
@@ -125,9 +130,9 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
           setDeadline(Date.now() + failure.retryAfterSeconds * 1000);
           setMessage(
             failure.message ??
-              (failure.status === 429
-                ? 'Too many advice requests. You can wait or choose a route now.'
-                : 'Advice is unavailable. Try again or choose a route yourself.'),
+            (failure.status === 429
+              ? 'Too many advice requests. You can wait or choose a route now.'
+              : 'Advice is unavailable. Try again or choose a route yourself.'),
           );
           setScreen('unavailable');
         } else {
@@ -144,7 +149,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
 
     void analyse();
     return () => controller.abort();
-  }, [attempt, id, onAdvice, onRefresh]);
+  }, [attempt, id, initialAdvice, onAdvice, onRefresh]);
 
   useEffect(() => {
     if (!deadline) return;
@@ -242,7 +247,17 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
   const routes = catalog?.routes ?? [];
   const route = routes.find((r) => r.routeCode === selected);
   const recommended = selected === advice?.recommendedRoute;
-  const asked = advice?.asked ?? (askedCode ? routes.find((r) => r.routeCode === askedCode) : null);
+  const askedRouteObj = askedCode ? routes.find((r) => r.routeCode === askedCode) : null;
+  const asked: AdviceAsked | null = advice?.asked ?? (askedRouteObj
+    ? {
+        code: askedRouteObj.routeCode,
+        name: askedRouteObj.routeName,
+        fitPct: null,
+        startText: askedRouteObj.startText ?? null,
+        commitmentText: askedRouteObj.commitmentText ?? null,
+        costModel: askedRouteObj.costModel ?? null,
+      }
+    : null);
   const isSameRoute = Boolean(asked && advice && asked.code === advice.recommendedRoute);
   const preview = previews[selected];
 
@@ -272,17 +287,17 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
           {(errorCode === 'ROUTE_UNRESOLVED' ||
             errorCode === 'BUDGET_NOT_AVAILABLE' ||
             errorCode === 'BUDGET_PERIOD_MISSING') && (
-            <Button
-              variant="outline"
-              size="sm"
-              data-testid="edit-budget-error-link"
-              onClick={() => onEdit(3)}
-              className="shrink-0 min-h-[36px] border-destructive/40 text-destructive hover:bg-destructive/10"
-            >
-              <Edit2 className="w-3.5 h-3.5 mr-1.5" />
-              <span>Edit budget</span>
-            </Button>
-          )}
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="edit-budget-error-link"
+                onClick={() => onEdit(3)}
+                className="shrink-0 min-h-[36px] border-destructive/40 text-destructive hover:bg-destructive/10"
+              >
+                <Edit2 className="w-3.5 h-3.5 mr-1.5" />
+                <span>Edit budget</span>
+              </Button>
+            )}
         </section>
       )}
 
@@ -375,7 +390,7 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
               type="button"
               variant="outline"
               data-testid="keep-asked-button"
-              disabled={pending || (previews[asked.code] && !previews[asked.code]?.resolvable)}
+              disabled={pending || Boolean(previews[asked.code] && !previews[asked.code]?.resolvable)}
               aria-pressed={adoptedDecision === 'KEEP_ASKED'}
               onClick={() => adopt(asked.code, 'KEEP_ASKED')}
               className={`${styles.decision} min-h-11 max-w-full whitespace-normal`}
@@ -449,11 +464,10 @@ export function AdviceScreen({ draft, catalog, onAdvice, onEdit, onRefresh }: {
                       onClick={() => {
                         if (selected !== item.code) choose(item.code);
                       }}
-                      className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${
-                        isSelected
+                      className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${isSelected
                           ? 'border-foreground bg-secondary-tint'
                           : 'border-border bg-card hover:bg-muted/40'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
