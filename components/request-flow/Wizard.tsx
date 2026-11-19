@@ -22,6 +22,7 @@ import type {
   DesignationSummary,
   ExtractSuggestion,
   RequestPage,
+  RouteAdvice,
   SavedBudgetDetail,
   ValidationItem,
 } from '@/lib/request-flow/types';
@@ -41,6 +42,7 @@ import styles from './RequestEditor.module.css';
 import { StepNeed } from './StepNeed';
 import { StepCards } from './StepCards';
 import { StepBudget } from './StepBudget';
+import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import { AdviceScreen } from './AdviceScreen';
 import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
@@ -95,7 +97,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [initialLoading, setInitialLoading] = useState(true);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [adviceSession, setAdviceSession] = useState<RequestPage | null>(null);
-  const [submissionRoute, setSubmissionRoute] = useState<string | null>(null);
+  const [routeAdvice, setRouteAdvice] = useState<RouteAdvice | null>(null);
+  const [preparingAdvice, setPreparingAdvice] = useState(false);
   const [adviceError, setAdviceError] = useState<string | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -519,7 +522,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   function goToStep(nextStep: number) {
     stepRef.current = nextStep;
     setAdviceSession(null);
-    setSubmissionRoute(null);
+    setRouteAdvice(null);
     setStep(nextStep);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (readyRef.current && nextStep < 3) void enqueueSave(nextStep);
@@ -603,7 +606,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const refreshAdviceReview = useCallback(() => {
     setAdviceSession(null);
-    setSubmissionRoute(null);
+    setRouteAdvice(null);
     setAdviceError('Your request changed. Review it and get fresh advice.');
     const id = draftIdRef.current;
     if (!id) return;
@@ -615,8 +618,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
       .finally(() => setReviewLoading(false));
   }, [reloadLatest]);
 
+  const adviceDisabled = !review || review.items.length > 0 || hasUnavailable || reviewLoading || preparingAdvice || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
+
   async function handleGetAdvice() {
-    if (adviceSession || !review || review.items.length > 0 || hasUnavailable || reviewLoading || navigatingRef.current) return;
+    if (adviceSession || adviceDisabled || navigatingRef.current) return;
+    setPreparingAdvice(true);
     navigatingRef.current = true;
     setAdviceError(null);
     if (saveTimer.current) {
@@ -641,6 +647,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     } catch {
       setAdviceError('Could not open route advice. Try again.');
     } finally {
+      setPreparingAdvice(false);
       navigatingRef.current = false;
     }
   }
@@ -783,33 +790,35 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     Your request changed. Review it and get fresh advice.
                   </p>
                 ) : null}
+                {preparingAdvice && <AdviceLoadingDialog saving />}
                 <StepReview
                   catalog={catalog}
                   answers={answers}
                   role={designation}
                   roleName={designation?.name}
                   resources={resources}
-                  preferredRouteCode={submissionRoute ?? preferredRouteCode}
+                  preferredRouteCode={preferredRouteCode}
+                  requisitionNo={requisitionNo}
+                  advice={routeAdvice}
                   needText={needText}
                   advicePanel={adviceSession && (
                     <AdviceScreen
                       draft={adviceSession}
                       catalog={catalog}
-                      onSelectRoute={setSubmissionRoute}
+                      onAdvice={setRouteAdvice}
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
                     />
                   )}
                   budget={savedBudget}
-                  advisorName={catalog.advisorName}
                   items={review?.items ?? []}
                   loading={reviewLoading || review === null}
                   hasUnavailable={hasUnavailable}
                   onEditStep={handleEditStep}
-                  onGetAdvice={() => void handleGetAdvice()}
+                  onGetAdvice={handleGetAdvice}
                   onBack={handleBack}
                   onDiscard={() => setDiscardOpen(true)}
-                  advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
+                  advicePendingSave={adviceDisabled}
                 />
               </>
             ) : null}
@@ -837,12 +846,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
         returnToReview={returnToReview}
         saveStatus={saveState}
         savedAt={savedAt}
-        continueDisabled={!currentStepValid}
-        continueLabel={returnToReview ? 'Update and return to Review' : 'Continue'}
+        continueDisabled={step === 4 ? adviceDisabled : !currentStepValid}
+        continueLabel={step === 4 ? 'Get FLEXIS advice' : returnToReview ? 'Update and return to Review' : 'Continue'}
         validationMessage={!currentStepValid && allProblems.length > 0 ? allProblems[0].message : null}
         completedSteps={completedSteps}
         onBack={handleBack}
-        onContinue={step === 4 ? undefined : handleContinue}
+        onContinue={step === 4 ? (adviceSession ? undefined : handleGetAdvice) : handleContinue}
         onDiscard={() => setDiscardOpen(true)}
         onStepClick={(target) => {
           if (returnToReview) setReturnToReview(false);

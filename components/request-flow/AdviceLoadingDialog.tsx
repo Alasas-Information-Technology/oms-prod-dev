@@ -13,6 +13,10 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
     <Dialog open>
       <DialogContent
         className={styles.dialog}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          document.getElementById('requisition-review-summary')?.focus({ preventScroll: true });
+        }}
         onEscapeKeyDown={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
       >

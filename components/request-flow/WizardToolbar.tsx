@@ -477,7 +477,7 @@ export function WizardToolbar({
                 icon={ArrowRight}
                 iconPlacement="right"
                 size="lg"
-                className="inline-flex min-h-[44px] h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 sm:px-7 text-sm font-semibold text-primary-foreground hover:bg-primary/92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all shadow-sm active:scale-[0.98]"
+                className={`inline-flex min-h-[44px] h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 sm:px-7 text-sm font-semibold hover:bg-primary/92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all shadow-sm active:scale-[0.98] ${currentStep === totalSteps ? "text-foreground dark:text-primary-foreground" : "text-primary-foreground"}`}
               >
                 <span>{continueLabel || defaultContinueLabel}</span>
               </Button>

@@ -2,7 +2,7 @@
  * Requisition Flow Screens Spec 15.7 (BG4)
  * Tests:
  *  - R-1 Review: figures equal the request API
- *  - R-2 Advice: ring, ranking and budget-lines row equal APIs
+ *  - R-2 Advice: recommendation, route comparison and ranking match the API
  *  - R-3 Request page in approval: stages, budget lines with reserved amounts, and owner decisions equal API
  *  - Responsive check at 390px: no horizontal scroll
  * Screenshots (4 at most):
@@ -102,35 +102,24 @@ test.describe('Requisition Flow Screens Spec 15.7 (BG4)', () => {
     await expect(page.getByTestId('step-review-container')).toBeVisible({ timeout: 45000 });
     await expect(page.getByTestId('brief-card')).toBeVisible();
 
-    // Verify figures equal the request API
-    // 1. Requested amount in Budget section
-    const budgetAmountEl = page.getByTestId('review-requested-amount');
-    await expect(budgetAmountEl).toContainText(expectedAed);
-
-    if (expectedRequestedFils > 0) {
-      await expect(page.getByRole('meter', { name: 'Budget line allocation coverage' })).toBeVisible();
-    }
-
-    // 3. Funding type matches API
-    const fundingTypeEl = page.getByTestId('review-funding-type');
-    await expect(fundingTypeEl).toContainText(/budgeted/i);
-
-    // 4. Role name and Brief text display
-    const expectedRoleName = reqData.roleName || reqData.role?.name || 'ZZ_E2E Business Developer';
-    await expect(page.getByTestId('brief-card')).toContainText(expectedRoleName);
-    await expect(page.getByTestId('brief-text-display')).toContainText(reqData.briefText);
-
-    // 5. Budget lines displayed
-    const linesEl = page.getByTestId('review-budget-lines');
-    for (const bLine of reqData.budget.lines) {
-      await expect(linesEl).toContainText(bLine.code);
+    const summary = page.getByTestId('brief-card');
+    await expect(summary).toContainText(reqData.requisitionNo);
+    await expect(summary).toContainText(expectedAed);
+    await expect(summary).toContainText(reqData.roleName || reqData.role?.name);
+    await expect(summary).toContainText(reqData.needText);
+    await expect(page.getByRole('complementary', { name: 'FLEXIS summary' })).toHaveCount(0);
+    await expect(summary.getByRole('button', { name: 'Get FLEXIS advice' })).toBeVisible();
+    await expect(page.getByTestId('wizard-continue-button')).toHaveText('Get FLEXIS advice');
+    for (const line of reqData.budget.lines) {
+      await expect(summary).toContainText(line.code);
+      await expect(summary).toContainText(formatFilsToAed(line.availableMinor));
     }
 
     // Capture Screenshot 1: Review at 1440px
     await page.screenshot({ path: path.join(SCREEN_DIR, 'review-1440.png'), fullPage: true });
   });
 
-  test('R-2 Advice: ring, ranking and budget-lines row equal APIs', async ({ context, page }) => {
+  test('R-2 Advice: recommendation, route comparison and ranking match the API', async ({ context, page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // Request advice via API for the shared draft
@@ -153,38 +142,20 @@ test.describe('Requisition Flow Screens Spec 15.7 (BG4)', () => {
     await setAuthCookies(context, token);
     await page.goto(`/app/requests/${sharedDraft.id}/advice?draft=${reqData.version}`);
 
-    // Wait for Advice screen to render
-    await expect(page.getByTestId('advice-screen-container')).toBeVisible({ timeout: 45000 });
-    await expect(page.getByTestId('advice-verdict-header')).toBeVisible();
-
-    // Verify Requisition No badge
-    await expect(page.getByTestId('requisition-no-badge')).toContainText(reqData.requisitionNo);
-
-    // Verify single requested amount display (Spec 15.7 single cost display)
-    const costDisplay = page.getByTestId('requested-amount-display');
-    await expect(costDisplay).toContainText(expectedAed);
-
-    // Verify selected route panel and fit ring score
-    await expect(page.getByTestId('selected-route-panel')).toBeVisible();
-    const fitRing = page.getByTestId('fit-ring');
-    await expect(fitRing).toContainText(`${sharedAdvice.recommended.fitPct}%`);
-
-    // Verify routes ranking list matches API ranking
+    await page.getByTestId('wizard-continue-button').click();
+    const result = page.getByRole('complementary', { name: 'FLEXIS summary' });
+    await expect(result).toBeVisible({ timeout: 45000 });
+    await expect(result).toContainText(sharedAdvice.recommended.name);
+    await expect(result).toContainText(`${sharedAdvice.recommended.fitPct}%`);
+    const summary = page.getByTestId('brief-card');
+    await expect(summary).toContainText(expectedAed);
+    await expect(summary.getByRole('columnheader', { name: 'FLEXIS advice' })).toBeVisible();
+    await summary.getByText('Brain parameters', { exact: true }).click();
+    await expect(summary.getByRole('cell', { name: 'Not assessed separately' })).toHaveCount(8);
+    await page.getByText('Compare all routes', { exact: true }).click();
     const rankingList = page.getByTestId('routes-ranking-list');
-    await expect(rankingList).toBeVisible();
-    const rankings = sharedAdvice.ranking || [];
-    for (const item of rankings) {
+    for (const item of sharedAdvice.ranking) {
       await expect(rankingList).toContainText(item.name || item.code);
-      if (item.fitPct !== null) {
-        await expect(rankingList).toContainText(`${item.fitPct}%`);
-      }
-    }
-
-    // Verify budget-lines row in asked-vs-advised table
-    const budgetLinesRow = page.getByTestId('budget-lines-row');
-    await expect(budgetLinesRow).toBeVisible();
-    for (const bLine of reqData.budget.lines) {
-      await expect(budgetLinesRow).toContainText(bLine.code);
     }
 
     // Capture Screenshot 2: Advice at 1440px

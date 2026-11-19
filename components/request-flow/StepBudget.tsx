@@ -166,48 +166,18 @@ export function StepBudget({
 
   return (
     <div className={styles.budget} data-testid="step-budget-container">
-        {optionsError && (
-          <Alert variant="destructive">
-            <AlertTriangle aria-hidden="true" />
-            <AlertTitle>Budget data unavailable</AlertTitle>
-            <AlertDescription>
-              <p>{optionsError}</p>
-              <Button type="button" variant="outline" onClick={onRetryOptions}>Retry loading</Button>
-            </AlertDescription>
-          </Alert>
-        )}
-        {dataReady && !noGradesAvailable && (
-          <div className={styles.overview}>
-            <div className={styles.overviewCost}>
-              <p className={styles.measureLabel}>Requested allocation</p>
-              <p className={styles.amount} data-testid="requested-amount-display">{formatFilsToAed(requestedAmountMinor)}</p>
-              <p className={styles.caption}>
-                {costCalculation.reserveMonths ?? planningMonths} months reserved · {planningMonths} months planned
-              </p>
-            </div>
-            <div className={styles.overviewProgress}>
-              <p className={styles.measureLabel}>Positions allocated</p>
-              <p className={styles.positionCount} data-testid="positions-allocated-count">
-                {totalTickedResources} <span>of {resources}</span>
-              </p>
-              <progress
-                className={styles.meter}
-                aria-label="Positions allocated"
-                aria-valuetext={`${totalTickedResources} of ${resources} positions`}
-                max={Math.max(resources, 1)}
-                value={Math.min(totalTickedResources, resources)}
-              />
-              {totalTickedResources !== resources && (
-                <p className={styles.caption} data-testid="positions-mismatch-msg">
-                  {totalTickedResources < resources
-                    ? `${resources - totalTickedResources} remaining`
-                    : `${totalTickedResources - resources} above target`}
-                  . Positions across grades must add up to exactly {resources}.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+      {optionsError && (
+        <Alert variant="destructive">
+          <AlertTriangle aria-hidden="true" />
+          <AlertTitle>Budget data unavailable</AlertTitle>
+          <AlertDescription>
+            <p>{optionsError}</p>
+            <Button type="button" variant="outline" onClick={onRetryOptions}>Retry loading</Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+
       <div className={styles.workspace}>
         <div className={styles.controls}>
           {/* ============================================================ */}
@@ -259,9 +229,8 @@ export function StepBudget({
                           <tr
                             key={grade.gradeId}
                             data-testid={`grade-row-${grade.code}`}
-                            className={`transition-colors ${
-                              isSelected ? 'bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/30'
-                            }`}
+                            className={`transition-colors ${isSelected ? 'bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/30'
+                              }`}
                           >
                             <td className="p-3 text-center">
                               <Checkbox
@@ -325,7 +294,7 @@ export function StepBudget({
               <h2 className="text-lg font-bold text-foreground">B. Funding & Budget Allocation</h2>
               <p className="text-sm text-muted-foreground mt-1">
                 {dataReady ? <>Specify where the funding comes from to cover the requested{' '}
-                <strong className="text-foreground tabular-nums">{formatFilsToAed(requestedAmountMinor)}</strong>.</> : 'Choose how this requisition will be funded.'}
+                  <strong className="text-foreground tabular-nums">{formatFilsToAed(requestedAmountMinor)}</strong>.</> : 'Choose how this requisition will be funded.'}
               </p>
             </div>
 
