@@ -23,6 +23,9 @@ import {
   Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Amount } from '@/components/oms/budget/Amount';
+import { EssentialsStrip } from '@/components/oms/requests/ui/EssentialsStrip';
+import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
 import {
@@ -70,14 +73,6 @@ interface ActivityEvent {
   comment?: string | null;
   badge?: string;
   badgeVariant?: 'default' | 'success' | 'warning' | 'muted';
-}
-
-function formatFilsToAed(fils: number | null | undefined): string {
-  if (typeof fils !== 'number' || !Number.isFinite(fils)) return 'AED 0.00';
-  const wholeAed = Math.floor(fils / 100);
-  const remainderFils = Math.abs(fils % 100);
-  const filsStr = remainderFils.toString().padStart(2, '0');
-  return `AED ${wholeAed.toLocaleString('en-US')}.${filsStr}`;
 }
 
 function formatDisplayDate(dateStr: string | null | undefined): string {
@@ -522,6 +517,23 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const isWithdrawn = page.status === 'WITHDRAWN' || subjectApproval?.status === 'WITHDRAWN';
   const isAutoClosed = page.status === 'AUTO_CLOSED' || subjectApproval?.status === 'EXPIRED';
 
+  const requestStatus: {
+    text: string;
+    variant?: React.ComponentProps<typeof FlagBadge>['variant'];
+    icon: typeof Clock;
+  } = isLive
+    ? { text: 'Live', variant: 'success', icon: CheckCircle2 }
+    : isSentBack
+    ? { text: 'Sent back', variant: 'warning', icon: AlertTriangle }
+    : isRejected
+    ? { text: 'Rejected', variant: 'danger', icon: XCircle }
+    : isWithdrawn
+    ? { text: 'Withdrawn', icon: RotateCcw }
+    : isAutoClosed
+    ? { text: 'Closed, no action', icon: Clock }
+    : { text: `In approval · Step ${stageStats.current} of ${stageStats.total}`, variant: 'info', icon: Clock };
+  const StatusIcon = requestStatus.icon;
+
   const routeOwnerTeam = page.ownerTeamName || chosenRouteInfo?.ownerTeamName || 'Delivery Team';
 
   const fundingTypeLabel =
@@ -569,128 +581,87 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         </span>
       </nav>
 
-      {/* Header Container */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display">
-              {page.roleName || page.role?.name || 'Requisition Request'}
-            </h1>
-            <span className="text-sm font-semibold text-muted-foreground">
-              · {page.resources} {page.resources === 1 ? 'position' : 'positions'}
-            </span>
-          </div>
+      <header>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground font-display sm:text-3xl">
+            {page.roleName || page.role?.name || 'Requisition Request'}
+          </h1>
+          {/* Header Action Buttons: Withdraw & Edit */}
+          <div className="flex flex-wrap items-center gap-3">
+            {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
+              <Button
+                variant="outline"
+                data-testid="withdraw-request-button"
+                onClick={() => setIsWithdrawOpen(true)}
+                className="min-h-[44px] border-border text-foreground hover:bg-muted"
+              >
+                Withdraw request
+              </Button>
+            )}
 
-          {/* Chips per Spec 15.7: status with step count, route, advice fit, funding type */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Status with step count chip */}
-            <span
-              data-testid="chip-status"
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold border ${
-                isLive
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                  : isSentBack
-                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                  : isRejected
-                  ? 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300 border-rose-300 dark:border-rose-800'
-                  : isWithdrawn || isAutoClosed
-                  ? 'bg-muted text-muted-foreground border-border'
-                  : 'bg-primary/10 text-primary border-primary/20'
-              }`}
-            >
-              {isLive ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Live</span>
-                </>
-              ) : isSentBack ? (
-                <>
-                  <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Sent back</span>
-                </>
-              ) : isRejected ? (
-                <>
-                  <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Rejected</span>
-                </>
-              ) : isWithdrawn ? (
-                <>
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Withdrawn</span>
-                </>
-              ) : isAutoClosed ? (
-                <>
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Closed, no action</span>
-                </>
-              ) : (
-                <>
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>In approval · Step {stageStats.current} of {stageStats.total}</span>
-                </>
-              )}
-            </span>
-
-            {/* Route chip */}
-            <span
-              data-testid="chip-route"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary/15 text-foreground font-medium border border-border"
-            >
-              Route: <strong>{chosenRouteInfo?.routeName || page.chosenRoute || 'Standard'}</strong>
-            </span>
-
-            {/* Advice followed or overruled chip with fit % */}
-            <span
-              data-testid="chip-advice-fit"
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium border ${
-                adviceLogged.isOverruled
-                  ? 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                  : 'bg-primary/10 text-primary border-primary/20'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {adviceLogged.isOverruled ? 'Overruled advice' : 'Followed advice'} ({adviceLogged.fitPct}%)
-              </span>
-            </span>
-
-            {/* Funding type chip */}
-            <span
-              data-testid="chip-funding-type"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-muted text-muted-foreground font-medium border border-border"
-            >
-              <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Funding: <strong>{fundingTypeLabel}</strong></span>
-            </span>
+            {isSentBack && (
+              <Button
+                variant="default"
+                data-testid="edit-request-button"
+                onClick={handleEditRequest}
+                disabled={isOpeningRevision}
+                className="min-h-[44px] gap-2 font-medium"
+              >
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                <span>{isOpeningRevision ? 'Opening…' : 'Edit request'}</span>
+              </Button>
+            )}
           </div>
         </div>
-
-        {/* Header Action Buttons: Withdraw & Edit */}
-        <div className="flex flex-wrap items-center gap-3">
-          {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
-            <Button
-              variant="outline"
-              data-testid="withdraw-request-button"
-              onClick={() => setIsWithdrawOpen(true)}
-              className="min-h-[44px] border-border text-foreground hover:bg-muted"
-            >
-              Withdraw request
-            </Button>
-          )}
-
-          {isSentBack && (
-            <Button
-              variant="default"
-              data-testid="edit-request-button"
-              onClick={handleEditRequest}
-              disabled={isOpeningRevision}
-              className="min-h-[44px] gap-2 font-medium"
-            >
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
-              <span>{isOpeningRevision ? 'Opening…' : 'Edit request'}</span>
-            </Button>
-          )}
-        </div>
+        <EssentialsStrip
+          className="mt-2 md:grid-cols-3 lg:grid-cols-5 [&>div]:min-w-0"
+          items={[
+            {
+              label: 'Status',
+              value: (
+                <div data-testid="chip-status" className="min-w-0">
+                  <FlagBadge
+                    text={requestStatus.text}
+                    variant={requestStatus.variant ?? 'info'}
+                    icon={<StatusIcon className="size-3.5 shrink-0" aria-hidden="true" />}
+                    className={requestStatus.variant
+                      ? 'max-w-full text-text-primary [&>span]:min-w-0 [&>span]:break-words'
+                      : 'border-border bg-muted max-w-full text-text-primary [&>span]:min-w-0 [&>span]:break-words'}
+                  />
+                </div>
+              ),
+            },
+            {
+              label: 'Positions',
+              value: page.resources,
+            },
+            {
+              label: 'Route',
+              value: (
+                <span data-testid="chip-route" className="min-w-0 break-words">
+                  {chosenRouteInfo?.routeName || page.chosenRoute || 'Standard'}
+                </span>
+              ),
+            },
+            {
+              label: 'Advice',
+              value: (
+                <div data-testid="chip-advice-fit" className="min-w-0">
+                  <FlagBadge
+                    text={`${adviceLogged.isOverruled ? 'Overruled advice' : 'Followed advice'} (${adviceLogged.fitPct}%)`}
+                    variant={adviceLogged.isOverruled ? 'warning' : 'info'}
+                    icon={<Sparkles className="size-3.5 shrink-0" aria-hidden="true" />}
+                    className="max-w-full text-text-primary [&>span]:min-w-0 [&>span]:break-words"
+                  />
+                </div>
+              ),
+            },
+            {
+              label: 'Funding',
+              value: <span data-testid="chip-funding-type">{fundingTypeLabel}</span>,
+            },
+          ]}
+        />
       </header>
 
       {/* ============================================================ */}
@@ -1027,12 +998,12 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
 
               <div className="text-right">
                 <span className="text-xs text-muted-foreground block">Requested amount</span>
-                <span
+                <Amount
                   data-testid="request-budget-amount"
-                  className="text-lg font-bold text-primary font-mono"
-                >
-                  {formatFilsToAed(requestedAmountMinor)}
-                </span>
+                  value={requestedAmountMinor}
+                  useCode
+                  className="text-lg font-bold text-primary"
+                />
               </div>
             </div>
 
@@ -1083,7 +1054,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                             {grade.resources} {grade.resources === 1 ? 'person' : 'people'}
                           </td>
                           <td className="p-3 font-mono text-muted-foreground">
-                            {formatFilsToAed(grade.salaryMinMinor)} – {formatFilsToAed(grade.salaryMaxMinor)}
+                            <Amount value={grade.salaryMinMinor} useCode /> – <Amount value={grade.salaryMaxMinor} useCode />
                           </td>
                         </tr>
                       ))}
@@ -1135,7 +1106,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                               {line.ownerName || 'Finance'}
                             </td>
                             <td className="p-3 font-mono font-semibold text-foreground" data-testid="line-amount">
-                              {formatFilsToAed(line.allocatedMinor || line.reservedMinor || 0)}
+                              <Amount value={line.allocatedMinor || line.reservedMinor || 0} useCode />
                             </td>
                             <td className="p-3" data-testid="line-reservation-status">
                               <span

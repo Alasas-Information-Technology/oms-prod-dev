@@ -26,7 +26,7 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
             <AiOrb decorative size="lg" state={saving ? 'thinking' : 'reasoning'} paused={paused} colorToken="--foreground" />
           </div>
           <div>
-            <DialogTitle className={styles.analysisTitle}>Preparing your route recommendation</DialogTitle>
+            <DialogTitle className={styles.analysisTitle}>Preparing your FLEXIS recommendation</DialogTitle>
             <DialogDescription className={styles.analysisDescription}>
               FLEXIS assisted analysis of your requisition.
             </DialogDescription>
@@ -35,7 +35,7 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
 
         <div className={styles.activity} role="status" aria-live="polite">
           <span className={styles.activityDot} data-paused={paused} aria-hidden="true" />
-          <span>{saving ? 'Saving your latest request' : 'Evaluating delivery routes'}</span>
+          <span>{saving ? 'Saving your latest requisition' : 'Evaluating the FLEXIS recommendation'}</span>
           <span className={styles.activeLabel}> <Loader variant='bars' size={12} aria-hidden="true" /> In progress</span>
         </div>
 
@@ -51,7 +51,7 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
         <ol className={styles.analysisSteps}>
           <li data-active={saving}>
             {saving ? <Loader variant='spinner' size={16} aria-hidden="true" /> : <Check aria-hidden="true" />}
-            <span>Prepare request</span>
+            <span>Analyzing your request</span>
             <span>{saving ? 'In progress' : 'Complete'}</span>
           </li>
           <li data-active={!saving}>

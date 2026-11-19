@@ -47,6 +47,67 @@
 | FR11 | Test suites and integrity checker | After FR10. Runs the older UI files BG3 and BG4 did not run; adds the budget integrity checks | |
 | FR12 | Sign-off on a clean database: the video scenario on four steps with budget, then the failure paths | After FR11 | 🛑 |
 
+## Revision 3 (19 Nov): one approval chain for every route
+
+**Current path.** Order: you run `requisition-flow-06-approval-chain.sql`, then AP1 (back end), then AP2 (front end), then FR10, FR11, FR12. Each prompt: house rules, then FAST TESTS, then the prompt. Spec: section 16.
+
+**Before AP1, what you do:**
+1. Finish MC1 first if it is still open (it reloads the unit heads and routing data AP1 relies on).
+2. Take a dated copy of the database.
+3. Run `requisition-flow-06-approval-chain.sql` in one go. It adds 4 columns and prints "Done". I have not run it on SQL Server; send me any error as it is.
+4. Copy the new spec and prompts into `oms-prod-dev/docs/`.
+
+| Prompt | Checkout | What | Status |
+| :--- | :--- | :--- | :--- |
+| **AP1** (next) | oms-backend | The new chain, shortfall, Finance assigns the shortfall | 🛑 |
+| AP2 | oms-prod-dev | Budget step shortfall, Finance panel, approvers on the advice screen and request page | |
+
+### AP1. Back end: one chain, shortfall, Finance allocation 🛑
+
+````
+[HOUSE RULES]
+[FAST TESTS]
+
+TASK AP1: THE APPROVAL CHAIN OF SPEC SECTION 16. Back end only. Run npm run check:readiness first; add the 4 columns of file 06 to the readiness query.
+
+0. FACTS (report, then continue). (a) The resolver config of the SECTION_HEAD and DEPT_HEAD steps of the earlier REQ_LINE_STANDARD process (unit type codes used), and what ORG_HEAD returns when the requester's unit has no section above it. (b) For test person R1, the units and heads the chain will find: section, department, HR, FIN; if one is missing, add it to the routing fixtures or dev seed (house rule 8) and say so. (c) Whether the engine lets an adapter refuse a step completion inside the decision transaction (an exception from the hook rolls the decision back); if it does not, STOP and tell me, because 16.3's guard depends on it. (d) Where the engine's decide function can be called from the module within the module's own transaction.
+
+1. THE PROCESS. One new process (for example REQ_FLOW_APPROVAL) with the four steps of spec 16.1: SECTION_HEAD and DEPARTMENT_HEAD with the ORG_HEAD config of item 0a, HR and FINANCE with ORG_FUNCTION_HEAD (functions HR and FIN) in stage 3, FINANCE with condition budgetShortfallMinor > 0; mode SINGLE each; the process settings of the three route processes (skipSelf, skipDuplicates, resubmit, withdraw, comment rules, auto-close). One binding for every route code. Retire the three route bindings so they never match a new request (the engine's way: a new version or deactivating the binding; never delete rows). Published by the engine's own idempotent seed script, run twice. Running instances keep their version.
+
+2. ADAPTER: line status from 16.1 (WITH_APPROVER, WITH_HR while HR is open, else WITH_FINANCE). Remove the budget-owner context (budgetOwnerUserIds) and its resolution from submit and the preview; put budgetShortfallMinor and fundingType in the context.
+
+3. SHORTFALL (16.2). validate and the request detail: the lines' total may be below the requested amount; above it is LINES_TOTAL_MISMATCH; a shortfall above 0 needs the reason (REASON_MISSING); covered is true only at shortfall 0; the detail returns shortfallMinor. Submit and resubmit store budget_shortfall_amount. Requester allocations are saved with allocation_source REQUESTER.
+
+4. FINANCE ALLOCATION (16.3). GET /requisition/requests/:id/finance-options for the holder (or delegate) of the open FINANCE task: the shortfall, the reason, the requester's lines, and the offered lines (active, not deleted, open fiscal year, any unit of the organisation, not already on the request) with available amounts. POST /requisition/requests/:id/finance-approval exactly as spec 16.3, in one transaction with the engine decision; 200; Idempotency-Key required; 404 for anyone else; 409 when the task is no longer open; 422 when the lines do not add up to the shortfall or one is above its available amount (details name the line). The adapter guard: when a FINANCE step is completed as approved and the Finance allocations do not cover the shortfall, throw so the decision rolls back with 422 FINANCE_ALLOCATION_REQUIRED.
+
+5. RELEASE, LOCK, RESUBMIT: release and lock cover both sources; resubmit releases and deletes FINANCE allocations before working out the shortfall again.
+
+6. PREVIEW: GET .../approval-preview returns the new chain, with FINANCE present and the shortfall when short.
+
+7. TESTS (FAST TESTS): AP-2, AP-5, AP-6, AP-10 at service level in rolled-back transactions or from the preview; ONE HTTP chain against the test back end covering AP-3, AP-4 and the lock (R1, lines short by 37,000.00; section head, department head approve; HR approves; Finance approves through finance-approval with two lines; request approved; every allocation locked), restoring the balances in a finally block; AP-1 and AP-7 from the preview; AP-8 by calling the reject hook. Delete or rewrite the tests of the withdrawn rules (B-11, owner parts of B-12, C1 to C3, C5, C6) and say which.
+
+Report AP1-report.md (one page). Commit. STOP.
+````
+
+### AP2. Front end: shortfall, Finance panel, the new approvers
+
+````
+[HOUSE RULES]
+[FAST TESTS]
+
+TASK AP2: SCREENS OF SPEC 16.4. Front end only. Precondition: AP1 committed.
+
+1. BUDGET STEP: the lines footer shows "Covered AED x" and, when short, "Not covered AED y"; a shortfall shows the reason box and the sentence "AED y is not covered by your budget lines. Finance will be asked to allocate it."; Continue is not blocked by a total below the requested amount (it is by a total above it). Unbudgeted keeps its reason box.
+2. ADVICE SCREEN "Who will approve" and REQUEST PAGE stages: Section Head, Department Head, then HR, and Finance beside HR when short (with the amount). Remove every budget-owner and Procurement or Technology label, caption and code path; one step table keyed by step key holds the captions (SECTION_HEAD "Confirms the need", DEPARTMENT_HEAD "Department approval", HR "People and policy check", FINANCE "Allocates the missing budget").
+3. REQUEST PAGE budget card: requester allocations and Finance allocations in two groups ("Allocated by Finance", with who and when); the shortfall line while Finance is pending.
+4. FINANCE PANEL in the approvals decision view, only for the FINANCE task of this flow: the shortfall, the reason, the requester's lines read-only, and a picker of offered lines (search by code or name; type, owner, available; an amount box per picked line); "Assigned x of y"; Approve calls finance-approval and is enabled only when the amounts add up exactly to the shortfall and none is above its available; Reject and Send back as today (comment required). Money from the server in fils with the existing helper; no float arithmetic.
+5. TESTS (FAST TESTS; data set up over the API): the Budget step with a shortfall (sentence and reason box shown; Continue enabled); the request page stages for a short request (Finance beside HR); the Finance panel: Approve stays off until the amounts add up, then approves (check the request API shows Finance allocations). Screenshots at 1440 px: Budget step short, Finance panel, request page with Finance pending.
+
+Report AP2-report.md (one page). Commit.
+````
+
+---
+
 ## Revision 2 (16 Nov): four-step wizard, Budget step with reservation, floating suggestions, redesigned screens
 
 **This is the current path.** Order: you run the SQL file, then BG0, BG1, BG2, BG3, BG4, BG5. BG3 can start once BG1 is done (it needs the budget options and save); BG4 needs BG2 and BG3. Each prompt starts with the house rules block. Spec: section 15 (revision 2).
@@ -67,8 +128,9 @@
 | BG1 | oms-backend | Budget options, save, validate, cost | Mostly done 16 Nov: options endpoint, save, validate, cost function, setting, four-step resume; 25 new tests and the 14 submit tests pass; readiness 60 of 60. Gaps are in BG2 item 0 |
 | BG2 | oms-backend | BG1 gaps, then reserve, release and lock, line owners and Finance in the route | Run by you; I have not seen its report. BG5 item 0 checks it |
 | BG3 | oms-prod-dev | Four-step wizard: Brain as one step, step 3 Budget, the floating suggestions panel | Run by you; I have not seen its report. BG5 item 0 checks it |
+| **BG3b** (next, before FR10) | oms-prod-dev | The floating advisor: a blob in the corner that opens to the suggestions panel; it was not built by BG3 | |
 | BG4 | oms-prod-dev | Review, Advice and Request page redesign | Done 17 Nov: the three screens rebuilt, R-1 to R-3 and the 390 px check pass (4 of 4). No commit hash, type check or command lines in the report; two details to fix (BG5 item 0) |
-| **BG5** (next) | both | Revision 2 tests end to end | 🛑 |
+| BG5 | both | Revision 2 tests end to end | 🛑 |
 
 ### What BG0 found (16 Nov) and what I decided
 
@@ -221,6 +283,31 @@ Precondition: BG1 committed and the test back end runs. If docs/design/requisiti
 5. Type check: zero errors in the flow's files.
 
 Report BG3-report.md. Commit.
+````
+
+### BG3b. The floating FLEXIS advisor (missing after BG3)
+
+````
+[HOUSE RULES]
+[FAST TESTS]
+
+TASK BG3b: BUILD THE FLOATING ADVISOR. The user ran BG3 and the app has no floating advisor: suggestions still show inside the form, or not at all. Spec 15.7 "Floating suggestions". Front end only (oms-prod-dev); the extract endpoint already exists.
+
+0. FIND WHAT IS THERE. Search components/request-flow and lib/request-flow for the suggestions code: the in-form tag "Suggested from your description", pre-selected cards, the live box in step 1, and any panel or pill component BG3 made. Report each file and line, and say whether a panel component exists and where (if anywhere) it is mounted. Then build or finish it as below; do not keep two suggestion systems.
+
+1. ONE COMPONENT, components/request-flow/AdvisorDock.tsx, mounted once by the wizard shell so it stays on screen on steps 1, 2 and 3 and is not shown on step 4, the advice screen or the request page. Fixed to the bottom-right corner of the viewport (with the safe-area insets), above the page content, never inside the form's layout.
+ a. MINIMISED (the default): a round blob, 56 px, with the advisor's mark and name from the catalog's advisorName (never a fixed "FLEXIS" in code) as its accessible name, and a small count badge of open suggestions. When new suggestions arrive the badge changes and the blob pulses once (no pulse when the person prefers reduced motion). With no suggestions it stays visible, quiet, with no badge, and opens to a short line: "Describe the need in step 1 and {advisorName} will pick up answers for you."
+ b. OPEN: clicking the blob opens a panel (about 360 px wide, up to 70% of the viewport height, scrolling inside) anchored to the same corner. Header: the advisor name, "Picked up from your description", and a minimise button that turns it back into the blob. Body: one card per suggestion: the question, the suggested answer, the phrase it came from, and Apply and Dismiss. A suggestion for a question already answered with something else shows "You answered {x}" and Replace instead of Apply. Footer: Apply all (applies the open suggestions that do not replace an answer). A suggestion for a Brain question, when its question name is clicked, opens step 2 and scrolls to that question.
+ c. Apply and Replace go through the same answer setter and autosave as a click on a card; the card then shows "Applied". Dismiss removes it. Applied and dismissed states, and whether the dock is open, are kept for the session per request in memory. Nothing is ever pre-selected in the form.
+ d. Extract runs about 600 ms after typing stops in the need box (step 1), as today; the dock's count updates from it.
+ e. The open panel never covers the Back and Continue buttons at 1440 px: the wizard's content area keeps a right margin equal to the panel width while it is open at widths of 1280 px and more. Below 768 px the open panel is a bottom sheet over the page, with a close button; Escape closes it at any width and returns focus to the blob.
+ f. Accessibility: the blob is a real button with aria-expanded; the panel is a labelled region (role complementary or dialog for the bottom sheet); the count change is announced politely; every control at least 44 px; theme tokens only.
+
+2. REMOVE the in-form suggestion code everywhere (the tag, the pre-selection, the live box in step 1, the suggested count pre-fill) and its old tests.
+
+3. TESTS (one file e2e/request-flow-advisor-dock.spec.ts; draft created over the API with a need text that gives three suggestions, then step 1 opened directly): the blob shows with badge 3 and no card in the form is pre-selected; open, Apply one (the answer is saved: check the request API), Dismiss one, Replace over an existing answer; minimise and reopen keeps those states; go to step 2 and step 3: the blob is still there; step 4: it is gone; one 390 px check: the bottom sheet opens and Escape closes it. Screenshots, 1440 px: blob with badge, panel open on step 2; 390 px: bottom sheet.
+
+Report BG3b-report.md (one page) with the item 0 findings. Commit.
 ````
 
 ### BG4. Review, Advice and Request page redesign
@@ -913,15 +1000,15 @@ Report as FR9-report.md with 390 and 1440 screenshots of: in approval (step 1 re
 ````
 [HOUSE RULES]
 
-TASK FR10: Spec section 4 (S7, S8), 10 and 15.6. Tests U8, C15, and the notification rows. Revision 2 applies (four steps, budget lines, reservation).
+TASK FR10: Spec section 4 (S7, S8), 10, 15 and 16 (revision 3: one chain for every route). Tests U8, C15, and the notification rows. Revision 2 applies (four steps, budget lines, reservation).
 
 1. MY REQUESTS: extend the existing list (no second list): Route chip, funding type, requested amount, status chip with the labels of spec section 3, fit or "Overruled" mark, the existing next-action button, filter by route. The nav item My requests shows a badge with the number of open requests (DRAFT, SUBMITTED, SENT_BACK) equal to the database count (U8). Old requests (created before this flow, with no routeCode) still render with an empty route chip and no error.
 2. APPROVALS HUB AND INBOX: show the route chip and an "Advice overruled" chip from the engine summary chips; no extra queries per row.
-3. DECISION PANEL for approvers (engine's decision UI, extended through the adapter's detail hook or the existing extension point found in FR0): the brief text, the route and its facts, the advice (recommended route and fit, chosen route and fit, the manager's note), the funding type, the requested amount, the grades with people, and each budget line with its amount and state (reserved, locked or released); for Unbudgeted the requester's reason; the "Budget type differs from the route" mark when it applies (B17). For BUDGET_OWNER show only that owner's own lines first, each with its available amount after this request's reservation, read only; for FINANCE (Unbudgeted) the reason and the requested amount; for PEOPLE_TEAM, PROCUREMENT and TECHNOLOGY add the route's start text and commitment. Reject and Send back need a comment (engine rule). Raw model input and output are never shown (V3).
+3. DECISION PANEL for approvers (engine's decision UI, extended through the adapter's detail hook or the existing extension point found in FR0): the brief text, the route and its facts, the advice (recommended route and fit, chosen route and fit, the manager's note), the funding type, the requested amount, the grades with people, and each budget line with its amount and state (reserved, locked or released); for Unbudgeted the requester's reason; the "Budget type differs from the route" mark when it applies (B17). (revision 3: there is no budget owner step; the Finance step has its own panel, built in AP2); for SECTION_HEAD, DEPARTMENT_HEAD and HR the budget card is read-only; for PEOPLE_TEAM, PROCUREMENT and TECHNOLOGY add the route's start text and commitment. Reject and Send back need a comment (engine rule). Raw model input and output are never shown (V3).
 4. NOTIFICATIONS: confirm in the test that each event of spec section 10 creates exactly one in-app notification per user (unique on source_event_id and user_id), with the texts of that table.
 5. Type check: zero errors in the files you create or change; project total not above the baseline.
 
-TESTS (FAST TESTS block applies): U8; C15 (the approver's panel for each of the three processes, and for the Finance step of an Unbudgeted request); V2 (the owner after approval and an unassigned request visible to REQUISITION_VIEW_ALL); V3; notification texts and counts; list rendering of an old request.
+TESTS (FAST TESTS block applies): U8; C15 (the approver's panel for Section Head, Department Head and HR of the one process; Finance is tested in AP2); V2 (the owner after approval and an unassigned request visible to REQUISITION_VIEW_ALL); V3; notification texts and counts; list rendering of an old request.
 
 Report as FR10-report.md. Commit.
 ````
@@ -969,8 +1056,8 @@ Report as FR11-report.md with the real output of every command. Commit.
 TASK FR12: SIGN-OFF. Prove the whole flow on a clean state.
 
 1. CLEAN STATE: run the cleanup script of FR11; confirm no ZZ_E2E rows remain; confirm the new tables hold only their seeds (7 routes; request masters 4, 4, 4, 6, 4, 3) plus whatever the user changed (list it). Confirm the four old tables do not exist.
-2. THE VIDEO SCENARIO, end to end through the real UI with the advisor stub returning the video's figures (X 94, I 39, F 22, L 20, E 6, S 6, AI 6): a manager starts a request, picks the role "Business Developer" (the fixture "ZZ_E2E Business Developer"; say so), writes the demo need text, picks 1 person and Full Time in mind; on the Brain step applies the suggestions from the floating panel (Surge or peak, Within days, 1 to 3 months) and answers the rest; on the Budget step picks a grade and a Budgeted OPEX line; reviews, gets advice ("You asked for Full Time. You actually need Seasonal."), goes with Seasonal; the request goes to the line manager, the line's owner, then people team and procurement; each approves through the real inbox; the request is live with an owner, positions exist, the amount is locked. Take 390 and 1440 screenshots at: step 1, step 2, step 3, step 4 (Review), analysing, advice, request page in approval, live. Then repeat with Keep Full Time anyway and show the headcount chain, the Advice overruled chip and the "Budget type differs from the route" mark.
-3. FAILURE PATHS through the UI: advice disabled; rate limit; a budget line with no owner; a line without enough funds left (BUDGET_NOT_AVAILABLE); an Unbudgeted request approved by Finance; reject (reservation released); send back and resubmit with a changed route; withdraw (reservation released).
+2. THE VIDEO SCENARIO, end to end through the real UI with the advisor stub returning the video's figures (X 94, I 39, F 22, L 20, E 6, S 6, AI 6): a manager starts a request, picks the role "Business Developer" (the fixture "ZZ_E2E Business Developer"; say so), writes the demo need text, picks 1 person and Full Time in mind; on the Brain step applies the suggestions from the floating panel (Surge or peak, Within days, 1 to 3 months) and answers the rest; on the Budget step picks a grade and a Budgeted OPEX line; reviews, gets advice ("You asked for Full Time. You actually need Seasonal."), goes with Seasonal; the request goes to the section head, the department head, then HR; each approves through the real inbox; the request is live with an owner, positions exist, the amount is locked. Take 390 and 1440 screenshots at: step 1, step 2, step 3, step 4 (Review), analysing, advice, request page in approval, live. Then repeat with Keep Full Time anyway and lines that cover only part of the cost: the same chain with Finance beside HR, Finance assigns the rest, the Advice overruled chip and the "Budget type differs from the route" mark.
+3. FAILURE PATHS through the UI: advice disabled; rate limit; a missing section or department head (ROUTE_UNRESOLVED); a line without enough funds left (BUDGET_NOT_AVAILABLE); an Unbudgeted request where Finance assigns the whole amount; reject (reservation released); send back and resubmit with a changed route; withdraw (reservation released).
 4. RUN EVERYTHING: unit, API, UI, the inherited E2E suite, the integrity checker, the secret scan, lint, the type check against the baseline. Paste the commands and the real summary lines. Anything not run is NOT RUN with the reason.
 5. DATABASE REPORT: row counts of every new table and of the approval tables before and after; the result of the integrity check (must be empty).
 6. FINAL TABLE: every ID of spec sections 12 and 15.8 with PASS, FAIL or NOT RUN (replaced section 12 IDs marked as replaced). No PASS without evidence; no MOCKED test counts for database behaviour.

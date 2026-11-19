@@ -1,6 +1,6 @@
 # Requisition flow v2: describe the need, get route advice, approve (10 Nov 2026, revision 1 of 12 Nov)
 
-**Status.** Revision 2 of 16 Nov 2026: section 15 (four-step wizard, Budget step with reservation and lock, floating suggestions, three redesigned screens) wins where it differs from sections 1 to 14. Built and proved so far (revision 1): back end, 8-step wizard, advice, submit and approval through the real engine (FX3b, 13 of 13), request page (FR9). Revision 2 is not built. File 04 was run by DIEZ on 16 Nov; file 05 (clean-up) is written and has not been run.
+**Status.** Revision 3 of 19 Nov 2026: section 16 (one approval chain for every route: Section Head, Department Head, HR, and Finance when the budget is short; Finance assigns the missing amount) wins over sections 7 and 15.6. Revision 2 (section 15: four-step wizard, Budget step, reservation, floating advisor, redesigned screens) is built (BG1 to BG5). File 06 is written and has not been run.
 
 **Built from.** The FLEXIS demo video (the colleague's standalone proof of concept), the FLEXIS functionality document, the table catalogs of 10 Nov (`fae8e190-readme.md`, 148 tables) and 12 Nov (`0045f9e9-attachment.txt`, 153 tables, database `DIEZ-BUILD-DB-rehearsal-20261109`), and the existing OMS design: `OMS_Requisition_v4_Decisions.md`, `APPROVAL-ENGINE-DESIGN.md`, `REQUISITION-E2E-DRAFT-TO-HR.md`, `APPROVALS-HUB-AND-ACTIONS.md`, `REQUISITION-SETTINGS-GUIDE.md`, `NESTJS-STRUCTURE-SIMPLIFICATION.md`.
 
@@ -965,7 +965,7 @@ Grades, funding type and allocations are saved by the draft autosave (replace th
 
 ### 15.7 Screens
 
-**Floating suggestions (replaces the in-form suggestions of S3).** Shown on steps 1 to 3. A pill at the bottom right of the wizard, "{advisor} · n suggestions", opens a panel that floats over the page corner and never moves the form. Each suggestion shows the question (and jumps to it in the Brain step when clicked), the suggested answer, the phrase it came from, and **Apply** and **Dismiss**. **Apply all** applies the rest. Apply saves the answer through the normal autosave and marks it "Applied". A suggestion for a question that already has an answer is shown as "You answered {x}" with **Replace**; nothing is replaced without that click. The panel can be minimised; its state is kept for the session. On a phone it is a bottom sheet. It is a labelled region, reachable by keyboard, closes on Escape and returns focus to the pill. The advice itself is not part of the panel.
+**Floating suggestions (replaces the in-form suggestions of S3).** Shown on steps 1 to 3, not on Review, the advice screen or the request page. Minimised by default to a round blob in the bottom-right corner (56 px, the advisor's mark and name, a badge with the number of open suggestions, one pulse when new ones arrive unless reduced motion is set). Clicking the blob opens a panel that floats over the page corner and never moves the form; minimising turns it back into the blob. Each suggestion shows the question (and jumps to it in the Brain step when clicked), the suggested answer, the phrase it came from, and **Apply** and **Dismiss**. **Apply all** applies the rest. Apply saves the answer through the normal autosave and marks it "Applied". A suggestion for a question that already has an answer is shown as "You answered {x}" with **Replace**; nothing is replaced without that click. The panel can be minimised; its state is kept for the session. On a phone it is a bottom sheet. It is a labelled region, reachable by keyboard, closes on Escape and returns focus to the pill. The advice itself is not part of the panel.
 
 **Review (step 4).** The brief card at the top (role, people, the route in mind, the server's brief text, the manager's own words). Three sections with **Edit**: The work; Where and when; Budget (funding type, grades, cost basis, lines and amounts, requested amount, covered or not). A side column: "Ready for advice" checklist built from `/validate`, the requested amount, **Get {advisor} advice**, Back, Discard draft.
 
@@ -1006,3 +1006,83 @@ Tests replaced: S7 to S10 and S16 (cost band rules), W10 (in-form suggestions), 
 24. **Budgeted versus Unallocated**: no data distinguishes the lines. Default: same lines, the type is a declaration shown to approvers.
 25. **After the lock.** This build goes as far as `INITIATION` with the amount in `locked_amount`. The later stages (In process, Allocated, Locked, Consumed) and releasing locked money on cancellation are the later budget phase. Note the naming: the balance column `locked_amount` is used at `INITIATION`; the line stage called `LOCKED` comes later.
 26. **Period and fiscal year.** BG0 found periods only for January and March 2026; development adds the missing months by a dev seed, production needs Finance to keep periods open. The reservation is booked in the period that holds the submit date and checked against the line's total for the open fiscal year. An engagement that runs past the fiscal year is reserved in full from this year's line unless `budget_reserve_max_months` is set (B2). Reserving only this year's share by start date is not built. Confirm with Finance.
+
+---
+
+## 16. Revision 3 (19 Nov 2026): one approval chain for every route
+
+Decided by DIEZ on 19 Nov from their flow diagram. Where this section differs from sections 7 and 15.6, this section wins.
+
+### 16.1 The chain
+
+```
+Budget covered:      Requestor -> Section Head -> Department Head -> HR                      -> approved
+Budget not covered:  Requestor -> Section Head -> Department Head -> HR  and  Finance (parallel) -> approved
+                                                                    (Finance assigns the missing amount)
+```
+
+| Stage | Step | Who | When |
+| :--- | :--- | :--- | :--- |
+| 1 | `SECTION_HEAD` | Primary active head of the requester's section | Not required when the requester is not in a section; skipped when the requester is that head |
+| 2 | `DEPARTMENT_HEAD` | Primary active head of the requester's department | Skipped when the requester is that head |
+| 3 | `HR` | Head of the unit with function code `HR` in the organisation | Always |
+| 3 | `FINANCE` | Head of the unit with function code `FIN` in the organisation | Only when the request is short of budget (16.2); in parallel with HR; both must approve |
+
+- **The same chain for every route** (F, L, E, X, I, S, AI). One process replaces `REQ_ROUTE_STAFFING`, `REQ_ROUTE_HEADCOUNT` and `REQ_ROUTE_AI_AGENT`; the Procurement and Technology steps are gone. Requests already in approval finish on the process version they started with.
+- **No budget line owner step.** Rules B14 and B16 (owners of the picked lines approve) are withdrawn. The `CONTEXT_USERS` resolver built in BG2 stays in the engine, unused.
+- The resolvers are the engine's existing ones: `ORG_HEAD` with the section and department levels used by the earlier `REQ_LINE_STANDARD` process, and `ORG_FUNCTION_HEAD` for HR and FIN. A step that cannot be resolved stops submit with `ROUTE_UNRESOLVED` as today.
+- Line status while in approval: Section Head and Department Head give `WITH_APPROVER`; stage 3 gives `WITH_HR` while the HR task is open, else `WITH_FINANCE`.
+- Route choice, advice, hand-over to the route's owner team, positions, reservation and lock are unchanged.
+- **After approval** (out of this build, shown on the diagram): publication to eligible vendors on the vendor portal, CVs, the KSCR engine, selection and on-boarding. Those are the selection engine and later phases.
+
+### 16.2 Covered or short
+
+The requester's lines may now cover **less** than the requested amount.
+
+- Each line's amount is still above zero and not above that line's available amount (B7, per line). The lines' total may not be **above** the requested amount (`LINES_TOTAL_MISMATCH` now means only that).
+- **Shortfall** = requested amount minus the requester's lines. Budgeted and Unallocated requests need at least one line (`LINES_MISSING`); Unbudgeted requests have no lines, so their shortfall is the whole requested amount.
+- A shortfall above 0 needs a reason (20 to 1000 characters, `REASON_MISSING`), shown to Finance. The Budget step says it plainly: "AED x is not covered by your budget lines. Finance will be asked to allocate it."
+- At submit the shortfall is frozen in `tbl_Requisitions.budget_shortfall_amount`, and the engine context gets `budgetShortfallMinor`. The `FINANCE` step's condition is `budgetShortfallMinor > 0`.
+- At submit the requester's lines are reserved as before (B9). A line whose available amount fell below its amount since saving still refuses submit (`BUDGET_NOT_AVAILABLE`): the requester lowers it, and the difference becomes shortfall.
+- The funding type stays the requester's declaration (Budgeted, Unallocated or Unbudgeted). Validate gains no new code; `covered` on the request detail is true only when the shortfall is 0.
+
+### 16.3 Finance approves by assigning the shortfall
+
+- Finance's decision panel shows the shortfall, the reason, the requester's lines, and a picker of budget lines: active, not deleted lines of the open fiscal year from **any** unit of the organisation, each with type, owner and available amount. Lines already on the request are not offered.
+- **Approve** needs one or more lines with amounts that add up exactly to the shortfall, each above zero and not above its available amount. One call, `POST /requisition/requests/:id/finance-approval` with `{ taskId, lines: [{ budgetLineId, amountMinor }], comment }` (`Idempotency-Key` required), does in one transaction: checks the caller holds the open `FINANCE` task of this request (or is its delegate); locks and checks the lines; inserts the allocations with `allocation_source = 'FINANCE'`, `allocated_by_user_id`, `allocated_at`; reserves them (B9, same ledger rows); records the engine decision APPROVE with the comment. Answers 200.
+- **Guard.** If the `FINANCE` task is approved any other way (the generic inbox decision), the adapter refuses it in the same transaction when Finance allocations do not cover the shortfall, so the decision rolls back with `422 FINANCE_ALLOCATION_REQUIRED`.
+- **Reject** and **Send back** use the normal decision (comment required). A rejection by Finance or HR rejects the request (the stage needs both) and releases every reservation.
+- Release (B10) and lock (B11a) cover requester and Finance allocations alike. On resubmit after a send back, Finance allocations are released and deleted, the shortfall is worked out again, and Finance allocates again if it is still above 0.
+
+### 16.4 Screens
+
+- **Budget step:** the lines footer shows covered and not covered amounts; a shortfall shows the reason box and the Finance sentence; Continue is no longer blocked by a total below the requested amount.
+- **Advice screen, "Who will approve":** Section Head, Department Head, HR, and Finance when short (with the shortfall amount). The route-type warning (B17) stays as information.
+- **Request page:** the stages row follows 16.1; the budget card lists requester and Finance allocations separately ("Allocated by Finance").
+- **Finance panel:** 16.3. Other approvers see the budget card read-only.
+
+### 16.5 Data
+
+File `requisition-flow-06-approval-chain.sql` (run by DIEZ): `tbl_Requisitions.budget_shortfall_amount`; on `tbl_Requisition_Budget_Allocations`: `allocation_source` (REQUESTER or FINANCE, default REQUESTER), `allocated_by_user_id`, `allocated_at`. Errors 55801 and 55802. The unique key (request, budget line) stays, which is why Finance cannot pick a line already on the request.
+
+### 16.6 Tests (added; FAST TESTS rules)
+
+| ID | Scenario | Expected |
+| :--- | :--- | :--- |
+| AP-1 | Requester in a section, budget covered | Section Head, Department Head, HR; no Finance step; approved; locked |
+| AP-2 | Requester heads the section; requester in a department with no section | Section step skipped (self) or not required; chain continues |
+| AP-3 | Lines short by 37,000.00 | Submit works; shortfall 37,000.00 stored; Finance step beside HR |
+| AP-4 | Finance approves with two lines adding up to 37,000.00 | Allocations with source FINANCE; reserved; on final approval all allocations locked |
+| AP-5 | Finance lines that do not add up, or one above its available amount | 422; nothing written |
+| AP-6 | Finance task approved through the generic inbox without allocations | 422 `FINANCE_ALLOCATION_REQUIRED`; task still open |
+| AP-7 | Unbudgeted | Shortfall equals the requested amount; nothing reserved at submit; Finance allocates all of it |
+| AP-8 | HR rejects while Finance is pending; Finance rejects | Request rejected; every reservation released |
+| AP-9 | Send back after Finance allocated, resubmit | Finance allocations released and removed; Finance asked again if still short |
+| AP-10 | Every route code | The same process is chosen |
+
+Tests withdrawn: B-11 (owners in ALL mode), the owner parts of B-12, C1 to C3 (route-specific chains), C5 and C6 (budget owner).
+
+### 16.7 Open items added
+
+27. **A Department Head's own request** skips the Department Head step and goes straight to HR (and Finance). Should it go to someone above (the head of the parent unit) instead? Default: skip, as the engine does.
+28. **Finance's choice of lines** is any line of the organisation in the open fiscal year. Narrow it to Finance-owned or central lines?

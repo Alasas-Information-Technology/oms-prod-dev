@@ -91,6 +91,14 @@ SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.released_at' AS ite
 
 SELECT 'c' AS criterion, 'IX_Budget_Transactions_Requisition' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('budget.tbl_Budget_Transactions', 'U') AND name = 'IX_Budget_Transactions_Requisition') THEN 'PASS' ELSE 'FAIL' END AS result;
 
+SELECT 'c' AS criterion, 'tbl_Requisitions.budget_shortfall_amount' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisitions', 'U') AND name = 'budget_shortfall_amount') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.allocation_source' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'allocation_source') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.allocated_by_user_id' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'allocated_by_user_id') THEN 'PASS' ELSE 'FAIL' END AS result;
+
+SELECT 'c' AS criterion, 'tbl_Requisition_Budget_Allocations.allocated_at' AS item, CASE WHEN EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('requisition.tbl_Requisition_Budget_Allocations', 'U') AND name = 'allocated_at') THEN 'PASS' ELSE 'FAIL' END AS result;
+
 SELECT 'f' AS criterion, 'open period holds today' AS item, CASE WHEN EXISTS (
     SELECT 1
     FROM masters.tbl_Budget_Period bp

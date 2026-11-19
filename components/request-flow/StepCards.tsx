@@ -14,6 +14,7 @@ import {
   optionsFor,
   optionExists,
 } from '@/lib/request-flow/answers';
+import { FlagBadge } from "@/components/oms/requests/ui/FlagBadge";
 import { CardRadioGroup, type CardOption } from './CardRadioGroup';
 import styles from './RequestEditor.module.css';
 import { Card, CardHeader } from '../ui/card';
@@ -105,7 +106,16 @@ export function StepCards({
               label: chosen.label,
               hint: null,
               testId: `option-card-${key}-unavailable`,
-              badge: unavailableTag(),
+              badge: editDesign ? (
+                <span data-testid="unavailable-badge">
+                  <FlagBadge
+                    text="Unavailable"
+                    variant="danger"
+                    icon={<AlertTriangle className="size-3" aria-hidden="true" />}
+                    className="gap-1 px-2 text-[10px] font-semibold uppercase tracking-wide"
+                  />
+                </span>
+              ) : unavailableTag(),
             });
           }
 

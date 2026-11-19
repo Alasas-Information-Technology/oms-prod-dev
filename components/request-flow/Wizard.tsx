@@ -12,6 +12,7 @@ import {
   getBudgetOptions,
   getRequestPage,
   readApiError,
+  requestAdvice,
   validateDraft,
 } from '@/lib/request-flow/api';
 import type {
@@ -98,7 +99,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [review, setReview] = useState<ReviewState | null>(null);
   const [adviceSession, setAdviceSession] = useState<RequestPage | null>(null);
   const [routeAdvice, setRouteAdvice] = useState<RouteAdvice | null>(null);
-  const [preparingAdvice, setPreparingAdvice] = useState(false);
+  const [preparingAdvice, setPreparingAdvice] = useState<'saving' | 'analysing' | null>(null);
   const [adviceError, setAdviceError] = useState<string | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -618,11 +619,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
       .finally(() => setReviewLoading(false));
   }, [reloadLatest]);
 
-  const adviceDisabled = !review || review.items.length > 0 || hasUnavailable || reviewLoading || preparingAdvice || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
+  const adviceDisabled = !review || review.items.length > 0 || hasUnavailable || reviewLoading || Boolean(preparingAdvice) || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
 
   async function handleGetAdvice() {
     if (adviceSession || adviceDisabled || navigatingRef.current) return;
-    setPreparingAdvice(true);
+    setPreparingAdvice('saving');
     navigatingRef.current = true;
     setAdviceError(null);
     if (saveTimer.current) {
@@ -641,13 +642,30 @@ export function Wizard({ initialDraftId }: WizardProps) {
       const latest = await getRequestPage(id);
       versionRef.current = latest.version;
       setSavedBudget(latest.budget ?? null);
+
       if (stepRef.current === 4 && (latest.status === 'DRAFT' || latest.status === 'SENT_BACK')) {
+        // Step 1 (Saving) finished: smoothly transition to Step 2 (Evaluating recommendation)
+        setPreparingAdvice('analysing');
+
+        const abortController = new AbortController();
+        const [adviceResult] = await Promise.all([
+          requestAdvice(id, abortController.signal).catch((err) => {
+            console.error('[handleGetAdvice requestAdvice error]:', err);
+            return null;
+          }),
+          // Dwell timer so user can see Step 2 active & orb animate before closing
+          new Promise((resolve) => setTimeout(resolve, 850)),
+        ]);
+
+        if (adviceResult) {
+          setRouteAdvice(adviceResult);
+        }
         setAdviceSession(latest);
       }
     } catch {
       setAdviceError('Could not open route advice. Try again.');
     } finally {
-      setPreparingAdvice(false);
+      setPreparingAdvice(null);
       navigatingRef.current = false;
     }
   }
@@ -768,6 +786,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
             {step === 3 ? (
               <StepBudget
+                editDesign={Boolean(initialDraftId)}
                 resources={resources}
                 roleName={designation?.name}
                 levelName={answers.level?.label}
@@ -790,7 +809,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     Your request changed. Review it and get fresh advice.
                   </p>
                 ) : null}
-                {preparingAdvice && <AdviceLoadingDialog saving />}
+                {preparingAdvice ? <AdviceLoadingDialog saving={preparingAdvice === 'saving'} /> : null}
                 <StepReview
                   catalog={catalog}
                   answers={answers}
@@ -805,6 +824,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     <AdviceScreen
                       draft={adviceSession}
                       catalog={catalog}
+                      initialAdvice={routeAdvice}
                       onAdvice={setRouteAdvice}
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}

@@ -267,7 +267,7 @@ export function StepReview({
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs text-muted-foreground">{requisitionNo}</p>
-              <h2 id="requisition-review-summary" tabIndex={-1} className="text-2xl font-semibold">Summary</h2>
+              <h2 id="requisition-review-summary" tabIndex={-1} className="text-2xl font-semibold">{displayRoleName}</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" data-testid="edit-brief-link" className="min-h-11" onClick={() => onEditStep(1)}>
@@ -293,7 +293,6 @@ export function StepReview({
           </header>
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
             {[
-              ['Role', displayRoleName],
               ['Positions', resources],
               ['Selected route', selectedRouteName],
               ['Time to start (from route)', timeToStart],

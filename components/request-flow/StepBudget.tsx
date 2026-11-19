@@ -5,6 +5,8 @@ import React, { useMemo, useId } from 'react';
 import { AlertTriangle, Banknote, Building2, Check, CircleAlert } from 'lucide-react';
 import styles from './BudgetStep.module.css';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { ChoiceCard } from '@/components/oms/requests/ui/ChoiceCard';
+import { Amount } from '@/components/oms/budget/Amount';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
@@ -23,6 +25,7 @@ import type {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface StepBudgetProps {
+  editDesign?: boolean;
   resources: number;
   roleName?: string;
   levelName?: string;
@@ -56,6 +59,7 @@ function BudgetDataLoading({ label }: { label: string }) {
 }
 
 export function StepBudget({
+  editDesign,
   resources,
   roleName = 'Role',
   levelName = 'Level',
@@ -310,11 +314,26 @@ export function StepBudget({
                   ] as const
                 ).map((ft) => {
                   const isSelected = fundingType === ft.type;
+                  const testId = `funding-type-card-${ft.type}`;
+                  if (editDesign) {
+                    return (
+                      <ChoiceCard
+                        key={ft.type}
+                        title={ft.title}
+                        caption={ft.desc}
+                        icon={<span className={styles.fundingIcon}><ft.icon size={19} aria-hidden="true" /></span>}
+                        selected={isSelected}
+                        layout="stacked"
+                        onClick={() => handleFundingTypeChange(ft.type)}
+                        buttonProps={{ 'data-testid': testId, 'aria-pressed': isSelected, className: 'min-w-0 p-3.5' }}
+                      />
+                    );
+                  }
                   return (
                     <button
                       key={ft.type}
                       type="button"
-                      data-testid={`funding-type-card-${ft.type}`}
+                      data-testid={testId}
                       aria-pressed={isSelected}
                       onClick={() => handleFundingTypeChange(ft.type)}
                       className={styles.fundingChoice}
@@ -414,8 +433,8 @@ export function StepBudget({
                   </ChartContainer>
                   <div className={styles.legend}><span>Minimum</span><span>Maximum</span></div>
                   <dl className={styles.summary} data-testid="full-cost-display">
-                    <div><dt>Total minimum</dt><dd>{formatFilsToAed(fullCostMin)}</dd></div>
-                    <div><dt>Total maximum</dt><dd>{formatFilsToAed(fullCostMax)}</dd></div>
+                    <div><dt>Total minimum</dt><dd>{editDesign ? <Amount value={fullCostMin} useCode /> : formatFilsToAed(fullCostMin)}</dd></div>
+                    <div><dt>Total maximum</dt><dd>{editDesign ? <Amount value={fullCostMax} useCode /> : formatFilsToAed(fullCostMax)}</dd></div>
                   </dl>
                 </>
               ) : <p className={styles.caption}>Select grades to compare estimated costs.</p>}

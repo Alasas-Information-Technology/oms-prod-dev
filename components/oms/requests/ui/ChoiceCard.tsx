@@ -43,6 +43,11 @@ export interface ChoiceCardProps {
   disabled?: boolean;
   disabledReason?: string;
   onClick?: () => void;
+  badge?: React.ReactNode;
+  layout?: "trailing-indicator" | "stacked";
+  buttonProps?: Omit<React.ComponentPropsWithRef<"button">, "children" | "onClick" | "disabled"> & {
+    "data-testid"?: string;
+  };
 }
 
 export function ChoiceCard({
@@ -53,9 +58,30 @@ export function ChoiceCard({
   disabled,
   disabledReason,
   onClick,
+  badge,
+  layout,
+  buttonProps,
 }: ChoiceCardProps) {
+  const indicator = (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors",
+        selected ? "border-primary" : "border-muted-foreground/40"
+      )}
+    >
+      {selected && <div className="size-2 rounded-full bg-primary" />}
+    </div>
+  );
+  const iconNode = icon && (
+    <div className={cn("shrink-0", selected ? "text-primary" : "text-muted-foreground")}>
+      {icon}
+    </div>
+  );
+
   const card = (
     <button
+      {...buttonProps}
       type="button"
       onClick={onClick}
       disabled={disabled}
@@ -65,35 +91,43 @@ export function ChoiceCard({
           ? "border-primary bg-primary/5 ring-1 ring-primary/25 shadow-xs"
           : "border-border/80 bg-card hover:bg-muted/30 hover:border-primary/50",
         disabled && "opacity-60 cursor-not-allowed bg-muted/40",
-        "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none"
+        "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none",
+        buttonProps?.className
       )}
     >
-      <div className="flex items-start gap-3 w-full">
-        {/* Left Radio indicator matching Image 1 */}
-        <div
-          className={cn(
-            "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors",
-            selected ? "border-primary" : "border-muted-foreground/40"
-          )}
-        >
-          {selected && <div className="size-2 rounded-full bg-primary" />}
-        </div>
-
-        {icon && (
-          <div className={cn("shrink-0", selected ? "text-primary" : "text-muted-foreground")}>
-            {icon}
+      <div className={cn("flex items-start gap-3 w-full", layout === "stacked" && "flex-col")}>
+        {layout === "stacked" ? (
+          <div className="flex w-full items-center justify-between">
+            {iconNode}
+            {indicator}
           </div>
+        ) : (
+          <>
+            {!layout && indicator}
+            {iconNode}
+          </>
         )}
-        <div className="flex-1 min-w-0">
-          <div className={cn("font-semibold text-sm", selected ? "text-primary" : "text-foreground")}>
+        <div className={cn("flex-1 min-w-0", layout && "[overflow-wrap:anywhere]")}>
+          <div className={cn(
+            "font-semibold text-sm",
+            layout === "stacked" && "font-bold",
+            badge && "flex flex-wrap items-start justify-between gap-2",
+            selected && !layout ? "text-primary" : "text-foreground"
+          )}>
             {title}
+            {badge}
           </div>
           {caption && (
-            <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+            <div className={cn(
+              "text-xs text-muted-foreground mt-0.5 leading-relaxed",
+              layout && "mt-1",
+              layout === "stacked" && "leading-normal"
+            )}>
               {caption}
             </div>
           )}
         </div>
+        {layout === "trailing-indicator" && indicator}
       </div>
     </button>
   );
