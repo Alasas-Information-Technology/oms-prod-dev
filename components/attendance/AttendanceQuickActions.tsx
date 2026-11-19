@@ -15,6 +15,9 @@ type Props = {
   canCheckOut: boolean;
   onCheckIn: () => void;
   onCheckOut: () => void;
+  canContinuePrevious?: boolean;
+  usePreviousWorkDate?: boolean;
+  onUsePreviousWorkDate?: (value: boolean) => void;
 };
 
 export function AttendanceQuickActions({
@@ -22,6 +25,9 @@ export function AttendanceQuickActions({
   canCheckOut,
   onCheckIn,
   onCheckOut,
+  canContinuePrevious,
+  usePreviousWorkDate,
+  onUsePreviousWorkDate,
 }: Props) {
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -31,6 +37,42 @@ export function AttendanceQuickActions({
       </h2>
 
       <div className="space-y-2">
+        {canContinuePrevious &&
+          canCheckIn && (
+            <div className="space-y-1">
+              <label
+                htmlFor="attendance-work-date"
+                className="text-xs font-semibold text-slate-600"
+              >
+                Clock-in work date
+              </label>
+
+              <select
+                id="attendance-work-date"
+                value={
+                  usePreviousWorkDate
+                    ? "previous"
+                    : "today"
+                }
+                onChange={(event) =>
+                  onUsePreviousWorkDate?.(
+                    event.target.value ===
+                      "previous"
+                  )
+                }
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+              >
+                <option value="today">
+                  Today — new work date
+                </option>
+
+                <option value="previous">
+                  Continue yesterday's overnight shift
+                </option>
+              </select>
+            </div>
+          )}
+
         <button
           type="button"
           disabled={!canCheckIn}

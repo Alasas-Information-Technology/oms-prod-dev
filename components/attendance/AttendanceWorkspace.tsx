@@ -11,12 +11,11 @@ import {
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
 import {
-  dateKey,
   type AttendanceFilter,
   type AttendanceTab,
 } from "@/lib/attendance";
 
-import { useAttendance } from "@/hooks/use-attendance";
+import { useAttendance } from "@/hooks/use-attendance_try";
 
 import { AttendanceHeader } from "./AttendanceHeader";
 import { AttendanceKpis } from "./AttendanceKpis";
@@ -47,7 +46,9 @@ export function AttendanceWorkspace() {
     attendance.setTab("mine");
 
     attendance.setStatusFilter(
-      activeKpi === key ? "all" : (key as AttendanceFilter)
+      activeKpi === key
+        ? "all"
+        : (key as AttendanceFilter)
     );
 
     attendance.setSelectedDate(null);
@@ -56,7 +57,12 @@ export function AttendanceWorkspace() {
   return (
     <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-background pb-10">
       <PageBarBreadcrumbs
-        crumbs={[{ label: "Attendance", isCurrent: true }]}
+        crumbs={[
+          {
+            label: "Attendance",
+            isCurrent: true,
+          },
+        ]}
       />
 
       <div className="w-full min-w-0 space-y-5 px-4 py-5 sm:px-6">
@@ -67,17 +73,29 @@ export function AttendanceWorkspace() {
               : attendance.exportMonth
           }
           onLog={attendance.openCreate}
-          disabled={!attendance.ready}
+          disabled={
+            !attendance.ready ||
+            attendance.busy
+          }
         />
 
         {!attendance.ready ? (
           <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-sm text-slate-500">
             Loading attendance...
           </div>
+        ) : attendance.loadError ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-5 text-sm text-rose-700"
+          >
+            {attendance.loadError}
+          </div>
         ) : (
           <>
             <AttendanceKpis
-              records={attendance.monthlyRecords}
+              records={
+                attendance.monthlyRecords
+              }
               active={activeKpi}
               onSelect={selectKpi}
             />
@@ -85,38 +103,84 @@ export function AttendanceWorkspace() {
             <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[270px_minmax(0,1fr)]">
               <aside className="min-w-0 space-y-4">
                 <AttendanceMiniCalendar
-                  month={attendance.month}
-                  selectedDate={attendance.selectedDate}
-                  records={attendance.records}
-                  onMonthChange={attendance.changeMonth}
-                  onDayClick={attendance.chooseDay}
+                  month={
+                    attendance.month
+                  }
+                  selectedDate={
+                    attendance.selectedDate
+                  }
+                  records={
+                    attendance.records
+                  }
+                  onMonthChange={
+                    attendance.changeMonth
+                  }
+                  onDayClick={
+                    attendance.chooseDay
+                  }
                 />
 
                 <AttendanceQuickActions
-                  canCheckIn={!attendance.activeRecord}
-                  canCheckOut={Boolean(attendance.activeRecord)}
-                  onCheckIn={attendance.clockIn}
-                  onCheckOut={attendance.clockOut}
+                  canCheckIn={
+                    !attendance.activeRecord &&
+                    !attendance.busy
+                  }
+                  canCheckOut={
+                    Boolean(
+                      attendance.activeRecord
+                    ) && !attendance.busy
+                  }
+                  canContinuePrevious={
+                    attendance.canContinuePrevious
+                  }
+                  usePreviousWorkDate={
+                    attendance.usePreviousWorkDate
+                  }
+                  onUsePreviousWorkDate={
+                    attendance.setUsePreviousWorkDate
+                  }
+                  onCheckIn={
+                    attendance.clockIn
+                  }
+                  onCheckOut={
+                    attendance.clockOut
+                  }
                 />
               </aside>
 
               <div className="min-w-0 space-y-4">
                 {attendance.tab === "mine" && (
                   <AttendanceLiveStatus
-                    todayRecord={attendance.todayRecord}
-                    activeRecord={attendance.activeRecord}
-                    elapsedSeconds={attendance.elapsedSeconds}
-                    workMode={attendance.workMode}
-                    onWorkModeChange={attendance.setWorkMode}
-                    onClockIn={attendance.clockIn}
-                    onClockOut={attendance.clockOut}
+                    todayRecord={
+                      attendance.todayRecord
+                    }
+                    activeRecord={
+                      attendance.activeRecord
+                    }
+                    elapsedSeconds={
+                      attendance.elapsedSeconds
+                    }
+                    workMode={
+                      attendance.workMode
+                    }
+                    onWorkModeChange={
+                      attendance.setWorkMode
+                    }
+                    onClockIn={
+                      attendance.clockIn
+                    }
+                    onClockOut={
+                      attendance.clockOut
+                    }
                   />
                 )}
 
                 <Tabs
                   value={attendance.tab}
                   onValueChange={(value) =>
-                    attendance.setTab(value as AttendanceTab)
+                    attendance.setTab(
+                      value as AttendanceTab
+                    )
                   }
                   className="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm"
                 >
@@ -141,27 +205,54 @@ export function AttendanceWorkspace() {
                     className="mt-0 min-w-0 space-y-4 p-3 sm:p-4"
                   >
                     <AttendanceFilters
-                      month={attendance.month}
-                      selectedDate={attendance.selectedDate}
-                      status={attendance.statusFilter}
-                      query={attendance.query}
-                      onMonthChange={attendance.changeMonth}
-                      onClearDate={() =>
-                        attendance.setSelectedDate(null)
+                      month={
+                        attendance.month
                       }
-                      onStatusChange={attendance.setStatusFilter}
-                      onQueryChange={attendance.setQuery}
+                      selectedDate={
+                        attendance.selectedDate
+                      }
+                      status={
+                        attendance.statusFilter
+                      }
+                      query={
+                        attendance.query
+                      }
+                      onMonthChange={
+                        attendance.changeMonth
+                      }
+                      onClearDate={() =>
+                        attendance.setSelectedDate(
+                          null
+                        )
+                      }
+                      onStatusChange={
+                        attendance.setStatusFilter
+                      }
+                      onQueryChange={
+                        attendance.setQuery
+                      }
                     />
 
                     <AttendanceLogTable
-                      records={attendance.filteredRecords}
-                      corrections={attendance.corrections}
-                      today={attendance.today}
-                      onRequestCorrection={attendance.openCorrection}
+                      records={
+                        attendance.filteredRecords
+                      }
+                      corrections={
+                        attendance.corrections
+                      }
+                      today={
+                        attendance.activeRecord?.date ??
+                        attendance.today
+                      }
+                      onRequestCorrection={
+                        attendance.openCorrection
+                      }
                     />
 
                     <AttendanceCorrectionHistory
-                      corrections={attendance.corrections}
+                      corrections={
+                        attendance.corrections
+                      }
                     />
                   </TabsContent>
 
@@ -170,10 +261,18 @@ export function AttendanceWorkspace() {
                     className="mt-0 min-w-0"
                   >
                     <AttendanceReportsView
-                      month={attendance.month}
-                      records={attendance.monthlyRecords}
-                      onMonthChange={attendance.changeMonth}
-                      onExport={attendance.exportMonth}
+                      month={
+                        attendance.month
+                      }
+                      records={
+                        attendance.monthlyRecords
+                      }
+                      onMonthChange={
+                        attendance.changeMonth
+                      }
+                      onExport={
+                        attendance.exportMonth
+                      }
                     />
                   </TabsContent>
                 </Tabs>
@@ -185,21 +284,40 @@ export function AttendanceWorkspace() {
 
       <AttendanceEntryDialog
         open={attendance.dialogOpen}
-        onOpenChange={attendance.setDialogOpen}
+        onOpenChange={
+          attendance.setDialogOpen
+        }
         editing={null}
         initialDate={
-          attendance.selectedDate ?? dateKey(attendance.now)
+          attendance.selectedDate ??
+          attendance.today
         }
-        workMode={attendance.workMode}
-        onSave={attendance.saveEntry}
+        workMode={
+          attendance.workMode
+        }
+        onSave={
+          attendance.saveEntry
+        }
       />
 
       <AttendanceRegularizationDialog
-        record={attendance.correctionRecord}
-        today={attendance.today}
-        corrections={attendance.corrections}
-        onClose={() => attendance.setCorrectionRecord(null)}
-        onSubmit={attendance.submitCorrection}
+        record={
+          attendance.correctionRecord
+        }
+        today={
+          attendance.today
+        }
+        corrections={
+          attendance.corrections
+        }
+        onClose={() =>
+          attendance.setCorrectionRecord(
+            null
+          )
+        }
+        onSubmit={
+          attendance.submitCorrection
+        }
       />
     </div>
   );

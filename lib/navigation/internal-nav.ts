@@ -184,12 +184,25 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         url: "/app/my-docs",
         icon: FolderOpen,
       },
-      {
+      
+{
   id: "nav-attendance",
   title: "Attendance",
-  url: "/app/attendance",
   icon: Clock3,
+  items: [
+    {
+      id: "sub-attendance",
+      title: "Attendance",
+      url: "/app/attendance",
+    },
+    {
+      id: "sub-attendance-approval",
+      title: "Attendance Approval",
+      url: "/app/attendance/approvals",
+    },
+  ],
 },
+
 
       {
         id: "nav-leave",
