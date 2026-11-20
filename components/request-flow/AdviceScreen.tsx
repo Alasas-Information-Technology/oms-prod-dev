@@ -32,6 +32,8 @@ import type {
 import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import styles from './ReviewAdvice.module.css';
+import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
+import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 
 function fitText(fit: number | null | undefined): string {
   return typeof fit === 'number' ? `${fit}%` : 'Not scored';
@@ -80,13 +82,14 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const router = useRouter();
   const id = draft.id;
   const isSentBack = draft.status === 'SENT_BACK';
+  const effectiveAdvice = initialAdvice || (draft as any)?.advice;
   const [adoptedRoute, setAdoptedRoute] = useState<string | null>(null);
   const [adoptedDecision, setAdoptedDecision] = useState<AdviceDecision | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [advice, setAdvice] = useState<RouteAdvice | undefined>(initialAdvice ?? undefined);
-  const [screen, setScreen] = useState<RouteScreen>(initialAdvice ? 'advice' : 'analysing');
+  const [advice, setAdvice] = useState<RouteAdvice | undefined>(effectiveAdvice ?? undefined);
+  const [screen, setScreen] = useState<RouteScreen>(effectiveAdvice ? 'advice' : 'analysing');
 
-  const [selected, setSelected] = useState(initialAdvice?.recommendedRoute ?? '');
+  const [selected, setSelected] = useState(effectiveAdvice?.recommendedRoute ?? '');
   const [note, setNote] = useState('');
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -98,7 +101,15 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const submitKey = useRef<{ body: string; key: string } | null>(null);
 
   useEffect(() => {
-    if (attempt === 0 && initialAdvice) {
+    if (effectiveAdvice) {
+      setAdvice(effectiveAdvice);
+      setSelected(effectiveAdvice.recommendedRoute);
+      setScreen('advice');
+    }
+  }, [effectiveAdvice]);
+
+  useEffect(() => {
+    if ((attempt === 0 && effectiveAdvice) || screen !== 'analysing') {
       return;
     }
     const controller = new AbortController();
@@ -250,13 +261,13 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const askedRouteObj = askedCode ? routes.find((r) => r.routeCode === askedCode) : null;
   const asked: AdviceAsked | null = advice?.asked ?? (askedRouteObj
     ? {
-        code: askedRouteObj.routeCode,
-        name: askedRouteObj.routeName,
-        fitPct: null,
-        startText: askedRouteObj.startText ?? null,
-        commitmentText: askedRouteObj.commitmentText ?? null,
-        costModel: askedRouteObj.costModel ?? null,
-      }
+      code: askedRouteObj.routeCode,
+      name: askedRouteObj.routeName,
+      fitPct: null,
+      startText: askedRouteObj.startText ?? null,
+      commitmentText: askedRouteObj.commitmentText ?? null,
+      costModel: askedRouteObj.costModel ?? null,
+    }
     : null);
   const isSameRoute = Boolean(asked && advice && asked.code === advice.recommendedRoute);
   const preview = previews[selected];
@@ -465,8 +476,8 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                         if (selected !== item.code) choose(item.code);
                       }}
                       className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${isSelected
-                          ? 'border-foreground bg-secondary-tint'
-                          : 'border-border bg-card hover:bg-muted/40'
+                        ? 'border-foreground bg-secondary-tint'
+                        : 'border-border bg-card hover:bg-muted/40'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
@@ -555,41 +566,61 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
               Could not resolve approver chain. Select another route or return to Review.
             </p>
           ) : (
-            <div data-testid="who-will-approve-stages" className="grid grid-cols-1 gap-3">
-              {preview.steps.map((st, idx) => {
-                const isBudgetOwnerStep = st.stepKey === 'BUDGET_OWNER';
-                // Show line codes for budget owners per Spec 15.7
-                const lineCodeDetails =
-                  isBudgetOwnerStep && lines.length > 0
-                    ? `(${lines.map((l) => l.code).join(', ')})`
-                    : '';
-
-                return (
-                  <div
-                    key={st.stepKey}
-                    data-testid={`preview-step-${st.stepKey}`}
-                    className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between text-muted-foreground font-semibold">
-                      <span>Stage {idx + 1}</span>
-                      <span className="text-[10px] tabular-nums px-1.5 py-0.5 rounded bg-muted">
-                        {st.stepKey}
-                      </span>
-                    </div>
-                    <div className="font-bold text-foreground text-sm">{st.name}</div>
-                    <div className="flex items-center gap-1.5 text-muted-foreground pt-1">
-                      <User className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        {st.approver?.displayName
-                          ? `${st.approver.displayName} ${lineCodeDetails}`.trim()
-                          : isBudgetOwnerStep
-                            ? `Budget Owners ${lineCodeDetails}`.trim()
-                            : 'Assigned Approver'}
-                      </span>
-                    </div>
-                  </div>
+            <div data-testid="who-will-approve-stages" className="space-y-3">
+              {(() => {
+                const stageMap = new Map<number, typeof preview.steps>();
+                for (const st of preview.steps) {
+                  const list = stageMap.get(st.stage) || [];
+                  list.push(st);
+                  stageMap.set(st.stage, list);
+                }
+                const sortedStages = Array.from(stageMap.keys()).sort((a, b) => a - b);
+                const shortfallMinor = draft?.budget?.shortfallMinor ?? Math.max(
+                  0,
+                  (draft?.budget?.cost?.requestedAmountMinor ?? 0) -
+                  (draft?.budget?.lines?.reduce((s, l) => s + (l.allocatedMinor || 0), 0) ?? 0),
                 );
-              })}
+
+                return sortedStages.map((stageNum) => {
+                  const stageSteps = stageMap.get(stageNum) || [];
+                  return (
+                    <div key={`stage-${stageNum}`} className="space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        Stage {stageNum}
+                      </div>
+                      <div className={stageSteps.length > 1 ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'}>
+                        {stageSteps.map((st) => {
+                          const caption = STEP_CAPTIONS[st.stepKey] || st.name;
+                          const isFinance = st.stepKey === 'FINANCE';
+                          return (
+                            <div
+                              key={st.stepKey}
+                              data-testid={`preview-step-${st.stepKey}`}
+                              className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between text-muted-foreground font-semibold">
+                                <span className="font-bold text-foreground text-sm">{st.name}</span>
+                                {isFinance && shortfallMinor > 0 && (
+                                  <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                    {formatFilsToAed(shortfallMinor)}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground">{caption}</p>
+                              <div className="flex items-center gap-1.5 text-muted-foreground pt-1 border-t border-border/40">
+                                <User className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">
+                                  {st.approver?.displayName || 'Assigned Approver'}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           )}
 

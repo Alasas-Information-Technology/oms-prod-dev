@@ -242,7 +242,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
     }
 
     // 2. Exact match on pathname first
-    const exact = leafUrls.find((u) => u === pathname);
+    const exact = leafUrls.find((u) => u === pathname || u.split("?")[0] === pathname);
     if (exact) return exact;
 
     // 3. Most specific (longest) prefix match for dynamic detail pages
@@ -397,7 +397,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                   <div className="mt-1 flex flex-col gap-1 border-t border-white/20 pt-1 text-[15px] text-white/70">
                                     {item.items!.map((sub) => (
                                       <span
-                                        key={sub.url}
+                                        key={sub.id ?? `${sub.url}:${sub.title}`}
                                         className={cn(sub.url === activeUrl ? "font-bold text-secondary" : "text-white/70")}
                                       >
                                         {sub.title}
@@ -449,7 +449,7 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                                     {item.items!.map((sub) => {
                                       const isSubActive = sub.url === activeUrl;
                                       return (
-                                        <SidebarMenuSubItem key={sub.url} className="relative">
+                                        <SidebarMenuSubItem key={sub.id ?? `${sub.url}:${sub.title}`} className="relative">
                                           <SidebarMenuSubButton
                                             asChild
                                             isActive={isSubActive}
@@ -534,7 +534,12 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
                               />
                             )}
                             <Icon className={cn("relative z-10 h-5! w-5! shrink-0 transition-transform duration-200", isCollapsed && "mx-auto")} />
-                            {!isCollapsed && <span className="relative z-10 truncate">{item.title}</span>}
+                            {!isCollapsed && <span className="relative z-10 truncate flex-1">{item.title}</span>}
+                            {!isCollapsed && item.id === "nav-approvals" && (
+                              <span className="relative z-10">
+                                <ApprovalsBadge personaId={userContext.userId || ""} roles={userContext.roles} />
+                              </span>
+                            )}
                           </Link>
                         </SidebarMenuButton>
                       );

@@ -19,6 +19,7 @@ import { DecisionPanel, MultiLineApprovalItem } from "./DecisionPanel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 interface ApprovalPanelProps {
   id?: string;
@@ -43,6 +44,7 @@ export function ApprovalPanel({
   onDecisionComplete,
   showTimelineTab = true,
 }: ApprovalPanelProps) {
+  const { user } = useAuth();
   const [data, setData] = useState<InstanceReadResponse | null>(null);
   const [multiLines, setMultiLines] = useState<MultiLineApprovalItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -220,36 +222,39 @@ export function ApprovalPanel({
         </Tabs>
 
         {/* If the current user has an actionable pending task, render DecisionPanel */}
-        {data.myTask && (
-          <div className="pt-2 border-t border-border/60">
-            <DecisionPanel
-              myTask={data.myTask}
-              multiLines={multiLines}
-              summary={data.summary}
-              attributes={data.summary?.attributes}
-              currentStepKey={
-                data.route.find(
-                  (r) =>
-                    r.state === "PENDING" ||
-                    r.tasks.some((t) => t.status === "PENDING"),
-                )?.stepKey
-              }
-              stepName={
-                data.route.find(
-                  (r) =>
-                    r.state === "PENDING" ||
-                    r.tasks.some((t) => t.status === "PENDING"),
-                )?.name
-              }
-              autoFocusComment={autoFocusComment}
-              onDecisionComplete={() => {
-                loadApprovalState();
-                onDecisionComplete?.();
-              }}
-              onConflictReload={loadApprovalState}
-            />
-          </div>
-        )}
+        {data.myTask && (() => {
+          const myStep = data.route.find(
+            (r) =>
+              (r.state === "PENDING" || r.tasks.some((t) => t.status === "PENDING")) &&
+              r.tasks.some((t) => t.status === "PENDING" && t.assignee?.id?.toLowerCase() === user?.userId?.toLowerCase()),
+          ) || data.route.find(
+            (r) =>
+              r.state === "PENDING" ||
+              r.tasks.some((t) => t.status === "PENDING"),
+          );
+
+          return (
+            <div className="pt-2 border-t border-border/60">
+              <DecisionPanel
+                instanceId={data.instanceId}
+                requisitionId={(data.summary as any)?.parent?.id || (data.summary?.attributes as any)?.requisitionId}
+                myTask={data.myTask}
+                multiLines={multiLines}
+                summary={data.summary}
+                attributes={data.summary?.attributes}
+                currentUserId={user?.userId}
+                currentStepKey={myStep?.stepKey}
+                stepName={myStep?.name}
+                autoFocusComment={autoFocusComment}
+                onDecisionComplete={() => {
+                  loadApprovalState();
+                  onDecisionComplete?.();
+                }}
+                onConflictReload={loadApprovalState}
+              />
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

@@ -241,8 +241,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             userHasPermission(ctx.permissions, "REQUISITION_VIEW_SCOPE") ||
             userHasPermission(ctx.permissions, "REQUEST.VIEW") ||
             userHasPermission(ctx.permissions, "REQUEST.LIST_MINE") ||
-            userHasPermission(ctx.permissions, "HR_REVIEW.VIEW") ||
-            userHasPermission(ctx.permissions, "HR.REVIEW") ||
             userHasRole(ctx.roles, [
               "DEPARTMENT_REQUESTOR",
               "REQUESTOR",
@@ -266,35 +264,10 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         },
         items: [
           {
-            id: "sub-new-request",
-            title: "New Request",
-            url: "/app/requests/start",
-            isPermitted: (ctx) => {
-              if (isSuperAdmin(ctx)) return true;
-              if (isPureSystemAdmin(ctx)) return false;
-              return (
-                userHasPermission(ctx.permissions, "REQUISITION.CREATE") ||
-                userHasPermission(ctx.permissions, "REQUISITION_CREATE") ||
-                userHasPermission(ctx.permissions, "REQUEST.CREATE") ||
-                userHasRole(ctx.roles, [
-                  "DEPARTMENT_REQUESTOR",
-                  "REQUESTOR",
-                  "LINE_MANAGER",
-                  "SECTION_HEAD",
-                  "HEAD_OF_DEPARTMENT",
-                  "HOD",
-                  "HR_SPECIALIST",
-                  "HR_MANAGER",
-                  "HR",
-                ])
-              );
-            },
-          },
-          {
             id: "sub-my-requests",
             title: "My Requests",
-            url: "/app/requests",
-            // REQUISITION.VIEW, own scope: Anyone who can raise a request
+            url: "/app/requests?scope=mine",
+            // Anyone who can view or raise requests sees their own
             isPermitted: (ctx) => {
               if (isSuperAdmin(ctx)) return true;
               if (isPureSystemAdmin(ctx)) return false;
@@ -303,14 +276,28 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
                 userHasPermission(ctx.permissions, "REQUISITION.VIEW_OWN") ||
                 userHasPermission(ctx.permissions, "REQUISITION_VIEW_OWN") ||
                 userHasPermission(ctx.permissions, "REQUEST.VIEW") ||
-                userHasPermission(ctx.permissions, "REQUEST.LIST_MINE");
+              userHasPermission(ctx.permissions, "REQUEST.LIST_MINE") ||
+                userHasPermission(ctx.permissions, "REQUISITION.CREATE") ||
+                userHasPermission(ctx.permissions, "REQUISITION_CREATE");
               const hasEligibleRole = userHasRole(ctx.roles, [
                 "DEPARTMENT_REQUESTOR",
                 "REQUESTOR",
                 "LINE_MANAGER",
                 "SECTION_HEAD",
+                "HEAD_OF_DEPARTMENT",
+                "HOD",
+                "HR_SPECIALIST",
+                "HR_REVIEWER",
+                "HR_MANAGER",
+                "HR",
+                "FINANCE_MANAGER",
+                "FINANCE",
+                "BUDGET_CONTROLLER",
+                "PROCUREMENT_OFFICER",
+                "PROCUREMENT",
                 "MAIN_INTERVIEWER",
                 "PANEL_INTERVIEWER",
+                "EMPLOYEE",
               ]);
               return hasPerm && hasEligibleRole;
             },
@@ -318,8 +305,8 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-all-requests",
             title: "All Requests",
-            url: "/app/requests",
-            // REQUISITION.VIEW, broader scope: HOD, HR, Finance, Procurement, Line Manager, Section Head
+            url: "/app/requests?scope=all",
+            // Visible only to elevated roles with department or organizational oversight
             isPermitted: (ctx) => {
               if (isSuperAdmin(ctx)) return true;
               if (isPureSystemAdmin(ctx)) return false;
@@ -327,6 +314,8 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
                 userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
                 userHasPermission(ctx.permissions, "REQUISITION.VIEW_SCOPE") ||
                 userHasPermission(ctx.permissions, "REQUISITION_VIEW_SCOPE") ||
+              userHasPermission(ctx.permissions, "REQUISITION.VIEW_ALL") ||
+                userHasPermission(ctx.permissions, "REQUISITION_VIEW_ALL") ||
                 userHasPermission(ctx.permissions, "REQUEST.VIEW");
               const hasEligibleRole = userHasRole(ctx.roles, [
                 "HEAD_OF_DEPARTMENT",
@@ -346,62 +335,43 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               return hasPerm && hasEligibleRole;
             },
           },
-          {
-            id: "sub-approvals",
-            title: "Approvals",
-            url: "/app/approvals",
-            // Operational approvers
-            isPermitted: (ctx) => {
-              if (isSuperAdmin(ctx)) return true;
-              if (isPureSystemAdmin(ctx)) return false;
-              const hasPerm =
-                userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN") ||
-                userHasPermission(ctx.permissions, "APPROVAL_VIEW_ALL") ||
-                userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
-                userHasPermission(ctx.permissions, "REQUISITION.VIEW_SCOPE") ||
-                userHasPermission(ctx.permissions, "REQUISITION_VIEW_SCOPE") ||
-                userHasPermission(ctx.permissions, "REQUEST.VIEW") ||
-                userHasPermission(ctx.permissions, "REQUISITION.APPROVE") ||
-                userHasPermission(ctx.permissions, "REQUEST.APPROVE");
-              const hasEligibleRole = userHasRole(ctx.roles, [
-                "LINE_MANAGER",
-                "SECTION_HEAD",
-                "HEAD_OF_DEPARTMENT",
-                "HOD",
-                "HR_SPECIALIST",
-                "HR_REVIEWER",
-                "HR_MANAGER",
-                "HR",
-                "FINANCE_MANAGER",
-                "FINANCE",
-                "BUDGET_CONTROLLER",
-                "PROCUREMENT_OFFICER",
-                "PROCUREMENT",
-              ]);
-              return hasPerm && hasEligibleRole;
-            },
-          },
-          {
-            id: "sub-hr-review",
-            title: "HR Review",
-            url: "/app/hr-review",
-            // HR review permission: HR Specialist only
-            isPermitted: (ctx) => {
-              if (isSuperAdmin(ctx)) return true;
-              if (isPureSystemAdmin(ctx)) return false;
-              const hasPerm =
-                userHasPermission(ctx.permissions, "HR_REVIEW.VIEW") ||
-                userHasPermission(ctx.permissions, "HR.REVIEW");
-              const hasEligibleRole = userHasRole(ctx.roles, [
-                "HR_SPECIALIST",
-                "HR_REVIEWER",
-                "HR_MANAGER",
-                "HR",
-              ]);
-              return hasPerm && hasEligibleRole;
-            },
-          },
         ],
+      },
+      {
+        id: "nav-approvals",
+        title: "Approvals",
+        url: "/app/approvals",
+        icon: ShieldCheck,
+        // Standalone Control Center for approvers across modules
+        isPermitted: (ctx) => {
+          if (isSuperAdmin(ctx)) return true;
+          if (isPureSystemAdmin(ctx)) return false;
+          const hasPerm =
+            userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN") ||
+            userHasPermission(ctx.permissions, "APPROVAL_VIEW_ALL") ||
+            userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
+            userHasPermission(ctx.permissions, "REQUISITION.VIEW_SCOPE") ||
+            userHasPermission(ctx.permissions, "REQUISITION_VIEW_SCOPE") ||
+            userHasPermission(ctx.permissions, "REQUEST.VIEW") ||
+            userHasPermission(ctx.permissions, "REQUISITION.APPROVE") ||
+            userHasPermission(ctx.permissions, "REQUEST.APPROVE");
+          const hasEligibleRole = userHasRole(ctx.roles, [
+            "LINE_MANAGER",
+            "SECTION_HEAD",
+            "HEAD_OF_DEPARTMENT",
+            "HOD",
+            "HR_SPECIALIST",
+            "HR_REVIEWER",
+            "HR_MANAGER",
+            "HR",
+            "FINANCE_MANAGER",
+            "FINANCE",
+            "BUDGET_CONTROLLER",
+            "PROCUREMENT_OFFICER",
+            "PROCUREMENT",
+          ]);
+          return hasPerm && hasEligibleRole;
+        },
       },
     ],
   },

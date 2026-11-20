@@ -49,6 +49,7 @@ import { BudgetMeter } from "@/components/oms/requests/ui/BudgetMeter";
 import { PositionsTab } from "@/components/oms/requests/ui/PositionsTab";
 import { cn } from "@/lib/utils";
 import { RequestLine, RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { RequestDetailPage } from "@/components/request-flow/RequestDetailPage";
 import { getRequestPage } from "@/lib/request-flow/api";
 import type { RequestPage } from "@/lib/request-flow/types";
@@ -207,6 +208,15 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const personaRole = user?.roles?.[0] || "Requestor";
   const isPermitted = request ? (rawRequest ? canViewRequisition(activePersonaId, personaRole, rawRequest) : true) : false;
 
+  const requisitionNo = flowPage?.requisitionNo;
+  const flowCrumbs = React.useMemo(
+    () => [
+      { label: "Requisitions", href: "/app/requests" },
+      { label: requisitionNo || "Details" },
+    ],
+    [requisitionNo],
+  );
+
   if (isFlowLoading) {
     return (
       <div className="min-h-[500px] flex flex-col items-center justify-center p-6 text-center space-y-4" role="status">
@@ -217,7 +227,12 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   }
 
   if (isFlowRequest && flowPage && requestIdParam) {
-    return <RequestDetailPage id={requestIdParam} initialPage={flowPage} />;
+    return (
+      <>
+        <PageBarBreadcrumbs crumbs={flowCrumbs} />
+        <RequestDetailPage id={requestIdParam} initialPage={flowPage} />
+      </>
+    );
   }
 
   const isLoading = (rawIsLoading || isSummaryLoading) || !requestIdParam;

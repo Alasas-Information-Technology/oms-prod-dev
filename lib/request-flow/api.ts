@@ -8,6 +8,8 @@ import { isAxiosError } from 'axios';
 import type {
   AutosaveDraftInput,
   AutosaveDraftResult,
+  FinanceApprovalInput,
+  FinanceOptionsResult,
   DesignationSummary,
   DraftCreated,
   ExtractResult,
@@ -283,11 +285,22 @@ export async function fetchRequisitionDrafts(limit = 10): Promise<RequisitionDra
   return Array.from(draftsMap.values());
 }
 
+function safeUUID(): string {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export async function requestAdvice(id: string, signal: AbortSignal): Promise<RouteAdvice> {
   const res = await api.post<ApiPayload<RouteAdvice>>(
     `/requisition/requests/${id}/advice`,
     undefined,
-    { signal, timeout: 0, headers: { 'Idempotency-Key': crypto.randomUUID() } },
+    { signal, timeout: 0, headers: { 'Idempotency-Key': safeUUID() } },
   );
   return unwrap(res.data);
 }
@@ -370,4 +383,44 @@ export async function getSubjectApproval(
     `/approval/subjects/REQUISITION_LINE/${lineId}`,
   );
   return unwrap(res.data);
+}
+
+export async function getFinanceOptions(
+  id: string,
+  signal?: AbortSignal,
+): Promise<FinanceOptionsResult> {
+  const res = await api.get<ApiPayload<FinanceOptionsResult>>(
+    `/requisition/requests/${id}/finance-options`,
+    { signal },
+  );
+  return unwrap(res.data);
+}
+
+export async function submitFinanceApproval(
+  id: string,
+  input: FinanceApprovalInput,
+): Promise<{ id: string; status: string; approvedAt: string }> {
+  const key =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : 'fin-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+  const res = await fetch(`/api/requisition/requests/${id}/finance-approval`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': key,
+    },
+    credentials: 'include',
+    body: JSON.stringify(input),
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.json().catch(() => ({}));
+    const message = errorBody?.message || errorBody?.error?.message || `HTTP ${res.status}`;
+    throw Object.assign(new Error(message), { status: res.status });
+  }
+
+  const payload = await res.json();
+  return unwrap(payload);
 }

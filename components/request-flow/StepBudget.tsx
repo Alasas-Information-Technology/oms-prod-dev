@@ -108,6 +108,26 @@ export function StepBudget({
   const fullCostMax = costCalculation.fullCostMaxMinor;
   const fullCostMin = costCalculation.fullCostMinMinor;
   const showFundingCoverage = fundingType === 'BUDGETED' || fundingType === 'UNALLOCATED';
+
+  // Calculate covered amount from allocated lines or selected line
+  const coveredMinor = useMemo(() => {
+    if (fundingType === 'UNBUDGETED') return 0;
+    if (savedBudget?.lines && savedBudget.lines.length > 0) {
+      return savedBudget.lines.reduce((sum, l) => sum + (l.allocatedMinor || 0), 0);
+    }
+    if (selectedLineId && options?.lines) {
+      const line = options.lines.find((l) => l.budgetLineId === selectedLineId);
+      if (line) {
+        return Math.min(requestedAmountMinor, line.availableMinor);
+      }
+    }
+    return 0;
+  }, [fundingType, savedBudget?.lines, selectedLineId, options?.lines, requestedAmountMinor]);
+
+  const shortfallMinor = Math.max(0, requestedAmountMinor - coveredMinor);
+  const hasLineSelected = Boolean(selectedLineId) || Boolean(savedBudget?.lines?.length);
+  const showShortfallReason = showFundingCoverage && hasLineSelected && shortfallMinor > 0;
+
   const gradeChartData = costCalculation.grades.map((grade) => ({
     name: options?.grades.find((item) => item.gradeId === grade.gradeId)?.code ?? 'Saved grade',
     minimum: grade.minCostMinor / 100,
@@ -126,11 +146,20 @@ export function StepBudget({
       .filter(([, count]) => count > 0)
       .map(([gradeId, count]) => ({ gradeId, resources: count }));
 
+    const isShort = shortfallMinor > 0 || nextFunding === 'UNBUDGETED';
+
     onBudgetChange({
       fundingType: nextFunding,
-      additionalBudgetReason: nextFunding === 'UNBUDGETED' ? nextReason : null,
+      additionalBudgetReason: isShort ? nextReason : null,
       grades: gradesPayload,
       selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
+      lines:
+        savedBudget?.lines && savedBudget.lines.length > 1
+          ? savedBudget.lines.map((l) => ({
+              budgetLineId: l.budgetLineId,
+              amountMinor: l.allocatedMinor,
+            }))
+          : undefined,
     });
   };
 
@@ -356,28 +385,104 @@ export function StepBudget({
 
             {/* Case 1: BUDGETED or UNALLOCATED -> Lines table */}
             {optionsLoading ? <BudgetDataLoading label="budget lines" /> : dataReady && showFundingCoverage && (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <label htmlFor={reasonHelpId + '-line'} className="text-sm font-semibold">Selected budget line</label>
-                {savedBudget && savedBudget.lines.length > 1 && !selectedLineId && (
-                  <p className="text-sm text-muted-foreground">This draft used multiple lines. Choose one to continue.</p>
+                {savedBudget && savedBudget.lines.length > 1 && (
+                  <div className="overflow-x-auto rounded-xl border border-border bg-background">
+                    <table className="w-full text-left text-xs" data-testid="budget-lines-table">
+                      <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase">
+                        <tr>
+                          <th className="p-2.5">Line Code</th>
+                          <th className="p-2.5">Line Name</th>
+                          <th className="p-2.5 text-right">Available</th>
+                          <th className="p-2.5 text-right">Allocated</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/60">
+                        {savedBudget.lines.map((l) => (
+                          <tr key={l.budgetLineId} data-testid={`budget-line-row-${l.code}`}>
+                            <td className="p-2.5 font-mono font-medium">{l.code}</td>
+                            <td className="p-2.5 text-muted-foreground">{l.name}</td>
+                            <td className="p-2.5 text-right tabular-nums">{formatFilsToAed(l.availableMinor)}</td>
+                            <td className="p-2.5 text-right tabular-nums font-semibold">{formatFilsToAed(l.allocatedMinor)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-                <Select value={selectedLineId} onValueChange={(id) => {
+                {(!savedBudget || savedBudget.lines.length <= 1) && (
+                  <>
+                    <Select value={selectedLineId} onValueChange={(id) => {
+                      emitChange(selectedGrades, fundingType, reason, id);
+                    }}>
+                      <SelectTrigger id={reasonHelpId + '-line'} size="lg" disabled={requestedAmountMinor <= 0} className="min-w-0 text-sm">
+                        <SelectValue placeholder="Choose a budget line" />
+                      </SelectTrigger>
+                      <SelectContent className="max-w-[calc(100vw-2rem)]">
+                        {options?.lines.map((line) => (
+                          <SelectItem key={line.budgetLineId} value={line.budgetLineId}>
+                            {line.code} · {line.name} · {formatFilsToAed(line.availableMinor)} available
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {!options?.lines.length && <p className="text-sm text-muted-foreground">No eligible budget lines are available.</p>}
+                  </>
+                )}
 
-                  emitChange(selectedGrades, fundingType, reason, id);
-                }}>
-                  <SelectTrigger id={reasonHelpId + '-line'} size="lg" disabled={requestedAmountMinor <= 0} className="min-w-0 text-sm">
-                    <SelectValue placeholder="Choose a budget line" />
-                  </SelectTrigger>
-                  <SelectContent className="max-w-[calc(100vw-2rem)]">
-                    {options?.lines.map((line) => (
-                      <SelectItem key={line.budgetLineId} value={line.budgetLineId}>
-                        {line.code} · {line.name} · {formatFilsToAed(line.availableMinor)} available
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {!options?.lines.length && <p className="text-sm text-muted-foreground">No eligible budget lines are available.</p>}
-                <p className="text-sm text-muted-foreground">The calculated amount is reserved when you submit.</p>
+                {/* Lines Footer (Spec 16.4: Covered AED x and, when short, Not covered AED y) */}
+                {hasLineSelected && (
+                  <div
+                    data-testid="budget-lines-footer"
+                    className="flex items-center justify-between p-3.5 rounded-xl border border-border bg-muted/30 text-xs font-semibold mt-3"
+                  >
+                    <span data-testid="covered-amount" className="text-foreground">
+                      Covered {formatFilsToAed(coveredMinor)}
+                    </span>
+                    {shortfallMinor > 0 && (
+                      <span data-testid="not-covered-amount" className="text-amber-600 dark:text-amber-400 font-bold">
+                        Not covered {formatFilsToAed(shortfallMinor)}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Shortfall reason box & notice (Spec 16.4) */}
+                {showShortfallReason && (
+                  <div className="space-y-3 pt-2" data-testid="shortfall-reason-container">
+                    <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
+                      <p data-testid="shortfall-notice" className="font-semibold">
+                        {formatFilsToAed(shortfallMinor)} is not covered by your budget lines. Finance will be asked to allocate it.
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="additional-budget-reason" className="text-sm font-semibold text-foreground">
+                        Reason for Additional Budget Request *
+                      </label>
+                      <span className="text-xs text-muted-foreground">20 to 1,000 characters</span>
+                    </div>
+                    <Textarea
+                      id="additional-budget-reason"
+                      data-testid="additional-budget-reason"
+                      aria-describedby={reasonHelpId}
+                      placeholder="Explain why additional budget is needed and how it will be funded..."
+                      value={reason}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        emitChange(selectedGrades, fundingType, nextVal, selectedLineId);
+                      }}
+                      rows={4}
+                      className="resize-y min-h-[100px] text-sm"
+                    />
+                    <div id={reasonHelpId} className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>Must be at least 20 characters for Finance review.</span>
+                      <span className={reason.length >= 20 ? 'text-emerald-600' : 'text-amber-600'}>
+                        {reason.length} / 1000
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
