@@ -105,6 +105,8 @@ interface LocalUserProfile {
     department?: string;
     employeeId?: string;
     avatarUrl?: string;
+    organizationName?: string;
+    organization?: string;
 }
 
 // ─── Subcomponents ─────────────────────────────────────────────────────────
@@ -114,6 +116,7 @@ export interface AccountTriggerProps extends React.ButtonHTMLAttributes<HTMLButt
     initials: string;
     avatarUrl?: string;
     userRole?: string;
+    organizationName?: string;
     isVendor?: boolean;
     companyName?: string;
     showLabel?: boolean;
@@ -127,6 +130,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
             initials,
             avatarUrl,
             userRole,
+            organizationName,
             isVendor = false,
             companyName,
             showLabel = false,
@@ -190,8 +194,11 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                         <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[130px]">
                             {displayName}
                         </span>
-                        <span className="text-[11px] text-muted-foreground leading-tight truncate max-w-[130px]">
-                            {companyName || userRole || "Member"}
+                        <span
+                            className="text-[11px] text-muted-foreground leading-tight truncate max-w-[130px]"
+                            title={organizationName || companyName || (isVendor ? "Falcon Tech Resourcing LLC" : "DIEZ")}
+                        >
+                            {organizationName || companyName || (isVendor ? "Falcon Tech Resourcing LLC" : "DIEZ")}
                         </span>
                     </div>
                 )}
@@ -478,6 +485,7 @@ export type AccountDropdownProps = {
     align?: "start" | "center" | "end";
     portal?: "internal" | "vendor";
     showLabel?: boolean;
+    organizationName?: string;
 };
 
 export function AccountDropdown({
@@ -486,6 +494,7 @@ export function AccountDropdown({
     align = "end",
     portal,
     showLabel,
+    organizationName: customOrganizationName,
 }: AccountDropdownProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -578,6 +587,17 @@ export function AccountDropdown({
         ? user?.department || localProfile?.department || "Falcon Tech Resourcing LLC"
         : undefined;
 
+    const organizationName =
+        customOrganizationName ||
+        user?.organizationName ||
+        (user as any)?.organization ||
+        (user as any)?.orgName ||
+        localProfile?.organizationName ||
+        (localProfile as any)?.organization ||
+        (isVendorPortal
+            ? companyName || "Falcon Tech Resourcing LLC"
+            : "DIEZ");
+
     const employeeId =
         user?.employeeId ||
         localProfile?.employeeId ||
@@ -646,6 +666,7 @@ export function AccountDropdown({
                         initials={initials}
                         avatarUrl={realtimePhoto}
                         userRole={userRole}
+                        organizationName={organizationName}
                         isVendor={isVendorPortal}
                         companyName={companyName}
                         showLabel={showLabel}
