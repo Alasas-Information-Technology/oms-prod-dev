@@ -1,6 +1,5 @@
 /**
- * Leave Setup API client.
- * Leave Main and Leave Approval intentionally do not use these endpoints.
+ * Leave Management & Setup API client.
  */
 
 export interface LeaveType {
@@ -96,6 +95,298 @@ export type LeavePlanFilterOptions = {
   includeInactive?: boolean;
 };
 
+export interface LeavePlanEligibility {
+  eligibilityId: string;
+  leavePlanId: string;
+  planCode?: string | null;
+  leaveTypeName?: string | null;
+  orgUnitId: string | null;
+  orgUnitName?: string | null;
+  gradeId: string | null;
+  gradeCode?: string | null;
+  vendorId: string | null;
+  employmentType: string | null;
+  minServiceDays: number;
+  maxServiceDays: number | null;
+  includesChildOrgUnits: boolean;
+  priority: number;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  isActive: boolean;
+}
+
+export interface HolidayDayRecord {
+  holidayDayId: string;
+  holidayCalendarId: string;
+  calendarCode?: string;
+  calendarName?: string;
+  holidayDate: string;
+  holidayName: string;
+  holidayFraction: number;
+  remarks?: string | null;
+  isActive: boolean;
+}
+
+export interface LeaveAttachmentMeta {
+  fileId: string;
+  fileName: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sizeFormatted: string;
+  employeeId: string;
+  relativePath: string;
+  uploadedAt: string;
+}
+
+export interface LeaveBalanceItem {
+  enrollmentId: string;
+  leavePlanId: string;
+  leaveTypeId: string;
+  leaveTypeCode: string;
+  leaveTypeName: string;
+  planName: string;
+  entitled: number;
+  used: number;
+  pending: number;
+  available: number;
+  unit: "days" | "hours";
+  asOfDate: string;
+}
+
+export interface TeamAvailabilityMember {
+  employeeId: string;
+  name: string;
+  initials: string;
+  designation: string | null;
+  isManager: boolean;
+  status: "AVAILABLE" | "ON_LEAVE" | "PENDING_LEAVE";
+  statusText: string;
+  leaveDates?: string | null;
+}
+
+export interface TeamAvailabilityResponse {
+  members: TeamAvailabilityMember[];
+  onLeaveCount: number;
+  managerAvailable: boolean;
+  summaryMessage: string;
+}
+
+export interface ApprovalRouteStep {
+  stepKey: string;
+  stage: number;
+  role: string;
+  name: string;
+  approverUserId: string | null;
+  status: string;
+  slaHours: number;
+  skippedReason?: string | null;
+}
+
+export interface LeaveApprovalStageItem {
+  stage: number;
+  stepKey: "SECTION_HEAD" | "DEPT_HEAD" | "HR";
+  roleLabel: string;
+  approverName: string;
+  approverUserId?: string | null;
+  status: "PENDING" | "APPROVED" | "SENT_BACK" | "REJECTED" | "NOT_STARTED";
+  decidedAt?: string | null;
+  remarks?: string | null;
+}
+
+export interface LeaveRequestItem {
+  leaveRequestId: string;
+  requestNumber: string;
+  employeeId: string;
+  employeeCode?: string | null;
+  employeeName?: string | null;
+  enrollmentId: string;
+  leavePlanId: string;
+  planCode?: string | null;
+  leaveTypeId?: string | null;
+  leaveTypeCode?: string | null;
+  leaveTypeName?: string | null;
+  startDate: string;
+  endDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  requestedUnits: number;
+  entitlementUnit: string;
+  reason: string | null;
+  requestStatus: string;
+  effectiveStatusLabel?: string;
+  currentStage?: number | null;
+  currentStageRole?: "SECTION_HEAD" | "DEPT_HEAD" | "HR" | null;
+  currentStageLabel?: string | null;
+  canCurrentUserDecide?: boolean;
+  hasCurrentUserDecided?: boolean;
+  isOwnRequest?: boolean;
+  viewerIsApprover?: boolean;
+  viewerRoleLabel?: string;
+  approvalStages?: LeaveApprovalStageItem[];
+  approvalVersion: number;
+  approvalInstanceId: string | null;
+  submittedDate: string | null;
+  finalDecisionDate: string | null;
+  cancellationReason: string | null;
+  attachment?: LeaveAttachmentMeta | null;
+  returnFeedback?: {
+    comment: string | null;
+    linkedField?: "DATE" | "ATTACHMENT" | "REASON" | "GENERAL";
+    returnedBy?: string | null;
+    returnedAt?: string | null;
+  } | null;
+  usedBalance?: number;
+  remainingBalance?: number;
+  pendingBalance?: number;
+  availableBalance?: number;
+  days?: Array<{
+    leaveRequestDayId: string;
+    leaveDate: string;
+    chargeableUnits: number;
+    isWorkingDay: boolean;
+    isPublicHoliday: boolean;
+    calculationNote: string | null;
+  }>;
+  approvalHistory?: Array<{
+    approvalHistoryId: string;
+    approvalVersion: number;
+    stepNumber: number;
+    approverName?: string | null;
+    approverRoleCode: string | null;
+    actionCode: string;
+    actionDate: string;
+    remarks: string | null;
+  }>;
+  nextAction?: {
+    code: string;
+    label: string;
+    href: string;
+    tone: string;
+  };
+  secondaryActions?: Array<{
+    code: "WITHDRAW" | "CANCEL";
+    label: string;
+    danger?: boolean;
+  }>;
+  createdDate: string | null;
+}
+
+export interface LeaveFormContextResponse {
+  asOfDate: string;
+  employee: {
+    employeeId: string;
+    employeeCode: string;
+    employeeName: string;
+    userId: string | null;
+    orgUnitId: string | null;
+    reportingManagerName: string | null;
+  };
+  viewer?: {
+    userId: string;
+    employeeId: string | null;
+    displayName: string;
+    roles: string[];
+    isApprover: boolean;
+    isAdmin: boolean;
+    approverStages: number[];
+    roleLabel: string;
+  };
+  leaveTypes: Array<{
+    leaveTypeId: string;
+    leaveTypeCode: string;
+    leaveTypeName: string;
+    leaveTypeDescription: string | null;
+    leavePlanId: string;
+    planCode: string;
+    enrollmentId: string;
+    entitlementUnit: "DAYS" | "HOURS";
+    pastDay: boolean;
+    currentDay: boolean;
+    futureDay: boolean;
+    sameDate: boolean;
+    hoursEntry: boolean;
+    allowHalfDay: boolean;
+    allowNegativeBalance: boolean;
+    excludeNonWorkingDays: boolean;
+    excludePublicHolidays: boolean;
+    requiresDocument: boolean;
+    reasonRequired: boolean;
+    hrApprovalRequired: boolean;
+    advanceNoticeDays: number;
+    minRequestUnits: number | null;
+    maxRequestUnits: number | null;
+    carryforwardLimit: number | null;
+    payrollTreatment: string;
+    displayOrder: number;
+    entitled: number;
+    used: number;
+    pending: number;
+    available: number;
+  }>;
+  balances: LeaveBalanceItem[];
+  holidays: Array<{
+    holidayDate: string;
+    holidayName: string;
+    isHalfDay?: boolean;
+  }>;
+  teamAvailability: TeamAvailabilityResponse;
+  defaultRoute: ApprovalRouteStep[];
+  requests: LeaveRequestItem[];
+}
+
+export interface LeavePreviewResponse {
+  isValid: boolean;
+  duration: {
+    startDate: string;
+    endDate: string;
+    entitlementUnit: "DAYS" | "HOURS";
+    calendarDays: number;
+    workingDays: number;
+    weekendDays: number;
+    holidayDays: number;
+    requestedDays: number;
+    requestedUnits: number;
+    holidaysInPeriod: Array<{ date: string; name: string }>;
+    days: Array<{
+      date: string;
+      dayName: string;
+      isWorkingDay: boolean;
+      isHoliday: boolean;
+      holidayName?: string | null;
+      appliedUnits: number;
+      dayType: string;
+    }>;
+  };
+  balanceImpact: {
+    enrollmentId: string;
+    entitled: number;
+    used: number;
+    pending: number;
+    balanceBefore: number;
+    requestedUnits: number;
+    balanceAfter: number;
+    exceedsBalance: boolean;
+    allowNegativeBalance: boolean;
+    unit: string;
+  };
+  conflicts: Array<{
+    code: string;
+    field?: string;
+    message: string;
+    details?: Record<string, unknown>;
+  }>;
+  violations: Array<{
+    code: string;
+    field?: string;
+    message: string;
+    details?: Record<string, unknown>;
+  }>;
+  warnings: string[];
+  route: ApprovalRouteStep[];
+  teamAvailability: TeamAvailabilityResponse;
+}
+
 function normalizeNullableNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === "") {
     return null;
@@ -180,18 +471,53 @@ async function request<T>(
   path: string,
   init?: RequestInit
 ): Promise<T> {
-  const response = await fetch(`/api/leave/${path}`, {
-    ...init,
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: {
-      Accept: "application/json",
-      ...(init?.body
-        ? { "Content-Type": "application/json" }
-        : {}),
-      ...init?.headers,
-    },
-  });
+  const isFormData =
+    typeof FormData !== "undefined" && init?.body instanceof FormData;
+
+  const personaHeaders: Record<string, string> = {};
+  if (typeof window !== "undefined") {
+    try {
+      const rawPersona = localStorage.getItem("diez_active_persona");
+      if (rawPersona) {
+        const p = JSON.parse(rawPersona);
+        if (p?.userId) personaHeaders["x-user-id"] = String(p.userId);
+        if (p?.email) personaHeaders["x-email"] = String(p.email);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const doFetch = () =>
+    fetch(`/api/leave/${path}`, {
+      ...init,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        ...(init?.body && !isFormData
+          ? { "Content-Type": "application/json" }
+          : {}),
+        ...personaHeaders,
+        ...init?.headers,
+      },
+    });
+
+  let response = await doFetch();
+
+  if (response.status === 401 && typeof window !== "undefined") {
+    try {
+      const refreshResp = await fetch("/api/auth/refresh", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      if (refreshResp.ok) {
+        response = await doFetch();
+      }
+    } catch {
+      // ignore refresh error
+    }
+  }
 
   const body: unknown =
     response.status === 204
@@ -250,6 +576,8 @@ async function request<T>(
     };
     if (typeof nestedError?.code === "string") {
       err.code = nestedError.code;
+    } else if (typeof object?.code === "string") {
+      err.code = object.code;
     }
     err.status = response.status;
     err.correlationId = correlationId;
@@ -263,6 +591,10 @@ async function request<T>(
       : body
   ) as T;
 }
+
+// =====================================================
+// 1. LEAVE TYPES & PLANS (SETUP)
+// =====================================================
 
 export async function getLeaveTypes(
   filters?: LeaveTypeFilterOptions
@@ -436,4 +768,288 @@ export function deleteLeavePlan(id: string) {
       method: "DELETE",
     }
   );
+}
+
+// =====================================================
+// 2. PLAN ELIGIBILITY & HOLIDAY CALENDARS (SETUP)
+// =====================================================
+
+export async function getLeavePlanEligibility(
+  leavePlanId?: string
+): Promise<LeavePlanEligibility[]> {
+  const query = leavePlanId
+    ? `?leavePlanId=${encodeURIComponent(leavePlanId)}`
+    : "";
+  return request<LeavePlanEligibility[]>(`eligibility${query}`);
+}
+
+export async function createLeavePlanEligibility(
+  payload: Partial<LeavePlanEligibility>
+): Promise<LeavePlanEligibility> {
+  return request<LeavePlanEligibility>("eligibility", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteLeavePlanEligibility(id: string) {
+  return request<{ success: boolean; message: string }>(
+    `eligibility/${encodeURIComponent(id)}`,
+    { method: "DELETE" }
+  );
+}
+
+export async function getHolidayCalendars(): Promise<{
+  calendars: unknown[];
+  days: HolidayDayRecord[];
+}> {
+  return request<{ calendars: unknown[]; days: HolidayDayRecord[] }>(
+    "holidays"
+  );
+}
+
+export async function createHolidayDay(payload: {
+  holidayDate: string;
+  holidayName: string;
+  holidayFraction?: number;
+  remarks?: string;
+}): Promise<HolidayDayRecord> {
+  return request<HolidayDayRecord>("holidays", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteHolidayDay(id: string) {
+  return request<{ success: boolean; message: string }>(
+    `holidays/${encodeURIComponent(id)}`,
+    { method: "DELETE" }
+  );
+}
+
+// =====================================================
+// 3. APPLY FOR LEAVE, PREVIEW, REQUESTS & DOCUMENTS
+// =====================================================
+
+export async function getLeaveFormContext(params?: {
+  employeeId?: string;
+  startDate?: string;
+  endDate?: string;
+}): Promise<LeaveFormContextResponse> {
+  const sp = new URLSearchParams();
+  if (params?.employeeId) sp.set("employeeId", params.employeeId);
+  if (params?.startDate) sp.set("startDate", params.startDate);
+  if (params?.endDate) sp.set("endDate", params.endDate);
+  const q = sp.toString();
+  return request<LeaveFormContextResponse>(
+    q ? `form-context?${q}` : "form-context"
+  );
+}
+
+export async function previewLeaveRequest(payload: {
+  leaveRequestId?: string;
+  employeeId?: string;
+  leaveTypeId?: string;
+  leavePlanId?: string;
+  enrollmentId?: string;
+  startDate: string;
+  endDate: string;
+  isHalfDay?: boolean;
+  halfDayType?: "FIRST_HALF" | "SECOND_HALF";
+  startTime?: string | null;
+  endTime?: string | null;
+  reason?: string | null;
+  hasAttachment?: boolean;
+}): Promise<LeavePreviewResponse> {
+  return request<LeavePreviewResponse>("preview", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadLeaveDocument(
+  file: File,
+  employeeId?: string
+): Promise<LeaveAttachmentMeta> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (employeeId) {
+    formData.append("employeeId", employeeId);
+  }
+  return request<LeaveAttachmentMeta>("documents/upload", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function getLeaveRequests(filters?: {
+  employeeId?: string;
+  requestStatus?: string;
+  scope?: "mine" | "team" | "all";
+  search?: string;
+}): Promise<LeaveRequestItem[]> {
+  const sp = new URLSearchParams();
+  if (filters?.employeeId) sp.set("employeeId", filters.employeeId);
+  if (filters?.requestStatus) sp.set("requestStatus", filters.requestStatus);
+  if (filters?.scope) sp.set("scope", filters.scope);
+  if (filters?.search) sp.set("search", filters.search);
+  const q = sp.toString();
+  return request<LeaveRequestItem[]>(q ? `requests?${q}` : "requests");
+}
+
+export async function getLeaveRequestById(
+  id: string
+): Promise<LeaveRequestItem> {
+  return request<LeaveRequestItem>(`requests/${encodeURIComponent(id)}`);
+}
+
+export async function createLeaveRequest(
+  payload: {
+    employeeId?: string;
+    leaveTypeId?: string;
+    leavePlanId?: string;
+    enrollmentId?: string;
+    startDate: string;
+    endDate: string;
+    isHalfDay?: boolean;
+    halfDayType?: "FIRST_HALF" | "SECOND_HALF";
+    startTime?: string | null;
+    endTime?: string | null;
+    requestedUnits?: number;
+    entitlementUnit?: "DAYS" | "HOURS";
+    reason?: string | null;
+    attachment?: LeaveAttachmentMeta | null;
+    submit?: boolean;
+  },
+  idempotencyKey?: string
+): Promise<LeaveRequestItem> {
+  return request<LeaveRequestItem>("requests", {
+    method: "POST",
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateLeaveRequest(
+  id: string,
+  payload: {
+    leaveTypeId?: string;
+    leavePlanId?: string;
+    enrollmentId?: string;
+    startDate?: string;
+    endDate?: string;
+    isHalfDay?: boolean;
+    startTime?: string | null;
+    endTime?: string | null;
+    requestedUnits?: number;
+    reason?: string | null;
+    attachment?: LeaveAttachmentMeta | null;
+  }
+): Promise<LeaveRequestItem> {
+  return request<LeaveRequestItem>(`requests/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function decideLeaveRequest(
+  id: string,
+  payload: {
+    action: "APPROVE" | "SEND_BACK" | "REJECT";
+    comment?: string;
+  }
+): Promise<LeaveRequestItem> {
+  return request<LeaveRequestItem>(
+    `requests/${encodeURIComponent(id)}/decide`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function submitDraftLeaveRequest(
+  id: string
+): Promise<LeaveRequestItem> {
+  return request<LeaveRequestItem>(
+    `requests/${encodeURIComponent(id)}/submit`,
+    { method: "POST" }
+  );
+}
+
+export async function resubmitLeaveRequest(
+  id: string,
+  payload?: {
+    startDate?: string;
+    endDate?: string;
+    isHalfDay?: boolean;
+    startTime?: string | null;
+    endTime?: string | null;
+    reason?: string | null;
+    attachment?: LeaveAttachmentMeta | null;
+  }
+): Promise<LeaveRequestItem> {
+  return request<LeaveRequestItem>(
+    `requests/${encodeURIComponent(id)}/resubmit`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload ?? {}),
+    }
+  );
+}
+
+export async function withdrawLeaveRequest(
+  id: string,
+  reason?: string
+): Promise<{
+  success: boolean;
+  message: string;
+  leaveRequest: LeaveRequestItem;
+}> {
+  return request<{
+    success: boolean;
+    message: string;
+    leaveRequest: LeaveRequestItem;
+  }>(`requests/${encodeURIComponent(id)}/withdraw`, {
+    method: "POST",
+    body: JSON.stringify({ cancellationReason: reason || "Withdrawn by user" }),
+  });
+}
+
+export async function cancelLeaveRequest(
+  id: string,
+  reason?: string
+): Promise<{
+  success: boolean;
+  message: string;
+  leaveRequest: LeaveRequestItem;
+}> {
+  return request<{
+    success: boolean;
+    message: string;
+    leaveRequest: LeaveRequestItem;
+  }>(`requests/${encodeURIComponent(id)}/cancel`, {
+    method: "POST",
+    body: JSON.stringify({ cancellationReason: reason || "Cancelled by user" }),
+  });
+}
+
+export async function getLeaveBalancesAndLedger(employeeId?: string): Promise<{
+  asOfDate: string;
+  balances: LeaveBalanceItem[];
+  ledger: Array<{
+    leaveLedgerId: string;
+    requestNumber: string | null;
+    leaveTypeName: string;
+    transactionType: string;
+    quantityDelta: number;
+    effectiveDate: string;
+    postedAt: string;
+    remarks: string | null;
+  }>;
+}> {
+  const q = employeeId
+    ? `?employeeId=${encodeURIComponent(employeeId)}`
+    : "";
+  return request(`balances${q}`);
 }

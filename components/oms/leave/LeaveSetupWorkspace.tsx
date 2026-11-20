@@ -62,17 +62,25 @@ import {
 } from "@/components/ui/layouts/page-bar-context";
 
 import {
+  createHolidayDay,
   createLeavePlan,
+  createLeavePlanEligibility,
   createLeaveType,
+  deleteHolidayDay,
   deleteLeavePlan,
+  deleteLeavePlanEligibility,
   deleteLeaveType,
+  getHolidayCalendars,
   getLeavePlanById,
+  getLeavePlanEligibility,
   getLeavePlans,
   getLeaveTypeById,
   getLeaveTypes,
   updateLeavePlan,
   updateLeaveType,
+  type HolidayDayRecord,
   type LeavePlan,
+  type LeavePlanEligibility,
   type LeavePlanFilterOptions,
   type LeavePlanInput,
   type LeaveType,
@@ -470,6 +478,24 @@ export function LeaveSetupWorkspace() {
   const [plans, setPlans] =
     React.useState<LeavePlan[]>([]);
 
+  const [eligibilities, setEligibilities] =
+    React.useState<LeavePlanEligibility[]>([]);
+
+  const [holidayDays, setHolidayDays] =
+    React.useState<HolidayDayRecord[]>([]);
+
+  const [newHolidayDate, setNewHolidayDate] =
+    React.useState("");
+  const [newHolidayName, setNewHolidayName] =
+    React.useState("");
+
+  const [newEligPlanId, setNewEligPlanId] =
+    React.useState("");
+  const [newEligEmpType, setNewEligEmpType] =
+    React.useState("PERMANENT");
+  const [newEligMinService, setNewEligMinService] =
+    React.useState("0");
+
   const [typesError, setTypesError] =
     React.useState("");
 
@@ -627,11 +653,20 @@ export function LeaveSetupWorkspace() {
     setTypesError("");
     setPlansError("");
 
-    const [typeResult, planResult] =
+    const [typeResult, planResult, eligResult, holResult] =
       await Promise.allSettled([
         getLeaveTypes(buildTypeFilters()),
         getLeavePlans(buildPlanFilters()),
+        getLeavePlanEligibility(),
+        getHolidayCalendars(),
       ]);
+
+    if (eligResult.status === "fulfilled") {
+      setEligibilities(Array.isArray(eligResult.value) ? eligResult.value : []);
+    }
+    if (holResult.status === "fulfilled") {
+      setHolidayDays(Array.isArray(holResult.value?.days) ? holResult.value.days : []);
+    }
 
     if (typeResult.status === "fulfilled") {
       setTypes(typeResult.value);
@@ -2017,26 +2052,251 @@ export function LeaveSetupWorkspace() {
         </TabsContent>
 
         {/* ============================================= */}
-        {/* OTHER SETUP TABS */}
+        {/* PLAN ELIGIBILITY TAB */}
         {/* ============================================= */}
 
-        {MASTER_TABS.filter(
-          (item) =>
-            item.value !== "types" &&
-            item.value !== "plans"
-        ).map((item) => (
-          <TabsContent
-            key={item.value}
-            value={item.value}
-            className="mt-0 p-4 md:p-6"
-          >
-            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-sm text-muted-foreground">
-              The backend endpoints for this master
-              have not yet been connected.
-              No sample records or fake actions are displayed.
+        <TabsContent
+          value="eligibility"
+          className="mt-0 flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-card">
+            <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <Label className="text-xs">Leave Plan</Label>
+                <select
+                  value={newEligPlanId}
+                  onChange={(e) => setNewEligPlanId(e.target.value)}
+                  className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+                >
+                  <option value="">Select Leave Plan...</option>
+                  {planRows.map((p) => (
+                    <option key={p.leavePlanId} value={p.leavePlanId}>
+                      {p.leaveTypeName} ({p.planType} · {p.entitlementUnit})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs">Employment Type</Label>
+                <Input
+                  value={newEligEmpType}
+                  onChange={(e) => setNewEligEmpType(e.target.value)}
+                  placeholder="PERMANENT / CONTRACT"
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Min Service Days</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={newEligMinService}
+                  onChange={(e) => setNewEligMinService(e.target.value)}
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
             </div>
-          </TabsContent>
-        ))}
+            <Button
+              type="button"
+              size="sm"
+              className="cursor-pointer"
+              disabled={saving || !newEligPlanId}
+              onClick={async () => {
+                try {
+                  setSaving(true);
+                  await createLeavePlanEligibility({
+                    leavePlanId: newEligPlanId,
+                    employmentType: newEligEmpType.trim() || "PERMANENT",
+                    minServiceDays: Number(newEligMinService || 0),
+                  });
+                  toast.success("Plan eligibility rule added.");
+                  await reload();
+                } catch (err) {
+                  toast.error(
+                    err instanceof Error ? err.message : "Failed to add rule."
+                  );
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <Plus className="mr-1.5 size-4" />
+              Add Eligibility Rule
+            </Button>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-card">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b bg-slate-50 text-slate-600 dark:bg-slate-900">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Leave Type / Plan</th>
+                  <th className="px-4 py-3 font-semibold">Employment Type</th>
+                  <th className="px-4 py-3 font-semibold">Min Service Days</th>
+                  <th className="px-4 py-3 font-semibold">Effective From</th>
+                  <th className="px-4 py-3 text-right font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {eligibilities.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-10 text-center text-slate-500"
+                    >
+                      No custom eligibility restrictions configured (all active employees are eligible by default).
+                    </td>
+                  </tr>
+                ) : (
+                  eligibilities.map((el) => (
+                    <tr key={el.eligibilityId}>
+                      <td className="px-4 py-3 font-medium">
+                        {el.leaveTypeName || el.planCode || el.leavePlanId}
+                      </td>
+                      <td className="px-4 py-3">
+                        {el.employmentType || "All Types"}
+                      </td>
+                      <td className="px-4 py-3">{el.minServiceDays} days</td>
+                      <td className="px-4 py-3">{el.effectiveFrom || "—"}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-rose-600"
+                          onClick={async () => {
+                            await deleteLeavePlanEligibility(el.eligibilityId);
+                            toast.success("Eligibility rule removed.");
+                            await reload();
+                          }}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </TabsContent>
+
+        {/* ============================================= */}
+        {/* HOLIDAY CALENDARS TAB */}
+        {/* ============================================= */}
+
+        <TabsContent
+          value="holidays"
+          className="mt-0 flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-card">
+            <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label className="text-xs">Holiday Date</Label>
+                <Input
+                  type="date"
+                  value={newHolidayDate}
+                  onChange={(e) => setNewHolidayDate(e.target.value)}
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Holiday Name</Label>
+                <Input
+                  value={newHolidayName}
+                  onChange={(e) => setNewHolidayName(e.target.value)}
+                  placeholder="e.g. UAE National Day"
+                  className="mt-1 h-9 text-xs"
+                />
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className="cursor-pointer"
+              disabled={saving || !newHolidayDate || !newHolidayName.trim()}
+              onClick={async () => {
+                try {
+                  setSaving(true);
+                  await createHolidayDay({
+                    holidayDate: newHolidayDate,
+                    holidayName: newHolidayName.trim(),
+                  });
+                  setNewHolidayDate("");
+                  setNewHolidayName("");
+                  toast.success("Public holiday added to calendar.");
+                  await reload();
+                } catch (err) {
+                  toast.error(
+                    err instanceof Error
+                      ? err.message
+                      : "Failed to add public holiday."
+                  );
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <Plus className="mr-1.5 size-4" />
+              Add Public Holiday
+            </Button>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-card">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b bg-slate-50 text-slate-600 dark:bg-slate-900">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Date</th>
+                  <th className="px-4 py-3 font-semibold">Holiday Name</th>
+                  <th className="px-4 py-3 font-semibold">Calendar</th>
+                  <th className="px-4 py-3 font-semibold">Day Fraction</th>
+                  <th className="px-4 py-3 text-right font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {holidayDays.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-10 text-center text-slate-500"
+                    >
+                      No custom public holidays added yet. Add a public holiday above to exclude it from working day calculations.
+                    </td>
+                  </tr>
+                ) : (
+                  holidayDays.map((h) => (
+                    <tr key={h.holidayDayId}>
+                      <td className="px-4 py-3 font-semibold">
+                        {h.holidayDate}
+                      </td>
+                      <td className="px-4 py-3">{h.holidayName}</td>
+                      <td className="px-4 py-3">
+                        {h.calendarName || "UAE Public Holidays"}
+                      </td>
+                      <td className="px-4 py-3">
+                        {h.holidayFraction === 1 ? "Full Day" : "Half Day"}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-rose-600"
+                          onClick={async () => {
+                            await deleteHolidayDay(h.holidayDayId);
+                            toast.success("Public holiday removed.");
+                            await reload();
+                          }}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </TabsContent>
       </Tabs>
 
       {/* ============================================= */}
