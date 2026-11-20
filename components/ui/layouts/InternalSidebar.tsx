@@ -282,12 +282,14 @@ export function InternalSidebar({ ...props }: React.ComponentProps<typeof Sideba
 
   return (
     <Sidebar
+
       collapsible="icon"
       className="border-r border-[#1C2042] select-none w-[240px] data-[state=collapsed]:w-[56px] print:hidden"
       {...props}
     >
       <SidebarContent
-        className="pb-6 px-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[#282c52] dark:bg-accent-dark bg-cover bg-center bg-no-repeat"
+        className="pb-6 px-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden 
+        bg-[#282c52] dark:bg-accent-dark bg-cover bg-center bg-no-repeat"
       // style={{ backgroundImage: "url('/images/sidebar-image.jpg')" }}
       >
 
