@@ -33,7 +33,8 @@ import {
   UserRound,
   FolderOpen,
   Building2,
-  Clock3
+  Clock3,
+  BriefcaseBusiness
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -171,10 +172,10 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       },
 
       {
-        id: "nav-schedule",
-        title: "Schedule",
-        url: "/app/schedule",
-        icon: CalendarDays,
+        id: "nav-work-management",
+        title: "Work Management",
+        url: "/app/work-management",
+        icon: BriefcaseBusiness,
       },
 
 
