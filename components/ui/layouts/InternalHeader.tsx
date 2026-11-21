@@ -20,19 +20,8 @@ export function InternalHeader() {
   const { actions } = usePageBar();
 
   return (
-    <header className="z-30 grid min-h-16 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card px-3 text-card-foreground sm:gap-x-4 sm:px-4 xl:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
+    <header className="z-30! grid min-h-16 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card px-3 text-card-foreground sm:gap-x-4 sm:px-4 xl:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
       <div className="flex min-w-0 items-center gap-2 py-2 sm:gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-11 shrink-0 rounded-lg p-0 text-muted-foreground hover:bg-muted hover:text-card-foreground"
-          onClick={toggleSidebar}
-          aria-label="Toggle internal sidebar"
-          aria-expanded={isMobile ? openMobile : undefined}
-        >
-          <Icon icon={shellIcons.menu} className="size-5!" aria-hidden="true" />
-        </Button>
-        <span className="hidden h-5 w-px shrink-0 bg-border sm:block" aria-hidden="true" />
         <AppBreadcrumb className="min-w-0 overflow-hidden" />
       </div>
 

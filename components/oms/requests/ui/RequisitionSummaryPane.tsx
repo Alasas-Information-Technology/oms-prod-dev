@@ -41,6 +41,21 @@ export interface RequisitionSummaryPaneProps {
   className?: string;
 }
 
+export interface SummaryDesignationItem {
+  code: string;
+  name: string;
+  salaryMin: number;
+  salaryMax: number;
+  positions: number;
+  months?: number;
+  estimatedCost?: number;
+  grades?: { code: string; min?: number; max?: number }[];
+  maxSalary?: number;
+  deployment?: string;
+  status?: string;
+  closed?: boolean;
+}
+
 type BudgetMetricKey = "budget" | "consumed" | "available" | "inApproval";
 
 const BUDGET_METRIC_CONFIG: Record<
@@ -238,7 +253,12 @@ export function RequisitionSummaryPane({
       };
     }
     if (request) {
-      return requestSummary(request, undefined, personaRole, personaId);
+      const fallback = requestSummary(request, undefined, personaRole, personaId);
+      if (!fallback) return null;
+      return {
+        ...fallback,
+        designations: fallback.designations as SummaryDesignationItem[],
+      };
     }
     return null;
   }, [summaryData, request, personaRole, personaId]);
@@ -261,16 +281,16 @@ export function RequisitionSummaryPane({
 
       const tasks: RouteStepTask[] = step.user
         ? [
-            {
-              assignee: {
-                id: (step.user as { id?: string })?.id || String(idx),
-                name: step.user.name || "Reviewer",
-              },
-              status: isDone ? "APPROVED" : isCurrent ? "PENDING" : "WAITING",
-              decidedAt: (step as { decidedAt?: string | null }).decidedAt || null,
-              comment: (step as { comments?: string | null }).comments || null,
+          {
+            assignee: {
+              id: (step.user as { id?: string })?.id || String(idx),
+              name: step.user.name || "Reviewer",
             },
-          ]
+            status: isDone ? "APPROVED" : isCurrent ? "PENDING" : "WAITING",
+            decidedAt: (step as { decidedAt?: string | null }).decidedAt || null,
+            comment: (step as { comments?: string | null }).comments || null,
+          },
+        ]
         : [];
 
       return {
@@ -363,7 +383,7 @@ export function RequisitionSummaryPane({
     const targetId = summaryData?.id || request?.id;
     if (!targetId) return;
     if ((request as { isLocalDraft?: boolean })?.isLocalDraft || summaryData?.primaryAction?.code === "EDIT_DRAFT") {
-      router.push(`/app/requests/new?draft=${targetId}`);
+      router.push(`/app/requests/${encodeURIComponent(targetId)}/edit`);
       return;
     }
     if (request) {
@@ -947,7 +967,7 @@ export function RequisitionSummaryPane({
               </div>
 
               <div className="divide-y divide-border/60">
-                {summary.designations.map((line, lIdx: number) => {
+                {summary.designations.map((line: SummaryDesignationItem, lIdx: number) => {
                   const lineCost =
                     line.estimatedCost ||
                     ((line.salaryMax || 0) * (line.months || 12) * (line.positions || 1));
