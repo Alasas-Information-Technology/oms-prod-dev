@@ -178,6 +178,7 @@ export interface BudgetAutosaveLineInput {
 }
 
 export interface BudgetAutosaveInput {
+  selectedBudgetLineId?: string | null;
   fundingType?: FundingType | null;
   additionalBudgetReason?: string | null;
   grades?: BudgetAutosaveGradeInput[];
@@ -197,6 +198,45 @@ export interface SavedBudgetLineDetail {
   reservedMinor?: number | null;
   releasedMinor?: number | null;
   decision?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  allocationSource?: 'REQUESTER' | 'FINANCE';
+  allocatedByUserId?: string | null;
+  allocatedByName?: string | null;
+  allocatedAt?: string | null;
+}
+
+export interface FinanceOptionOfferedLine {
+  budgetLineId: string;
+  code: string;
+  name: string;
+  expenseType: string;
+  unitName: string | null;
+  ownerName: string | null;
+  ownerUserId: string | null;
+  availableMinor: number;
+}
+
+export interface FinanceRequesterLine {
+  budgetLineId: string;
+  code: string;
+  name: string;
+  expenseType: string;
+  allocatedMinor: number;
+}
+
+export interface FinanceOptionsResult {
+  shortfallMinor: number;
+  reason: string | null;
+  requesterLines: FinanceRequesterLine[];
+  lines: FinanceOptionOfferedLine[];
+}
+
+export interface FinanceApprovalInput {
+  taskId: string;
+  lines: Array<{
+    budgetLineId: string;
+    amountMinor: number;
+  }>;
+  comment?: string;
 }
 
 export interface SavedBudgetGradeDetail {
@@ -216,6 +256,7 @@ export interface SavedBudgetDetail {
   lines: SavedBudgetLineDetail[];
   grades?: SavedBudgetGradeDetail[];
   covered: boolean;
+  shortfallMinor?: number;
 }
 
 export interface RequestPage {
@@ -290,6 +331,7 @@ export interface ApprovalRouteStep {
   name: string;
   kind?: string;
   state: 'DONE' | 'CURRENT' | 'QUEUED' | 'WAITING' | 'SKIPPED' | 'NOT_REQUIRED' | 'UPCOMING' | 'PENDING';
+  outcome?: 'APPROVED' | 'REJECTED';
   skippedReason?: string | null;
   tasks: ApprovalStepTask[];
 }
@@ -332,6 +374,7 @@ export interface SubjectApprovalInstance {
   timeline: ApprovalTimelineEvent[];
   myTask?: {
     taskId: string;
+    stepKey?: string;
     version: number;
     allowedActions: string[];
     commentRequired?: string[];

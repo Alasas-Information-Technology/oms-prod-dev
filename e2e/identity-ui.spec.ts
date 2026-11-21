@@ -31,7 +31,7 @@ async function checkAxeA11y(page: Page, contextName: string) {
 }
 
 const REAL_ADMIN_EMAIL = 'suyogsanjeevanpp@gmail.com';
-const REAL_ADMIN_PASSWORD = 'Admin@123';
+const REAL_ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || '';
 const SAMPLE_EMPLOYEE_ID = '2B43B145-AEF8-47BD-BEE1-280FE19BE43D';
 const SAMPLE_ORG_UNIT_ID = '11111111-DAFA-4111-A111-000000000001';
 

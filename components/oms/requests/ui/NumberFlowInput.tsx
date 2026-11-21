@@ -47,8 +47,7 @@ export function NumberFlowInput({
     }
     const num = parseInt(raw, 10);
     if (!isNaN(num)) {
-      const clamped = Math.min(Math.max(num, min), max);
-      onChange(clamped);
+      onChange(num);
     }
   };
 

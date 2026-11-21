@@ -140,11 +140,31 @@ export function AiOrb({ state, size = "lg", label, decorative = false, colorToke
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   const preset = SIZE[size];
   const a11y = decorative ? { "aria-hidden": true as const } : { "aria-label": label ?? AI_ORB_LABELS[state], role: "img" };
+
   return (
     <span {...rest} {...a11y} className={cn("relative inline-block shrink-0", preset.box, className)} data-orb={visual.orb} data-slot="ai-orb" data-state={state} ref={host}>
       {mounted ? (
         <AnimatePresence initial={false}>
-          <motion.span animate={{ opacity: 1 }} className="absolute inset-0" exit={{ opacity: 0 }} initial={{ opacity: 0 }} key={`${visual.orb}-${visual.tone}`} transition={reduced ? { duration: 0 } : { duration: 0.2 }}>
+          {!reduced && (
+            <motion.span
+              key={`pulse-${state}`}
+              initial={{ opacity: 0.45, scale: 0.85 }}
+              animate={{ opacity: 0, scale: 1.35 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45, ease: "easeOut" }}
+              className="pointer-events-none absolute inset-0 rounded-full border"
+              style={{ borderColor: color ?? "currentColor" }}
+              aria-hidden="true"
+            />
+          )}
+          <motion.span
+            key={state}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.88, filter: "blur(2px)" }}
+            animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, filter: "blur(0px)" }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.08, filter: "blur(2px)" }}
+            transition={reduced ? { duration: 0 } : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute inset-0 flex items-center justify-center"
+          >
             <ThinkingOrb aria-hidden color={color} dotSize={preset.dot} paused={paused || visual.paused || reduced || settled} size={preset.px} speed={visual.speed} state={visual.orb} />
           </motion.span>
         </AnimatePresence>

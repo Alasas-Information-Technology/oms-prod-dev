@@ -152,7 +152,7 @@ async function main() {
     let loginError: string | null = null;
 
     try {
-      const password = (item as any).email === "admin" ? "Admin@123" : DEMO_PASSWORD;
+      const password = (item as any).email === "admin" ? (process.env.E2E_ADMIN_PASSWORD || "") : (process.env.E2E_PERSONA_PASSWORD || "");
       const res = await fetch("http://localhost:3000/api/auth/login", {
         method: "POST",
         headers: {

@@ -4,7 +4,7 @@
  *
  * Usage: node scripts/capture-analyze-contracts.mjs
  * Env:   BACKEND_URL (default http://localhost:4000)
- *        E2E_ADMIN_USER / E2E_ADMIN_PASSWORD (default admin / Admin@123)
+ *        E2E_ADMIN_USER / E2E_ADMIN_PASSWORD
  *
  * Writes test/contracts/analyze/<name>.json with the untouched response body.
  * Component and hook tests read these files; they never hand-write an analyze
@@ -22,7 +22,7 @@ const FIXTURE_DIR = resolve(ROOT, "..", "oms-backend", "test", "fixtures", "docu
 
 const BACKEND = (process.env.BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "");
 const USER = process.env.E2E_ADMIN_USER || "admin";
-const PASSWORD = process.env.E2E_ADMIN_PASSWORD || "Admin@123";
+const PASSWORD = process.env.E2E_ADMIN_PASSWORD || "";
 
 /** The generated set the acceptance criteria name. */
 const CASES = [

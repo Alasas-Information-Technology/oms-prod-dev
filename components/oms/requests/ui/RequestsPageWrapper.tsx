@@ -20,12 +20,9 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
     // One-time cleanup of persisted legacy mock stores per Task 2
     try {
       localStorage.removeItem("requisition-store-v2");
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith("diez_requisition_drafts_v1_")) {
-          localStorage.removeItem(key);
-        }
-      }
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("diez_requisition_drafts_v1_"))
+        .forEach((k) => localStorage.removeItem(k));
     } catch { }
 
     const handleStorage = (e: StorageEvent) => {
@@ -37,18 +34,14 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  // Sync with persona context as well
-  useEffect(() => {
-    const current = getActivePersonaId();
-    setActivePersonaId(current || persona.id);
-  }, [persona.id]);
+  const resolvedPersonaId = persona.id || activePersonaId;
 
   return (
     <div className="bg-card dark:bg-background min-h-screen text-foreground font-sans antialiased flex flex-col relative">
       <main className="flex-1 w-full pb-4 md:pb-8 flex flex-col">
         <RequestsList
           personaRole={role}
-          personaId={activePersonaId}
+          personaId={resolvedPersonaId}
           initialFilter={initialFilter}
         />
       </main>

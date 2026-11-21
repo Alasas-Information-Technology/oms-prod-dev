@@ -163,6 +163,8 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  overlay = false,
+  desktopExpanded,
   className,
   children,
   ...props
@@ -170,8 +172,11 @@ function Sidebar({
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  overlay?: boolean;
+  desktopExpanded?: boolean;
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, open, openMobile, setOpenMobile } = useSidebar();
+  const state = (desktopExpanded ?? open) ? "expanded" : "collapsed";
 
   if (collapsible === "none") {
     return (
@@ -232,6 +237,7 @@ function Sidebar({
           variant === "floating" || variant === "inset"
             ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
+          overlay && "w-(--sidebar-width-icon)",
         )}
       />
       <div

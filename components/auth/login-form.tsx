@@ -31,10 +31,11 @@ import { useState } from "react";
 import RHFInput from "@/components/ui/formfields/RHFInput";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderPinwheel } from "lucide-react";
+import { Loader2, LoaderPinwheel } from "lucide-react";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import { InfinityLoop } from "../loading-ui/infinity";
+import Loader from "../ui/loader";
 
 const schema = z.object({
   Username: z.string().min(1, "Work email is required"),
@@ -150,7 +151,7 @@ export function LoginForm({
 
                 <Field>
                   <Button type="submit" size="lg" disabled={isSubmitting}>
-                    {isSubmitting ? <span className="flex item-center!"><InfinityLoop className="mr-2 h-16 w-20 mt-0.75" />Logging in...</span> : "Login"}
+                    {isSubmitting ? <span className="flex items-center"><Loader variant="morph" className="mr-2" size={18} label="Logging in..." />Logging in...</span> : "Login"}
                   </Button>
                 </Field>
 
@@ -196,7 +197,7 @@ export function LoginForm({
               disabled={isRevoking}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isRevoking ? <span className="flex item-center!"><InfinityLoop className="mr-2 h-16 w-20 mt-0.75" />Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
+              {isRevoking ? <span className="flex item-center!"> <Loader2 className="animate-spin" /> Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

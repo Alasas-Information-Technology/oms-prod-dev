@@ -295,7 +295,7 @@ export interface DraftListItemDto {
 }
 
 export const requestsApi = {
-  async list(params: RequisitionListParams): Promise<RequisitionListResponseDto> {
+  async list(params: RequisitionListParams, signal?: AbortSignal): Promise<RequisitionListResponseDto> {
     const searchParams = new URLSearchParams();
 
     if (params.scope) searchParams.set("scope", params.scope);
@@ -346,7 +346,7 @@ export const requestsApi = {
 
     const qs = searchParams.toString();
     const url = `/requisition/requests${qs ? `?${qs}` : ""}`;
-    const res = await api.get(url);
+    const res = await api.get(url, { signal });
     return res.data;
   },
 

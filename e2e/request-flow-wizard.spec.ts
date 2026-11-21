@@ -117,7 +117,7 @@ async function pickRole(page: Page, name = 'ZZ_E2E Business Developer') {
 }
 
 async function waitForSaved(page: Page) {
-  await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 20000 });
+  await expect(page.getByTestId('autosave-indicator')).toContainText('Saved', { timeout: 60000 });
 }
 
 async function continueStep(page: Page) {
@@ -167,6 +167,7 @@ async function completeToReview(
 
   await expect(page.getByTestId('step-review-container')).toBeVisible();
   await expect(page.getByTestId('brief-text-display')).not.toBeEmpty({ timeout: 60000 });
+  await expect(page.getByTestId('brief-text-display')).not.toContainText('Checking and generating', { timeout: 60000 });
 }
 
 // The real back end writes every autosave synchronously; each draft operation takes seconds.
@@ -248,9 +249,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(button).toBeEnabled();
     await expect(page.getByTestId('step-validation-message')).toHaveCount(0);
 
-    await page.getByTestId('count-card-2-to-5').click();
     const exact = page.getByTestId('exact-resources-input');
-    await expect(exact).toHaveValue('2');
     await exact.fill('0');
     await expect(button).toBeDisabled();
     await expect(page.getByTestId('step-validation-message')).toContainText('1 to');
@@ -278,24 +277,22 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByText(/example chip/i)).toHaveCount(0);
   });
 
-  test('W4: Count cards set resources and a typed number moves the card', async ({ context, page }) => {
+  test('W4: Resources input sets headcount and adjusts value (replaced count cards)', async ({ context, page }) => {
     const id = await openWizard(context, page, token);
     draftIds.push(id);
     await pickRole(page);
-    await expect(page.getByTestId('count-card-1')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('exact-resources-input')).toHaveCount(0);
+    const exact = page.getByTestId('exact-resources-input');
+    await expect(exact).toHaveValue('1');
 
-    await page.getByTestId('count-card-2-to-5').click();
-    await expect(page.getByTestId('exact-resources-input')).toHaveValue('2');
-    await page.getByTestId('exact-resources-input').fill('4');
-    await expect(page.getByTestId('count-card-2-to-5')).toHaveAttribute('aria-checked', 'true');
+    await exact.fill('3');
+    await expect(exact).toHaveValue('3');
 
-    await page.getByTestId('exact-resources-input').fill('9');
-    await expect(page.getByTestId('count-card-6-or-more')).toHaveAttribute('aria-checked', 'true');
-
-    await page.getByTestId('count-card-1').click();
-    await expect(page.getByTestId('exact-resources-input')).toHaveCount(0);
-    await expect(page.getByTestId('count-card-1')).toHaveAttribute('aria-checked', 'true');
+    // Quick chips or buttons if present
+    const chip2 = page.getByRole('button', { name: '2', exact: true });
+    if (await chip2.isVisible()) {
+      await chip2.click();
+      await expect(exact).toHaveValue('2');
+    }
   });
 
   test('W5: Steps 2 to 7 gate Continue, Back keeps answers, Area is optional', async ({ context, page }) => {
@@ -316,16 +313,16 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByTestId('step-validation-message')).toHaveText('Choose location.');
     await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
     await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose speed of hire.');
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose speed.');
     await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
     await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose schedule.');
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose working hours.');
     await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
     await expect(button).toBeDisabled();
     await expect(page.getByTestId('step-validation-message')).toHaveText('Choose situation.');
     await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
     await expect(button).toBeDisabled();
-    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose duration.');
+    await expect(page.getByTestId('step-validation-message')).toHaveText('Choose how long is it needed.');
     await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
 
     // Area is optional; now all 7 required questions are answered -> Continue is enabled!
@@ -353,7 +350,6 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
 
     await pickRole(page);
     await page.getByTestId('need-text-input').fill('Coverage for the trade show');
-    await page.getByTestId('count-card-2-to-5').click();
     await page.getByTestId('exact-resources-input').fill('3');
     await page.getByTestId('preferred-route-not-sure').click();
     await continueStep(page);
@@ -362,7 +358,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await waitForSaved(page);
 
     await page.reload();
-    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await expect(page.getByTestId('step-cards-2')).toBeVisible({ timeout: 60000 });
     await expect(page.locator(`[data-testid="option-card-workType-${workType.code}"]`)).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator(`[data-testid="option-card-level-${level.id}"]`)).toHaveAttribute('aria-checked', 'true');
 
@@ -419,7 +415,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
 
       runSqlQuery('UPDATE masters.tbl_Request_Speed SET is_active = 0 WHERE speed_code = @0', ['ZZ_E2E_ON']);
       await page.reload();
-      await expect(page.getByTestId('step-review-container')).toBeVisible();
+      await expect(page.getByTestId('step-review-container')).toBeVisible({ timeout: 60000 });
       await expect(page.getByTestId('section-where-when')).toContainText('no longer available');
       await expect(page.getByTestId('get-advice-button')).toBeDisabled();
 
@@ -474,7 +470,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await expect(page.getByTestId('suggestion-item-duration')).toContainText('1 to 3 months');
 
     // Confirm suggestion from panel: click Apply on duration
-    const applyDurationBtn = page.getByTestId('apply-suggestion-duration');
+    const applyDurationBtn = page.getByTestId('suggestion-apply-duration');
     await expect(applyDurationBtn).toBeVisible();
     await applyDurationBtn.click();
     await expect(page.getByTestId('applied-badge-duration')).toBeVisible();
@@ -530,7 +526,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     const id = await openWizard(context, page, token);
     draftIds.push(id);
 
-    await expect(page.getByRole('progressbar', { name: /step 1 of 8/i })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: /step 1 of 4/i })).toBeVisible();
     const assertNoScroll = async () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(1);
@@ -540,21 +536,35 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
     await pickRole(page);
     await continueStep(page);
     await assertNoScroll();
-    for (const step of [2, 3, 4, 5, 6, 7]) {
-      await expect(page.getByTestId(`step-cards-${step}`)).toBeVisible();
-      await assertNoScroll();
-      await page.locator(`[data-testid^="radiogroup-"] [role="radio"]`).first().click();
-      if (step === 2) {
-        await page.locator('[data-testid="radiogroup-level"] [role="radio"]').first().click();
-      }
-      if (step === 6) {
-        await page.locator('[data-testid="radiogroup-duration"] [role="radio"]').first().click();
-      }
-      await continueStep(page);
+    
+    // Step 2: Details
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
+    await assertNoScroll();
+    await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
+    await continueStep(page);
+
+    // Step 3: Budget
+    await expect(page.getByTestId('step-budget-container')).toBeVisible();
+    await assertNoScroll();
+    const gradeCheckboxes = page.locator('[data-testid^="grade-checkbox-"]');
+    if ((await gradeCheckboxes.count()) > 0) {
+      await gradeCheckboxes.first().click();
     }
+    await page.getByTestId('funding-type-card-UNBUDGETED').click();
+    await page.getByTestId('additional-budget-reason').fill('Special project required by business unit director for Q3.');
+    await page.locator(firstOption('[data-testid="radiogroup-costBasis"]')).first().click();
+    await continueStep(page);
+
+    // Step 4: Review
     await expect(page.getByTestId('step-review-container')).toBeVisible();
     await assertNoScroll();
-    await expect(page.getByRole('progressbar', { name: /step 8 of 8/i })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: /step 4 of 4/i })).toBeVisible();
     void catalog;
   });
 
@@ -592,18 +602,21 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
 
     await pickRole(page);
     await continueStep(page);
+    await expect(page.getByTestId('step-cards-2')).toBeVisible();
     await expect(page.getByTestId('option-card-speed-ZZ_E2E_OFF')).toHaveCount(0);
     await expect(page.getByTestId('option-card-workType-ZZ_E2E_OFF')).toHaveCount(0);
     await expect(page.getByTestId('option-card-level-ZZ_E2E_RF_RET')).toHaveCount(0);
     await expect(page.getByTestId('option-card-area-ZZ_E2E_RF_CLOSED')).toHaveCount(0);
+    await expect(page.getByTestId('option-card-location-ZZ_E2E_RCL')).toHaveCount(0);
+    await expect(page.getByTestId('option-card-speed-ZZ_E2E_ON')).toHaveCount(1);
+
     await page.locator(firstOption('[data-testid="radiogroup-workType"]')).first().click();
     await page.locator(firstOption('[data-testid="radiogroup-level"]')).first().click();
-    await continueStep(page);
-    await expect(page.getByTestId('option-card-location-ZZ_E2E_RCL')).toHaveCount(0);
     await page.locator(firstOption('[data-testid="radiogroup-location"]')).first().click();
-    await continueStep(page);
-    await expect(page.getByTestId('option-card-speed-ZZ_E2E_OFF')).toHaveCount(0);
-    await expect(page.getByTestId('option-card-speed-ZZ_E2E_ON')).toHaveCount(1);
+    await page.locator(firstOption('[data-testid="radiogroup-speed"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-hours"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-situation"]')).first().click();
+    await page.locator(firstOption('[data-testid="radiogroup-duration"]')).first().click();
 
     await waitForSaved(page);
     const pageState = await backend<DraftPage>(`/requisition/requests/${id}`, token);
@@ -665,7 +678,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
         'ZZ_E2E Renamed Route',
       ]);
       await page.reload();
-      await expect(page.getByTestId('route-name-X')).toHaveText('ZZ_E2E Renamed Route');
+      await expect(page.getByTestId('route-name-X')).toHaveText('ZZ_E2E Renamed Route', { timeout: 60000 });
     } finally {
       runSqlQuery('UPDATE masters.tbl_Contract_Routes SET route_name = @1 WHERE route_code = @0', [
         'X',
@@ -673,6 +686,6 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
       ]);
     }
     await page.reload();
-    await expect(page.getByTestId('route-name-X')).toHaveText(original.route_name);
+    await expect(page.getByTestId('route-name-X')).toHaveText(original.route_name, { timeout: 60000 });
   });
 });

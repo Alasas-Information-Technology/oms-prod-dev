@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
@@ -59,6 +59,63 @@ const TABS = [
 
 type TabType = (typeof TABS)[number]["value"];
 
+const TAB_MAP: Record<string, TabType> = {
+  approved: "approved",
+  rejected: "rejected",
+  requireAction: "requireAction",
+  "needs-my-action": "requireAction",
+  waiting: "requireAction",
+};
+
+const ROUTE_OPTIONS = [
+  { value: "all", label: "All routes" },
+  { value: "F", label: "Route F · Direct hire" },
+  { value: "L", label: "Route L · Agency temp" },
+  { value: "E", label: "Route E · Contractor" },
+  { value: "X", label: "Route X · Statement of work" },
+  { value: "I", label: "Route I · Interim" },
+  { value: "S", label: "Route S · Secondment" },
+  { value: "AI", label: "Route AI · AI digital worker" },
+] as const;
+
+function getStatusStyle(record: RequisitionListItemDto) {
+  if (record.isDraft || record.status?.code === "DRAFT") {
+    return {
+      chipLabel: "Draft",
+      pillStyle: "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+      dotStyle: "bg-slate-400",
+    };
+  }
+  const chipLabel = record.status?.label || "In Process";
+  const tabCode = record.status?.tab || "IN_PROCESS";
+  if (tabCode === "APPROVED" || record.status?.code === "LIVE") {
+    return {
+      chipLabel,
+      pillStyle: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800",
+      dotStyle: "bg-emerald-500",
+    };
+  }
+  if (tabCode === "REJECTED" || record.status?.code === "DECLINED") {
+    return {
+      chipLabel,
+      pillStyle: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800",
+      dotStyle: "bg-rose-500",
+    };
+  }
+  if (tabCode === "REQUIRE_ACTION" || record.status?.code === "SENT_BACK") {
+    return {
+      chipLabel,
+      pillStyle: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800",
+      dotStyle: "bg-amber-500",
+    };
+  }
+  return {
+    chipLabel,
+    pillStyle: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800",
+    dotStyle: "bg-blue-500",
+  };
+}
+
 export function RequestsList({
   personaRole = "REQUESTOR",
   personaId = "usr-omar",
@@ -68,13 +125,8 @@ export function RequestsList({
   const searchParams = useSearchParams();
   const scopeHeadingId = useId();
 
-  // Read initial values from URL query parameters
   const rawTab = searchParams.get("tab");
-  let resolvedInitialTab: TabType = "inProcess";
-  if (rawTab === "approved") resolvedInitialTab = "approved";
-  else if (rawTab === "rejected") resolvedInitialTab = "rejected";
-  else if (rawTab === "requireAction" || rawTab === "needs-my-action" || rawTab === "waiting")
-    resolvedInitialTab = "requireAction";
+  const resolvedInitialTab: TabType = (rawTab && TAB_MAP[rawTab]) || "inProcess";
 
   const initialSearch = searchParams.get("q") || "";
   const initialOrg = searchParams.get("org") || "all";
@@ -100,7 +152,6 @@ export function RequestsList({
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [draftManagementOpen, setDraftManagementOpen] = useState(false);
 
-  // Debounce search input for snappy typing and efficient queries
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
@@ -114,39 +165,6 @@ export function RequestsList({
     ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole) ||
     ["usr-deepak", "usr-admin"].includes(personaId);
 
-  // URL state synchronization
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (tab !== "inProcess") params.set("tab", tab);
-    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
-    if (orgId !== "all") params.set("org", orgId);
-    if (deptId !== "all") params.set("dept", deptId);
-    if (sectionId !== "all") params.set("sec", sectionId);
-    if (routeFilter !== "all") params.set("route", routeFilter);
-    if (lens) params.set("lens", lens);
-    if (selectedId && isSummaryOpen) params.set("selected", selectedId);
-
-    const query = params.toString();
-    const newUrl = query ? `?${query}` : window.location.pathname;
-    window.history.replaceState(null, "", newUrl);
-  }, [tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, selectedId, isSummaryOpen]);
-
-  // Handle ESC key to close sheet or deselect
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsMobileSheetOpen(false);
-        setIsSummaryOpen(false);
-        setSelectedId(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  // ── React Query: Live Data Only (namespaced: requisition-*-api) ──
-
-  // 1. Live Requisition Listing
   const listQuery = useQuery({
     queryKey: [
       "requisition-list-api",
@@ -165,30 +183,32 @@ export function RequestsList({
         tab,
         organizationId: orgId,
         departmentId: deptId,
-        sectionId: sectionId,
+        sectionId,
         q: debouncedSearch,
         route: routeFilter !== "all" ? routeFilter : undefined,
-        lens:
-          lens === "budget"
-            ? "consumed"
-            : lens === "resources"
-              ? "resources"
-              : lens === "salary"
-                ? "salary"
-                : undefined,
+        lens: lens === "budget" ? "consumed" : lens === "resources" || lens === "salary" ? lens : undefined,
       }),
     staleTime: 15000,
   });
 
-  // 2. Live Summary for Selected Row
+  const items = useMemo(() => listQuery.data?.items ?? [], [listQuery.data?.items]);
+  const tabCounts = listQuery.data?.tabs;
+  const kpis = listQuery.data?.kpis;
+
+  const effectiveSelectedId =
+    isSummaryOpen && items.length > 0
+      ? selectedId && items.some((r) => r.id === selectedId)
+        ? selectedId
+        : items[0].id
+      : null;
+
   const summaryQuery = useQuery({
-    queryKey: ["requisition-summary-api", selectedId],
-    queryFn: () => requestsApi.summary(selectedId!),
-    enabled: Boolean(selectedId && isSummaryOpen),
+    queryKey: ["requisition-summary-api", effectiveSelectedId],
+    queryFn: () => requestsApi.summary(effectiveSelectedId!),
+    enabled: Boolean(effectiveSelectedId && isSummaryOpen),
     staleTime: 30000,
   });
 
-  // 3. Live Org Units for filters
   const orgsQuery = useQuery({
     queryKey: ["requisition-org-units-api", "ORGANIZATION"],
     queryFn: () => requestsApi.orgUnits("ORGANIZATION"),
@@ -216,15 +236,6 @@ export function RequestsList({
     enabled: Boolean(deptId && deptId !== "all" && deptId !== "your-scope"),
     staleTime: 60000,
   });
-
-  const items = listQuery.data?.items || [];
-  const tabCounts = listQuery.data?.tabs;
-  const kpis = listQuery.data?.kpis || {
-    requisitions: { count: 0, overBudget: null },
-    budgetConsumed: { amount: 0, requested: 0 },
-    resources: { requested: 0, filled: 0 },
-    averageSalary: { amount: 0, per: "MONTH" as const },
-  };
 
   const scopeMetadata = listQuery.data?.scope;
   const scopeFields = [
@@ -257,6 +268,7 @@ export function RequestsList({
       onChange: setSectionId,
     },
   ];
+
   const editableScopeFields = scopeFields.filter(
     ({ fixed }) => isScopeFilterEnabled && !fixed
   );
@@ -268,20 +280,36 @@ export function RequestsList({
   const hasToolbarFilters =
     scopeFields.some(({ value }) => value !== "all") || routeFilter !== "all";
 
-  // Keep selectedId valid when summary pane is open
   useEffect(() => {
-    if (!isSummaryOpen) return;
-    if (items.length > 0) {
-      const exists = items.some((r) => r.id === selectedId);
-      if (!exists) {
-        setSelectedId(items[0].id);
-      }
-    } else {
-      setSelectedId(null);
-    }
-  }, [isSummaryOpen, items, selectedId]);
+    const params = new URLSearchParams();
+    if (queryScope) params.set("scope", queryScope);
+    else if (activeScope) params.set("scope", activeScope);
+    if (tab !== "inProcess") params.set("tab", tab);
+    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
+    if (orgId !== "all") params.set("org", orgId);
+    if (deptId !== "all") params.set("dept", deptId);
+    if (sectionId !== "all") params.set("sec", sectionId);
+    if (routeFilter !== "all") params.set("route", routeFilter);
+    if (lens) params.set("lens", lens);
+    if (effectiveSelectedId && isSummaryOpen) params.set("selected", effectiveSelectedId);
 
-  // Handle row selection
+    const query = params.toString();
+    const newUrl = query ? `?${query}` : window.location.pathname;
+    window.history.replaceState(null, "", newUrl);
+  }, [queryScope, activeScope, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId, isSummaryOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMobileSheetOpen(false);
+        setIsSummaryOpen(false);
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const handleRowSelect = useCallback(
     (row: RequisitionListItemDto) => {
       if (row.isDraft || row.allowedActions?.includes("EDIT_DRAFT")) {
@@ -312,191 +340,159 @@ export function RequestsList({
     resetToolbarFilters();
   };
 
-  // Table columns: Essential live data matching Employee Directory standard
-  const columns: ColumnDef<RequisitionListItemDto>[] = [
-    {
-      key: "requestNo",
-      header: "Request ID",
-      width: "12%",
-      render: (_, record) => (
-        <span className="whitespace-nowrap font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400">
-          {record.requestNo}
-        </span>
-      ),
-    },
-    {
-      key: "request",
-      header: "Requisition Title",
-      width: "24%",
-      render: (_, record) => {
-        const title = record.title || "Untitled Request";
-        const deptName = record.department?.name || "Digital Security";
-
-        return (
-          <div className="flex items-center gap-2.5 min-w-[170px]">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
-              <FileText className="size-4" />
-            </span>
-            <div className="min-w-0 max-w-[240px]">
-              <p className="truncate text-xs font-semibold text-[#252d55] dark:text-slate-100" title={title}>
-                {title}
-              </p>
-              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                {deptName}
-              </p>
-            </div>
-          </div>
-        );
+  const columns: ColumnDef<RequisitionListItemDto>[] = useMemo(
+    () => [
+      {
+        key: "requestNo",
+        header: "Request ID",
+        width: "12%",
+        render: (_, record) => (
+          <span className="whitespace-nowrap font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400">
+            {record.requestNo}
+          </span>
+        ),
       },
-    },
-    {
-      key: "route",
-      header: "Route",
-      width: "12%",
-      render: (_, record) => {
-        if (!record.routeCode) {
+      {
+        key: "request",
+        header: "Requisition Title",
+        width: "24%",
+        render: (_, record) => {
+          const title = record.title || "Untitled Request";
+          const deptName = record.department?.name || "Digital Security";
+
+          return (
+            <div className="flex items-center gap-2.5 min-w-[170px]">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
+                <FileText className="size-4" />
+              </span>
+              <div className="min-w-0 max-w-[240px]">
+                <p className="truncate text-xs font-semibold text-[#252d55] dark:text-slate-100" title={title}>
+                  {title}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {deptName}
+                </p>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: "route",
+        header: "Route",
+        width: "12%",
+        render: (_, record) => {
+          if (!record.routeCode) {
+            return (
+              <span data-testid="route-chip-empty" className="inline-flex items-center text-xs text-muted-foreground">
+                —
+              </span>
+            );
+          }
           return (
             <span
-              data-testid="route-chip-empty"
-              className="inline-flex items-center text-xs text-muted-foreground"
+              data-testid="route-chip"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
             >
-              —
+              Route {record.routeCode}
+              {record.routeName ? ` · ${record.routeName}` : ""}
             </span>
           );
-        }
-        return (
-          <span
-            data-testid="route-chip"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
-          >
-            Route {record.routeCode}
-            {record.routeName ? ` · ${record.routeName}` : ""}
-          </span>
-        );
+        },
       },
-    },
-    {
-      key: "funding",
-      header: "Funding",
-      width: "10%",
-      render: (_, record) => {
-        const text = record.fundingType || record.fundingClass;
-        if (!text) {
-          return <span className="text-xs text-muted-foreground">—</span>;
-        }
-        return (
-          <span
-            data-testid="funding-type-chip"
-            className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 capitalize whitespace-nowrap"
-          >
-            {text.toLowerCase().replace(/_/g, " ")}
-          </span>
-        );
-      },
-    },
-    {
-      key: "positions",
-      header: "Positions",
-      width: "10%",
-      render: (_, record) => {
-        const requested = record.resources?.requested ?? 1;
-        return (
-          <div className="flex items-center gap-1.5 text-left py-0.5">
-            <span className="text-xs text-slate-600 dark:text-slate-300">
-              <strong className="font-semibold text-[#252d55] dark:text-slate-100 tabular-nums">{requested}</strong>{" "}
-              {requested === 1 ? "position" : "positions"}
+      {
+        key: "funding",
+        header: "Funding",
+        width: "10%",
+        render: (_, record) => {
+          const text = record.fundingType || record.fundingClass;
+          if (!text) return <span className="text-xs text-muted-foreground">—</span>;
+          return (
+            <span
+              data-testid="funding-type-chip"
+              className="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 capitalize whitespace-nowrap"
+            >
+              {text.toLowerCase().replace(/_/g, " ")}
             </span>
-          </div>
-        );
+          );
+        },
       },
-    },
-    {
-      key: "amount",
-      header: "Amount",
-      width: "12%",
-      render: (_, record) => {
-        return (
+      {
+        key: "positions",
+        header: "Positions",
+        width: "10%",
+        render: (_, record) => {
+          const requested = record.resources?.requested ?? 1;
+          return (
+            <div className="flex items-center gap-1.5 text-left py-0.5">
+              <span className="text-xs text-slate-600 dark:text-slate-300">
+                <strong className="font-semibold text-[#252d55] dark:text-slate-100 tabular-nums">{requested}</strong>{" "}
+                {requested === 1 ? "position" : "positions"}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        key: "amount",
+        header: "Amount",
+        width: "12%",
+        render: (_, record) => (
           <div className="flex items-center gap-2 text-left py-0.5">
             <Amount
               value={record.amount}
               className="text-xs font-semibold text-[#252d55] dark:text-slate-100 tabular-nums whitespace-nowrap"
             />
           </div>
-        );
+        ),
       },
-    },
-    {
-      key: "status",
-      header: "Status",
-      width: "16%",
-      render: (_, record) => {
-        let chipLabel = "In Process";
-        let pillStyle = "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800";
-        let dotStyle = "bg-blue-500";
+      {
+        key: "status",
+        header: "Status",
+        width: "16%",
+        render: (_, record) => {
+          const { chipLabel, pillStyle, dotStyle } = getStatusStyle(record);
+          const isOverruled = record.adviceDecision === "OVERRIDDEN" || record.adviceDecision === "OVERRULED";
 
-        if (record.isDraft || record.status?.code === "DRAFT") {
-          chipLabel = "Draft";
-          pillStyle = "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700";
-          dotStyle = "bg-slate-400";
-        } else {
-          chipLabel = record.status?.label || "In Process";
-          const tabCode = record.status?.tab || "IN_PROCESS";
-          if (tabCode === "APPROVED" || record.status?.code === "LIVE") {
-            pillStyle = "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800";
-            dotStyle = "bg-emerald-500";
-          } else if (tabCode === "REJECTED" || record.status?.code === "DECLINED") {
-            pillStyle = "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800";
-            dotStyle = "bg-rose-500";
-          } else if (tabCode === "REQUIRE_ACTION" || record.status?.code === "SENT_BACK") {
-            pillStyle = "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800";
-            dotStyle = "bg-amber-500";
-          }
-        }
-
-        const isOverruled =
-          record.adviceDecision === "OVERRIDDEN" ||
-          record.adviceDecision === "OVERRULED";
-
-        return (
-          <div className="flex flex-wrap items-center gap-1.5 text-left py-0.5">
-            <span
-              data-testid="status-chip"
-              className={cn(
-                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
-                pillStyle
-              )}
-            >
-              <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
-              <span>{chipLabel}</span>
-            </span>
-
-            {isOverruled ? (
+          return (
+            <div className="flex flex-wrap items-center gap-1.5 text-left py-0.5">
               <span
-                data-testid="advice-overruled-mark"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-inset ring-amber-300 dark:ring-amber-800 whitespace-nowrap"
-                title="Advice overruled by manager"
+                data-testid="status-chip"
+                className={cn(
+                  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                  pillStyle
+                )}
               >
-                Overruled
+                <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
+                <span>{chipLabel}</span>
               </span>
-            ) : record.fitPct !== null && record.fitPct !== undefined ? (
-              <span
-                data-testid="advice-fit-mark"
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-inset ring-blue-300 dark:ring-blue-800 whitespace-nowrap"
-                title={`${record.fitPct}% fit`}
-              >
-                {record.fitPct}% fit
-              </span>
-            ) : null}
-          </div>
-        );
+
+              {isOverruled ? (
+                <span
+                  data-testid="advice-overruled-mark"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 ring-1 ring-inset ring-amber-300 dark:ring-amber-800 whitespace-nowrap"
+                  title="Advice overruled by manager"
+                >
+                  Overruled
+                </span>
+              ) : record.fitPct !== null && record.fitPct !== undefined ? (
+                <span
+                  data-testid="advice-fit-mark"
+                  className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-inset ring-blue-300 dark:ring-blue-800 whitespace-nowrap"
+                  title={`${record.fitPct}% fit`}
+                >
+                  {record.fitPct}% fit
+                </span>
+              ) : null}
+            </div>
+          );
+        },
       },
-    },
-    {
-      key: "action",
-      header: "Action",
-      width: "12%",
-      render: (_, record) => {
-        return (
+      {
+        key: "action",
+        header: "Action",
+        width: "12%",
+        render: (_, record) => (
           <div className="text-left py-0.5" onClick={(e) => e.stopPropagation()}>
             {record.nextAction ? (
               <NextActionButton
@@ -514,10 +510,28 @@ export function RequestsList({
               </button>
             )}
           </div>
-        );
+        ),
       },
-    },
-  ];
+    ],
+    [router]
+  );
+
+  const closeSummary = useCallback(() => {
+    setIsMobileSheetOpen(false);
+    setIsSummaryOpen(false);
+    setSelectedId(null);
+  }, []);
+
+  const summaryPaneContent = (
+    <RequisitionSummaryPane
+      summaryData={summaryQuery.data}
+      isLoading={summaryQuery.isLoading}
+      personaRole={personaRole}
+      personaId={personaId}
+      className="h-full rounded-none border-0"
+      onClose={closeSummary}
+    />
+  );
 
   return (
     <div className="flex min-h-full w-full min-w-0 flex-col bg-card dark:bg-background">
@@ -596,14 +610,9 @@ export function RequestsList({
               <SelectValue placeholder="All routes" />
             </SelectTrigger>
             <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-              <SelectItem value="all">All routes</SelectItem>
-              <SelectItem value="F">Route F · Direct hire</SelectItem>
-              <SelectItem value="L">Route L · Agency temp</SelectItem>
-              <SelectItem value="E">Route E · Contractor</SelectItem>
-              <SelectItem value="X">Route X · Statement of work</SelectItem>
-              <SelectItem value="I">Route I · Interim</SelectItem>
-              <SelectItem value="S">Route S · Secondment</SelectItem>
-              <SelectItem value="AI">Route AI · AI digital worker</SelectItem>
+              {ROUTE_OPTIONS.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>{label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
@@ -648,14 +657,8 @@ export function RequestsList({
         </div>
       </div>
 
-      {/* Main Workspace Body */}
       <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-1 flex-col gap-4 p-3 sm:gap-6 sm:p-6 lg:p-8">
-        {/* KPI Cards: Connected directly to API KPIs */}
-        <RequestsKpiCards
-          kpis={kpis}
-          lens={lens}
-          onLensChange={setLens}
-        />
+        <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
 
         <section aria-label="Requisition filters" className="@container rounded-lg border border-border/80 bg-card p-3">
           <div className="flex min-w-0 flex-col gap-3 @[48rem]:flex-row @[48rem]:items-center">
@@ -716,7 +719,6 @@ export function RequestsList({
           </div>
         </section>
 
-        {/* Transactions Table and Summary Pane */}
         <section
           aria-label="Requisitions table workspace"
           className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
@@ -724,7 +726,6 @@ export function RequestsList({
           <div className={cn("flex items-stretch", items.length > 0 && "xl:h-[780px]")}>
             <div className="flex-1 min-w-0 h-full flex flex-col">
               {listQuery.isError ? (
-                /* Inline Error State per Task 2 (Never fall back to mock) */
                 <div className="h-full rounded-xl border border-rose-500/30 bg-rose-500/5 p-6 text-center sm:p-12 flex flex-col items-center justify-center gap-3">
                   <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
                     <AlertCircle className="size-6" />
@@ -749,7 +750,6 @@ export function RequestsList({
                   </Button>
                 </div>
               ) : items.length === 0 && !listQuery.isLoading ? (
-                /* Empty state */
                 <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:p-12">
                   <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
                     <FilterX className="size-6" />
@@ -785,7 +785,7 @@ export function RequestsList({
                   loading={listQuery.isLoading}
                   pageSize={10}
                   pageSizeOptions={[10, 20, 50]}
-                  selectedRowKey={isSummaryOpen ? selectedId : null}
+                  selectedRowKey={effectiveSelectedId}
                   onRowClick={handleRowSelect}
                   rowActions={[
                     {
@@ -819,9 +819,8 @@ export function RequestsList({
               )}
             </div>
 
-            {/* Right: Summary Pane (440px) */}
             <AnimatePresence initial={false}>
-              {isSummaryOpen && selectedId && (
+              {isSummaryOpen && effectiveSelectedId && (
                 <motion.div
                   key="desktop-summary-pane"
                   initial={{ width: 0, opacity: 0 }}
@@ -831,17 +830,7 @@ export function RequestsList({
                   className="shrink-0 hidden xl:block h-full overflow-hidden border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-card"
                 >
                   <div className="w-[440px] h-full">
-                    <RequisitionSummaryPane
-                      summaryData={summaryQuery.data}
-                      isLoading={summaryQuery.isLoading}
-                      personaRole={personaRole}
-                      personaId={personaId}
-                      className="h-full rounded-none border-0"
-                      onClose={() => {
-                        setIsSummaryOpen(false);
-                        setSelectedId(null);
-                      }}
-                    />
+                    {summaryPaneContent}
                   </div>
                 </motion.div>
               )}
@@ -849,9 +838,8 @@ export function RequestsList({
           </div>
         </section>
 
-        {/* Sheet/Drawer for Summary Pane at < 1280px */}
         <AnimatePresence>
-          {isMobileSheetOpen && isSummaryOpen && selectedId && (
+          {isMobileSheetOpen && isSummaryOpen && effectiveSelectedId && (
             <div
               className="fixed inset-0 z-50 xl:hidden flex justify-end"
               role="dialog"
@@ -865,10 +853,7 @@ export function RequestsList({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 className="fixed inset-0 bg-background/80 backdrop-blur-xs"
-                onClick={() => {
-                  setIsMobileSheetOpen(false);
-                  setIsSummaryOpen(false);
-                }}
+                onClick={closeSummary}
               />
 
               <motion.div
@@ -879,18 +864,7 @@ export function RequestsList({
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className="relative w-full lg:w-[440px] h-full bg-card shadow-2xl z-10 flex flex-col overflow-hidden border-l border-border"
               >
-                <RequisitionSummaryPane
-                  summaryData={summaryQuery.data}
-                  isLoading={summaryQuery.isLoading}
-                  personaRole={personaRole}
-                  personaId={personaId}
-                  onClose={() => {
-                    setIsMobileSheetOpen(false);
-                    setIsSummaryOpen(false);
-                    setSelectedId(null);
-                  }}
-                  className="h-full rounded-none border-0"
-                />
+                {summaryPaneContent}
               </motion.div>
             </div>
           )}

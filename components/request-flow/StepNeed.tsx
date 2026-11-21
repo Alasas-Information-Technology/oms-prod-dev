@@ -38,6 +38,7 @@ import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
 import { Card, CardHeader } from '../ui/card';
+import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
 import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
@@ -65,7 +66,9 @@ function routeOptions(routes: ContractRoute[]) {
   const options = routes.map((route) => ({
     value: route.routeCode,
     label: route.routeName,
-    hint: route.tagline,
+    hint: route.startText
+      ? `${route.tagline ? `${route.tagline} · ` : ''}Starts in ${route.startText}`
+      : route.tagline,
     testId: `preferred-route-${route.routeCode}`,
   }));
   options.push({ value: '', label: 'Not sure', hint: null, testId: 'preferred-route-not-sure' });
@@ -266,7 +269,7 @@ export function StepNeed({
         </div>
         <div className="">
           <h1 className='text-nold'>Define your Need</h1>
-          <p className='text-muted-foreground'>Describe it in a way that you tell your collegue. FLEXIS reads it and prefills what it can.</p>
+          <p className='text-muted-foreground'>Define your outsource workforce requirements.</p>
 
         </div>
       </CardHeader>
@@ -482,6 +485,18 @@ export function StepNeed({
               <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
                 {presetChips.map((num) => {
                   const isSelected = resources === num;
+                  if (editDesign) {
+                    return (
+                      <SuggestionChips
+                        key={num}
+                        label={String(num)}
+                        selected={isSelected}
+                        aria-pressed={isSelected}
+                        onClick={() => onResourcesChange(num)}
+                        className="min-h-0 px-3 py-1.5 text-xs font-semibold tabular-nums text-foreground"
+                      />
+                    );
+                  }
                   return (
                     <button
                       key={num}
@@ -507,14 +522,23 @@ export function StepNeed({
           {/* AI Suggested Count if available */}
           {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
             <div className="flex items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => onResourcesChange(suggestedCount)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
-              >
-                <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Suggested from description: {suggestedCount} {suggestedCount === 1 ? 'person' : 'people'}</span>
-              </button>
+              {editDesign ? (
+                <SuggestionChips
+                  isSuggested
+                  label={`Suggested from description: ${suggestedCount} ${suggestedCount === 1 ? 'person' : 'people'}`}
+                  onClick={() => onResourcesChange(suggestedCount)}
+                  className="min-h-0 px-2.5 py-1 text-xs font-medium"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onResourcesChange(suggestedCount)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+                >
+                  <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Suggested from description: {suggestedCount} {suggestedCount === 1 ? 'person' : 'people'}</span>
+                </button>
+              )}
             </div>
           ) : null}
 
@@ -562,6 +586,23 @@ export function StepNeed({
             columns="four"
             treatment={editDesign ? "tiles" : undefined}
           />
+          {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
+            <div
+              className="rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground flex items-center gap-2"
+              data-testid="preferred-route-start-time-info"
+            >
+              <Clock className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                Standard time to start for <strong>{catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName}</strong>:
+                {' '}
+                <strong className="text-foreground">
+                  {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
+                </strong>
+                {' '}
+                (from contract route standard)
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </Card >

@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { ChoiceCard } from '@/components/oms/requests/ui/ChoiceCard';
 import { Input } from '@/components/ui/input';
 import styles from './RequestEditor.module.css';
 import React, { useRef, useState } from 'react';
@@ -125,30 +126,48 @@ export function CardRadioGroup({
         >
           {options.map((option, index) => {
             const isSelected = option.value === selected;
+            const buttonProps = {
+              ref: (element: HTMLButtonElement | null) => {
+                refs.current[index] = element;
+              },
+              role: 'radio',
+              'aria-checked': isSelected,
+              id: `${idPrefix}-${option.value || 'none'}`,
+              'data-testid': option.testId,
+              tabIndex: index === (activeIndex < 0 ? 0 : activeIndex) ? 0 : -1,
+              onFocus: () => setFocusIndex(index),
+              onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => handleKeyDown(event, index),
+            };
+            if (treatment) {
+              return (
+                <ChoiceCard
+                  key={option.value || 'none'}
+                  title={option.label}
+                  caption={option.hint ?? undefined}
+                  badge={option.badge}
+                  selected={isSelected}
+                  onClick={() => onSelect(option.value)}
+                  layout="trailing-indicator"
+                  buttonProps={{ ...buttonProps, className: `${styles.optionMotion} min-w-0 p-3.5` }}
+                />
+              );
+            }
+
             return (
               <button
                 key={option.value || 'none'}
-                ref={(element) => {
-                  refs.current[index] = element;
-                }}
+                {...buttonProps}
                 type="button"
-                role="radio"
-                aria-checked={isSelected}
-                id={`${idPrefix}-${option.value || 'none'}`}
-                data-testid={option.testId}
-                tabIndex={index === (activeIndex < 0 ? 0 : activeIndex) ? 0 : -1}
-                onFocus={() => setFocusIndex(index)}
                 onClick={() => onSelect(option.value)}
-                onKeyDown={(event) => handleKeyDown(event, index)}
-                className={treatment ? styles.option : `min-h-[44px] w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected
+                className={`min-h-[44px] w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected
                   ? 'border-primary bg-primary/10 ring-1 ring-primary'
                   : 'border-border bg-card hover:bg-muted/50'
                   }`}
               >
-                <span className={treatment ? styles.optionCopy : "contents"}>
+                <span className="contents">
                   <span className="flex min-w-0 items-start justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{option.label}</span>
-                    {option.badge ? <span className={treatment ? undefined : "shrink-0"}>{option.badge}</span> : null}
+                    {option.badge ? <span className="shrink-0">{option.badge}</span> : null}
                   </span>
                   {option.hint ? (
                     <span className="mt-1 block text-xs leading-relaxed text-muted-foreground break-words">
@@ -156,7 +175,6 @@ export function CardRadioGroup({
                     </span>
                   ) : null}
                 </span>
-                {treatment && <span className={styles.indicator} aria-hidden="true"><Check size={13} strokeWidth={3} /></span>}
               </button>
             );
           })}

@@ -23,10 +23,13 @@ loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 export const API_PORT = Number(process.env.E2E_API_PORT || 4100);
 export const BACKEND = `http://127.0.0.1:${API_PORT}/api/v1`;
 export const COOKIE_HOST = new URL(BACKEND).hostname;
-export const CAPTURE_DIR = path.resolve(
-  __dirname,
-  process.env.E2E_CAPTURE_DIR || '../.test-output/advice-captures',
-);
+export const CAPTURE_DIR = process.env.E2E_CAPTURE_DIR
+  ? path.resolve(process.env.E2E_CAPTURE_DIR)
+  : [
+      path.resolve(process.cwd(), '../oms-backend/.test-output/advice-captures'),
+      path.resolve(__dirname, '../../oms-backend/.test-output/advice-captures'),
+      path.resolve(__dirname, '../.test-output/advice-captures'),
+    ].find(p => fs.existsSync(p)) || path.resolve(__dirname, '../.test-output/advice-captures');
 
 export interface Catalog {
   workTypes: Array<{ code?: string; id?: string; name: string }>;
@@ -199,10 +202,13 @@ export async function createAdviceDraft(
     costBasisCode: catalog.body.costBases[0]?.code ?? 'ZZ_E2E_ON',
   };
 
+  const currentReq = await backend<{ version: number }>(`/requisition/requests/${id}`, token);
+  const currentVersion = currentReq.body?.version ?? created.body.version;
+
   const saved = await backend<{ version: number }>(`/requisition/requests/${id}/draft`, token, {
     method: 'PUT',
     body: {
-      version: created.body.version,
+      version: currentVersion,
       wizardStep: 4,
       designationId: designation.id,
       needText: options.need,
@@ -216,36 +222,35 @@ export async function createAdviceDraft(
     console.error('STEP 1 & 2 SAVE FAILED:', saved.status, JSON.stringify(saved.body));
   }
 
-  let latestVersion = saved.body?.version ?? created.body.version;
+  const afterSave = await backend<{ version: number }>(`/requisition/requests/${id}`, token);
+  let latestVersion = afterSave.body?.version ?? saved.body?.version ?? currentVersion;
   const budgetOpt = await backend<{
     months: number;
     grades: Array<{ gradeId: string; maxSalaryMinor: number }>;
-    lines: Array<{ budgetLineId: string; code: string }>;
+    lines: Array<{ budgetLineId: string; code: string; ownerName: string | null; availableMinor: number }>;
   }>(`/requisition/requests/${id}/budget-options`, token);
 
-  if (budgetOpt.body?.grades?.length && budgetOpt.body?.lines?.length) {
-    const grade = budgetOpt.body.grades[0];
-    const months = budgetOpt.body.months || 3;
-    const amountMinor = grade.maxSalaryMinor * months;
-    const line =
-      budgetOpt.body.lines.find((l: any) => l.ownerName && (l.availableMinor ?? 0) >= amountMinor) ??
-      budgetOpt.body.lines.find((l: any) => l.code === 'ZZ_E2E_RF_B17_OPEX') ??
-      budgetOpt.body.lines[0];
-    const budgetSaved = await backend<{ version: number }>(`/requisition/requests/${id}/draft`, token, {
-      method: 'PUT',
-      body: {
-        version: latestVersion,
-        budget: {
-          fundingType: 'BUDGETED',
-          grades: [{ gradeId: grade.gradeId, resources: 1 }],
-          lines: [{ budgetLineId: line.budgetLineId, amountMinor }],
-        },
+  const grade = budgetOpt.body?.grades?.[0];
+  if (!grade) throw new Error('Advice fixture has no eligible grade.');
+  const months = budgetOpt.body.months || 3;
+  const amountMinor = grade.maxSalaryMinor * months;
+  const line = budgetOpt.body.lines?.find(
+    (candidate) => candidate.ownerName && candidate.availableMinor >= amountMinor,
+  );
+  const budgetSaved = await backend<{ version: number }>(`/requisition/requests/${id}/draft`, token, {
+    method: 'PUT',
+    body: {
+      version: latestVersion,
+      budget: {
+        fundingType: line ? 'BUDGETED' : 'UNBUDGETED',
+        grades: [{ gradeId: grade.gradeId, resources: 1 }],
+        selectedBudgetLineId: line?.budgetLineId ?? null,
+        additionalBudgetReason: line ? null : 'Operational necessity for trade show and project deliverables.',
       },
-    });
-    if (budgetSaved.body?.version) {
-      latestVersion = budgetSaved.body.version;
-    }
-  }
+    },
+  });
+  if (budgetSaved.status !== 200) throw new Error(`Could not save advice fixture budget (${budgetSaved.status}).`);
+  latestVersion = budgetSaved.body.version;
 
   return { id, version: latestVersion, designationId: designation.id };
 }
@@ -265,6 +270,7 @@ export async function openAdvicePage(
     (window as unknown as { devBypass: string }).devBypass = '1';
   }, token);
   await page.goto(`/app/requests/${draft.id}/advice?draft=${draft.version}`);
+  await page.getByTestId('get-advice-button').click({ timeout: 60000 });
 }
 
 export async function openRequestPage(

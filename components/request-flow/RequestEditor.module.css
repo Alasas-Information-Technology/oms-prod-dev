@@ -22,41 +22,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
 
-.option {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: .75rem;
-  min-width: 0;
-  min-height: 44px;
-  padding: .875rem;
-  border: 1px solid var(--border);
-  border-radius: .625rem;
-  background: var(--card);
-  text-align: start;
-  cursor: pointer;
-}
-
-.optionCopy { min-width: 0; }
-.optionCopy > span { flex-wrap: wrap; }
-.option:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.option[aria-checked="true"] { background: var(--secondary-tint); }
-
-.indicator {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  border: 1px solid var(--muted-foreground);
-  color: var(--card);
-}
-
-.indicator svg { opacity: 0; }
-.option[aria-checked="true"] .indicator { background: var(--foreground); border-color: var(--foreground); }
-.option[aria-checked="true"] .indicator svg { opacity: 1; }
-
 .questionIcon {
   display: grid;
   flex: none;
@@ -83,34 +48,18 @@
   background: color-mix(in srgb, var(--primary) 22%, var(--card));
 }
 
-@media (hover: hover) {
-  .option:not([aria-checked="true"]):hover { background: var(--muted); }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .option,
+  .optionMotion,
   .editor :global(button[data-testid^="funding-type-card-"]),
   .editor :global(button[data-testid^="edit-"]) {
     transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
   }
 
-  .option:active,
+  .optionMotion:active,
   .editor :global(button[data-testid^="funding-type-card-"]:enabled:active),
   .editor :global(button[data-testid^="edit-"]:enabled:active) {
     transform: scale(.985);
   }
-
-  .indicator svg {
-    transform: scale(.65);
-    transition: opacity 130ms ease, transform 160ms ease-out;
-  }
-
-  .option[aria-checked="true"] .indicator svg { transform: scale(1); }
-}
-
-.editor :global(button[data-testid^="funding-type-card-"][aria-pressed="true"]) {
-  border-color: var(--border);
-  background: var(--secondary-tint);
 }
 
 .editor :global(button[data-testid^="edit-"]:focus-visible),
@@ -190,15 +139,11 @@
   .editor :global([data-testid="unbudgeted-reason-container"]) {
     animation: detailArrive 220ms cubic-bezier(.16, 1, .3, 1);
   }
-
-  .option .indicator {
-    transition: background-color 160ms ease, border-color 160ms ease;
-  }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .option:hover { transform: translateY(-2px); }
-  .option:active { transform: scale(.985); }
+  .optionMotion:hover { transform: translateY(-2px); }
+  .optionMotion:active { transform: scale(.985); }
 }
 
 @keyframes editorArrive {

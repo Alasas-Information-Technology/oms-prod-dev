@@ -2,10 +2,8 @@
 
 import type { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { MagicCard } from "@/components/ui/magic-card";
-import {
-  ALL_MOCK_BUDGET_LINES,
-  computeKpis,
-} from "@/lib/requisition/mock-service";
+import { Icon as Iconify, type IconifyIcon } from "@iconify/react";
+
 import { cn } from "@/lib/utils";
 import { getComplementaryColor } from "@/lib/utils/colors";
 import { DirhamPrice } from "dirham/react";
@@ -41,18 +39,18 @@ export interface KpiData {
 }
 
 export interface RequestsKpiCardProps {
-  id: LensType;
+  id?: LensType;
   title: string;
   count: React.ReactNode;
   caption?: React.ReactNode;
-  Icon: LucideIcon;
+  Icon: string;
   iconColor: string;
   iconBg: string;
   className?: string;
   isActive?: boolean;
   onClick?: () => void;
-  isMoney?: boolean
-  color?: string
+  isMoney?: boolean;
+  color?: string;
 }
 
 /**
@@ -69,7 +67,7 @@ export function RequestsKpiCard({
   isActive = false,
   onClick,
   isMoney = false,
-  color = '#262C50',
+  color = "#262C50",
 }: RequestsKpiCardProps) {
   const complementary = getComplementaryColor(color);
 
@@ -100,7 +98,7 @@ export function RequestsKpiCard({
             iconColor
           )}
         >
-          <Icon aria-hidden="true" className="size-3.5 sm:size-4.5" />
+          <Iconify icon={Icon} aria-hidden="true" className="size-3.5 sm:size-4.5" />
         </span>
       </div>
 
@@ -126,27 +124,19 @@ export function RequestsKpiCard({
 }
 
 export interface RequestsKpiCardsProps {
-  /**
-   * Precomputed KPIs or pass requests to compute automatically.
-   */
   kpis?: KpiData;
-  /**
-   * Requisitions list to compute KPIs from if kpis prop is not provided.
-   */
   requests?: RequisitionDetail[];
-  /**
-   * Currently active lens filter id.
-   */
   lens: LensType | null;
-  /**
-   * Callback when a KPI card lens is clicked/toggled.
-   */
   onLensChange: (lens: LensType | null) => void;
-  /**
-   * Optional custom class for container.
-   */
   className?: string;
 }
+
+const DEFAULT_KPIS: KpiData = {
+  requisitions: { count: 0, overBudget: null },
+  budgetConsumed: { amount: 0, requested: 0 },
+  resources: { requested: 0, filled: 0 },
+  averageSalary: { amount: 0, per: "MONTH" },
+};
 
 /**
  * KPI Cards component for Requests, displaying:
@@ -156,82 +146,62 @@ export interface RequestsKpiCardsProps {
  * 4. Average salary
  */
 export function RequestsKpiCards({
-  kpis: providedKpis,
-  requests,
+  kpis = DEFAULT_KPIS,
   lens,
   onLensChange,
   className,
 }: RequestsKpiCardsProps) {
-  const kpis = useMemo(() => {
-    if (providedKpis) return providedKpis;
-    if (requests) return computeKpis(requests, ALL_MOCK_BUDGET_LINES);
-    return {
-      requisitions: { count: 0, overBudget: 0 },
-      budgetConsumed: { amount: 0, allocated: 0 },
-      resources: { requested: 0, filled: 0 },
-      averageSalary: { amount: 0 },
-    };
-  }, [providedKpis, requests]);
+  const cards = useMemo(() => {
+    const formattedConsumed = (kpis.budgetConsumed?.amount || 0) / 100;
+    const rawAllocated = kpis.budgetConsumed?.requested ?? kpis.budgetConsumed?.allocated ?? 0;
+    const formattedAllocated = rawAllocated / 100;
+    const formattedSalary = (kpis.averageSalary?.amount || 0) / 100;
 
-  const formattedConsumed = (kpis.budgetConsumed?.amount || 0) / 100;
-  const rawAllocated = kpis.budgetConsumed?.requested ?? kpis.budgetConsumed?.allocated ?? 0;
-  const formattedAllocated = rawAllocated / 100;
-  const formattedSalary = (kpis.averageSalary?.amount || 0) / 100;
-
-  const cards = [
-    {
-      id: "requisitions" as const,
-      title: "Requisitions",
-      count: kpis.requisitions?.count ?? 0,
-      caption: kpis.requisitions?.overBudget != null ? `${kpis.requisitions.overBudget} over budget` : undefined,
-      Icon: Layers,
-
-      color: '#2b7fff',
-      iconColor: "text-blue-500 dark:text-blue-400",
-      iconBg: "bg-blue-500/20",
-
-      className: "",
-    },
-    {
-      id: "budget" as const,
-      title: "Budget consumed",
-      count: formattedConsumed,
-      caption: formattedAllocated > 0 ? `of ${formattedAllocated.toLocaleString()} requested` : undefined,
-      Icon: CircleCheck,
-
-      color: '#fb64b6',
-      iconColor: "text-pink-600 dark:text-pink-400",
-      iconBg: "bg-pink-500/20",
-
-      isMoney: true
-    },
-    {
-      id: "resources" as const,
-      title: "Resources",
-      count: kpis.resources.requested,
-      caption: `${kpis.resources.filled} filled`,
-      Icon: Users,
-
-      color: '#ffb900',
-      iconColor: "text-amber-600 dark:text-amber-400",
-      iconBg: "bg-amber-500/20",
-
-    },
-    {
-      id: "salary" as const,
-      title: "Average salary",
-      count: formattedSalary,
-      caption: "per month",
-      Icon: Banknote,
-
-      color: '#00d492',
-      iconColor: "text-emerald-600 dark:text-emerald-400",
-      iconBg: "bg-emerald-500/20",
-
-      className: "",
-      isMoney: true
-    },
-  ];
+    return [
+      {
+        id: "requisitions" as const,
+        title: "Requisitions",
+        count: kpis.requisitions?.count ?? 0,
+        caption: kpis.requisitions?.overBudget != null ? `${kpis.requisitions.overBudget} over budget` : undefined,
+        Icon: 'solar:layers-bold-duotone',
+        color: "#2b7fff",
+        iconColor: "text-blue-500 dark:text-blue-400",
+        iconBg: "bg-blue-500/20",
+      },
+      {
+        id: "budget" as const,
+        title: "Budget consumed",
+        count: formattedConsumed,
+        caption: formattedAllocated > 0 ? `of ${formattedAllocated.toLocaleString()} requested` : undefined,
+        Icon: 'solar:check-circle-bold-duotone',
+        color: "#fb64b6",
+        iconColor: "text-pink-600 dark:text-pink-400",
+        iconBg: "bg-pink-500/20",
+        isMoney: true,
+      },
+      {
+        id: "resources" as const,
+        title: "Resources",
+        count: kpis.resources?.requested ?? 0,
+        caption: `${kpis.resources?.filled ?? 0} filled`,
+        Icon: 'solar:users-group-two-rounded-bold-duotone',
+        color: "#ffb900",
+        iconColor: "text-amber-600 dark:text-amber-400",
+        iconBg: "bg-amber-500/20",
+      },
+      {
+        id: "salary" as const,
+        title: "Average salary",
+        count: formattedSalary,
+        caption: "per month",
+        Icon: 'solar:banknote-bold-duotone',
+        color: "#00d492",
+        iconColor: "text-emerald-600 dark:text-emerald-400",
+        iconBg: "bg-emerald-500/20",
+        isMoney: true,
+      },
+    ];
+  }, [kpis]);
 
   return (
     <section aria-label="Key Performance Indicators" className={className}>
@@ -245,13 +215,10 @@ export function RequestsKpiCards({
               title={card.title}
               count={card.count}
               caption={card.caption}
-
               Icon={card.Icon}
               iconColor={card.iconColor}
               iconBg={card.iconBg}
               color={card.color}
-
-              className={card.className}
               isActive={isLensActive}
               onClick={() => onLensChange(isLensActive ? null : card.id)}
               isMoney={card.isMoney}

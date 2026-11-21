@@ -15,7 +15,7 @@ export interface StepDefinition {
 }
 
 export const WIZARD_STEPS: StepDefinition[] = [
-  { number: 1, label: 'The need', shortName: 'Need', icon: MessageCircle },
+  { number: 1, label: 'The Need', shortName: 'Need', icon: MessageCircle },
   { number: 2, label: 'Brain', shortName: 'Brain', icon: Brain },
   { number: 3, label: 'Budget', shortName: 'Budget', icon: Banknote },
   { number: 4, label: 'Review', shortName: 'Review', icon: FileChartColumnIncreasing },
@@ -131,7 +131,8 @@ export function WizardRail({
       <nav
         aria-label="Wizard Steps"
         className={cn("hidden lg:block w-64 xl:w-72 shrink-0 space-y-2 select-none transition-all", {
-          "w-40 xl:w-40": currentStep === 4
+          "w-40 xl:w-64": currentStep === 3,
+          "w-40 xl:w-40": currentStep === 4,
         })}
       >
         <div className="text-xs font-semibold uppercase tracking-wider text-white px-3 mb-4">

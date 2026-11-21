@@ -169,7 +169,10 @@ export function FloatingSuggestionsPanel({
                       </div>
                     </div>
                     {isApplied && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-medium text-[11px] shrink-0">
+                      <span
+                        data-testid={`applied-badge-${key}`}
+                        className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-medium text-[11px] shrink-0"
+                      >
                         Applied
                       </span>
                     )}

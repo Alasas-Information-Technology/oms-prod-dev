@@ -155,7 +155,7 @@ export function ToDoCard({
                           const targetType = gap.fieldKey === 'passport' || gap.label.toLowerCase().includes('passport') ? 'PASSPORT' : 'EMIRATES_ID';
                           onOpenDocumentAdd(targetType);
                         }}
-                        className="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
                         aria-label={`${gap.actionWord} ${gap.label}`}
                       >
                         {gap.actionWord}
@@ -166,7 +166,7 @@ export function ToDoCard({
                           fieldKey: gap.fieldKey,
                           sectionKey: gap.sectionKey,
                         })}
-                        className="inline-flex min-h-9 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-end shrink-0 font-semibold text-primary hover:underline underline-offset-2 text-xs p-1 -m-1"
                         aria-label={`${gap.actionWord} ${gap.label}`}
                       >
                         {gap.actionWord}
@@ -189,7 +189,7 @@ export function ToDoCard({
                   variant="ghost"
                   size="sm"
                   onClick={() => setDialogOpen(true)}
-                  className="h-8 min-h-[32px] w-full text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 justify-between px-2"
+                  className="min-h-11 w-full text-xs font-semibold text-primary hover:text-primary/90 hover:bg-primary/5 justify-between px-2"
                 >
                   <span>
                     See all <span className="tabular-nums font-bold">{missingItems.length}</span> missing details
@@ -205,10 +205,10 @@ export function ToDoCard({
       {/* Dialog with Every Gap Grouped by Section */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
-          className="max-w-2xl max-h-[80vh] flex flex-col p-0 gap-0 overflow-hidden"
+          className="max-w-2xl max-h-[min(80dvh,45rem)] flex flex-col p-0 gap-0 overflow-hidden"
           data-testid="missing-details-dialog"
         >
-          <DialogHeader className="px-6 py-4 border-b border-border/60 shrink-0">
+          <DialogHeader className="px-4 py-4 pe-14 sm:px-6 sm:pe-14 border-b border-border/60 shrink-0">
             <DialogTitle className="text-base font-bold text-foreground">
               Missing details ({missingItems.length})
             </DialogTitle>
@@ -218,7 +218,7 @@ export function ToDoCard({
           </DialogHeader>
 
           {/* Grouped Missing List */}
-          <div className="flex-1 overflow-auto p-6 space-y-5">
+          <div className="min-h-0 flex-1 overscroll-contain overflow-auto p-4 sm:p-6 space-y-5">
             {Array.from(gapsBySection.entries()).map(([sectionTitle, group]) => (
               <div
                 key={sectionTitle}

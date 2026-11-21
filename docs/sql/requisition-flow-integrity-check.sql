@@ -382,7 +382,8 @@ OUTER APPLY (
     FROM requisition.tbl_Requisition_Budget_Allocations ba
     WHERE ba.requisition_id = r.requisition_id
 ) a
-WHERE r.status <> 'DRAFT'
+WHERE r.status NOT IN ('DRAFT', 'AUTO_CLOSED', 'CANCELLED')
+  AND r.submitted_at IS NOT NULL
   AND r.funding_type IN ('BUDGETED', 'UNALLOCATED')
   AND (COALESCE(a.alloc_count, 0) = 0 OR COALESCE(a.alloc_sum, 0.00) <> r.estimated_budget)
 
@@ -405,7 +406,8 @@ OUTER APPLY (
     FROM requisition.tbl_Requisition_Budget_Allocations ba
     WHERE ba.requisition_id = r.requisition_id
 ) a
-WHERE r.status <> 'DRAFT'
+WHERE r.status NOT IN ('DRAFT', 'AUTO_CLOSED', 'CANCELLED')
+  AND r.submitted_at IS NOT NULL
   AND r.funding_type = 'UNBUDGETED'
   AND (a.alloc_count > 0 OR r.additional_budget_reason IS NULL OR LTRIM(RTRIM(r.additional_budget_reason)) = '')
 

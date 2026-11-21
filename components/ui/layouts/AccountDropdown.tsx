@@ -105,6 +105,8 @@ interface LocalUserProfile {
     department?: string;
     employeeId?: string;
     avatarUrl?: string;
+    organizationName?: string;
+    organization?: string;
 }
 
 // ─── Subcomponents ─────────────────────────────────────────────────────────
@@ -114,10 +116,12 @@ export interface AccountTriggerProps extends React.ButtonHTMLAttributes<HTMLButt
     initials: string;
     avatarUrl?: string;
     userRole?: string;
+    organizationName?: string;
     isVendor?: boolean;
     companyName?: string;
     showLabel?: boolean;
     isOpen?: boolean;
+    inSidebar?: boolean;
 }
 
 export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTriggerProps>(
@@ -127,10 +131,12 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
             initials,
             avatarUrl,
             userRole,
+            organizationName,
             isVendor = false,
             companyName,
             showLabel = false,
             isOpen = false,
+            inSidebar = false,
             className,
             ...props
         },
@@ -149,6 +155,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                     showLabel
                         ? "gap-2.5 pl-1.5 pr-2.5 py-1 rounded-lg border border-transparent hover:border-border/60 hover:bg-muted/60 text-foreground"
                         : "justify-center p-1 rounded-lg hover:bg-muted/60",
+                    inSidebar && "w-full h-12 justify-start gap-3 border-0 p-1.5 text-white hover:bg-white/10 hover:border-transparent focus-visible:ring-white focus-visible:ring-offset-0 motion-reduce:transition-none",
                     className
                 )}
                 {...props}
@@ -172,7 +179,8 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                                 "font-semibold text-xs tracking-wider",
                                 isVendor
                                     ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
-                                    : "bg-linear-to-br from-primary/90 to-primary text-primary-foreground"
+                                    : "bg-linear-to-br from-primary/90 to-primary",
+                                !isVendor && (inSidebar ? "text-secondary-foreground" : "text-primary-foreground")
                             )}
                         >
                             {initials}
@@ -180,18 +188,21 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                     </Avatar>
                     {/* Live Online Presence Indicator */}
                     <span
-                        className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-background shadow-xs"
+                        className={cn("absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 shadow-xs", inSidebar ? "ring-card" : "ring-background")}
                         aria-hidden="true"
                     />
                 </div>
 
                 {showLabel && (
-                    <div className="hidden sm:flex flex-col text-left pr-0.5 min-w-0">
-                        <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[130px]">
+                    <div className={cn("flex-col text-left pr-0.5 min-w-0", inSidebar ? "flex flex-1" : "hidden sm:flex")}>
+                        <span className={cn("text-xs font-semibold leading-tight truncate", inSidebar ? "text-white" : "text-foreground max-w-[130px]")}>
                             {displayName}
                         </span>
-                        <span className="text-[11px] text-muted-foreground leading-tight truncate max-w-[130px]">
-                            {companyName || userRole || "Member"}
+                        <span
+                            className={cn("text-[11px] leading-tight truncate", inSidebar ? "text-white/70" : "text-muted-foreground max-w-[130px]")}
+                            title={organizationName || companyName || (isVendor ? "Falcon Tech Resourcing LLC" : "DIEZ")}
+                        >
+                            {organizationName || companyName || (isVendor ? "Falcon Tech Resourcing LLC" : "DIEZ")}
                         </span>
                     </div>
                 )}
@@ -199,8 +210,9 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                 {showLabel && (
                     <ChevronDown
                         className={cn(
-                            "size-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-200 shrink-0",
-                            isOpen && "rotate-180"
+                            "size-3.5 transition-transform duration-200 shrink-0",
+                            inSidebar ? "-rotate-90 text-white/70" : "text-muted-foreground group-hover:text-foreground",
+                            isOpen && !inSidebar && "rotate-180"
                         )}
                         aria-hidden="true"
                     />
@@ -223,6 +235,7 @@ export interface AccountHeaderProps {
     companyName?: string;
     department?: string;
     employeeId?: string;
+    inSidebar?: boolean;
 }
 
 export function AccountHeader({
@@ -236,6 +249,7 @@ export function AccountHeader({
     companyName,
     department,
     employeeId,
+    inSidebar = false,
 }: AccountHeaderProps) {
     const [copied, setCopied] = useState(false);
 
@@ -250,16 +264,18 @@ export function AccountHeader({
     return (
         <div
             className={cn(
-                "relative overflow-hidden p-3.5 rounded-lg border transition-all duration-200",
-                isVendor
+                "relative overflow-hidden",
+                inSidebar
+                    ? "border-b border-border/60 py-4"
+                    : "rounded-lg border p-3.5 transition-all duration-200",
+                !inSidebar && (isVendor
                     ? "bg-linear-to-br from-teal-500/10 via-emerald-500/5 to-card border-teal-500/25 dark:border-teal-500/30"
                     : isSuper
                         ? "bg-linear-to-br from-amber-500/10 via-primary/5 to-card border-amber-500/25 dark:border-amber-500/30"
-                        : "bg-linear-to-br from-primary/10 via-primary/5 to-card border-border/70"
+                        : "bg-linear-to-br from-primary/10 via-primary/5 to-card border-border/70")
             )}
         >
-            {/* Subtle background decorative accent glow */}
-            <div
+            {!inSidebar && <div
                 className={cn(
                     "absolute -top-10 -right-10 size-28 rounded-full blur-2xl pointer-events-none opacity-40",
                     isVendor
@@ -269,19 +285,19 @@ export function AccountHeader({
                             : "bg-primary/25"
                 )}
                 aria-hidden="true"
-            />
+            />}
 
-            <div className="relative z-10 flex items-start gap-3">
+            <div className={cn("relative z-10 flex gap-3", inSidebar ? "items-center" : "items-start")}>
                 {/* Real-time User Photo / Avatar */}
                 <div className="relative shrink-0">
                     <Avatar
                         className={cn(
-                            "size-12 rounded-full border-2 shadow-sm",
-                            isVendor
+                            inSidebar ? "size-11 after:border-0" : "size-12 rounded-full border-2 shadow-sm",
+                            !inSidebar && (isVendor
                                 ? "border-teal-500/50"
                                 : isSuper
                                     ? "border-amber-500/50 ring-2 ring-amber-500/20"
-                                    : "border-primary/40 ring-2 ring-primary/15"
+                                    : "border-primary/40 ring-2 ring-primary/15")
                         )}
                     >
                         {avatarUrl ? (
@@ -305,19 +321,20 @@ export function AccountHeader({
                         </AvatarFallback>
                     </Avatar>
 
-                    {/* Online indicator dot */}
-                    <span
-                        className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 ring-2 ring-background shadow-xs"
-                        title="Active session"
-                        aria-hidden="true"
-                    />
+                    {!inSidebar && (
+                        <span
+                            className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 ring-2 ring-background shadow-xs"
+                            title="Active session"
+                            aria-hidden="true"
+                        />
+                    )}
                 </div>
 
                 {/* Identity & Metadata Details */}
-                <div className="flex-1 min-w-0 pr-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                <div className={cn("min-w-0 flex-1 pr-1", inSidebar && "flex flex-col items-start")}>
+                    <div className={inSidebar ? "contents" : "flex flex-wrap items-center gap-1.5"}>
                         <h3
-                            className="text-sm font-bold text-foreground leading-tight truncate max-w-[170px]"
+                            className={cn("text-sm leading-tight truncate text-foreground", inSidebar ? "max-w-full font-semibold" : "max-w-[170px] font-bold")}
                             title={displayName}
                         >
                             {displayName}
@@ -327,6 +344,7 @@ export function AccountHeader({
                         <span
                             className={cn(
                                 "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border",
+                                inSidebar && "order-last mt-2",
                                 isVendor
                                     ? "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30"
                                     : isSuper
@@ -414,13 +432,13 @@ export function AccountMenuItem({
                         ICON_THEMES[iconTheme] || ICON_THEMES.primary
                     )}
                 >
-                    <Icon className="size-3.5" aria-hidden="true" />
+                    <Icon data-account-menu-icon="" className="size-3.5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col text-left min-w-0">
-                    <span className="text-foreground font-medium truncate">
+                    <span data-account-menu-label="" className="text-foreground font-medium truncate">
                         {title}
                     </span>
-                    <span className="text-[11px] text-muted-foreground truncate">{subtitle}</span>
+                    <span data-account-menu-description="" className="text-[11px] text-muted-foreground truncate">{subtitle}</span>
                 </div>
             </div>
             {badge ? (
@@ -455,7 +473,7 @@ export function AccountLogoutItem({ isLoggingOut, onLogout }: AccountLogoutItemP
                 {isLoggingOut ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                    <LogOut className="size-3.5" aria-hidden="true" />
+                    <LogOut data-account-menu-icon="" className="size-3.5" aria-hidden="true" />
                 )}
             </div>
             <div className="flex flex-col text-left">
@@ -476,16 +494,26 @@ export type AccountDropdownProps = {
     trigger?: React.ReactNode;
     defaultOpen?: boolean;
     align?: "start" | "center" | "end";
+    side?: "bottom" | "right" | "top";
+    onOpenChange?: (open: boolean) => void;
+    onNavigate?: () => void;
+    inSidebar?: boolean;
     portal?: "internal" | "vendor";
     showLabel?: boolean;
+    organizationName?: string;
 };
 
 export function AccountDropdown({
     trigger,
     defaultOpen,
     align = "end",
+    side,
+    onOpenChange,
+    onNavigate,
+    inSidebar,
     portal,
     showLabel,
+    organizationName: customOrganizationName,
 }: AccountDropdownProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -493,7 +521,11 @@ export function AccountDropdown({
     const { can } = usePermission();
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
-    const [open, setOpen] = useState(defaultOpen || false);
+    const [open, setOpenState] = useState(defaultOpen || false);
+    const setOpen = (nextOpen: boolean) => {
+        setOpenState(nextOpen);
+        onOpenChange?.(nextOpen);
+    };
     const [localProfile, setLocalProfile] = useState<LocalUserProfile | null>(null);
 
     // Sync reactive updates from localStorage & storage/custom events
@@ -578,6 +610,17 @@ export function AccountDropdown({
         ? user?.department || localProfile?.department || "Falcon Tech Resourcing LLC"
         : undefined;
 
+    const organizationName =
+        customOrganizationName ||
+        user?.organizationName ||
+        (user as any)?.organization ||
+        (user as any)?.orgName ||
+        localProfile?.organizationName ||
+        (localProfile as any)?.organization ||
+        (isVendorPortal
+            ? companyName || "Falcon Tech Resourcing LLC"
+            : "DIEZ");
+
     const employeeId =
         user?.employeeId ||
         localProfile?.employeeId ||
@@ -634,6 +677,7 @@ export function AccountDropdown({
 
     const handleNavigate = (path: string) => {
         setOpen(false);
+        onNavigate?.();
         router.push(path);
     };
 
@@ -646,20 +690,26 @@ export function AccountDropdown({
                         initials={initials}
                         avatarUrl={realtimePhoto}
                         userRole={userRole}
+                        organizationName={organizationName}
                         isVendor={isVendorPortal}
                         companyName={companyName}
                         showLabel={showLabel}
                         isOpen={open}
+                        inSidebar={inSidebar}
                     />
                 )}
             </DropdownMenuTrigger>
 
             <DropdownMenuContent
                 align={align}
-                sideOffset={8}
+                side={side}
+                sideOffset={inSidebar && side === "right" ? 24 : 8}
+                collisionPadding={inSidebar ? 8 : undefined}
                 className={cn(
-                    "w-84 sm:w-88 p-1.5 bg-popover/95 backdrop-blur-md border border-border/80 shadow-2xl rounded-xl",
-                    "origin-top-right transition-all duration-200 ease-out"
+                    "border border-border/80 rounded-xl",
+                    inSidebar
+                        ? "w-64 max-w-[calc(100vw-16px)] bg-popover px-4 py-0 shadow-xl motion-reduce:animate-none [&_[role=menuitem]]:min-h-12 [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:text-sm [&_[data-account-menu-icon]]:size-5 [&_[data-account-menu-label]]:whitespace-normal [&_[data-account-menu-description]]:sr-only"
+                        : "w-84 sm:w-88 p-1.5 bg-popover/95 backdrop-blur-md shadow-2xl origin-top-right transition-all duration-200 ease-out"
                 )}
             >
                 {/* ── User Header Card with Real Data & Realtime Photo ── */}
@@ -674,6 +724,7 @@ export function AccountDropdown({
                     companyName={companyName}
                     department={department}
                     employeeId={employeeId}
+                    inSidebar={inSidebar}
                 />
 
                 <div className="h-1.5" aria-hidden="true" />
@@ -739,7 +790,7 @@ export function AccountDropdown({
                 ) : (
                     /* ── Main Navigation Group for Internal Portal ── */
                     <>
-                        <DropdownMenuGroup className="space-y-0.5">
+                        <DropdownMenuGroup className={inSidebar ? "space-y-1" : "space-y-0.5"}>
                             <AccountMenuItem
                                 icon={UserRound}
                                 title="My Profile"
@@ -804,10 +855,10 @@ export function AccountDropdown({
                                             <Sparkles className="size-3.5" aria-hidden="true" />
                                         </div>
                                         <div className="flex flex-col text-left min-w-0">
-                                            <span className="text-foreground font-medium truncate">
+                                            <span data-account-menu-label="" className="text-foreground font-medium truncate">
                                                 Primitives & UI Demos
                                             </span>
-                                            <span className="text-[11px] text-muted-foreground truncate">
+                                            <span data-account-menu-description="" className="text-[11px] text-muted-foreground truncate">
                                                 Component living showcases
                                             </span>
                                         </div>
@@ -892,6 +943,7 @@ export function AccountDropdown({
                     isLoggingOut={isLoggingOut}
                     onLogout={handleLogout}
                 />
+                {inSidebar && <div className="h-2" aria-hidden="true" />}
             </DropdownMenuContent>
         </DropdownMenu>
     );

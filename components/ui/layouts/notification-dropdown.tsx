@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Icon } from "@iconify/react";
+import { shellIcons } from "./internal-shell-icons";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,17 +80,17 @@ export default function NotificationDropdown() {
           type="button"
           variant="ghost"
           size="icon"
-          className="relative min-w-[44px] min-h-[44px] w-11 h-11 p-0 text-foreground/80 hover:text-foreground hover:bg-muted/60 rounded-md transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="relative min-w-[44px] min-h-[44px] w-11 h-11 p-0 text-muted-foreground hover:text-card-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label={
             unreadCount > 0
               ? `Notifications, ${unreadCount} unread`
               : "Notifications"
           }
         >
-          <Bell className="h-5 w-5" />
+          <Icon icon={shellIcons.bell} className="size-5!" aria-hidden="true" />
           {unreadCount > 0 && (
             <span
-              className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-[#101432] text-[10px] font-bold flex items-center justify-center ring-2 ring-background leading-none"
+              className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-secondary-foreground text-[10px] font-bold flex items-center justify-center ring-2 ring-card leading-none"
               data-testid="unread-badge"
             >
               {unreadCount > 99 ? "99+" : unreadCount}

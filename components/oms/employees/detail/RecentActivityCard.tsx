@@ -66,7 +66,7 @@ export function RecentActivityCard({
               variant="outline"
               size="sm"
               onClick={onRetry}
-              className="h-8 min-h-[32px] px-2.5 text-xs font-semibold gap-1.5"
+              className="min-h-11 px-3 text-xs font-semibold gap-1.5"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Retry
@@ -136,7 +136,7 @@ export function RecentActivityCard({
 
       {/* Events List */}
       {visibleEvents.length === 0 ? (
-        <div className="py-6 text-center text-xs text-muted-foreground italic">
+        <div className="py-3 text-sm text-muted-foreground">
           No changes recorded yet
         </div>
       ) : (

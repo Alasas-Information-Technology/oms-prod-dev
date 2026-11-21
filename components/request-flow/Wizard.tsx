@@ -12,6 +12,7 @@ import {
   getBudgetOptions,
   getRequestPage,
   readApiError,
+  requestAdvice,
   validateDraft,
 } from '@/lib/request-flow/api';
 import type {
@@ -19,11 +20,10 @@ import type {
   AutosaveDraftInput,
   BudgetAutosaveInput,
   BudgetOptionsResult,
-  ChosenAnswer,
   DesignationSummary,
   ExtractSuggestion,
-  RequestCatalog,
   RequestPage,
+  RouteAdvice,
   SavedBudgetDetail,
   ValidationItem,
 } from '@/lib/request-flow/types';
@@ -43,7 +43,9 @@ import styles from './RequestEditor.module.css';
 import { StepNeed } from './StepNeed';
 import { StepCards } from './StepCards';
 import { StepBudget } from './StepBudget';
+import { budgetCost } from '@/lib/request-flow/budget-cost';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
+import { AdviceScreen } from './AdviceScreen';
 import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import { DiscardModal } from './DiscardModal';
@@ -57,7 +59,6 @@ interface WizardProps {
 type SaveState = 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'CONFLICT';
 
 interface ReviewState {
-  briefText: string;
   items: ValidationItem[];
 }
 
@@ -75,7 +76,7 @@ function clockTime(iso: string): string {
 export function Wizard({ initialDraftId }: WizardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { catalog, loading: catalogLoading, error: catalogError } = useCatalog();
+  const { catalog, error: catalogError } = useCatalog();
 
   const [draftId, setDraftId] = useState<string | null>(initialDraftId ?? null);
   const [requisitionNo, setRequisitionNo] = useState('');
@@ -96,9 +97,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [conflictNotice, setConflictNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [serverBriefText, setServerBriefText] = useState('');
   const [review, setReview] = useState<ReviewState | null>(null);
-  const [gettingAdvice, setGettingAdvice] = useState(false);
+  const [adviceSession, setAdviceSession] = useState<RequestPage | null>(null);
+  const [routeAdvice, setRouteAdvice] = useState<RouteAdvice | null>(null);
+  const [preparingAdvice, setPreparingAdvice] = useState<'saving' | 'analysing' | null>(null);
   const [adviceError, setAdviceError] = useState<string | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -129,6 +131,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigatingRef = useRef(false);
   const extractToken = useRef(0);
+  const saveSucceeded = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const reviewToken = useRef(0);
   const isRevisionRef = useRef(false);
@@ -166,7 +169,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setNeedText(needRef.current);
     setResources(page.resources);
     setPreferredRouteCode(page.preferredRouteCode);
-    setServerBriefText(page.briefText || '');
     setCountTouched(page.resources !== 1);
     countTouchedRef.current = page.resources !== 1;
     applyAnswers(answersFromPage(page));
@@ -180,10 +182,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
         grades: page.budget.cost?.grades
           ?.filter((g) => Boolean(g.gradeId))
           .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })),
-        lines: page.budget.lines?.map((l) => ({ budgetLineId: l.budgetLineId, amountMinor: l.allocatedMinor })),
+        selectedBudgetLineId: page.budget.lines?.length === 1 ? page.budget.lines[0].budgetLineId : undefined,
+        lines: page.budget.lines?.map((l) => ({
+          budgetLineId: l.budgetLineId,
+          amountMinor: l.allocatedMinor,
+        })),
       };
       budgetInputRef.current = bInput;
       setBudgetInput(bInput);
+    } else {
+      budgetInputRef.current = null;
+      setBudgetInput(null);
     }
   }, [applyAnswers]);
 
@@ -198,6 +207,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     const task = saveQueue.current.then(async () => {
       const id = draftIdRef.current;
       if (!id) return;
+      saveSucceeded.current = false;
       setSaveState('SAVING');
       const payload: AutosaveDraftInput = {
         version: versionRef.current,
@@ -217,12 +227,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
           ? await autosaveRevision(id, payload)
           : await autosaveDraft(id, payload);
         versionRef.current = result.version;
+        if (result.budgetCleared && budgetInputRef.current === payload.budget) {
+          budgetInputRef.current = null;
+          setBudgetInput(null);
+          savedBudgetRef.current = null;
+          setSavedBudget(null);
+        }
+        saveSucceeded.current = true;
         setSaveState('SAVED');
         setSavedAt(clockTime(result.savedAt));
         setConflictNotice(null);
       } catch (error) {
         const details = readApiError(error);
-        if (details.code === 'DRAFT_VERSION_CONFLICT') {
+        if (details.code === 'DRAFT_VERSION_CONFLICT' || details.code === 'REVISION_VERSION_CONFLICT') {
           setSaveState('CONFLICT');
           setConflictNotice(
             'This draft was changed in another tab or window. The latest saved version is loaded here.',
@@ -288,7 +305,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       } finally {
         setInitialLoading(false);
         readyRef.current = true;
-        if (routeRef.current) scheduleSave();
+        if (!initialDraftId && routeRef.current) scheduleSave();
       }
     }
 
@@ -347,8 +364,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const currentGrades = useMemo(() => budgetInput?.grades ?? savedBudget?.cost?.grades
     ?.filter((grade) => Boolean(grade.gradeId))
     .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources })) ?? [], [budgetInput?.grades, savedBudget?.cost?.grades]);
-  const currentLines = useMemo(() => budgetInput?.lines ?? savedBudget?.lines
-    ?.map((line) => ({ budgetLineId: line.budgetLineId, amountMinor: line.allocatedMinor })) ?? [], [budgetInput?.lines, savedBudget?.lines]);
+  const currentLineId = budgetInput?.selectedBudgetLineId !== undefined
+    ? budgetInput.selectedBudgetLineId
+    : savedBudget?.lines.length === 1 ? savedBudget.lines[0].budgetLineId : null;
   const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
 
   const budgetProblems = useMemo(() => {
@@ -381,14 +399,50 @@ export function Wizard({ initialDraftId }: WizardProps) {
         });
       }
     } else {
-      const lines = currentLines;
-      if (lines.length === 0) {
-        step3Problems.push({ key: 'lines', message: 'Select at least one budget line.' });
+      const hasLines = currentLineId || (savedBudget?.lines && savedBudget.lines.length > 0);
+      if (!hasLines) {
+        step3Problems.push({ key: 'lines', message: 'Select one budget line.' });
+      } else {
+        const planningMonths = budgetOptions?.months ?? 3;
+        const gradesInput = currentGrades.map(({ gradeId, resources }) => {
+          const optGrade = budgetOptions?.grades?.find((g) => g.gradeId === gradeId);
+          return {
+            gradeId,
+            resources,
+            minSalaryMinor: optGrade?.minSalaryMinor ?? 0,
+            maxSalaryMinor: optGrade?.maxSalaryMinor ?? 0,
+          };
+        });
+        const costCalc = budgetCost(gradesInput, planningMonths, budgetOptions?.reserveMonths ?? 0);
+        const reqMinor = costCalc.requestedAmountMinor;
+
+        let covered = 0;
+        if (savedBudget?.lines && savedBudget.lines.length > 0) {
+          covered = savedBudget.lines.reduce((s, l) => s + (l.allocatedMinor || 0), 0);
+        } else if (currentLineId && budgetOptions?.lines) {
+          const l = budgetOptions.lines.find((b) => b.budgetLineId === currentLineId);
+          if (l) covered = Math.min(reqMinor, l.availableMinor);
+        }
+
+        if (covered > reqMinor) {
+          step3Problems.push({
+            key: 'lines',
+            message: 'Total allocated across budget lines cannot exceed requested amount.',
+          });
+        } else if (covered < reqMinor) {
+          const reason = currentReason;
+          if (!reason || reason.trim().length < 20) {
+            step3Problems.push({
+              key: 'reason',
+              message: 'Reason for additional budget must be at least 20 characters.',
+            });
+          }
+        }
       }
     }
 
     return step3Problems;
-  }, [step, currentFunding, currentGrades, currentLines, currentReason, budgetOptions, resources]);
+  }, [step, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, resources, savedBudget?.lines]);
 
   const allProblems = useMemo(() => {
     return [...problems, ...budgetProblems];
@@ -419,7 +473,36 @@ export function Wizard({ initialDraftId }: WizardProps) {
         } else if (currentFunding === 'UNBUDGETED') {
           if (!reasonValid(currentReason)) bValid = false;
         } else {
-          if (currentLines.length === 0) bValid = false;
+          const hasLines = currentLineId || (savedBudget?.lines && savedBudget.lines.length > 0);
+          if (!hasLines) {
+            bValid = false;
+          } else {
+            const planningMonths = budgetOptions?.months ?? 3;
+            const gradesInput = currentGrades.map(({ gradeId, resources }) => {
+              const optGrade = budgetOptions?.grades?.find((g) => g.gradeId === gradeId);
+              return {
+                gradeId,
+                resources,
+                minSalaryMinor: optGrade?.minSalaryMinor ?? 0,
+                maxSalaryMinor: optGrade?.maxSalaryMinor ?? 0,
+              };
+            });
+            const costCalc = budgetCost(gradesInput, planningMonths, budgetOptions?.reserveMonths ?? 0);
+            const reqMinor = costCalc.requestedAmountMinor;
+            let covered = 0;
+            if (savedBudget?.lines && savedBudget.lines.length > 0) {
+              covered = savedBudget.lines.reduce((s, l) => s + (l.allocatedMinor || 0), 0);
+            } else if (currentLineId && budgetOptions?.lines) {
+              const l = budgetOptions.lines.find((b) => b.budgetLineId === currentLineId);
+              if (l) covered = Math.min(reqMinor, l.availableMinor);
+            }
+
+            if (covered > reqMinor) {
+              bValid = false;
+            } else if (covered < reqMinor && !reasonValid(currentReason)) {
+              bValid = false;
+            }
+          }
         }
         if (found.length === 0 && bValid) completed.add(number);
       } else {
@@ -427,7 +510,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       }
     }
     return completed;
-  }, [answers, catalog, designation, needText, resources, currentFunding, currentGrades, currentLines, currentReason, budgetOptions]);
+  }, [answers, catalog, designation, needText, resources, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, savedBudget?.lines]);
 
   function reasonValid(r: string): boolean {
     return r.trim().length >= 20 && r.trim().length <= 1000;
@@ -445,15 +528,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     try {
       await enqueueSave(4);
+      if (!saveSucceeded.current) throw new Error('Could not save the draft.');
       const [page, validation] = await Promise.all([getRequestPage(id), validateDraft(id)]);
       if (reviewToken.current !== token) return;
       versionRef.current = page.version;
-      setReview({ briefText: page.briefText, items: validation.items });
+      setSavedBudget(page.budget ?? null);
+      setReview({ items: validation.items });
     } catch (error) {
       if (reviewToken.current !== token) return;
       const details = readApiError(error);
       setReview({
-        briefText: '',
         items: [
           {
             question: 'request',
@@ -509,9 +593,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   function goToStep(nextStep: number) {
     stepRef.current = nextStep;
+    setAdviceSession(null);
+    setRouteAdvice(null);
     setStep(nextStep);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (readyRef.current && nextStep !== 4) void enqueueSave(nextStep);
+    if (readyRef.current && nextStep < 3) void enqueueSave(nextStep);
   }
 
   function handleContinue() {
@@ -590,10 +676,26 @@ export function Wizard({ initialDraftId }: WizardProps) {
     scheduleSave();
   }, [scheduleSave]);
 
+  const refreshAdviceReview = useCallback(() => {
+    setAdviceSession(null);
+    setRouteAdvice(null);
+    setAdviceError('Your request changed. Review it and get fresh advice.');
+    const id = draftIdRef.current;
+    if (!id) return;
+    setReview(null);
+    setReviewLoading(true);
+    void Promise.all([reloadLatest(), validateDraft(id)])
+      .then(([, validation]) => setReview({ items: validation.items }))
+      .catch(() => setAdviceError('Could not reload this request. Refresh the page to try again.'))
+      .finally(() => setReviewLoading(false));
+  }, [reloadLatest]);
+
+  const adviceDisabled = !review || review.items.length > 0 || hasUnavailable || reviewLoading || Boolean(preparingAdvice) || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
+
   async function handleGetAdvice() {
-    if (!review || review.items.length > 0 || hasUnavailable || reviewLoading || navigatingRef.current) return;
+    if (adviceSession || adviceDisabled || navigatingRef.current) return;
+    setPreparingAdvice('saving');
     navigatingRef.current = true;
-    setGettingAdvice(true);
     setAdviceError(null);
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
@@ -604,16 +706,54 @@ export function Wizard({ initialDraftId }: WizardProps) {
       retryTimer.current = null;
     }
     try {
-      await enqueueSave(4);
       const id = draftIdRef.current;
       if (!id) throw new Error('Missing draft');
-      const latest = await getRequestPage(id);
-      versionRef.current = latest.version;
-      router.push(`/app/requests/${id}/advice?draft=${latest.version}`);
+
+      if (saveState !== 'SAVED') {
+        await enqueueSave(4);
+        if (!saveSucceeded.current) throw new Error('Could not save the draft.');
+      }
+
+      setPreparingAdvice('analysing');
+
+      const abortController = new AbortController();
+      const [adviceResult, latest] = await Promise.all([
+        requestAdvice(id, abortController.signal).catch((err) => {
+          console.error('[handleGetAdvice requestAdvice error]:', err);
+          return null;
+        }),
+        getRequestPage(id).catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 500)),
+      ]);
+
+      if (latest) {
+        versionRef.current = latest.version;
+        setSavedBudget(latest.budget ?? null);
+      }
+
+      if (adviceResult) {
+        setRouteAdvice(adviceResult);
+      }
+      const effectiveLatest = latest || ({
+        id,
+        requisitionNo,
+        version: versionRef.current,
+        wizardStep: 4,
+        role: designationRef.current,
+        needText: needRef.current,
+        resources: resourcesRef.current,
+        preferredRouteCode: routeRef.current,
+        answers: answersRef.current as any,
+        budget: savedBudget,
+        status: 'DRAFT',
+      } as unknown as RequestPage);
+
+      setAdviceSession(adviceResult ? ({ ...effectiveLatest, advice: adviceResult } as any) : effectiveLatest);
     } catch {
-      navigatingRef.current = false;
-      setGettingAdvice(false);
       setAdviceError('Could not open route advice. Try again.');
+    } finally {
+      setPreparingAdvice(null);
+      navigatingRef.current = false;
     }
   }
 
@@ -670,9 +810,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   return (
     <div className="flex min-h-screen flex-col justify-between">
-
-      {gettingAdvice && <AdviceLoadingDialog saving />}
-
       <div className="mx-auto w-full space-y-6 px-4 py-6 pb-28">
         {conflictNotice ? (
           <div
@@ -736,8 +873,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
             {step === 3 ? (
               <StepBudget
-                requestId={draftId}
-                catalog={catalog}
+                editDesign={Boolean(initialDraftId)}
                 resources={resources}
                 roleName={designation?.name}
                 levelName={answers.level?.label}
@@ -747,8 +883,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 optionsError={budgetOptionsError}
                 onRetryOptions={() => setBudgetRetry((value) => value + 1)}
                 savedBudget={savedBudget}
-                answers={answers}
-                onSelectAnswer={handleSelectAnswer}
+                draftBudget={budgetInput}
                 onBudgetChange={handleBudgetChange}
               />
             ) : null}
@@ -761,6 +896,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     Your request changed. Review it and get fresh advice.
                   </p>
                 ) : null}
+                {preparingAdvice ? <AdviceLoadingDialog saving={preparingAdvice === 'saving'} /> : null}
                 <StepReview
                   catalog={catalog}
                   answers={answers}
@@ -768,18 +904,28 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   roleName={designation?.name}
                   resources={resources}
                   preferredRouteCode={preferredRouteCode}
+                  requisitionNo={requisitionNo}
+                  advice={routeAdvice}
                   needText={needText}
-                  briefText={review?.briefText ?? serverBriefText}
+                  advicePanel={adviceSession && (
+                    <AdviceScreen
+                      draft={adviceSession}
+                      catalog={catalog}
+                      initialAdvice={routeAdvice || (adviceSession as any)?.advice}
+                      onAdvice={setRouteAdvice}
+                      onEdit={handleEditStep}
+                      onRefresh={refreshAdviceReview}
+                    />
+                  )}
                   budget={savedBudget}
-                  advisorName={catalog.advisorName}
                   items={review?.items ?? []}
                   loading={reviewLoading || review === null}
                   hasUnavailable={hasUnavailable}
                   onEditStep={handleEditStep}
-                  onGetAdvice={() => void handleGetAdvice()}
+                  onGetAdvice={handleGetAdvice}
                   onBack={handleBack}
                   onDiscard={() => setDiscardOpen(true)}
-                  advicePendingSave={saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'}
+                  advicePendingSave={adviceDisabled}
                 />
               </>
             ) : null}
@@ -795,8 +941,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
         onJumpToQuestion={(key) => {
           if (STEP_QUESTIONS[2]?.includes(key) && step !== 2) {
             goToStep(2);
-          } else if (key === 'costBasis' && step !== 3) {
-            goToStep(3);
           }
         }}
       />
@@ -809,24 +953,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
         returnToReview={returnToReview}
         saveStatus={saveState}
         savedAt={savedAt}
-        continueDisabled={
-          step === 4
-            ? reviewLoading || review === null || hasUnavailable || (review?.items ? review.items.length > 0 : false) || saveState === 'SAVING' || saveState === 'ERROR' || saveState === 'CONFLICT'
-            : !currentStepValid
-        }
-        continueLabel={
-          returnToReview
-            ? 'Update and return to Review'
-            : step === 4
-              ? reviewLoading
-                ? 'Evaluating routes…'
-                : 'Get route advice'
-              : 'Continue'
-        }
+        continueDisabled={step === 4 ? adviceDisabled : !currentStepValid}
+        continueLabel={step === 4 ? 'Get FLEXIS advice' : returnToReview ? 'Update and return to Review' : 'Continue'}
         validationMessage={!currentStepValid && allProblems.length > 0 ? allProblems[0].message : null}
         completedSteps={completedSteps}
         onBack={handleBack}
-        onContinue={step === 4 ? () => void handleGetAdvice() : handleContinue}
+        onContinue={step === 4 ? (adviceSession ? undefined : handleGetAdvice) : handleContinue}
         onDiscard={() => setDiscardOpen(true)}
         onStepClick={(target) => {
           if (returnToReview) setReturnToReview(false);

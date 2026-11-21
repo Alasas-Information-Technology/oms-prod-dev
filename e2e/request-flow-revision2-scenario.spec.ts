@@ -8,11 +8,11 @@
  *     - Types need text, sets 3 resources
  *     - Applies 2 suggestions from floating panel, dismisses 1
  *     - Completes Brain step (Step 2)
- *     - Budget step (Step 3): G1 x 2 and G2 x 1, two budget lines (80,000 and 37,000)
+ *     - Budget step (Step 3): G1 x 2 and G2 x 1, one selected line (117,000 calculated)
  *     - Review (Step 4), requests advice, picks Seasonal route (Route X), submits
- *     - Approval through real engine: LM -> Both line owners (BO1 & BO2) -> People team (H) -> Procurement (PRH)
+ *     - Approval through real engine: LM -> Selected line owner -> People team (H) -> Procurement (PRH)
  *     - Asserts database state at each step: grades, allocations, reserved amounts, reserve & lock txns, tasks, live & INITIATION
- *     - Second run: same request rejected by second owner (BO2); reservation released, zeroed, task completed
+ *     - Second run: request rejected by the selected owner (BO2); reservation released, zeroed, task completed
  *  2. Unbudgeted path over API: submit, Finance approves, nothing reserved
  */
 
@@ -37,7 +37,7 @@ const sql = require(path.resolve(__dirname, '../../oms-backend/node_modules/mssq
 
 test.describe.configure({ mode: 'serial', timeout: 300000 });
 
-const PERSONA_PASSWORD = process.env.E2E_PERSONA_PASSWORD || 'Admin@123';
+const PERSONA_PASSWORD = process.env.E2E_PERSONA_PASSWORD!;
 const R1_EMAIL = 'zz_e2e_r1@diez.ae';
 const LM_EMAIL = 'zz_e2e_line_manager@diez.ae';
 const BO1_EMAIL = 'zz_e2e_budget_owner@diez.ae';
@@ -181,7 +181,7 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     }
   });
 
-  test('Item 1 Scenario A: Real UI click-through, G1x2 (80k) + G2x1 (37k), Seasonal Route, full approval chain to Live', async ({
+  test('Item 1 Scenario A: Real UI click-through, one budget line, Seasonal Route, full approval chain to Live', async ({
     context,
     page,
   }) => {
@@ -317,21 +317,8 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     // Part B: Funding Type & Lines
     await page.getByTestId('funding-type-card-BUDGETED').click();
 
-    // Line 1: ZZ_E2E_RF_SEC_CAPEX -> 80,000 AED
-    const line1Checkbox = page.getByTestId('line-checkbox-ZZ_E2E_RF_SEC_CAPEX');
-    await expect(line1Checkbox).toBeVisible({ timeout: 15000 });
-    await line1Checkbox.click();
-    await page.getByTestId('line-allocation-input-ZZ_E2E_RF_SEC_CAPEX').fill('80000');
-
-    // Line 2: ZZ_E2E_RF_SEC_OPEX_BO2 -> 37,000 AED
-    const line2Checkbox = page.getByTestId('line-checkbox-ZZ_E2E_RF_SEC_OPEX_BO2');
-    await expect(line2Checkbox).toBeVisible({ timeout: 15000 });
-    await line2Checkbox.click();
-    await page.getByTestId('line-allocation-input-ZZ_E2E_RF_SEC_OPEX_BO2').fill('37000');
-    console.log('[BG5] Step 3 Lines allocated: 80,000 on Line 1, 37,000 on Line 2.');
-
-    // Part C: Cost Basis
-    await page.locator('[data-testid="radiogroup-costBasis"] [role="radio"]').first().click();
+    await page.getByRole('combobox', { name: 'Selected budget line' }).click();
+    await page.getByRole('option', { name: /ZZ_E2E_RF_SEC_CAPEX/ }).click();
 
     // Continue to Step 4 (Review)
     await expect(continueBtn).toBeEnabled({ timeout: 15000 });
@@ -353,7 +340,13 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     await expect(goWithRouteBtn).toBeVisible({ timeout: 60000 });
     await expect(goWithRouteBtn).toBeEnabled({ timeout: 60000 });
     await goWithRouteBtn.click();
-    console.log('[BG5] Selected Seasonal route and submitted.');
+    await expect(page.getByTestId('step-review-container')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/app/requests/${requestId}/edit`));
+    await expect(page.getByTestId('review-budget-availability')).toBeVisible();
+    expect(await queryDb(
+      `SELECT txn_id FROM budget.tbl_Budget_Transactions WHERE requisition_id = '${requestId}' AND txn_type = 'RESERVE'`,
+    )).toHaveLength(0);
+    await page.getByRole('button', { name: 'Submit requisition', exact: true }).click();
 
     // Submits and navigates to request detail page
     await expect(
@@ -386,7 +379,7 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     expect(dbGrades[0]).toEqual({ grade_code: 'ZZ_E2E_RG1', resources: 2 });
     expect(dbGrades[1]).toEqual({ grade_code: 'ZZ_E2E_RG2', resources: 1 });
 
-    // Verify allocations: 80,000 and 37,000 reserved
+    // Verify automatic reservation of 117,000
     const dbAllocations = await queryDb(
       `SELECT bl.line_code, ba.allocated_amount, ba.reserved_amount, ba.reserved_at, ba.released_at
        FROM requisition.tbl_Requisition_Budget_Allocations ba
@@ -394,16 +387,12 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
        WHERE ba.requisition_id = '${requestId}'
        ORDER BY bl.line_code ASC`,
     );
-    expect(dbAllocations).toHaveLength(2);
-    expect(Number(dbAllocations[0].allocated_amount)).toBe(80000);
-    expect(Number(dbAllocations[0].reserved_amount)).toBe(80000);
+    expect(dbAllocations).toHaveLength(1);
+    expect(Number(dbAllocations[0].allocated_amount)).toBe(117000);
+    expect(Number(dbAllocations[0].reserved_amount)).toBe(117000);
     expect(dbAllocations[0].reserved_at).not.toBeNull();
     expect(dbAllocations[0].released_at).toBeNull();
 
-    expect(Number(dbAllocations[1].allocated_amount)).toBe(37000);
-    expect(Number(dbAllocations[1].reserved_amount)).toBe(37000);
-    expect(dbAllocations[1].reserved_at).not.toBeNull();
-    expect(dbAllocations[1].released_at).toBeNull();
 
     // Verify RESERVE transactions in budget.tbl_Budget_Transactions
     const dbReserveTxns = await queryDb(
@@ -413,9 +402,8 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
        WHERE t.requisition_id = '${requestId}' AND t.txn_type = 'RESERVE'
        ORDER BY bl.line_code ASC`,
     );
-    expect(dbReserveTxns).toHaveLength(2);
-    expect(Number(dbReserveTxns[0].amount)).toBe(80000);
-    expect(Number(dbReserveTxns[1].amount)).toBe(37000);
+    expect(dbReserveTxns).toHaveLength(1);
+    expect(Number(dbReserveTxns[0].amount)).toBe(117000);
     console.log('[BG5] Post-submit assertions passed: grades, allocations, reserve txns verified.');
 
     // ─────────────────────────────────────────────────────────────
@@ -428,27 +416,12 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     expect(lmDecision.status).toBe(200);
 
     // ─────────────────────────────────────────────────────────────
-    // APPROVAL STAGE 2: BOTH LINE OWNERS (BO1 & BO2)
-    // ─────────────────────────────────────────────────────────────
-    console.log('[BG5] Executing Stage 2 approval (Line Owners BO1 & BO2)...');
+    // The owner of the selected line approves the calculated amount.
     const bo1Task = await findOpenTaskForUser(bo1Token, requestId);
     expect(bo1Task).not.toBeNull();
-
-    const bo2Task = await findOpenTaskForUser(bo2Token, requestId);
-    expect(bo2Task).not.toBeNull();
-
-    // BO1 approves 80k line
-    const bo1Decision = await decideTask(bo1Token, bo1Task!, 'APPROVE', 'BO1 approved 80k CAPEX allocation');
+    expect(await findOpenTaskForUser(bo2Token, requestId)).toBeNull();
+    const bo1Decision = await decideTask(bo1Token, bo1Task!, 'APPROVE', 'Budget approved');
     expect(bo1Decision.status).toBe(200);
-
-    // Verify BO2 task is still pending and instance remains in budget owner stage
-    const bo2TaskRefreshed = await findOpenTaskForUser(bo2Token, requestId);
-    expect(bo2TaskRefreshed).not.toBeNull();
-
-    // BO2 approves 37k line
-    const bo2Decision = await decideTask(bo2Token, bo2TaskRefreshed!, 'APPROVE', 'BO2 approved 37k OPEX allocation');
-    expect(bo2Decision.status).toBe(200);
-    console.log('[BG5] Stage 2 line owners approved.');
 
     // ─────────────────────────────────────────────────────────────
     // APPROVAL STAGE 3: PEOPLE TEAM (HR HEAD)
@@ -488,9 +461,8 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
        WHERE t.requisition_id = '${requestId}' AND t.txn_type = 'LOCK'
        ORDER BY bl.line_code ASC`,
     );
-    expect(dbLockTxns).toHaveLength(2);
-    expect(Number(dbLockTxns[0].amount)).toBe(80000);
-    expect(Number(dbLockTxns[1].amount)).toBe(37000);
+    expect(dbLockTxns).toHaveLength(1);
+    expect(Number(dbLockTxns[0].amount)).toBe(117000);
 
     // Verify line budget_status is INITIATION
     const dbLines = await queryDb(
@@ -508,7 +480,7 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     console.log('[BG5] Scenario A completed successfully!');
   });
 
-  test('Item 1 Scenario B: Second Run - Rejection by second owner releases both allocations and zeroes reservation', async () => {
+  test('Item 1 Scenario B: Second Run - Rejection by the selected owner releases the reservation', async () => {
     console.log('[BG5] Scenario B: Starting rejection scenario...');
     // Create draft over API with same parameters
     const draftRes = await backend<any>('/requisition/requests', r1Token, { method: 'POST', body: {} });
@@ -545,28 +517,24 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
       },
     });
 
-    // Save budget step: G1x2, G2x1, Line 1 (80k), Line 2 (37k)
+    // Save budget step with one selected line
     const options = await backend<any>(`/requisition/requests/${requestId}/budget-options`, r1Token);
     const g1 = options.body.grades.find((g: any) => g.code === 'ZZ_E2E_RG1') || options.body.grades[0];
     const g2 = options.body.grades.find((g: any) => g.code === 'ZZ_E2E_RG2') || options.body.grades[1];
 
-    const line1 = options.body.lines.find((l: any) => l.code === 'ZZ_E2E_RF_SEC_CAPEX');
-    const line2 = options.body.lines.find((l: any) => l.code === 'ZZ_E2E_RF_SEC_OPEX_BO2');
-
-    await backend(`/requisition/requests/${requestId}/budget`, r1Token, {
+    const line = options.body.lines.find((l: any) => l.code === 'ZZ_E2E_RF_SEC_OPEX_BO2');
+    await backend(`/requisition/requests/${requestId}/draft`, r1Token, {
       method: 'PUT',
       body: {
         version: saved.body.version,
-        fundingType: 'BUDGETED',
-        costBasisCode: 'FIXED',
-        grades: [
-          { gradeId: g1.gradeId, resources: 2 },
-          { gradeId: g2.gradeId, resources: 1 },
-        ],
-        lines: [
-          { budgetLineId: line1.budgetLineId, amountMinor: 8000000 },
-          { budgetLineId: line2.budgetLineId, amountMinor: 3700000 },
-        ],
+        budget: {
+          fundingType: 'BUDGETED',
+          grades: [
+            { gradeId: g1.gradeId, resources: 2 },
+            { gradeId: g2.gradeId, resources: 1 },
+          ],
+          selectedBudgetLineId: line.budgetLineId,
+        },
       },
     });
 
@@ -599,9 +567,8 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
        FROM requisition.tbl_Requisition_Budget_Allocations
        WHERE requisition_id = '${requestId}'`,
     );
-    expect(initialAllocations).toHaveLength(2);
-    expect(Number(initialAllocations[0].reserved_amount)).toBe(80000);
-    expect(Number(initialAllocations[1].reserved_amount)).toBe(37000);
+    expect(initialAllocations).toHaveLength(1);
+    expect(Number(initialAllocations[0].reserved_amount)).toBe(117000);
 
     // LM approves
     const lmTask = await findOpenTaskForUser(lmToken, requestId);
@@ -622,17 +589,15 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     );
     expect(rejectedReq[0].status).toBe('REJECTED');
 
-    // Verify reservation released on both allocations
+    // Verify the reservation was released
     const releasedAllocations = await queryDb(
       `SELECT allocated_amount, reserved_amount, released_at
        FROM requisition.tbl_Requisition_Budget_Allocations
        WHERE requisition_id = '${requestId}'`,
     );
-    expect(releasedAllocations).toHaveLength(2);
+    expect(releasedAllocations).toHaveLength(1);
     expect(Number(releasedAllocations[0].reserved_amount)).toBe(0);
     expect(releasedAllocations[0].released_at).not.toBeNull();
-    expect(Number(releasedAllocations[1].reserved_amount)).toBe(0);
-    expect(releasedAllocations[1].released_at).not.toBeNull();
 
     // Verify RELEASE transactions in budget.tbl_Budget_Transactions
     const releaseTxns = await queryDb(
@@ -642,9 +607,8 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
        WHERE t.requisition_id = '${requestId}' AND t.txn_type = 'RELEASE'
        ORDER BY bl.line_code ASC`,
     );
-    expect(releaseTxns).toHaveLength(2);
-    expect(Number(releaseTxns[0].amount)).toBe(80000);
-    expect(Number(releaseTxns[1].amount)).toBe(37000);
+    expect(releaseTxns).toHaveLength(1);
+    expect(Number(releaseTxns[0].amount)).toBe(117000);
 
     // Verify task completed with REJECT
     const taskRows = await queryDb(

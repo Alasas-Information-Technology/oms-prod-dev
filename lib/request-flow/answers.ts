@@ -23,7 +23,6 @@ export const ANSWER_KEYS: AnswerKey[] = [
   'hours',
   'situation',
   'duration',
-  'costBasis',
 ];
 
 export const ANSWER_LABELS: Record<AnswerKey, string> = {
@@ -71,7 +70,6 @@ export const BRAIN_REQUIRED_QUESTIONS: AnswerKey[] = [
 
 export const STEP_QUESTIONS: Record<number, AnswerKey[]> = {
   2: BRAIN_QUESTIONS,
-  3: ['costBasis'],
 };
 
 export const REQUIRED_ANSWERS: AnswerKey[] = [
@@ -82,7 +80,6 @@ export const REQUIRED_ANSWERS: AnswerKey[] = [
   'hours',
   'situation',
   'duration',
-  'costBasis',
 ];
 
 export interface CardOption {

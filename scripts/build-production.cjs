@@ -73,13 +73,18 @@ function main() {
     if (fs.existsSync(dotNextDir)) {
       fs.rmSync(dotNextDir, { recursive: true, force: true });
     }
-    const nextBin = path.resolve(__dirname, '../node_modules/.bin/next');
-    const result = spawnSync(nextBin, ['build'], {
+    const nextBin = require.resolve('next/dist/bin/next');
+    const result = spawnSync(process.execPath, [nextBin, 'build'], {
       cwd: path.resolve(__dirname, '..'),
       stdio: 'inherit',
       env: { ...process.env, NODE_ENV: 'production' },
     });
-    exitCode = result.status ?? 0;
+    if (result.error) {
+      console.error('[V20-BUILD] Build process error:', result.error);
+      exitCode = 1;
+    } else {
+      exitCode = result.status ?? 1;
+    }
   } finally {
     console.log('[V20-BUILD] Restoring development-only pages for local workspace...');
     restoreDevPages(stashed);

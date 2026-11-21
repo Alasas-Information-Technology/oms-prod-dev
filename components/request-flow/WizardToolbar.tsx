@@ -30,6 +30,7 @@ import {
 } from "@/lib/request-flow/api";
 import { WIZARD_STEPS } from "./WizardRail";
 import { Badge } from "../ui/badge";
+import AiOrb from "../ui/ai-orb";
 
 export type SaveStatus = "IDLE" | "SAVING" | "SAVED" | "ERROR" | "CONFLICT";
 
@@ -459,39 +460,56 @@ export function WizardToolbar({
               type="button"
               data-testid="wizard-back-button"
               onClick={onBack}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border bg-card px-3 sm:px-4 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors shadow-2xs"
+              className="inline-flex min-h-[44px] h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-4 sm:px-5 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors shadow-2xs"
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-4" />
               <span>{backLabel}</span>
             </button>
           )}
 
           {/* Advance / Continue */}
-          <div className="relative flex flex-col items-end">
-            <Button
-              type="button"
-              data-testid="wizard-continue-button"
-              disabled={continueDisabled}
-              onClick={onContinue}
-              icon={ArrowRight}
-              iconPlacement="right"
-              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-primary px-4 sm:px-6 text-xs font-semibold text-primary-foreground hover:bg-primary/92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all shadow-sm active:scale-[0.98]"
-            >
-              <span>{continueLabel || defaultContinueLabel}</span>
-
-            </Button>
-
-            {/* Validation error hint */}
-            {continueDisabled && validationMessage && (
-              <span
-                data-testid="step-validation-message"
-                className="absolute -top-7 right-0 whitespace-nowrap rounded bg-destructive/90 px-2 py-0.5 text-[10px] font-medium text-destructive-foreground shadow-sm"
-                role="status"
+          {onContinue && (
+            <div className="relative flex flex-col items-end">
+              <Button
+                type="button"
+                data-testid="wizard-continue-button"
+                disabled={continueDisabled}
+                onClick={onContinue}
+                icon={currentStep === 4 ? "" : ArrowRight}
+                iconPlacement="right"
+                size="lg"
+                className={`
+                  inline-flex min-h-[44px]
+                   h-11 items-center justify-center gap-1.5 
+                   rounded-lg bg-primary px-5 sm:px-7 text-sm 
+                   font-semibold hover:bg-primary/92 
+                   focus-visible:outline-none focus-visible:ring-2 
+                   focus-visible:ring-ring focus-visible:ring-offset-2 
+                   disabled:cursor-not-allowed disabled:opacity-50 
+                   transition-all shadow-sm active:scale-[0.98] 
+                   ${currentStep === totalSteps ? "text-foreground dark:text-primary-foreground" : "text-primary-foreground"}`}
               >
-                {validationMessage}
-              </span>
-            )}
-          </div>
+                {currentStep === 4 && <AiOrb
+                  state={continueDisabled ? 'thinking' : 'idle'}
+                  colorToken='primary-foreground'
+                  size="sm"
+                  decorative
+                />}
+                <span>{continueLabel || defaultContinueLabel}</span>
+              </Button>
+
+              {/* Validation error hint */}
+              {continueDisabled && validationMessage && (
+                <span
+                  data-testid="step-validation-message"
+                  className="absolute -top-7 right-0 whitespace-nowrap rounded bg-destructive/90 px-2 py-0.5 text-[10px] font-medium text-destructive-foreground shadow-sm"
+                  role="status"
+                >
+                  {validationMessage}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </footer >

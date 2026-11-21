@@ -10,8 +10,8 @@
 
 const API_BASE = process.env.API_BASE || 'http://localhost:4000/api/v1';
 const ADMIN_USER = process.env.E2E_ADMIN_USER || 'admin';
-const ADMIN_PASS = process.env.E2E_ADMIN_PASSWORD || 'Admin@123';
-const DEFAULT_PASSWORD = process.env.E2E_DV_PASSWORD || 'Demo@2026!';
+const ADMIN_PASS = process.env.E2E_ADMIN_PASSWORD || '';
+const DEFAULT_PASSWORD = process.env.E2E_DV_PASSWORD || '';
 
 // Org units
 const SCOPE_IN_UNIT = 'A1000000-0000-0000-0000-000000000004'; // ZZ_E2E Digital Section (where DV employees are seeded)

@@ -30,6 +30,8 @@ export interface UserSession {
     employeeId?: string;
     avatarUrl?: string;
     isSuperAdmin?: boolean;
+    organizationName?: string;
+    organization?: string;
 }
 
 export interface User {
