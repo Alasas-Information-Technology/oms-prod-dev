@@ -1,105 +1,66 @@
 "use client";
 
+import { Icon } from "@iconify/react";
 import Link from "next/link";
 import { AnimatedThemeToggler } from "../animated-theme-toggler";
 import { GlobalSearch } from "../global-search";
-import AccountDropdown from "./AccountDropdown";
-import { AppLogo } from "./AppLogo";
 import Notification from "./notification-dropdown";
 import { useSidebar } from "../sidebar";
-import { Menu, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getNeedsAttentionSummary } from "@/lib/fixtures/dashboard-attention.fixtures";
-
 import { AppBreadcrumb } from "./app-breadcrumb";
+import { shellIcons } from "./internal-shell-icons";
 import { usePageBar } from "./page-bar-context";
 
-/**
- * Internal Portal Header Component (Part 1 & APP-SHELL-SPEC Part 3)
- *
- * Distinct from VendorHeader:
- * - Wordmark: "DIEZ · Outsource Management System"
- * - Standard theme header chrome (no vendor accent stripe)
- * - Search, Needs Attention badge, Notification, and Internal Account Dropdown
- */
+const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
+
 export function InternalHeader() {
-  const sidebarContext = useSidebar();
-  const toggleSidebar = sidebarContext?.toggleSidebar;
+  const { isMobile, openMobile, toggleSidebar } = useSidebar();
   const { totalCount } = getNeedsAttentionSummary();
   const { actions } = usePageBar();
 
   return (
-    <header className="h-14 shrink-0 w-full z-30 flex items-center justify-between px-3 sm:px-4 lg:px-6 gap-3 bg-card dark:bg-background border-b border-border/80 dark:border-border select-none print:hidden">
-      {/* Left section: Sidebar toggle + (Logo if collapsed) + Breadcrumb */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-3 sm:mr-4">
-        {toggleSidebar && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="w-9 h-9 shrink-0 p-0 text-foreground hover:bg-muted/60 cursor-pointer rounded-md border border-transparent hover:border-border/60 transition-colors"
-            onClick={toggleSidebar}
-            aria-label="Toggle internal sidebar"
-          >
-            <Menu className="h-4.5 w-4.5" />
-          </Button>
-        )}
-        {!sidebarContext?.open ? (
-          <>
-            <Link
-              href="/app"
-              className="flex items-center gap-2 group cursor-pointer focus-visible:outline-none shrink-0"
-              aria-label="Return to Dashboard"
-            >
-              <AppLogo className="h-6.5" />
-            </Link>
-            <div className="h-4 w-px bg-border/80 shrink-0 mx-0.5 sm:mx-1 hidden sm:block" />
-          </>
-        ) : (
-          <div className="h-4 w-px bg-border/80 shrink-0 mx-0.5 sm:mx-1 hidden sm:block" />
-        )}
-
-        {/* Breadcrumbs moved to the app bar at the left after nav toggle */}
-        <div className="min-w-0 overflow-hidden flex-1">
-          <AppBreadcrumb />
-        </div>
+    <header className="z-30 grid min-h-16 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card px-3 text-card-foreground sm:gap-x-4 sm:px-4 xl:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
+      <div className="flex min-w-0 items-center gap-2 py-2 sm:gap-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0 rounded-lg p-0 text-muted-foreground hover:bg-muted hover:text-card-foreground"
+          onClick={toggleSidebar}
+          aria-label="Toggle internal sidebar"
+          aria-expanded={isMobile ? openMobile : undefined}
+        >
+          <Icon icon={shellIcons.menu} className="size-5!" aria-hidden="true" />
+        </Button>
+        <span className="hidden h-5 w-px shrink-0 bg-border sm:block" aria-hidden="true" />
+        <AppBreadcrumb className="min-w-0 overflow-hidden" />
       </div>
 
-      {/* Right section: Page Actions (if any) + Shrunk Searchbar + Utilities + Avatar */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ml-auto">
-        {/* Page Actions Slot */}
-        <div id="page-bar-actions-slot" className="flex items-center gap-2 shrink-0">
-          {actions}
-        </div>
+      <div
+        id="page-bar-actions-slot"
+        className="col-span-2 col-start-1 row-start-2 flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border py-2 empty:hidden xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:border-t-0"
+      >
+        {actions}
+      </div>
 
-        {/* Shrunk Searchbar moved to the right */}
+      <div className="col-start-2 row-start-1 flex items-center gap-0.5 py-2 sm:gap-1 xl:col-start-3">
         <GlobalSearch />
-
-        {/* Needs Attention Global Header Badge */}
-        {totalCount > 0 && (
-          <Link
-            href="/app/requests?tab=needs-my-action"
-            className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-950 dark:text-amber-200 text-xs font-semibold border border-amber-500/30 transition-colors"
-            title={`${totalCount} items need your attention`}
-          >
-            <CheckSquare className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span className="hidden xl:inline">Action</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold leading-none tabular-nums">
-              {totalCount}
-            </span>
-          </Link>
-        )}
-
-        {/* Notifications */}
-        <Notification />
-
-        {/* Theme Toggle */}
-        <AnimatedThemeToggler variant="circle" duration={600} />
-
-        {/* Subtle Separator */}
-        <div className="h-5 w-px bg-border/80 mx-0.5 hidden sm:block" />
-
-        {/* Avatar / Account Dropdown */}
-        <AccountDropdown showLabel />
+        <div className="ml-1 flex items-center border-l border-border pl-1 sm:ml-2 sm:pl-2">
+          {totalCount > 0 && (
+            <Link
+              href="/app/requests?tab=needs-my-action"
+              className="relative flex size-11 items-center justify-center rounded-lg text-amber-700 transition-colors hover:bg-amber-500/10 focus-visible:outline-2 focus-visible:outline-ring dark:text-amber-400"
+              aria-label={`${totalCount} items need your attention`}
+            >
+              <Icon icon={shellIcons.attention} className="size-5" aria-hidden="true" />
+              <span className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber-100 px-1 text-[10px] font-semibold leading-none tabular-nums dark:bg-amber-950" aria-hidden="true">
+                {totalCount > 99 ? "99+" : totalCount}
+              </span>
+            </Link>
+          )}
+          <Notification />
+          <AnimatedThemeToggler variant="circle" duration={600} icons={themeIcons} className="size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-card-foreground" />
+        </div>
       </div>
     </header>
   );

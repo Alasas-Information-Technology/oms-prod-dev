@@ -25,17 +25,6 @@ export type LoaderVariant =
   | "helix"
   | "percent";
 
-const GRADIENT_CLASSES = "bg-linear-to-br from-accent to-secondary";
-
-function ThemeGradient({ id }: { id: string }) {
-  return (
-    <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor="var(--accent)" />
-      <stop offset="100%" stopColor="var(--secondary)" />
-    </linearGradient>
-  );
-}
-
 // Terminal-style frame sets — the loaders CLI AI agents cycle through.
 const ASCII_SETS: Record<string, string[]> = {
   ascii: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],
@@ -101,7 +90,7 @@ export function Loader({
       aria-label={decorative ? undefined : label}
       aria-hidden={decorative || undefined}
       className={cn(
-        "inline-flex items-center justify-center text-primary",
+        "inline-flex items-center justify-center text-primary [button_&]:text-inherit [[data-slot=button]_&]:text-inherit in-[button]:text-inherit in-[[data-slot=button]]:text-inherit",
         className,
       )}
     >
@@ -166,7 +155,6 @@ interface PartProps {
 }
 
 function Spinner({ size, speed, reduce }: PartProps) {
-  const gradientId = useId();
   const stroke = Math.max(2, size * 0.09);
   const r = (size - stroke) / 2;
   return (
@@ -181,22 +169,19 @@ function Spinner({ size, speed, reduce }: PartProps) {
           : { duration: speed, ease: "linear", repeat: Infinity }
       }
     >
-      <defs>
-        <ThemeGradient id={gradientId} />
-      </defs>
       <circle
         cx={size / 2}
         cy={size / 2}
         r={r}
         fill="none"
-        stroke={`url(#${gradientId})`}
+        stroke="currentColor"
         strokeOpacity={0.2}
         strokeWidth={stroke}
       />
       <path
         d={`M ${size / 2} ${size / 2 - r} A ${r} ${r} 0 0 1 ${size / 2 + r} ${size / 2}`}
         fill="none"
-        stroke={`url(#${gradientId})`}
+        stroke="currentColor"
         strokeWidth={stroke}
         strokeLinecap="round"
       />
@@ -211,7 +196,7 @@ function Dots({ size, speed, reduce }: PartProps) {
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
-          className={cn("rounded-full", GRADIENT_CLASSES)}
+          className="rounded-full bg-current"
           style={{ width: dot, height: dot }}
           animate={
             reduce
@@ -250,10 +235,7 @@ function Ascii({
 
   return (
     <span
-      className={cn(
-        "font-mono leading-none tabular-nums bg-clip-text text-transparent",
-        GRADIENT_CLASSES,
-      )}
+      className="font-mono leading-none tabular-nums text-current"
       style={{ fontSize: size, lineHeight: 1 }}
     >
       {frames[frame % frames.length]}
@@ -303,7 +285,6 @@ const MORPH_ROT = [0, 0, 72, 72, 144, 144, 216, 216, 288, 288, 360];
 const MORPH_SCALE = [1, 1, 0.88, 0.88, 1, 1, 0.88, 0.88, 1, 1, 1];
 
 function Morph({ size, speed, reduce }: PartProps) {
-  const gradientId = useId();
   return (
     <motion.svg
       width={size}
@@ -321,12 +302,9 @@ function Morph({ size, speed, reduce }: PartProps) {
           : { duration: speed * 5, ease: EASE_IN_OUT, repeat: Infinity }
       }
     >
-      <defs>
-        <ThemeGradient id={gradientId} />
-      </defs>
       <title>Loading</title>
       <motion.path
-        fill={`url(#${gradientId})`}
+        fill="currentColor"
         d={MORPH_PATHS[0]}
         animate={reduce ? undefined : { d: MORPH_SEQ }}
         transition={
@@ -361,10 +339,7 @@ function Comet({ size, speed, reduce }: PartProps) {
           return (
             <span
               key={i}
-              className={cn(
-                "absolute top-1/2 left-1/2 rounded-full",
-                GRADIENT_CLASSES,
-              )}
+              className="absolute top-1/2 left-1/2 rounded-full bg-current"
               style={{
                 width: sz,
                 height: sz,
@@ -412,10 +387,7 @@ function Scramble({ size, speed, reduce }: PartProps) {
 
   return (
     <span
-      className={cn(
-        "font-mono font-medium tracking-[0.2em] tabular-nums bg-clip-text text-transparent",
-        GRADIENT_CLASSES,
-      )}
+      className="font-mono font-medium tracking-[0.2em] tabular-nums text-current"
       style={{ fontSize: size * 0.42 }}
     >
       {reduce ? SCRAMBLE_TARGET : text}
@@ -425,12 +397,10 @@ function Scramble({ size, speed, reduce }: PartProps) {
 
 function Metaballs({ size, speed, reduce }: PartProps) {
   const id = useId().replace(/:/g, "");
-  const gradientId = `${id}-gradient`;
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img">
       <title>Loading</title>
       <defs>
-        <ThemeGradient id={gradientId} />
         <filter id={id}>
           <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" />
           <feColorMatrix
@@ -439,7 +409,7 @@ function Metaballs({ size, speed, reduce }: PartProps) {
           />
         </filter>
       </defs>
-      <g filter={`url(#${id})`} fill={`url(#${gradientId})`}>
+      <g filter={`url(#${id})`} fill="currentColor">
         <motion.circle
           cy="50"
           r="15"
@@ -487,7 +457,7 @@ function Newton({ size, speed, reduce }: PartProps) {
         return (
           <motion.span
             key={i}
-            className={cn("rounded-full", GRADIENT_CLASSES)}
+            className="rounded-full bg-current"
             style={{ width: d, height: d }}
             animate={reduce || !move ? undefined : { x: move.x }}
             transition={
@@ -519,7 +489,7 @@ function Helix({ size, speed, reduce }: PartProps) {
         return (
           <span key={`row-${top}`}>
             <motion.span
-              className={cn("absolute rounded-full", GRADIENT_CLASSES)}
+              className="absolute rounded-full bg-current"
               style={{ width: dot, height: dot, left: size / 2 - dot / 2, top }}
               animate={
                 reduce
@@ -538,7 +508,7 @@ function Helix({ size, speed, reduce }: PartProps) {
               }}
             />
             <motion.span
-              className={cn("absolute rounded-full", GRADIENT_CLASSES)}
+              className="absolute rounded-full bg-current"
               style={{ width: dot, height: dot, left: size / 2 - dot / 2, top }}
               animate={
                 reduce
@@ -584,10 +554,7 @@ function Percent({ size, speed, reduce }: PartProps) {
       style={{ gap: size * 0.14, width: size * 1.4 }}
     >
       <span
-        className={cn(
-          "font-mono font-medium tabular-nums bg-clip-text text-transparent",
-          GRADIENT_CLASSES,
-        )}
+        className="font-mono font-medium tabular-nums text-current"
         style={{ fontSize: size * 0.42, lineHeight: 1 }}
       >
         {p}%
@@ -597,7 +564,7 @@ function Percent({ size, speed, reduce }: PartProps) {
         style={{ height: Math.max(3, size * 0.1) }}
       >
         <span
-          className={cn("block h-full rounded-full", GRADIENT_CLASSES)}
+          className="block h-full rounded-full bg-current"
           style={{ width: `${p}%` }}
         />
       </span>
@@ -615,7 +582,7 @@ function Bars({ size, speed, reduce }: PartProps) {
       {[0, 1, 2, 3].map((i) => (
         <motion.span
           key={i}
-          className={cn("rounded-full", GRADIENT_CLASSES)}
+          className="rounded-full bg-current"
           style={{ width: bar, height: size, originY: 1 }}
           animate={
             reduce ? { opacity: [0.4, 1, 0.4] } : { scaleY: [0.3, 1, 0.3] }
@@ -653,7 +620,7 @@ function DotMatrix({ size, speed, reduce }: PartProps) {
         return (
           <motion.span
             key={idx}
-            className={cn("rounded-full", GRADIENT_CLASSES)}
+            className="rounded-full bg-current"
             style={{ width: dot, height: dot }}
             animate={
               reduce
@@ -690,7 +657,7 @@ function Dither({ size, speed, reduce }: PartProps) {
         <motion.span
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed matrix cells, order never changes
           key={idx}
-          className={GRADIENT_CLASSES}
+          className="bg-current"
           style={{ width: cell, height: cell }}
           animate={
             reduce ? { opacity: [0.3, 1, 0.3] } : { opacity: [0.1, 1, 0.1] }

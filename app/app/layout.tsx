@@ -8,10 +8,11 @@ import { LayoutGroup } from "motion/react";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider
+      defaultOpen={false}
       style={
         {
-          "--sidebar-width": "240px",
-          "--sidebar-width-icon": "56px",
+          "--sidebar-width": "256px",
+          "--sidebar-width-icon": "80px",
         } as React.CSSProperties
       }
     >

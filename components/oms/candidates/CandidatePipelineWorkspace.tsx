@@ -49,10 +49,15 @@ import { Candidate, Requisition } from "@/src/lib/demo-data/entities";
 export function CandidatePipelineWorkspace() {
   const searchParams = useSearchParams();
   const initialReqId = searchParams.get("requisitionId") || "all";
+  const initialCandidate = searchParams.get("candidate") || "";
 
+  return <CandidatePipeline key={`${initialReqId}:${initialCandidate}`} initialReqId={initialReqId} initialCandidate={initialCandidate} />;
+}
+
+function CandidatePipeline({ initialReqId, initialCandidate }: { initialReqId: string; initialCandidate: string }) {
   const [selectedReqId, setSelectedReqId] = React.useState<string>(initialReqId);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
-  const [searchQuery, setSearchQuery] = React.useState<string>("");
+  const [searchQuery, setSearchQuery] = React.useState<string>(initialCandidate);
   const [groupByReq, setGroupByReq] = React.useState<boolean>(true);
 
   // Load all candidates and requisitions from canonical demo-data

@@ -350,10 +350,12 @@ async function json<T>(
 // ============================================
 
 export async function getEmployees(
-  filters: EmployeeFilters
+  filters: EmployeeFilters,
+  signal?: AbortSignal
 ): Promise<EmployeeDirectoryResponse> {
   const response = await requestRaw(
-    query({ ...filters })
+    query({ ...filters }),
+    { signal }
   );
 
   const root = asRecord(response);

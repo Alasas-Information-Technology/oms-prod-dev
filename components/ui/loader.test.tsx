@@ -53,35 +53,30 @@ describe("Loader", () => {
   );
 
   it.each(["spinner", "morph", "metaballs"] as const)(
-    "uses the three theme colors in the %s SVG gradient",
+    "does not render linearGradient elements and uses currentColor on %s",
     (variant) => {
       const { container } = render(<Loader variant={variant} />);
-      const stops = container.querySelectorAll("linearGradient stop");
+      expect(container.querySelectorAll("linearGradient")).toHaveLength(0);
       expect(
-        Array.from(stops, (stop) => stop.getAttribute("stop-color")),
-      ).toEqual(["var(--secondary)", "var(--primary)", "var(--accent)"]);
-      const gradientId = container.querySelector("linearGradient")?.id;
-      expect(
-        container.querySelector(
-          `[stroke="url(#${gradientId})"], [fill="url(#${gradientId})"]`,
-        ),
+        container.querySelector('[stroke="currentColor"], [fill="currentColor"]'),
       ).not.toBeNull();
     },
   );
 
-  it("gives separate SVG instances independent gradient IDs", () => {
-    const { container } = render(
-      <>
+  it("applies primary color outside buttons and inherits color inside buttons", () => {
+    const { container: standalone } = render(<Loader />);
+    const loaderStandalone = standalone.querySelector('[data-slot="loader"]');
+    expect(loaderStandalone?.className).toContain("text-primary");
+    expect(loaderStandalone?.className).toContain("[button_&]:text-inherit");
+
+    const { container: insideButton } = render(
+      <button type="button">
         <Loader />
-        <Loader />
-      </>,
+      </button>,
     );
-    const ids = Array.from(
-      container.querySelectorAll("linearGradient"),
-      (gradient) => gradient.id,
-    );
-    expect(ids).toHaveLength(2);
-    expect(new Set(ids).size).toBe(2);
+    const loaderButton = insideButton.querySelector('[data-slot="loader"]');
+    expect(loaderButton?.className).toContain("text-primary");
+    expect(loaderButton?.className).toContain("[button_&]:text-inherit");
   });
 
   it("supports decorative use inside a parent loading status", () => {

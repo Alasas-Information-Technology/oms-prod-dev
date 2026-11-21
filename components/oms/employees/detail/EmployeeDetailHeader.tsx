@@ -169,131 +169,113 @@ export function EmployeeDetailHeader({
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
             size="var(--profile-avatar-size, 72px)"
-            className="shrink-0 rounded-full ring-4 ring-card shadow-sm"
+            className={styles.profilePortrait}
           />
 
-          {/* Left: Avatar + Identity + Chips */}
-
-          {/* Details */}
-          <div className="min-w-0 flex-1">
-
-            <div className="flex flex-wrap items-center gap-2">
+          <div className={styles.profileSummary}>
+            <h1 className={styles.profileName}>{fullName}</h1>
+            {(designation || department) && (
+              <div className={styles.profileRole}>
+                {designation && <span className="font-medium text-foreground">{designation}</span>}
+                {department && <span className={styles.department}>{department}</span>}
+              </div>
+            )}
+            <div className={styles.profileStatus}>
               {employeeCode && (
-                <span className="font-mono tabular-nums text-xs tracking-wide text-muted-foreground">
+                <span className="rounded-full bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground tabular-nums">
                   {employeeCode}
                 </span>
               )}
-
-              {/* Status with dot */}
               <Badge variant="outline" className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border text-xs font-medium',
                 statusInfo.badgeClass,
               )}>
-                <span className={cn('size-1.5 rounded-full shrink-0', statusInfo.dotClass)} />
+                <span className={cn('size-1.5 shrink-0 rounded-full', statusInfo.dotClass)} />
                 {statusInfo.label}
               </Badge>
             </div>
 
-
-            {/* Title */}
-            <h1 className={styles.profileName}>
-              {fullName}
-            </h1>
-
-            {/* Line 2: code · designation · department */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-relaxed text-muted-foreground">
-              {designation && <span className="font-medium text-foreground text-sm">{designation}</span>}
-              {department && <span className={styles.department}>{department}</span>}
-            </div>
-
-
-            {/* Chips Row */}
-            <div className={styles.profileFacts}>
-
-              {/* Employment Type */}
-              {employmentType && (
-                <span className="font-normal text-xs text-muted-foreground capitalize">
-                  {employmentType.toLowerCase().replace(/_/g, ' ')}
-                </span>
-              )}
-
-              {/* Location */}
-              {location && (
-                <Badge variant="outline" className="border-white/25 font-normal text-xs text-muted-foreground capitalize">
-                  {location}
-                </Badge>
-              )}
-
-              {/* Joined + Tenure */}
-
-
-
-              {formattedJoin && (
-                <span className="text-xs leading-relaxed text-muted-foreground tabular-nums">
-                  Joined {formattedJoin}
-                  {tenure ? ` · ${tenure}` : ''}
-                </span>
-              )}
-
-              {/* Outsourced: Vendor */}
-              {isOutsourced && vendorName && (
-                <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800 dark:border-sky-800/50 dark:bg-sky-950/40 dark:text-sky-300">
-                  Vendor: {vendorName}
-                </span>
-              )}
-
-              {/* Outsourced: Contract Ends */}
-              {contractChip && (
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums',
-                    contractChip.isAmber
-                      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                      : 'border-border bg-muted text-foreground',
-                  )}
-                >
-                  {contractChip.label}
-                </span>
-              )}
-
-              {/* Probation */}
-              {probationText && (
-                <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
-                  {probationText}
-                </span>
-              )}
-
-              {/* Mandatory Document Expiry Header Chip (Spec 8.1 / DF9 TASK 5) */}
-              {urgentDocReq && (
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab?.('documents')}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-pointer transition-colors hover:opacity-90',
-                    urgentDocReq.state === 'EXPIRED'
-                      ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
-                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                  )}
-                >
-                  {urgentDocReq.state === 'EXPIRED' ? (
-                    <AlertCircle className="size-3 text-rose-600 dark:text-rose-400 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="size-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                  )}
-                  <span>
-                    {urgentDocReq.displayName}{' '}
-                    {urgentDocReq.state === 'EXPIRED'
-                      ? 'expired'
-                      : `expires in ${urgentDocReq.daysRemaining ?? ''}d`}
+            {(isOutsourced && vendorName || contractChip || probationText || urgentDocReq) && (
+              <div className={styles.profileChips}>
+                {/* Outsourced: Vendor */}
+                {isOutsourced && vendorName && (
+                  <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800 dark:border-sky-800/50 dark:bg-sky-950/40 dark:text-sky-300">
+                    Vendor: {vendorName}
                   </span>
-                </button>
-              )}
-            </div>
+                )}
+
+                {/* Outsourced: Contract Ends */}
+                {contractChip && (
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums',
+                      contractChip.isAmber
+                        ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                        : 'border-border bg-muted text-foreground',
+                    )}
+                  >
+                    {contractChip.label}
+                  </span>
+                )}
+
+                {/* Probation */}
+                {probationText && (
+                  <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
+                    {probationText}
+                  </span>
+                )}
+
+                {/* Mandatory Document Expiry Header Chip (Spec 8.1 / DF9 TASK 5) */}
+                {urgentDocReq && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab?.('documents')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-pointer transition-colors hover:opacity-90',
+                      urgentDocReq.state === 'EXPIRED'
+                        ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
+                        : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                    )}
+                  >
+                    {urgentDocReq.state === 'EXPIRED' ? (
+                      <AlertCircle className="size-3 text-rose-600 dark:text-rose-400 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="size-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                    )}
+                    <span>
+                      {urgentDocReq.displayName}{' '}
+                      {urgentDocReq.state === 'EXPIRED'
+                        ? 'expired'
+                        : `expires in ${urgentDocReq.daysRemaining ?? ''}d`}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-
-
-
+          {(employmentType || location || formattedJoin) && (
+            <dl className={styles.profileFacts}>
+              {employmentType && (
+                <div>
+                  <dt>Employment type</dt>
+                  <dd className="capitalize">{employmentType.toLowerCase().replace(/_/g, ' ')}</dd>
+                </div>
+              )}
+              {location && (
+                <div>
+                  <dt>Location</dt>
+                  <dd>{location}</dd>
+                </div>
+              )}
+              {formattedJoin && (
+                <div>
+                  <dt>Joined</dt>
+                  <dd>{formattedJoin}{tenure && <span>{tenure}</span>}</dd>
+                </div>
+              )}
+            </dl>
+          )}
         </div>
         {(hasVersions || (canEdit && !isArchived) || hasMoreItems) && (
         <div className={styles.actionsDisclosure}>

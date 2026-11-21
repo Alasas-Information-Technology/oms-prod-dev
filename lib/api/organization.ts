@@ -58,8 +58,8 @@ export const orgUnitsApi = {
   /**
    * Retrieves paginated, scope-filtered organization units list.
    */
-  getUnits: async (query?: OrgUnitListQueryDto): Promise<PaginatedResponse<OrgUnitSummaryDto>> => {
-    const response = await api.get('/organization/units', { params: query });
+  getUnits: async (query?: OrgUnitListQueryDto, signal?: AbortSignal): Promise<PaginatedResponse<OrgUnitSummaryDto>> => {
+    const response = await api.get('/organization/units', { params: query, signal });
     const raw = response.data;
     const items = extractItems(raw);
     const meta = typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

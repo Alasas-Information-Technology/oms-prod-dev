@@ -264,6 +264,16 @@ describe('EmployeeDetailHeader Component', () => {
     expect(screen.getByText(/Version 4/)).toBeDefined();
   });
 
+  it('labels the employment facts in the profile card', () => {
+    render(<EmployeeDetailHeader profile={partialProfile} canEdit={false} />);
+
+    expect(screen.getByText('Employment type', { selector: 'dt' })).toBeVisible();
+    expect(screen.getByText('permanent', { selector: 'dd' })).toBeVisible();
+    expect(screen.getByText('Location', { selector: 'dt' })).toBeVisible();
+    expect(screen.getByText('Dubai', { selector: 'dd' })).toBeVisible();
+    expect(screen.getByText('Joined', { selector: 'dt' })).toBeVisible();
+  });
+
   it('renders outsourced vendor badge and contract ends chip at 38 days', () => {
     render(<EmployeeDetailHeader profile={outsourcedProfile} canEdit={true} />);
 

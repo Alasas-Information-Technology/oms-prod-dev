@@ -71,7 +71,7 @@ export function LeaveBalanceCard({
               variant="outline"
               size="sm"
               onClick={onRetry}
-              className="h-8 min-h-[32px] px-2.5 text-xs font-semibold gap-1.5"
+              className="min-h-11 px-3 text-xs font-semibold gap-1.5"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Retry
@@ -115,7 +115,7 @@ export function LeaveBalanceCard({
             Not connected
           </Badge>
         </div>
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-muted/40 p-3.5 text-xs text-muted-foreground">
+        <div className="mt-4 flex items-start gap-2.5 text-sm text-muted-foreground">
           <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
             {envelope.reason ||
@@ -165,7 +165,7 @@ export function LeaveBalanceCard({
       </div>
 
       {/* Plan Balances */}
-      <div className="mt-4 space-y-3.5">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3">
         {balances.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">
             No active leave plans assigned.
@@ -178,33 +178,23 @@ export function LeaveBalanceCard({
                 : 0;
 
             return (
-              <div key={plan.planName} className="space-y-1.5">
-                <div className="flex items-baseline justify-between text-xs">
-                  <span className="font-semibold text-foreground">
-                    {plan.planName}
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-foreground">
-                    <span className="font-bold">{plan.available}</span> of{' '}
-                    <span className="font-bold">{plan.entitled}</span> {plan.unit} left
-                  </span>
-                </div>
-
-                {/* Visual Progress Bar (text is always present) */}
+              <div key={plan.planName} className="grid min-w-0 content-between justify-items-center gap-3 rounded-xl bg-muted/35 px-2 py-3 text-center">
+                <span className="wrap-anywhere text-xs font-semibold text-foreground">{plan.planName}</span>
                 <div
                   role="progressbar"
                   aria-label={`${plan.planName} balance`}
-                  aria-valuenow={plan.available}
-                  aria-valuemin={0}
-                  aria-valuemax={plan.entitled}
-                  className="h-2 w-full overflow-hidden rounded-full bg-muted/60"
+                  aria-valuenow={pct}
+                  aria-valuetext={`${plan.available} of ${plan.entitled} ${plan.unit} left`}
+                  className="grid size-20 shrink-0 place-items-center rounded-full p-1.5"
+                  style={{ background: `conic-gradient(${pct > 25 ? 'var(--primary)' : 'var(--color-amber-500)'} ${pct}%, var(--border) 0)` }}
                 >
-                  <div
-                    className={cn(
-                      'h-full rounded-full transition-all duration-300',
-                      pct > 25 ? 'bg-primary' : 'bg-amber-500'
-                    )}
-                    style={{ width: `${pct}%` }}
-                  />
+                  <div className="grid size-full min-w-0 content-center rounded-full bg-card px-0.5 leading-none text-foreground">
+                    <div className="tabular-nums">
+                      <span className="text-base font-semibold">{plan.available}</span>
+                      <span className="text-[10px] text-muted-foreground"> / <span>{plan.entitled}</span></span>
+                    </div>
+                    <span className="mt-1 text-[10px] text-muted-foreground">{plan.unit} left</span>
+                  </div>
                 </div>
               </div>
             );
@@ -219,8 +209,8 @@ export function LeaveBalanceCard({
         </p>
 
         {nextBooking ? (
-          <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-3 py-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2">
               <CalendarDays className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <span className="font-medium text-foreground">
                 {formatDate(nextBooking.from)} – {formatDate(nextBooking.to)}

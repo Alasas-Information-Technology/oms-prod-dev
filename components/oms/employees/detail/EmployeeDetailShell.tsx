@@ -271,6 +271,19 @@ export function EmployeeDetailShell({
     return () => transition?.cancel();
   }, [activeTab]);
 
+  const overviewUnavailable = overviewError && !overview && (
+    <Alert className="grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-xl">
+      <AlertCircle aria-hidden="true" />
+      <AlertTitle>Employee activity data couldn’t load</AlertTitle>
+      <AlertDescription className="flex flex-wrap items-center gap-3">
+        <span>Try again to refresh the overview and activity.</span>
+        <Button type="button" variant="outline" className="min-h-11" onClick={reloadOverview}>
+          <RefreshCw aria-hidden="true" /> Retry
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+
   const isRecordTab = [
     'personal',
     'career',
@@ -429,7 +442,7 @@ export function EmployeeDetailShell({
               <h2 ref={activityHeadingRef} tabIndex={-1} className="text-xl font-semibold text-foreground">Activity</h2>
               {overviewLoading ? (
                 <EmployeeDetailLoading title="Loading recent activity" description="Retrieving updates recorded for this employee." />
-              ) : (
+              ) : overviewUnavailable || (
                 <RecentActivityCard
                   envelope={overview?.activity}
                   limit={Infinity}
@@ -466,20 +479,64 @@ export function EmployeeDetailShell({
               data-testid="employee-detail-content"
               className="min-w-0"
             >
-              <div className={styles.workspaceHeading}>
-                <div>
-                  <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-                    {activeTab === 'overview'
-                      ? 'Overview'
-                      : activeTab.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
-                  </h2>
-                  <p className="mt-2 text-sm text-muted-foreground">The people, records and activity behind this employee.</p>
-                </div>
-              </div>
-
-              {/* Overview Tab Content (Zones 1, 2, 3) */}
-              {activeTab === 'overview' && profile ? (
-                <div className="mt-5 space-y-5">
+              <h2 className="sr-only">Overview</h2>
+              {profile ? (
+                <div className="space-y-5">
+                  {overviewUnavailable}
+                  {overviewLoading && !overview ? (
+                    <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
+                  ) : (
+                    <div className={styles.overviewGrid} data-testid="overview-zone-container">
+                      <div className={styles.overviewStack}>
+                        <LeaveBalanceCard
+                          envelope={overview?.leave}
+                          employeeId={id}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <ToDoCard
+                          completeness={completeness}
+                          employeeId={id}
+                          canEdit={Boolean(canEditCurrent)}
+                          isAsOf={Boolean(asOfVersion)}
+                          onNavigateTab={setActiveTab}
+                          onOpenDocumentAdd={handleOpenDocumentAdd}
+                        />
+                        <EfficiencyCard
+                          envelope={overview?.efficiency}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                      </div>
+                      <div className={styles.overviewStack}>
+                        <AttendanceCard
+                          envelope={overview?.attendance}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <OrganizationCard
+                          envelope={overview?.organization}
+                          employeeId={id}
+                          canEdit={Boolean(canEditCurrent)}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <ApprovalRouteCard
+                          envelope={overview?.approvalRoute}
+                          employeeId={id}
+                          canEdit={Boolean(canEditCurrent)}
+                          isAsOf={Boolean(asOfVersion)}
+                          onRetry={reloadOverview}
+                        />
+                        <RecentActivityCard
+                          envelope={overview?.activity}
+                          canViewHistory={canViewHistory}
+                          onNavigateTab={setActiveTab}
+                          onRetry={reloadOverview}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {!asOfVersion && can('EMPLOYEE_USER_LINK') && (
                     <PortalAccessPanel employeeId={canonicalId} compact onChanged={() => {
                       if (canonicalId.toLowerCase() !== id.toLowerCase()) {
@@ -489,71 +546,6 @@ export function EmployeeDetailShell({
                         reloadOverview();
                       }
                     }} />
-                  )}
-                  {overviewLoading && !overview ? (
-                    <EmployeeDetailLoading title="Loading employee overview" description="Retrieving reporting relationships, leave balances and recent activity." />
-                  ) : (
-                    <div
-                      className={styles.overviewGrid}
-                      data-testid="overview-zone-container"
-                    >
-
-                        <div className={styles.overviewStack}>
-                          <h3 className={styles.overviewLabel}>Team and reporting</h3>
-                          <OrganizationCard
-                            envelope={overview?.organization}
-                            employeeId={id}
-                            canEdit={Boolean(canEditCurrent)}
-                            isAsOf={Boolean(asOfVersion)}
-                            onRetry={reloadOverview}
-                          />
-                          <ApprovalRouteCard
-                            envelope={overview?.approvalRoute}
-                            employeeId={id}
-                            canEdit={Boolean(canEditCurrent)}
-                            isAsOf={Boolean(asOfVersion)}
-                            onRetry={reloadOverview}
-                          />
-                        </div>
-                      <div className={styles.overviewStack}>
-                        <h3 className={styles.overviewLabel}>Record</h3>
-                        <ToDoCard
-                          completeness={completeness}
-                          employeeId={id}
-                          canEdit={Boolean(canEditCurrent)}
-                          isAsOf={Boolean(asOfVersion)}
-                          onNavigateTab={(tab) => setActiveTab(tab)}
-                          onOpenDocumentAdd={handleOpenDocumentAdd}
-                        />
-
-                      </div>
-
-                      <div className={styles.operations}>
-                        <h3 className={styles.overviewLabel}>Work and activity</h3>
-                        <LeaveBalanceCard
-                          envelope={overview?.leave}
-                          employeeId={id}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <AttendanceCard
-                          envelope={overview?.attendance}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <EfficiencyCard
-                          envelope={overview?.efficiency}
-                          isAsOf={Boolean(asOfVersion)}
-                          onRetry={reloadOverview}
-                        />
-                        <RecentActivityCard
-                          envelope={overview?.activity}
-                          canViewHistory={canViewHistory}
-                          onNavigateTab={(tab) => setActiveTab(tab)}
-                          onRetry={reloadOverview}
-                        />
-                      </div>
-                    </div>
                   )}
                   <div className={styles.recordDetails}>
                     <h3 className={styles.overviewLabel}>Employee details</h3>

@@ -403,6 +403,7 @@ describe('DV5: Overview Right Zone (To-Do, Leave, Attendance, Efficiency, Activi
 
       expect(screen.getByText('Leave balance')).toBeInTheDocument();
       expect(screen.getByText('Annual Leave')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: 'Annual Leave balance' })).toHaveAttribute('aria-valuetext', '22 of 30 days left');
       expect(screen.getByText('22')).toBeInTheDocument();
       expect(screen.getByText('30')).toBeInTheDocument();
       expect(screen.getAllByText(/days left/i).length).toBeGreaterThan(0);

@@ -279,13 +279,14 @@ function DashboardPageContent() {
         <Select value={persona} onValueChange={handlePersonaChange}>
           <SelectTrigger
             id="persona-selector"
-            className="h-9 min-w-[180px] max-w-[220px] gap-2 border-border bg-card hover:bg-muted/80 text-foreground shadow-xs transition-all text-xs font-medium cursor-pointer"
+            size="lg"
+            className="w-auto gap-2 rounded-lg border-border bg-card px-3 text-xs font-medium shadow-none hover:bg-muted"
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary shrink-0">
                 <ActivePersonaIcon className="h-3 w-3" />
               </div>
-              <SelectValue placeholder="Select persona" />
+              <SelectValue placeholder="Select persona">{activePersonaMeta?.label}</SelectValue>
             </div>
           </SelectTrigger>
           <SelectContent align="end" className="w-72 shadow-lg">

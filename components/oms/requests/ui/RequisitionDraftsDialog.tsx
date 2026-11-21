@@ -34,8 +34,6 @@ import {
   listOwnedRequisitionDrafts,
   type OwnedRequisitionDraft,
 } from "@/lib/request-flow/api";
-import SidebarInsetLoader from "@/components/ui/sidebarinsetloader";
-import AiOrb from "@/components/ui/ai-orb";
 import Loader from "@/components/ui/loader";
 
 interface Props {
