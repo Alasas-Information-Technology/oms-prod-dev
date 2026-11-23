@@ -1,19 +1,33 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+} from "react";
+
 import { useRouter } from "next/navigation";
+
 import {
   ArrowLeft,
-  BriefcaseBusiness,
   Check,
+  CheckCheck,
+  MessageCircle,
 } from "lucide-react";
 
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+
+import { DatePickerField } from "@/components/shared/DatePickerField";
+
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { toast } from "@/components/ui/sonner";
 
@@ -27,10 +41,45 @@ import {
 
 type Props = {
   initialDate?: string;
+  editId?: string;
 };
+
+function parseDate(
+  value: string,
+): Date | undefined {
+  if (!validWorkDate(value)) {
+    return undefined;
+  }
+
+  const [year, month, day] =
+    value.split("-").map(Number);
+
+  return new Date(
+    year,
+    month - 1,
+    day,
+  );
+}
+
+function toDateKey(
+  date: Date | undefined,
+): string {
+  if (!date) return "";
+
+  return [
+    date.getFullYear(),
+    String(
+      date.getMonth() + 1,
+    ).padStart(2, "0"),
+    String(
+      date.getDate(),
+    ).padStart(2, "0"),
+  ].join("-");
+}
 
 export function WorkEntryEditor({
   initialDate,
+  editId,
 }: Props) {
   const router = useRouter();
 
@@ -38,63 +87,112 @@ export function WorkEntryEditor({
     entries,
     ready,
     needsLogin,
+    error,
     save,
   } = useWorkManagement();
 
-  const [date, setDate] = useState(
-    initialDate &&
+  const [date, setDate] =
+    useState(() =>
+      initialDate &&
       validWorkDate(initialDate) &&
       initialDate <= todayWorkDate()
-      ? initialDate
-      : todayWorkDate(),
-  );
+        ? initialDate
+        : todayWorkDate(),
+    );
 
-  const [details, setDetails] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [details, setDetails] =
+    useState("");
+
+  const [saving, setSaving] =
+    useState(false);
+
+  const original = editId
+    ? entries.find(
+        (entry) =>
+          entry.id === editId,
+      )
+    : null;
 
   const existing = entries.find(
-    (entry) => entry.date === date,
+    (entry) =>
+      entry.date === date,
   );
 
+  const current =
+    original ?? existing;
+
+  const locked =
+    current?.reviewStatus === "accepted" ||
+    existing?.reviewStatus === "accepted";
+
   useEffect(() => {
-    if (ready) {
-      setDetails(existing?.details ?? "");
-    }
-  }, [ready, date, existing?.details]);
+    if (!ready) return;
 
-  const goBack = () => {
-    router.push(
-      `/app/work-management?date=${encodeURIComponent(date)}`,
+    setDetails(
+      current?.details ?? "",
     );
-  };
+  }, [
+    ready,
+    date,
+    current?.id,
+    current?.details,
+  ]);
 
-  const saveDay = () => {
+  const goBack = () =>
+    router.push(
+      `/app/work-management?date=${encodeURIComponent(
+        date || todayWorkDate(),
+      )}`,
+    );
+
+  const onSave = async () => {
     if (
       !ready ||
       saving ||
-      !details.trim() ||
+      locked
+    ) {
+      return;
+    }
+
+    if (
       !validWorkDate(date) ||
       date > todayWorkDate()
     ) {
+      toast.error(
+        "Choose a valid work date that is not in the future.",
+      );
+      return;
+    }
+
+    if (
+      !details.trim() ||
+      details.trim().length > 12000
+    ) {
+      toast.error(
+        "Enter 1 to 12,000 characters describing your work.",
+      );
       return;
     }
 
     setSaving(true);
 
     try {
-      save({ date, details });
+      save(
+        { date, details },
+        current?.id,
+      );
 
       toast.success(
-        existing
-          ? "Daily work updated."
-          : "Daily work saved.",
+        current
+          ? "Daily work updated and submitted for review."
+          : "Daily work saved for manager review.",
       );
 
       goBack();
-    } catch (error) {
+    } catch (reason) {
       toast.error(
-        error instanceof Error
-          ? error.message
+        reason instanceof Error
+          ? reason.message
           : "Unable to save daily work.",
       );
     } finally {
@@ -102,153 +200,204 @@ export function WorkEntryEditor({
     }
   };
 
-  const breadcrumbs = [
-    {
-      label: "Work Management",
-      href: "/app/work-management",
-    },
-    {
-      label: existing ? "Edit Work" : "Add Work",
-      isCurrent: true,
-    },
-  ];
-
   return (
-    <div className="min-h-full w-full bg-background pb-10">
-      <PageBarBreadcrumbs crumbs={breadcrumbs} />
+    <div className="min-h-full w-full min-w-0 bg-background pb-10">
+      <PageBarBreadcrumbs
+        crumbs={[
+          {
+            label: "Work Management",
+            href: "/app/work-management",
+          },
+          {
+            label: current
+              ? "Edit Work"
+              : "Add Work",
+            isCurrent: true,
+          },
+        ]}
+      />
 
-      <div className="mx-auto max-w-[1024px] space-y-5 px-4 py-5 sm:px-6">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto w-full max-w-[920px] space-y-5 px-4 py-5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
-            size="sm"
+            type="button"
             variant="outline"
+            size="sm"
             onClick={goBack}
           >
-            <ArrowLeft className="mr-1 size-4" />
+            <ArrowLeft className="size-4" />
             Back
           </Button>
 
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <BriefcaseBusiness className="size-5" />
-            </div>
+          <div>
+            <h1 className="text-2xl font-bold text-[#252d55]">
+              {current
+                ? "Edit Work"
+                : "Add Work"}
+            </h1>
 
-            <div>
-              <h1 className="text-2xl font-bold text-[#252d55]">
-                {existing ? "Edit Work" : "Add Work"}
-              </h1>
-
-              <p className="text-sm text-slate-500">
-                Record all your work for a day in a single submission.
-              </p>
-            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              Write all completed tasks in one entry for
+              the selected date.
+            </p>
           </div>
         </div>
 
-        {needsLogin ? (
-          <Card surface="bordered">
-            <CardContent className="text-sm text-slate-600">
-              Please sign in before recording work.
-            </CardContent>
-          </Card>
-        ) : !ready ? (
-          <Card surface="bordered">
-            <CardContent className="text-sm text-slate-500">
-              Loading...
-            </CardContent>
-          </Card>
+        {needsLogin ||
+        error ||
+        !ready ? (
+          <Alert
+            variant={
+              error
+                ? "destructive"
+                : "default"
+            }
+          >
+            <AlertDescription>
+              {needsLogin
+                ? "Please sign in to edit work."
+                : error ||
+                  "Loading..."}
+            </AlertDescription>
+          </Alert>
         ) : (
           <Card
             surface="bordered"
-            className="bg-white p-5 sm:p-7"
+            className="gap-5 bg-white"
           >
-            <CardContent>
-              <form
-                className="space-y-5"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  saveDay();
-                }}
+            {locked && (
+              <Alert
+                variant="info"
+                className="border-blue-200 bg-blue-50 text-blue-900"
               >
-                <div className="space-y-2">
-                  <Label htmlFor="work-date">
-                    Work Date
-                  </Label>
+                <CheckCheck className="size-4 text-blue-600" />
 
-                  <Input
-                    id="work-date"
-                    type="date"
-                    value={date}
-                    max={todayWorkDate()}
-                    onChange={(event) =>
-                      setDate(event.target.value)
-                    }
-                    required
-                    inputSize="md"
-                    className="max-w-xs"
-                  />
+                <AlertDescription className="text-blue-900">
+                  This day's work has been accepted.
+                  Editing and deleting are no longer allowed.
+                </AlertDescription>
+              </Alert>
+            )}
 
-                  <p className="text-xs text-slate-500">
-                    {validWorkDate(date)
-                      ? formatWorkDate(date)
-                      : "Choose a valid date"}
-                  </p>
-                </div>
+            {current?.reviewNote && (
+              <Alert
+                variant="info"
+                className="border-blue-200 bg-blue-50 text-blue-900"
+              >
+                <MessageCircle className="size-4 text-blue-600" />
 
-                <div className="space-y-2">
-                  <Label htmlFor="work-details">
-                    What work did you complete? *
-                  </Label>
+                <AlertTitle className="text-blue-900">
+                  {current.reviewStatus ===
+                  "inquiry"
+                    ? "More Inquiry Requested"
+                    : "Previous Manager Inquiry"}
+                </AlertTitle>
 
-                  <p className="text-xs text-slate-500">
-                    Write all the tasks you worked on today.
-                    Put each task on a new line or write a short summary.
-                  </p>
+                <AlertDescription className="whitespace-pre-wrap break-words text-sm leading-6 text-blue-900">
+                  <span className="font-semibold">
+                    Manager's Remarks:
+                  </span>{" "}
+                  {current.reviewNote}
+                </AlertDescription>
+              </Alert>
+            )}
 
-                  <Textarea
-                    id="work-details"
-                    value={details}
-                    onChange={(event) =>
-                      setDetails(event.target.value)
-                    }
-                    maxLength={12000}
-                    rows={12}
-                    required
-                    className="min-h-[260px] resize-y text-sm leading-7"
-                    placeholder="Write everything you worked on today. You can put each task on a new line."
-                  />
+            <form
+              className="space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onSave();
+              }}
+            >
+              <div className="max-w-[320px] space-y-1">
+                <DatePickerField
+                  label="Work Date"
+                  placeholder="Select date"
+                  dateFormat="dd/MM/yyyy"
+                  value={parseDate(date)}
+                  maxDate={parseDate(
+                    todayWorkDate(),
+                  )}
+                  disabled={
+                    Boolean(original) ||
+                    locked
+                  }
+                  onChange={(value) =>
+                    setDate(
+                      toDateKey(value),
+                    )
+                  }
+                />
 
-                  <p className="text-right text-xs text-slate-400">
-                    {details.length.toLocaleString()} / 12,000 characters
-                  </p>
-                </div>
+                <p className="text-xs text-slate-500">
+                  {date &&
+                  validWorkDate(date)
+                    ? formatWorkDate(date)
+                    : "Choose a date"}
+                </p>
+              </div>
 
-                <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={goBack}
-                  >
-                    Cancel
-                  </Button>
+              <div className="space-y-2">
+                <Label htmlFor="daily-work-description">
+                  What work did you complete? *
+                </Label>
 
-                  <Button
-                    type="submit"
-                    disabled={
-                      saving ||
-                      !details.trim() ||
-                      !validWorkDate(date) ||
-                      date > todayWorkDate()
-                    }
-                  >
-                    <Check className="mr-1 size-4" />
-                    {existing
+                <p className="text-xs text-slate-500">
+                  Write everything completed on that date,
+                  one task per line if needed.
+                </p>
+
+                <Textarea
+                  id="daily-work-description"
+                  value={details}
+                  onChange={(event) =>
+                    setDetails(
+                      event.target.value,
+                    )
+                  }
+                  rows={12}
+                  maxLength={12000}
+                  disabled={locked}
+                  required
+                  placeholder="Describe the work you completed today..."
+                  className="min-h-[250px] resize-y text-sm leading-7"
+                />
+
+                <p className="text-right text-xs text-slate-400">
+                  {details.length.toLocaleString()} / 12,000 characters
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={goBack}
+                >
+                  Cancel
+                </Button>
+
+                <Button
+                  type="submit"
+                  disabled={
+                    saving ||
+                    locked ||
+                    !ready ||
+                    !validWorkDate(date) ||
+                    date > todayWorkDate() ||
+                    !details.trim()
+                  }
+                >
+                  <Check className="size-4" />
+
+                  {saving
+                    ? "Saving..."
+                    : current
                       ? "Save Changes"
                       : "Save Work"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
+                </Button>
+              </div>
+            </form>
           </Card>
         )}
       </div>

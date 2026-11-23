@@ -17,65 +17,90 @@ import {
   type WorkEntryInput,
 } from "@/lib/work-management";
 
-type WorkState = {
-  userId: string | null;
-  entries: WorkEntry[];
-};
-
 export function useWorkManagement() {
   const { user, isLoading } = useAuth();
 
   const userId = user?.userId ?? null;
 
-  const [state, setState] = useState<WorkState>({
-    userId: null,
-    entries: [],
-  });
+  const [entries, setEntries] =
+    useState<WorkEntry[]>([]);
+
+  const [loadedFor, setLoadedFor] =
+    useState<string | null>(null);
+
+  const [error, setError] = useState("");
 
   const reload = useCallback(() => {
-    setState({
-      userId,
-      entries: userId
-        ? loadWorkEntries(userId)
-        : [],
-    });
+    if (!userId) {
+      setEntries([]);
+      setLoadedFor(null);
+      return;
+    }
+
+    try {
+      setEntries(loadWorkEntries(userId));
+      setError("");
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to load daily work.",
+      );
+    } finally {
+      setLoadedFor(userId);
+    }
   }, [userId]);
 
   useEffect(() => {
+    setLoadedFor(null);
     reload();
-
-    window.addEventListener("storage", reload);
-
-    window.addEventListener(
-      "diez-work-management-changed",
-      reload,
-    );
-
-    return () => {
-      window.removeEventListener("storage", reload);
-
-      window.removeEventListener(
-        "diez-work-management-changed",
-        reload,
-      );
-    };
   }, [reload]);
 
+  useEffect(() => {
+    if (!userId) return;
+
+    const onStorage = (
+      event: StorageEvent,
+    ) => {
+      if (
+        event.key ===
+        `diez-oms-work-management-v1:${userId}`
+      ) {
+        reload();
+      }
+    };
+
+    window.addEventListener(
+      "storage",
+      onStorage,
+    );
+
+    return () =>
+      window.removeEventListener(
+        "storage",
+        onStorage,
+      );
+  }, [userId, reload]);
+
   const save = useCallback(
-    (input: WorkEntryInput, id?: string) => {
+    (
+      input: WorkEntryInput,
+      id?: string,
+    ) => {
       if (!userId) {
-        throw new Error("Please sign in to save work.");
+        throw new Error(
+          "Please sign in to save your work.",
+        );
       }
 
-      const entry = saveWorkEntry(
+      const result = saveWorkEntry(
         userId,
         input,
         id,
       );
 
       reload();
-
-      return entry;
+      return result;
     },
     [userId, reload],
   );
@@ -83,11 +108,12 @@ export function useWorkManagement() {
   const remove = useCallback(
     (id: string) => {
       if (!userId) {
-        throw new Error("Please sign in to delete work.");
+        throw new Error(
+          "Please sign in to delete your work.",
+        );
       }
 
       deleteWorkEntry(userId, id);
-
       reload();
     },
     [userId, reload],
@@ -95,17 +121,21 @@ export function useWorkManagement() {
 
   return {
     entries:
-      state.userId === userId
-        ? state.entries
+      loadedFor === userId
+        ? entries
         : [],
 
     ready:
       !isLoading &&
-      Boolean(userId) &&
-      state.userId === userId,
+      !!userId &&
+      loadedFor === userId &&
+      !error,
 
-    needsLogin: !isLoading && !userId,
+    needsLogin:
+      !isLoading && !userId,
 
+    error,
+    reload,
     save,
     remove,
   };

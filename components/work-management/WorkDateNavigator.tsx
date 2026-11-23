@@ -4,175 +4,184 @@
 import { useMemo, useState } from "react";
 
 import {
-  CalendarDays,
   Check,
+  CheckCheck,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Card } from "@/components/ui/card";
 
 import {
   todayWorkDate,
-  validWorkDate,
+  type WorkReviewStatus,
 } from "@/lib/work-management";
 
 type Props = {
   selectedDate: string;
   datesWithWork: Set<string>;
+  reviewStatusByDate?: Record<
+    string,
+    WorkReviewStatus
+  >;
   onChange: (date: string) => void;
 };
 
-function atNoon(date: string): Date {
-  return new Date(`${date}T12:00:00`);
+function asUtcDate(value: string) {
+  return new Date(
+    `${value}T12:00:00.000Z`,
+  );
 }
 
-function dateKey(date: Date): string {
-  const y = date.getFullYear();
-
-  const m = String(
-    date.getMonth() + 1,
-  ).padStart(2, "0");
-
-  const d = String(
-    date.getDate(),
-  ).padStart(2, "0");
-
-  return `${y}-${m}-${d}`;
+function dateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
 }
 
-function shiftDays(
-  date: string,
-  amount: number,
-): string {
-  const next = atNoon(date);
-  next.setDate(next.getDate() + amount);
+function shiftDate(
+  value: string,
+  days: number,
+) {
+  const date = asUtcDate(value);
+  date.setUTCDate(
+    date.getUTCDate() + days,
+  );
 
-  return dateKey(next);
+  return dateKey(date);
+}
+
+function weekStart(value: string) {
+  const date = asUtcDate(value);
+  const offset =
+    (date.getUTCDay() + 6) % 7;
+
+  date.setUTCDate(
+    date.getUTCDate() - offset,
+  );
+
+  return dateKey(date);
+}
+
+function labelForWeek(
+  start: string,
+  end: string,
+) {
+  const format = (date: string) =>
+    new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).format(asUtcDate(date));
+
+  return `${format(start)} – ${format(end)}`;
 }
 
 export function WorkDateNavigator({
   selectedDate,
   datesWithWork,
+  reviewStatusByDate = {},
   onChange,
 }: Props) {
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [currentWeek, setCurrentWeek] =
+    useState(() => weekStart(selectedDate));
+
+  const week = useMemo(
+    () =>
+      Array.from(
+        { length: 7 },
+        (_, i) =>
+          shiftDate(currentWeek, i),
+      ),
+    [currentWeek],
+  );
 
   const today = todayWorkDate();
-
-  const week = useMemo(() => {
-    const chosen = validWorkDate(selectedDate)
-      ? selectedDate
-      : todayWorkDate();
-
-    const day = atNoon(chosen).getDay();
-
-    const monday = shiftDays(
-      chosen,
-      -((day + 6) % 7),
-    );
-
-    return Array.from(
-      { length: 7 },
-      (_, i) => shiftDays(monday, i),
-    );
-  }, [selectedDate]);
+  const nextWeek = shiftDate(
+    currentWeek,
+    7,
+  );
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Card
+      surface="bordered"
+      padding="sm"
+      className="gap-3 bg-white"
+    >
+      <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-[#252d55]">
-          Select a work date
+          {labelForWeek(
+            week[0],
+            week[6],
+          )}
         </h3>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Button
-            type="button"
-            size="sm"
+            size="icon-sm"
             variant="outline"
-            onClick={() => onChange(today)}
-          >
-            Today
-          </Button>
-
-          <Button
             type="button"
-            size="icon"
-            variant="outline"
             aria-label="Previous week"
             onClick={() =>
-              onChange(shiftDays(selectedDate, -7))
+              setCurrentWeek(
+                shiftDate(
+                  currentWeek,
+                  -7,
+                ),
+              )
             }
           >
             <ChevronLeft className="size-4" />
           </Button>
 
           <Button
-            type="button"
-            size="icon"
+            size="icon-sm"
             variant="outline"
+            type="button"
             aria-label="Next week"
-            disabled={
-              shiftDays(selectedDate, 7) > today
-            }
+            disabled={nextWeek > today}
             onClick={() =>
-              onChange(shiftDays(selectedDate, 7))
+              setCurrentWeek(
+                nextWeek,
+              )
             }
           >
             <ChevronRight className="size-4" />
           </Button>
-
-          <Popover
-            open={calendarOpen}
-            onOpenChange={setCalendarOpen}
-          >
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-              >
-                <CalendarDays className="mr-1 size-4" />
-                Choose date
-              </Button>
-            </PopoverTrigger>
-
-            <PopoverContent
-              align="end"
-              className="w-auto p-0"
-            >
-              <Calendar
-                mode="single"
-                selected={atNoon(selectedDate)}
-                disabled={{
-                  after: atNoon(today),
-                }}
-                onSelect={(date) => {
-                  if (!date) return;
-
-                  onChange(dateKey(date));
-                  setCalendarOpen(false);
-                }}
-              />
-            </PopoverContent>
-          </Popover>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {week.map((date) => {
-          const day = atNoon(date);
+          const selected =
+            selectedDate === date;
 
-          const selected = date === selectedDate;
-          const disabled = date > today;
-          const hasWork = datesWithWork.has(date);
+          const hasWork =
+            datesWithWork.has(date);
+
+          const accepted =
+            hasWork &&
+            reviewStatusByDate[date] ===
+              "accepted";
+
+          const status = accepted
+            ? "Accepted"
+            : hasWork
+              ? "Work recorded"
+              : "No work";
+
+          const day = asUtcDate(date);
+
+          const disabled =
+            date > today;
+
+          const weekday =
+            new Intl.DateTimeFormat(
+              "en-GB",
+              {
+                weekday: "short",
+                timeZone: "UTC",
+              },
+            ).format(day);
 
           return (
             <button
@@ -180,37 +189,54 @@ export function WorkDateNavigator({
               type="button"
               disabled={disabled}
               aria-pressed={selected}
-              aria-label={`${date}${hasWork ? ", work recorded" : ""}`}
-              onClick={() => onChange(date)}
-              className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              aria-label={`${weekday} ${date}: ${status}`}
+              title={`${date}: ${status}`}
+              onClick={() =>
+                onChange(date)
+              }
+              className={`flex min-h-[78px] flex-col items-center justify-start gap-1 rounded-xl border px-1 py-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 selected
                   ? "border-blue-500 bg-blue-50 text-blue-700"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-slate-50"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50"
               }`}
             >
-              <span className="text-[11px] font-medium">
-                {day.toLocaleDateString("en-GB", {
-                  weekday: "short",
-                })}
+              <span className="text-[10px] font-medium sm:text-xs">
+                {weekday}
               </span>
 
-              <span className="text-lg font-bold">
-                {day.getDate()}
+              <span className="text-base font-semibold sm:text-lg">
+                {day.getUTCDate()}
               </span>
 
-              <span className="flex h-4 w-4 items-center justify-center">
-                {hasWork && (
-                  <Check
-                    className="size-4 text-blue-600"
-                    strokeWidth={3}
-                    aria-hidden="true"
+              <span className="flex h-4 items-center justify-center text-blue-600">
+                {accepted ? (
+                  <CheckCheck
+                    className="size-4"
+                    aria-label="Manager accepted"
                   />
-                )}
+                ) : hasWork ? (
+                  <Check
+                    className="size-4"
+                    aria-label="Awaiting manager approval"
+                  />
+                ) : null}
               </span>
             </button>
           );
         })}
       </div>
-    </div>
+
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+        <span className="inline-flex items-center gap-1">
+          <Check className="size-3.5 text-blue-600" />
+          Submitted / awaiting approval
+        </span>
+
+        <span className="inline-flex items-center gap-1">
+          <CheckCheck className="size-3.5 text-blue-600" />
+          Accepted by manager
+        </span>
+      </p>
+    </Card>
   );
 }

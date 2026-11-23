@@ -3,12 +3,12 @@
 
 import {
   ClipboardList,
-  FileText,
   Pencil,
   Trash2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 import {
   AlertDialog,
@@ -22,7 +22,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-import type { WorkEntry } from "@/lib/work-management";
+import type {
+  WorkEntry,
+} from "@/lib/work-management";
 
 type Props = {
   entries: WorkEntry[];
@@ -41,43 +43,65 @@ export function WorkEntryList({
 
   if (!entry) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-12 text-center">
+      <Card
+        surface="bordered"
+        className="items-center gap-3 border-dashed bg-slate-50/50 py-10 text-center"
+      >
         <ClipboardList className="size-9 text-slate-400" />
 
         <p className="text-sm font-semibold text-[#252d55]">
-          Nothing recorded for this day
+          Nothing recorded for this date
         </p>
 
         <p className="text-xs text-slate-500">
-          Write everything you worked on in a single daily entry.
+          Write everything you completed in one daily entry.
         </p>
 
-        <Button size="sm" onClick={onAdd}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={onAdd}
+        >
           Add Work
         </Button>
-      </div>
+      </Card>
     );
   }
 
-  return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <FileText className="size-4 text-blue-600" />
+  const locked =
+    entry.reviewStatus === "accepted";
 
-          <h3 className="text-sm font-semibold text-[#252d55]">
-            Work completed
+  return (
+    <Card
+      surface="bordered"
+      className="gap-4 bg-white"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-[#252d55]">
+            Work Completed
           </h3>
+
+          <p className="mt-1 text-xs text-slate-500">
+            {locked
+              ? "Accepted · editing and deleting disabled"
+              : entry.reviewStatus === "inquiry"
+                ? "More inquiry · you can update and resubmit"
+                : "Awaiting manager acceptance · editing and deleting allowed"}
+          </p>
         </div>
 
         <div className="flex items-center gap-1">
           <Button
             type="button"
+            variant="outline"
             size="sm"
-            variant="ghost"
-            onClick={() => onEdit(entry)}
+            disabled={locked}
+            onClick={() =>
+              onEdit(entry)
+            }
           >
-            <Pencil className="mr-1 size-3.5" />
+            <Pencil className="size-3.5" />
             Edit
           </Button>
 
@@ -85,11 +109,12 @@ export function WorkEntryList({
             <AlertDialogTrigger asChild>
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
-                variant="ghost"
-                className="text-rose-600 hover:text-rose-700"
+                disabled={locked}
+                className="text-rose-600"
               >
-                <Trash2 className="mr-1 size-3.5" />
+                <Trash2 className="size-3.5" />
                 Delete
               </Button>
             </AlertDialogTrigger>
@@ -101,8 +126,8 @@ export function WorkEntryList({
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>
-                  Everything recorded for this date will be deleted
-                  from this browser. This cannot be undone.
+                  Your saved description for this date will be deleted.
+                  You cannot undo this action.
                 </AlertDialogDescription>
               </AlertDialogHeader>
 
@@ -112,7 +137,9 @@ export function WorkEntryList({
                 </AlertDialogCancel>
 
                 <AlertDialogAction
-                  onClick={() => onDelete(entry)}
+                  onClick={() =>
+                    onDelete(entry)
+                  }
                   className="bg-rose-600 text-white hover:bg-rose-700"
                 >
                   Delete Work
@@ -123,9 +150,9 @@ export function WorkEntryList({
         </div>
       </div>
 
-      <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
+      <p className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-700">
         {entry.details}
       </p>
-    </article>
+    </Card>
   );
 }

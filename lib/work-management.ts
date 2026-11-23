@@ -1,18 +1,28 @@
 
+export type WorkReviewStatus =
+  | "pending"
+  | "inquiry"
+  | "accepted";
+
 export type WorkEntry = {
   id: string;
   date: string;
   details: string;
   createdAt: string;
   updatedAt: string;
+  reviewStatus: WorkReviewStatus;
+  reviewNote: string | null;
 };
 
-export type WorkEntryInput = Pick<WorkEntry, "date" | "details">;
+export type WorkEntryInput = Pick<
+  WorkEntry,
+  "date" | "details"
+>;
 
-const PREFIX = "diez-oms-work-management-v1";
+const KEY_PREFIX = "diez-oms-work-management-v1:";
 
-function storageKey(userId: string): string {
-  return `${PREFIX}:${userId}`;
+function storageKey(userId: string) {
+  return `${KEY_PREFIX}${userId}`;
 }
 
 export function todayWorkDate(): string {
@@ -24,7 +34,7 @@ export function todayWorkDate(): string {
   }).formatToParts(new Date());
 
   const part = (name: string) =>
-    parts.find((item) => item.type === name)?.value ?? "";
+    parts.find((value) => value.type === name)?.value ?? "";
 
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
@@ -32,11 +42,11 @@ export function todayWorkDate(): string {
 export function validWorkDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
-  const date = new Date(`${value}T00:00:00.000Z`);
+  const parsed = new Date(`${value}T12:00:00.000Z`);
 
   return (
-    Number.isFinite(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
+    Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
   );
 }
 
@@ -52,116 +62,108 @@ export function formatWorkDate(value: string): string {
   }).format(new Date(`${value}T12:00:00.000Z`));
 }
 
-function normalizedEntry(value: unknown): WorkEntry | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return null;
+function normalizeReviewStatus(
+  value: unknown,
+): WorkReviewStatus {
+  if (value === "accepted") return "accepted";
+
+  if (
+    value === "inquiry" ||
+    value === "clarification"
+  ) {
+    return "inquiry";
   }
+
+  return "pending";
+}
+
+function normalizeEntry(value: unknown): WorkEntry | null {
+  if (!value || typeof value !== "object") return null;
 
   const item = value as Record<string, unknown>;
 
   if (
-    typeof item.id !== "string" ||
-    item.id.startsWith("demo-") ||
     typeof item.date !== "string" ||
     !validWorkDate(item.date)
   ) {
     return null;
   }
 
-  const oldTitle =
-    typeof item.title === "string" ? item.title.trim() : "";
-  const description =
-    typeof item.details === "string" ? item.details.trim() : "";
+  if (typeof item.details !== "string") return null;
 
-  const details = [oldTitle, description]
-    .filter(Boolean)
-    .join("\n");
-
-  if (!details) return null;
-
-  const createdAt =
-    typeof item.createdAt === "string"
-      ? item.createdAt
-      : `${item.date}T00:00:00.000Z`;
-
-  const updatedAt =
-    typeof item.updatedAt === "string"
-      ? item.updatedAt
-      : createdAt;
+  const now = new Date().toISOString();
 
   return {
-    id: item.date,
+    id:
+      typeof item.id === "string" && item.id
+        ? item.id
+        : item.date,
+
     date: item.date,
-    details,
-    createdAt,
-    updatedAt,
+    details: item.details,
+
+    createdAt:
+      typeof item.createdAt === "string"
+        ? item.createdAt
+        : now,
+
+    updatedAt:
+      typeof item.updatedAt === "string"
+        ? item.updatedAt
+        : now,
+
+    reviewStatus: normalizeReviewStatus(
+      item.reviewStatus,
+    ),
+
+    reviewNote:
+      typeof item.reviewNote === "string"
+        ? item.reviewNote
+        : typeof item.managerRemarks === "string"
+          ? item.managerRemarks
+          : null,
   };
 }
 
-export function loadWorkEntries(userId: string): WorkEntry[] {
-  if (typeof window === "undefined") return [];
+export function loadWorkEntries(
+  userId: string,
+): WorkEntry[] {
+  if (!userId || typeof window === "undefined") {
+    return [];
+  }
+
+  const text = window.localStorage.getItem(
+    storageKey(userId),
+  );
+
+  if (!text) return [];
+
+  let parsed: unknown;
 
   try {
-    const stored = window.localStorage.getItem(storageKey(userId));
-    const parsed: unknown = stored ? JSON.parse(stored) : [];
-    const oldEntries = Array.isArray(parsed) ? parsed : [];
-
-    const converted = oldEntries
-      .map(normalizedEntry)
-      .filter((item): item is WorkEntry => item !== null)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
-    const grouped = new Map<string, WorkEntry>();
-
-    for (const entry of converted) {
-      const existing = grouped.get(entry.date);
-
-      grouped.set(
-        entry.date,
-        existing
-          ? {
-              ...existing,
-              details: `${existing.details}\n\n${entry.details}`,
-              updatedAt:
-                existing.updatedAt > entry.updatedAt
-                  ? existing.updatedAt
-                  : entry.updatedAt,
-            }
-          : entry,
-      );
-    }
-
-    const entries = [...grouped.values()].sort((a, b) =>
-      b.date.localeCompare(a.date),
-    );
-
-    const cleaned = JSON.stringify(entries);
-
-    if (stored !== cleaned) {
-      window.localStorage.setItem(storageKey(userId), cleaned);
-    }
-
-    window.localStorage.removeItem(
-      `${PREFIX}:sample-week-v1:${userId}`,
-    );
-
-    return entries;
+    parsed = JSON.parse(text);
   } catch {
     return [];
   }
+
+  if (!Array.isArray(parsed)) return [];
+
+  return parsed
+    .map(normalizeEntry)
+    .filter(
+      (entry): entry is WorkEntry =>
+        entry !== null,
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-function writeWorkEntries(
+function persist(
   userId: string,
   entries: WorkEntry[],
-): void {
+) {
   window.localStorage.setItem(
     storageKey(userId),
     JSON.stringify(entries),
-  );
-
-  window.dispatchEvent(
-    new CustomEvent("diez-work-management-changed"),
   );
 }
 
@@ -170,55 +172,117 @@ export function saveWorkEntry(
   input: WorkEntryInput,
   id?: string,
 ): WorkEntry {
-  const date = input.date.trim();
-  const details = input.details.trim();
-
-  if (!validWorkDate(date) || date > todayWorkDate()) {
+  if (!userId) {
     throw new Error(
-      "Select a valid date that is not in the future.",
+      "Please sign in to save your work.",
     );
   }
 
-  if (id && id !== date) {
-    throw new Error("The selected work date has changed.");
+  if (
+    !validWorkDate(input.date) ||
+    input.date > todayWorkDate()
+  ) {
+    throw new Error(
+      "Choose a valid work date that is not in the future.",
+    );
   }
+
+  const details = input.details.trim();
 
   if (!details || details.length > 12000) {
     throw new Error(
-      "Enter a work description of up to 12,000 characters.",
+      "Enter 1 to 12,000 characters describing your work.",
     );
   }
 
-  const entries = loadWorkEntries(userId);
-  const existing = entries.find((entry) => entry.date === date);
+  const all = loadWorkEntries(userId);
+
+  const existing = id
+    ? all.find((entry) => entry.id === id)
+    : all.find(
+        (entry) => entry.date === input.date,
+      );
+
+  const sameDate = all.find(
+    (entry) => entry.date === input.date,
+  );
+
+  if (
+    existing?.reviewStatus === "accepted" ||
+    sameDate?.reviewStatus === "accepted"
+  ) {
+    throw new Error(
+      "This day's work has been accepted and cannot be edited.",
+    );
+  }
+
+  if (
+    existing &&
+    sameDate &&
+    existing.id !== sameDate.id
+  ) {
+    throw new Error(
+      "An entry already exists for the selected date.",
+    );
+  }
+
   const now = new Date().toISOString();
 
-  const entry: WorkEntry = {
-    id: date,
-    date,
+  const updated: WorkEntry = {
+    id: existing?.id ?? input.date,
+    date: input.date,
     details,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
+    reviewStatus: "pending",
+    reviewNote: existing?.reviewNote ?? null,
   };
 
-  writeWorkEntries(
+  persist(
     userId,
-    [...entries.filter((item) => item.date !== date), entry].sort(
-      (a, b) => b.date.localeCompare(a.date),
+    [
+      updated,
+      ...all.filter(
+        (entry) => entry.id !== updated.id,
+      ),
+    ].sort((a, b) =>
+      b.date.localeCompare(a.date),
     ),
   );
 
-  return entry;
+  return updated;
 }
 
 export function deleteWorkEntry(
   userId: string,
   id: string,
 ): void {
-  const entries = loadWorkEntries(userId);
+  if (!userId) {
+    throw new Error(
+      "Please sign in to delete your work.",
+    );
+  }
 
-  writeWorkEntries(
+  const all = loadWorkEntries(userId);
+
+  const entry = all.find(
+    (item) => item.id === id,
+  );
+
+  if (!entry) {
+    throw new Error(
+      "Daily work entry not found.",
+    );
+  }
+
+  if (entry.reviewStatus === "accepted") {
+    throw new Error(
+      "This day's work has been accepted and cannot be deleted.",
+    );
+  }
+
+  persist(
     userId,
-    entries.filter((entry) => entry.id !== id),
+    all.filter((item) => item.id !== id),
   );
 }

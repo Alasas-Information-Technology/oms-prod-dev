@@ -3,30 +3,37 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BriefcaseBusiness, Pencil, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  BriefcaseBusiness,
+  CheckCheck,
+  Info,
+  MessageCircle,
+  Plus,
+} from "lucide-react";
+
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+
+import { Button } from "@/components/ui/button";
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { toast } from "@/components/ui/sonner";
+
 import { useWorkManagement } from "@/hooks/use-work-management";
+
 import {
   formatWorkDate,
   todayWorkDate,
   validWorkDate,
   type WorkEntry,
+  type WorkReviewStatus,
 } from "@/lib/work-management";
+
 import { WorkDateNavigator } from "./WorkDateNavigator";
 import { WorkEntryList } from "./WorkEntryList";
-
-const CRUMBS = [
-  { label: "Work Management", isCurrent: true },
-];
 
 type Props = {
   initialDate?: string;
@@ -37,58 +44,101 @@ export function WorkManagementWorkspace({
 }: Props) {
   const router = useRouter();
 
-  const [selectedDate, setSelectedDate] = useState(
-    initialDate &&
+  const [selectedDate, setSelectedDate] =
+    useState(() =>
+      initialDate &&
       validWorkDate(initialDate) &&
       initialDate <= todayWorkDate()
-      ? initialDate
-      : todayWorkDate(),
-  );
+        ? initialDate
+        : todayWorkDate(),
+    );
 
   const {
     entries,
     ready,
     needsLogin,
+    error,
     remove,
   } = useWorkManagement();
 
-  const recordedDates = useMemo(
-    () => new Set(entries.map((entry) => entry.date)),
+  const datesWithWork = useMemo(
+    () =>
+      new Set(
+        entries.map(
+          (entry) => entry.date,
+        ),
+      ),
+    [entries],
+  );
+
+  const reviewStatusByDate = useMemo<
+    Record<string, WorkReviewStatus>
+  >(
+    () =>
+      Object.fromEntries(
+        entries.map((entry) => [
+          entry.date,
+          entry.reviewStatus,
+        ]),
+      ),
     [entries],
   );
 
   const selectedEntry = entries.find(
-    (entry) => entry.date === selectedDate,
+    (entry) =>
+      entry.date === selectedDate,
   );
 
-  const openWorkPage = () => {
+  const locked =
+    selectedEntry?.reviewStatus === "accepted";
+
+  const goAdd = () =>
     router.push(
       `/app/work-management/add?date=${encodeURIComponent(
         selectedDate,
       )}`,
     );
-  };
 
-  const deleteEntry = (entry: WorkEntry) => {
+  const goEdit = (
+    entry: WorkEntry,
+  ) =>
+    router.push(
+      `/app/work-management/add?date=${encodeURIComponent(
+        entry.date,
+      )}&editId=${encodeURIComponent(entry.id)}`,
+    );
+
+  const onDelete = (
+    entry: WorkEntry,
+  ) => {
     try {
       remove(entry.id);
-      toast.success("Work record deleted.");
-    } catch (error) {
+      toast.success(
+        "Daily work deleted.",
+      );
+    } catch (reason) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete the work record.",
+        reason instanceof Error
+          ? reason.message
+          : "Unable to delete daily work.",
       );
     }
   };
 
   return (
-    <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-background pb-10">
-      <PageBarBreadcrumbs crumbs={CRUMBS} />
+    <div className="min-h-full w-full min-w-0 bg-background pb-10">
+      <PageBarBreadcrumbs
+        crumbs={[
+          {
+            label: "Work Management",
+            isCurrent: true,
+          },
+        ]}
+      />
 
-      <div className="space-y-5 px-4 py-5 sm:px-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
+      <div className="mx-auto w-full max-w-[1200px] space-y-5 px-4 py-5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <BriefcaseBusiness className="size-6" />
             </div>
@@ -99,93 +149,140 @@ export function WorkManagementWorkspace({
               </h1>
 
               <p className="mt-1 text-sm text-slate-500">
-                Record all the work you completed each day in one place.
+                Record your completed work once per day.
               </p>
             </div>
           </div>
 
-          <Button onClick={openWorkPage} disabled={!ready}>
-            {selectedEntry ? (
-              <Pencil className="mr-2 size-4" />
-            ) : (
-              <Plus className="mr-2 size-4" />
-            )}
-            {selectedEntry ? "Edit Work" : "Add Work"}
-          </Button>
-        </header>
-
-        {needsLogin ? (
-          <Card surface="bordered">
-            <CardContent className="text-sm text-slate-600">
-              Please sign in to view your work history.
-            </CardContent>
-          </Card>
-        ) : !ready ? (
-          <Card surface="bordered">
-            <CardContent className="text-sm text-slate-500">
-              Loading your work...
-            </CardContent>
-          </Card>
-        ) : (
-          <Card
-            surface="bordered"
-            className="gap-5 bg-white p-4 sm:p-6"
+          <Button
+            type="button"
+            disabled={!ready || locked}
+            onClick={
+              selectedEntry
+                ? () => goEdit(selectedEntry)
+                : goAdd
+            }
           >
-            <CardHeader>
-              <CardTitle className="text-lg text-[#252d55]">
-                My Work History
-              </CardTitle>
+            <Plus className="size-4" />
+            {selectedEntry
+              ? "Edit Work"
+              : "Add Work"}
+          </Button>
+        </div>
 
-              <CardDescription>
-                Choose a date to read or update your daily work.
-              </CardDescription>
-            </CardHeader>
+        {needsLogin || error || !ready ? (
+          <Alert
+            variant={
+              error
+                ? "destructive"
+                : "default"
+            }
+          >
+            <Info className="size-4" />
 
-            <CardContent className="space-y-5">
-              <WorkDateNavigator
-                selectedDate={selectedDate}
-                datesWithWork={recordedDates}
-                onChange={setSelectedDate}
-              />
+            <AlertDescription>
+              {needsLogin
+                ? "Please sign in to view your daily work."
+                : error ||
+                  "Loading daily work..."}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <>
+            <WorkDateNavigator
+              selectedDate={selectedDate}
+              datesWithWork={datesWithWork}
+              reviewStatusByDate={
+                reviewStatusByDate
+              }
+              onChange={setSelectedDate}
+            />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-                <div>
-                  <h2 className="text-base font-semibold text-[#252d55]">
-                    {formatWorkDate(selectedDate)}
-                  </h2>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    {selectedEntry
-                      ? "Daily work recorded"
-                      : "No work recorded for this date"}
-                  </p>
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={openWorkPage}
-                >
-                  {selectedEntry ? (
-                    <Pencil className="mr-1 size-4" />
-                  ) : (
-                    <Plus className="mr-1 size-4" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#252d55]">
+                  {formatWorkDate(
+                    selectedDate,
                   )}
+                </h2>
 
-                  {selectedEntry
-                    ? "Edit This Day"
-                    : "Add Work for This Date"}
-                </Button>
+                <p className="mt-1 text-xs text-slate-500">
+                  {locked
+                    ? "Manager accepted"
+                    : selectedEntry?.reviewStatus ===
+                        "inquiry"
+                      ? "More inquiry requested"
+                      : selectedEntry
+                        ? "Submitted · pending manager acceptance"
+                        : "No work entered for this date"}
+                </p>
               </div>
 
-              <WorkEntryList
-                entries={selectedEntry ? [selectedEntry] : []}
-                onAdd={openWorkPage}
-                onEdit={openWorkPage}
-                onDelete={deleteEntry}
-              />
-            </CardContent>
-          </Card>
+              {locked && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                  <CheckCheck className="size-4" />
+                  Accepted
+                </span>
+              )}
+            </div>
+
+            {selectedEntry?.reviewNote && (
+              <Alert
+                variant="info"
+                className="border-blue-200 bg-blue-50 text-blue-900"
+              >
+                <MessageCircle className="size-4 text-blue-600" />
+
+                <AlertTitle className="text-blue-900">
+                  {selectedEntry.reviewStatus ===
+                  "inquiry"
+                    ? "More Inquiry Requested"
+                    : "Previous Manager Inquiry"}
+                </AlertTitle>
+
+                <AlertDescription className="whitespace-pre-wrap break-words text-sm leading-6 text-blue-900">
+                  <span className="font-semibold">
+                    Manager's Remarks:
+                  </span>{" "}
+                  {selectedEntry.reviewNote}
+
+                  {selectedEntry.reviewStatus ===
+                    "inquiry" && (
+                    <p className="mt-2">
+                      You can edit your daily work and save it
+                      again for manager review.
+                    </p>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {locked && (
+              <Alert
+                variant="info"
+                className="border-blue-200 bg-blue-50 text-blue-900"
+              >
+                <CheckCheck className="size-4 text-blue-600" />
+
+                <AlertDescription className="text-blue-900">
+                  This daily work has been accepted by your
+                  line manager. You can view it, but you
+                  cannot edit or delete it.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <WorkEntryList
+              entries={
+                selectedEntry
+                  ? [selectedEntry]
+                  : []
+              }
+              onAdd={goAdd}
+              onEdit={goEdit}
+              onDelete={onDelete}
+            />
+          </>
         )}
       </div>
     </div>
