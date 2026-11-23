@@ -37,6 +37,8 @@ import {
   BriefcaseBusiness
 } from "lucide-react";
 
+
+
 export interface NavSubItem {
   id?: string;
   title: string;
@@ -202,6 +204,12 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       url: "/app/attendance/approvals",
     },
   ],
+},
+{
+  id: "nav-work-reports",
+  title: "Work Reports",
+  url: "/app/work-reports",
+  icon: FileText,
 },
 
 
