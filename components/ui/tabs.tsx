@@ -56,7 +56,7 @@ function TabsTrigger({
         "after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity data-[state=active]:after:opacity-100",
         // Pill styling
         "[div[data-variant=pill]_&]:rounded-md [div[data-variant=pill]_&]:px-3 [div[data-variant=pill]_&]:py-1 [div[data-variant=pill]_&]:text-xs [div[data-variant=pill]_&]:after:hidden",
-        "[div[data-variant=pill]_&]:data-[state=active]:bg-card [div[data-variant=pill]_&]:data-[state=active]:text-foreground [div[data-variant=pill]_&]:data-[state=active]:shadow-2xs dark:[div[data-variant=pill]_&]:data-[state=active]:bg-card/80",
+        "[div[data-variant=pill]_&]:data-[state=active]:bg-card [div[data-variant=pill]_&]:data-[state=active]:shadow-xl [div[data-variant=pill]_&]:data-[state=active]:border  [div[data-variant=pill]_&]:data-[state=active]:text-foreground [div[data-variant=pill]_&]:data-[state=active]:shadow-2xs dark:[div[data-variant=pill]_&]:data-[state=active]:bg-primary",
         className
       )}
       {...props}

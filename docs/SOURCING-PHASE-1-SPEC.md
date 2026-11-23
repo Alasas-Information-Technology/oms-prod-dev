@@ -1,6 +1,6 @@
 # Sourcing phase 1: invite vendors and collect CVs (spec, 21 Nov 2026)
 
-Status: **ready to build.** Back end by Antigravity (prompts SC0 to SC5), front end by Codex (prompts SU1 to SU5). Both code against the **API contract in section 8**, which is frozen: a change is made here first, then in both prompt series.
+Status: **ready to build** (revised 21 Nov after the SC0 audit; changes listed in section 11). Back end by Antigravity (prompts SC0 to SC5), front end by Codex (prompts SU1 to SU5). Both code against the **API contract in section 8**, which is frozen: a change is made here first, then in both prompt series.
 
 Built on `PROCUREMENT-PHASE-1-PLAN.md`. Its recommendations O1 to O16 are adopted, with DIEZ's answers of 21 Nov (section 0). Design canvas: "Sourcing Phase 1 Screens" (https://claude.ai/artifact/RwKbcMoJPNwb8uNFKowgQ6). SQL: `sourcing-01-phase-1.sql`.
 
@@ -15,14 +15,14 @@ In the product the module is called **Sourcing**: the work of finding candidates
 | 1 | Phase 1 = invite vendors from the vendor master, vendors accept or decline, vendors upload CVs, the requester follows progress, a manager overview. **No** prices, budget checks, Oracle, rate contracts, interviews or selection |
 | 2 | Routes X Seasonal, I Interim, L Limited Term and E Expert only |
 | 3 | A sourcing case opens when the requisition gets its final approval, and the requester is notified |
-| 4 | A new role **Procurement** (`PROCUREMENT`) holds the sourcing permissions. DIEZ assigns it to requesters. The case owner is the requester; a holder of `SOURCING_REASSIGN` can reassign it to another Procurement holder |
+| 4 | The existing role **Procurement Team** (`PROCUREMENT`, found by SC0) holds the sourcing permissions. DIEZ assigns it to requesters. The case owner is the requester; a holder of `SOURCING_REASSIGN` can reassign it to another Procurement holder |
 | 5 | Invitation per **requisition line** (one role, N positions) |
 | 6 | Vendor can be invited only when active, accreditation `APPROVED`, and trade licence valid on the deadline date. A warning appears when the licence expires within the warning days |
 | 7 | Email and mobile of a candidate are stored **only as keyed hashes** (HMAC-SHA256), never in plain text |
 | 8 | Vendor email: built but **off until configured**. Channel, sender address and on/off are settings with no value now. In-app notices always work |
 | 9 | CV retention: configurable days per case (withdrawn, duplicate, closed case); empty = keep |
 | 10 | Vendor brief: a configurable template with placeholders; a default is seeded, since DIEZ has none today |
-| 11 | Dev data: realistic vendors and people are seeded (section 10). The names are invented, all addresses use the reserved domain `diez-dev.test`, and nothing is sent outside |
+| 11 | Dev data: realistic vendors and vendor users are seeded (section 10); internal people are the existing dev personas, unchanged except for roles. New names are invented, new addresses use the reserved domain `diez-dev.test`, and nothing is sent outside |
 
 ---
 
@@ -34,7 +34,7 @@ In the product the module is called **Sourcing**: the work of finding candidates
 | Procurement role (anyone holding it) | `SOURCING_MANAGE_OWN`, `SOURCING_VIEW_ALL`, `SOURCING_REASSIGN` | Also see every case and the overview, and reassign. One role for now, as asked; it can be split later |
 | HR | `SOURCING_CV_VIEW` | Open CV files and the candidate fields, with **no vendor shown** |
 | Administrator | all of the above + `SOURCING_SETTINGS_MANAGE` | Settings; the only role that sees vendor and CV together |
-| Vendor user | `VENDOR_SOURCING_RESPOND` (or the existing vendor equivalent SC0 finds) | Only invitations of **their own vendor** (from the token's vendor id): read the brief, accept or decline, upload, withdraw or replace, see their own CVs |
+| Vendor user | `VENDOR_SOURCING_RESPOND`, granted to the existing `VENDOR` role | Only invitations of **their own vendor** (the `vendor_id` of their own user record, see 8.2): read the brief, accept or decline, upload, withdraw or replace, see their own CVs |
 
 **Masking rule M1.** No screen and no API response shows a CV (its file, name or fields) together with the vendor that sent it, except to a user holding both `SOURCING_VIEW_ALL` and `SOURCING_CV_VIEW` (administrator).
 - Counts per vendor ("3 CVs from Sandstone") are allowed for case owners and Procurement.
@@ -86,7 +86,7 @@ Duplicate flags are separate from status: `duplicate_of_candidate_id` and `dupli
 - **R1** In the requisition adapter's completion hook (final approval), **in the same transaction** that creates the positions: for each line of a requisition whose route is X, I, L or E, insert one case. The owner is the requester. Insert a `CASE_OPENED` event and an in-app notification to the owner: title "Pick vendors for {requestNo}", body "{designation}, {n} positions. Invite vendors to start collecting CVs.", link `/app/sourcing/{caseId}`. A failure rolls back the approval, as with any adapter hook.
 - **R2** Idempotent: a line with a case gets no second case (unique key on line).
 - **R3** If the owner does not hold `SOURCING_MANAGE_OWN`, the case still opens. It carries `ownerCanAct: false`; the overview shows "Owner doesn't have the Procurement role"; every Procurement holder gets one in-app notice.
-- **R4** When the requisition is later cancelled or withdrawn (any status change to a closed state after approval), the case is cancelled (2.1).
+- **R4** When the requisition is later cancelled or withdrawn after approval, the case is cancelled (2.1). **No such path exists today** (SC0: the engine refuses to withdraw a completed instance). Phase 1 builds the service method `cancelForRequisition(requisitionId, reason)` and the owner's own Cancel action; the requisition side calls the method when a post-approval cancel is built.
 
 ### 3.2 Eligible vendors
 - **R5** Eligible = `is_active = 1`, `accreditation_status = 'APPROVED'`, `trade_license_expiry` not null and ≥ the deadline date, and not already invited in the current batch.
@@ -109,7 +109,7 @@ Duplicate flags are separate from status: `duplicate_of_candidate_id` and `dupli
   - Set the case to `COLLECTING`.
   - Record the events.
   - Send an in-app notification to every active user of each vendor: "New requirement from DIEZ: {designation}, CVs by {deadline date}".
-  - Queue an email in the outbox **only if** `vendor_email_enabled` is true and the channel and sender are set. Otherwise record `EMAIL_SKIPPED_NOT_CONFIGURED` in the events.
+  - Email goes through a small `VendorMailer` interface. **No mail sender exists in OMS today** (SC0), so phase 1 ships only the `none` implementation: every email is recorded as `EMAIL_SKIPPED_NOT_CONFIGURED` (settings off or empty) or `EMAIL_SKIPPED_NO_SENDER` (settings on, but no sender for that channel). A real sender (SMTP or Microsoft Graph) is added behind the same interface when the channel is decided; nothing else changes then.
   - Emails carry no candidate data and no budget: only the requisition number, the role, the deadline and a link to the portal.
 - **R14** Inviting more vendors to a case in `COLLECTING`, `CVS_RECEIVED` or `CLOSED_NO_CVS` is allowed. Each new invitation has its own deadline from its own invite day.
 
@@ -140,9 +140,10 @@ Duplicate flags are separate from status: `duplicate_of_candidate_id` and `dupli
 - **R20** Accept: `INVITED` → `ACCEPTED`. Decline needs a reason code (`NO_SUITABLE_CANDIDATES`, `RATE_NOT_VIABLE`, `NO_CAPACITY`, `OTHER`) and text (required for OTHER, 3 to 300). Decline only while open and with 0 active CVs in that batch; `409 CANNOT_DECLINE_WITH_CVS`.
 - **R21** Upload is allowed only while the invitation is open (`409 WINDOW_CLOSED`) and while active CVs in the batch < `cv_limit` (`409 CV_LIMIT_REACHED`). The first upload sets `ACCEPTED`.
 - **R22** Upload fields:
-  - Required: file, full name (2 to 200), nationality (ISO 3166 alpha-3 from the masters list), email, mobile (E.164 after normalising; UAE local numbers "05x…" become +9715x…).
+  - Required: file, full name (2 to 200), nationality (ISO 3166-1 alpha-3; no country master exists, so the sourcing module carries a static list of codes and English names, `countries.ts`, from the ISO standard), email, mobile (E.164 after normalising; UAE local numbers "05x…" become +9715x…).
   - Optional: country of residence (alpha-3), years of experience (0 to 60), notice period in days (0 to 365), earliest start date (today or later).
-  - File: types in `cv_file_types` (default PDF, DOCX), size ≤ `cv_max_size_mb`. Content type and magic bytes are both checked; macros or encryption are refused (`422 FILE_REJECTED` with the reason).
+  - File: types in `cv_file_types` (default PDF, DOCX), size ≤ `cv_max_size_mb`. Content type and magic bytes are both checked (PDF starts `%PDF-`; DOCX is a zip holding `word/document.xml`; the existing employee check covers PDF only, so DOCX detection is new); macros or encryption are refused (`422 FILE_REJECTED` with the reason).
+  - Storage: through the entity-agnostic `FileStorage` layer with the same AES-256-GCM envelope encryption as employee documents (key id, algorithm and plain size go in the file row). Provider names are stored in upper case (`LOCAL`, `SFTP`, `FTPS`).
 - **R23** Hashes: email lower-cased and trimmed; mobile in E.164. Each is HMAC-SHA256 with the key from environment variable `SOURCING_HASH_KEY` (64 hex characters; the service refuses to start without it). File hash: SHA-256 of the bytes. Plain email and mobile are never stored or logged.
 - **R24** Duplicates, checked inside the upload transaction against active CVs (`SUBMITTED`) of the **same case**:
   - The same vendor, with the file, email or mobile matching → `409 DUPLICATE_IN_YOUR_SUBMISSIONS` ("This candidate is already in your submissions for this role."). Nothing is stored.
@@ -219,7 +220,7 @@ Only send candidates who have agreed to be put forward for this role.
 New tables:
 - `sourcing.tbl_Sourcing_Cases`: case_id, requisition_id, line_id (unique), owner_user_id, status, opened_at, first_invited_at, collection_ended_at, closed_at, single_source_reason, cancel_reason, candidate_seq, row_ver.
 - `sourcing.tbl_Invitations`: invitation_id, case_id, vendor_id, batch_no, status, invited_at, invited_by, deadline_at, original_deadline_at, cv_limit, window_days, message, responded_at, responded_by, decline_reason_code, decline_reason_text, extended_count, last_extend_reason, closed_at, row_ver. Unique (case_id, vendor_id, batch_no).
-- `sourcing.tbl_Candidate_Files`: file_id plus the storage columns of the employee file table (provider, container, key, content type, size, sha256, original name, uploaded_at, uploaded_by_user_id, purged_at).
+- `sourcing.tbl_Candidate_Files`: file_id plus the storage columns of the employee file table (provider, container, key, content type, size, sha256, encryption key id, algorithm, plain size, original name, uploaded_at, uploaded_by_user_id, purged_at).
 - `sourcing.tbl_Sourcing_Events`: append-only (trigger), event_id BIGINT, case_id, invitation_id, candidate_id, event_code, actor_type (USER, VENDOR_USER, SYSTEM), actor_user_id, detail_json, at_utc.
 - `sourcing.tbl_Reminders_Sent`: invitation_id + hours_before (unique), sent_at.
 - `sourcing.tbl_Sourcing_Settings` and `sourcing.tbl_Sourcing_Settings_History`: the same shape as the requisition settings pair, with value NVARCHAR(4000).
@@ -408,7 +409,9 @@ Errors: 422 `VENDOR_NOT_ELIGIBLE` (`details.vendors: [{ vendorId, reason }]`), 4
 
 **GET /sourcing/settings**, **PUT /sourcing/settings**, **GET /sourcing/settings/history**: the same shapes and errors as `APPROVAL-CONFIG-AND-SETTINGS.md` section 6.1 (requisition settings). The extra type `TEMPLATE` has `placeholders: [{ name, label, sample }]`. The extra type `INTEGER_LIST` has `maxItems`. Values can be `null` when empty is allowed.
 
-### 8.2 Vendor portal (vendor users only; the vendor is taken from the token, never from the request)
+### 8.2 Vendor portal (vendor users only; the vendor is never taken from the request)
+
+The token does not carry a vendor id (SC0). On every vendor request a guard loads `vendor_id` from `auth.tbl_Users` for the token's `userId` with `UserType = 'VENDOR'` and `is_active = 1` (cached per user for 60 seconds, cleared on deactivation). No vendor id found → 403 `NOT_A_VENDOR_USER`. The vendor's own `is_active = 0` → 403 `VENDOR_INACTIVE`.
 
 **GET /vendor/sourcing/invitations?tab=OPEN|ANSWERED|CLOSED&page=** → `{ items: [ { "invitationId", "requestNo", "designation", "level", "positions", "deadlineAt", "deadlineText", "batchNo", "status", "statusText", "cvLimit", "cvActive", "isOpen" } ], counts, total }`. OPEN = INVITED and open; ANSWERED = ACCEPTED or DECLINED and open; CLOSED = everything else.
 
@@ -446,7 +449,7 @@ Back end:
 | B-3 | Eligible vendors: the 9 dev vendors split as section 10 says (6 eligible, 1 with a warning among them, 3 not eligible with the right reasons) |
 | B-4 | Deadline maths: Thursday + 5 → next Thursday 23:59:59 Dubai; Friday + 1 → Monday; stored UTC 19:59:59Z |
 | B-5 | Invite 3 vendors → 3 invitations, case COLLECTING, in-app notices to their users, events, EMAIL_SKIPPED_NOT_CONFIGURED; 1 vendor without a reason → 422 SINGLE_SOURCE_REASON_REQUIRED; an ineligible vendor → 422 with its reason |
-| B-6 | Vendor isolation: vendor A's user gets 404 for vendor B's invitation, candidate and file (every vendor route) |
+| B-6 | Vendor isolation: vendor A's user gets 404 for vendor B's invitation, candidate and file (every vendor route); an internal user on a vendor route gets 403 NOT_A_VENDOR_USER; a user of an inactive vendor gets 403 VENDOR_INACTIVE |
 | B-7 | Upload: valid CV stored with hashes only (query the row: no plain email or mobile anywhere, not in events); first upload sets ACCEPTED |
 | B-8 | Limit: the 11th CV in a batch of 10 → 409 CV_LIMIT_REACHED; after a withdraw the 11th succeeds |
 | B-9 | Same vendor duplicate (email) → 409 and nothing stored; other vendor same mobile → stored with duplicate_of and basis MOBILE; same name and nationality → NAME_NATIONALITY |
@@ -457,7 +460,7 @@ Back end:
 | B-14 | New batch: batch_no 2, own limit and deadline; batch 1 closed |
 | B-15 | M1: HR user (CV_VIEW only) gets candidates with vendor null; admin gets vendor; owner without CV_VIEW gets 403 on candidates and files; no event text contains a candidate name |
 | B-16 | Decline with reason; decline with CVs → 409 |
-| B-17 | Cancel requisition after approval → case CANCELLED, invitations WITHDRAWN_BY_DIEZ, vendors notified |
+| B-17 | `cancelForRequisition` and the owner's Cancel → case CANCELLED, invitations WITHDRAWN_BY_DIEZ, vendors notified |
 | B-18 | Retention dry run reports counts and deletes nothing; with retention_enabled and days set, files purged, rows kept with purged_at, file download → 410 |
 | B-19 | Settings: cross rules; email enabled without channel → 422; template with an unknown placeholder → 422 |
 | B-20 | Reassign to a non-Procurement user → 422; to a holder → owner changed, both notified |
@@ -498,12 +501,37 @@ Trade licence numbers, TRN and phone: plausible formats with the prefix `DEV`. C
 
 **Vendor users** (one or two per vendor; UserType VENDOR, vendor_id set): e.g. "Rania Haddad" (V01), "Joseph Mathew" (V01), "Farah Siddiqui" (V02), "Omar Khalil" (V03), "Priya Nair" (V04), "Daniel Okafor" (V05), "Mei Lin Tan" (V06), "Yousef Darwish" (V07), "Sara Lindqvist" (V08), "Hamad Al Mansoori" (V09). They get the vendor sourcing permission.
 
-**Internal people**, extending the existing personas:
-- Requesters with the Procurement role: "Aisha Rahman" (persona R1) and "Karim Nasser" (R2).
-- One requester without the Procurement role, for R3: "Lina Farouk".
-- HR with CV_VIEW: "Noura Al Suwaidi" (the existing HR head persona).
-- An administrator for M1.
+**Internal people**: the 16 existing dev personas of `scripts/setup-df-personas.ts` already have real-looking names, so nobody is renamed and no internal user is created. SC1 picks from them and prints its choice (username only):
+- **Two requesters** get the `PROCUREMENT` role.
+- **A third requester** stays without it, for R3.
+- **The HR persona's role** gets `SOURCING_CV_VIEW`.
+- **The administrator** has every sourcing permission, for M1.
 
-Internal users need `linked_employee_id` or an identity exception reason (`CK_Users_Identity`). SC1 links them to the dev employee seed if it has matching employees; otherwise it sets the exception reason "Development persona".
+The names in the canvas (Aisha Rahman and others) are illustrations only.
 
 **Cases**: three approved requisitions on routes X, I and E (through the existing fixture helpers), giving cases in TO_INVITE, COLLECTING (3 vendors, 7 CVs incl. one cross-vendor duplicate, one declined vendor) and CVS_RECEIVED. Candidate names are invented; their CV files are generated one-page PDFs saying "Development CV – not a real person".
+
+---
+
+## 11. Changes after the SC0 audit (21 Nov 2026)
+
+| SC0 finding | Change |
+| :--- | :--- |
+| Role `PROCUREMENT` ("Procurement Team") already exists | Reused; only permissions are added (decision 4) |
+| `VENDOR` role exists with no permissions | `VENDOR_SOURCING_RESPOND` is created and granted to it |
+| The token has no vendor id | A vendor guard reads it from the user record (8.2), with two new errors |
+| No post-approval cancel exists | R4 becomes a service method plus the owner's Cancel; the requisition side calls it later |
+| No mail sender exists | `VendorMailer` interface with a `none` sender; new event `EMAIL_SKIPPED_NO_SENDER` (R13) |
+| No country master | Static ISO alpha-3 list in the module (R22) |
+| Employee file store encrypts files; its type check covers PDF only | CV files use the same encryption (file `sourcing-01` gets three columns); DOCX detection added (R22) |
+| Vendor tables are empty; `/app/vendors` runs on browser storage with demo data | The dev seed fills `vendor.tbl_Vendors`. The vendor master screen is still not real: open item 1 |
+| Personas are the 16 users of `setup-df-personas.ts` | No renaming; roles added to chosen personas (section 10) |
+| The persona script falls back to a fixed password when `E2E_PERSONA_PASSWORD` is unset | SC1 removes the fallback: the script stops if the variable is missing (house rule: no passwords in code) |
+| `--primary` (#4AB7B6) is light | Text and filled CV slots use the dark tonal token; see the front-end rules |
+
+**Open items**
+
+1. **Vendor master.** The phase 1 rule "vendors come from the vendor master" needs a real master. Today `/app/vendors` writes to browser storage, and the back end has no vendor create or edit API.
+   - Default: a small pack after SC5/SU3 makes `/app/vendors` real: list, view, add and edit (accreditation, licence number and expiry, TRN, contacts, active), plus adding vendor users.
+   - Until then, vendors come only from the seed.
+2. Post-approval cancel of a requisition (R4): who may do it and how, in the requisition flow.

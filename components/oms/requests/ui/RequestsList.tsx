@@ -4,6 +4,7 @@ import { NextActionButton } from "@/components/approval/NextActionButton";
 import { Amount } from "@/components/budget/Amount";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -19,6 +20,7 @@ import {
   type RequisitionListItemDto,
 } from "@/lib/requisition/requests-api";
 import { cn } from "@/lib/utils";
+import { Content as DialogPanel } from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -40,7 +42,6 @@ import { toast } from "sonner";
 import { RequestsKpiCards } from "./RequestsKpiCards";
 import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export interface RequestsListProps {
   personaRole?: string;
@@ -297,17 +298,6 @@ export function RequestsList({
     window.history.replaceState(null, "", newUrl);
   }, [queryScope, activeScope, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId, isSummaryOpen]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsSummaryOpen(false);
-        setSelectedId(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
   const handleRowSelect = useCallback(
     (row: RequisitionListItemDto) => {
       if (row.isDraft || row.allowedActions?.includes("EDIT_DRAFT")) {
@@ -521,323 +511,326 @@ export function RequestsList({
       isLoading={summaryQuery.isLoading}
       personaRole={personaRole}
       personaId={personaId}
-      className="h-full rounded-none border-0"
+      className="h-full min-h-0 rounded-none border-0"
       onClose={closeSummary}
     />
   );
 
   return (
-    <>
-      <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-        <header className="flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Track open roles, approvals, and budget requests.</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Track open roles, approvals, and budget requests.</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setDraftManagementOpen(true)}
+            aria-label="Drafts"
+            title="Drafts"
+            className="min-w-11 shrink-0 px-2.5 sm:px-3"
+          >
+            <FileStack aria-hidden="true" className="size-4 text-primary" />
+            <span className="hidden sm:inline">Drafts</span>
+          </Button>
+
+          <Button
+            type="button"
+            aria-label="Add New Requisition"
+            title="Add New Requisition"
+            className="min-w-11 shrink-0 px-2.5 sm:px-4"
+            onClick={() => router.push("/app/requests/new")}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            <span className="hidden lg:inline">Add New Requisition</span>
+            <span className="hidden sm:inline lg:hidden">New</span>
+          </Button>
+        </div>
+      </header>
+
+      <div role="group" aria-label="Requisition toolbar" className="flex min-w-0 items-center gap-2">
+        <Popover>
+          <PopoverTrigger asChild>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setDraftManagementOpen(true)}
-              aria-label="Drafts"
-              title="Drafts"
-              className="min-w-11 shrink-0 px-2.5 sm:px-3"
+              aria-label="Organization scope"
+              title={selectedScope || "Organization scope"}
+              className={cn(
+                "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
+                hasSelectedScope && "border-primary/50 bg-primary/5"
+              )}
             >
-              <FileStack aria-hidden="true" className="size-4 text-primary" />
-              <span className="hidden sm:inline">Drafts</span>
+              <Network aria-hidden="true" className="size-4 text-primary" />
+              <span className="truncate sm:hidden">Scope</span>
+              <span className="hidden truncate sm:block">
+                {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
+              </span>
+              <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground sm:block" />
             </Button>
-
-            <Button
-              type="button"
-              aria-label="Add New Requisition"
-              title="Add New Requisition"
-              className="min-w-11 shrink-0 px-2.5 sm:px-4"
-              onClick={() => router.push("/app/requests/new")}
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              <span className="hidden lg:inline">Add New Requisition</span>
-              <span className="hidden sm:inline lg:hidden">New</span>
-            </Button>
-          </div>
-        </header>
-
-        <div role="group" aria-label="Requisition toolbar" className="flex min-w-0 items-center gap-2">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-label="Organization scope"
-                  title={selectedScope || "Organization scope"}
-                  className={cn(
-                    "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
-                    hasSelectedScope && "border-primary/50 bg-primary/5"
-                  )}
-                >
-                  <Network aria-hidden="true" className="size-4 text-primary" />
-                  <span className="truncate sm:hidden">Scope</span>
-                  <span className="hidden truncate sm:block">
-                    {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
-                  </span>
-                  <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground sm:block" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                aria-labelledby={scopeHeadingId}
-                className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
-              >
-                <h2 id={scopeHeadingId} className="text-sm font-semibold">
-                  Organization scope
-                </h2>
-                {scopeFields.map(({ label, value, fixed, options, onChange }) => {
-                  const disabled = !isScopeFilterEnabled || fixed;
-                  const fieldId = `${scopeHeadingId}-${label}`;
-                  return (
-                    <div key={label} className="grid gap-1.5">
-                      <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
-                        {label}
-                      </label>
-                      <Select
-                        value={disabled ? "your-scope" : value}
-                        onValueChange={onChange}
-                        disabled={disabled}
-                      >
-                        <SelectTrigger id={fieldId} size="lg" className="min-w-0 bg-card text-sm">
-                          <SelectValue placeholder="All" />
-                        </SelectTrigger>
-                        <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-                          {disabled && <SelectItem value="your-scope" disabled>Your scope</SelectItem>}
-                          <SelectItem value="all">All</SelectItem>
-                          {options.map(({ id, name }) => (
-                            <SelectItem key={id} value={id}>{name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  );
-                })}
-              </PopoverContent>
-            </Popover>
-
-            <Select value={routeFilter} onValueChange={setRouteFilter}>
-              <SelectTrigger
-                size="sm"
-                className="h-10 w-28 min-w-0 shrink bg-card sm:w-44"
-                aria-label="Route filter"
-                data-testid="route-filter-select"
-              >
-                <SelectValue placeholder="All routes" />
-              </SelectTrigger>
-              <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-                {ROUTE_OPTIONS.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {hasToolbarFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={resetToolbarFilters}
-                aria-label="Reset scope"
-                title="Reset scope and route"
-                className="size-11 shrink-0 p-0 text-muted-foreground"
-              >
-                <RotateCcw aria-hidden="true" className="size-4" />
-              </Button>
-            )}
-
-        </div>
-
-        <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
-
-        <div className="@container min-w-0">
-          <div className={cn(
-            "grid min-w-0 items-start gap-4",
-            effectiveSelectedId && "@[76rem]:grid-cols-[minmax(0,1fr)_clamp(22rem,30cqw,27rem)]"
-          )}>
-          <section
-            aria-labelledby="request-pipeline"
-            className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card"
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            sideOffset={8}
+            aria-labelledby={scopeHeadingId}
+            className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
           >
-            <header className="border-b border-border/80 px-3 py-3 sm:px-4">
-              <h2 id="request-pipeline" className="font-semibold">Request pipeline</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">Review and follow up on requisition activity.</p>
-            </header>
-            <div className="flex min-w-0 flex-col gap-3 border-b border-border/80 p-3 @[48rem]:flex-row @[48rem]:items-center">
-              <Tabs
-                activationMode="manual"
-                className="min-w-0 flex-1"
-                value={tab}
-                onValueChange={(value) => {
-                  const nextTab = TABS.find((item) => item.value === value);
-                  if (!nextTab) return;
-                  setTab(nextTab.value);
-                  setSearch("");
-                  setDebouncedSearch("");
-                }}
-              >
-                <TabsList
-                  aria-label="Requisition status"
-                  className="grid grid-cols-2 gap-1 overflow-visible border-none @[32rem]:flex @[32rem]:gap-2"
-                >
-                  {TABS.map(({ label, value }) => (
-                    <TabsTrigger
-                      key={value}
-                      value={value}
-                    >
-                      {label}
-                      <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
-                        ({tabCounts?.[value] ?? 0})
-                      </span>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
+            <h2 id={scopeHeadingId} className="text-sm font-semibold">
+              Organization scope
+            </h2>
+            {scopeFields.map(({ label, value, fixed, options, onChange }) => {
+              const disabled = !isScopeFilterEnabled || fixed;
+              const fieldId = `${scopeHeadingId}-${label}`;
+              return (
+                <div key={label} className="grid gap-1.5">
+                  <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
+                    {label}
+                  </label>
+                  <Select
+                    value={disabled ? "your-scope" : value}
+                    onValueChange={onChange}
+                    disabled={disabled}
+                  >
+                    <SelectTrigger id={fieldId} size="lg" className="min-w-0 bg-card text-sm">
+                      <SelectValue placeholder="All" />
+                    </SelectTrigger>
+                    <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+                      {disabled && <SelectItem value="your-scope" disabled>Your scope</SelectItem>}
+                      <SelectItem value="all">All</SelectItem>
+                      {options.map(({ id, name }) => (
+                        <SelectItem key={id} value={id}>{name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })}
+          </PopoverContent>
+        </Popover>
 
-              <div className="min-w-0 @[48rem]:w-56 @[48rem]:shrink-0">
-                <Input
-                  aria-label="Search Requests"
-                  type="search"
-                  inputSize="lg"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search requests..."
-                  className="pr-11 [&::-webkit-search-cancel-button]:hidden"
-                  startIcon={<Search aria-hidden="true" />}
-                  endIcon={search && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-label="Clear search"
-                      onClick={() => setSearch("")}
-                      className="-mr-3 size-11 p-0"
-                    >
-                      <X aria-hidden="true" />
-                    </Button>
-                  )}
-                />
-              </div>
-            </div>
-                {listQuery.isError ? (
-                  <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-6 text-center sm:p-12 flex flex-col items-center justify-center gap-3">
-                    <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
-                      <AlertCircle className="size-6" />
-                    </div>
-                    <h3 className="text-base font-semibold text-foreground">
-                      Failed to load requisitions
-                    </h3>
-                    <p className="text-xs text-muted-foreground max-w-sm">
-                      {listQuery.error instanceof Error
-                        ? listQuery.error.message
-                        : "An unexpected error occurred while communicating with the requisition service."}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => listQuery.refetch()}
-                      className="mt-2 text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <RefreshCw className="size-3.5" />
-                      <span>Retry</span>
-                    </Button>
-                  </div>
-                ) : items.length === 0 && !listQuery.isLoading ? (
-                  <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:p-12">
-                    <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                      <FilterX className="size-6" />
-                    </div>
-                    <h3 className="text-base font-semibold text-[#252d55] dark:text-slate-100">
-                      No requisitions match
-                    </h3>
-                    <p className="text-xs text-slate-500 max-w-sm">
-                      No hiring requests match your current scope, search, or status filter.
-                    </p>
-                    {(debouncedSearch ||
-                      orgId !== "all" ||
-                      deptId !== "all" ||
-                      sectionId !== "all" ||
-                      lens) && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={handleClearFilters}
-                          className="mt-2 text-xs"
-                        >
-                          Clear filters
-                        </Button>
-                      )}
-                  </div>
-                ) : (
-                  <DataTable<RequisitionListItemDto>
-                    key={`${tab}-${lens}`}
-                    columns={columns}
-                    data={items}
-                    keyField="id"
-                    loading={listQuery.isLoading}
-                    pageSize={10}
-                    pageSizeOptions={[10, 20, 50]}
-                    selectedRowKey={effectiveSelectedId}
-                    onRowClick={handleRowSelect}
-                    rowActions={[
-                      {
-                        label: (record: RequisitionListItemDto) =>
-                          record.isDraft ? "Continue draft" : "Open full request",
-                        icon: <ChevronRight className="size-4" />,
-                        onClick: (record) => {
-                          if (record.isDraft || record.allowedActions?.includes("EDIT_DRAFT")) {
-                            router.push(`/app/requests/${encodeURIComponent(record.id)}/edit`);
-                          } else {
-                            router.push(`/app/requests/${record.id}`);
-                          }
-                        },
-                      },
-                      {
-                        label: () => "Copy request ID",
-                        onClick: (record: RequisitionListItemDto) => {
-                          if (navigator.clipboard) {
-                            navigator.clipboard.writeText(record.requestNo);
-                            toast.success("Copied request ID");
-                          }
-                        },
-                      },
-                    ]}
-                    emptyMessage="No requisitions match"
-                    className="border-none! shadow-none! rounded-none! space-y-0 [&>div]:rounded-none! [&>div]:border-none! [&>div]:shadow-none!"
-                  />
-                )}
-          </section>
+        <Select value={routeFilter} onValueChange={setRouteFilter}>
+          <SelectTrigger
+            size="sm"
+            className="h-10 w-28 min-w-0 shrink bg-card sm:w-44"
+            aria-label="Route filter"
+            data-testid="route-filter-select"
+          >
+            <SelectValue placeholder="All routes" />
+          </SelectTrigger>
+          <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+            {ROUTE_OPTIONS.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>{label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          {effectiveSelectedId && (
-            <>
-              <div
-                aria-hidden="true"
-                className="fixed inset-0 z-50 bg-black/30 @[76rem]:hidden"
-                onClick={closeSummary}
-              />
-              <div className="fixed inset-y-0 right-0 z-50 h-dvh w-full max-w-[27rem] overflow-hidden border-border bg-card shadow-xl sm:border-l @[76rem]:sticky @[76rem]:top-4 @[76rem]:z-auto @[76rem]:h-[calc(100dvh-7rem)] @[76rem]:max-w-none @[76rem]:rounded-2xl @[76rem]:border @[76rem]:shadow-none">
-                {summaryPaneContent}
-              </div>
-            </>
-          )}
-          </div>
-        </div>
-
-        <RequisitionDraftsDialog
-          open={draftManagementOpen}
-          onOpenChange={setDraftManagementOpen}
-          onDraftsChange={() => {
-            listQuery.refetch();
-          }}
-        />
+        {hasToolbarFilters && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={resetToolbarFilters}
+            aria-label="Reset scope"
+            title="Reset scope and route"
+            className="size-11 shrink-0 p-0 text-muted-foreground"
+          >
+            <RotateCcw aria-hidden="true" className="size-4" />
+          </Button>
+        )}
 
       </div>
 
-    </>
+      <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
+
+      <section
+        aria-labelledby="request-pipeline"
+        className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card"
+      >
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border/80 p-3 @[48rem]:flex-row @[48rem]:items-center">
+          <Tabs
+            activationMode="manual"
+            className=""
+            value={tab}
+            onValueChange={(value) => {
+              const nextTab = TABS.find((item) => item.value === value);
+              if (!nextTab) return;
+              setTab(nextTab.value);
+              setSearch("");
+              setDebouncedSearch("");
+            }}
+          >
+            <TabsList
+              aria-label="Requisition status"
+              variant="pill"
+              className="rounded"
+            >
+              {TABS.map(({ label, value }) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                >
+                  {label}
+                  <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+                    ({tabCounts?.[value] ?? 0})
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <div className="flex flex-1" />
+          <div className="min-w-0 @[48rem]:w-56 @[48rem]:shrink-0">
+            <Input
+              aria-label="Search Requests"
+              type="search"
+              inputSize="md"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search requests..."
+              className="pr-11 [&::-webkit-search-cancel-button]:hidden"
+              startIcon={<Search aria-hidden="true" />}
+              endIcon={search && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                  className="-mr-3 size-11 p-0"
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              )}
+            />
+          </div>
+        </div>
+        {listQuery.isError ? (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-6 text-center sm:p-12 flex flex-col items-center justify-center gap-3">
+            <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
+              <AlertCircle className="size-6" />
+            </div>
+            <h3 className="text-base font-semibold text-foreground">
+              Failed to load requisitions
+            </h3>
+            <p className="text-xs text-muted-foreground max-w-sm">
+              {listQuery.error instanceof Error
+                ? listQuery.error.message
+                : "An unexpected error occurred while communicating with the requisition service."}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => listQuery.refetch()}
+              className="mt-2 text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="size-3.5" />
+              <span>Retry</span>
+            </Button>
+          </div>
+        ) : items.length === 0 && !listQuery.isLoading ? (
+          <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:p-12">
+            <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+              <FilterX className="size-6" />
+            </div>
+            <h3 className="text-base font-semibold text-[#252d55] dark:text-slate-100">
+              No requisitions match
+            </h3>
+            <p className="text-xs text-slate-500 max-w-sm">
+              No hiring requests match your current scope, search, or status filter.
+            </p>
+            {(debouncedSearch ||
+              orgId !== "all" ||
+              deptId !== "all" ||
+              sectionId !== "all" ||
+              lens) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearFilters}
+                  className="mt-2 text-xs"
+                >
+                  Clear filters
+                </Button>
+              )}
+          </div>
+        ) : (
+          <DataTable<RequisitionListItemDto>
+            key={`${tab}-${lens}`}
+            columns={columns}
+            data={items}
+            keyField="id"
+            loading={listQuery.isLoading}
+            pageSize={10}
+            pageSizeOptions={[10, 20, 50]}
+            selectedRowKey={effectiveSelectedId}
+            onRowClick={handleRowSelect}
+            rowActions={[
+              {
+                label: (record: RequisitionListItemDto) =>
+                  record.isDraft ? "Continue draft" : "Open full request",
+                icon: <ChevronRight className="size-4" />,
+                onClick: (record) => {
+                  if (record.isDraft || record.allowedActions?.includes("EDIT_DRAFT")) {
+                    router.push(`/app/requests/${encodeURIComponent(record.id)}/edit`);
+                  } else {
+                    router.push(`/app/requests/${record.id}`);
+                  }
+                },
+              },
+              {
+                label: () => "Copy request ID",
+                onClick: (record: RequisitionListItemDto) => {
+                  if (navigator.clipboard) {
+                    navigator.clipboard.writeText(record.requestNo);
+                    toast.success("Copied request ID");
+                  }
+                },
+              },
+            ]}
+            emptyMessage="No requisitions match"
+            className="border-none! shadow-none! rounded-none! space-y-0 [&>div]:rounded-none! [&>div]:border-none! [&>div]:shadow-none!"
+          />
+        )}
+      </section>
+
+      <Dialog
+        open={Boolean(effectiveSelectedId)}
+        onOpenChange={(open) => {
+          if (!open) closeSummary();
+        }}
+      >
+        <DialogPortal>
+          <DialogOverlay />
+          <DialogPanel
+            aria-describedby={undefined}
+            className="fixed inset-y-0 right-0 z-50 h-dvh w-full max-w-[27rem] overflow-hidden border-border bg-card shadow-2xl duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none sm:border-l"
+          >
+            <DialogTitle className="sr-only">Requisition summary</DialogTitle>
+            {!summaryQuery.data && (
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Close summary"
+                onClick={closeSummary}
+                className="absolute right-3 top-3 size-11 p-0"
+              >
+                <X aria-hidden="true" />
+              </Button>
+            )}
+            {summaryPaneContent}
+          </DialogPanel>
+        </DialogPortal>
+      </Dialog>
+
+      <RequisitionDraftsDialog
+        open={draftManagementOpen}
+        onOpenChange={setDraftManagementOpen}
+        onDraftsChange={() => {
+          listQuery.refetch();
+        }}
+      />
+
+    </div>
   );
 }

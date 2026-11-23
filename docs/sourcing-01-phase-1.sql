@@ -3,8 +3,9 @@
    Database : DIEZ-BUILD-DB (development)
    Source   : SOURCING-PHASE-1-SPEC.md section 5
 
-   STATUS: written on 21 Nov 2026. NOT yet run on SQL Server by the author.
-   RUN IT AFTER the SC0 report says "File sourcing-01 fits: yes".
+   STATUS: written on 21 Nov 2026, revised after SC0 the same day (CV files
+   get the encryption columns of the employee file store). NOT yet run on
+   SQL Server by the author. SC0 said "File sourcing-01 fits: yes".
 
    WHAT IT DOES
      Part 1 (one transaction)
@@ -141,6 +142,9 @@ BEGIN
         content_type         VARCHAR(100)     NOT NULL,
         file_size_bytes      BIGINT           NOT NULL CONSTRAINT CK_SrcFile_Size CHECK (file_size_bytes > 0),
         checksum_sha256      CHAR(64)         NOT NULL,
+        encryption_key_id    VARCHAR(50)      NULL,
+        encryption_alg       VARCHAR(20)      NULL,
+        plaintext_size_bytes BIGINT           NULL,
         uploaded_by_user_id  UNIQUEIDENTIFIER NOT NULL CONSTRAINT FK_SrcFile_By REFERENCES auth.tbl_Users (user_id),
         uploaded_at          DATETIME2(3)     NOT NULL CONSTRAINT DF_SrcFile_At DEFAULT SYSUTCDATETIME(),
         purged_at            DATETIME2(3)     NULL,

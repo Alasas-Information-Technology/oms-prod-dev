@@ -4,6 +4,12 @@ import { Amount } from "@/components/budget/Amount";
 import { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -12,7 +18,6 @@ import {
 import { getRequisitionHref, requestSummary } from "@/lib/requisition/mock-service";
 import { cn } from "@/lib/utils";
 import {
-  Building2,
   Check,
   ChevronDown,
   ChevronUp,
@@ -21,6 +26,7 @@ import {
   ExternalLink,
   Flag,
   Layers,
+  MoreHorizontal,
   ShieldCheck,
   Users,
   X,
@@ -431,14 +437,9 @@ export function RequisitionSummaryPane({
         )}
       >
         {/* ── 1. HEADER ── */}
-        <div className="shadow-lg p-5 pb-4.5 bg-gradient-to-b from-card via-card/95 to-muted/20 border-b border-border/75 shrink-0">
-          <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2">
-              <span className="size-2 rounded-full bg-primary ring-4 ring-primary/15 shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground/90">
-                Action Summary
-              </span>
-            </div>
+        <header className="shrink-0 border-b border-border bg-card">
+          <div className="flex items-center justify-between gap-3 px-5 pt-4">
+            <span className="break-all text-xs font-semibold tabular-nums text-muted-foreground">{summary.requestNo}</span>
 
             <div className="flex items-center gap-1.5">
               <Tooltip>
@@ -502,88 +503,24 @@ export function RequisitionSummaryPane({
             </div>
           </div>
 
-          {/* Requisition Title & Metadata Strip */}
-          <div className="mt-3.5 space-y-1.5">
-            <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight leading-snug">
+          <div className="space-y-1 px-5 pb-3 pt-2">
+            <h2 className="text-xl font-semibold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere]">
               {summary.title}
             </h2>
-            <div className="flex items-center gap-2 text-xs sm:text-[13px] text-muted-foreground flex-wrap">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Building2 className="size-4 text-muted-foreground/70 shrink-0" />
-                <span className="truncate max-w-[200px]">{deptName}</span>
-              </span>
-
-              {(summaryData?.requestor?.name || request?.requestorName) && (
-                <>
-                  <span className="text-muted-foreground/40 select-none">·</span>
-                  <span className="font-medium text-muted-foreground/85 truncate max-w-[150px]">
-                    {summaryData?.requestor?.name || request?.requestorName}
-                  </span>
-                </>
-              )}
-
-              {formattedDate && (
-                <>
-                  <span className="text-muted-foreground/40 select-none">·</span>
-                  <span className="text-muted-foreground/75 tabular-nums">
-                    {formattedDate}
-                  </span>
-                </>
-              )}
-            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+              {[deptName, summaryData?.requestor?.name || request?.requestorName, formattedDate].filter(Boolean).join(" · ")}
+            </p>
           </div>
-
-          {/* Status and Stepped Approval Stage Row */}
-          <div className="mt-4 flex items-center justify-between gap-3 pt-3.5 border-t border-border/60">
-            <div
-              className={cn(
-                "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold border shadow-2xs tracking-tight transition-all",
-                activeStatusStyle.badge
-              )}
-            >
-              <span className="relative flex size-2 shrink-0 items-center justify-center">
-                <span className={cn("size-2 rounded-full", activeStatusStyle.dot)} />
-              </span>
-              <span>{summary.status.label}</span>
-            </div>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-border/75 text-xs sm:text-[13px] shadow-2xs cursor-default">
-                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Stage
-                  </span>
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    {Array.from({ length: summary.level.of }).map((_, i) => {
-                      const stepNum = i + 1;
-                      const isCompleted = stepNum < summary.level.current;
-                      const isCurrent = stepNum === summary.level.current;
-                      return (
-                        <span
-                          key={stepNum}
-                          className={cn(
-                            "transition-all duration-200",
-                            isCurrent
-                              ? "h-2 w-4 rounded-full bg-secondary"
-                              : isCompleted
-                                ? "h-2 w-2 rounded-full bg-secondary/50"
-                                : "h-2 w-2 rounded-full bg-muted-foreground/20"
-                          )}
-                        />
-                      );
-                    })}
-                  </div>
-                  <span className="font-bold text-foreground tabular-nums text-xs sm:text-[13px]">
-                    {summary.level.current} of {summary.level.of}
-                  </span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="top" className="text-xs">
-                Approval stage {summary.level.current} of {summary.level.of}
-              </TooltipContent>
-            </Tooltip>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/75 bg-muted/40 px-5 py-2 text-xs">
+            <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-semibold", activeStatusStyle.badge)}>
+              <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", activeStatusStyle.dot)} />
+              {summary.status.label}
+            </span>
+            <span className="tabular-nums text-muted-foreground">
+              Stage <strong className="font-semibold text-foreground">{summary.level.current} of {summary.level.of}</strong>
+            </span>
           </div>
-        </div>
+        </header>
 
         {/* ── SCROLLABLE BODY ── */}
         <div className="p-5 space-y-5 overflow-y-auto flex-1">
@@ -1062,36 +999,39 @@ export function RequisitionSummaryPane({
         </div>
 
         {/* ── 6. ACTION FOOTER ── */}
-        <div className="p-4 border-t border-border/80 bg-card/95 backdrop-blur-sm space-y-2 mt-auto shrink-0">
+        <div className="shrink-0 border-t border-border/80 bg-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {(summaryData?.nextAction || (request as { nextAction?: React.ComponentProps<typeof NextActionButton>["action"] })?.nextAction) ? (
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
               <NextActionButton
                 action={(summaryData?.nextAction || (request as { nextAction?: React.ComponentProps<typeof NextActionButton>["action"] })?.nextAction)!}
                 className="w-full"
                 showHint
               />
-              {summaryData?.secondaryActions?.map((sec) => (
-                <Button
-                  key={sec.code}
-                  variant={sec.danger ? "destructive" : "outline"}
-                  onClick={() => {
-                    if (sec.code === "WITHDRAW") {
-                      router.push(`/app/requests/${summaryData?.id || request?.id || ""}?withdraw=1`);
-                    }
-                  }}
-                  className="w-full h-11 text-sm font-medium"
-                >
-                  {sec.label}
-                </Button>
-              ))}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={handleOpenFull}
-                className="w-full h-10 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                Open full request
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" className="size-11 p-0" aria-label="More requisition actions">
+                    <MoreHorizontal aria-hidden="true" className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="top">
+                  <DropdownMenuItem onSelect={handleOpenFull}>
+                    Open full request
+                  </DropdownMenuItem>
+                  {summaryData?.secondaryActions?.map((sec) => (
+                    <DropdownMenuItem
+                      key={sec.code}
+                      variant={sec.danger ? "destructive" : "default"}
+                      onSelect={() => {
+                        if (sec.code === "WITHDRAW") {
+                          router.push(`/app/requests/${summaryData?.id || request?.id || ""}?withdraw=1`);
+                        }
+                      }}
+                    >
+                      {sec.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           ) : (
             <Button
