@@ -155,6 +155,15 @@ export const internalSidebarIcons: Record<string, IconifyIcon> = {
       <path stroke-linejoin="round" d="M9.5 12.4L10.9286 14L14.5 10"/>
       </g>`,
   },
+  // solar:compass-linear
+  "nav-sourcing": {
+    width: 24,
+    height: 24,
+    body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+      <circle cx="12" cy="12" r="10"/>
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+    </g>`,
+  },
   // solar:settings-linear
   "nav-settings-group": {
     width: 24,

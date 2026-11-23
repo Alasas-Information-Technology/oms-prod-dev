@@ -19,21 +19,15 @@ import {
   FileText,
   Wallet,
   Users,
-  UserPlus,
   Store,
   BarChart3,
   Settings,
   ShieldCheck,
-  Network,
-  UserCheck,
-  Lock,
-  ShoppingCart,
-  Sliders,
-  Database,
   UserRound,
   FolderOpen,
   Building2,
-  Clock3
+  Clock3,
+  Compass,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -551,6 +545,39 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               isSuperAdmin(ctx) ||
               userHasPermission(ctx.permissions, "PROCUREMENT.VIEW") ||
               userHasRole(ctx.roles, ["PROCUREMENT_OFFICER", "PROCUREMENT", "VENDOR_MANAGER"]),
+          },
+        ],
+      },
+      {
+        id: "nav-sourcing",
+        title: "Sourcing",
+        url: "/app/sourcing",
+        icon: Compass,
+        isPermitted: (ctx) => {
+          if (isSuperAdmin(ctx)) return true;
+          if (isPureSystemAdmin(ctx)) return false;
+          return (
+            userHasPermission(ctx.permissions, "SOURCING_MANAGE_OWN") ||
+            userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL")
+          );
+        },
+        items: [
+          {
+            id: "sub-my-sourcing",
+            title: "My sourcing",
+            url: "/app/sourcing",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "SOURCING_MANAGE_OWN") ||
+              userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
+          },
+          {
+            id: "sub-sourcing-overview",
+            title: "Overview",
+            url: "/app/sourcing/overview",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
           },
         ],
       },

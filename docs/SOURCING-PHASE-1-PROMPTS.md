@@ -12,7 +12,7 @@ Spec: `SOURCING-PHASE-1-SPEC.md`. SQL: `sourcing-01-phase-1.sql`. Design canvas:
 Optionally, export the canvas artboards as PNG into `docs/design/sourcing/`, so Codex can look at them.
 
 - **Back end: Antigravity**, prompts SC0 to SC5, in `oms-backend` (SC0 reads both checkouts). Paste BACKEND RULES, then FAST TESTS, then the prompt.
-- **Front end: Codex**, prompts SU1 to SU5, in `oms-prod-dev`. Paste FRONTEND RULES, then the prompt.
+- **Front end: Codex**, prompts SU1 to SU5, in `oms-prod-dev`. Paste FRONTEND RULES, then FAST UI TESTS, then the prompt. (FAST UI TESTS added 23 Nov after SU1 ran for over 1 h 40 min; it wins over rule 10 of the frontend rules.)
 
 The approval configuration series (AC, UI) stays on hold; nothing here depends on it.
 
@@ -127,6 +127,13 @@ TASK SC1 (spec sections 0, 1, 3.1, 4, 10). First check file sourcing-01 ran (its
 
 TASK SC2 (spec 2, 3.2, 3.3, 6.2 S1 to S3, 8.1 first five endpoints).
 
+0. FIXES FROM THE SC1 REVIEW (do these first, in their own commit "sourcing: SC1 fixes"):
+   a) Settings errors must follow the contract (APPROVAL-CONFIG-AND-SETTINGS.md 6.1): every validation problem is returned together as 422 SETTINGS_INVALID with details.errors [{ key, code, message }]. Codes are OUT_OF_RANGE, NOT_A_NUMBER, PATTERN, NOT_IN_LIST, UNKNOWN_KEY and CROSS_RULE, plus UNKNOWN_PLACEHOLDER and TOO_SHORT for the template. The template's message names the unknown placeholders. The SC1 codes (UNKNOWN_TEMPLATE_PLACEHOLDERS, CROSS_RULE_WINDOW_VIOLATION, CROSS_RULE_CV_LIMIT_VIOLATION, VENDOR_EMAIL_REQUIRES_CHANNEL_AND_SENDER) become entries in details.errors. A missing or short reason gives 400 REASON_REQUIRED, not a bare BadRequestException. A stale revision gives 409 SETTINGS_CHANGED with details.revision. Values equal to the current ones give 200 with saved [] and write nothing. Update the B-19 tests to assert these exact codes, and add one test sending three bad values that expects three errors in one response, and one test with a stale revision.
+   b) Permissions on settings: GET /sourcing/settings and GET /sourcing/settings/history need SOURCING_SETTINGS_MANAGE or SOURCING_VIEW_ALL. canManage is true only with SOURCING_SETTINGS_MANAGE. PUT stays SOURCING_SETTINGS_MANAGE.
+   c) Settings rows written by the SC1 tests: print every row of sourcing.tbl_Sourcing_Settings against its registry default. If any value differs, put it back to the default with one PUT (reason "Reset after SC1 tests"). From now on, settings tests run in a rolled-back transaction. History rows already written stay: the table is append-only.
+   d) The SC1 report printed email addresses. Edit docs/reports/SC1-report.md and docs/evidence/sourcing/personas.md so people show as display names and usernames without the domain. Reports from now on follow backend rule 6.
+   e) State the tsc --noEmit counts (start and end) and the commit hash of SC1, which the SC1 report left out.
+
 1. working-days.ts: addWorkingDays(dateInDubai, n) and deadlineFor(invitedAtUtc, n) per R10 (Monday to Friday, 23:59:59.000 Asia/Dubai, stored UTC); workingDaysLeftText(now, deadline) ("Ends today", "1 working day left", "n working days left", "Ended"). Unit tests incl. B-4.
 2. sourcing.texts.ts: every server sentence the contract returns (stageText, summaryText, nextAction labels, statusText, deadlineText, event texts, eligibility reasons, duplicate basis texts). Unit tests for each.
 3. ENDPOINTS: GET /sourcing/cases, GET /sourcing/cases/:id, GET /sourcing/cases/:id/events, GET /sourcing/cases/:id/eligible-vendors, POST /sourcing/cases/:id/brief-preview, POST /sourcing/cases/:id/invitations, exactly as 8.1. Access: owner, or SOURCING_VIEW_ALL for reads; owner only for writes (VIEW_ALL holders who are not the owner may read, not invite). Eligibility per R5 to R7 against the deadline the given windowDays produces. Invite per R8 to R14, one transaction, with the email gate (rule 9). The board, counts and next action computed in SQL, not per row.
@@ -214,6 +221,24 @@ PROJECT. DIEZ Outsource Management System (OMS). Next.js app in this repository 
 14. HOW TO WORK: solve problems inside the item. Stop only for a missing environment variable, a back end that is not running (say what you tried), or a contract gap that blocks the item; continue with the rest.
 ````
 
+## FAST UI TESTS (Codex)
+
+````
+FAST UI TESTS (on top of the frontend rules; where they differ, this block wins)
+Time budget: the whole test step of a prompt takes at most 10 minutes. Code first, tests last.
+1. One Playwright spec file per prompt, holding at most 2 tests (the IDs the prompt lists, merged where they share setup). No other new tests, and no component tests unless the prompt asks for them.
+2. Run exactly: npx playwright test <that file> --project=chromium --workers=1 --retries=0 --trace=off --reporter=line. Never run the whole suite, other browsers, or other files (SU5 alone runs the series once).
+3. Reuse one running app: start the dev server once before testing (or use the one already running), with reuseExistingServer true. Never start a server per test or per file. Before the run, open each page you test once, so Next.js has compiled it.
+4. Log in once per run through the API in a global setup, saved as storageState and reused by every test. Never log in through the login page.
+5. Set data up through the API, in the test's own beforeAll. No clicking through other screens to prepare data. No waiting for scheduled jobs.
+6. No page.waitForTimeout above 500 ms. Wait for a role, text or network response with expect(...).toBeVisible() or waitForResponse. Default timeouts: 15 s per expect, 60 s per test. A test that hits 60 s is SLOW: stop, record it, move on.
+7. On failure, fix and re-run that one test with -g "<ID>", at most twice. After that, mark it FAIL with the error and move on. Never re-run the passing ones.
+8. Screenshots are taken inside the same tests (page.screenshot). At most 2 per prompt, no separate screenshot runs.
+9. Type check and lint only the files you changed (eslint <files>; tsc --noEmit once at the end). Do not run the full lint before you start; record the count from the end run only.
+10. Accessibility (axe) and 390 px checks only in SU5.
+11. If you are already over budget: stop testing, commit the code, and write the report with what ran (PASS, FAIL, SLOW, NOT RUN).
+````
+
 ---
 
 ## SU1. My sourcing, case page, invite dialog (needs SC2)
@@ -226,7 +251,7 @@ TASK SU1: spec 6.1, 6.2 S1 to S3, 8.1 (cases, case, events, eligible-vendors, br
 2. /app/sourcing (S1): tabs with counts from the API, the table, next-action buttons, the empty-state sentence of 6.2, pagination.
 3. /app/sourcing/[caseId] (S2): header facts, stage list, summary sentence, tabs Vendors and Activity (CVs tab added in SU3), the collection board with the CV slots (rule 6), board actions shown from permissions (Invite works now; Extend, Ask for another batch and Close are visible but wired in SU3; until then they are not rendered), duplicates panel, activity list with paging.
 4. Invite dialog (S3): search, "Can be invited" with checkboxes and info, collapsible "Can't be invited" with reasons, window and CV limit inputs with limits from case.settings, live deadline sentence from eligible-vendors (re-fetch when windowDays changes, debounced 400 ms), message with counter, single-source reason when exactly one vendor will be invited, "What vendors will see" from brief-preview (short form plus "Show the full brief"), primary "Invite n vendors", toast "Invited n vendors.", errors in words on the right fields. Full screen at 390 px.
-5. TESTS: F-1, F-2. Screenshots: S1 Collecting tab; S2 board; the invite dialog with one vendor selected (single-source reason showing).
+5. TESTS (one file, 2 tests): F-1 (My sourcing opens on the right tab with counts); F-2 (invite 2 vendors from the TO_INVITE dev case and see both on the board). Screenshots: the board, and the invite dialog.
 ````
 
 ---
@@ -241,7 +266,7 @@ TASK SU2: spec 6.3 V1 to V3, 8.2.
 2. /vendor/requisitions/[id] (V2; id = invitation id): brief text, status line with the deadline in words and date, Accept / Decline (dialog with reason list from the API and text for OTHER), upload form with the fields and help texts of 6.3 (file drop and file input both; client checks of type and size before sending; the server decides), "n of N sent. m left.", My CVs with Withdraw (confirm) and Replace (same form in a dialog, pre-filled with the name and nationality, email and mobile empty), every error code shown as its sentence ("This candidate is already in your submissions for this role.", "The deadline has passed.", "You have sent the most CVs this batch allows.", file reasons in words), after-deadline state with controls disabled and the reason as text. Full width form at 390 px.
 3. /vendor/submissions and /history (V3) on the real list.
 4. Keep VendorHeader and VendorSidebar; keep the interview and onboarding pages untouched.
-5. TESTS: F-4, F-5 (F-5 uses an invitation whose deadline has passed: create one through the API with the minimum window and an injected clock only if the back end offers it; otherwise use a CLOSED dev invitation read-only). Screenshots: V2 with an error, V2 at 390 px, V1.
+5. TESTS (one file, 1 test): F-4 (accept, upload 2 CVs, withdraw one, see the duplicate message). F-5 moves to SU5. Screenshots: V2 with the duplicate error, and V1.
 ````
 
 ---
@@ -255,7 +280,7 @@ TASK SU3: spec 6.2 S2 actions, S4, S5; 8.1 batches, extend, close, cancel, reass
 1. Board actions: Extend (one vendor from the row menu or all open; working days input; the latest allowed date from a 422 shown in words; reason), Ask for another batch (choose vendors that were invited before; window and limit), Close collection (confirm sentence of 6.2), Cancel case (reason; from the header menu), Reassign (search procurement users; reason). Every action refreshes the case from the response.
 2. CVs tab (S5): only when permissions.canViewCvs; table of candidates; vendor column only when the API returns vendor; file download link; purged files shown as "File deleted under the retention rule".
 3. /app/sourcing/overview (S4): filters, cases table with the "No Procurement role" chip, vendor response table, Reassign.
-4. TESTS: F-3, F-6, F-7. Screenshots: extend dialog with the too-long message; overview; CVs tab as HR.
+4. TESTS (one file, 2 tests): F-3 (extend one vendor, then close collection); F-7 (HR sees the CVs tab without a vendor column). F-6 moves to SU5. Screenshots: the overview, and the CVs tab as HR.
 ````
 
 ---
@@ -270,7 +295,7 @@ TASK SU4: spec 4, 6.2 S6; settings API (8.1, shapes of APPROVAL-CONFIG-AND-SETTI
 2. TEMPLATE editor: a textarea with the placeholder list (click to insert at the cursor), a live preview using the sample values from the API, unknown placeholders flagged from the 422.
 3. INTEGER_LIST editor for reminder hours (add, remove, at most maxItems).
 4. A note under the email group: "Vendor email is off until a channel and a sender address are set."
-5. TESTS: F-8. Screenshots: the page with the template preview; the review dialog.
+5. TESTS (one file, 1 test): F-8. Screenshots: the template preview, and the review dialog.
 ````
 
 ---
@@ -284,7 +309,7 @@ TASK SU5: FINISH.
 1. axe through Playwright on S1, S2 (with a dialog open), S4, the settings page, V1 and V2. Fix serious and critical issues; list the rest.
 2. 390 px and 1440 px: no horizontal page scroll on every screen of this series.
 3. prefers-reduced-motion: no animation.
-4. Run every test of this series once (F-1 to F-9) and print each summary line; F-9 is written now (keyboard and 390 px on the invite dialog, the board and the vendor upload form).
+4. Write F-5, F-6 and F-9 now: three short tests. F-9 covers keyboard use and 390 px on the invite dialog and the vendor upload form. Then run every test file of this series once (about 9 tests, chromium, one worker, a 20-minute budget) and print each summary line.
 5. Remove leftover fixture data and dead components of the old vendor portal requisition and submission pages and the procurement placeholder; type check and lint at zero errors for every file touched.
 6. Report with the F table, the accessibility results and open Contract gaps. STOP.
 ````

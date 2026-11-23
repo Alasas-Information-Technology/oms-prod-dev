@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 
-const apiPort = Number(process.env.E2E_API_PORT || 4100);
-const webPort = Number(process.env.E2E_WEB_PORT || 3100);
+const apiPort = Number(process.env.E2E_API_PORT || 4000);
+const webPort = Number(process.env.E2E_WEB_PORT || 3000);
 const backendDir = path.resolve(__dirname, process.env.E2E_BACKEND_DIR || '../oms-backend');
 const captureDir = process.env.E2E_CAPTURE_DIR
   ? path.resolve(process.env.E2E_CAPTURE_DIR)

@@ -17,7 +17,7 @@ function loadEnvFile(envPath: string) {
 loadEnvFile(path.resolve(__dirname, '../.env'));
 loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 
-const apiPort = Number(process.env.E2E_API_PORT || 4100);
+const apiPort = Number(process.env.E2E_API_PORT || 4000);
 const apiOrigin = `http://127.0.0.1:${apiPort}/api/v1`;
 const stateDir = path.resolve(__dirname, '../.test-output');
 const stateFile = path.join(stateDir, 'advice-settings.json');
@@ -101,4 +101,47 @@ export default async function globalSetup(): Promise<void> {
     });
   }
   if (!update.ok) throw new Error(`Raising advice limits returned HTTP ${update.status}.`);
+
+  // Sourcing E2E user login: Aisha Rahman (owns REQ-DEV-X01, has SOURCING_MANAGE_OWN & SOURCING_VIEW_ALL)
+  const aishaResponse = await fetch(`${apiOrigin}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'aisha.rahman@diez.ae',
+      password: process.env.E2E_ADMIN_PASSWORD || 'Admin@123',
+      confirmRevokeOldest: true,
+    }),
+  });
+  if (aishaResponse.ok) {
+    const aishaBody = await aishaResponse.json();
+    const aishaToken = aishaBody.data?.accessToken;
+    if (aishaToken) {
+      const storageState = {
+        cookies: [
+          {
+            name: 'oms_access_token',
+            value: aishaToken,
+            domain: 'localhost',
+            path: '/',
+            expires: -1,
+            httpOnly: false,
+            secure: false,
+            sameSite: 'Lax',
+          },
+          {
+            name: 'oms_access_token',
+            value: aishaToken,
+            domain: '127.0.0.1',
+            path: '/',
+            expires: -1,
+            httpOnly: false,
+            secure: false,
+            sameSite: 'Lax',
+          },
+        ],
+        origins: [],
+      };
+      await writeFile(path.join(stateDir, 'sourcing-storage-state.json'), JSON.stringify(storageState, null, 2), 'utf8');
+    }
+  }
 }

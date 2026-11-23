@@ -1,0 +1,189 @@
+/**
+ * Sourcing Module - Frontend Types
+ *
+ * Source of truth: docs/SOURCING-PHASE-1-SPEC.md (Section 8: Frozen API Contract)
+ */
+
+export interface SourcingRoute {
+  code: string;
+  name: string;
+}
+
+export interface SourcingOwner {
+  userId: string;
+  displayName: string;
+}
+
+export interface SourcingVendorRef {
+  vendorId: string;
+  code: string;
+  name: string;
+}
+
+export interface SourcingNextAction {
+  code: 'INVITE' | 'FOLLOW_UP' | 'REVIEW';
+  label: string;
+}
+
+export interface SourcingCaseListItem {
+  caseId: string;
+  requestNo: string;
+  requisitionId: string;
+  lineId: string;
+  designation: string;
+  level: string;
+  positions: number;
+  route: SourcingRoute;
+  department: string;
+  status: 'TO_INVITE' | 'COLLECTING' | 'CVS_RECEIVED' | 'CLOSED_NO_CVS' | 'CANCELLED';
+  owner: SourcingOwner;
+  ownerCanAct: boolean;
+  stageText: string;
+  nextDeadlineAt: string | null;
+  nextDeadlineText: string | null;
+  cvCount: number;
+  vendorCount: number;
+  nextAction: SourcingNextAction | null;
+  openedAt: string;
+  daysOpen: number;
+}
+
+export interface SourcingCasesCounts {
+  TO_INVITE: number;
+  COLLECTING: number;
+  CVS_RECEIVED: number;
+  CLOSED: number;
+}
+
+export interface SourcingCasesResponse {
+  items: SourcingCaseListItem[];
+  counts: SourcingCasesCounts;
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SourcingCaseHeader {
+  caseId: string;
+  requestNo: string;
+  requisitionId: string;
+  lineId: string;
+  designation: string;
+  level: string;
+  positions: number;
+  route: SourcingRoute;
+  department: string;
+  deploymentModel: string;
+  location: string;
+  durationMonths: number;
+  expectedStart: string;
+  status: string;
+  owner: SourcingOwner;
+  ownerCanAct: boolean;
+  openedAt: string;
+  daysOpen?: number;
+  singleSourceReason: string | null;
+}
+
+export interface SourcingBoardRow {
+  invitationId: string;
+  vendor: SourcingVendorRef;
+  batchNo: number;
+  status: 'INVITED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CLOSED' | 'WITHDRAWN_BY_DIEZ';
+  statusText: string;
+  cvLimit: number;
+  cvActive: number;
+  invitedAt: string;
+  deadlineAt: string;
+  deadlineText: string;
+  isOpen: boolean;
+  respondedAt: string | null;
+  declineReason: string | null;
+  extendedCount: number;
+  lastActivityAt: string | null;
+}
+
+export interface SourcingDuplicate {
+  candidateRef: string;
+  duplicateOfRef: string;
+  basis: string;
+  basisText: string;
+}
+
+export interface SourcingPermissions {
+  canInvite: boolean;
+  canExtend: boolean;
+  canNewBatch: boolean;
+  canClose: boolean;
+  canReassign: boolean;
+  canViewCvs: boolean;
+}
+
+export interface SourcingCaseSettings {
+  windowDefaultDays: number;
+  windowMinDays: number;
+  windowMaxDays: number;
+  cvLimitDefault: number;
+  cvLimitMax: number;
+  maxVendorsPerCase: number;
+  extensionMaxDays: number;
+}
+
+export interface SourcingCaseDetail {
+  case: SourcingCaseHeader;
+  summaryText: string;
+  board: SourcingBoardRow[];
+  duplicates: SourcingDuplicate[];
+  permissions: SourcingPermissions;
+  settings: SourcingCaseSettings;
+}
+
+export interface SourcingEventActor {
+  type: 'USER' | 'VENDOR_USER' | 'SYSTEM';
+  displayName: string;
+}
+
+export interface SourcingEvent {
+  at: string;
+  actor: SourcingEventActor;
+  code: string;
+  text: string;
+}
+
+export interface SourcingEventsResponse {
+  items: SourcingEvent[];
+  total: number;
+}
+
+export interface EligibleVendorItem {
+  vendor: SourcingVendorRef;
+  licenceExpiry: string;
+  warning: string | null;
+  hasRatesThisYear: boolean;
+  pastInvitations: number;
+  answeredShare: number;
+}
+
+export interface IneligibleVendorItem {
+  vendor: SourcingVendorRef;
+  reason: string;
+}
+
+export interface EligibleVendorsResponse {
+  deadlineAt: string;
+  deadlineText: string;
+  eligible: EligibleVendorItem[];
+  notEligible: IneligibleVendorItem[];
+}
+
+export interface BriefPreviewResponse {
+  text: string;
+}
+
+export interface CreateInvitationsPayload {
+  vendorIds: string[];
+  windowDays: number;
+  cvLimit: number;
+  message?: string | null;
+  singleSourceReason?: string | null;
+}

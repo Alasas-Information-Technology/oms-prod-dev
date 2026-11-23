@@ -20,7 +20,7 @@ export function loadEnvFile(envPath: string) {
 loadEnvFile(path.resolve(__dirname, '../.env'));
 loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 
-export const API_PORT = Number(process.env.E2E_API_PORT || 4100);
+export const API_PORT = Number(process.env.E2E_API_PORT || 4000);
 export const BACKEND = `http://127.0.0.1:${API_PORT}/api/v1`;
 export const COOKIE_HOST = new URL(BACKEND).hostname;
 export const CAPTURE_DIR = process.env.E2E_CAPTURE_DIR
