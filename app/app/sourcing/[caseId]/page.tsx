@@ -15,6 +15,7 @@ import {
   MoreHorizontal,
   UserCheck,
   Ban,
+  Clock,
 } from "lucide-react";
 import { SourcingCaseDetail, SourcingEventsResponse, SourcingEvent } from "@/lib/sourcing/types";
 import { getCase, getCaseEvents } from "@/lib/sourcing/api";
@@ -42,12 +43,110 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { MagicCard } from "@/components/ui/magic-card";
+import { getComplementaryColor } from "@/lib/utils/colors";
+import { cn } from "@/lib/utils";
 import { formatSourcingDate, formatSourcingDateTime } from "@/lib/sourcing/date-utils";
 
 interface PageProps {
   params: Promise<{
     caseId: string;
   }>;
+}
+
+function getAnswerStatusStyle(status: string, declineReason?: string | null) {
+  if (status === "ACCEPTED") {
+    return {
+      chipLabel: "Accepted",
+      pillStyle: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800",
+      dotStyle: "bg-emerald-500",
+    };
+  }
+  if (status === "INVITED") {
+    return {
+      chipLabel: "No answer yet",
+      pillStyle: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800",
+      dotStyle: "bg-amber-500",
+    };
+  }
+  if (status === "DECLINED") {
+    return {
+      chipLabel: `Declined ${declineReason ? `(${declineReason})` : ""}`.trim(),
+      pillStyle: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800",
+      dotStyle: "bg-rose-500",
+    };
+  }
+  if (status === "EXPIRED") {
+    return {
+      chipLabel: "Expired",
+      pillStyle: "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+      dotStyle: "bg-slate-400",
+    };
+  }
+  return {
+    chipLabel: "Closed",
+    pillStyle: "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    dotStyle: "bg-slate-400",
+  };
+}
+
+interface CaseKpiCardProps {
+  title: string;
+  count: React.ReactNode;
+  caption: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  iconBg: string;
+  iconColor: string;
+}
+
+function CaseKpiCard({
+  title,
+  count,
+  caption,
+  Icon,
+  color,
+  iconBg,
+  iconColor,
+}: CaseKpiCardProps) {
+  const complementary = getComplementaryColor(color);
+
+  return (
+    <MagicCard
+      gradientColor={`${color}35`}
+      gradientFrom={`${complementary}90`}
+      gradientTo={`${color}90`}
+      className={cn(
+        "group relative flex flex-col justify-between text-left p-3 sm:p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
+        "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md"
+      )}
+    >
+      <div className="flex items-start justify-between gap-2 w-full">
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground leading-snug">
+          {title}
+        </span>
+        <span
+          className={cn(
+            "size-6 sm:size-8 rounded-md flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs",
+            iconBg,
+            iconColor
+          )}
+        >
+          <Icon className="size-3.5 sm:size-4" />
+        </span>
+      </div>
+
+      <div className="mt-2.5 mb-1">
+        <h2 className="block text-3xl sm:text-4xl font-medium tracking-tight text-foreground leading-none">
+          {count}
+        </h2>
+      </div>
+
+      <div className="truncate text-xs text-muted-foreground mt-auto">
+        {caption}
+      </div>
+    </MagicCard>
+  );
 }
 
 function SourcingCaseDetailContent({ params }: PageProps) {
@@ -133,24 +232,30 @@ function SourcingCaseDetailContent({ params }: PageProps) {
 
   if (loading) {
     return (
-      <div className="flex-1 w-full max-w-7xl mx-auto p-6 sm:p-8 text-center text-sm text-[var(--text-muted)]">
-        Loading sourcing case...
+      <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <div className="p-12 text-center text-sm text-muted-foreground">
+          Loading sourcing case...
+        </div>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="flex-1 w-full max-w-7xl mx-auto p-6 sm:p-8 space-y-4">
-        <Link
-          href="/app/sourcing"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <Button
+          variant="link"
+          asChild
+          className="p-0 h-auto text-xs font-medium text-muted-foreground hover:text-foreground gap-1.5 self-start"
         >
-          <ArrowLeft className="size-4" />
-          Back to My sourcing
-        </Link>
-        <div className="p-6 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/5 text-sm text-[var(--danger)] font-medium">
-          {error || "Sourcing case not found."}
+          <Link href="/app/sourcing">
+            <ArrowLeft className="size-3.5" />
+            <span>Back to My sourcing</span>
+          </Link>
+        </Button>
+        <div className="p-6 rounded-2xl border border-destructive/30 bg-destructive/10 text-sm text-destructive font-medium flex items-center gap-2.5">
+          <AlertCircle className="size-5 shrink-0" />
+          <span>{error || "Sourcing case not found."}</span>
         </div>
       </div>
     );
@@ -166,74 +271,95 @@ function SourcingCaseDetailContent({ params }: PageProps) {
     currentStageIndex = 2;
   }
 
+  const activeCvCount = board.reduce((acc, b) => acc + b.cvActive, 0);
+  const openDeadlinesCount = board.filter((b) => b.isOpen).length;
+
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
       {/* Back Link */}
       <div>
-        <Link
-          href="/app/sourcing"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary-dark)] hover:underline min-h-[32px]"
+        <Button
+          variant="link"
+          asChild
+          className="p-0 h-auto text-xs font-medium text-muted-foreground hover:text-foreground gap-1.5 self-start"
         >
-          <ArrowLeft className="size-4" />
-          Back to My sourcing
-        </Link>
+          <Link href="/app/sourcing">
+            <ArrowLeft className="size-3.5" />
+            <span>Back to My sourcing</span>
+          </Link>
+        </Button>
       </div>
 
-      {/* Header Container */}
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5 shadow-xs">
-        {/* Title and Route Line */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
+      {/* Header Container (Essentials Card) */}
+      <header className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-xs space-y-5">
+        {/* Title, Route Chip, Status Warning & Action Buttons */}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                {caseInfo.requestNo} · {caseInfo.designation} ({caseInfo.level})
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">
+                {caseInfo.requestNo}
               </h1>
-              <Badge
-                variant="outline"
-                className="border-[var(--border)] text-xs font-normal text-[var(--text-secondary)] py-0.5 px-2.5"
+              <span className="text-muted-foreground/60 text-lg font-light">·</span>
+              <span className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
+                {caseInfo.designation} <span className="font-normal text-muted-foreground">({caseInfo.level})</span>
+              </span>
+              <span
+                data-testid="route-chip"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap"
               >
-                {caseInfo.route.name}
-              </Badge>
+                Route {caseInfo.route.code} · {caseInfo.route.name}
+              </span>
               {!caseInfo.ownerCanAct && (
                 <Badge
                   variant="outline"
-                  className="border-[var(--warning)]/50 bg-[var(--warning)]/10 text-[var(--warning)] text-xs font-medium py-0.5 px-2"
+                  tone="warning"
+                  className="text-[10px] font-semibold px-2 py-0.5 inline-flex items-center gap-1"
                 >
-                  <AlertTriangle className="size-3 mr-1" />
-                  No Procurement role
+                  <AlertTriangle className="size-3" />
+                  <span>No Procurement role</span>
                 </Badge>
               )}
             </div>
 
-            {/* Stage Line (Invite · Collect · CVs received) */}
-            <div aria-label="Invite · Collect · CVs received" data-testid="stage-line" className="flex items-center gap-2 mt-2 text-xs font-medium">
+            {/* Stage Line Stepper (Invite · Collect · CVs received) */}
+            <div
+              aria-label="Invite · Collect · CVs received"
+              data-testid="stage-line"
+              className="flex items-center gap-2 mt-2 text-xs"
+            >
               <span
-                className={
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors",
                   currentStageIndex === 0
-                    ? "text-[var(--primary-dark)] font-bold underline underline-offset-4"
-                    : "text-[var(--text-muted)]"
-                }
+                    ? "bg-primary/10 text-primary font-semibold ring-1 ring-inset ring-primary/30"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
               >
+                <span className={cn("size-1.5 rounded-full shrink-0", currentStageIndex === 0 ? "bg-primary" : "bg-muted-foreground/50")} />
                 Invite
               </span>
-              <span className="text-[var(--border)]">•</span>
+              <span className="text-muted-foreground/40 font-light">→</span>
               <span
-                className={
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors",
                   currentStageIndex === 1
-                    ? "text-[var(--primary-dark)] font-bold underline underline-offset-4"
-                    : "text-[var(--text-muted)]"
-                }
+                    ? "bg-primary/10 text-primary font-semibold ring-1 ring-inset ring-primary/30"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
               >
+                <span className={cn("size-1.5 rounded-full shrink-0", currentStageIndex === 1 ? "bg-primary" : "bg-muted-foreground/50")} />
                 Collect
               </span>
-              <span className="text-[var(--border)]">•</span>
+              <span className="text-muted-foreground/40 font-light">→</span>
               <span
-                className={
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors",
                   currentStageIndex === 2
-                    ? "text-[var(--primary-dark)] font-bold underline underline-offset-4"
-                    : "text-[var(--text-muted)]"
-                }
+                    ? "bg-primary/10 text-primary font-semibold ring-1 ring-inset ring-primary/30"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
               >
+                <span className={cn("size-1.5 rounded-full shrink-0", currentStageIndex === 2 ? "bg-primary" : "bg-muted-foreground/50")} />
                 CVs received
               </span>
             </div>
@@ -242,10 +368,10 @@ function SourcingCaseDetailContent({ params }: PageProps) {
           {/* Sourcing Summary Sentence & Header Actions */}
           <div className="sm:text-right space-y-2">
             <div>
-              <span className="text-xs font-medium text-[var(--text-secondary)] block">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Status overview
               </span>
-              <p className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
+              <p className="text-sm font-semibold text-foreground mt-0.5">
                 {summaryText}
               </p>
             </div>
@@ -257,9 +383,9 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => setReassignDialogOpen(true)}
-                  className="min-h-[36px] text-xs font-medium border-[var(--border)]"
+                  className="h-8 px-3 text-xs font-medium rounded-lg border-border/80 hover:bg-muted/60"
                 >
-                  <UserCheck className="size-3.5 mr-1" />
+                  <UserCheck className="size-3.5 mr-1 text-primary" />
                   Reassign
                 </Button>
               )}
@@ -268,7 +394,7 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                   variant="ghost"
                   size="sm"
                   onClick={() => setCancelDialogOpen(true)}
-                  className="min-h-[36px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--danger)]"
+                  className="h-8 px-2.5 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                 >
                   <Ban className="size-3.5 mr-1" />
                   Cancel case
@@ -278,113 +404,185 @@ function SourcingCaseDetailContent({ params }: PageProps) {
           </div>
         </div>
 
-        {/* Fact Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pt-4 border-t border-[var(--border)]/70 text-xs text-[var(--text-secondary)]">
+        {/* Fact Grid matching EssentialsStrip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pt-4 border-t border-border/70 text-xs">
           <div className="space-y-1">
-            <span className="text-[var(--text-muted)]">Positions</span>
-            <p className="font-semibold text-sm text-[var(--text-primary)]">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Positions
+            </span>
+            <p className="font-semibold text-sm text-foreground">
               {caseInfo.positions} {caseInfo.positions === 1 ? "position" : "positions"}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[var(--text-muted)]">Deployment</span>
-            <p className="font-medium text-[var(--text-primary)]">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Deployment
+            </span>
+            <p className="font-medium text-foreground">
               {caseInfo.deploymentModel}, {caseInfo.location}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[var(--text-muted)]">Duration</span>
-            <p className="font-medium text-[var(--text-primary)]">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Duration
+            </span>
+            <p className="font-medium text-foreground">
               {caseInfo.durationMonths} months
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[var(--text-muted)]">Expected start</span>
-            <p className="font-medium text-[var(--text-primary)]">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Expected start
+            </span>
+            <p className="font-medium text-foreground">
               {formatSourcingDate(caseInfo.expectedStart)}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[var(--text-muted)]">Owner</span>
-            <p className="font-medium text-[var(--text-primary)]">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Owner
+            </span>
+            <p className="font-medium text-foreground">
               {caseInfo.owner.displayName}
             </p>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[var(--text-muted)]">Opened</span>
-            <p className="font-medium text-[var(--text-primary)]">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Opened
+            </span>
+            <p className="font-medium text-foreground">
               {formatSourcingDate(caseInfo.openedAt)} {caseInfo.daysOpen != null ? `(${caseInfo.daysOpen}d open)` : ""}
             </p>
           </div>
         </div>
+      </header>
+
+      {/* KPI Cards Row matching Requests standard */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <CaseKpiCard
+          title="Agencies Invited"
+          count={board.length}
+          caption="Vendor engagement roster"
+          Icon={Users}
+          color="#2563eb"
+          iconBg="bg-blue-500/10"
+          iconColor="text-blue-600 dark:text-blue-400"
+        />
+        <CaseKpiCard
+          title="Active CVs"
+          count={activeCvCount}
+          caption="Submitted candidate profiles"
+          Icon={FileText}
+          color="#10b981"
+          iconBg="bg-emerald-500/10"
+          iconColor="text-emerald-600 dark:text-emerald-400"
+        />
+        <CaseKpiCard
+          title="Open Deadlines"
+          count={openDeadlinesCount}
+          caption="Active agency submission windows"
+          Icon={Clock}
+          color="#d97706"
+          iconBg="bg-amber-500/10"
+          iconColor="text-amber-600 dark:text-amber-400"
+        />
+        <CaseKpiCard
+          title="Days Open"
+          count={caseInfo.daysOpen ?? 0}
+          caption="Total sourcing duration"
+          Icon={History}
+          color="#6366f1"
+          iconBg="bg-indigo-500/10"
+          iconColor="text-indigo-600 dark:text-indigo-400"
+        />
       </div>
 
-      {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-[var(--border)]">
-        <button
+      {/* Tabs Toolbar matching Requests standard */}
+      <div
+        role="group"
+        aria-label="Case details tabs"
+        className="inline-flex h-[38px] items-center rounded-lg bg-muted/60 p-1 text-muted-foreground gap-1 border border-border/50 shadow-2xs self-start"
+      >
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          aria-pressed={activeTab === "vendors"}
           onClick={() => setActiveTab("vendors")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all min-h-[44px] ${
+          className={cn(
+            "h-7 px-3 text-xs font-medium rounded-md transition-all gap-1.5",
             activeTab === "vendors"
-              ? "border-[var(--primary-dark)] text-[var(--primary-dark)] font-semibold"
-              : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          }`}
+              ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
+              : "text-muted-foreground hover:text-foreground"
+          )}
         >
-          <Users className="size-4" />
+          <Users className="size-3.5" />
           <span>Vendors</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-muted)]">
-            {board.length}
+          <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+            ({board.length})
           </span>
-        </button>
+        </Button>
 
         {permissions.canViewCvs && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={activeTab === "cvs"}
             onClick={() => setActiveTab("cvs")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all min-h-[44px] ${
+            className={cn(
+              "h-7 px-3 text-xs font-medium rounded-md transition-all gap-1.5",
               activeTab === "cvs"
-                ? "border-[var(--primary-dark)] text-[var(--primary-dark)] font-semibold"
-                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
+                ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
+                : "text-muted-foreground hover:text-foreground"
+            )}
           >
-            <FileText className="size-4" />
+            <FileText className="size-3.5" />
             <span>CVs</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-muted)]">
-              {board.reduce((acc, b) => acc + b.cvActive, 0)}
+            <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+              ({activeCvCount})
             </span>
-          </button>
+          </Button>
         )}
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          aria-pressed={activeTab === "activity"}
           onClick={() => setActiveTab("activity")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all min-h-[44px] ${
+          className={cn(
+            "h-7 px-3 text-xs font-medium rounded-md transition-all gap-1.5",
             activeTab === "activity"
-              ? "border-[var(--primary-dark)] text-[var(--primary-dark)] font-semibold"
-              : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          }`}
+              ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
+              : "text-muted-foreground hover:text-foreground"
+          )}
         >
-          <History className="size-4" />
+          <History className="size-3.5" />
           <span>Activity</span>
-        </button>
+        </Button>
       </div>
 
       {/* Vendors Tab Content */}
       {activeTab === "vendors" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Actions Row */}
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <div></div>
+            <div>
+              <p className="text-xs text-muted-foreground">
+                Manage invited agencies, deadlines, and submission batches.
+              </p>
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               {permissions.canInvite && (
                 <Button
                   onClick={() => setInviteDialogOpen(true)}
-                  className="min-h-[44px] px-5 bg-[var(--primary-dark)] text-white hover:bg-[var(--primary-dark)]/90 text-sm font-medium"
+                  className="h-8 px-3.5 text-xs font-medium shadow-2xs"
                 >
                   Invite vendors
                 </Button>
@@ -392,11 +590,12 @@ function SourcingCaseDetailContent({ params }: PageProps) {
               {permissions.canExtend && (
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => {
                     setTargetExtendInvitationId(null);
                     setExtendDialogOpen(true);
                   }}
-                  className="min-h-[44px] px-4 text-sm font-medium border-[var(--border)]"
+                  className="h-8 px-3 text-xs font-medium border-border/80 hover:bg-muted/60"
                 >
                   Extend deadlines
                 </Button>
@@ -404,11 +603,12 @@ function SourcingCaseDetailContent({ params }: PageProps) {
               {permissions.canNewBatch && (
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => {
                     setPreselectedBatchVendorId(null);
                     setNewBatchDialogOpen(true);
                   }}
-                  className="min-h-[44px] px-4 text-sm font-medium border-[var(--border)]"
+                  className="h-8 px-3 text-xs font-medium border-border/80 hover:bg-muted/60"
                 >
                   Ask for another batch
                 </Button>
@@ -416,8 +616,9 @@ function SourcingCaseDetailContent({ params }: PageProps) {
               {permissions.canClose && (
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setCloseDialogOpen(true)}
-                  className="min-h-[44px] px-4 text-sm font-medium border-[var(--border)] text-[var(--danger)] hover:bg-[var(--danger)]/5"
+                  className="h-8 px-3 text-xs font-medium border-destructive/40 text-destructive hover:bg-destructive/10"
                 >
                   Close collection
                 </Button>
@@ -426,30 +627,45 @@ function SourcingCaseDetailContent({ params }: PageProps) {
           </div>
 
           {/* Collection Board Table */}
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
+          <section
+            aria-labelledby="collection-board-heading"
+            className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs"
+          >
+            <div className="flex items-center justify-between border-b border-border/80 px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-2">
+                <Users className="size-4 text-primary" />
+                <h2 id="collection-board-heading" className="text-base font-semibold text-foreground">
+                  Agency Collection Board
+                </h2>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                  ({board.length})
+                </span>
+              </div>
+            </div>
+
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-[var(--surface-2)]/60">
-                  <TableRow className="border-b border-[var(--border)] hover:bg-transparent">
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                <TableHeader className="bg-muted/40">
+                  <TableRow className="border-b border-border/80 hover:bg-transparent">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[280px]">
                       Vendor
                     </TableHead>
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 w-[110px]">
                       Batch
                     </TableHead>
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
                       Answer
                     </TableHead>
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
                       CV slots
                     </TableHead>
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
                       Deadline
                     </TableHead>
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4">
                       Last activity
                     </TableHead>
-                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4 text-right">
+                    <TableHead className="font-semibold text-xs text-muted-foreground py-3.5 px-4 text-right w-[80px]">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -457,55 +673,48 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                 <TableBody>
                   {board.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-12 text-sm text-[var(--text-secondary)]">
+                      <TableCell colSpan={7} className="text-center py-12 text-sm text-muted-foreground">
                         No vendors invited yet. Click &quot;Invite vendors&quot; to begin sourcing profiles.
                       </TableCell>
                     </TableRow>
                   ) : (
                     board.map((row) => {
+                      const { chipLabel, pillStyle, dotStyle } = getAnswerStatusStyle(row.status, row.declineReason);
                       return (
                         <TableRow
                           key={row.invitationId}
-                          className="border-b border-[var(--border)]/70 hover:bg-[var(--surface-2)]/40 transition-colors"
+                          className="border-b border-border/70 hover:bg-muted/30 transition-colors"
                         >
                           {/* Vendor */}
                           <TableCell className="py-3.5 px-4">
-                            <span className="font-medium text-sm text-[var(--text-primary)] block">
-                              {row.vendor.name}
-                            </span>
-                            <span className="text-xs text-[var(--text-muted)]">
-                              {row.vendor.code}
-                            </span>
+                            <div>
+                              <span className="font-semibold text-xs sm:text-sm text-foreground block">
+                                {row.vendor.name}
+                              </span>
+                              <span className="text-[11px] font-mono text-muted-foreground">
+                                {row.vendor.code}
+                              </span>
+                            </div>
                           </TableCell>
 
                           {/* Batch */}
-                          <TableCell className="py-3.5 px-4 text-xs font-medium text-[var(--text-secondary)]">
-                            Batch {row.batchNo}
+                          <TableCell className="py-3.5 px-4">
+                            <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                              Batch {row.batchNo}
+                            </span>
                           </TableCell>
 
                           {/* Answer Chip with words */}
                           <TableCell className="py-3.5 px-4">
-                            {row.status === "ACCEPTED" ? (
-                              <Badge className="bg-[var(--success)]/10 text-[var(--success)] border border-[var(--success)]/30 font-medium text-xs py-0.5 px-2">
-                                Accepted
-                              </Badge>
-                            ) : row.status === "INVITED" ? (
-                              <Badge className="bg-[var(--warning)]/10 text-[var(--warning)] border border-[var(--warning)]/30 font-medium text-xs py-0.5 px-2">
-                                No answer yet
-                              </Badge>
-                            ) : row.status === "DECLINED" ? (
-                              <Badge className="bg-[var(--danger)]/10 text-[var(--danger)] border border-[var(--danger)]/30 font-medium text-xs py-0.5 px-2">
-                                Declined {row.declineReason ? `(${row.declineReason})` : ""}
-                              </Badge>
-                            ) : row.status === "EXPIRED" ? (
-                              <Badge variant="outline" className="border-[var(--border)] text-[var(--text-muted)] text-xs py-0.5 px-2">
-                                Expired
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="border-[var(--border)] text-[var(--text-muted)] text-xs py-0.5 px-2">
-                                Closed
-                              </Badge>
-                            )}
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                                pillStyle
+                              )}
+                            >
+                              <span className={cn("size-1.5 rounded-full shrink-0", dotStyle)} />
+                              <span>{chipLabel}</span>
+                            </span>
                           </TableCell>
 
                           {/* CV Slots (Rule 6 & 6b) */}
@@ -518,17 +727,17 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                           </TableCell>
 
                           {/* Deadline */}
-                          <TableCell className="py-3.5 px-4">
-                            <span className="text-sm font-medium text-[var(--text-primary)] block">
+                          <TableCell className="py-3.5 px-4 text-xs">
+                            <span className="font-medium text-foreground block">
                               {row.deadlineText}
                             </span>
-                            <span className="text-xs text-[var(--text-muted)]">
+                            <span className="text-muted-foreground">
                               {formatSourcingDate(row.deadlineAt)}
                             </span>
                           </TableCell>
 
                           {/* Last Activity */}
-                          <TableCell className="py-3.5 px-4 text-xs text-[var(--text-secondary)]">
+                          <TableCell className="py-3.5 px-4 text-xs text-muted-foreground">
                             {row.lastActivityAt ? formatSourcingDate(row.lastActivityAt) : "No activity"}
                           </TableCell>
 
@@ -576,30 +785,30 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                 </TableBody>
               </Table>
             </div>
-          </div>
+          </section>
 
           {/* Duplicates Panel (Rule 3 & M1: No vendor shown) */}
           {duplicates && duplicates.length > 0 && (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <div className="@container min-w-0 overflow-hidden rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 sm:p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2">
-                <AlertCircle className="size-4 text-[var(--warning)]" />
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                <AlertCircle className="size-4 text-amber-600 dark:text-amber-400" />
+                <h2 className="text-sm font-semibold text-foreground">
                   {duplicates.length} possible duplicate{duplicates.length === 1 ? "" : "s"}
                 </h2>
               </div>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-muted-foreground">
                 Pairs of candidate profiles flagged with identical contact or identification details.
               </p>
               <div className="space-y-2 pt-1">
                 {duplicates.map((dup, index) => (
                   <div
                     key={index}
-                    className="p-3 rounded-lg border border-[var(--border)]/70 bg-[var(--surface-2)]/40 flex items-center justify-between text-xs"
+                    className="p-3 rounded-lg border border-border/70 bg-card flex items-center justify-between text-xs"
                   >
-                    <span className="font-medium text-[var(--text-primary)]">
+                    <span className="font-medium text-foreground">
                       {dup.candidateRef} and {dup.duplicateOfRef}: {dup.basisText}
                     </span>
-                    <Badge variant="outline" className="border-[var(--border)] text-[var(--text-secondary)] text-[11px]">
+                    <Badge variant="outline" tone="neutral" className="text-[11px]">
                       Flagged
                     </Badge>
                   </div>
@@ -612,22 +821,26 @@ function SourcingCaseDetailContent({ params }: PageProps) {
 
       {/* Activity Tab Content */}
       {activeTab === "activity" && (
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              Case audit trail
+        <section
+          aria-labelledby="audit-trail-heading"
+          className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-4 sm:p-6 space-y-4 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-border/70 pb-3">
+            <h2 id="audit-trail-heading" className="text-base font-semibold text-foreground flex items-center gap-2">
+              <History className="size-4 text-primary" />
+              <span>Case Audit Trail</span>
             </h2>
-            <span className="text-xs text-[var(--text-muted)]">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {eventsData?.total || 0} event{eventsData?.total === 1 ? "" : "s"} recorded
             </span>
           </div>
 
           {eventsLoading ? (
-            <div className="py-12 text-center text-xs text-[var(--text-muted)]">
+            <div className="py-12 text-center text-xs text-muted-foreground">
               Loading audit events...
             </div>
           ) : !eventsData || eventsData.items.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[var(--text-muted)]">
+            <div className="py-12 text-center text-xs text-muted-foreground">
               No audit events recorded for this case yet.
             </div>
           ) : (
@@ -636,18 +849,18 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                 return (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-lg border border-[var(--border)]/60 bg-[var(--surface-2)]/30 space-y-1.5"
+                    className="p-3.5 rounded-lg border border-border/60 bg-muted/20 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span className="font-medium text-[var(--text-secondary)]">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
                         {ev.actor.displayName}{" "}
-                        <span className="font-normal text-[var(--text-muted)]">
+                        <span className="font-normal text-muted-foreground">
                           ({ev.actor.type.toLowerCase()})
                         </span>
                       </span>
-                      <span>{formatSourcingDateTime(ev.at)}</span>
+                      <span className="tabular-nums">{formatSourcingDateTime(ev.at)}</span>
                     </div>
-                    <p className="text-sm text-[var(--text-primary)] font-normal">
+                    <p className="text-sm text-foreground font-normal">
                       {ev.text}
                     </p>
                   </div>
@@ -656,7 +869,7 @@ function SourcingCaseDetailContent({ params }: PageProps) {
 
               {/* Event Pagination */}
               {eventsData.total > eventsPageSize && (
-                <div className="flex items-center justify-between pt-3 border-t border-[var(--border)] text-xs text-[var(--text-secondary)]">
+                <div className="flex items-center justify-between pt-3 border-t border-border/70 text-xs text-muted-foreground">
                   <span>
                     Page {eventsPage} of {Math.ceil(eventsData.total / eventsPageSize)}
                   </span>
@@ -666,9 +879,9 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                       size="sm"
                       onClick={() => setEventsPage((p) => Math.max(p - 1, 1))}
                       disabled={eventsPage <= 1 || eventsLoading}
-                      className="min-h-[36px] text-xs"
+                      className="h-8 px-2.5 text-xs font-medium"
                     >
-                      <ChevronLeft className="size-4 mr-1" />
+                      <ChevronLeft className="size-3.5 mr-1" />
                       Previous
                     </Button>
                     <Button
@@ -676,17 +889,17 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                       size="sm"
                       onClick={() => setEventsPage((p) => p + 1)}
                       disabled={eventsPage * eventsPageSize >= eventsData.total || eventsLoading}
-                      className="min-h-[36px] text-xs"
+                      className="h-8 px-2.5 text-xs font-medium"
                     >
                       Next
-                      <ChevronRight className="size-4 ml-1" />
+                      <ChevronRight className="size-3.5 ml-1" />
                     </Button>
                   </div>
                 </div>
               )}
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {/* CVs Tab Content (S5) */}
@@ -782,8 +995,8 @@ export default function SourcingCaseDetailPage(props: PageProps) {
   return (
     <React.Suspense
       fallback={
-        <div className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-          <div className="p-8 text-center text-sm text-[var(--text-muted)]">
+        <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+          <div className="p-8 text-center text-sm text-muted-foreground">
             Loading sourcing case...
           </div>
         </div>
