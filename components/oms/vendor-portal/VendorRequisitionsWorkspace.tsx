@@ -1,383 +1,347 @@
 "use client";
 
-import * as React from "react";
+import React, { useState, useEffect, useTransition, Suspense } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Briefcase,
-  Search,
-  Clock,
-  ArrowRight,
-  ChevronRight,
-  Sparkles,
-  Users,
-  Building2,
-  Lock,
-  Calendar,
-  AlertCircle,
-  CheckCircle2,
   FileText,
+  Search,
+  Users,
+  ChevronRight,
+  AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { listVendorRequisitions } from "@/src/lib/demo-data";
-import { VendorRequisition } from "@/src/lib/demo-data/entities";
-import { cn } from "@/lib/utils";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getVendorInvitations } from "@/lib/sourcing/api";
+import { VendorInvitationListItem, VendorInvitationsResponse } from "@/lib/sourcing/types";
+import { formatSourcingDate } from "@/lib/sourcing/date-utils";
 
-interface VendorRequisitionsWorkspaceProps {
-  vendorId?: string;
-  className?: string;
-}
+type TabKey = "OPEN" | "ANSWERED" | "CLOSED";
 
-type FilterTab = "ALL" | "OPEN" | "CLOSED";
+function VendorRequisitionsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [, startTransition] = useTransition();
 
-export function VendorRequisitionsWorkspace({
-  vendorId = "ven-falcon",
-  className,
-}: VendorRequisitionsWorkspaceProps) {
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const [activeTab, setActiveTab] = React.useState<FilterTab>("ALL");
+  const activeTab = (searchParams.get("tab") as TabKey) || "OPEN";
+  const [searchQuery, setSearchQuery] = useState("");
+  const [data, setData] = useState<VendorInvitationsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const allRequisitions = React.useMemo(
-    () => listVendorRequisitions(vendorId),
-    [vendorId]
-  );
-
-  const filteredRequisitions = React.useMemo(() => {
-    return allRequisitions.filter((req) => {
-      // Tab filter
-      if (activeTab === "OPEN" && !req.submissionWindow.isOpen) return false;
-      if (activeTab === "CLOSED" && req.submissionWindow.isOpen) return false;
-
-      // Text search
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = req.positionTitle.toLowerCase().includes(q);
-        const matchesId = req.id.toLowerCase().includes(q);
-        const matchesDept = req.departmentName.toLowerCase().includes(q);
-        const matchesSkills = req.requiredSkills.some((s) =>
-          s.toLowerCase().includes(q)
-        );
-        if (!matchesTitle && !matchesId && !matchesDept && !matchesSkills) {
-          return false;
+  useEffect(() => {
+    let active = true;
+    const fetchInvitations = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await getVendorInvitations({ tab: activeTab });
+        if (active) {
+          setData(res);
+          setLoading(false);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+          setError(apiMsg || "Failed to load requirements.");
+          setLoading(false);
         }
       }
-      return true;
-    });
-  }, [allRequisitions, activeTab, searchQuery]);
-
-  const openCount = allRequisitions.filter((r) => r.submissionWindow.isOpen).length;
-  const closedCount = allRequisitions.length - openCount;
-
-  const getWindowBadge = (window: VendorRequisition["submissionWindow"]) => {
-    if (!window.isOpen) {
-      return {
-        label: "Closed",
-        severityClass:
-          "bg-muted/70 text-muted-foreground border-border/60",
-        icon: Lock,
-      };
-    }
-    if (window.daysRemaining <= 1) {
-      return {
-        label: `${window.daysRemaining}d left · Urgent`,
-        severityClass:
-          "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold animate-pulse",
-        icon: Clock,
-      };
-    }
-    if (window.daysRemaining <= 2) {
-      return {
-        label: `${window.daysRemaining} of 5 working days left`,
-        severityClass:
-          "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-medium",
-        icon: Clock,
-      };
-    }
-    return {
-      label: `${window.daysRemaining} of 5 working days left`,
-      severityClass:
-        "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20 font-medium",
-      icon: Clock,
     };
+
+    fetchInvitations();
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
+
+  const handleTabChange = (newTab: TabKey) => {
+    startTransition(() => {
+      const sp = new URLSearchParams(searchParams.toString());
+      sp.set("tab", newTab);
+      router.replace(`?${sp.toString()}`);
+    });
+  };
+
+  const rawCounts = (data?.counts || {}) as Record<string, number>;
+  const counts = {
+    OPEN: rawCounts.OPEN ?? rawCounts.open ?? 0,
+    ANSWERED: rawCounts.ANSWERED ?? rawCounts.answered ?? 0,
+    CLOSED: rawCounts.CLOSED ?? rawCounts.closed ?? 0,
+  };
+  const items = data?.items || [];
+
+  const filteredItems = items.filter((item) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      item.requestNo.toLowerCase().includes(q) ||
+      item.designation.toLowerCase().includes(q) ||
+      item.level.toLowerCase().includes(q)
+    );
+  });
+
+  const renderStatusChip = (status: string, statusText: string) => {
+    switch (status) {
+      case "ACCEPTED":
+        return (
+          <Badge className="bg-[var(--success)]/10 text-[var(--success)] border border-[var(--success)]/30 font-medium text-xs py-0.5 px-2">
+            {statusText || "Accepted"}
+          </Badge>
+        );
+      case "INVITED":
+        return (
+          <Badge className="bg-[var(--warning)]/10 text-[var(--warning)] border border-[var(--warning)]/30 font-medium text-xs py-0.5 px-2">
+            No answer yet
+          </Badge>
+        );
+      case "DECLINED":
+        return (
+          <Badge className="bg-[var(--danger)]/10 text-[var(--danger)] border border-[var(--danger)]/30 font-medium text-xs py-0.5 px-2">
+            {statusText || "Declined"}
+          </Badge>
+        );
+      case "EXPIRED":
+        return (
+          <Badge variant="outline" className="border-[var(--border)] text-[var(--text-muted)] text-xs py-0.5 px-2">
+            {statusText || "Expired"}
+          </Badge>
+        );
+      case "WITHDRAWN_BY_DIEZ":
+        return (
+          <Badge variant="outline" className="border-[var(--border)] text-[var(--text-muted)] text-xs py-0.5 px-2">
+            {statusText || "Withdrawn"}
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="outline" className="border-[var(--border)] text-[var(--text-muted)] text-xs py-0.5 px-2">
+            {statusText || "Closed"}
+          </Badge>
+        );
+    }
   };
 
   return (
-    <div className={cn("w-full flex flex-col bg-card dark:bg-background pb-16 space-y-6", className)}>
-      {/* 1. Header Bar */}
-      <div className="w-full bg-card dark:bg-background border-b border-border/70 px-4 sm:px-6 py-4 space-y-3 transition-colors">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Link href="/vendor" className="hover:text-foreground transition-colors">
-                Vendor Portal
-              </Link>
-              <ChevronRight className="size-3.5 text-muted-foreground/60" />
-              <span className="text-foreground font-semibold">Requirements</span>
-            </div>
+    <div className="flex-1 w-full max-w-7xl mx-auto p-6 sm:p-8 space-y-6">
+      {/* Page Header */}
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Requirements
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Review talent requirements from DIEZ, submit matching candidates, and manage agency submissions.
+        </p>
+      </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                Open Requirements
-              </h1>
-              <Badge
-                variant="secondary"
-                className="text-xs font-semibold px-2.5 py-0.5 bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20"
-              >
-                {openCount} Active Windows
-              </Badge>
-            </div>
-
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Direct talent sourcing invitations for Falcon Tech Resourcing · Strictly isolated vendor view
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Button
-              asChild
-              size="sm"
-              className="gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
+      {/* Tabs Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-2">
+        <div className="flex items-center gap-2">
+          <Button
+            variant={activeTab === "OPEN" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => handleTabChange("OPEN")}
+            className="text-xs h-8 gap-1.5"
+          >
+            <span>Open</span>
+            <span
+              className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${activeTab === "OPEN"
+                ? "bg-white/20 text-white"
+                : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
+                }`}
             >
-              <Link href="/vendor/submissions">
-                <Sparkles className="size-3.5" />
-                Submit Candidate
-              </Link>
-            </Button>
-          </div>
+              {counts.OPEN}
+            </span>
+          </Button>
+
+          <Button
+            variant={activeTab === "ANSWERED" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => handleTabChange("ANSWERED")}
+            className="text-xs h-8 gap-1.5"
+          >
+            <span>Answered</span>
+            <span
+              className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${activeTab === "ANSWERED"
+                ? "bg-white/20 text-white"
+                : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
+                }`}
+            >
+              {counts.ANSWERED}
+            </span>
+          </Button>
+
+          <Button
+            variant={activeTab === "CLOSED" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => handleTabChange("CLOSED")}
+            className="text-xs h-8 gap-1.5"
+          >
+            <span>Closed</span>
+            <span
+              className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${activeTab === "CLOSED"
+                ? "bg-white/20 text-white"
+                : "bg-[var(--surface-2)] text-[var(--text-secondary)]"
+                }`}
+            >
+              {counts.CLOSED}
+            </span>
+          </Button>
+        </div>
+
+        {/* Search */}
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-2.5 top-2.5 size-4 text-[var(--text-muted)]" />
+          <Input
+            placeholder="Search request or role..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8 h-9 text-xs bg-[var(--surface)] border-[var(--border)]"
+          />
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 space-y-6 max-w-[1600px] mx-auto w-full">
-        {/* 2. Controls Row: Search + Filter Tabs */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex-1 max-w-md">
-            <Input
-              label="Search Requisitions"
-              type="search"
-              placeholder="Search by title, code, department, skills..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              startIcon={<Search className="size-4" />}
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-muted/40 border border-border/50 self-start sm:self-auto">
-            <button
-              onClick={() => setActiveTab("ALL")}
-              className={cn(
-                "px-3 py-1 text-xs font-medium rounded-md transition-all",
-                activeTab === "ALL"
-                  ? "bg-card dark:bg-background text-foreground shadow-2xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              All ({allRequisitions.length})
-            </button>
-            <button
-              onClick={() => setActiveTab("OPEN")}
-              className={cn(
-                "px-3 py-1 text-xs font-medium rounded-md transition-all",
-                activeTab === "OPEN"
-                  ? "bg-card dark:bg-background text-foreground shadow-2xs font-semibold text-teal-600 dark:text-teal-400"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Open Windows ({openCount})
-            </button>
-            <button
-              onClick={() => setActiveTab("CLOSED")}
-              className={cn(
-                "px-3 py-1 text-xs font-medium rounded-md transition-all",
-                activeTab === "CLOSED"
-                  ? "bg-card dark:bg-background text-foreground shadow-2xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Closed ({closedCount})
-            </button>
-          </div>
+      {/* Content Table / States */}
+      {loading ? (
+        <div className="py-16 text-center text-sm text-[var(--text-muted)]">
+          Loading requirements...
         </div>
-
-        {/* 3. Requisition Cards Grid / List */}
-        {filteredRequisitions.length === 0 ? (
-          <div className="py-16 text-center space-y-3 bg-muted/10 border border-border/50 rounded-lg">
-            <Briefcase className="size-10 text-muted-foreground/60 mx-auto" />
-            <h3 className="text-sm font-semibold text-foreground">
-              No matching requirements found
-            </h3>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              Try adjusting your search query or switching the filter tabs above.
-            </p>
+      ) : error ? (
+        <div className="p-6 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/5 text-sm text-[var(--danger)]">
+          <div className="flex items-center gap-2 font-medium">
+            <AlertCircle className="size-4" />
+            <span>Error loading requirements</span>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {filteredRequisitions.map((req) => {
-              const windowBadge = getWindowBadge(req.submissionWindow);
-              const WindowIcon = windowBadge.icon;
-              const isClosed = !req.submissionWindow.isOpen;
-
-              return (
-                <Card
-                  key={req.id}
-                  className={cn(
-                    "rounded-lg border transition-all duration-200 overflow-hidden select-none group",
-                    isClosed
-                      ? "border-border/50 bg-muted/15 opacity-85"
-                      : "border-border/70 dark:border-white/[0.08] bg-card hover:border-teal-500/40 hover:shadow-xs"
-                  )}
+          <p className="mt-1 text-xs text-[var(--danger)]/80">{error}</p>
+        </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="py-16 text-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)]">
+          <FileText className="size-10 text-[var(--text-muted)] mx-auto mb-3 opacity-60" />
+          <p className="text-sm font-medium text-[var(--text-primary)]">
+            {activeTab === "OPEN"
+              ? "No open requirements awaiting response."
+              : activeTab === "ANSWERED"
+                ? "No answered requirements currently active."
+                : "No closed requirements found."}
+          </p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            New requirements sent to your agency will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
+          <Table>
+            <TableHeader className="bg-[var(--surface-2)]/60">
+              <TableRow className="border-b border-[var(--border)]">
+                <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                  Request and role
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                  Positions
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                  Deadline
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                  CVs sent
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
+                  Answer
+                </TableHead>
+                <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4 text-right">
+                  Action
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredItems.map((row) => (
+                <TableRow
+                  key={row.invitationId}
+                  className="border-b border-[var(--border)]/70 hover:bg-[var(--surface-2)]/40 transition-colors"
                 >
-                  <div className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                    {/* Left: Requisition Metadata & Details */}
-                    <div className="space-y-2.5 min-w-0 flex-1">
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-muted/80 text-foreground border border-border/50">
-                          {req.id}
-                        </span>
-                        <span className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
-                          <Building2 className="size-3 text-muted-foreground" />
-                          {req.departmentName}
-                        </span>
-                        <span className="text-[15px] px-2 py-0.5 rounded-sm bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-medium">
-                          {req.positions.required} Resource{req.positions.required > 1 ? "s" : ""} Needed
-                        </span>
-                        <span className="text-[15px] px-2 py-0.5 rounded-md bg-muted/60 text-muted-foreground">
-                          Grade {req.salaryGrade}
-                        </span>
-                      </div>
+                  {/* Request and role */}
+                  <TableCell className="py-3.5 px-4">
+                    <span className="font-mono text-xs font-semibold text-[var(--primary-dark)] block">
+                      {row.requestNo}
+                    </span>
+                    <span className="font-medium text-sm text-[var(--text-primary)] block">
+                      {row.designation}
+                    </span>
+                    <span className="text-xs text-[var(--text-muted)]">
+                      {row.level} · Batch {row.batchNo}
+                    </span>
+                  </TableCell>
 
-                      <div>
-                        <h2 className="text-base sm:text-lg font-bold text-foreground group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-                          <Link href={`/vendor/requisitions/${req.id}`}>
-                            {req.positionTitle}
-                          </Link>
-                        </h2>
-                        <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                          {req.justification}
-                        </p>
-                      </div>
-
-                      {/* Required Skills Chips */}
-                      <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                        {req.requiredSkills.map((skill) => (
-                          <span
-                            key={skill}
-                            className="text-[15px] px-2 py-0.5 rounded-md bg-muted/50 border border-border/40 text-foreground/80"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* Info strip */}
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap pt-1">
-                        <span>Work Location: <strong className="text-foreground font-medium">{req.workLocation}</strong></span>
-                        <span>·</span>
-                        <span>Duration: <strong className="text-foreground font-medium">{req.engagementMonths} Months</strong></span>
-                        <span>·</span>
-                        <span>Expected Start: <strong className="text-foreground font-medium">{req.expectedStartDate}</strong></span>
-                      </div>
+                  {/* Positions */}
+                  <TableCell className="py-3.5 px-4 text-xs font-medium text-[var(--text-secondary)]">
+                    <div className="flex items-center gap-1.5">
+                      <Users className="size-3.5 text-[var(--text-muted)]" />
+                      <span>{row.positions} position{row.positions === 1 ? "" : "s"}</span>
                     </div>
+                  </TableCell>
 
-                    {/* Right: Sourcing Window Status & Vendor Submission Progress */}
-                    <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between lg:justify-center gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-border/50 lg:pl-6 shrink-0 lg:w-72">
-                      <div className="space-y-1.5 w-full text-left lg:text-right">
-                        {/* Submission Window Severity Badge */}
-                        <div className="flex items-center lg:justify-end gap-1.5">
-                          <span
-                            className={cn(
-                              "text-xs px-2.5 py-1 rounded-sm border inline-flex items-center gap-1.5",
-                              windowBadge.severityClass
-                            )}
-                          >
-                            <WindowIcon className="size-3.5 shrink-0" />
-                            {windowBadge.label}
-                          </span>
-                        </div>
+                  {/* Deadline in words and date */}
+                  <TableCell className="py-3.5 px-4">
+                    <span className="text-sm font-medium text-[var(--text-primary)] block">
+                      {row.deadlineText}
+                    </span>
+                    <span className="text-xs text-[var(--text-muted)]">
+                      {formatSourcingDate(row.deadlineAt)}
+                    </span>
+                  </TableCell>
 
-                        {/* Closed Reason or Deadline */}
-                        {isClosed ? (
-                          <p className="text-[15px] text-muted-foreground italic lg:text-right">
-                            {req.submissionWindow.closedReason || "Submission window closed."}
-                          </p>
-                        ) : (
-                          <div className="space-y-1">
-                            <div className="flex items-center justify-between lg:justify-end gap-2 text-xs">
-                              <span className="text-muted-foreground">Falcon Tech Submissions:</span>
-                              <span className="font-semibold text-foreground tabular-nums">
-                                {req.mySubmissionsCount} of {req.submissionWindow.maxBatchSize} CVs
-                              </span>
-                            </div>
-                            {/* Visual batch limit progress */}
-                            <div className="w-full bg-muted/80 rounded-sm h-1.5 overflow-hidden">
-                              <div
-                                className={cn(
-                                  "h-full rounded-md transition-all",
-                                  req.mySubmissionsCount >= 10
-                                    ? "bg-rose-500"
-                                    : req.mySubmissionsCount > 0
-                                      ? "bg-teal-500"
-                                      : "bg-transparent"
-                                )}
-                                style={{
-                                  width: `${Math.min(
-                                    (req.mySubmissionsCount / req.submissionWindow.maxBatchSize) * 100,
-                                    100
-                                  )}%`,
-                                }}
-                              />
-                            </div>
-                            <p className="text-[15px] text-muted-foreground/80 lg:text-right">
-                              RFP 10-CV batch ceiling enforced
-                            </p>
-                          </div>
-                        )}
-                      </div>
+                  {/* CVs sent */}
+                  <TableCell className="py-3.5 px-4 text-xs font-medium text-[var(--text-secondary)]">
+                    <span className="text-[var(--text-primary)] font-semibold">
+                      {row.cvActive}
+                    </span>{" "}
+                    of {row.cvLimit} CVs sent
+                  </TableCell>
 
-                      {/* Action Buttons */}
-                      <div className="flex items-center gap-2 w-full sm:w-auto lg:w-full lg:justify-end">
-                        <Button
-                          asChild
-                          variant="outline"
-                          size="sm"
-                          className="px-3 text-xs font-medium flex-1 sm:flex-none lg:flex-1"
-                        >
-                          <Link href={`/vendor/requisitions/${req.id}`}>
-                            View Details
-                          </Link>
-                        </Button>
+                  {/* Answer chip */}
+                  <TableCell className="py-3.5 px-4">
+                    {renderStatusChip(row.status, row.statusText)}
+                  </TableCell>
 
-                        {isClosed ? (
-                          <Button
-                            size="sm"
-                            disabled
-                            variant="secondary"
-                            className="px-3 text-xs font-medium cursor-not-allowed flex-1 sm:flex-none lg:flex-1"
-                          >
-                            Window Closed
-                          </Button>
-                        ) : (
-                          <Button
-                            asChild
-                            size="sm"
-                            className="px-3 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-2xs gap-1 flex-1 sm:flex-none lg:flex-1"
-                          >
-                            <Link href={`/vendor/submissions?requisitionId=${req.id}`}>
-                              Submit CV
-                              <ArrowRight className="size-3" />
-                            </Link>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  {/* Action button */}
+                  <TableCell className="py-3.5 px-4 text-right">
+                    <Button asChild size="sm" variant="outline" className="h-8 text-xs gap-1">
+                      <Link href={`/vendor/requisitions/${row.invitationId}`}>
+                        <span>Open</span>
+                        <ChevronRight className="size-3.5 text-[var(--text-muted)]" />
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
+  );
+}
+
+export function VendorRequisitionsWorkspace() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex-1 w-full max-w-7xl mx-auto p-6 sm:p-8 text-center text-sm text-[var(--text-muted)]">
+          Loading requirements...
+        </div>
+      }
+    >
+      <VendorRequisitionsContent />
+    </Suspense>
   );
 }

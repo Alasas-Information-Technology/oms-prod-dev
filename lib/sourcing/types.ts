@@ -187,3 +187,96 @@ export interface CreateInvitationsPayload {
   message?: string | null;
   singleSourceReason?: string | null;
 }
+
+// -------------------------------------------------------------
+// Vendor Sourcing Portal Types (Spec Section 8.2)
+// -------------------------------------------------------------
+
+export interface VendorInvitationListItem {
+  invitationId: string;
+  requestNo: string;
+  designation: string;
+  level: string;
+  positions: number;
+  deadlineAt: string;
+  deadlineText: string;
+  batchNo: number;
+  status: 'INVITED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CLOSED' | 'WITHDRAWN_BY_DIEZ';
+  statusText: string;
+  cvLimit: number;
+  cvActive: number;
+  isOpen: boolean;
+}
+
+export interface VendorInvitationsCounts {
+  OPEN: number;
+  ANSWERED: number;
+  CLOSED: number;
+}
+
+export interface VendorInvitationsResponse {
+  items: VendorInvitationListItem[];
+  counts: VendorInvitationsCounts;
+  total: number;
+}
+
+export interface VendorCandidateItem {
+  candidateId: string;
+  candidateRef: string;
+  fullName: string;
+  submittedAt: string;
+  status: string;
+  statusText: string;
+  replacedByRef: string | null;
+}
+
+export interface VendorLimits {
+  cvRemaining: number;
+  fileTypes: string[];
+  maxSizeMb: number;
+}
+
+export interface VendorDeclineReason {
+  code: string;
+  label: string;
+}
+
+export interface VendorNationality {
+  code: string;
+  name: string;
+}
+
+export interface VendorInvitationDetail {
+  invitation: VendorInvitationListItem & {
+    invitedAt: string;
+    respondedAt: string | null;
+    declineReason: string | null;
+  };
+  brief: {
+    text: string;
+  };
+  candidates: VendorCandidateItem[];
+  canAccept: boolean;
+  canDecline: boolean;
+  canUpload: boolean;
+  canWithdraw: boolean;
+  limits: VendorLimits;
+  declineReasons: VendorDeclineReason[];
+  nationalities: VendorNationality[];
+}
+
+export interface VendorSubmissionItem {
+  candidateId: string;
+  candidateRef: string;
+  fullName: string;
+  requestNo: string;
+  designation: string;
+  submittedAt: string;
+  status: string;
+  statusText: string;
+}
+
+export interface VendorSubmissionsResponse {
+  items: VendorSubmissionItem[];
+  total: number;
+}

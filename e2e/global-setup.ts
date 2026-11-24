@@ -144,4 +144,47 @@ export default async function globalSetup(): Promise<void> {
       await writeFile(path.join(stateDir, 'sourcing-storage-state.json'), JSON.stringify(storageState, null, 2), 'utf8');
     }
   }
+
+  // Vendor E2E user login: Rania Haddad (vendor user for DEV-V01, Sandstone Staffing Services LLC)
+  const raniaResponse = await fetch(`${apiOrigin}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'rania.haddad',
+      password: process.env.E2E_ADMIN_PASSWORD || 'Admin@123',
+      confirmRevokeOldest: true,
+    }),
+  });
+  if (raniaResponse.ok) {
+    const raniaBody = await raniaResponse.json();
+    const raniaToken = raniaBody.data?.accessToken;
+    if (raniaToken) {
+      const vendorStorageState = {
+        cookies: [
+          {
+            name: 'oms_access_token',
+            value: raniaToken,
+            domain: 'localhost',
+            path: '/',
+            expires: -1,
+            httpOnly: false,
+            secure: false,
+            sameSite: 'Lax',
+          },
+          {
+            name: 'oms_access_token',
+            value: raniaToken,
+            domain: '127.0.0.1',
+            path: '/',
+            expires: -1,
+            httpOnly: false,
+            secure: false,
+            sameSite: 'Lax',
+          },
+        ],
+        origins: [],
+      };
+      await writeFile(path.join(stateDir, 'vendor-storage-state.json'), JSON.stringify(vendorStorageState, null, 2), 'utf8');
+    }
+  }
 }

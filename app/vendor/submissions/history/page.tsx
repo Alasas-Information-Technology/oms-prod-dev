@@ -1,12 +1,8 @@
-import { Metadata } from "next";
-import { VendorSubmissionHistoryWorkspace } from "@/components/oms/vendor-portal/VendorSubmissionHistoryWorkspace";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Candidate Submission History | Vendor Portal | DIEZ OMS",
-  description:
-    "View and track status of candidates submitted by your agency, respond to interview time proposals, and monitor hiring progress.",
-};
+import * as React from "react";
+import { VendorSubmissionsWorkspace } from "@/components/oms/vendor-portal/VendorSubmissionsWorkspace";
 
 export default function VendorSubmissionHistoryPage() {
-  return <VendorSubmissionHistoryWorkspace />;
+  return <VendorSubmissionsWorkspace />;
 }

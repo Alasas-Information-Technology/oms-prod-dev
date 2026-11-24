@@ -13,6 +13,9 @@ import {
   EligibleVendorsResponse,
   BriefPreviewResponse,
   CreateInvitationsPayload,
+  VendorInvitationsResponse,
+  VendorInvitationDetail,
+  VendorSubmissionsResponse,
 } from "./types";
 
 export async function getCases(params: {
@@ -66,5 +69,90 @@ export async function createInvitations(
   payload: CreateInvitationsPayload,
 ): Promise<SourcingCaseDetail> {
   const res = await api.post(`/sourcing/cases/${caseId}/invitations`, payload);
+  return res.data?.data ?? res.data;
+}
+
+// -------------------------------------------------------------
+// Vendor Sourcing Portal APIs (Spec Section 8.2)
+// -------------------------------------------------------------
+
+export async function getVendorInvitations(params?: {
+  tab?: 'OPEN' | 'ANSWERED' | 'CLOSED';
+  page?: number;
+}): Promise<VendorInvitationsResponse> {
+  const query = new URLSearchParams();
+  if (params?.tab) query.set('tab', params.tab);
+  if (params?.page != null) query.set('page', String(params.page));
+  const qs = query.toString();
+  const res = await api.get(`/vendor/sourcing/invitations${qs ? `?${qs}` : ''}`);
+  return res.data?.data ?? res.data;
+}
+
+export async function getVendorInvitationDetail(
+  invitationId: string,
+): Promise<VendorInvitationDetail> {
+  const res = await api.get(`/vendor/sourcing/invitations/${invitationId}`);
+  return res.data?.data ?? res.data;
+}
+
+export async function acceptVendorInvitation(
+  invitationId: string,
+): Promise<VendorInvitationDetail> {
+  const res = await api.post(`/vendor/sourcing/invitations/${invitationId}/accept`);
+  return res.data?.data ?? res.data;
+}
+
+export async function declineVendorInvitation(
+  invitationId: string,
+  payload: { reasonCode: string; reasonText?: string },
+): Promise<VendorInvitationDetail> {
+  const res = await api.post(`/vendor/sourcing/invitations/${invitationId}/decline`, payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function uploadVendorCandidate(
+  invitationId: string,
+  formData: FormData,
+): Promise<{ candidateId: string; candidateRef: string }> {
+  const res = await api.post(
+    `/vendor/sourcing/invitations/${invitationId}/candidates`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    },
+  );
+  return res.data?.data ?? res.data;
+}
+
+export async function withdrawVendorCandidate(
+  candidateId: string,
+): Promise<VendorInvitationDetail> {
+  const res = await api.post(`/vendor/sourcing/candidates/${candidateId}/withdraw`);
+  return res.data?.data ?? res.data;
+}
+
+export async function replaceVendorCandidate(
+  candidateId: string,
+  formData: FormData,
+): Promise<{ candidateId: string; candidateRef: string }> {
+  const res = await api.post(
+    `/vendor/sourcing/candidates/${candidateId}/replace`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    },
+  );
+  return res.data?.data ?? res.data;
+}
+
+export async function getVendorSubmissions(params?: {
+  status?: string;
+  page?: number;
+}): Promise<VendorSubmissionsResponse> {
+  const query = new URLSearchParams();
+  if (params?.status) query.set('status', params.status);
+  if (params?.page != null) query.set('page', String(params.page));
+  const qs = query.toString();
+  const res = await api.get(`/vendor/sourcing/candidates${qs ? `?${qs}` : ''}`);
   return res.data?.data ?? res.data;
 }
