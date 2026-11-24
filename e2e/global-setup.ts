@@ -102,6 +102,34 @@ export default async function globalSetup(): Promise<void> {
   }
   if (!update.ok) throw new Error(`Raising advice limits returned HTTP ${update.status}.`);
 
+  // Admin storage state (suyogsanjeevanpp@gmail.com, has SOURCING_SETTINGS_MANAGE)
+  const adminStorageState = {
+    cookies: [
+      {
+        name: 'oms_access_token',
+        value: token,
+        domain: 'localhost',
+        path: '/',
+        expires: -1,
+        httpOnly: false,
+        secure: false,
+        sameSite: 'Lax',
+      },
+      {
+        name: 'oms_access_token',
+        value: token,
+        domain: '127.0.0.1',
+        path: '/',
+        expires: -1,
+        httpOnly: false,
+        secure: false,
+        sameSite: 'Lax',
+      },
+    ],
+    origins: [],
+  };
+  await writeFile(path.join(stateDir, 'admin-storage-state.json'), JSON.stringify(adminStorageState, null, 2), 'utf8');
+
   // Sourcing E2E user login: Aisha Rahman (owns REQ-DEV-X01, has SOURCING_MANAGE_OWN & SOURCING_VIEW_ALL)
   const aishaResponse = await fetch(`${apiOrigin}/auth/login`, {
     method: 'POST',

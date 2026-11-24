@@ -378,3 +378,69 @@ export interface SourcingOverviewResponse {
   vendors: SourcingOverviewVendorItem[];
 }
 
+// -------------------------------------------------------------
+// Sourcing Settings (Spec Section 4 & 8.1, SU4)
+// -------------------------------------------------------------
+
+export interface SourcingSettingPlaceholder {
+  name: string;
+  label: string;
+  sample: string;
+}
+
+export interface SourcingSettingItem {
+  key: string;
+  label: string;
+  type: 'int' | 'enum_list' | 'int_list' | 'bool' | 'text' | 'template';
+  value: unknown;
+  defaultValue: unknown;
+  min?: number;
+  max?: number;
+  maxItems?: number;
+  minItem?: number;
+  maxItem?: number;
+  options?: string[];
+  placeholders?: SourcingSettingPlaceholder[];
+  nullable?: boolean;
+}
+
+export interface SourcingSettingsGroup {
+  key: string;
+  label: string;
+  settings: SourcingSettingItem[];
+}
+
+export interface SourcingSettingsResponse {
+  canManage: boolean;
+  revision: string;
+  groups: SourcingSettingsGroup[];
+  values: Record<string, unknown>;
+  saved?: string[];
+}
+
+export interface UpdateSourcingSettingsPayload {
+  settings: Record<string, unknown>;
+  reason: string;
+  revision?: string;
+}
+
+export interface SourcingSettingsHistoryItem {
+  historyId: string;
+  batchId: string;
+  settingKey: string;
+  oldValue: string | null;
+  newValue: string | null;
+  reason: string;
+  changedBy: {
+    userId: string | null;
+    displayName: string;
+  };
+  changedAt: string;
+}
+
+export interface SourcingSettingsHistoryResponse {
+  items: SourcingSettingsHistoryItem[];
+  total: number;
+}
+
+

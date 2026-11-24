@@ -24,6 +24,9 @@ import {
   VendorInvitationsResponse,
   VendorInvitationDetail,
   VendorSubmissionsResponse,
+  SourcingSettingsResponse,
+  UpdateSourcingSettingsPayload,
+  SourcingSettingsHistoryResponse,
 } from "./types";
 
 export async function getCases(params: {
@@ -239,3 +242,28 @@ export async function getVendorSubmissions(params?: {
   const res = await api.get(`/vendor/sourcing/candidates${qs ? `?${qs}` : ''}`);
   return res.data?.data ?? res.data;
 }
+
+// -------------------------------------------------------------
+// Sourcing Settings APIs (Spec Section 4 & 8.1, SU4)
+// -------------------------------------------------------------
+
+export async function getSourcingSettings(): Promise<SourcingSettingsResponse> {
+  const res = await api.get('/sourcing/settings');
+  return res.data?.data ?? res.data;
+}
+
+export async function updateSourcingSettings(
+  payload: UpdateSourcingSettingsPayload,
+): Promise<SourcingSettingsResponse & { saved: string[] }> {
+  const res = await api.put('/sourcing/settings', payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function getSourcingSettingsHistory(
+  page: number = 1,
+  pageSize: number = 20,
+): Promise<SourcingSettingsHistoryResponse> {
+  const res = await api.get(`/sourcing/settings/history?page=${page}&pageSize=${pageSize}`);
+  return res.data?.data ?? res.data;
+}
+

@@ -692,13 +692,24 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
       userHasPermission(ctx.permissions, "SECURITY.VIEW") ||
       userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
-      userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN"),
+      userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN") ||
+      userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
+      userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
     items: [
       {
         id: "nav-settings-group",
         title: "Settings",
         icon: Settings,
         items: [
+          {
+            id: "sub-sourcing-settings",
+            title: "Sourcing Settings",
+            url: "/app/settings/sourcing",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
+              userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
+          },
           {
             id: "sub-requisition-settings",
             title: "Requisition Settings",
