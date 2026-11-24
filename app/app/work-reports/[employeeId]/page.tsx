@@ -14,7 +14,7 @@ import {
 
 import {
   ArrowLeft,
-  CheckCircle2,
+  RotateCcw,
 } from "lucide-react";
 
 import {
@@ -24,8 +24,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-
-import { useAuth } from "@/context/AuthContext";
 
 import {
   Avatar,
@@ -54,58 +52,52 @@ import {
 } from "@/components/ui/chart";
 
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+import {
   DataTable,
   type ColumnDef,
 } from "@/components/shared/DataTable";
 
 import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
-
 import { WorkReportDrawer } from "@/components/work-reports/WorkReportDrawer";
 
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+
 import { toast } from "@/components/ui/sonner";
-
-import {
-  formatReportDate,
-  type WorkReportReview,
-  type WorkReportRow,
-} from "@/lib/work-reports-preview";
-
-import {
-  OUTSOURCED_EMPLOYEES,
-  PREVIEW_REPORT_MONTH,
-  RATING_MONTHS,
-  canViewOutsourcedTeam,
-  currentDubaiMonth,
-  getAverageRating,
-  getEmployeeSummary,
-  getMonthRating,
-  getMonthlyHistory,
-  getWorkedMinutes,
-  isShortDay,
-} from "@/lib/outsourced-team-preview";
+import { useAuth } from "@/context/AuthContext";
 
 import { useOutsourcedTeamPreview } from "@/hooks/use-outsourced-team-preview";
 
-function initials(name: string): string {
+import {
+  EMPLOYEES,
+  MONTHS,
+  averageRating,
+  canViewOutsourcedTeam,
+  currentDubaiMonth,
+  fullDate,
+  hoursLabel,
+  monthRating,
+  shortSummary,
+  type ReportView,
+} from "@/lib/outsourced-team-preview";
+
+function initials(name: string) {
   return name
     .split(" ")
     .slice(0, 2)
-    .map((word) => word.charAt(0))
+    .map((part) => part[0])
     .join("")
     .toUpperCase();
-}
-
-function daysUntilContractEnd(date: string): number {
-  const ending = new Date(`${date}T12:00:00Z`);
-  const now = new Date();
-
-  const remaining = Math.ceil(
-    (ending.getTime() - now.getTime()) / 86400000,
-  );
-
-  return Math.max(0, remaining);
 }
 
 export default function OutsourcedEmployeePage() {
@@ -115,136 +107,146 @@ export default function OutsourcedEmployeePage() {
     employeeId: string;
   }>();
 
-  const { user, isLoading } = useAuth();
-
-  const {
-    reviews,
-    ratings,
-    ready,
-    saveReview,
-    acceptMany,
-    saveRating,
-  } = useOutsourcedTeamPreview();
-
-  const employee = OUTSOURCED_EMPLOYEES.find(
+  const employee = EMPLOYEES.find(
     (item) => item.id === params.employeeId,
   );
 
-  const [activeRow, setActiveRow] =
-    useState<WorkReportRow | null>(null);
+  const { user, isLoading } = useAuth();
+
+  const {
+    state,
+    reports,
+    ready,
+    decideCorrection,
+    decideWork,
+    acceptBulk,
+    resubmitWork,
+    saveRating,
+    resetPreview,
+  } = useOutsourcedTeamPreview();
 
   const [selectedKeys, setSelectedKeys] =
     useState<string[]>([]);
 
+  const [activeReportId, setActiveReportId] =
+    useState<string | null>(null);
+
+  const [confirmBulk, setConfirmBulk] =
+    useState(false);
+
+  const [returnTab, setReturnTab] =
+    useState("team");
+
   const [ratingMonth, setRatingMonth] =
-    useState(PREVIEW_REPORT_MONTH);
+    useState("2026-11");
 
-  const [draftRating, setDraftRating] = useState("");
-  const [ratingComment, setRatingComment] = useState("");
+  const [ratingValue, setRatingValue] =
+    useState("");
 
-  const summary = useMemo(
-    () =>
-      employee
-        ? getEmployeeSummary(
-            employee,
-            reviews,
-            ratings,
-          )
+  const [ratingComment, setRatingComment] =
+    useState("");
+
+  useEffect(() => {
+    const query = new URLSearchParams(
+      window.location.search,
+    );
+
+    const date = query.get("day");
+
+    setReturnTab(
+      query.get("from") === "attendance"
+        ? "attendance"
+        : "team",
+    );
+
+    setActiveReportId(
+      date
+        ? `${params.employeeId}:${date}`
         : null,
-    [employee, reviews, ratings],
-  );
+    );
+  }, [params.employeeId]);
 
-  const reports = useMemo(
-    () => summary?.reports ?? [],
-    [summary],
-  );
-
-  const history = useMemo(
+  const employeeReports = useMemo(
     () =>
-      employee
-        ? getMonthlyHistory(employee, ratings)
-        : [],
-    [employee, ratings],
+      reports
+        .filter(
+          (report) =>
+            report.employeeId === employee?.id,
+        )
+        .sort((a, b) =>
+          b.date.localeCompare(a.date),
+        ),
+    [employee?.id, reports],
   );
 
-  const pendingReports = reports.filter(
-    (row) => !reviews[row.key],
+  const activeReport =
+    employeeReports.find(
+      (report) => report.id === activeReportId,
+    ) ?? null;
+
+  const pendingBulkEligible =
+    employeeReports.filter(
+      (report) =>
+        !report.isShort &&
+        report.minutes !== null &&
+        !report.hasPendingCorrection &&
+        !report.decision,
+    );
+
+  const selectedEligible =
+    pendingBulkEligible.filter((report) =>
+      selectedKeys.includes(report.id),
+    );
+
+  const totalMinutes = employeeReports.reduce(
+    (sum, report) =>
+      sum + (report.minutes ?? 0),
+    0,
   );
 
-  const selectedPending = pendingReports.filter(
-    (row) => selectedKeys.includes(row.key),
-  );
-
-  const canRateMonth =
-    ratingMonth < currentDubaiMonth();
-
-  const selectedMonthLabel =
-    RATING_MONTHS.find(
-      (month) => month.value === ratingMonth,
-    )?.label ?? ratingMonth;
+  const currentRating = employee
+    ? monthRating(
+        employee,
+        ratingMonth,
+        state,
+      )
+    : null;
 
   useEffect(() => {
     if (!employee) return;
 
-    const rating = getMonthRating(
-      employee,
-      ratingMonth,
-      ratings,
-    );
+    const saved =
+      state.ratings[
+        `${employee.id}:${ratingMonth}`
+      ];
 
-    setDraftRating(
-      rating === null ? "" : String(rating),
+    setRatingValue(
+      saved?.score.toString() ??
+        (currentRating === null
+          ? ""
+          : String(currentRating)),
     );
 
     setRatingComment(
-      ratings[`${employee.id}:${ratingMonth}`]
-        ?.comment ?? "",
+      saved?.comment ?? "",
     );
-  }, [employee, ratingMonth, ratings]);
-
-  function acceptReports(rows: WorkReportRow[]) {
-    if (!rows.length) return;
-
-    acceptMany(rows.map((row) => row.key));
-    setSelectedKeys([]);
-
-    toast.success(
-      `${rows.length} daily ${
-        rows.length === 1 ? "report" : "reports"
-      } accepted with no salary deduction.`,
-    );
-  }
-
-  function saveManagerReview(
-    key: string,
-    review: WorkReportReview,
-  ) {
-    if (reviews[key]?.status === "accepted") {
-      toast.error(
-        "This report has already been accepted.",
-      );
-      return;
-    }
-
-    saveReview(key, review);
-
-    setSelectedKeys((previous) =>
-      previous.filter((item) => item !== key),
-    );
-
-    toast.success("Manager decision saved.");
-  }
+  }, [
+    employee,
+    ratingMonth,
+    state.ratings,
+    currentRating,
+  ]);
 
   const columns = useMemo<
-    ColumnDef<WorkReportRow>[]
+    ColumnDef<ReportView>[]
   >(
     () => [
       {
         key: "select",
         header: "Select",
-        width: "6%",
+        width: "5%",
         align: "center",
-        render: (_, row) => (
+        render: (_, report) => (
           <div
             className="flex justify-center"
             onClick={(event) =>
@@ -255,234 +257,205 @@ export default function OutsourcedEmployeePage() {
             }
           >
             <Checkbox
-              checked={selectedKeys.includes(row.key)}
-              disabled={Boolean(reviews[row.key])}
-              onCheckedChange={(checked) => {
+              aria-label={`Select ${fullDate(
+                report.date,
+              )}`}
+              checked={selectedKeys.includes(
+                report.id,
+              )}
+              disabled={
+                !pendingBulkEligible.some(
+                  (item) =>
+                    item.id === report.id,
+                )
+              }
+              onCheckedChange={(checked) =>
                 setSelectedKeys((previous) =>
                   checked === true
                     ? [
                         ...new Set([
                           ...previous,
-                          row.key,
+                          report.id,
                         ]),
                       ]
                     : previous.filter(
-                        (key) => key !== row.key,
+                        (id) => id !== report.id,
                       ),
-                );
-              }}
-              aria-label={`Select ${formatReportDate(
-                row.date,
-              )}`}
+                )
+              }
             />
           </div>
         ),
       },
       {
-        key: "clockIn",
-        header: "Start",
-        width: "14%",
-        render: (_, row) => (
-          <div className="space-y-1">
-            <p className="whitespace-nowrap font-medium text-foreground">
-              {formatReportDate(row.date)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {row.clockIn}
-            </p>
-          </div>
-        ),
-      },
-      {
-        key: "clockOut",
-        header: "End",
-        width: "14%",
-        render: (_, row) => (
-          <div className="space-y-1">
-            <p className="whitespace-nowrap font-medium text-foreground">
-              {formatReportDate(row.date)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {row.clockOut}
-            </p>
-          </div>
-        ),
-      },
-      {
-        key: "duration",
-        header: "Duration (Hours)",
-        width: "11%",
-        align: "right",
-        render: (_, row) => (
-          <span className="font-semibold text-foreground">
-            {(
-              (getWorkedMinutes(row) ?? 0) / 60
-            ).toFixed(1)}
+        key: "date",
+        header: "Date",
+        width: "12%",
+        sortable: true,
+        render: (_, report) => (
+          <span className="font-semibold">
+            {fullDate(report.date)}
           </span>
         ),
       },
       {
+        key: "clockIn",
+        header: "Clock In",
+        width: "11%",
+        render: (_, report) =>
+          report.clockIn ?? "Missing",
+      },
+      {
+        key: "clockOut",
+        header: "Clock Out",
+        width: "11%",
+        render: (_, report) =>
+          report.clockOut ?? (
+            <span className="text-rose-600">
+              Missing
+            </span>
+          ),
+      },
+      {
+        key: "hours",
+        header: "Hours",
+        width: "7%",
+        align: "right",
+        render: (_, report) =>
+          hoursLabel(report.minutes),
+      },
+      {
         key: "flag",
         header: "Flag",
-        width: "10%",
-        render: (_, row) =>
-          isShortDay(row) ? (
+        width: "9%",
+        render: (_, report) =>
+          report.minutes === null ? (
+            <span className="text-rose-600">
+              Missing punch
+            </span>
+          ) : report.isShort ? (
             <span
               data-short-day="true"
-              className="font-semibold text-amber-700 dark:text-amber-300"
+              className="font-semibold text-amber-800"
             >
               Short day
             </span>
           ) : (
             <span className="text-muted-foreground">
-              —
+              Normal
             </span>
           ),
       },
       {
-        key: "hoursDecision",
-        header: "Hours Decision",
-        width: "13%",
-        render: (_, row) => {
-          if (!isShortDay(row)) {
-            return (
-              <span className="text-muted-foreground">
-                Not needed
-              </span>
-            );
-          }
-
-          const review = reviews[row.key];
-
-          if (!review) return "Pending";
-
-          if (review.status === "inquiry") {
-            return "Inquiry";
-          }
-
-          if (review.salaryDecision === "recommend") {
-            return "Deduction recommended";
-          }
-
-          return "No deduction";
-        },
-      },
-      {
-        key: "reportDecision",
-        header: "Report Decision",
+        key: "attendance",
+        header: "Attendance",
         width: "12%",
-        render: (_, row) => {
-          const review = reviews[row.key];
-
-          if (!review) {
-            return (
-              <span className="font-medium text-amber-700 dark:text-amber-300">
-                Pending
-              </span>
-            );
-          }
-
-          if (review.status === "inquiry") {
-            return (
-              <span className="font-medium text-blue-600">
-                More Inquiry
-              </span>
-            );
-          }
-
-          return (
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
-              <CheckCircle2 className="size-4" />
-              Accepted
+        render: (_, report) =>
+          report.hasPendingCorrection ? (
+            <span className="font-medium text-amber-700">
+              Correction pending
             </span>
-          );
-        },
+          ) : report.corrections.some(
+              (item) =>
+                item.status === "approved",
+            ) ? (
+            <span className="text-emerald-600">
+              Corrected
+            </span>
+          ) : report.corrections.some(
+              (item) =>
+                item.status === "rejected",
+            ) ? (
+            "Correction rejected"
+          ) : (
+            "No correction"
+          ),
       },
       {
         key: "summary",
-        header: "Task Description",
-        width: "20%",
-        render: (_, row) => (
-          <div className="max-w-[320px] space-y-1">
-            <p className="line-clamp-2 text-sm text-foreground">
-              {row.summary}
+        header: "Work Report",
+        width: "23%",
+        render: (_, report) => (
+          <div className="min-w-[190px] space-y-1">
+            <p className="text-sm">
+              {shortSummary(report.summary)}
             </p>
 
-            <p className="text-[11px] font-semibold text-blue-600">
-              View / Review
-            </p>
+            <button
+              type="button"
+              className="text-xs font-semibold text-blue-600 hover:underline"
+              onClick={(event) => {
+                event.stopPropagation();
+
+                setActiveReportId(
+                  report.id,
+                );
+              }}
+            >
+              View Full Summary
+            </button>
           </div>
         ),
       },
+      {
+        key: "status",
+        header: "Status",
+        width: "10%",
+        render: (_, report) =>
+          report.decision?.status === "accepted" ? (
+            <span className="text-emerald-600">
+              Accepted
+            </span>
+          ) : report.decision?.status === "inquiry" ? (
+            <span className="text-blue-600">
+              More Inquiry
+            </span>
+          ) : (
+            <span className="text-amber-700">
+              Pending
+            </span>
+          ),
+      },
     ],
-    [reviews, selectedKeys],
+    [
+      selectedKeys,
+      pendingBulkEligible,
+    ],
   );
 
-  const monthlyKpis =
-    employee && summary
-      ? [
-          {
-            title: "Days worked",
-            value: employee.daysWorked,
-            description: `Of ${employee.workingDays} working days`,
-            color: "blue",
-          },
-          {
-            title: "Annual leave",
-            value: employee.annualLeave,
-            description: "Days taken",
-            color: "teal",
-          },
-          {
-            title: "Sick leave",
-            value: employee.sickLeave,
-            description: "Days taken",
-            color: "amber",
-          },
-          {
-            title: "Hours clocked",
-            value: summary.hours.toFixed(1),
-            description: `${
-              employee.daysWorked
-                ? (
-                    summary.hours / employee.daysWorked
-                  ).toFixed(1)
-                : "0.0"
-            } hours per day`,
-            color: "blue",
-          },
-          {
-            title: "Daily work reports",
-            value: summary.submitted,
-            description: `${summary.accepted} accepted, ${summary.inquiries} inquiries`,
-            color: "emerald",
-          },
-          {
-            title: "Flagged days",
-            value: summary.shortDays,
-            description: `${
-              reports.filter(
-                (row) =>
-                  reviews[row.key]?.salaryDecision ===
-                  "recommend",
-              ).length
-            } deductions recommended`,
-            color: "amber",
-          },
-          {
-            title: "Average rating to date",
-            value: getAverageRating(
+  const monthHistory = useMemo(
+    () =>
+      MONTHS.map((month, index) => ({
+        month: month.short,
+        hours:
+          index === 5
+            ? totalMinutes / 60
+            : [
+                153.7,
+                170.4,
+                172.1,
+                155.9,
+                187.9,
+              ][index] +
+              (employee?.ratingOffset ?? 0) * 4,
+        rating: employee
+          ? monthRating(
               employee,
-              ratings,
-            ).toFixed(2),
-            description: "Out of 5",
-            color: "purple",
-          },
-        ]
-      : [];
+              month.value,
+              state,
+            )
+          : null,
+      })),
+    [employee, state, totalMinutes],
+  );
+
+  const returnToTeam = () =>
+    router.push(
+      `/app/work-reports?tab=${returnTab}`,
+    );
 
   return (
-    <div className="min-h-full w-full min-w-0 bg-background pb-10">
+    <div className="w-full min-w-0 space-y-5 px-4 py-5 pb-10 sm:px-6">
       <PageBarBreadcrumbs
         crumbs={[
           {
@@ -496,451 +469,551 @@ export default function OutsourcedEmployeePage() {
         ]}
       />
 
-      <div className="w-full space-y-5 px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
-          type="button"
-          size="sm"
           variant="outline"
-          onClick={() =>
-            router.push("/app/work-reports")
-          }
+          size="sm"
+          onClick={returnToTeam}
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="mr-2 size-4" />
           Back to Outsourced Team
         </Button>
 
-        {isLoading || !ready ? (
-          <p className="text-sm text-muted-foreground">
-            Loading employee details...
-          </p>
-        ) : !canViewOutsourcedTeam(user) ? (
-          <Card surface="bordered" className="p-6">
-            <h2 className="font-semibold">
-              Manager access required
-            </h2>
-          </Card>
-        ) : !employee || !summary ? (
-          <Card surface="bordered" className="p-6">
-            <h2 className="font-semibold">
-              Employee not found
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              No matching employee exists in the preview.
-            </p>
-          </Card>
-        ) : (
-          <>
-            <Card
-              surface="bordered"
-              padding="md"
-              className="gap-5"
-            >
-              <div className="flex items-center gap-4">
-                <Avatar className="size-16">
-                  <AvatarFallback className="bg-blue-50 text-xl font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-200">
-                    {initials(employee.name)}
-                  </AvatarFallback>
-                </Avatar>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            resetPreview();
+            setSelectedKeys([]);
+            setActiveReportId(null);
 
-                <div>
-                  <h1 className="text-xl font-bold text-foreground">
-                    {employee.name}
-                  </h1>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {employee.title}
+            toast.success(
+              "Preview reset.",
+            );
+          }}
+        >
+          <RotateCcw className="mr-2 size-4" />
+          Reset Preview
+        </Button>
+      </div>
+
+      {isLoading || !ready ? (
+        <p className="text-muted-foreground">
+          Loading employee details...
+        </p>
+      ) : !canViewOutsourcedTeam(user) ? (
+        <Card surface="bordered">
+          <h2 className="font-semibold">
+            Manager access required
+          </h2>
+        </Card>
+      ) : !employee ? (
+        <Card surface="bordered">
+          <h2 className="font-semibold">
+            Employee not found
+          </h2>
+        </Card>
+      ) : (
+        <>
+          <Card
+            surface="bordered"
+            className="space-y-4"
+          >
+            <div className="flex items-center gap-4">
+              <Avatar className="size-16">
+                <AvatarFallback className="bg-blue-50 text-xl font-bold text-blue-700">
+                  {initials(employee.name)}
+                </AvatarFallback>
+              </Avatar>
+
+              <div>
+                <h1 className="text-xl font-bold text-[#252d55] dark:text-foreground">
+                  {employee.name}
+                </h1>
+
+                <p className="text-sm text-muted-foreground">
+                  {employee.title} ·{" "}
+                  {employee.vendor}
+                </p>
+
+                <p className="text-xs text-blue-600">
+                  Employee Profile
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
+              {[
+                [
+                  "Employee ID",
+                  employee.id,
+                ],
+                [
+                  "Email",
+                  employee.email,
+                ],
+                [
+                  "Department",
+                  employee.department,
+                ],
+                [
+                  "Report Period",
+                  "01–30 Nov 2026",
+                ],
+                [
+                  "Assigned Since",
+                  fullDate(
+                    employee.assignedSince,
+                  ),
+                ],
+                [
+                  "Contract Ends",
+                  fullDate(
+                    employee.contractEnds,
+                  ),
+                ],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="text-xs text-muted-foreground">
+                    {label}
                   </p>
-                  <p className="mt-1 text-xs text-blue-600">
-                    Employee profile preview
+
+                  <p className="font-medium">
+                    {value}
                   </p>
                 </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
+              {[
+                {
+                  title: "Days Worked",
+                  value: employee.daysWorked,
+                  description: `Of ${employee.workingDays} working days`,
+                  color: "blue",
+                },
+                {
+                  title: "Annual Leave",
+                  value: employee.annualLeave,
+                  description: "Days taken",
+                  color: "teal",
+                },
+                {
+                  title: "Sick Leave",
+                  value: employee.sickLeave,
+                  description: "Days taken",
+                  color: "amber",
+                },
+                {
+                  title: "Hours Clocked",
+                  value: (
+                    totalMinutes / 60
+                  ).toFixed(1),
+                  description: `${
+                    employee.daysWorked
+                      ? (
+                          totalMinutes /
+                          60 /
+                          employee.daysWorked
+                        ).toFixed(1)
+                      : "0.0"
+                  } hours per day`,
+                  color: "blue",
+                },
+                {
+                  title: "Daily Work Reports",
+                  value: employeeReports.length,
+                  description: `${
+                    employeeReports.filter(
+                      (report) =>
+                        report.decision?.status ===
+                        "accepted",
+                    ).length
+                  } accepted`,
+                  color: "emerald",
+                },
+                {
+                  title: "Flagged Days",
+                  value:
+                    employeeReports.filter(
+                      (report) =>
+                        report.isShort ||
+                        report.minutes === null,
+                    ).length,
+                  description:
+                    "Short or missing punches",
+                  color: "amber",
+                },
+                {
+                  title: "Average Rating to Date",
+                  value: averageRating(
+                    employee,
+                    state,
+                  ).toFixed(2),
+                  description: "Out of 5",
+                  color: "purple",
+                },
+              ].map((kpi) => (
+                <SimpleKpiCard
+                  key={kpi.title}
+                  {...kpi}
+                  showIcon={false}
+                  compact
+                />
+              ))}
+            </div>
+          </Card>
+
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold">
+                  Daily Work Reports & Attendance
+                </h2>
+
+                <p className="text-xs text-muted-foreground">
+                  Four-word work report preview.
+                  Click View Full Summary for the
+                  complete daily approval drawer.
+                </p>
               </div>
 
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2 xl:max-w-[950px]">
-                {[
-                  ["Name", employee.name],
-                  ["Email", employee.email ?? "—"],
-                  ["Direct line manager", "—"],
-                  ["Manager", "—"],
-                  [
-                    "Report period",
-                    "01 Nov 2026 to 30 Nov 2026",
-                  ],
-                  ["Role", employee.title],
-                  ["Department", employee.department],
-                  ["Vendor", employee.vendor],
-                  [
-                    "Assigned since",
-                    formatReportDate(
-                      employee.assignedSince,
-                    ),
-                  ],
-                  [
-                    "Contract ends",
-                    formatReportDate(
-                      employee.contractEnds,
-                    ),
-                  ],
-                  [
-                    "Contract time left",
-                    `${daysUntilContractEnd(
-                      employee.contractEnds,
-                    )} days`,
-                  ],
-                ].map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="grid grid-cols-[140px_1fr] gap-3"
-                  >
-                    <dt className="text-muted-foreground">
-                      {label}
-                    </dt>
-                    <dd className="font-medium text-foreground">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    !pendingBulkEligible.length
+                  }
+                  onClick={() => {
+                    setSelectedKeys(
+                      pendingBulkEligible.map(
+                        (report) => report.id,
+                      ),
+                    );
 
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
-                {monthlyKpis.map((kpi) => (
-                  <SimpleKpiCard
-                    key={kpi.title}
-                    title={kpi.title}
-                    value={kpi.value}
-                    description={kpi.description}
-                    color={kpi.color}
-                    showIcon={false}
-                    compact
+                    setConfirmBulk(false);
+                  }}
+                >
+                  Select Eligible
+                </Button>
+
+                <Button
+                  size="sm"
+                  disabled={
+                    !selectedEligible.length
+                  }
+                  onClick={() =>
+                    setConfirmBulk(true)
+                  }
+                >
+                  Accept Selected (
+                  {selectedEligible.length})
+                </Button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <DataTable<ReportView>
+                className="outsourced-daily-table"
+                data={employeeReports}
+                columns={columns}
+                keyField="id"
+                compact
+                pageSize={10}
+                onRowClick={(report) =>
+                  setActiveReportId(report.id)
+                }
+                selectedRowKey={activeReportId}
+                emptyMessage="No daily work reports found."
+              />
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Pale yellow indicates less than
+              8 hours. Missing punches and pending
+              attendance corrections cannot be
+              bulk-approved.
+            </p>
+          </section>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <Card
+              surface="bordered"
+              className="space-y-3"
+            >
+              <h2 className="font-semibold">
+                Hours Clocked & Rating by Month
+              </h2>
+
+              <ChartContainer
+                className="h-[270px] w-full !aspect-auto"
+                config={{
+                  hours: {
+                    label: "Hours Clocked",
+                    color: "#3b82f6",
+                  },
+                }}
+              >
+                <BarChart data={monthHistory}>
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="3 3"
                   />
+
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                  />
+
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                  />
+
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent />
+                    }
+                  />
+
+                  <Bar
+                    dataKey="hours"
+                    fill="var(--color-hours)"
+                    radius={[5, 5, 0, 0]}
+                  />
+                </BarChart>
+              </ChartContainer>
+
+              <div className="grid grid-cols-6 gap-1 border-t pt-3 text-center">
+                {monthHistory.map((item) => (
+                  <div key={item.month}>
+                    <p className="text-xs text-muted-foreground">
+                      {item.month}
+                    </p>
+
+                    <p className="text-xs font-semibold text-emerald-600">
+                      {item.rating?.toFixed(1) ??
+                        "—"}
+                    </p>
+                  </div>
                 ))}
               </div>
             </Card>
 
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-foreground">
-                    Daily Work Reports
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Select a day to review the work,
-                    attendance hours and manager decision.
-                  </p>
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                  {summary.hours.toFixed(1)} hours over{" "}
-                  {summary.submitted} entries
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={selectedPending.length === 0}
-                  onClick={() =>
-                    acceptReports(selectedPending)
-                  }
-                >
-                  Accept selected
-                  {selectedPending.length > 0
-                    ? ` (${selectedPending.length})`
-                    : ""}
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={pendingReports.length === 0}
-                  onClick={() =>
-                    acceptReports(pendingReports)
-                  }
-                >
-                  Accept all {pendingReports.length} pending reports
-                </Button>
-              </div>
-
-              <DataTable<WorkReportRow>
-                className="outsourced-daily-table"
-                columns={columns}
-                data={reports}
-                keyField="key"
-                pageSize={20}
-                hidePagination
-                compact
-                emptyMessage="No daily work reports."
-                onRowClick={setActiveRow}
-                selectedRowKey={activeRow?.key}
-              />
+            <Card
+              surface="bordered"
+              className="space-y-3"
+            >
+              <h2 className="font-semibold">
+                Monthly Performance Rating
+              </h2>
 
               <p className="text-xs text-muted-foreground">
-                Pale yellow rows indicate less than
-                8 hours worked. This does not
-                automatically recommend a salary deduction.
+                Rate from 1 to 5 in half-point
+                increments. The month must be
+                closed before rating.
               </p>
-            </section>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <Card
-                surface="bordered"
-                padding="md"
-                className="gap-4"
+              <Label>
+                Rating Month
+              </Label>
+
+              <Select
+                value={ratingMonth}
+                onValueChange={setRatingMonth}
               >
-                <h2 className="text-base font-semibold">
-                  Hours clocked and rating by month
-                </h2>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
 
-                <ChartContainer
-                  config={{
-                    hours: {
-                      label: "Hours Clocked",
-                      color: "#3b82f6",
-                    },
-                  }}
-                  className="h-[270px] w-full !aspect-auto"
-                >
-                  <BarChart
-                    data={history}
-                    margin={{
-                      top: 18,
-                      right: 10,
-                      left: 0,
-                      bottom: 5,
-                    }}
-                  >
-                    <CartesianGrid
-                      vertical={false}
-                      strokeDasharray="3 3"
-                    />
-
-                    <XAxis
-                      dataKey="label"
-                      tickLine={false}
-                      axisLine={false}
-                    />
-
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                    />
-
-                    <ChartTooltip
-                      content={
-                        <ChartTooltipContent />
-                      }
-                    />
-
-                    <Bar
-                      dataKey="hours"
-                      fill="var(--color-hours)"
-                      radius={[5, 5, 0, 0]}
-                    />
-                  </BarChart>
-                </ChartContainer>
-
-                <div className="grid grid-cols-6 gap-1 border-t pt-3 text-center">
-                  {history.map((month) => (
-                    <div
-                      key={month.month}
-                      className="space-y-1"
+                <SelectContent>
+                  {MONTHS.map((month) => (
+                    <SelectItem
+                      key={month.value}
+                      value={month.value}
                     >
-                      <p className="text-[11px] text-muted-foreground">
-                        {month.label}
-                      </p>
-
-                      <p className="text-xs font-semibold text-emerald-600">
-                        {month.rating === null
-                          ? "—"
-                          : month.rating.toFixed(1)}
-                      </p>
-                    </div>
+                      {month.label}
+                    </SelectItem>
                   ))}
-                </div>
-              </Card>
+                </SelectContent>
+              </Select>
 
-              <Card
-                surface="bordered"
-                padding="md"
-                className="gap-4"
+              <Label>
+                Rating
+              </Label>
+
+              <Select
+                value={ratingValue}
+                onValueChange={setRatingValue}
+                disabled={
+                  ratingMonth >=
+                  currentDubaiMonth()
+                }
               >
-                <div className="space-y-2">
-                  <h2 className="text-base font-semibold">
-                    Rate {employee.name} for{" "}
-                    {selectedMonthLabel}
-                  </h2>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select rating" />
+                </SelectTrigger>
 
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    Rate from 1 to 5 in half points.
-                    Saving again for the same month
-                    replaces the earlier score.
-                    A month can be rated only after it closes.
-                  </p>
-                </div>
-
-                <div className="max-w-[260px] space-y-2">
-                  <Label>Rating Month</Label>
-
-                  <Select
-                    value={ratingMonth}
-                    onValueChange={setRatingMonth}
-                  >
-                    <SelectTrigger
-                      size="sm"
-                      className="w-full"
+                <SelectContent>
+                  {[
+                    1,
+                    1.5,
+                    2,
+                    2.5,
+                    3,
+                    3.5,
+                    4,
+                    4.5,
+                    5,
+                  ].map((score) => (
+                    <SelectItem
+                      key={score}
+                      value={String(score)}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
+                      {score.toFixed(1)} / 5
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-                    <SelectContent>
-                      {RATING_MONTHS.map((month) => (
-                        <SelectItem
-                          key={month.value}
-                          value={month.value}
-                        >
-                          {month.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <Label>
+                Manager Comment (optional)
+              </Label>
 
-                <div className="space-y-2">
-                  <Label>Rating</Label>
+              <Textarea
+                rows={4}
+                value={ratingComment}
+                onChange={(event) =>
+                  setRatingComment(
+                    event.target.value,
+                  )
+                }
+                disabled={
+                  ratingMonth >=
+                  currentDubaiMonth()
+                }
+                placeholder="Write monthly performance comments..."
+              />
 
-                  <Select
-                    value={draftRating}
-                    onValueChange={setDraftRating}
-                    disabled={!canRateMonth}
-                  >
-                    <SelectTrigger
-                      size="md"
-                      className="w-full"
-                    >
-                      <SelectValue placeholder="Not rated" />
-                    </SelectTrigger>
+              <Button
+                disabled={
+                  ratingMonth >=
+                    currentDubaiMonth() ||
+                  !ratingValue
+                }
+                onClick={() => {
+                  saveRating(
+                    employee.id,
+                    ratingMonth,
+                    Number(ratingValue),
+                    ratingComment,
+                  );
 
-                    <SelectContent>
-                      {Array.from(
-                        { length: 9 },
-                        (_, index) => (index + 2) / 2,
-                      ).map((value) => (
-                        <SelectItem
-                          key={value}
-                          value={String(value)}
-                        >
-                          {value.toFixed(1)} / 5
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                  toast.success(
+                    "Monthly rating saved in preview.",
+                  );
+                }}
+              >
+                Save Rating
+              </Button>
 
-                <div className="space-y-2">
-                  <Label htmlFor="outsourced-rating-comment">
-                    Comment (optional)
-                  </Label>
+              {ratingMonth >=
+                currentDubaiMonth() && (
+                <p className="text-xs text-rose-600">
+                  This month is still open.
+                  Rating is available after month-end.
+                </p>
+              )}
+            </Card>
+          </div>
 
-                  <Textarea
-                    id="outsourced-rating-comment"
-                    value={ratingComment}
-                    onChange={(event) =>
-                      setRatingComment(
-                        event.target.value,
-                      )
-                    }
-                    rows={4}
-                    maxLength={2000}
-                    disabled={!canRateMonth}
-                    placeholder="Write the manager's monthly comments..."
-                  />
-                </div>
+          <WorkReportDrawer
+            employee={employee}
+            day={activeReport}
+            onClose={() =>
+              setActiveReportId(null)
+            }
+            onCorrection={decideCorrection}
+            onWork={decideWork}
+            onResubmit={resubmitWork}
+          />
 
-                <div className="space-y-2">
-                  <Button
-                    type="button"
-                    disabled={
-                      !canRateMonth ||
-                      !draftRating ||
-                      !Number.isFinite(
-                        Number(draftRating),
-                      )
-                    }
-                    onClick={() => {
-                      saveRating(
-                        employee.id,
-                        ratingMonth,
-                        {
-                          rating: Number(draftRating),
-                          comment: ratingComment.trim(),
-                        },
-                      );
+          <AlertDialog
+            open={confirmBulk}
+            onOpenChange={setConfirmBulk}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Confirm Bulk Acceptance
+                </AlertDialogTitle>
 
-                      toast.success(
-                        `Rating saved for ${selectedMonthLabel}.`,
-                      );
-                    }}
-                  >
-                    Save Rating
-                  </Button>
+                <AlertDialogDescription>
+                  Accept {selectedEligible.length}{" "}
+                  normal-hour work reports with
+                  no pending attendance corrections?
+                  This confirms that no task amendment
+                  or salary deduction is required
+                  for these reports.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
 
-                  {!canRateMonth && (
-                    <p className="text-xs text-rose-600">
-                      This month is still open.
-                      Its rating can be given after
-                      the month closes.
-                    </p>
-                  )}
-                </div>
-              </Card>
-            </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel>
+                  Cancel
+                </AlertDialogCancel>
 
-            <WorkReportDrawer
-              row={activeRow}
-              review={
-                activeRow
-                  ? reviews[activeRow.key]
-                  : undefined
-              }
-              onClose={() =>
-                setActiveRow(null)
-              }
-              onSave={saveManagerReview}
-            />
+                <AlertDialogAction
+                  onClick={() => {
+                    acceptBulk(
+                      selectedEligible.map(
+                        (report) => report.id,
+                      ),
+                    );
 
-            <style jsx global>{`
-              .outsourced-daily-table tbody tr:has(
-                [data-short-day="true"]
-              ) {
-                background-color: #fff9e6 !important;
-              }
+                    setSelectedKeys([]);
 
-              .outsourced-daily-table tbody tr:has(
-                [data-short-day="true"]
-              ):hover {
-                background-color: #fff3d0 !important;
-              }
+                    toast.success(
+                      "Eligible reports accepted in preview.",
+                    );
+                  }}
+                >
+                  Accept Reports
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
-              .dark .outsourced-daily-table tbody tr:has(
-                [data-short-day="true"]
-              ) {
-                background-color: rgba(
-                  180, 83, 9, 0.14
-                ) !important;
-              }
+          <style jsx global>{`
+            .outsourced-daily-table
+              tbody
+              tr:has([data-short-day="true"]) {
+              background-color: #fff9e6 !important;
+            }
 
-              .dark .outsourced-daily-table tbody tr:has(
-                [data-short-day="true"]
-              ):hover {
-                background-color: rgba(
-                  180, 83, 9, 0.2
-                ) !important;
-              }
-            `}</style>
-          </>
-        )}
-      </div>
+            .outsourced-daily-table
+              tbody
+              tr:has([data-short-day="true"]):hover {
+              background-color: #fff0c5 !important;
+            }
+
+            .dark
+              .outsourced-daily-table
+              tbody
+              tr:has([data-short-day="true"]) {
+              background-color: rgba(
+                180,
+                83,
+                9,
+                0.18
+              ) !important;
+            }
+          `}</style>
+        </>
+      )}
     </div>
   );
 }
