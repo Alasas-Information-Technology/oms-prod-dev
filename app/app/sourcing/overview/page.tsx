@@ -196,7 +196,7 @@ function SourcingOverviewContent() {
           </h2>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
+        <div data-testid="overview-cases-table" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-[var(--surface-2)]/60">
@@ -356,7 +356,7 @@ function SourcingOverviewContent() {
           </h2>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
+        <div data-testid="overview-vendors-table" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-[var(--surface-2)]/60">

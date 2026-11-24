@@ -77,7 +77,12 @@ export function TemplateEditor({
             {value.length} / 4,000 chars (min 50)
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5 p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] max-h-36 overflow-y-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Available brief placeholders"
+          className="flex flex-wrap gap-1.5 p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] max-h-36 overflow-y-auto focus:outline-hidden focus:ring-1 focus:ring-teal-500"
+        >
           {placeholders.map((p) => (
             <button
               key={p.name}
@@ -126,7 +131,10 @@ export function TemplateEditor({
           </div>
           <div
             data-testid="brief-template-preview"
-            className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/60 text-xs text-[var(--text-primary)] font-sans whitespace-pre-wrap min-h-[240px] max-h-[300px] overflow-y-auto leading-relaxed"
+            tabIndex={0}
+            role="region"
+            aria-label="Brief template preview"
+            className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/60 text-xs text-[var(--text-primary)] font-sans whitespace-pre-wrap min-h-[240px] max-h-[300px] overflow-y-auto leading-relaxed focus:outline-hidden focus:ring-1 focus:ring-teal-500"
           >
             {previewText || <span className="text-[var(--text-muted)] italic">Preview appears here...</span>}
           </div>

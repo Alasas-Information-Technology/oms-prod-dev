@@ -8,13 +8,10 @@ import {
   FileText,
   UploadCloud,
   AlertCircle,
-  Building2,
   Lock,
   RefreshCw,
   Trash2,
-  Info,
   Check,
-  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,8 +44,6 @@ import {
 import {
   VendorInvitationDetail,
   VendorCandidateItem,
-  VendorDeclineReason,
-  VendorNationality,
 } from "@/lib/sourcing/types";
 import { formatSourcingDate } from "@/lib/sourcing/date-utils";
 import { toast } from "sonner";
@@ -920,10 +915,34 @@ export function VendorRequisitionDetailWorkspace({ requisitionId }: Props) {
                             <span>Withdraw</span>
                           </Button>
                         </div>
+                      ) : cand.status === "SUBMITTED" ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled
+                            title="The deadline has passed"
+                            className="h-7 text-xs text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                          >
+                            <RefreshCw className="size-3 mr-1" />
+                            <span>Replace</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled
+                            title="The deadline has passed"
+                            className="h-7 text-xs text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                          >
+                            <Trash2 className="size-3 mr-1" />
+                            <span>Withdraw</span>
+                          </Button>
+                          <span className="text-xs text-[var(--text-muted)] ml-1">
+                            Collection ended
+                          </span>
+                        </div>
                       ) : (
-                        <span className="text-xs text-[var(--text-muted)]">
-                          {!isOpen ? "Collection ended" : "—"}
-                        </span>
+                        <span className="text-xs text-[var(--text-muted)]">—</span>
                       )}
                     </TableCell>
                   </TableRow>

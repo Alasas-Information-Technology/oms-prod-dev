@@ -77,7 +77,7 @@ test('F-1: My sourcing opens on the right tab with counts', async ({ page }) => 
   await page.goto('/app/sourcing?tab=COLLECTING&scope=all');
 
   // Verify page header
-  await expect(page.getByRole('heading', { name: 'My sourcing' })).toBeVisible({ timeout: 25000 });
+  await expect(page.getByRole('heading', { name: /Vendor Invitations|My sourcing/i })).toBeVisible({ timeout: 25000 });
 
   // Wait for loading to finish
   await expect(page.getByText('Loading sourcing cases...')).toHaveCount(0, { timeout: 35000 });

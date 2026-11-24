@@ -56,7 +56,9 @@ test.describe('SU4: Sourcing Settings & Configuration', () => {
     // 3. Change Window Default Days
     const windowInput = page.locator('#setting-input-window_default_days');
     await expect(windowInput).toBeVisible();
-    await windowInput.fill('7');
+    const currentDays = await windowInput.inputValue();
+    const newDays = currentDays === '7' ? '6' : '7';
+    await windowInput.fill(newDays);
 
     // 4. Update Brief Template
     const templateInput = page.locator('textarea[placeholder*="brief template"]');

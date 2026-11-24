@@ -30,7 +30,7 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 const PAGE_SIZE = 20;
 
-const PAGE_HEAD = 'My Sourcing'
+const PAGE_HEAD = 'Vendor Invitations'
 const PAGE_DESC = `Monitor and invite approved agencies to fill authorized hiring requests`
 
 
