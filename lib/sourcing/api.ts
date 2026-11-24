@@ -13,6 +13,14 @@ import {
   EligibleVendorsResponse,
   BriefPreviewResponse,
   CreateInvitationsPayload,
+  CreateBatchPayload,
+  ExtendCasePayload,
+  CloseCasePayload,
+  CancelCasePayload,
+  ReassignCasePayload,
+  ProcurementUserItem,
+  SourcingCandidateItem,
+  SourcingOverviewResponse,
   VendorInvitationsResponse,
   VendorInvitationDetail,
   VendorSubmissionsResponse,
@@ -69,6 +77,81 @@ export async function createInvitations(
   payload: CreateInvitationsPayload,
 ): Promise<SourcingCaseDetail> {
   const res = await api.post(`/sourcing/cases/${caseId}/invitations`, payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function createBatch(
+  caseId: string,
+  payload: CreateBatchPayload,
+): Promise<SourcingCaseDetail> {
+  const res = await api.post(`/sourcing/cases/${caseId}/batches`, payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function extendCase(
+  caseId: string,
+  payload: ExtendCasePayload,
+): Promise<SourcingCaseDetail> {
+  const res = await api.post(`/sourcing/cases/${caseId}/extend`, payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function closeCase(
+  caseId: string,
+  payload?: CloseCasePayload,
+): Promise<SourcingCaseDetail> {
+  const res = await api.post(`/sourcing/cases/${caseId}/close`, payload ?? {});
+  return res.data?.data ?? res.data;
+}
+
+export async function cancelCase(
+  caseId: string,
+  payload: CancelCasePayload,
+): Promise<{ success: boolean }> {
+  const res = await api.post(`/sourcing/cases/${caseId}/cancel`, payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function reassignCase(
+  caseId: string,
+  payload: ReassignCasePayload,
+): Promise<{ success: boolean }> {
+  const res = await api.post(`/sourcing/cases/${caseId}/reassign`, payload);
+  return res.data?.data ?? res.data;
+}
+
+export async function getProcurementUsers(
+  q?: string,
+): Promise<ProcurementUserItem[]> {
+  const query = new URLSearchParams();
+  if (q) query.set("q", q);
+  const qs = query.toString();
+  const res = await api.get(`/sourcing/lookup/procurement-users${qs ? `?${qs}` : ""}`);
+  return res.data?.data ?? res.data;
+}
+
+export async function getCaseCandidates(
+  caseId: string,
+): Promise<SourcingCandidateItem[]> {
+  const res = await api.get(`/sourcing/cases/${caseId}/candidates`);
+  return res.data?.data ?? res.data;
+}
+
+export async function getSourcingOverview(params?: {
+  status?: string;
+  departmentId?: string;
+  route?: string;
+  ownerUserId?: string;
+  page?: number;
+}): Promise<SourcingOverviewResponse> {
+  const query = new URLSearchParams();
+  if (params?.status) query.set("status", params.status);
+  if (params?.departmentId) query.set("departmentId", params.departmentId);
+  if (params?.route) query.set("route", params.route);
+  if (params?.ownerUserId) query.set("ownerUserId", params.ownerUserId);
+  if (params?.page != null) query.set("page", String(params.page));
+  const qs = query.toString();
+  const res = await api.get(`/sourcing/overview${qs ? `?${qs}` : ""}`);
   return res.data?.data ?? res.data;
 }
 

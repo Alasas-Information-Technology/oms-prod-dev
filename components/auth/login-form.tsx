@@ -44,6 +44,10 @@ const schema = z.object({
 
 type FormFields = z.infer<typeof schema>;
 
+
+
+const SIGNOUT_OLDEST_MSG = `You are already logged in on too many devices. Would you like to log out of the oldest one to continue here?`
+
 export function LoginForm({
   className,
   ...props
@@ -184,7 +188,7 @@ export function LoginForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Maximum Sessions Reached</AlertDialogTitle>
             <AlertDialogDescription>
-              You have reached the maximum number of active sessions. Do you want to sign out from your oldest session to continue logging in?
+              {SIGNOUT_OLDEST_MSG}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -197,7 +201,7 @@ export function LoginForm({
               disabled={isRevoking}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isRevoking ? <span className="flex item-center!"> <Loader2 className="animate-spin" /> Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
+              {isRevoking ? <span className="flex items-center!"> <Loader variant="morph" className="mr-2" size={18} label="Signing out..." /> Signing out...</span> : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

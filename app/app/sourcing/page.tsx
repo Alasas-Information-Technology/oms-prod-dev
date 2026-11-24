@@ -30,6 +30,10 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 const PAGE_SIZE = 20;
 
+const PAGE_HEAD = 'My Sourcing'
+const PAGE_DESC = `Monitor and invite approved agencies to fill authorized hiring requests`
+
+
 function SourcingCasesContent() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -101,10 +105,10 @@ function SourcingCasesContent() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            My sourcing
+            {PAGE_HEAD}
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Track and invite accredited service providers for approved personnel requirements.
+            {PAGE_DESC}
           </p>
         </div>
 
@@ -116,8 +120,8 @@ function SourcingCasesContent() {
               aria-pressed={activeScope === "mine"}
               onClick={() => { setScope("mine"); updateView("scope", "mine"); }}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${activeScope === "mine"
-                  ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
             >
               My cases
@@ -127,8 +131,8 @@ function SourcingCasesContent() {
               aria-pressed={activeScope === "all"}
               onClick={() => { setScope("all"); updateView("scope", "all"); }}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${activeScope === "all"
-                  ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
             >
               All cases
@@ -150,15 +154,15 @@ function SourcingCasesContent() {
                 aria-pressed={isActive}
                 onClick={() => { setActiveTab(tab.key); updateView("tab", tab.key); }}
                 className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border transition-all whitespace-nowrap min-h-[44px] ${isActive
-                    ? "border-[var(--primary-dark)] text-[var(--primary-dark)] bg-[var(--primary-tint)]/40 font-semibold"
-                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
+                  ? "border-[var(--primary-dark)] text-[var(--primary-dark)] bg-[var(--primary-tint)]/40 font-semibold"
+                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
                   }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full ${isActive
-                      ? "bg-[var(--primary-dark)] text-white"
-                      : "bg-[var(--surface-2)] text-[var(--text-muted)]"
+                    ? "bg-[var(--primary-dark)] text-white"
+                    : "bg-[var(--surface-2)] text-[var(--text-muted)]"
                     }`}
                 >
                   {data?.counts[tab.key] ?? "—"}
@@ -245,93 +249,93 @@ function SourcingCasesContent() {
                 </TableRow>
               ) : (
                 items.map((item) => (
-                    <TableRow
-                      key={item.caseId}
-                      className="border-b border-[var(--border)]/70 hover:bg-[var(--surface-2)]/40 transition-colors"
-                    >
-                      {/* Request & Role */}
-                      <TableCell className="py-3.5 px-4">
-                        <Link
-                          href={`/app/sourcing/${item.caseId}`}
-                          className="font-medium text-sm text-[var(--primary-dark)] hover:underline inline-block"
+                  <TableRow
+                    key={item.caseId}
+                    className="border-b border-[var(--border)]/70 hover:bg-[var(--surface-2)]/40 transition-colors"
+                  >
+                    {/* Request & Role */}
+                    <TableCell className="py-3.5 px-4">
+                      <Link
+                        href={`/app/sourcing/${item.caseId}`}
+                        className="font-medium text-sm text-[var(--primary-dark)] hover:underline inline-block"
+                      >
+                        {item.requestNo}
+                      </Link>
+                      <span className="block text-xs text-[var(--text-secondary)] mt-0.5">
+                        {item.designation} ({item.level})
+                      </span>
+                    </TableCell>
+
+                    {/* Positions */}
+                    <TableCell className="py-3.5 px-4 text-sm text-[var(--text-secondary)]">
+                      {item.positions} {item.positions === 1 ? "position" : "positions"}
+                    </TableCell>
+
+                    {/* Route */}
+                    <TableCell className="py-3.5 px-4">
+                      <Badge
+                        variant="outline"
+                        className="border-[var(--border)] text-xs font-normal text-[var(--text-secondary)] py-0.5 px-2"
+                      >
+                        {item.route.name}
+                      </Badge>
+                    </TableCell>
+
+                    {/* Department */}
+                    <TableCell className="py-3.5 px-4 text-sm text-[var(--text-secondary)]">
+                      {item.department}
+                    </TableCell>
+
+                    {/* Stage */}
+                    <TableCell className="py-3.5 px-4 text-sm font-medium text-[var(--text-primary)]">
+                      {item.stageText}
+                    </TableCell>
+
+                    {/* Deadline */}
+                    <TableCell className="py-3.5 px-4 text-sm text-[var(--text-secondary)]">
+                      {item.nextDeadlineText || "—"}
+                    </TableCell>
+
+                    {/* CVs */}
+                    <TableCell className="py-3.5 px-4 text-sm font-semibold text-center text-[var(--text-primary)]">
+                      {item.cvCount}
+                    </TableCell>
+
+                    {/* Action Button */}
+                    <TableCell className="py-3.5 px-4 text-right">
+                      {item.nextAction?.code === "INVITE" ? (
+                        <Button
+                          size="sm"
+                          asChild
+                          className="min-h-[38px] bg-[var(--primary-dark)] text-white hover:bg-[var(--primary-dark)]/90 text-xs font-medium"
                         >
-                          {item.requestNo}
-                        </Link>
-                        <span className="block text-xs text-[var(--text-secondary)] mt-0.5">
-                          {item.designation} ({item.level})
-                        </span>
-                      </TableCell>
-
-                      {/* Positions */}
-                      <TableCell className="py-3.5 px-4 text-sm text-[var(--text-secondary)]">
-                        {item.positions} {item.positions === 1 ? "position" : "positions"}
-                      </TableCell>
-
-                      {/* Route */}
-                      <TableCell className="py-3.5 px-4">
-                        <Badge
+                          <Link href={`/app/sourcing/${item.caseId}?action=invite`}>
+                            Invite vendors
+                          </Link>
+                        </Button>
+                      ) : item.nextAction?.code === "FOLLOW_UP" ? (
+                        <Button
+                          size="sm"
                           variant="outline"
-                          className="border-[var(--border)] text-xs font-normal text-[var(--text-secondary)] py-0.5 px-2"
+                          asChild
+                          className="min-h-[38px] text-xs font-medium border-[var(--border)] hover:bg-[var(--surface-2)]"
                         >
-                          {item.route.name}
-                        </Badge>
-                      </TableCell>
-
-                      {/* Department */}
-                      <TableCell className="py-3.5 px-4 text-sm text-[var(--text-secondary)]">
-                        {item.department}
-                      </TableCell>
-
-                      {/* Stage */}
-                      <TableCell className="py-3.5 px-4 text-sm font-medium text-[var(--text-primary)]">
-                        {item.stageText}
-                      </TableCell>
-
-                      {/* Deadline */}
-                      <TableCell className="py-3.5 px-4 text-sm text-[var(--text-secondary)]">
-                        {item.nextDeadlineText || "—"}
-                      </TableCell>
-
-                      {/* CVs */}
-                      <TableCell className="py-3.5 px-4 text-sm font-semibold text-center text-[var(--text-primary)]">
-                        {item.cvCount}
-                      </TableCell>
-
-                      {/* Action Button */}
-                      <TableCell className="py-3.5 px-4 text-right">
-                        {item.nextAction?.code === "INVITE" ? (
-                          <Button
-                            size="sm"
-                            asChild
-                            className="min-h-[38px] bg-[var(--primary-dark)] text-white hover:bg-[var(--primary-dark)]/90 text-xs font-medium"
-                          >
-                            <Link href={`/app/sourcing/${item.caseId}?action=invite`}>
-                              Invite vendors
-                            </Link>
-                          </Button>
-                        ) : item.nextAction?.code === "FOLLOW_UP" ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            asChild
-                            className="min-h-[38px] text-xs font-medium border-[var(--border)] hover:bg-[var(--surface-2)]"
-                          >
-                            <Link href={`/app/sourcing/${item.caseId}`}>
-                              Follow up
-                            </Link>
-                          </Button>
-                        ) : item.nextAction?.code === "REVIEW" ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled
-                            className="min-h-[38px] text-xs text-[var(--text-muted)] cursor-not-allowed"
-                          >
-                            CVs ready
-                          </Button>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
+                          <Link href={`/app/sourcing/${item.caseId}`}>
+                            Follow up
+                          </Link>
+                        </Button>
+                      ) : item.nextAction?.code === "REVIEW" ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled
+                          className="min-h-[38px] text-xs text-[var(--text-muted)] cursor-not-allowed"
+                        >
+                          CVs ready
+                        </Button>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
             </TableBody>
@@ -375,6 +379,8 @@ function SourcingCasesContent() {
     </div>
   );
 }
+
+
 
 export default function SourcingCasesPage() {
   return (

@@ -280,3 +280,101 @@ export interface VendorSubmissionsResponse {
   items: VendorSubmissionItem[];
   total: number;
 }
+
+// -------------------------------------------------------------
+// Sourcing Board Actions & Overview Types (Spec Section 8.1 / SU3)
+// -------------------------------------------------------------
+
+export interface CreateBatchPayload {
+  vendorIds: string[];
+  windowDays: number;
+  cvLimit: number;
+  message?: string | null;
+}
+
+export interface ExtendCasePayload {
+  invitationIds?: string[] | null;
+  workingDays: number;
+  reason: string;
+}
+
+export interface CloseCasePayload {
+  reason?: string | null;
+}
+
+export interface CancelCasePayload {
+  reason: string;
+}
+
+export interface ReassignCasePayload {
+  ownerUserId: string;
+  reason: string;
+}
+
+export interface ProcurementUserItem {
+  userId: string;
+  displayName: string;
+  unitName?: string;
+}
+
+export interface SourcingCandidateItem {
+  candidateId: string;
+  candidateRef: string;
+  fullName: string;
+  nationality: {
+    code: string;
+    name: string;
+  };
+  residence?: {
+    code: string;
+    name: string;
+  } | null;
+  yearsExperience?: number;
+  noticePeriodDays?: number;
+  earliestStartDate?: string | null;
+  status: string;
+  submittedAt: string;
+  duplicateOfRef?: string | null;
+  duplicateBasisText?: string | null;
+  file: {
+    name: string;
+    sizeKb: number;
+    purged: boolean;
+  };
+  vendor?: {
+    vendorId: string;
+    code: string;
+    name: string;
+  } | null;
+}
+
+export interface SourcingOverviewCaseItem extends SourcingCaseListItem {
+  invited: number;
+  answered: number;
+  declined: number;
+}
+
+export interface SourcingOverviewVendorItem {
+  vendor: {
+    vendorId: string;
+    code: string;
+    name: string;
+  };
+  invited: number;
+  answered: number;
+  answeredShare: number;
+  declined: number;
+  topDeclineReason?: string | null;
+  cvs: number;
+  avgDaysToFirstCv?: number | null;
+  duplicatesFlagged: number;
+}
+
+export interface SourcingOverviewResponse {
+  cases: {
+    items: SourcingOverviewCaseItem[];
+    total: number;
+  };
+  vendors: SourcingOverviewVendorItem[];
+}
+

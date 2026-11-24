@@ -11,13 +11,29 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  FileText,
+  MoreHorizontal,
+  UserCheck,
+  Ban,
 } from "lucide-react";
 import { SourcingCaseDetail, SourcingEventsResponse, SourcingEvent } from "@/lib/sourcing/types";
 import { getCase, getCaseEvents } from "@/lib/sourcing/api";
 import { CvSlots } from "@/components/sourcing/CvSlots";
 import { InviteVendorsDialog } from "@/components/sourcing/InviteVendorsDialog";
+import { ExtendDeadlinesDialog } from "@/components/sourcing/ExtendDeadlinesDialog";
+import { NewBatchDialog } from "@/components/sourcing/NewBatchDialog";
+import { CloseCollectionDialog } from "@/components/sourcing/CloseCollectionDialog";
+import { CancelCaseDialog } from "@/components/sourcing/CancelCaseDialog";
+import { ReassignCaseDialog } from "@/components/sourcing/ReassignCaseDialog";
+import { SourcingCvsTab } from "@/components/sourcing/SourcingCvsTab";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -44,11 +60,18 @@ function SourcingCaseDetailContent({ params }: PageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Active tab: "vendors" | "activity"
-  const [activeTab, setActiveTab] = useState<"vendors" | "activity">("vendors");
+  // Active tab: "vendors" | "cvs" | "activity"
+  const [activeTab, setActiveTab] = useState<"vendors" | "cvs" | "activity">("vendors");
 
-  // Invite dialog
+  // Dialogs
   const [inviteDialogOpen, setInviteDialogOpen] = useState<boolean>(initialAction === "invite");
+  const [extendDialogOpen, setExtendDialogOpen] = useState<boolean>(false);
+  const [targetExtendInvitationId, setTargetExtendInvitationId] = useState<string | null>(null);
+  const [newBatchDialogOpen, setNewBatchDialogOpen] = useState<boolean>(false);
+  const [preselectedBatchVendorId, setPreselectedBatchVendorId] = useState<string | null>(null);
+  const [closeDialogOpen, setCloseDialogOpen] = useState<boolean>(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
+  const [reassignDialogOpen, setReassignDialogOpen] = useState<boolean>(false);
 
   // Events tab state
   const [eventsData, setEventsData] = useState<SourcingEventsResponse | null>(null);
@@ -216,14 +239,42 @@ function SourcingCaseDetailContent({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Sourcing Summary Sentence */}
-          <div className="sm:text-right">
-            <span className="text-xs font-medium text-[var(--text-secondary)] block">
-              Status overview
-            </span>
-            <p className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
-              {summaryText}
-            </p>
+          {/* Sourcing Summary Sentence & Header Actions */}
+          <div className="sm:text-right space-y-2">
+            <div>
+              <span className="text-xs font-medium text-[var(--text-secondary)] block">
+                Status overview
+              </span>
+              <p className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
+                {summaryText}
+              </p>
+            </div>
+
+            {/* Header Action Buttons (Reassign, Cancel) */}
+            <div className="flex items-center sm:justify-end gap-2 pt-1">
+              {permissions.canReassign && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setReassignDialogOpen(true)}
+                  className="min-h-[36px] text-xs font-medium border-[var(--border)]"
+                >
+                  <UserCheck className="size-3.5 mr-1" />
+                  Reassign
+                </Button>
+              )}
+              {caseInfo.status !== "CANCELLED" && caseInfo.status !== "CLOSED_NO_CVS" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCancelDialogOpen(true)}
+                  className="min-h-[36px] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--danger)]"
+                >
+                  <Ban className="size-3.5 mr-1" />
+                  Cancel case
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -291,6 +342,24 @@ function SourcingCaseDetailContent({ params }: PageProps) {
           </span>
         </button>
 
+        {permissions.canViewCvs && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("cvs")}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all min-h-[44px] ${
+              activeTab === "cvs"
+                ? "border-[var(--primary-dark)] text-[var(--primary-dark)] font-semibold"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <FileText className="size-4" />
+            <span>CVs</span>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-muted)]">
+              {board.reduce((acc, b) => acc + b.cvActive, 0)}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setActiveTab("activity")}
@@ -309,16 +378,52 @@ function SourcingCaseDetailContent({ params }: PageProps) {
       {activeTab === "vendors" && (
         <div className="space-y-6">
           {/* Actions Row */}
-          {permissions.canInvite && (
-            <div className="flex items-center justify-end">
-              <Button
-                onClick={() => setInviteDialogOpen(true)}
-                className="min-h-[44px] px-5 bg-[var(--primary-dark)] text-white hover:bg-[var(--primary-dark)]/90 text-sm font-medium"
-              >
-                Invite vendors
-              </Button>
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div></div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {permissions.canInvite && (
+                <Button
+                  onClick={() => setInviteDialogOpen(true)}
+                  className="min-h-[44px] px-5 bg-[var(--primary-dark)] text-white hover:bg-[var(--primary-dark)]/90 text-sm font-medium"
+                >
+                  Invite vendors
+                </Button>
+              )}
+              {permissions.canExtend && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setTargetExtendInvitationId(null);
+                    setExtendDialogOpen(true);
+                  }}
+                  className="min-h-[44px] px-4 text-sm font-medium border-[var(--border)]"
+                >
+                  Extend deadlines
+                </Button>
+              )}
+              {permissions.canNewBatch && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setPreselectedBatchVendorId(null);
+                    setNewBatchDialogOpen(true);
+                  }}
+                  className="min-h-[44px] px-4 text-sm font-medium border-[var(--border)]"
+                >
+                  Ask for another batch
+                </Button>
+              )}
+              {permissions.canClose && (
+                <Button
+                  variant="outline"
+                  onClick={() => setCloseDialogOpen(true)}
+                  className="min-h-[44px] px-4 text-sm font-medium border-[var(--border)] text-[var(--danger)] hover:bg-[var(--danger)]/5"
+                >
+                  Close collection
+                </Button>
+              )}
             </div>
-          )}
+          </div>
 
           {/* Collection Board Table */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs overflow-hidden">
@@ -344,12 +449,15 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                     <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4">
                       Last activity
                     </TableHead>
+                    <TableHead className="font-semibold text-xs text-[var(--text-secondary)] py-3 px-4 text-right">
+                      Actions
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {board.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-12 text-sm text-[var(--text-secondary)]">
+                      <TableCell colSpan={7} className="text-center py-12 text-sm text-[var(--text-secondary)]">
                         No vendors invited yet. Click &quot;Invite vendors&quot; to begin sourcing profiles.
                       </TableCell>
                     </TableRow>
@@ -422,6 +530,44 @@ function SourcingCaseDetailContent({ params }: PageProps) {
                           {/* Last Activity */}
                           <TableCell className="py-3.5 px-4 text-xs text-[var(--text-secondary)]">
                             {row.lastActivityAt ? formatSourcingDate(row.lastActivityAt) : "No activity"}
+                          </TableCell>
+
+                          {/* Row Actions Menu */}
+                          <TableCell className="py-3.5 px-4 text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="size-8 p-0"
+                                  aria-label={`Actions for ${row.vendor.name}`}
+                                >
+                                  <MoreHorizontal className="size-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48">
+                                {permissions.canExtend && row.isOpen && (
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setTargetExtendInvitationId(row.invitationId);
+                                      setExtendDialogOpen(true);
+                                    }}
+                                  >
+                                    Extend deadline
+                                  </DropdownMenuItem>
+                                )}
+                                {permissions.canNewBatch && (
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setPreselectedBatchVendorId(row.vendor.vendorId);
+                                      setNewBatchDialogOpen(true);
+                                    }}
+                                  >
+                                    Ask for another batch
+                                  </DropdownMenuItem>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </TableCell>
                         </TableRow>
                       );
@@ -543,12 +689,89 @@ function SourcingCaseDetailContent({ params }: PageProps) {
         </div>
       )}
 
+      {/* CVs Tab Content (S5) */}
+      {activeTab === "cvs" && permissions.canViewCvs && (
+        <div className="space-y-6">
+          <SourcingCvsTab caseId={caseInfo.caseId} />
+        </div>
+      )}
+
       {/* Invite Vendors Dialog Component */}
       <InviteVendorsDialog
         caseId={caseInfo.caseId}
         settings={settings}
         open={inviteDialogOpen}
         onOpenChange={setInviteDialogOpen}
+        onSuccess={reloadCase}
+      />
+
+      {/* Extend Deadlines Dialog */}
+      <ExtendDeadlinesDialog
+        caseId={caseInfo.caseId}
+        open={extendDialogOpen}
+        onOpenChange={setExtendDialogOpen}
+        invitations={board
+          .filter((b) => b.isOpen)
+          .map((b) => ({
+            invitationId: b.invitationId,
+            vendorName: b.vendor.name,
+            batchNo: b.batchNo,
+            deadlineAt: b.deadlineAt,
+            deadlineText: b.deadlineText,
+          }))}
+        targetInvitationId={targetExtendInvitationId}
+        maxExtensionDays={settings.extensionMaxDays || 15}
+        onSuccess={reloadCase}
+      />
+
+      {/* New Batch Dialog */}
+      <NewBatchDialog
+        caseId={caseInfo.caseId}
+        open={newBatchDialogOpen}
+        onOpenChange={setNewBatchDialogOpen}
+        previouslyInvitedVendors={Array.from(
+          new Map(
+            board.map((b) => [
+              b.vendor.vendorId,
+              {
+                vendorId: b.vendor.vendorId,
+                name: b.vendor.name,
+                code: b.vendor.code,
+                currentBatchNo: b.batchNo,
+              },
+            ])
+          ).values()
+        )}
+        preselectedVendorId={preselectedBatchVendorId}
+        settings={settings}
+        onSuccess={reloadCase}
+      />
+
+      {/* Close Collection Dialog */}
+      <CloseCollectionDialog
+        caseId={caseInfo.caseId}
+        cvCount={board.reduce((acc, b) => acc + b.cvActive, 0)}
+        open={closeDialogOpen}
+        onOpenChange={setCloseDialogOpen}
+        onSuccess={reloadCase}
+      />
+
+      {/* Cancel Case Dialog */}
+      <CancelCaseDialog
+        caseId={caseInfo.caseId}
+        requestNo={caseInfo.requestNo}
+        open={cancelDialogOpen}
+        onOpenChange={setCancelDialogOpen}
+        onSuccess={reloadCase}
+      />
+
+      {/* Reassign Case Dialog */}
+      <ReassignCaseDialog
+        caseId={caseInfo.caseId}
+        requestNo={caseInfo.requestNo}
+        currentOwnerName={caseInfo.owner.displayName}
+        open={reassignDialogOpen}
+        onOpenChange={setReassignDialogOpen}
         onSuccess={reloadCase}
       />
     </div>

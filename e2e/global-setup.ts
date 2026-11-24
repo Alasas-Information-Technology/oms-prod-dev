@@ -187,4 +187,47 @@ export default async function globalSetup(): Promise<void> {
       await writeFile(path.join(stateDir, 'vendor-storage-state.json'), JSON.stringify(vendorStorageState, null, 2), 'utf8');
     }
   }
+
+  // HR E2E user login: Mariam Al Zaabi (HR Specialist holding SOURCING_CV_VIEW, Masking Rule M1)
+  const mariamResponse = await fetch(`${apiOrigin}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'mariam.zaabi@diez.ae',
+      password: process.env.E2E_ADMIN_PASSWORD || 'Admin@123',
+      confirmRevokeOldest: true,
+    }),
+  });
+  if (mariamResponse.ok) {
+    const mariamBody = await mariamResponse.json();
+    const mariamToken = mariamBody.data?.accessToken;
+    if (mariamToken) {
+      const hrStorageState = {
+        cookies: [
+          {
+            name: 'oms_access_token',
+            value: mariamToken,
+            domain: 'localhost',
+            path: '/',
+            expires: -1,
+            httpOnly: false,
+            secure: false,
+            sameSite: 'Lax',
+          },
+          {
+            name: 'oms_access_token',
+            value: mariamToken,
+            domain: '127.0.0.1',
+            path: '/',
+            expires: -1,
+            httpOnly: false,
+            secure: false,
+            sameSite: 'Lax',
+          },
+        ],
+        origins: [],
+      };
+      await writeFile(path.join(stateDir, 'hr-storage-state.json'), JSON.stringify(hrStorageState, null, 2), 'utf8');
+    }
+  }
 }
