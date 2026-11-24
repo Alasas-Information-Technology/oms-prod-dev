@@ -608,11 +608,10 @@ export function VendorRequisitionDetailWorkspace({ requisitionId }: Props) {
                     setUploadFile(e.dataTransfer.files[0]);
                   }
                 }}
-                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
-                  uploadFile
-                    ? "border-[var(--primary-dark)] bg-[var(--primary-dark)]/5"
-                    : "border-[var(--border)] hover:border-[var(--primary-dark)]/50 bg-[var(--surface-2)]/30"
-                }`}
+                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${uploadFile
+                  ? "border-[var(--primary-dark)] bg-[var(--primary-dark)]/5"
+                  : "border-[var(--border)] hover:border-[var(--primary-dark)]/50 bg-[var(--surface-2)]/30"
+                  }`}
               >
                 <input
                   ref={fileInputRef}
@@ -980,11 +979,10 @@ export function VendorRequisitionDetailWorkspace({ requisitionId }: Props) {
                 {declineReasons.map((r) => (
                   <label
                     key={r.code}
-                    className={`flex items-start gap-2.5 p-3 rounded-lg border text-xs cursor-pointer transition-colors ${
-                      selectedDeclineReason === r.code
-                        ? "border-[var(--primary-dark)] bg-[var(--primary-dark)]/5 font-medium text-[var(--text-primary)]"
-                        : "border-[var(--border)] hover:bg-[var(--surface-2)]/50 text-[var(--text-secondary)]"
-                    }`}
+                    className={`flex items-start gap-2.5 p-3 rounded-lg border text-xs cursor-pointer transition-colors ${selectedDeclineReason === r.code
+                      ? "border-[var(--primary-dark)] bg-[var(--primary-dark)]/5 font-medium text-[var(--text-primary)]"
+                      : "border-[var(--border)] hover:bg-[var(--surface-2)]/50 text-[var(--text-secondary)]"
+                      }`}
                   >
                     <input
                       type="radio"
@@ -1110,11 +1108,10 @@ export function VendorRequisitionDetailWorkspace({ requisitionId }: Props) {
               </Label>
               <div
                 onClick={() => replaceFileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${
-                  replaceFile
-                    ? "border-[var(--primary-dark)] bg-[var(--primary-dark)]/5"
-                    : "border-[var(--border)] hover:border-[var(--primary-dark)]/50 bg-[var(--surface-2)]/30"
-                }`}
+                className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${replaceFile
+                  ? "border-[var(--primary-dark)] bg-[var(--primary-dark)]/5"
+                  : "border-[var(--border)] hover:border-[var(--primary-dark)]/50 bg-[var(--surface-2)]/30"
+                  }`}
               >
                 <input
                   ref={replaceFileInputRef}
