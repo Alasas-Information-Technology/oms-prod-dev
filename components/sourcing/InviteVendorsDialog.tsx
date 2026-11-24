@@ -150,12 +150,16 @@ function InviteVendorsForm({ caseId, settings, onClose, onSuccess }: FormInnerPr
     }
   };
 
-  const toggleVendor = (vendorId: string) => {
-    setSelectedVendorIds((prev) =>
-      prev.includes(vendorId) ? prev.filter((id) => id !== vendorId) : [...prev, vendorId],
-    );
+  const toggleVendor = (vendorId: string, forceState?: boolean) => {
+    setSelectedVendorIds((prev) => {
+      const isSelected = prev.includes(vendorId);
+      const nextState = forceState !== undefined ? forceState : !isSelected;
+      if (nextState === isSelected) return prev;
+      return nextState ? [...prev, vendorId] : prev.filter((id) => id !== vendorId);
+    });
     if (fieldErrors.vendors) {
       setFieldErrors((prev) => {
+        if (!prev.vendors) return prev;
         const updated = { ...prev };
         delete updated.vendors;
         return updated;
@@ -290,7 +294,12 @@ function InviteVendorsForm({ caseId, settings, onClose, onSuccess }: FormInnerPr
                 return (
                   <div
                     key={item.vendor.vendorId}
-                    onClick={() => toggleVendor(item.vendor.vendorId)}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('button, input, [role="checkbox"], label')) {
+                        return;
+                      }
+                      toggleVendor(item.vendor.vendorId);
+                    }}
                     className={`p-3 rounded-lg border transition-all cursor-pointer flex items-start gap-3 select-none ${
                       isSelected
                         ? "border-[var(--primary-dark)] bg-[var(--primary-tint)]/30"
@@ -300,8 +309,7 @@ function InviteVendorsForm({ caseId, settings, onClose, onSuccess }: FormInnerPr
                     <Checkbox
                       id={checkboxId}
                       checked={isSelected}
-                      onCheckedChange={() => toggleVendor(item.vendor.vendorId)}
-                      onClick={(e) => e.stopPropagation()}
+                      onCheckedChange={(checked) => toggleVendor(item.vendor.vendorId, Boolean(checked))}
                       className="mt-0.5 size-4.5 rounded-[3px]"
                       aria-label={`Select ${item.vendor.name}`}
                     />
