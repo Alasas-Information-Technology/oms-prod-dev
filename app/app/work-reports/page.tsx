@@ -1,550 +1,424 @@
 
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-
-import {
-  FileSpreadsheet,
-  FileText,
-  Filter,
-} from "lucide-react";
+import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/context/AuthContext";
-import { Button } from "@/components/ui/button";
 
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  Avatar,
+  AvatarFallback,
+} from "@/components/ui/avatar";
+
+import { Card } from "@/components/ui/card";
+
+import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
+
+import {
+  DataTable,
+  type ColumnDef,
+} from "@/components/shared/DataTable";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
-import { WorkReportDrawer } from "@/components/work-reports/WorkReportDrawer";
-import { WorkReportFiltersPanel } from "@/components/work-reports/WorkReportFilters";
-import { WorkReportTabs } from "@/components/work-reports/WorkReportTabs";
-
 import {
-  DEFAULT_WORK_REPORT_FILTERS,
-  exportWorkReportExcel,
-  getPreviewReportRows,
-  sameReportFilters,
-  validReportFilters,
-  type GeneratedWorkReport,
-  type WorkReportFilters,
-  type WorkReportReview,
-  type WorkReportRow,
-} from "@/lib/work-reports-preview";
+  OUTSOURCED_EMPLOYEES,
+  canViewOutsourcedTeam,
+  getEmployeeSummary,
+  isShortDay,
+  type OutsourcedEmployee,
+} from "@/lib/outsourced-team-preview";
 
-const STORAGE_PREFIX = "oms-work-reports-preview-v1:";
+import { useOutsourcedTeamPreview } from "@/hooks/use-outsourced-team-preview";
 
-type SavedWorkReports = {
-  version: 1;
-  filters: WorkReportFilters;
-  reports: GeneratedWorkReport[];
-  activeId: string;
-  filtersOpen: boolean;
-  reviews: Record<string, WorkReportReview>;
-  nextReportNumber: number;
-};
-
-function initialFilters(): WorkReportFilters {
-  return {
-    ...DEFAULT_WORK_REPORT_FILTERS,
-    employeeIds: [],
-  };
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
 }
 
-function isSavedReport(
-  value: unknown,
-): value is GeneratedWorkReport {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const report = value as Partial<GeneratedWorkReport>;
-  const filters = report.filters;
-
-  return (
-    typeof report.id === "string" &&
-    typeof report.title === "string" &&
-    Array.isArray(report.rows) &&
-    !!filters &&
-    typeof filters.fromDate === "string" &&
-    typeof filters.toDate === "string" &&
-    typeof filters.vendor === "string" &&
-    Array.isArray(filters.employeeIds)
-  );
-}
-
-function restoreWorkReports(
-  key: string,
-): SavedWorkReports | null {
-  try {
-    const text = window.localStorage.getItem(key);
-
-    if (!text) return null;
-
-    const saved: unknown = JSON.parse(text);
-
-    if (!saved || typeof saved !== "object") {
-      return null;
-    }
-
-    const data = saved as Partial<SavedWorkReports>;
-
-    if (
-      data.version !== 1 ||
-      !Array.isArray(data.reports) ||
-      !data.reports.every(isSavedReport)
-    ) {
-      return null;
-    }
-
-    const filters = data.filters;
-
-    const savedFilters: WorkReportFilters =
-      filters &&
-      typeof filters.fromDate === "string" &&
-      typeof filters.toDate === "string" &&
-      typeof filters.vendor === "string" &&
-      Array.isArray(filters.employeeIds)
-        ? filters
-        : initialFilters();
-
-    const activeId =
-      typeof data.activeId === "string" &&
-      data.reports.some(
-        (report) => report.id === data.activeId,
-      )
-        ? data.activeId
-        : data.reports[data.reports.length - 1]?.id ?? "";
-
-    const highestNumber = data.reports.reduce(
-      (highest, report) => {
-        const match = /^work-report-(\d+)$/.exec(
-          report.id,
-        );
-
-        return match
-          ? Math.max(highest, Number(match[1]))
-          : highest;
-      },
-      0,
-    );
-
-    return {
-      version: 1,
-      filters: savedFilters,
-      reports: data.reports,
-      activeId,
-      filtersOpen: false,
-      reviews:
-        data.reviews &&
-        typeof data.reviews === "object" &&
-        !Array.isArray(data.reviews)
-          ? data.reviews
-          : {},
-      nextReportNumber: Math.max(
-        highestNumber + 1,
-        typeof data.nextReportNumber === "number" &&
-          Number.isInteger(data.nextReportNumber)
-          ? data.nextReportNumber
-          : 1,
-      ),
-    };
-  } catch {
-    return null;
-  }
-}
-
-export default function WorkReportsPage() {
+export default function OutsourcedTeamPage() {
+  const router = useRouter();
   const { user, isLoading } = useAuth();
 
-  const storageKey =
-    user?.userId && user.loginSessionId
-      ? `${STORAGE_PREFIX}${user.userId}:${user.loginSessionId}`
-      : null;
-
-  const [restoredKey, setRestoredKey] =
-    useState<string | null>(null);
-
-  const [filters, setFilters] =
-    useState<WorkReportFilters>(initialFilters);
-
-  const [reports, setReports] =
-    useState<GeneratedWorkReport[]>([]);
-
-  const [activeId, setActiveId] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-
-  const [activeRow, setActiveRow] =
-    useState<WorkReportRow | null>(null);
-
-  const [reviews, setReviews] =
-    useState<Record<string, WorkReportReview>>({});
-
-  const [error, setError] = useState("");
-  const [exporting, setExporting] = useState(false);
-
-  const nextReportNumber = useRef(1);
-
-  useEffect(() => {
-    if (!storageKey) {
-      setRestoredKey(null);
-      return;
-    }
-
-    const saved = restoreWorkReports(storageKey);
-
-    setFilters(saved?.filters ?? initialFilters());
-    setReports(saved?.reports ?? []);
-    setActiveId(saved?.activeId ?? "");
-    setFiltersOpen(false);
-    setReviews(saved?.reviews ?? {});
-
-    nextReportNumber.current =
-      saved?.nextReportNumber ?? 1;
-
-    setActiveRow(null);
-    setError("");
-    setRestoredKey(storageKey);
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (
-      !storageKey ||
-      restoredKey !== storageKey
-    ) {
-      return;
-    }
-
-    try {
-      if (reports.length === 0) {
-        window.localStorage.removeItem(storageKey);
-        return;
-      }
-
-      const saved: SavedWorkReports = {
-        version: 1,
-        filters,
-        reports,
-        activeId,
-        filtersOpen: false,
-        reviews,
-        nextReportNumber: nextReportNumber.current,
-      };
-
-      window.localStorage.setItem(
-        storageKey,
-        JSON.stringify(saved),
-      );
-    } catch {
-      setError(
-        "The browser could not save report tabs. They may be lost when you leave this page.",
-      );
-    }
-  }, [
-    storageKey,
-    restoredKey,
-    filters,
-    reports,
-    activeId,
+  const {
     reviews,
-  ]);
+    ratings,
+    ready,
+  } = useOutsourcedTeamPreview();
 
-  const latestReport = reports[reports.length - 1];
-
-  const selectedReport = reports.find(
-    (report) => report.id === activeId,
-  );
-
-  const filtersChanged =
-    !latestReport ||
-    !sameReportFilters(
-      filters,
-      latestReport.filters,
+  const teamKpis = useMemo(() => {
+    const summaries = OUTSOURCED_EMPLOYEES.map(
+      (employee) =>
+        getEmployeeSummary(employee, reviews, ratings),
     );
 
-  const canGenerate =
-    validReportFilters(filters) && filtersChanged;
+    const sum = (values: number[]) =>
+      values.reduce((total, value) => total + value, 0);
 
-  const changeFilters = (
-    next: WorkReportFilters,
-  ) => {
-    setFilters(next);
-    setError("");
-  };
-
-  const generateReport = () => {
-    if (!validReportFilters(filters)) {
-      setError(
-        "Choose a valid date range: From Date cannot be after To Date.",
-      );
-      return;
-    }
-
-    if (
-      latestReport &&
-      sameReportFilters(
-        filters,
-        latestReport.filters,
-      )
-    ) {
-      return;
-    }
-
-    const number = nextReportNumber.current++;
-    const id = `work-report-${number}`;
-
-    const copy: WorkReportFilters = {
-      ...filters,
-      employeeIds: [...filters.employeeIds],
-    };
-
-    const report: GeneratedWorkReport = {
-      id,
-      title: `Report ${number}`,
-      filters: copy,
-      rows: getPreviewReportRows(copy),
-    };
-
-    setReports((existing) => [
-      ...existing,
-      report,
-    ]);
-
-    setActiveId(id);
-    setFiltersOpen(false);
-    setError("");
-    setActiveRow(null);
-  };
-
-  const closeReport = (id: string) => {
-    const remaining = reports.filter(
-      (report) => report.id !== id,
+    const hours = sum(
+      summaries.map((summary) => summary.hours),
     );
 
-    setReports(remaining);
+    const daysWorked = sum(
+      OUTSOURCED_EMPLOYEES.map(
+        (employee) => employee.daysWorked,
+      ),
+    );
 
-    if (activeId === id) {
-      setActiveId(
-        remaining[remaining.length - 1]?.id ?? "",
-      );
-    }
+    const workingDays = sum(
+      OUTSOURCED_EMPLOYEES.map(
+        (employee) => employee.workingDays,
+      ),
+    );
 
-    if (remaining.length === 0) {
-      setFiltersOpen(false);
-      setReviews({});
-      nextReportNumber.current = 1;
-    }
+    const shortDays = sum(
+      summaries.map((summary) => summary.shortDays),
+    );
 
-    setActiveRow(null);
-  };
+    const shortDaysWaiting = sum(
+      summaries.map((summary) =>
+        summary.reports.filter(
+          (row) =>
+            isShortDay(row) &&
+            !reviews[row.key],
+        ).length,
+      ),
+    );
 
-  const renameReport = useCallback(
-    (id: string, title: string) => {
-      setReports((existing) =>
-        existing.map((report) =>
-          report.id === id
-            ? { ...report, title }
-            : report,
+    const leaveWaiting = sum(
+      OUTSOURCED_EMPLOYEES.map(
+        (employee) => employee.leaveRequestsWaiting,
+      ),
+    );
+
+    const reportsSubmitted = sum(
+      summaries.map((summary) => summary.submitted),
+    );
+
+    const ratingsTotal = sum(
+      summaries.map(
+        (summary) => summary.averageRating,
+      ),
+    );
+
+    const averageRating = summaries.length
+      ? ratingsTotal / summaries.length
+      : 0;
+
+    return [
+      {
+        title: "Attendance",
+        value: `${workingDays
+          ? Math.round((daysWorked / workingDays) * 100)
+          : 0}%`,
+        description: "Days worked of working days",
+        color: "blue",
+      },
+      {
+        title: "Hours clocked",
+        value: hours.toFixed(1),
+        description: "Across the team",
+        color: "teal",
+      },
+      {
+        title: "Hours a day worked",
+        value: daysWorked
+          ? (hours / daysWorked).toFixed(1)
+          : "0.0",
+        description: "Team average, standard is 8.0",
+        color: "indigo",
+      },
+      {
+        title: "Short-hour days",
+        value: shortDays,
+        description: `${shortDaysWaiting} awaiting a decision`,
+        color: "amber",
+      },
+      {
+        title: "Leave requests waiting",
+        value: leaveWaiting,
+        description: "Annual or sick leave to review",
+        color: "purple",
+      },
+      {
+        title: "Daily reports submitted",
+        value: `${daysWorked
+          ? Math.round((reportsSubmitted / daysWorked) * 100)
+          : 0}%`,
+        description: "Of the reports due",
+        color: "emerald",
+      },
+      {
+        title: "Average rating to date",
+        value: averageRating.toFixed(2),
+        description: "Team average, out of 5",
+        color: "blue",
+      },
+    ];
+  }, [reviews, ratings]);
+
+  const columns = useMemo<
+    ColumnDef<OutsourcedEmployee>[]
+  >(
+    () => [
+      {
+        key: "name",
+        header: "Employee Name",
+        sortable: true,
+        width: "17%",
+        render: (_, employee) => (
+          <div className="flex min-w-[160px] items-center gap-3">
+            <Avatar className="size-10">
+              <AvatarFallback className="bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-200">
+                {initials(employee.name)}
+              </AvatarFallback>
+            </Avatar>
+
+            <div className="min-w-0">
+              <p className="font-semibold text-[#252d55] dark:text-foreground">
+                {employee.name}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {employee.id}
+              </p>
+            </div>
+          </div>
         ),
-      );
-    },
-    [],
+      },
+      {
+        key: "title",
+        header: "Employee Title",
+        sortable: true,
+        width: "15%",
+        render: (_, employee) => (
+          <span className="text-sm text-foreground">
+            {employee.title}
+          </span>
+        ),
+      },
+      {
+        key: "vendor",
+        header: "Vendor Name",
+        sortable: true,
+        width: "17%",
+        render: (_, employee) => (
+          <span className="font-medium text-foreground">
+            {employee.vendor}
+          </span>
+        ),
+      },
+      {
+        key: "daysWorked",
+        header: "Days Worked",
+        sortable: true,
+        width: "10%",
+        align: "center",
+        render: (_, employee) => (
+          <div className="text-center">
+            <p className="text-sm font-semibold text-foreground">
+              {employee.daysWorked} of {employee.workingDays}
+            </p>
+          </div>
+        ),
+      },
+      {
+        key: "leavesTaken",
+        header: "Leaves Taken",
+        width: "10%",
+        align: "center",
+        render: (_, employee) => {
+          const total =
+            employee.annualLeave + employee.sickLeave;
+
+          return (
+            <div className="text-center">
+              <p className="text-sm font-semibold text-foreground">
+                {total}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {employee.annualLeave} annual ·{" "}
+                {employee.sickLeave} sick
+              </p>
+            </div>
+          );
+        },
+      },
+      {
+        key: "totalHours",
+        header: "Total Hours Clocked",
+        width: "11%",
+        align: "center",
+        render: (_, employee) => {
+          const summary = getEmployeeSummary(
+            employee,
+            reviews,
+            ratings,
+          );
+
+          return (
+            <span className="text-sm font-semibold text-foreground">
+              {summary.hours.toFixed(1)}
+            </span>
+          );
+        },
+      },
+      {
+        key: "workReports",
+        header: "Work Reports",
+        width: "9%",
+        align: "center",
+        render: (_, employee) => {
+          const summary = getEmployeeSummary(
+            employee,
+            reviews,
+            ratings,
+          );
+
+          return (
+            <span className="text-sm font-semibold text-foreground">
+              {summary.submitted}/{employee.daysWorked}
+            </span>
+          );
+        },
+      },
+      {
+        key: "averageRating",
+        header: "Average Rating to Date",
+        width: "11%",
+        align: "center",
+        render: (_, employee) => {
+          const summary = getEmployeeSummary(
+            employee,
+            reviews,
+            ratings,
+          );
+
+          return (
+            <div className="text-center">
+              <p className="text-sm font-semibold text-foreground">
+                {summary.averageRating.toFixed(2)}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Out of 5
+              </p>
+            </div>
+          );
+        },
+      },
+    ],
+    [reviews, ratings],
   );
 
-  const openDetails = useCallback(
-    (row: WorkReportRow) => {
-      setActiveRow(row);
-    },
-    [],
-  );
-
-  const saveReview = useCallback(
-    (
-      key: string,
-      review: WorkReportReview,
-    ) => {
-      setReviews((previous) => ({
-        ...previous,
-        [key]: review,
-      }));
-    },
-    [],
-  );
-
-  const generateExcel = async () => {
-    if (!selectedReport || exporting) {
-      return;
-    }
-
-    setExporting(true);
-    setError("");
-
-    try {
-      await exportWorkReportExcel(selectedReport);
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Unable to generate Excel.",
-      );
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const loadingSavedReports =
-    isLoading ||
-    (storageKey !== null &&
-      restoredKey !== storageKey);
+  const allowed = canViewOutsourcedTeam(user);
 
   return (
     <div className="min-h-full w-full min-w-0 bg-background pb-10">
       <PageBarBreadcrumbs
         crumbs={[
           {
-            label: "Work Reports",
+            label: "Outsourced Team",
             isCurrent: true,
           },
         ]}
       />
 
-      {loadingSavedReports ? (
-        <div className="flex min-h-[calc(100vh-180px)] items-center justify-center text-sm text-slate-500">
-          Loading your work reports...
-        </div>
-      ) : !storageKey ? (
-        <div className="flex min-h-[calc(100vh-180px)] items-center justify-center text-sm text-slate-500">
-          Sign in to view your work reports.
-        </div>
-      ) : reports.length === 0 ? (
-        <div className="flex min-h-[calc(100vh-180px)] items-center justify-center px-4 py-8 sm:px-6">
-          <WorkReportFiltersPanel
-            layout="centered"
-            value={filters}
-            onChange={changeFilters}
-            onGenerate={generateReport}
-            error={error}
-          />
-        </div>
-      ) : (
-        <div className="w-full min-w-0 space-y-3 px-4 pb-5 pt-2 sm:px-6">
-          <WorkReportTabs
-            reports={reports}
-            activeId={activeId}
-            onActiveChange={(id) => {
-              setActiveId(id);
-              setActiveRow(null);
-            }}
-            onClose={closeReport}
-            onRename={renameReport}
-            onOpenDetails={openDetails}
-            reviews={reviews}
-            activeRowKey={activeRow?.key}
-            actions={
-              <>
-                <Popover
-                  open={filtersOpen}
-                  onOpenChange={setFiltersOpen}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant={
-                        filtersOpen
-                          ? "default"
-                          : "outline"
-                      }
-                      size="sm"
-                      className="h-10 shrink-0"
-                      aria-expanded={filtersOpen}
-                    >
-                      <Filter className="size-4" />
-                      Filter
-                    </Button>
-                  </PopoverTrigger>
-
-                  <PopoverContent
-                    align="end"
-                    side="bottom"
-                    sideOffset={8}
-                    className="max-h-[calc(100vh-120px)] w-[min(620px,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
-                  >
-                    <WorkReportFiltersPanel
-                      layout="dropdown"
-                      value={filters}
-                      onChange={changeFilters}
-                      error={error}
-                    />
-                  </PopoverContent>
-                </Popover>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-10 shrink-0 bg-blue-600 text-white hover:bg-blue-700"
-                  disabled={!canGenerate}
-                  onClick={generateReport}
-                >
-                  <FileText className="size-4" />
-                  Generate Report
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-10 shrink-0 border-emerald-200 bg-emerald-50 font-semibold text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800"
-                  disabled={
-                    !selectedReport ||
-                    exporting ||
-                    !selectedReport.rows.length
-                  }
-                  onClick={() =>
-                    void generateExcel()
-                  }
-                >
-                  <FileSpreadsheet className="size-4" />
-
-                  {exporting
-                    ? "Generating..."
-                    : "Generate Excel"}
-                </Button>
-              </>
-            }
-          />
-
-          {error && !filtersOpen && (
-            <p
-              role="alert"
-              className="text-sm text-rose-600"
-            >
-              {error}
+      <div className="w-full space-y-6 px-4 py-5 sm:px-6">
+        {isLoading || !ready ? (
+          <p className="text-sm text-muted-foreground">
+            Loading Outsourced Team...
+          </p>
+        ) : !allowed ? (
+          <Card surface="bordered" className="p-6">
+            <h1 className="text-lg font-semibold">
+              Manager access required
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              This preview is available to managers,
+              supervisors and authorised administrators.
             </p>
-          )}
-        </div>
-      )}
+          </Card>
+        ) : (
+          <>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[#252d55] dark:text-foreground">
+                Outsourced Team
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Overview of your outsourced workforce
+              </p>
+            </div>
 
-      <WorkReportDrawer
-        row={activeRow}
-        review={
-          activeRow
-            ? reviews[activeRow.key]
-            : undefined
-        }
-        onClose={() =>
-          setActiveRow(null)
-        }
-        onSave={saveReview}
-      />
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold text-foreground">
+                Team KPIs
+              </h2>
+
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
+                {teamKpis.map((kpi) => (
+                  <SimpleKpiCard
+                    key={kpi.title}
+                    title={kpi.title}
+                    value={kpi.value}
+                    description={kpi.description}
+                    color={kpi.color}
+                    showIcon={false}
+                    compact
+                    className="min-w-0"
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">
+                    Team Members
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {OUTSOURCED_EMPLOYEES.length} employees ·
+                    Click a row to see individual work reports
+                  </p>
+                </div>
+
+                <p className="text-xs text-muted-foreground">
+                  Frontend preview · Fictional data
+                </p>
+              </div>
+
+              <DataTable<OutsourcedEmployee>
+                columns={columns}
+                data={OUTSOURCED_EMPLOYEES}
+                keyField="id"
+                pageSize={20}
+                hidePagination
+                enableSearch
+                searchPlaceholder="Search employees, titles or vendors..."
+                globalFilterFields={[
+                  "name",
+                  "id",
+                  "title",
+                  "department",
+                  "vendor",
+                ]}
+                emptyMessage="No employees found."
+                onRowClick={(employee) => {
+                  router.push(
+                    `/app/work-reports/${encodeURIComponent(
+                      employee.id,
+                    )}`,
+                  );
+                }}
+              />
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 }

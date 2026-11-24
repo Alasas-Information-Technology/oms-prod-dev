@@ -10,6 +10,7 @@ import {
   Info,
   MessageCircle,
   Plus,
+  RefreshCcw,
 } from "lucide-react";
 
 import {
@@ -44,29 +45,32 @@ export function WorkManagementWorkspace({
 }: Props) {
   const router = useRouter();
 
-  const [selectedDate, setSelectedDate] =
-    useState(() =>
-      initialDate &&
-      validWorkDate(initialDate) &&
-      initialDate <= todayWorkDate()
-        ? initialDate
-        : todayWorkDate(),
-    );
+  const [selectedDate, setSelectedDate] = useState(() =>
+    initialDate &&
+    validWorkDate(initialDate) &&
+    initialDate <= todayWorkDate()
+      ? initialDate
+      : todayWorkDate(),
+  );
+
+  const [deletingId, setDeletingId] = useState<
+    string | null
+  >(null);
 
   const {
     entries,
     ready,
     needsLogin,
+    loading,
     error,
     remove,
+    reload,
   } = useWorkManagement();
 
   const datesWithWork = useMemo(
     () =>
       new Set(
-        entries.map(
-          (entry) => entry.date,
-        ),
+        entries.map((entry) => entry.date),
       ),
     [entries],
   );
@@ -85,8 +89,7 @@ export function WorkManagementWorkspace({
   );
 
   const selectedEntry = entries.find(
-    (entry) =>
-      entry.date === selectedDate,
+    (entry) => entry.date === selectedDate,
   );
 
   const locked =
@@ -99,29 +102,31 @@ export function WorkManagementWorkspace({
       )}`,
     );
 
-  const goEdit = (
-    entry: WorkEntry,
-  ) =>
+  const goEdit = (entry: WorkEntry) =>
     router.push(
       `/app/work-management/add?date=${encodeURIComponent(
         entry.date,
       )}&editId=${encodeURIComponent(entry.id)}`,
     );
 
-  const onDelete = (
-    entry: WorkEntry,
-  ) => {
+  const onDelete = async (entry: WorkEntry) => {
+    if (deletingId) return;
+
+    setDeletingId(entry.id);
+
     try {
-      remove(entry.id);
-      toast.success(
-        "Daily work deleted.",
-      );
+      await remove(entry.id);
+      toast.success("Daily work deleted.");
     } catch (reason) {
       toast.error(
         reason instanceof Error
           ? reason.message
           : "Unable to delete daily work.",
       );
+
+      await reload();
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -156,7 +161,11 @@ export function WorkManagementWorkspace({
 
           <Button
             type="button"
-            disabled={!ready || locked}
+            disabled={
+              !ready ||
+              Boolean(locked) ||
+              Boolean(deletingId)
+            }
             onClick={
               selectedEntry
                 ? () => goEdit(selectedEntry)
@@ -164,27 +173,39 @@ export function WorkManagementWorkspace({
             }
           >
             <Plus className="size-4" />
-            {selectedEntry
-              ? "Edit Work"
-              : "Add Work"}
+            {selectedEntry ? "Edit Work" : "Add Work"}
           </Button>
         </div>
 
-        {needsLogin || error || !ready ? (
+        {!ready ? (
           <Alert
             variant={
-              error
-                ? "destructive"
-                : "default"
+              error ? "destructive" : "default"
             }
           >
             <Info className="size-4" />
 
-            <AlertDescription>
-              {needsLogin
-                ? "Please sign in to view your daily work."
-                : error ||
-                  "Loading daily work..."}
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {needsLogin
+                  ? "Please sign in to view your daily work."
+                  : error ||
+                    (loading
+                      ? "Loading daily work from OMS..."
+                      : "Loading daily work...")}
+              </span>
+
+              {error && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void reload()}
+                >
+                  <RefreshCcw className="size-4" />
+                  Retry
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         ) : (
@@ -192,18 +213,14 @@ export function WorkManagementWorkspace({
             <WorkDateNavigator
               selectedDate={selectedDate}
               datesWithWork={datesWithWork}
-              reviewStatusByDate={
-                reviewStatusByDate
-              }
+              reviewStatusByDate={reviewStatusByDate}
               onChange={setSelectedDate}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-[#252d55]">
-                  {formatWorkDate(
-                    selectedDate,
-                  )}
+                  {formatWorkDate(selectedDate)}
                 </h2>
 
                 <p className="mt-1 text-xs text-slate-500">
@@ -249,8 +266,8 @@ export function WorkManagementWorkspace({
                   {selectedEntry.reviewStatus ===
                     "inquiry" && (
                     <p className="mt-2">
-                      You can edit your daily work and save it
-                      again for manager review.
+                      You can edit your daily work and save
+                      it again for manager review.
                     </p>
                   )}
                 </AlertDescription>
@@ -272,16 +289,26 @@ export function WorkManagementWorkspace({
               </Alert>
             )}
 
-            <WorkEntryList
-              entries={
-                selectedEntry
-                  ? [selectedEntry]
-                  : []
+            <div
+              className={
+                deletingId
+                  ? "pointer-events-none opacity-60"
+                  : ""
               }
-              onAdd={goAdd}
-              onEdit={goEdit}
-              onDelete={onDelete}
-            />
+            >
+              <WorkEntryList
+                entries={
+                  selectedEntry
+                    ? [selectedEntry]
+                    : []
+                }
+                onAdd={goAdd}
+                onEdit={goEdit}
+                onDelete={(entry) => {
+                  void onDelete(entry);
+                }}
+              />
+            </div>
           </>
         )}
       </div>

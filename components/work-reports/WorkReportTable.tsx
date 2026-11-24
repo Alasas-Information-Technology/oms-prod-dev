@@ -218,12 +218,12 @@ export function WorkReportTable({
 
       <style jsx global>{`
         .work-reports-table tbody tr:has([data-short-shift="true"]) {
-          background-color: #fff9e6 !important;
+          background-color: #FFD5CD !important;
         }
 
         .work-reports-table tbody tr:has([data-short-shift="true"]):hover,
         .work-reports-table tbody tr:has([data-short-shift="true"]):focus-visible {
-          background-color: #fff3d0 !important;
+          background-color: #FFD5CD !important;
         }
       `}</style>
     </>

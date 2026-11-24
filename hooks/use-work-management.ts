@@ -17,28 +17,32 @@ import {
   type WorkEntryInput,
 } from "@/lib/work-management";
 
+const STORAGE_PREFIX = "diez-oms-work-management-v1:";
+
 export function useWorkManagement() {
   const { user, isLoading } = useAuth();
 
   const userId = user?.userId ?? null;
 
-  const [entries, setEntries] =
-    useState<WorkEntry[]>([]);
-
-  const [loadedFor, setLoadedFor] =
-    useState<string | null>(null);
-
+  const [entries, setEntries] = useState<WorkEntry[]>([]);
+  const [loadedFor, setLoadedFor] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState("");
 
   const reload = useCallback(() => {
     if (!userId) {
       setEntries([]);
       setLoadedFor(null);
+      setError("");
       return;
     }
 
     try {
-      setEntries(loadWorkEntries(userId));
+      const results = loadWorkEntries(userId);
+
+      setEntries(results);
+      setLoadedFor(userId);
       setError("");
     } catch (reason) {
       setError(
@@ -46,95 +50,92 @@ export function useWorkManagement() {
           ? reason.message
           : "Unable to load daily work.",
       );
-    } finally {
-      setLoadedFor(userId);
+
+      setLoadedFor(null);
     }
   }, [userId]);
 
   useEffect(() => {
-    setLoadedFor(null);
     reload();
   }, [reload]);
 
   useEffect(() => {
     if (!userId) return;
 
-    const onStorage = (
-      event: StorageEvent,
-    ) => {
+    const storageKey = `${STORAGE_PREFIX}${userId}`;
+
+    const onStorage = (event: StorageEvent) => {
       if (
-        event.key ===
-        `diez-oms-work-management-v1:${userId}`
+        event.key === storageKey ||
+        event.key === null
       ) {
         reload();
       }
     };
 
-    window.addEventListener(
-      "storage",
-      onStorage,
-    );
+    const onFocus = () => {
+      reload();
+    };
 
-    return () =>
-      window.removeEventListener(
-        "storage",
-        onStorage,
-      );
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [userId, reload]);
 
   const save = useCallback(
-    (
+    async (
       input: WorkEntryInput,
       id?: string,
-    ) => {
+    ): Promise<WorkEntry> => {
       if (!userId) {
         throw new Error(
-          "Please sign in to save your work.",
+          "Please sign in to save daily work.",
         );
       }
 
-      const result = saveWorkEntry(
-        userId,
-        input,
-        id,
-      );
+      const result = saveWorkEntry(userId, input, id);
 
       reload();
+
       return result;
     },
     [userId, reload],
   );
 
   const remove = useCallback(
-    (id: string) => {
+    async (id: string): Promise<void> => {
       if (!userId) {
         throw new Error(
-          "Please sign in to delete your work.",
+          "Please sign in to delete daily work.",
         );
       }
 
       deleteWorkEntry(userId, id);
+
       reload();
     },
     [userId, reload],
   );
 
+  const ready =
+    !isLoading &&
+    Boolean(userId) &&
+    loadedFor === userId &&
+    !error;
+
   return {
     entries:
-      loadedFor === userId
-        ? entries
-        : [],
+      loadedFor === userId ? entries : [],
 
-    ready:
-      !isLoading &&
-      !!userId &&
-      loadedFor === userId &&
-      !error,
-
-    needsLogin:
-      !isLoading && !userId,
-
+    ready,
+    needsLogin: !isLoading && !userId,
+    loading: isLoading || (Boolean(userId) && !ready && !error),
     error,
+
     reload,
     save,
     remove,

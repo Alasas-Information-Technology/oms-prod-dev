@@ -6,22 +6,15 @@ import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   ClipboardCheck,
-  Info,
   LogIn,
   LogOut,
   MessageCircle,
   Wallet,
 } from "lucide-react";
 
-import {
-  Alert,
-  AlertDescription,
-} from "@/components/ui/alert";
-
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-
 import {
   Sheet,
   SheetContent,
@@ -29,7 +22,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-
 import { Textarea } from "@/components/ui/textarea";
 
 import {
@@ -38,11 +30,22 @@ import {
   type WorkReportRow,
 } from "@/lib/work-reports-preview";
 
-type Decision =
+import { isShortDay } from "@/lib/outsourced-team-preview";
+
+type ManagerDecision =
   | "none"
   | "recommend"
   | "inquiry"
   | null;
+
+type TaskAmendment = {
+  required: boolean;
+  remarks: string;
+};
+
+type ReviewWithAmendment = WorkReportReview & {
+  taskAmendment?: TaskAmendment;
+};
 
 type Props = {
   row: WorkReportRow | null;
@@ -54,72 +57,153 @@ type Props = {
   ) => void;
 };
 
+const normalStyle =
+  "border-slate-200 bg-white text-[#252d55] hover:border-blue-300 hover:bg-slate-50";
+
+const selectedStyle =
+  "border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100";
+
 export function WorkReportDrawer({
   row,
   review,
   onClose,
   onSave,
 }: Props) {
-  const [decision, setDecision] =
-    useState<Decision>(null);
+  const existing = review as
+    | ReviewWithAmendment
+    | undefined;
 
-  const [remarks, setRemarks] = useState("");
+  const shortDay = row ? isShortDay(row) : false;
+  const locked = review?.status === "accepted";
+
+  const [amendment, setAmendment] = useState<
+    "yes" | "no" | null
+  >(null);
+
+  const [amendmentRemarks, setAmendmentRemarks] =
+    useState("");
+
+  const [decision, setDecision] =
+    useState<ManagerDecision>(null);
+
+  const [decisionRemarks, setDecisionRemarks] =
+    useState("");
 
   useEffect(() => {
-    setDecision(null);
-    setRemarks("");
-  }, [row?.key]);
+    const saved = (
+      review as ReviewWithAmendment | undefined
+    )?.taskAmendment;
 
-  const requiresRemarks =
+    setAmendment(
+      saved ? (saved.required ? "yes" : "no") : null,
+    );
+
+    setAmendmentRemarks(saved?.remarks ?? "");
+    setDecision(null);
+    setDecisionRemarks("");
+  }, [row?.key, review]);
+
+  const amendmentComplete =
+    amendment !== null &&
+    (amendment === "no" ||
+      Boolean(amendmentRemarks.trim()));
+
+  const needsDecisionRemarks =
     decision === "recommend" ||
     decision === "inquiry";
 
-  const canSave =
+  const canSaveShortDay =
+    !locked &&
+    amendmentComplete &&
     decision !== null &&
-    (!requiresRemarks || Boolean(remarks.trim()));
+    (!needsDecisionRemarks ||
+      Boolean(decisionRemarks.trim()));
 
-  function chooseDecision(value: Decision) {
-    setDecision(value);
-    setRemarks("");
+  function selectAmendment(value: "yes" | "no") {
+    if (locked) return;
+
+    setAmendment(value);
+    setAmendmentRemarks("");
+    setDecision(null);
+    setDecisionRemarks("");
   }
 
-  function saveDecision() {
-    if (!row || !decision || !canSave) {
+  function selectDecision(value: ManagerDecision) {
+    if (locked) return;
+
+    setDecision(value);
+    setDecisionRemarks("");
+  }
+
+  function getTaskAmendment(): TaskAmendment {
+    return {
+      required: amendment === "yes",
+      remarks:
+        amendment === "yes"
+          ? amendmentRemarks.trim()
+          : "",
+    };
+  }
+
+  function approveNormalDay() {
+    if (
+      !row ||
+      shortDay ||
+      locked ||
+      !amendmentComplete
+    ) {
       return;
     }
 
-    let result: WorkReportReview;
+    const result: ReviewWithAmendment = {
+      status: "accepted",
+      salaryDecision: "none",
+      salaryRemark: "",
+      taskAmendment: getTaskAmendment(),
+    };
+
+    onSave(row.key, result);
+  }
+
+  function saveShortDayDecision() {
+    if (
+      !row ||
+      !shortDay ||
+      !decision ||
+      !canSaveShortDay
+    ) {
+      return;
+    }
+
+    let result: ReviewWithAmendment;
 
     if (decision === "none") {
       result = {
         status: "accepted",
         salaryDecision: "none",
         salaryRemark: "",
+        taskAmendment: getTaskAmendment(),
       };
     } else if (decision === "recommend") {
       result = {
         status: "accepted",
         salaryDecision: "recommend",
-        salaryRemark: remarks.trim(),
+        salaryRemark: decisionRemarks.trim(),
+        taskAmendment: getTaskAmendment(),
       };
     } else {
       result = {
         status: "inquiry",
-        inquiryRemark: remarks.trim(),
+        inquiryRemark: decisionRemarks.trim(),
+        taskAmendment: getTaskAmendment(),
       };
     }
 
     onSave(row.key, result);
 
     setDecision(null);
-    setRemarks("");
+    setDecisionRemarks("");
   }
-
-  const selectedStyle =
-    "border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100 hover:text-blue-800";
-
-  const normalStyle =
-    "border-slate-200 bg-white text-[#252d55] hover:border-blue-300 hover:bg-slate-50 hover:text-[#252d55]";
 
   return (
     <Sheet
@@ -146,7 +230,7 @@ export function WorkReportDrawer({
             </SheetHeader>
 
             <div className="space-y-5 p-5">
-
+              {/* Always show Clock In and Clock Out */}
               <div className="grid grid-cols-2 gap-3">
                 <Card
                   surface="bordered"
@@ -179,17 +263,7 @@ export function WorkReportDrawer({
                 </Card>
               </div>
 
-              <Alert
-                variant="info"
-                className="border-blue-200 bg-blue-50 text-blue-900"
-              >
-                <Info className="size-4 text-blue-600" />
-
-                <AlertDescription className="text-sm leading-5 text-blue-900">
-                  Please review the work summary and select a decision below.
-                </AlertDescription>
-              </Alert>
-
+              {/* Always show Work Summary */}
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-base font-semibold text-[#252d55]">
                   <ClipboardCheck className="size-5 text-blue-600" />
@@ -209,252 +283,308 @@ export function WorkReportDrawer({
                 </Card>
               </div>
 
-              <div className="space-y-3 border-t border-slate-200 pt-5">
-                <h3 className="text-sm font-semibold text-[#252d55]">
-                  Manager Decision
-                </h3>
+              {/* Always show Task Amendment */}
+              <div className="space-y-4 border-t border-slate-200 pt-5">
+                <div>
+                  <h3 className="text-base font-semibold text-[#252d55]">
+                    Task Amendment
+                  </h3>
 
-                <div className="grid grid-cols-3 gap-2">
+                  <p className="mt-1 text-xs text-slate-500">
+                    Does this day's work require a task
+                    amendment?
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
                   <Button
                     type="button"
                     variant="outline"
-                    aria-pressed={decision === "none"}
-                    onClick={() =>
-                      chooseDecision("none")
-                    }
-                    className={`
-                      !h-auto min-h-[82px] w-full
-                      flex-col gap-2 rounded-xl
-                      px-2 py-3 text-center
-                      text-xs font-semibold
-                      whitespace-normal
-                      shadow-sm transition-all
-                      ${
-                        decision === "none"
-                          ? selectedStyle
-                          : normalStyle
-                      }
-                    `}
+                    disabled={locked}
+                    aria-pressed={amendment === "yes"}
+                    onClick={() => selectAmendment("yes")}
+                    className={`h-12 rounded-xl font-semibold ${
+                      amendment === "yes"
+                        ? selectedStyle
+                        : normalStyle
+                    }`}
                   >
-                    <CheckCircle2 className="size-5 shrink-0" />
-
-                    <span className="leading-4">
-                      No Salary
-                      <span className="block">
-                        Deduction
-                      </span>
-                    </span>
+                    Yes
                   </Button>
 
                   <Button
                     type="button"
                     variant="outline"
-                    aria-pressed={
-                      decision === "recommend"
-                    }
-                    onClick={() =>
-                      chooseDecision("recommend")
-                    }
-                    className={`
-                      !h-auto min-h-[82px] w-full
-                      flex-col gap-2 rounded-xl
-                      px-2 py-3 text-center
-                      text-xs font-semibold
-                      whitespace-normal
-                      shadow-sm transition-all
-                      ${
-                        decision === "recommend"
-                          ? selectedStyle
-                          : normalStyle
-                      }
-                    `}
+                    disabled={locked}
+                    aria-pressed={amendment === "no"}
+                    onClick={() => selectAmendment("no")}
+                    className={`h-12 rounded-xl font-semibold ${
+                      amendment === "no"
+                        ? selectedStyle
+                        : normalStyle
+                    }`}
                   >
-                    <Wallet className="size-5 shrink-0" />
-
-                    <span className="leading-4">
-                      Recommend Salary
-                      <span className="block">
-                        Deduction
-                      </span>
-                    </span>
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    aria-pressed={
-                      decision === "inquiry"
-                    }
-                    onClick={() =>
-                      chooseDecision("inquiry")
-                    }
-                    className={`
-                      !h-auto min-h-[82px] w-full
-                      flex-col gap-2 rounded-xl
-                      px-2 py-3 text-center
-                      text-xs font-semibold
-                      whitespace-normal
-                      shadow-sm transition-all
-                      ${
-                        decision === "inquiry"
-                          ? selectedStyle
-                          : normalStyle
-                      }
-                    `}
-                  >
-                    <MessageCircle className="size-5 shrink-0" />
-
-                    <span className="leading-4">
-                      More
-                      <span className="block">
-                        Inquiry
-                      </span>
-                    </span>
+                    No
                   </Button>
                 </div>
 
-                {decision && (
-                  <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                    {decision === "none" && (
-                      <div className="flex items-start gap-2 text-sm text-slate-700">
-                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-blue-600" />
+                {amendment === "yes" && (
+                  <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+                    <Label htmlFor="task-amendment-remarks">
+                      Amendment Reason / Remarks *
+                    </Label>
 
-                        <p>
-                          Confirm that no salary deduction
-                          is recommended for this day.
-                        </p>
-                      </div>
-                    )}
+                    <Textarea
+                      id="task-amendment-remarks"
+                      rows={4}
+                      maxLength={2000}
+                      disabled={locked}
+                      value={amendmentRemarks}
+                      onChange={(event) =>
+                        setAmendmentRemarks(
+                          event.target.value,
+                        )
+                      }
+                      placeholder="Explain why a task amendment is required..."
+                      className="resize-none bg-white"
+                    />
 
-                    {decision === "recommend" && (
-                      <div className="space-y-2">
-                        <Label
-                          htmlFor="recommendation-reason"
-                          className="text-sm font-semibold text-[#252d55]"
-                        >
-                          Reason for Salary Deduction *
-                        </Label>
-
-                        <Textarea
-                          id="recommendation-reason"
-                          rows={4}
-                          maxLength={2000}
-                          value={remarks}
-                          onChange={(event) =>
-                            setRemarks(
-                              event.target.value,
-                            )
-                          }
-                          placeholder="Explain why a salary deduction is being recommended..."
-                          className="resize-none bg-white"
-                        />
-
+                    {!amendmentRemarks.trim() &&
+                      !locked && (
                         <p className="text-xs text-slate-500">
-                          This is a recommendation for HR
-                          and Payroll review, not an
-                          automatic deduction.
+                          Enter a reason to continue.
                         </p>
-                      </div>
-                    )}
-
-                    {decision === "inquiry" && (
-                      <div className="space-y-2">
-                        <Label
-                          htmlFor="inquiry-reason"
-                          className="text-sm font-semibold text-[#252d55]"
-                        >
-                          Manager Remarks *
-                        </Label>
-
-                        <Textarea
-                          id="inquiry-reason"
-                          rows={4}
-                          maxLength={2000}
-                          value={remarks}
-                          onChange={(event) =>
-                            setRemarks(
-                              event.target.value,
-                            )
-                          }
-                          placeholder="Explain what additional information or clarification is required..."
-                          className="resize-none bg-white"
-                        />
-
-                        <p className="text-xs text-slate-500">
-                          Specify what needs clarification
-                          before this daily report can be
-                          finalized.
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setDecision(null);
-                          setRemarks("");
-                        }}
-                      >
-                        Cancel
-                      </Button>
-
-                      <Button
-                        type="button"
-                        disabled={!canSave}
-                        onClick={saveDecision}
-                        className="bg-blue-600 text-white hover:bg-blue-700"
-                      >
-                        Save Decision
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {review && !decision && (
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                    <div className="flex items-center gap-2 font-semibold">
-                      {review.status === "accepted" ? (
-                        <CheckCircle2 className="size-4" />
-                      ) : (
-                        <MessageCircle className="size-4" />
                       )}
-
-                      {review.status === "inquiry"
-                        ? "More Inquiry Requested"
-                        : review.salaryDecision === "none"
-                          ? "No Salary Deduction"
-                          : "Salary Deduction Recommended"}
-                    </div>
-
-                    {review.inquiryRemark && (
-                      <p className="mt-2">
-                        <strong>Manager Remarks:</strong>{" "}
-                        {review.inquiryRemark}
-                      </p>
-                    )}
-
-                    {review.salaryRemark && (
-                      <p className="mt-2">
-                        <strong>Reason:</strong>{" "}
-                        {review.salaryRemark}
-                      </p>
-                    )}
-
-                    {review.salaryDecision ===
-                      "recommend" && (
-                      <p className="mt-2 text-xs">
-                        Pending HR/Payroll review.
-                      </p>
-                    )}
                   </div>
                 )}
               </div>
 
+              {/* Normal day: direct approval */}
+              {amendmentComplete &&
+                !shortDay &&
+                !locked && (
+                  <div className="border-t border-slate-200 pt-5">
+                    <Button
+                      type="button"
+                      className="h-11 w-full bg-blue-600 font-semibold text-white hover:bg-blue-700"
+                      onClick={approveNormalDay}
+                    >
+                      <CheckCircle2 className="size-4" />
+                      Approve
+                    </Button>
+                  </div>
+                )}
+
+              {/* Short day: three manager decisions */}
+              {amendmentComplete &&
+                shortDay &&
+                !locked && (
+                  <div className="space-y-4 border-t border-slate-200 pt-5">
+                    <div>
+                      <h3 className="text-base font-semibold text-[#252d55]">
+                        Manager Decision
+                      </h3>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        The employee worked less than
+                        8 hours. Select a decision.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-pressed={decision === "none"}
+                        onClick={() =>
+                          selectDecision("none")
+                        }
+                        className={`!h-auto min-h-[84px] w-full flex-col gap-2 whitespace-normal rounded-xl px-2 py-3 text-center text-xs font-semibold ${
+                          decision === "none"
+                            ? selectedStyle
+                            : normalStyle
+                        }`}
+                      >
+                        <CheckCircle2 className="size-5" />
+                        <span>
+                          No Salary
+                          <span className="block">
+                            Deduction
+                          </span>
+                        </span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-pressed={
+                          decision === "recommend"
+                        }
+                        onClick={() =>
+                          selectDecision("recommend")
+                        }
+                        className={`!h-auto min-h-[84px] w-full flex-col gap-2 whitespace-normal rounded-xl px-2 py-3 text-center text-xs font-semibold ${
+                          decision === "recommend"
+                            ? selectedStyle
+                            : normalStyle
+                        }`}
+                      >
+                        <Wallet className="size-5" />
+                        <span>
+                          Recommend Salary
+                          <span className="block">
+                            Deduction
+                          </span>
+                        </span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-pressed={
+                          decision === "inquiry"
+                        }
+                        onClick={() =>
+                          selectDecision("inquiry")
+                        }
+                        className={`!h-auto min-h-[84px] w-full flex-col gap-2 whitespace-normal rounded-xl px-2 py-3 text-center text-xs font-semibold ${
+                          decision === "inquiry"
+                            ? selectedStyle
+                            : normalStyle
+                        }`}
+                      >
+                        <MessageCircle className="size-5" />
+                        <span>
+                          More
+                          <span className="block">
+                            Inquiry
+                          </span>
+                        </span>
+                      </Button>
+                    </div>
+
+                    {decision && (
+                      <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                        {decision === "none" && (
+                          <p className="text-sm text-slate-700">
+                            Confirm that no salary deduction
+                            is recommended for this day.
+                          </p>
+                        )}
+
+                        {needsDecisionRemarks && (
+                          <div className="space-y-2">
+                            <Label htmlFor="manager-decision-remarks">
+                              {decision === "recommend"
+                                ? "Reason for Salary Deduction *"
+                                : "Manager Inquiry Remarks *"}
+                            </Label>
+
+                            <Textarea
+                              id="manager-decision-remarks"
+                              rows={4}
+                              maxLength={2000}
+                              value={decisionRemarks}
+                              onChange={(event) =>
+                                setDecisionRemarks(
+                                  event.target.value,
+                                )
+                              }
+                              placeholder={
+                                decision === "recommend"
+                                  ? "Explain why a deduction is recommended..."
+                                  : "Explain what additional information is required..."
+                              }
+                              className="resize-none bg-white"
+                            />
+                          </div>
+                        )}
+
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setDecision(null);
+                              setDecisionRemarks("");
+                            }}
+                          >
+                            Cancel
+                          </Button>
+
+                          <Button
+                            type="button"
+                            disabled={!canSaveShortDay}
+                            onClick={saveShortDayDecision}
+                            className="bg-blue-600 text-white hover:bg-blue-700"
+                          >
+                            Save Decision
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+              {/* Previously saved decision */}
+              {review && !decision && (
+                <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                  <div className="flex items-center gap-2 font-semibold">
+                    {review.status === "accepted" ? (
+                      <CheckCircle2 className="size-4" />
+                    ) : (
+                      <MessageCircle className="size-4" />
+                    )}
+
+                    {review.status === "inquiry"
+                      ? "More Inquiry Requested"
+                      : review.salaryDecision === "recommend"
+                        ? "Salary Deduction Recommended"
+                        : "Approved — No Salary Deduction"}
+                  </div>
+
+                  {existing?.taskAmendment && (
+                    <p>
+                      Task Amendment:{" "}
+                      {existing.taskAmendment.required
+                        ? "Yes"
+                        : "No"}
+                    </p>
+                  )}
+
+                  {existing?.taskAmendment?.required &&
+                    existing.taskAmendment.remarks && (
+                      <p className="whitespace-pre-wrap">
+                        <strong>
+                          Amendment Remarks:
+                        </strong>{" "}
+                        {existing.taskAmendment.remarks}
+                      </p>
+                    )}
+
+                  {review.inquiryRemark && (
+                    <p className="whitespace-pre-wrap">
+                      <strong>
+                        Manager Inquiry:
+                      </strong>{" "}
+                      {review.inquiryRemark}
+                    </p>
+                  )}
+
+                  {review.salaryRemark && (
+                    <p className="whitespace-pre-wrap">
+                      <strong>
+                        Deduction Reason:
+                      </strong>{" "}
+                      {review.salaryRemark}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <p className="text-xs text-slate-400">
-                Frontend preview only. No attendance,
-                database or payroll changes are made.
+                Frontend preview only. No database,
+                attendance or payroll changes are made.
               </p>
             </div>
           </>

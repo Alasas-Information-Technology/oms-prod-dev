@@ -207,7 +207,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
 },
 {
   id: "nav-work-reports",
-  title: "Work Reports",
+  title: "Outsourced Team",
   url: "/app/work-reports",
   icon: FileText,
 },
