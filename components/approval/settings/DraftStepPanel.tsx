@@ -64,8 +64,8 @@ function StepCode({ stepKey, usedKeys, onChange }: { stepKey: string; usedKeys: 
   );
 }
 
-export function DraftStepPanel({ step, catalog, texts, errors, warnings, lastApproval, published, usedKeys, update, onMove, onRemove }: {
-  step: ApprovalStep; catalog: Catalog; texts?: StepTexts; errors: Issue[]; warnings: Issue[];
+export function DraftStepPanel({ step, catalog, texts, sampleCount, errors, warnings, lastApproval, published, usedKeys, update, onMove, onRemove }: {
+  step: ApprovalStep; catalog: Catalog; texts?: StepTexts; sampleCount?: number; errors: Issue[]; warnings: Issue[];
   lastApproval: boolean; published: boolean; usedKeys: string[];
   update: (patch: Partial<ApprovalStep>) => void;
   onMove: (trigger: HTMLButtonElement) => void;
@@ -115,8 +115,11 @@ export function DraftStepPanel({ step, catalog, texts, errors, warnings, lastApp
             ? { kind, mode: "SINGLE", quorumCount: null, allowedActions: [], slaHours: null, onTimeout: "NONE" }
             : { kind, allowedActions: requiredActions });
         }} />, ["kind"])}
-      {field("Who approves", <ResolverFields catalog={catalog} value={step.resolver} label="Kind of approver"
-        selectedText={texts?.who} onChange={(resolver) => update({ resolver })} errors={(path) => errorList([`resolver.${path}`])} />, ["resolver"])}
+      {field("Who approves", <>
+        <ResolverFields catalog={catalog} value={step.resolver} label="Kind of approver"
+          selectedText={texts?.who} onChange={(resolver) => update({ resolver })} errors={(path) => errorList([`resolver.${path}`])} />
+        {sampleCount !== undefined && <p className="text-sm text-muted-foreground">For the sample on the right this finds {sampleCount} {sampleCount === 1 ? "person" : "people"}.</p>}
+      </>, ["resolver"])}
       {approving && field("How many must agree", <>
         <Segments label="How many must agree" value={step.mode}
           options={catalog.modes.map(({ code, label }) => ({ value: code, label }))}

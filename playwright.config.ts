@@ -3,7 +3,7 @@ import path from 'path';
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
-const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft)\.spec\.ts$/.test(arg));
+const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview)\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
 if (approvalConfigurationRun && existsSync(envFile)) loadEnvFile(envFile);
 

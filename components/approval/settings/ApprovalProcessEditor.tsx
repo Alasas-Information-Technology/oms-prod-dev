@@ -13,9 +13,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApprovalCatalog, getApprovalProcess } from "@/lib/approval-config/api";
+import { previewDefinitionKey, readRoutePreview, writeRoutePreview, type StoredRoutePreview } from "@/lib/approval-config/preview-session";
 import type { ApprovalStep, StepTexts } from "@/lib/approval-config/types";
 import { userHasPermission } from "@/lib/navigation/internal-nav";
 import { RouteRail } from "./RouteRail";
+import { RouteTestPanel } from "./RouteTestPanel";
 import { DraftStepPanel } from "./DraftStepPanel";
 import { useApprovalDraft } from "./useApprovalDraft";
 import { newStep, orderSteps } from "./draft-route";
@@ -37,7 +39,7 @@ function subscribeToMobile(callback: () => void) {
   return () => query.removeEventListener("change", callback);
 }
 
-function StepSentences({ texts }: { texts?: StepTexts }) {
+function StepSentences({ texts, sampleCount }: { texts?: StepTexts; sampleCount?: number }) {
   if (!texts) return null;
   const rows = [
     ["Who approves", texts.who],
@@ -51,7 +53,10 @@ function StepSentences({ texts }: { texts?: StepTexts }) {
       {rows.filter(([, sentence]) => sentence).map(([label, sentence]) => (
         <div key={label} className="space-y-1 py-3 first:pt-0 last:pb-0">
           <dt className="font-semibold text-heading">{label}</dt>
-          <dd className="break-words text-sm leading-relaxed text-muted-foreground">{sentence}</dd>
+          <dd className="break-words text-sm leading-relaxed text-muted-foreground">
+            {sentence}
+            {label === "Who approves" && sampleCount !== undefined && <p>For the sample on the right this finds {sampleCount} {sampleCount === 1 ? "person" : "people"}.</p>}
+          </dd>
         </div>
       ))}
     </dl>
@@ -79,10 +84,13 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
     refetchOnReconnect: false,
   });
   const editor = useApprovalDraft(processId, data);
+  const [lastPreview, setLastPreview] = useState<StoredRoutePreview | null>(() => readRoutePreview(processId));
+  const [testedEditVersion, setTestedEditVersion] = useState<number>();
+  const [showPreviewCatalog, setShowPreviewCatalog] = useState(false);
   const catalog = useQuery({
     queryKey: ["approval-config", "catalog", data?.process.subjectType],
     queryFn: () => getApprovalCatalog(data!.process.subjectType),
-    enabled: Boolean(editor.draft && data),
+    enabled: Boolean(data && (editor.draft || showPreviewCatalog)),
     retry: false,
     staleTime: Infinity,
   });
@@ -143,6 +151,21 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
   const live = data?.live;
   const definition = editor.definition ?? live?.definition;
   const texts = (editor.draft ?? live)?.texts;
+  const previewTarget = editor.draft ? "draft" : live?.versionNo;
+  const matchingPreview = lastPreview?.target === previewTarget ? lastPreview : null;
+  const stalePreview = Boolean(matchingPreview && definition && (
+    previewTarget === "draft" && editor.editVersion !== (testedEditVersion ?? 0)
+    || (testedEditVersion === undefined || previewTarget !== "draft")
+      && matchingPreview.definitionKey !== previewDefinitionKey(definition)
+  ));
+  const freshSteps = stalePreview ? undefined : matchingPreview?.result.steps;
+
+  function recordPreview(preview: StoredRoutePreview, editVersion: number) {
+    setLastPreview(preview);
+    setTestedEditVersion(editVersion);
+    writeRoutePreview(processId, preview.target === "draft" && editVersion !== editor.editVersion
+      ? { ...preview, definitionKey: "" } : preview);
+  }
   const validation = editor.draft?.validation;
   const requestedStep = definition?.steps.find(({ stepKey }) => stepKey === query.get("step"));
   const selected = requestedStep ?? (!mobile ? definition?.steps[0] : undefined);
@@ -187,13 +210,14 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
   }
 
   function panel(step: ApprovalStep) {
-    if (!editor.draft) return <StepSentences texts={copy} />;
+    const sampleCount = freshSteps?.find((item) => item.stepKey === step.stepKey)?.approverCount;
+    if (!editor.draft) return <StepSentences texts={copy} sampleCount={sampleCount} />;
     if (!catalog.data) return catalog.isError
       ? <Button variant="outline" className={control} onClick={() => void catalog.refetch()}>Retry catalog</Button>
       : <Skeleton role="status" aria-label="Loading approval choices" className="h-40 motion-reduce:animate-none" />;
     return (
       <fieldset className="min-w-0" disabled={editor.busy || editor.failure?.conflict}>
-        <DraftStepPanel key={step.stepKey} step={step} catalog={catalog.data} texts={copy}
+        <DraftStepPanel key={step.stepKey} step={step} catalog={catalog.data} texts={copy} sampleCount={sampleCount}
           errors={validation?.errors.filter((issue) => issue.stepKey === step.stepKey) ?? []}
           warnings={validation?.warnings.filter((issue) => issue.stepKey === step.stepKey || issue.stepKey == null) ?? []}
           lastApproval={lastApproval(step)} published={Boolean(live?.definition.steps.some((item) => item.stepKey === step.stepKey))}
@@ -265,7 +289,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                   </TabsList>
                   <TabsContent value="route">
                     {definition && texts && (
-                      <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @[60rem]:grid-cols-[25rem_minmax(0,1fr)]">
+                      <div className="grid min-w-0 items-start gap-6 md:max-[1439px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @[60rem]:max-[1439px]:grid-cols-[25rem_minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(16rem,25rem)_minmax(0,1fr)_21.25rem]">
                         <section className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5">
                           <h2 ref={railHeading} tabIndex={-1} className="mb-5 text-lg font-semibold text-heading">Route</h2>
                           <RouteRail definition={definition} texts={texts} selectedStep={selected?.stepKey}
@@ -273,11 +297,20 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                             onAddStep={editor.draft && catalog.data && !editor.busy && !editor.failure?.conflict ? (stage) => add(stage + 0.5) : undefined}
                             onAddBeside={editor.draft && catalog.data && !editor.busy && !editor.failure?.conflict ? add : undefined} />
                         </section>
-                        {selected && (
-                          <section className="hidden min-w-0 space-y-4 rounded-xl border border-border bg-card p-5 md:block">
+                        <div className="hidden min-w-0 md:block">
+                          {selected && <section className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-5">
                             <h2 className="break-words text-lg font-semibold text-heading">{selected.name}</h2>
                             {!mobile && panel(selected)}
-                          </section>
+                          </section>}
+                        </div>
+                        {previewTarget !== undefined && (
+                          <div className="min-w-0 md:col-start-2 min-[1440px]:col-start-3">
+                            <RouteTestPanel key={previewTarget} mobile={mobile} processId={processId} subjectType={data.process.subjectType}
+                              target={previewTarget} definition={definition} editVersion={editor.editVersion}
+                              catalog={catalog.data} requestCatalog={() => setShowPreviewCatalog(true)}
+                              retryCatalog={catalog.isError ? () => void catalog.refetch() : undefined} userId={user?.userId ?? ""}
+                              result={matchingPreview?.result} stale={stalePreview} onResult={recordPreview} />
+                          </div>
                         )}
                       </div>
                     )}

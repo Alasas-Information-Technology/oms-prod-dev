@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { discardApprovalDraft, getApprovalDraftChanges, getApprovalProcess, saveApprovalDraft, startApprovalDraft } from "@/lib/approval-config/api";
+import { invalidateRoutePreview } from "@/lib/approval-config/preview-session";
 import type { Definition, ProcessDetail } from "@/lib/approval-config/types";
 
 const conflictText = "This draft was changed in another tab or by another administrator. Reload to see the latest.";
@@ -23,6 +24,7 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
   const detailKey = ["approval-config", "processes", processId];
   const draft = detail?.canManage ? detail.draft : null;
   const revision = draft?.revision;
+  const [editVersion, setEditVersion] = useState(0);
   const [pending, setPending] = useState<Definition>();
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -94,6 +96,8 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
     const current = queued.current ?? client.getQueryData<ProcessDetail>(detailKey)?.draft?.definition;
     if (!draft || !current || blocked.current || exclusive.current) return;
     queued.current = update(current);
+    invalidateRoutePreview(processId);
+    setEditVersion((version) => version + 1);
     setPending(queued.current);
     setFailure(undefined);
     clearTimeout(timer.current);
@@ -124,6 +128,8 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
         next = { ...current, draft: null };
         client.removeQueries({ queryKey: ["approval-config", "changes", processId] });
       }
+      invalidateRoutePreview(processId);
+      setEditVersion((version) => version + 1);
       queued.current = undefined;
       setPending(undefined);
       setFailure(undefined);
@@ -142,5 +148,5 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
     }
   }
 
-  return { draft, definition: pending ?? draft?.definition, dirty: Boolean(pending), busy, saving, failure, changes, edit, flush, replace };
+  return { draft, editVersion, definition: pending ?? draft?.definition, dirty: Boolean(pending), busy, saving, failure, changes, edit, flush, replace };
 }

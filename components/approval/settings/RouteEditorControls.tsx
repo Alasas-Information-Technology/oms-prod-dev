@@ -44,8 +44,8 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   );
 }
 
-export function UserLookup({ label, onChange, selectedText }: {
-  label: string; onChange: (value: string) => void; selectedText?: string;
+export function UserLookup({ label, onChange, selectedText, showSelection = true }: {
+  label: string; onChange: (value: string, name: string) => void; selectedText?: string; showSelection?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [q, setQuery] = useState("");
@@ -65,7 +65,7 @@ export function UserLookup({ label, onChange, selectedText }: {
     <div className="min-w-0 space-y-2">
       <Input type="search" inputSize="md" aria-label={label} placeholder={label} value={search}
         onChange={(event) => setSearch(event.target.value)} className={controlSize} />
-      {(chosen || selectedText) && <p className="text-sm text-muted-foreground">{chosen || selectedText}</p>}
+      {showSelection && (chosen || selectedText) && <p className="text-sm text-muted-foreground">{chosen || selectedText}</p>}
       {term.length >= 2 && q === term && (
         <div aria-live="polite">
           {users.isPending && <p className="text-sm text-muted-foreground">Searching…</p>}
@@ -74,7 +74,7 @@ export function UserLookup({ label, onChange, selectedText }: {
           {Boolean(users.data?.length) && <ul className="max-h-52 overflow-auto rounded-lg border border-border">
             {users.data?.map((user) => <li key={user.userId} className="border-b border-border last:border-0">
               <Button variant="ghost" className={`${controlSize} h-auto w-full justify-start whitespace-normal text-left`} onClick={() => {
-                onChange(user.userId);
+                onChange(user.userId, user.displayName);
                 setChosen(user.displayName);
                 setSearch("");
               }}>{user.displayName}{user.unitName && <span className="font-normal text-muted-foreground">{user.unitName}</span>}</Button>
