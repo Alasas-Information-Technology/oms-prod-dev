@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import type { ApprovalStep, Definition, RoutePill, Texts, Validation } from "@/lib/approval-config/types";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ type Props = {
   onSelectStep: (stepKey: string, trigger: HTMLButtonElement) => void;
   validation?: Validation;
   onAddStep?: (afterStage: number) => void;
+  onAddBeside?: (stage: number) => void;
 } | { compact: true; pills: RoutePill[] };
 
 export function RouteRail(props: Props) {
@@ -31,7 +33,7 @@ export function RouteRail(props: Props) {
     );
   }
 
-  const { definition, texts, selectedStep, onSelectStep, onAddStep, validation } = props;
+  const { definition, texts, selectedStep, onSelectStep, onAddStep, onAddBeside, validation } = props;
   const stages = new Map<number, ApprovalStep[]>();
   for (const step of definition.steps) {
     const stage = stages.get(step.stageNo);
@@ -55,9 +57,18 @@ export function RouteRail(props: Props) {
       {[...stages].sort(([a], [b]) => a - b).map(([stageNo, steps]) => (
         <li key={stageNo} className="relative min-w-0 ps-11">
           <span aria-hidden="true" className="absolute start-0 top-0 grid size-8 place-items-center rounded-full border border-border bg-muted text-sm font-semibold tabular-nums">{stageNo}</span>
-          <p className="mb-2 min-h-8 py-1 text-sm font-semibold text-heading">
-            Step {stageNo}{steps.length > 1 && <span className="font-normal text-muted-foreground"> · these run at the same time</span>}
-          </p>
+          <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+            <p className="min-h-8 py-1 text-sm font-semibold text-heading">
+              Step {stageNo}{steps.length > 1 && <span className="font-normal text-muted-foreground"> · these run at the same time</span>}
+            </p>
+            {onAddBeside && <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" className="size-11 shrink-0 motion-reduce:transition-none"
+                aria-label={`Step ${stageNo} options`}>…</Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="motion-reduce:animate-none">
+                <DropdownMenuItem className="min-h-11" onSelect={() => onAddBeside(stageNo)}>Add beside</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>}
+          </div>
           <ol className={cn("grid gap-2", steps.length > 1 && "grid-cols-2")}>
             {steps.map((step) => {
               const copy = texts.steps[step.stepKey];

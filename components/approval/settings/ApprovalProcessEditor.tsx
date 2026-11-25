@@ -1,20 +1,24 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useAuth } from "@/context/AuthContext";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getApprovalProcess } from "@/lib/approval-config/api";
-import type { StepTexts } from "@/lib/approval-config/types";
+import { getApprovalCatalog, getApprovalProcess } from "@/lib/approval-config/api";
+import type { ApprovalStep, StepTexts } from "@/lib/approval-config/types";
 import { userHasPermission } from "@/lib/navigation/internal-nav";
 import { RouteRail } from "./RouteRail";
+import { DraftStepPanel } from "./DraftStepPanel";
+import { useApprovalDraft } from "./useApprovalDraft";
+import { newStep, orderSteps } from "./draft-route";
 
 const tabs = [
   { id: "route", label: "Route" },
@@ -24,6 +28,7 @@ const tabs = [
 ];
 const control = "min-h-11 min-w-11 motion-reduce:transition-none";
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const mobileQuery = "(width < 48rem)";
 
 function subscribeToMobile(callback: () => void) {
@@ -57,20 +62,95 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
   const { user, isLoading } = useAuth();
   const canView = userHasPermission(user?.permissions ?? [], "APPROVAL_DESIGN_VIEW");
   const query = useSearchParams();
+  const router = useRouter();
   const mobile = useSyncExternalStore(subscribeToMobile, () => matchMedia(mobileQuery).matches, () => false);
   const stepTrigger = useRef<HTMLButtonElement>(null);
   const railHeading = useRef<HTMLHeadingElement>(null);
+  const dialogTrigger = useRef<HTMLButtonElement>(null);
+  const [dialog, setDialog] = useState<"discard" | "move" | "remove" | "publish">();
+  const [destination, setDestination] = useState("");
+  const leaving = useRef(false);
   const { data, error, refetch } = useQuery({
     queryKey: ["approval-config", "processes", processId],
     queryFn: () => getApprovalProcess(processId),
     enabled: canView,
     retry: false,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
   });
+  const editor = useApprovalDraft(processId, data);
+  const catalog = useQuery({
+    queryKey: ["approval-config", "catalog", data?.process.subjectType],
+    queryFn: () => getApprovalCatalog(data!.process.subjectType),
+    enabled: Boolean(editor.draft && data),
+    retry: false,
+    staleTime: Infinity,
+  });
+  const { dirty, saving, flush } = editor;
+  const guardNavigation = dirty || saving;
+  useEffect(() => {
+    if (!guardNavigation) return;
+
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (leaving.current) return;
+      void flush();
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    async function leave(navigate: () => void) {
+      if (leaving.current) return;
+      leaving.current = true;
+      if (await flush()) navigate();
+      leaving.current = false;
+    }
+    function interceptLink(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      const target = new URL(link.href);
+      if (target.origin !== location.origin || target.pathname === location.pathname) return;
+      event.preventDefault();
+      void leave(() => router.push(target.pathname + target.search + target.hash));
+    }
+
+    const navigation = (window as Window & { navigation?: EventTarget & { traverseTo(key: string): unknown } }).navigation;
+    function interceptHistory(event: Event) {
+      const { navigationType, destination } = event as Event & {
+        navigationType: string; destination: { key: string; url: string; sameDocument: boolean };
+      };
+      if (leaving.current || navigationType !== "traverse" || !event.cancelable || !destination.sameDocument) return;
+      if (new URL(destination.url).pathname === location.pathname) return;
+      event.preventDefault();
+      void leave(() => { navigation?.traverseTo(destination.key); });
+    }
+
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", interceptLink, true);
+    navigation?.addEventListener("navigate", interceptHistory);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", interceptLink, true);
+      navigation?.removeEventListener("navigate", interceptHistory);
+    };
+  }, [guardNavigation, flush, router]);
+  const processName = data?.process.name;
+  const crumbs = useMemo(() => [
+    { label: "Settings", href: "/app/settings" },
+    { label: "Approvals", href: "/app/settings/approvals" },
+    { label: processName ?? "Details" },
+  ], [processName]);
   const tab = tabs.find(({ id }) => id === query.get("tab"))?.id ?? "route";
   const live = data?.live;
-  const requestedStep = live?.definition.steps.find(({ stepKey }) => stepKey === query.get("step"));
-  const selected = requestedStep ?? (!mobile ? live?.definition.steps[0] : undefined);
-  const copy = selected && live?.texts.steps[selected.stepKey];
+  const definition = editor.definition ?? live?.definition;
+  const texts = (editor.draft ?? live)?.texts;
+  const validation = editor.draft?.validation;
+  const requestedStep = definition?.steps.find(({ stepKey }) => stepKey === query.get("step"));
+  const selected = requestedStep ?? (!mobile ? definition?.steps[0] : undefined);
+  const copy = selected && texts?.steps[selected.stepKey];
+  const changeCount = editor.changes.data?.items.length;
+  const changesLabel = changeCount == null ? "Review and publish" : `Review and publish (${changeCount} ${changeCount === 1 ? "change" : "changes"})`;
+  const lastApproval = (step: ApprovalStep) => step.kind === "APPROVAL" &&
+    definition?.steps.filter(({ kind }) => kind === "APPROVAL").length === 1;
   const errorMessage = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
 
   function setQuery(key: "tab" | "step", value?: string) {
@@ -80,55 +160,125 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
     window.history.replaceState(null, "", url);
   }
 
+  function selectStep(key?: string, trigger?: HTMLButtonElement) {
+    if (trigger) stepTrigger.current = trigger;
+    void editor.flush();
+    setQuery("step", key);
+  }
+
+  function openDialog(kind: typeof dialog, trigger: HTMLButtonElement) {
+    dialogTrigger.current = trigger;
+    setDestination("");
+    setDialog(kind);
+  }
+
+  function add(stage: number) {
+    if (!definition || !catalog.data) return;
+    void editor.flush();
+    const step = newStep(definition.steps, stage, catalog.data);
+    editor.edit((current) => ({ ...current, steps: orderSteps([...current.steps, step]) }));
+    setQuery("step", step.stepKey);
+  }
+
+  function changeStep(step: ApprovalStep, patch: Partial<ApprovalStep>) {
+    editor.edit((current) => ({ ...current, steps: current.steps.map((item) =>
+      item.stepKey === step.stepKey ? { ...item, ...patch } : item) }));
+    if (patch.stepKey) setQuery("step", patch.stepKey);
+  }
+
+  function panel(step: ApprovalStep) {
+    if (!editor.draft) return <StepSentences texts={copy} />;
+    if (!catalog.data) return catalog.isError
+      ? <Button variant="outline" className={control} onClick={() => void catalog.refetch()}>Retry catalog</Button>
+      : <Skeleton role="status" aria-label="Loading approval choices" className="h-40 motion-reduce:animate-none" />;
+    return (
+      <fieldset className="min-w-0" disabled={editor.busy || editor.failure?.conflict}>
+        <DraftStepPanel key={step.stepKey} step={step} catalog={catalog.data} texts={copy}
+          errors={validation?.errors.filter((issue) => issue.stepKey === step.stepKey) ?? []}
+          warnings={validation?.warnings.filter((issue) => issue.stepKey === step.stepKey || issue.stepKey == null) ?? []}
+          lastApproval={lastApproval(step)} published={Boolean(live?.definition.steps.some((item) => item.stepKey === step.stepKey))}
+          usedKeys={definition?.steps.map((item) => item.stepKey) ?? []} update={(patch) => changeStep(step, patch)}
+          onMove={(trigger) => openDialog("move", trigger)} onRemove={(trigger) => openDialog("remove", trigger)} />
+      </fieldset>
+    );
+  }
+
+  const moveStages = selected && definition ? [...new Set(definition.steps.map(({ stageNo }) => stageNo))] : [];
+  const moveOptions = selected && definition ? moveStages.flatMap((stageNo) => {
+    const peers = definition.steps.filter((step) => step.stageNo === stageNo && step.stepKey !== selected.stepKey);
+    return [
+      ...(stageNo !== selected.stageNo && peers.length ? [{ value: stageNo, label: `Step ${stageNo} beside ${peers.map(({ name }) => name).join(", ")}` }] : []),
+      { value: stageNo + 0.5, label: `A new step after Step ${stageNo}` },
+    ];
+  }) : [];
+  if (moveOptions.length > 0) moveOptions.unshift({ value: 0.5, label: "A new step before Step 1" });
+
   return (
-    <main className="@container mx-auto w-full min-w-0 max-w-screen-2xl space-y-5 px-4 py-6 sm:px-6">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem><BreadcrumbLink asChild><Link prefetch={false} href="/app/settings" className="inline-flex min-h-11 min-w-11 items-center">Settings</Link></BreadcrumbLink></BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbLink asChild><Link prefetch={false} href="/app/settings/approvals" className="inline-flex min-h-11 min-w-11 items-center">Approvals</Link></BreadcrumbLink></BreadcrumbItem>
-          {data && <><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>{data.process.name}</BreadcrumbPage></BreadcrumbItem></>}
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className="@container w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
+      <PageBarBreadcrumbs crumbs={crumbs} />
       {isLoading || (canView && !data && !error)
         ? <Skeleton role="status" aria-label="Loading approval route" className="h-64 motion-reduce:animate-none" />
         : !canView ? <p role="alert">You do not have access to approval configuration.</p>
           : !data ? <div role="alert" className="space-y-2"><p>{errorMessage || "Could not load the approval process."}</p><Button variant="outline" className={control} onClick={() => void refetch()}>Retry</Button></div>
             : (
               <>
-                <header className="space-y-2">
-                  <h1 className="break-words text-2xl font-semibold tracking-tight text-heading">{data.process.name}</h1>
-                  <p className="text-sm text-muted-foreground">
+                <header className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                  <h1 className="break-words font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{data.process.name}</h1>
+                  <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                     {live ? <>Live now: version {live.versionNo}, published <time dateTime={live.publishedAt}>{dateFormat.format(new Date(live.publishedAt))}</time></> : "No live version"}
                   </p>
+                  {editor.draft && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <Badge variant="outline" className="border-warning">Editing a draft</Badge>
+                    <span role="status" aria-live="polite">
+                      {editor.failure?.conflict ? editor.failure.message : editor.failure ? `Not saved: ${editor.failure.message}`
+                        : editor.saving || editor.dirty ? "Saving…" : editor.draft.modifiedAt ? `Draft saved ${timeFormat.format(new Date(editor.draft.modifiedAt))}` : ""}
+                    </span>
+                    {editor.failure && <Button variant="link" className={control} disabled={editor.busy} onClick={() => {
+                      if (editor.failure?.conflict) void editor.replace("reload");
+                      else void editor.flush();
+                    }}>{editor.failure.conflict ? "Reload draft" : "Retry"}</Button>}
+                  </div>}
+                  </div>
+                  {editor.draft && <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" className={control} disabled={editor.busy || editor.failure?.conflict}
+                      onClick={(event) => openDialog("discard", event.currentTarget)}>Discard draft</Button>
+                    <Button className={control} disabled={editor.busy || editor.failure?.conflict} onClick={async (event) => {
+                      const trigger = event.currentTarget;
+                      if (await editor.flush()) openDialog("publish", trigger);
+                    }}>{changesLabel}</Button>
+                  </div>}
                 </header>
-                {live && (
+                {editor.draft && editor.changes.isError && <p role="alert" className="text-sm text-destructive">
+                  Could not load draft changes. <Button variant="link" className={control} onClick={() => void editor.changes.refetch()}>Retry changes</Button>
+                </p>}
+                {!editor.draft && editor.failure && <p role="alert" className="text-sm text-destructive">{editor.failure.message}</p>}
+                {!editor.draft && (live || data.canManage) && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-sm">
-                    <p>This is the live route. To change it, start a draft.</p>
-                    {data.canManage && <Button disabled className={control}>Edit route</Button>}
+                    {live && <p>This is the live route. To change it, start a draft.</p>}
+                    {data.canManage && <Button disabled={editor.busy} className={control} onClick={() => void editor.replace("start")}>Edit route</Button>}
                   </div>
                 )}
-                <Tabs value={tab} onValueChange={(value) => setQuery("tab", value)} activationMode="manual" className="min-w-0 gap-4">
-                  <TabsList aria-label="Approval configuration" className="gap-3 px-1 sm:gap-8">
-                    {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id} className={`${control} px-1 motion-reduce:after:transition-none`}>{label}</TabsTrigger>)}
+                <Tabs value={tab} onValueChange={(value) => { void editor.flush(); setQuery("tab", value); }} activationMode="manual" className="min-w-0 gap-4">
+                  <TabsList aria-label="Approval configuration" className="gap-2 px-1">
+                    {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id} className={`${control} px-3 text-xs font-semibold data-[state=active]:bg-primary/[0.04] data-[state=active]:text-primary sm:px-4 motion-reduce:after:transition-none`}>{label}</TabsTrigger>)}
                   </TabsList>
                   <TabsContent value="route">
-                    {live && (
-                      <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @[60rem]:grid-cols-[25rem_minmax(0,1fr)] @[80.75rem]:grid-cols-[25rem_minmax(32.5rem,1fr)_21.25rem]">
+                    {definition && texts && (
+                      <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @[60rem]:grid-cols-[25rem_minmax(0,1fr)]">
                         <section className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5">
                           <h2 ref={railHeading} tabIndex={-1} className="mb-5 text-lg font-semibold text-heading">Route</h2>
-                          <RouteRail definition={live.definition} texts={live.texts} selectedStep={selected?.stepKey} onSelectStep={(key, trigger) => {
-                            stepTrigger.current = trigger;
-                            setQuery("step", key);
-                          }} />
+                          <RouteRail definition={definition} texts={texts} selectedStep={selected?.stepKey}
+                            validation={validation} onSelectStep={selectStep}
+                            onAddStep={editor.draft && catalog.data && !editor.busy && !editor.failure?.conflict ? (stage) => add(stage + 0.5) : undefined}
+                            onAddBeside={editor.draft && catalog.data && !editor.busy && !editor.failure?.conflict ? add : undefined} />
                         </section>
                         {selected && (
                           <section className="hidden min-w-0 space-y-4 rounded-xl border border-border bg-card p-5 md:block">
                             <h2 className="break-words text-lg font-semibold text-heading">{selected.name}</h2>
-                            <StepSentences texts={copy} />
+                            {!mobile && panel(selected)}
                           </section>
                         )}
-                        <div className="hidden @[80.75rem]:block" />
                       </div>
                     )}
                   </TabsContent>
@@ -144,7 +294,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                   <TabsContent value="rules"><h2 className="text-lg font-semibold text-heading">Rules</h2></TabsContent>
                   <TabsContent value="history"><h2 className="text-lg font-semibold text-heading">History</h2></TabsContent>
                 </Tabs>
-                <Dialog open={Boolean(mobile && requestedStep && tab === "route")} onOpenChange={(open) => { if (!open) setQuery("step"); }}>
+                <Dialog open={Boolean(mobile && requestedStep && tab === "route")} onOpenChange={(open) => { if (!open) selectStep(); }}>
                   {requestedStep && (
                     <DialogContent className="!inset-0 !h-dvh !w-full !max-w-none !translate-x-0 !translate-y-0 content-start overflow-y-auto rounded-none [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
                       onCloseAutoFocus={(event) => {
@@ -154,12 +304,92 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                       <DialogHeader className="pr-12 text-left">
                         <DialogTitle className="break-words">{requestedStep.name}</DialogTitle>
                       </DialogHeader>
-                      <StepSentences texts={copy} />
+                      {mobile && panel(requestedStep)}
                     </DialogContent>
                   )}
                 </Dialog>
+                <Dialog open={Boolean(dialog)} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
+                  <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-auto [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
+                    onCloseAutoFocus={(event) => {
+                      event.preventDefault();
+                      const trigger = dialogTrigger.current;
+                      (trigger?.isConnected ? trigger : railHeading.current)?.focus({ preventScroll: true });
+                    }}>
+                    {dialog === "discard" && <>
+                      <DialogHeader>
+                        <DialogTitle>Discard the draft?</DialogTitle>
+                        <DialogDescription>
+                          {changeCount == null ? "Your draft changes are lost." : changeCount === 1 ? "Your 1 change is lost." : `Your ${changeCount} changes are lost.`}
+                          {live && ` Version ${live.versionNo} stays live.`}
+                        </DialogDescription>
+                      </DialogHeader>
+                      <DialogFooter>
+                        <Button variant="outline" className={control} disabled={editor.busy} onClick={() => setDialog(undefined)}>Keep editing</Button>
+                        <Button variant="destructive" className={control} disabled={editor.busy} onClick={async () => {
+                          const discarded = await editor.replace("discard");
+                          setDialog(undefined);
+                          if (discarded) setQuery("step");
+                        }}>Discard draft</Button>
+                      </DialogFooter>
+                    </>}
+                    {dialog === "move" && selected && <>
+                      <DialogHeader>
+                        <DialogTitle>Move {selected.name} to:</DialogTitle>
+                        <DialogDescription className="sr-only">Choose a destination.</DialogDescription>
+                      </DialogHeader>
+                      <RadioGroup aria-label="Destination" value={destination} onValueChange={setDestination} className="gap-0">
+                        {moveOptions.map(({ value, label }) => (
+                          <label key={value} className="flex min-h-11 items-center gap-3 border-b border-border py-2 text-sm">
+                            <RadioGroupItem value={String(value)} />{label}
+                          </label>
+                        ))}
+                      </RadioGroup>
+                      <DialogFooter>
+                        <Button variant="outline" className={control} onClick={() => setDialog(undefined)}>Keep editing</Button>
+                        <Button className={control} disabled={!destination} onClick={() => {
+                          editor.edit((current) => ({
+                            ...current,
+                            steps: orderSteps([...current.steps.filter((step) => step.stepKey !== selected.stepKey), { ...selected, stageNo: Number(destination) }]),
+                          }));
+                          setDialog(undefined);
+                        }}>Move</Button>
+                      </DialogFooter>
+                    </>}
+                    {dialog === "remove" && selected && <>
+                      <DialogHeader>
+                        <DialogTitle>Remove {selected.name} from the draft?</DialogTitle>
+                        <DialogDescription className="sr-only">Remove step</DialogDescription>
+                      </DialogHeader>
+                      <DialogFooter>
+                        <Button variant="outline" className={control} onClick={() => setDialog(undefined)}>Keep editing</Button>
+                        <Button variant="destructive" className={control} disabled={lastApproval(selected)} onClick={() => {
+                          if (lastApproval(selected)) return;
+                          editor.edit((current) => ({ ...current, steps: orderSteps(current.steps.filter((step) => step.stepKey !== selected.stepKey)) }));
+                          selectStep();
+                          setDialog(undefined);
+                        }}>Remove step</Button>
+                      </DialogFooter>
+                    </>}
+                    {dialog === "publish" && <>
+                      <DialogHeader>
+                        <DialogTitle>{changesLabel}</DialogTitle>
+                        <DialogDescription>Publishing will be available in a later update.</DialogDescription>
+                      </DialogHeader>
+                      {Boolean(validation?.errors.length) && <div className="space-y-2">
+                        <h3 className="font-semibold text-heading">Problems to fix first</h3>
+                        <ul className="space-y-1 text-sm">{validation?.errors.map((issue, index) =>
+                          <li key={index}>{issue.stepKey ? <Button variant="link" className={`${control} h-auto whitespace-normal px-0 text-left`} onClick={() => {
+                            setQuery("tab", "route");
+                            selectStep(issue.stepKey ?? undefined);
+                            setDialog(undefined);
+                          }}>{issue.message}</Button> : issue.message}</li>)}</ul>
+                      </div>}
+                      <DialogFooter><Button variant="outline" className={control} onClick={() => setDialog(undefined)}>Back to the draft</Button></DialogFooter>
+                    </>}
+                  </DialogContent>
+                </Dialog>
               </>
             )}
-    </main>
+    </div>
   );
 }

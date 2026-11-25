@@ -113,7 +113,7 @@ export interface CatalogField {
   label: string;
   shortLabel: string | null;
   type: FieldType;
-  options: CatalogOption[] | null;
+  options: { value: string; label: string }[] | null;
   example: unknown;
   material: boolean;
   userField: boolean;
