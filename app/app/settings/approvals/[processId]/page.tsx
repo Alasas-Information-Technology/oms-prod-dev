@@ -1,0 +1,6 @@
+import { ApprovalProcessEditor } from "@/components/approval/settings/ApprovalProcessEditor";
+
+export default async function ApprovalProcessPage({ params }: { params: Promise<{ processId: string }> }) {
+  const { processId } = await params;
+  return <ApprovalProcessEditor processId={processId} />;
+}

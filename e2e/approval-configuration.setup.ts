@@ -2,9 +2,9 @@ import { request, type FullConfig } from "@playwright/test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export const statePath = path.resolve(".test-output/requisition-settings-state.json");
+export const statePath = path.resolve(".test-output/approval-configuration-state.json");
 
-export function settingsApiOrigin() {
+export function approvalConfigurationApiOrigin() {
   const base = process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL;
   if (!base) throw new Error("Set E2E_API_BASE_URL or BACKEND_BASE_URL.");
   const url = base.replace(/\/+$/, "");
@@ -20,10 +20,10 @@ export default async function setup(config: FullConfig) {
 
   const client = await request.newContext({ timeout: 15000 });
   try {
-    const apiOrigin = settingsApiOrigin();
+    const apiOrigin = approvalConfigurationApiOrigin();
     const health = await client.get(`${apiOrigin}/health`, { failOnStatusCode: false });
     if (!health.ok()) throw new Error(`API health returned HTTP ${health.status()}.`);
-    const login = await client.post(`${settingsApiOrigin()}/auth/login`, {
+    const login = await client.post(`${apiOrigin}/auth/login`, {
       data: { username, password },
     });
     const body = await login.json();
@@ -57,8 +57,15 @@ export default async function setup(config: FullConfig) {
     };
     const warmup = await request.newContext({ baseURL, storageState: statePath, timeout: 15000 });
     try {
-      const page = await warmup.get("/app/settings/requisitions", { maxRedirects: 0 });
-      if (!page.ok()) throw new Error(`Requisition settings page warmup returned HTTP ${page.status()}.`);
+      const selected = process.argv;
+      const routes = [
+        ...(selected.some((arg) => arg.endsWith("requisition-settings.spec.ts")) ? ["/app/settings/requisitions"] : []),
+        ...(selected.some((arg) => arg.endsWith("approval-processes.spec.ts")) ? ["/app/settings/approvals"] : []),
+      ];
+      for (const route of routes) {
+        const page = await warmup.get(route, { maxRedirects: 0 });
+        if (!page.ok()) throw new Error(`${route} warmup returned HTTP ${page.status()}.`);
+      }
     } catch (error) {
       await endSession();
       throw error;

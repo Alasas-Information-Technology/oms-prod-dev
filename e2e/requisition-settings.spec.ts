@@ -1,7 +1,7 @@
 import { expect, request, test, type APIRequestContext } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import type { RequisitionSettings, SaveSettingsInput, SavedSettings, SettingItem } from "../lib/requisition-settings/types";
-import { settingsApiOrigin, statePath } from "./requisition-settings.setup";
+import { approvalConfigurationApiOrigin, statePath } from "./approval-configuration.setup";
 
 let endpoint: string;
 const evidence = "docs/evidence/approval-config";
@@ -38,7 +38,7 @@ function alternate(item: SettingItem, current = Number(item.value)) {
 }
 
 test.beforeAll(async () => {
-  endpoint = `${settingsApiOrigin()}/requisition/settings`;
+  endpoint = `${approvalConfigurationApiOrigin()}/requisition/settings`;
   const state = JSON.parse(await readFile(statePath, "utf8"));
   const token = state.cookies.find(({ name }: { name: string }) => name === "oms_access_token").value;
   api = await request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${token}` }, timeout: 15000 });

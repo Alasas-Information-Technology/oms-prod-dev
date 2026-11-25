@@ -722,15 +722,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           },
           {
             id: "sub-approval-settings",
-            title: "Approval Settings",
+            title: "Approvals",
             url: "/app/settings/approvals",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "EXECUTIVE", "MANAGER"]) ||
-              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
-              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
-              userHasPermission(ctx.permissions, "APPROVAL.VIEW") ||
-              userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN"),
+            isPermitted: (ctx) => userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW"),
           },
           {
             id: "sub-document-types-settings",

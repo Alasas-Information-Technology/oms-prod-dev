@@ -107,10 +107,11 @@ export async function submitDecision(
       },
     );
     return response.data?.data ?? response.data;
-  } catch (err: any) {
-    if (err?.response?.status === 409) {
+  } catch (err) {
+    const response = (err as { response?: { status?: number; data?: { message?: string } } } | null)?.response;
+    if (response?.status === 409) {
       throw new TaskConflictError(
-        err?.response?.data?.message || "Task was modified or decided by another user.",
+        response.data?.message || "Task was modified or decided by another user.",
       );
     }
     throw err;
@@ -201,107 +202,3 @@ export async function submitBulkDecision(
 }
 
 export const getInstances = getHubInstances;
-
-// ─── Settings & Process Versioning API (Section 5, §5.1, §5.2, §5.3) ─────────
-
-export class VersionConflictError extends Error {
-  code = "VERSION_CHANGED";
-  constructor(
-    message = "Process configuration was modified concurrently by another administrator. Please reload to see the latest version.",
-  ) {
-    super(message);
-    this.name = "VersionConflictError";
-  }
-}
-
-/**
- * Fetch all process definitions.
- */
-export async function getProcesses(): Promise<import("./types").ProcessSummaryItem[]> {
-  const response = await axios.get("/approval/processes");
-  return response.data?.data ?? response.data;
-}
-
-/**
- * Fetch specific process version with step details and settings.
- */
-export async function getProcessVersion(
-  processId: string,
-  versionNo: number,
-): Promise<import("./types").ProcessVersionDetail> {
-  const response = await axios.get(
-    `/approval/processes/${encodeURIComponent(processId)}/versions/${versionNo}`,
-  );
-  return response.data?.data ?? response.data;
-}
-
-/**
- * Fetch version history for a process.
- */
-export async function getProcessVersions(
-  processId: string,
-): Promise<import("./types").ProcessVersionHistoryItem[]> {
-  const response = await axios.get(
-    `/approval/processes/${encodeURIComponent(processId)}/versions`,
-  );
-  return response.data?.data ?? response.data;
-}
-
-/**
- * Clone latest version, apply allowed modifications, and publish as version n+1.
- * Throws VersionConflictError on 409 VERSION_CHANGED.
- */
-export async function publishProcessVersion(
-  processId: string,
-  input: import("./types").PublishProcessVersionInput,
-): Promise<import("./types").ProcessVersionDetail> {
-  try {
-    const response = await axios.post(
-      `/approval/processes/${encodeURIComponent(processId)}/versions`,
-      input,
-    );
-    return response.data?.data ?? response.data;
-  } catch (err: any) {
-    if (err?.response?.status === 409) {
-      throw new VersionConflictError(
-        err?.response?.data?.message ||
-          "Process configuration was changed by another user. Reloading latest configuration.",
-      );
-    }
-    throw err;
-  }
-}
-
-/**
- * Preview approval route against draft version settings (read-only, zero DB writes).
- */
-export async function previewProcess(
-  processId: string,
-  input: import("./types").PreviewProcessInput,
-): Promise<any> {
-  const response = await axios.post(
-    `/approval/processes/${encodeURIComponent(processId)}/preview`,
-    input,
-  );
-  return response.data?.data ?? response.data;
-}
-
-/**
- * Fetch approval engine health, SLA job status, outbox message counts, and overdue approvals.
- */
-export async function getApprovalHealth(): Promise<import("./types").ApprovalHealthResponse> {
-  const response = await axios.get("/approval/health");
-  return response.data?.data ?? response.data;
-}
-
-/**
- * Re-queue a failed outbox row.
- */
-export async function retryOutbox(
-  outboxId: number,
-): Promise<import("./types").RetryOutboxResponse> {
-  const response = await axios.post(`/approval/outbox/${outboxId}/retry`);
-  return response.data?.data ?? response.data;
-}
-
-

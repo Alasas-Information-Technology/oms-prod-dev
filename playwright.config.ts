@@ -3,9 +3,9 @@ import path from 'path';
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
-const requisitionSettingsRun = process.argv.some((arg) => arg.endsWith('requisition-settings.spec.ts'));
+const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes)\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
-if (requisitionSettingsRun && existsSync(envFile)) loadEnvFile(envFile);
+if (approvalConfigurationRun && existsSync(envFile)) loadEnvFile(envFile);
 
 const apiPort = Number(process.env.E2E_API_PORT || 4000);
 const webPort = Number(process.env.E2E_WEB_PORT || 3000);
@@ -17,7 +17,7 @@ const captureDir = process.env.E2E_CAPTURE_DIR
 process.env.E2E_CAPTURE_DIR = captureDir;
 
 const localApiOrigin = `http://127.0.0.1:${apiPort}`;
-const apiOrigin = requisitionSettingsRun
+const apiOrigin = approvalConfigurationRun
   ? (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? localApiOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '')
   : localApiOrigin;
 const webOrigin = `http://127.0.0.1:${webPort}`;
@@ -31,8 +31,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: requisitionSettingsRun ? './e2e/requisition-settings.setup.ts' : './e2e/global-setup.ts',
-  globalTeardown: requisitionSettingsRun ? undefined : './e2e/global-teardown.ts',
+  globalSetup: approvalConfigurationRun ? './e2e/approval-configuration.setup.ts' : './e2e/global-setup.ts',
+  globalTeardown: approvalConfigurationRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
     trace: 'off',
@@ -49,7 +49,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    ...(!requisitionSettingsRun ? [{
+    ...(!approvalConfigurationRun ? [{
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
       reuseExistingServer: true,
