@@ -16,7 +16,8 @@ const VENDOR_COMPLIANCE_CONFIG = {
 
 function getBackendPath(path: string[]) {
   const safePath = path.map((s) => encodeURIComponent(s)).join("/");
-  return `/api/v1/vendor-compliance/${safePath}`;
+  // Backend controllers live under /vendor-documents/{requirements,review} rather than /vendor-compliance/*
+  return `/api/v1/vendor-documents/${safePath}`;
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {

@@ -213,7 +213,8 @@ test.describe("Vendor Portal VU4", () => {
       await page.locator("#review-reject-reason").fill(rejectReason);
       await page.getByRole("button", { name: "Reject" }).click();
 
-      await expect(page.getByText(rejectReason)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reject" })).toBeHidden();
+      await expect(page.getByText(rejectReason).first()).toBeVisible();
     } finally {
       await context.close();
     }
