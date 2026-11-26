@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Handle, Position, NodeProps, Node } from "@xyflow/react";
 import { OrgUnitCard } from "@/components/organization/OrgUnitCard";
 import { OrgUnitSummaryDto, OrgUnitEntity } from "@/lib/types/organization.types";
@@ -59,14 +58,15 @@ export function OrgChartNode({ data, sourcePosition, targetPosition, dragging }:
   return (
     <div
       className={cn(
-        "relative group cursor-grab active:cursor-grabbing focus:outline-none transition-transform duration-100 ease-out",
-        isActivelyDragged && "scale-[1.02] z-[1000] cursor-grabbing"
+        "relative cursor-grab active:cursor-grabbing motion-safe:transition-transform motion-safe:duration-150",
+        isActivelyDragged && "cursor-grabbing motion-safe:scale-[1.02]"
       )}
       onClick={(e) => {
         e.stopPropagation();
         onSelectUnit?.(unit);
       }}
       onDoubleClick={(e) => {
+        if (e.target instanceof Element && e.target.closest("button")) return;
         e.stopPropagation();
         onOpenDetails?.(unit);
       }}
@@ -80,21 +80,17 @@ export function OrgChartNode({ data, sourcePosition, targetPosition, dragging }:
 
       {/* Presentation Card */}
       <OrgUnitCard
-        id={unit.orgUnitId}
         code={unit.code}
         name={unit.name}
         nameAr={unit.nameAr}
         typeCode={typeCode}
         typeName={typeName}
         headName={headName}
+        costCenterCode={unit.costCenterCode}
         childCount={childCount}
         isSelected={isSelected}
         isExpanded={isExpanded}
         isArchived={!unit.isActive}
-        className={cn(
-          isActivelyDragged &&
-            "shadow-[0_4px_8px_rgba(0,0,0,0.06),0_12px_32px_rgba(0,0,0,0.10)] ring-2 ring-primary/40"
-        )}
         onOpenDetails={(e) => {
           e?.stopPropagation();
           onOpenDetails?.(unit);

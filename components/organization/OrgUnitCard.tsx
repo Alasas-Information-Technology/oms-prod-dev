@@ -1,184 +1,74 @@
 "use client";
 
-import * as React from "react";
-import { ChevronDown, ChevronUp, User, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Icon } from "@iconify/react";
 import { Badge } from "@/components/ui/badge";
-import { OrgTypeIcon, OrgTypeKey, getOrgTypeConfig } from "@/components/organization/OrgTypeIcon";
-import { cn } from "@/components/ui/utils";
+import { Button } from "@/components/ui/button";
+import { OrgTypeIcon } from "@/components/organization/OrgTypeIcon";
+import { cn } from "@/lib/utils";
 
-export interface OrgUnitCardProps extends React.HTMLAttributes<HTMLDivElement> {
-  id: string;
+interface OrgUnitCardProps {
   code: string;
   name: string;
   nameAr?: string | null;
-  typeName?: string;
-  typeCode?: OrgTypeKey;
+  typeName: string;
+  typeCode: string;
   headName?: string | null;
-  headAvatarUrl?: string | null;
+  costCenterCode?: string | null;
   childCount?: number;
-  childTypeWord?: string; // e.g. "sections", "departments", "business units"
-  peopleCount?: number;
-  isExpanded?: boolean;
-  isSelected?: boolean;
-  isArchived?: boolean;
-  needsAttention?: boolean;
-  onToggleExpand?: (e?: React.MouseEvent) => void;
-  onOpenDetails?: (e?: React.MouseEvent) => void;
-  className?: string;
-}
-
-function formatCountSentence(
-  childCount?: number,
-  childTypeWord?: string,
-  peopleCount?: number
-): string {
-  const parts: string[] = [];
-
-  if (childCount !== undefined && childCount > 0) {
-    const label = childTypeWord || "units";
-    parts.push(`${childCount} ${label}`);
-  }
-
-  if (peopleCount !== undefined && peopleCount > 0) {
-    parts.push(`${peopleCount} ${peopleCount === 1 ? "person" : "people"}`);
-  }
-
-  if (parts.length === 0) {
-    if (childCount === 0) {
-      return "0 teams";
-    }
-    return "0 members";
-  }
-
-  return parts.join(" · ");
+  isExpanded: boolean;
+  isSelected: boolean;
+  isArchived: boolean;
+  onToggleExpand: React.MouseEventHandler<HTMLButtonElement>;
+  onOpenDetails: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 export function OrgUnitCard({
-  id,
-  code,
-  name,
-  nameAr,
-  typeName,
-  typeCode = "DEPARTMENT",
-  headName,
-  headAvatarUrl,
-  childCount = 0,
-  childTypeWord,
-  peopleCount = 0,
-  isExpanded = false,
-  isSelected = false,
-  isArchived = false,
-  needsAttention = false,
-  onToggleExpand,
-  onOpenDetails,
-  className,
-  ...props
+  code, name, nameAr, typeName, typeCode, headName, costCenterCode, childCount,
+  isExpanded, isSelected, isArchived,
+  onToggleExpand, onOpenDetails,
 }: OrgUnitCardProps) {
-  const config = getOrgTypeConfig(typeCode);
-  const countSentence = formatCountSentence(childCount, childTypeWord, peopleCount);
-
   return (
-    <div
-      role="treeitem"
-      aria-selected={isSelected}
-      tabIndex={0}
-      onClick={onOpenDetails}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpenDetails?.();
-        }
-      }}
-      className={cn(
-        "group relative flex flex-col justify-between w-[280px] p-4 rounded-md border border-l-4 bg-card text-card-foreground shadow-sm transition-all select-none cursor-pointer",
-        config.borderAccent,
-        "hover:shadow-md hover:border-primary/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
-        isSelected && "ring-2 ring-primary/20 shadow-md bg-primary/[0.02]",
-        isArchived && "opacity-60 bg-muted/30 border-dashed border-border/80",
-        className
-      )}
-      {...props}
-    >
-      {/* Top row: Type Icon + Unit Code / Badge */}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <OrgTypeIcon type={typeCode} size="sm" />
-          <span className="text-[15px] font-semibold uppercase tracking-wider text-muted-foreground truncate">
-            {typeName || config.label}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          {needsAttention && (
-            <span
-              className="inline-flex items-center gap-0.5 text-[15px] font-semibold text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-md border border-amber-300 dark:border-amber-800"
-              title="Requires Head of Unit assignment"
-            >
-              <AlertCircle className="size-3" />
-              Unassigned
-            </span>
-          )}
-
-          {isArchived && (
-            <Badge variant="outline" className="text-[15px] bg-muted/60 text-muted-foreground border-border/60">
-              Archived
-            </Badge>
-          )}
-
-          <span className="text-[15px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
-            {code}
-          </span>
-        </div>
+    <article className={cn(
+      "group/card flex h-[180px] w-[280px] flex-col rounded-xl border border-border bg-card text-card-foreground shadow-xs",
+      "motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-150 hover:border-primary/45 hover:shadow-sm",
+      isSelected && "border-primary ring-2 ring-primary/20",
+    )}>
+      <div className="flex min-w-0 items-center gap-2 px-3 pt-3">
+        <OrgTypeIcon type={typeCode} size="sm" />
+        <span title={typeName} className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{typeName}</span>
+        <Badge tone={isArchived ? "neutral" : "success"} className="rounded-full text-[11px]">{isArchived ? "Archived" : "Active"}</Badge>
       </div>
 
-      {/* Main content: Unit Name and Arabic Name */}
-      <div className="space-y-0.5 my-1 min-h-[44px]">
-        <h3 className="font-semibold text-sm leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
-          {name}
-        </h3>
-        {nameAr && (
-          <p className="text-xs text-muted-foreground/80 font-sans line-clamp-1" dir="rtl">
-            {nameAr}
-          </p>
-        )}
+      <div className="min-h-0 flex-1 px-3 pt-2">
+        <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+          <span title={code} className="min-w-0 truncate">{code}</span>
+          {costCenterCode && <span title={`Cost center: ${costCenterCode}`} className="ml-auto max-w-[45%] truncate"><span className="sr-only">Cost center </span>{costCenterCode}</span>}
+        </div>
+        <h3 title={name} className="line-clamp-2 break-words text-base font-semibold leading-5 tracking-tight [overflow-wrap:anywhere]">{name}</h3>
+        {nameAr && <p title={nameAr} lang="ar" dir="auto" className="mt-0.5 truncate text-xs text-muted-foreground">{nameAr}</p>}
       </div>
 
-      {/* Leadership & Counts Metadata footer */}
-      <div className="mt-3 pt-2.5 border-t border-border/50 flex items-center justify-between gap-2 text-xs">
-        {/* Head of Unit */}
-        <div className="flex items-center gap-1.5 min-w-0 text-muted-foreground" title={headName ? `Head: ${headName}` : "No Head assigned"}>
-          <div className="size-5 rounded-md bg-muted/80 flex items-center justify-center shrink-0 border border-border/60">
-            <User className="size-3 text-muted-foreground" />
-          </div>
-          <span className="truncate text-[15px] font-medium text-foreground/90">
-            {headName || <span className="italic text-muted-foreground/70">Unassigned</span>}
-          </span>
-        </div>
-
-        {/* Subordinate counts or expand trigger */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[15px] text-muted-foreground">
-            {countSentence}
-          </span>
-
-          {childCount > 0 && onToggleExpand && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleExpand(e);
-              }}
-              className="size-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
-              aria-label={isExpanded ? "Collapse children" : "Expand children"}
-            >
-              {isExpanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-            </Button>
-          )}
-        </div>
+      <div className="mx-3 flex min-w-0 items-center gap-1.5 border-t border-border/70 pt-1.5 text-xs">
+        <Icon icon="solar:user-linear" aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <span title={headName ? `Head of unit: ${headName}` : undefined} className={cn("truncate font-medium", !headName && "text-muted-foreground")}>
+          <span className="sr-only">Head of unit. </span>{headName || "No head assigned"}
+        </span>
       </div>
-    </div>
+      <div className="flex items-center justify-between gap-1 px-2.5 py-1">
+        {childCount !== undefined && childCount > 0 ? (
+          <Button type="button" size="sm" variant="ghost"
+            aria-expanded={isExpanded} aria-label={`${isExpanded ? "Collapse" : "Expand"} subunits of ${name}`}
+            onClick={onToggleExpand} className="nodrag nopan h-7 gap-1 px-1.5 text-xs text-muted-foreground motion-safe:active:scale-95">
+            <Icon icon="solar:alt-arrow-down-linear" aria-hidden="true"
+              className={cn("size-3.5 motion-safe:transition-transform", isExpanded && "rotate-180")} />
+            {childCount} {childCount === 1 ? "subunit" : "subunits"}
+          </Button>
+        ) : <span className="px-1.5 text-xs text-muted-foreground">{childCount === 0 ? "No subunits" : ""}</span>}
+        <Button type="button" size="sm" variant="ghost" aria-label={`View details for ${name}`}
+          onClick={onOpenDetails} className="nodrag nopan h-7 gap-1 px-1.5 text-xs text-primary motion-safe:active:scale-95">
+          Details <Icon icon="solar:arrow-right-up-linear" aria-hidden="true" className="size-3.5 motion-safe:transition-transform motion-safe:group-hover/card:-translate-y-0.5" />
+        </Button>
+      </div>
+    </article>
   );
 }

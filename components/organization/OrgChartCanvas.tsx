@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@iconify/react";
+import { useReducedMotion } from "motion/react";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -15,17 +17,11 @@ import {
 import "@xyflow/react/dist/style.css";
 
 import {
-  Maximize2,
-  ZoomIn,
-  ZoomOut,
   RotateCw,
   RefreshCw,
   Plus,
   Building2,
-  ArrowUpDown,
-  ArrowLeftRight,
   Info,
-  RotateCcw,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -42,15 +38,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { OrgChartNode, CollapsedSiblingsCard, DottedCanvasGrid } from "./chart";
 import { computeTreeLayout, LayoutOrientation } from "@/lib/org-chart/tree-layout";
-import {
-  useOrgUnits,
-  useOrgUnitAncestors,
-  useOrgUnitTypes,
-} from "@/hooks/useOrganization";
-import {
-  useOrgChartLayoutPersistence,
-} from "@/hooks/useOrgChartLayoutPersistence";
-import { orgUnitsApi } from "@/lib/api/organization";
+import { useOrgChartLayoutPersistence } from "@/hooks/useOrgChartLayoutPersistence";
+import { indexUnitChildren, useOrganizationDirectory } from "./useOrganizationDirectory";
 import { OrgUnitSummaryDto, OrgUnitEntity } from "@/lib/types/organization.types";
 import { cn } from "@/lib/utils";
 
@@ -97,6 +86,7 @@ function OrgChartCanvasInner({
   className,
 }: OrgChartCanvasProps) {
   const reactFlowInstance = useReactFlow();
+  const reducedMotion = useReducedMotion();
   const [internalIsDragging, setInternalIsDragging] = React.useState(false);
   const [draggedNodeId, setDraggedNodeId] = React.useState<string | null>(null);
   const effectiveIsDragging = isDragging ?? internalIsDragging;
@@ -151,89 +141,19 @@ function OrgChartCanvasInner({
     new Set()
   );
 
-  // In-memory cache for children fetched dynamically
-  const [childrenCache, setChildrenCache] = React.useState<
-    Map<string, (OrgUnitSummaryDto | OrgUnitEntity)[]>
-  >(new Map());
+  const { data: directory, isLoading: isLoadingRoots, isError: isErrorRoots, refetch: refetchRoots } =
+    useOrganizationDirectory();
+  const activeUnitsList = React.useMemo(() => directory?.filter((unit) => unit.isActive) ?? [], [directory]);
+  const childrenCache = React.useMemo(() => indexUnitChildren(activeUnitsList), [activeUnitsList]);
 
-  const [isLoadingChildrenMap, setIsLoadingChildrenMap] = React.useState<
-    Record<string, boolean>
-  >({});
-
-  // 1. Load Unit Types & Units
-  const { data: typesList } = useOrgUnitTypes();
-
-  // Active type codes & IDs lookup
-  const activeTypeSet = React.useMemo(() => {
-    if (!typesList) return null;
-    const set = new Set<string>();
-    typesList.forEach((t) => {
-      if (t.isActive) {
-        set.add(String(t.orgUnitTypeId).toUpperCase());
-        if (t.code) set.add(String(t.code).toUpperCase());
-      }
-    });
-    return set;
-  }, [typesList]);
-
-  // Guard: checks if a unit belongs to an active org type
-  const isUnitTypeActive = React.useCallback(
-    (u: OrgUnitSummaryDto | OrgUnitEntity) => {
-      if (!activeTypeSet) return true;
-      if (u.type && (u.type as any).isActive === false) return false;
-      if (u.orgUnitType && (u.orgUnitType as any).isActive === false) return false;
-      const uTypeId = u.orgUnitTypeId || u.type?.orgUnitTypeId || (u as any).unitTypeId;
-      const uCode = u.type?.code || u.orgUnitType?.code;
-      if (uTypeId && activeTypeSet.has(String(uTypeId).toUpperCase())) return true;
-      if (uCode && activeTypeSet.has(String(uCode).toUpperCase())) return true;
-      return false;
-    },
-    [activeTypeSet]
-  );
-
-  const {
-    data: allUnitsData,
-    isLoading: isLoadingRoots,
-    isError: isErrorRoots,
-    refetch: refetchRoots,
-  } = useOrgUnits({ page: 1, pageSize: 100, isActive: true });
-
-  // Filter out any units whose org unit type is not active
-  const activeUnitsList = React.useMemo(() => {
-    return (allUnitsData?.data || []).filter(isUnitTypeActive);
-  }, [allUnitsData, isUnitTypeActive]);
-
-  // Identify root units (depth 0 or no parent) vs scoped fragment units
-  const rootUnits = React.useMemo(() => {
-    return activeUnitsList.filter((u) => u.depth === 0 || !u.parentOrgUnitId);
+  const effectiveRoots = React.useMemo(() => {
+    const ids = new Set(activeUnitsList.map((unit) => unit.orgUnitId));
+    return activeUnitsList.filter((unit) => !unit.parentOrgUnitId || !ids.has(unit.parentOrgUnitId));
   }, [activeUnitsList]);
+  const isScopedFragment = effectiveRoots.length > 0 && effectiveRoots.every((unit) => unit.parentOrgUnitId);
+  const rootUnitId = effectiveRoots[0]?.orgUnitId ?? "root";
+  const activeUnitIds = React.useMemo(() => new Set(activeUnitsList.map((unit) => unit.orgUnitId)), [activeUnitsList]);
 
-  const isScopedFragment =
-    !isLoadingRoots &&
-    rootUnits.length === 0 &&
-    Boolean(activeUnitsList.length > 0);
-
-  const effectiveRoots: (OrgUnitSummaryDto | OrgUnitEntity)[] = React.useMemo(() => {
-    if (rootUnits.length > 0) {
-      return rootUnits;
-    }
-    if (isScopedFragment && activeUnitsList.length > 0) {
-      const allVisibleIds = new Set(activeUnitsList.map((u) => u.orgUnitId));
-      const topLevelScoped = activeUnitsList.filter(
-        (u) => !u.parentOrgUnitId || !allVisibleIds.has(u.parentOrgUnitId)
-      );
-      return topLevelScoped.length > 0 ? topLevelScoped : activeUnitsList;
-    }
-    return [];
-  }, [rootUnits, isScopedFragment, activeUnitsList]);
-
-  const activeUnitIds = React.useMemo(
-    () => new Set(activeUnitsList.map((u) => u.orgUnitId)),
-    [activeUnitsList]
-  );
-
-  // 2. Personal Layout Persistence (Part 1.2 & Part 5)
-  const rootUnitId = effectiveRoots[0]?.orgUnitId || "root";
   const {
     positions: customPositions,
     setNodePosition,
@@ -318,104 +238,23 @@ function OrgChartCanvasInner({
     }
   }, [expandedIds]);
 
-  // 2. Populate children cache from active units only
+  const initializedExpansion = React.useRef(false);
   React.useEffect(() => {
-    if (activeUnitsList.length > 0) {
-      setChildrenCache((prev) => {
-        const next = new Map(prev);
-        const parentMap = new Map<string, (OrgUnitSummaryDto | OrgUnitEntity)[]>();
-        for (const unit of activeUnitsList) {
-          if (unit.parentOrgUnitId) {
-            const list = parentMap.get(unit.parentOrgUnitId) || [];
-            list.push(unit);
-            parentMap.set(unit.parentOrgUnitId, list);
-          }
-        }
-        for (const [parentId, children] of parentMap.entries()) {
-          next.set(parentId, children);
-        }
-        return next;
-      });
-    }
-  }, [activeUnitsList]);
+    if (!activeUnitsList.length || initializedExpansion.current) return;
+    initializedExpansion.current = true;
+    if (expandedIds.size === 0) setExpandedIds(new Set(childrenCache.keys()));
+  }, [activeUnitsList, childrenCache, expandedIds.size]);
 
-  // 3. Default Expansion: Expand ALL nodes by default across the tree
-  React.useEffect(() => {
-    if (
-      effectiveRoots.length > 0 &&
-      activeUnitsList.length > 0
-    ) {
-      // Expand ALL active nodes by default per requirement
-      setExpandedIds(() => {
-        const allIds = new Set<string>();
-        activeUnitsList.forEach((unit) => allIds.add(unit.orgUnitId));
-        return allIds;
-      });
+  const handleToggleExpand = React.useCallback((unitId: string) => {
+    setExpandedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(unitId)) next.delete(unitId);
+      else next.add(unitId);
+      return next;
+    });
+  }, []);
 
-      // Show all siblings without collapsing
-      setShowAllSiblingsForParents(() => {
-        const allParentIds = new Set<string>();
-        activeUnitsList.forEach((unit) => allParentIds.add(unit.orgUnitId));
-        return allParentIds;
-      });
-
-      // Pre-fetch children for all units
-      activeUnitsList.forEach(async (unit) => {
-        try {
-          const children = await orgUnitsApi.getChildren(unit.orgUnitId);
-          const activeChildren = children.filter(isUnitTypeActive);
-          setChildrenCache((prev) => {
-            const next = new Map(prev);
-            next.set(unit.orgUnitId, activeChildren);
-            return next;
-          });
-        } catch {
-          // Handled gracefully
-        }
-      });
-    }
-  }, [effectiveRoots, activeUnitsList, isUnitTypeActive]);
-
-  // 4. Lazy Expansion Toggle Handler
-  const handleToggleExpand = React.useCallback(
-    async (unitId: string) => {
-      setExpandedIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(unitId)) {
-          next.delete(unitId);
-        } else {
-          next.add(unitId);
-        }
-        return next;
-      });
-
-      // If not yet in cache, fetch children
-      setChildrenCache((currentCache) => {
-        if (!currentCache.has(unitId)) {
-          setIsLoadingChildrenMap((prev) => ({ ...prev, [unitId]: true }));
-          orgUnitsApi
-            .getChildren(unitId)
-            .then((children) => {
-              setChildrenCache((prev) => {
-                const next = new Map(prev);
-                next.set(unitId, children);
-                return next;
-              });
-            })
-            .catch((err) => {
-              console.error("Failed to load unit children:", err);
-            })
-            .finally(() => {
-              setIsLoadingChildrenMap((prev) => ({ ...prev, [unitId]: false }));
-            });
-        }
-        return currentCache;
-      });
-    },
-    []
-  );
-
-  // 5. Show All Siblings Handler
+  // Show all siblings in a single branch Handler
   const handleShowAllSiblings = React.useCallback((parentId: string) => {
     setShowAllSiblingsForParents((prev) => {
       const next = new Set(prev);
@@ -424,42 +263,17 @@ function OrgChartCanvasInner({
     });
   }, []);
 
-  // 6. Deep Link Resolution (?unit=<id>)
-  const { data: ancestorPathData } = useOrgUnitAncestors(
-    deepLinkUnitId || undefined,
-    { enabled: Boolean(deepLinkUnitId) }
-  );
-
-  const fetchedAncestorsRef = React.useRef<string>("");
-
   React.useEffect(() => {
-    if (deepLinkUnitId && ancestorPathData && ancestorPathData.length > 0) {
-      if (fetchedAncestorsRef.current === deepLinkUnitId) return;
-      fetchedAncestorsRef.current = deepLinkUnitId;
-
-      // Auto-expand all ancestors in the chain
-      setExpandedIds((prev) => {
-        const next = new Set(prev);
-        ancestorPathData.forEach((a) => next.add(a.orgUnitId));
-        return next;
-      });
-
-      // Pre-fetch children for each ancestor along the path
-      ancestorPathData.forEach(async (ancestor) => {
-        try {
-          const children = await orgUnitsApi.getChildren(ancestor.orgUnitId);
-          setChildrenCache((prev) => {
-            if (prev.has(ancestor.orgUnitId)) return prev;
-            const next = new Map(prev);
-            next.set(ancestor.orgUnitId, children);
-            return next;
-          });
-        } catch {
-          // Ignore
-        }
-      });
+    if (!deepLinkUnitId || !directory) return;
+    const byId = new Map(directory.map((unit) => [unit.orgUnitId, unit]));
+    const ancestors = new Set<string>();
+    let parentId = byId.get(deepLinkUnitId)?.parentOrgUnitId;
+    while (parentId && !ancestors.has(parentId)) {
+      ancestors.add(parentId);
+      parentId = byId.get(parentId)?.parentOrgUnitId;
     }
-  }, [deepLinkUnitId, ancestorPathData]);
+    if (ancestors.size) setExpandedIds((previous) => new Set([...previous, ...ancestors]));
+  }, [deepLinkUnitId, directory]);
 
   // 7. Compute Layout Nodes & Edges (with Custom Positions & Part 1.5 Collision Avoidance)
   const computedLayout = React.useMemo(() => {
@@ -545,6 +359,7 @@ function OrgChartCanvasInner({
         draggable: !isLocked,
         data: {
           ...node.data,
+          childCount: childrenCache.get(node.id)?.length ?? 0,
           orientation,
           isDraggingNode: isBeingDragged,
           onSelectUnit,
@@ -593,14 +408,14 @@ function OrgChartCanvasInner({
     if (computedLayout.nodes.length > 0) {
       const timer = setTimeout(() => {
         try {
-          reactFlowInstance.fitView({ padding: 0.15, duration: 400 });
+          reactFlowInstance.fitView({ padding: 0.15, duration: reducedMotion ? 0 : 400 });
         } catch {
           // Viewport not yet mounted
         }
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [computedLayout.nodes.length, orientation, reactFlowInstance]);
+  }, [computedLayout.nodes.length, orientation, reactFlowInstance, reducedMotion]);
 
   // Center on deep-linked node
   React.useEffect(() => {
@@ -610,9 +425,9 @@ function OrgChartCanvasInner({
         const timer = setTimeout(() => {
           try {
             reactFlowInstance.setCenter(
-              targetNode.position.x + 120,
+              targetNode.position.x + 140,
               targetNode.position.y + 90,
-              { zoom: 0.9, duration: 500 }
+              { zoom: 0.9, duration: reducedMotion ? 0 : 500 }
             );
           } catch {
             // Viewport not ready
@@ -621,7 +436,7 @@ function OrgChartCanvasInner({
         return () => clearTimeout(timer);
       }
     }
-  }, [deepLinkUnitId, computedLayout.nodes, reactFlowInstance]);
+  }, [deepLinkUnitId, computedLayout.nodes, reactFlowInstance, reducedMotion]);
 
   // 9. Node Drag Handlers (Part 3.1 - 3.3)
   const handleNodeDragStart = React.useCallback(
@@ -710,6 +525,8 @@ function OrgChartCanvasInner({
   // 10. Keyboard Navigation & Shortcuts (Part 3.4, Part 3.5, Part 9)
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target instanceof HTMLElement && e.target.closest("button, input"))) return;
+
       // Undo: Cmd+Z / Ctrl+Z (Part 3.4)
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
         e.preventDefault();
@@ -761,17 +578,17 @@ function OrgChartCanvasInner({
       // +/- Zoom Controls
       if (e.key === "+" || e.key === "=") {
         e.preventDefault();
-        reactFlowInstance.zoomIn({ duration: 200 });
+        reactFlowInstance.zoomIn({ duration: reducedMotion ? 0 : 200 });
         return;
       }
       if (e.key === "-" || e.key === "_") {
         e.preventDefault();
-        reactFlowInstance.zoomOut({ duration: 200 });
+        reactFlowInstance.zoomOut({ duration: reducedMotion ? 0 : 200 });
         return;
       }
       if (e.key === "0") {
         e.preventDefault();
-        reactFlowInstance.fitView({ padding: 0.2, duration: 300 });
+        reactFlowInstance.fitView({ padding: 0.2, duration: reducedMotion ? 0 : 300 });
         return;
       }
 
@@ -807,9 +624,9 @@ function OrgChartCanvasInner({
           onSelectUnit?.(unitData.unit);
           try {
             reactFlowInstance.setCenter(
-              nextNode.position.x + 120,
+              nextNode.position.x + 140,
               nextNode.position.y + 90,
-              { zoom: 0.9, duration: 300 }
+              { zoom: 0.9, duration: reducedMotion ? 0 : 300 }
             );
           } catch {
             // Ignore
@@ -833,6 +650,7 @@ function OrgChartCanvasInner({
     },
     [
       reactFlowInstance,
+      reducedMotion,
       computedLayout.nodes,
       selectedUnitId,
       customPositions,
@@ -992,6 +810,7 @@ function OrgChartCanvasInner({
         panOnDrag={true}
         minZoom={0.2}
         maxZoom={1.5}
+        fitView
         fitViewOptions={{ padding: 0.2 }}
         proOptions={{ hideAttribution: true }}
         className="bg-muted/15"
@@ -1007,111 +826,37 @@ function OrgChartCanvasInner({
             return "var(--primary)";
           }}
           maskColor="rgba(0, 0, 0, 0.1)"
-          className="!bottom-4 !left-4 !m-0 !rounded-md !border !border-border !bg-card/90 !backdrop-blur-md !shadow-xs !overflow-hidden"
+          className="!bottom-4 !left-4 !m-0 !rounded-md !border !border-border !bg-card/90 !backdrop-blur-md !shadow-xs !overflow-hidden hidden sm:block"
           zoomable
           pannable
         />
       </ReactFlow>
 
-      {/* Floating Canvas Controls Overlay (Bottom-Right Cluster - Part 4) */}
-      {/* [ ⊖ ] 80% [ ⊕ ] │ [ ⤢ ] │ [ ⇅ ] │ [ ↺ ] */}
-      <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1.5 p-1.5 rounded-md bg-card/90 backdrop-blur-md border border-border shadow-xs">
-        {/* Zoom Sub-cluster */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            try {
-              reactFlowInstance.zoomOut({ duration: 200 });
-            } catch {}
-          }}
-          title="Zoom out"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-        >
-          <ZoomOut className="h-3.5 w-3.5" />
-        </Button>
-
-        <span
-          className="text-[15px] font-medium text-foreground min-w-[32px] text-center select-none"
-          title="Current zoom level"
-        >
-          {zoomPercentage}%
-        </span>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            try {
-              reactFlowInstance.zoomIn({ duration: 200 });
-            } catch {}
-          }}
-          title="Zoom in"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-        >
-          <ZoomIn className="h-3.5 w-3.5" />
-        </Button>
-
-        <div className="h-4 w-px bg-border/80 my-auto" />
-
-        {/* Fit to View Sub-cluster (Leaves card positions alone per Part 1.3) */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            try {
-              reactFlowInstance.fitView({ padding: 0.2, duration: 400 });
-            } catch {}
-          }}
-          title="Fit to view"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-        </Button>
-
-        <div className="h-4 w-px bg-border/80 my-auto" />
-
-        {/* Orientation Switcher (Vertical TB / Horizontal LR - Part 6.1) */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setOrientation(orientation === "TB" ? "LR" : "TB")}
-          title={
-            orientation === "TB"
-              ? "Switch to Horizontal (Left-to-Right) layout"
-              : "Switch to Vertical (Top-to-Bottom) layout"
-          }
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-        >
-          {orientation === "TB" ? (
-            <ArrowUpDown className="h-3.5 w-3.5 text-primary" />
-          ) : (
-            <ArrowLeftRight className="h-3.5 w-3.5 text-primary" />
-          )}
-        </Button>
-
-        <div className="h-4 w-px bg-border/80 my-auto" />
-
-        {/* Reset Layout Sub-cluster (Part 4: disabled at 40% opacity when unmodified, tooltip "Reset card positions") */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleRequestReset}
-          disabled={!hasCustomPositions}
-          title="Reset card positions"
-          className={cn(
-            "w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity",
-            !hasCustomPositions && "opacity-40 cursor-not-allowed"
-          )}
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-        </Button>
-      </div>
+      {!isLoadingRoots && !isErrorRoots && effectiveRoots.length > 0 && (
+        <div role="group" aria-label="Chart controls" className="absolute bottom-20 right-4 z-10 flex items-center xl:bottom-4 gap-0.5 rounded-xl border border-border bg-card p-1.5 shadow-sm">
+          {[
+            { label: "Zoom out", icon: "solar:minus-circle-linear", action: () => reactFlowInstance.zoomOut({ duration: reducedMotion ? 0 : 200 }) },
+            { label: "Zoom in", icon: "solar:add-circle-linear", action: () => reactFlowInstance.zoomIn({ duration: reducedMotion ? 0 : 200 }) },
+            { label: "Fit to view", icon: "solar:full-screen-linear", action: () => reactFlowInstance.fitView({ padding: 0.2, duration: reducedMotion ? 0 : 350 }) },
+            {
+              label: orientation === "TB" ? "Switch to horizontal layout" : "Switch to vertical layout",
+              icon: orientation === "TB" ? "solar:sort-horizontal-linear" : "solar:sort-vertical-linear",
+              action: () => setOrientation(orientation === "TB" ? "LR" : "TB"),
+            },
+            { label: "Reset card positions", icon: "solar:restart-linear", action: handleRequestReset, disabled: !hasCustomPositions },
+          ].map(({ label, icon, action, disabled }, index) => (
+            <React.Fragment key={icon}>
+              {index === 1 && <span className="w-11 text-center text-xs font-semibold tabular-nums" aria-label={`Zoom level ${zoomPercentage} percent`}>{zoomPercentage}%</span>}
+              {index === 2 && <span aria-hidden="true" className="mx-1 h-5 border-l border-border" />}
+              <Button type="button" variant="ghost" size="icon" onClick={action} disabled={disabled}
+                aria-label={label} title={label}
+                className="size-9 rounded-lg text-muted-foreground hover:text-foreground motion-safe:transition-[transform,background-color,color] motion-safe:duration-150 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 motion-safe:active:scale-95">
+                <Icon icon={icon} aria-hidden="true" className="size-4" />
+              </Button>
+            </React.Fragment>
+          ))}
+        </div>
+      )}
 
       {/* Confirmation Dialog when >5 cards moved per Part 4 */}
       <AlertDialog open={showConfirmReset} onOpenChange={setShowConfirmReset}>

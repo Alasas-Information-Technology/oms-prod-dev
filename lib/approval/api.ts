@@ -139,7 +139,7 @@ export async function getSubjectTypes(): Promise<SubjectTypeInfo[]> {
  * Fetch consolidated Approvals Hub instances.
  * Spec: docs/APPROVALS-HUB-AND-ACTIONS.md (§3.1, §3.2, §3.3)
  */
-export async function getHubInstances(params?: HubQueryParams): Promise<HubInstancesResponse> {
+export async function getHubInstances(params?: HubQueryParams, signal?: AbortSignal): Promise<HubInstancesResponse> {
   const query = new URLSearchParams();
   if (params?.tab) query.set("tab", params.tab);
   if (params?.subjectType) query.set("subjectType", params.subjectType);
@@ -158,7 +158,7 @@ export async function getHubInstances(params?: HubQueryParams): Promise<HubInsta
 
   const qs = query.toString();
   const url = `/approval/instances${qs ? `?${qs}` : ""}`;
-  const response = await axios.get(url);
+  const response = await axios.get(url, { signal, timeout: 15000 });
   return response.data?.data ?? response.data;
 }
 
@@ -166,7 +166,7 @@ export async function getHubInstances(params?: HubQueryParams): Promise<HubInsta
  * Fetch Approvals Hub KPI strip and tab counts.
  * Accepts identical filters (excluding tab) so KPI figures strictly equal list figures.
  */
-export async function getHubSummary(params?: HubQueryParams): Promise<HubSummaryResponse> {
+export async function getHubSummary(params?: HubQueryParams, signal?: AbortSignal): Promise<HubSummaryResponse> {
   const query = new URLSearchParams();
   if (params?.subjectType) query.set("subjectType", params.subjectType);
   if (params?.stepKey) query.set("stepKey", params.stepKey);
@@ -180,7 +180,7 @@ export async function getHubSummary(params?: HubQueryParams): Promise<HubSummary
 
   const qs = query.toString();
   const url = `/approval/instances/summary${qs ? `?${qs}` : ""}`;
-  const response = await axios.get(url);
+  const response = await axios.get(url, { signal, timeout: 15000 });
   return response.data?.data ?? response.data;
 }
 

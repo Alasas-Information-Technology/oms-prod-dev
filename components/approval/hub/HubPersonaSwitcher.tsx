@@ -84,10 +84,11 @@ export const HUB_PERSONAS: Record<string, PersonaDefinition> = {
 };
 
 interface HubPersonaSwitcherProps {
+  onPersonaReady?: (persona: PersonaDefinition) => void;
   onPersonaChange: (persona: PersonaDefinition) => void;
 }
 
-export function HubPersonaSwitcher({ onPersonaChange }: HubPersonaSwitcherProps) {
+export function HubPersonaSwitcher({ onPersonaChange, onPersonaReady }: HubPersonaSwitcherProps) {
   const [activePersonaKey, setActivePersonaKey] = useState<string>("ADMINISTRATOR");
 
   useEffect(() => {
@@ -97,6 +98,7 @@ export function HubPersonaSwitcher({ onPersonaChange }: HubPersonaSwitcherProps)
         const parsed = JSON.parse(saved);
         if (parsed.id && HUB_PERSONAS[parsed.id]) {
           setActivePersonaKey(parsed.id);
+          onPersonaReady?.(HUB_PERSONAS[parsed.id]);
           return;
         }
       } catch {
@@ -106,7 +108,8 @@ export function HubPersonaSwitcher({ onPersonaChange }: HubPersonaSwitcherProps)
     // Default to Administrator initially
     const def = HUB_PERSONAS.ADMINISTRATOR;
     localStorage.setItem("diez_active_persona", JSON.stringify(def));
-  }, []);
+    onPersonaReady?.(def);
+  }, [onPersonaReady]);
 
   const handleSelect = (key: string) => {
     const p = HUB_PERSONAS[key];

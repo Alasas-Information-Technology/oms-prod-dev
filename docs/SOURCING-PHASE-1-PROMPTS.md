@@ -26,7 +26,7 @@ The approval configuration series (AC, UI) stays on hold; nothing here depends o
 | 4 | Antigravity | SC2 | SC1 | Internal read side, eligibility, brief, invite |
 | 5 | Codex | SU1 | SC2 | My sourcing, the case page and the invite dialog |
 | 6 | Antigravity | SC3 | SC2 | Vendor portal API: answer, upload, duplicates, withdraw, replace |
-| 7 | Codex | SU2 | SC3 | Vendor portal screens made real |
+| 7 | Codex | ~~SU2~~ | | **Replaced (26 Nov) by VU2 in `VENDOR-PORTAL-PROMPTS.md`.** Do not run SU2 |
 | 8 | Antigravity | SC4 | SC3 | Jobs (deadline, reminders, retention), extend, batch, close, cancel, reassign, email gate |
 | 9 | Antigravity | SC5 🛑 | SC4 | CVs for HR, overview, dev cases, full proof |
 | 10 | Codex | SU3 | SC5 | Board actions, CVs tab, overview, reassign |
@@ -258,6 +258,8 @@ TASK SU1: spec 6.1, 6.2 S1 to S3, 8.1 (cases, case, events, eligible-vendors, br
 
 ## SU2. Vendor portal made real (needs SC3)
 
+> **Replaced on 26 Nov 2026 by VU2 of `VENDOR-PORTAL-PROMPTS.md`** (the redesigned, mobile-first, English and Arabic portal). Do not run SU2. Its test F-4 is covered by F-V2.
+
 ````
 [FRONTEND RULES]
 
@@ -306,6 +308,7 @@ TASK SU4: spec 4, 6.2 S6; settings API (8.1, shapes of APPROVAL-CONFIG-AND-SETTI
 [FRONTEND RULES]
 
 TASK SU5: FINISH.
+NOTE (26 Nov): the vendor portal pages are now built by the VU series of VENDOR-PORTAL-PROMPTS.md. Leave out V1, V2, F-5 and the vendor upload form below; VU5 covers them.
 1. axe through Playwright on S1, S2 (with a dialog open), S4, the settings page, V1 and V2. Fix serious and critical issues; list the rest.
 2. 390 px and 1440 px: no horizontal page scroll on every screen of this series.
 3. prefers-reduced-motion: no animation.

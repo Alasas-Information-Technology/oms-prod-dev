@@ -1,23 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense } from "react";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  Search,
-  Users,
-  Briefcase,
-  AlertCircle,
-  Clock,
-  FileText,
-  RotateCcw,
-  Building,
-  ArrowRight,
-  AlertTriangle,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ReassignCaseDialog } from "@/components/sourcing/ReassignCaseDialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MagicCard } from "@/components/ui/magic-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -26,14 +14,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MagicCard } from "@/components/ui/magic-card";
-import { getComplementaryColor } from "@/lib/utils/colors";
-import { cn } from "@/lib/utils";
-import { SourcingOverviewResponse } from "@/lib/sourcing/types";
 import { getSourcingOverview } from "@/lib/sourcing/api";
 import { formatSourcingDate } from "@/lib/sourcing/date-utils";
-import { ReassignCaseDialog } from "@/components/sourcing/ReassignCaseDialog";
+import { SourcingOverviewResponse } from "@/lib/sourcing/types";
+import { cn } from "@/lib/utils";
+import { getComplementaryColor } from "@/lib/utils/colors";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  Building,
+  Clock,
+  FileText,
+  RotateCcw,
+  Search,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 
 function getStageStyle(stageText?: string) {
   const normalized = (stageText || "").toUpperCase();
@@ -184,7 +184,7 @@ function SourcingOverviewContent() {
           const errorObj = err as { response?: { data?: { message?: string } } };
           setError(
             errorObj?.response?.data?.message ||
-              "Failed to load sourcing overview."
+            "Failed to load sourcing overview."
           );
           setLoading(false);
         }
@@ -728,8 +728,8 @@ function SourcingOverviewContent() {
                             sharePct >= 80
                               ? "success"
                               : sharePct >= 50
-                              ? "warning"
-                              : "danger"
+                                ? "warning"
+                                : "danger"
                           }
                           className="text-xs font-semibold px-2 py-0.5 rounded-full"
                         >
