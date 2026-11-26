@@ -93,6 +93,10 @@ export interface VendorHelpResponse {
   hoursText: string | null;
 }
 
+export type VendorCompanyDocumentItem = VendorCompanyDocument;
+export type VendorUserItem = VendorAccountUser;
+export type VendorUsersResponse = VendorAccountUsersResponse;
+
 export interface VendorCompanyResponse {
   company: {
     name: string;

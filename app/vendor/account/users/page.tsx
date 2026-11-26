@@ -1,233 +1,402 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AccountErrorSummary, AccountHeading, AccountLoadError, AccountLoading,
-  accountAction, accountCard, accountField, accountPrimary, focusAccountErrors, type AccountFormError,
-} from "@/components/vendor-portal/AccountUi";
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import * as React from "react";
+import Link from "next/link";
+import { ArrowLeft, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { vendorAccountApi, vendorAccountError } from "@/lib/vendor-portal/account-api";
-import { TONE_CHIP_CLASSES } from "@/lib/vendor-portal/api";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import {
+  createVendorUser,
+  getVendorUsers,
+  updateVendorUser,
+} from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
-import type { VendorAccountUser, VendorAccountUsersResponse, VendorUserCreate, VendorUserUpdate } from "@/lib/vendor-portal/types";
+import type { VendorUserItem, VendorUsersResponse } from "@/lib/vendor-portal/types";
+import { cn } from "@/lib/utils";
 
-const usersForm = "company-user";
-const defaultFields: VendorUserCreate = { displayName: "", email: "", isVendorAdmin: false };
-const statusTones = { ACTIVE: "success", INVITED: "info", INACTIVE: "neutral" } as const;
+function extractApiError(err: unknown, fallback: string): string {
+  const e = err as {
+    response?: {
+      data?: {
+        message?: string;
+        details?: { errors?: Array<{ message?: string }> };
+        error?: {
+          message?: string;
+          details?: { errors?: Array<{ message?: string }> };
+        };
+      };
+    };
+    message?: string;
+  };
+  const body = e?.response?.data?.error ?? e?.response?.data;
+  const firstField = body?.details?.errors?.[0]?.message;
+  return firstField ?? body?.message ?? e?.message ?? fallback;
+}
 
 export default function VendorUsersPage() {
-  const { me, loading, lang, t } = useVendorPortal();
-  const queryClient = useQueryClient();
-  const queryKey = ["vendor-account", me?.vendor.vendorId, lang, "users", me?.user.userId] as const;
-  const users = useQuery({
-    queryKey, queryFn: () => vendorAccountApi.users(lang),
-    enabled: !loading && Boolean(me), staleTime: 60_000, retry: false,
-  });
+  const { lang, t } = useVendorPortal();
+  const [data, setData] = React.useState<VendorUsersResponse | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(false);
+  const [actionErr, setActionErr] = React.useState<string | null>(null);
+  const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [confirmDeactivateId, setConfirmDeactivateId] = React.useState<string | null>(null);
 
-  const [open, setOpen] = useState(false);
-  const [discard, setDiscard] = useState(false);
-  const [fields, setFields] = useState(defaultFields);
-  const [formErrors, setFormErrors] = useState<AccountFormError[]>([]);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
-  const [confirmUser, setConfirmUser] = useState<VendorAccountUser | null>(null);
-  const [busy, setBusy] = useState(false);
-  const pending = useRef(false);
-  const statusTrigger = useRef<HTMLButtonElement>(null);
-  const cancelTrigger = useRef<HTMLButtonElement>(null);
-  const dirty = Boolean(fields.displayName || fields.email || fields.isVendorAdmin);
+  // Add user sheet
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [newName, setNewName] = React.useState("");
+  const [newEmail, setNewEmail] = React.useState("");
+  const [newAdmin, setNewAdmin] = React.useState(false);
+  const [addErr, setAddErr] = React.useState<string | null>(null);
+  const [adding, setAdding] = React.useState(false);
 
-  function recordUser(user: VendorAccountUser) {
-    queryClient.setQueryData<VendorAccountUsersResponse>(queryKey, (current) => {
-      if (!current) return current;
-      const existing = current.items.some(({ userId }) => userId === user.userId);
-      const items = existing ? current.items.map((item) => item.userId === user.userId ? user : item) : [user, ...current.items];
-      return { ...current, items };
-    });
-    void queryClient.invalidateQueries({
-      queryKey: ["vendor-account", queryKey[1]],
-      predicate: ({ queryKey: key }) => key[3] === "users" && (key[2] !== lang || key[4] !== queryKey[4]),
-      refetchType: "none",
-    });
-  }
+  const load = React.useCallback(
+    async (fromEffect = false) => {
+      if (!fromEffect) {
+        setLoading(true);
+        setError(false);
+      }
+      try {
+        const res = await getVendorUsers(lang);
+        setData(res);
+        setError(false);
+      } catch {
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [lang],
+  );
 
-  function closeSheet() {
-    setFields(defaultFields);
-    setFormErrors([]);
-    setDiscard(false);
-    setOpen(false);
-  }
+  React.useEffect(() => {
+    void Promise.resolve().then(() => load(true));
+  }, [load]);
 
-  function changeSheet(next: boolean) {
-    if (pending.current) return;
-    if (next) setOpen(true);
-    else if (dirty) setDiscard(true);
-    else closeSheet();
-  }
+  const replaceUserRow = (updated: VendorUserItem) => {
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((u) => (u.userId === updated.userId ? updated : u)),
+          }
+        : prev,
+    );
+  };
 
-  async function addUser(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setFormErrors([]);
+  const handleToggleAdmin = async (user: VendorUserItem) => {
+    setBusyId(user.userId);
+    setActionErr(null);
     try {
-      recordUser(await vendorAccountApi.addUser({
-        ...fields, displayName: fields.displayName.trim(), email: fields.email.trim(),
-      }, lang));
-      closeSheet();
-    } catch (error) {
-      const response = vendorAccountError(error);
-      setFormErrors(response?.details?.errors?.length
-        ? response.details.errors.map(({ field, message }) => ({ field: ["displayName", "email"].includes(field) ? field : undefined, message }))
-        : [{ message: response?.message || t("common.requestFailed") }]);
-      focusAccountErrors(usersForm);
+      const updated = await updateVendorUser(
+        user.userId,
+        { isVendorAdmin: !user.isVendorAdmin },
+        lang,
+      );
+      replaceUserRow(updated);
+    } catch (err) {
+      setActionErr(extractApiError(err, "Could not update user role."));
     } finally {
-      pending.current = false;
-      setBusy(false);
+      setBusyId(null);
     }
-  }
+  };
 
-  async function updateUser(user: VendorAccountUser, change: VendorUserUpdate, confirmed: boolean) {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setActionError(null);
-    setStatusError(null);
+  const handleToggleActive = async (user: VendorUserItem, nextActive: boolean) => {
+    setBusyId(user.userId);
+    setActionErr(null);
     try {
-      recordUser(await vendorAccountApi.updateUser(user.userId, change, lang));
-      if (confirmed) setConfirmUser(null);
-    } catch (error) {
-      const message = vendorAccountError(error)?.message || t("common.requestFailed");
-      if (confirmed) setStatusError(message);
-      else setActionError(message);
+      const updated = await updateVendorUser(user.userId, { isActive: nextActive }, lang);
+      replaceUserRow(updated);
+      setConfirmDeactivateId(null);
+    } catch (err) {
+      setActionErr(extractApiError(err, "Could not update user status."));
     } finally {
-      pending.current = false;
-      setBusy(false);
+      setBusyId(null);
     }
-  }
+  };
+
+  const handleAddUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !newEmail.trim()) {
+      setAddErr("Name and email are required.");
+      return;
+    }
+    setAdding(true);
+    setAddErr(null);
+    try {
+      const created = await createVendorUser(
+        {
+          displayName: newName.trim(),
+          email: newEmail.trim(),
+          isVendorAdmin: newAdmin,
+        },
+        lang,
+      );
+      setData((prev) =>
+        prev ? { ...prev, items: [created, ...prev.items] } : prev,
+      );
+      setAddOpen(false);
+      setNewName("");
+      setNewEmail("");
+      setNewAdmin(false);
+      toast.success(t("common.save"));
+    } catch (err) {
+      setAddErr(extractApiError(err, "Could not add user."));
+    } finally {
+      setAdding(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <AccountHeading>{t("account.users")}</AccountHeading>
-        {users.data?.canManage && (
-          <Sheet open={open} onOpenChange={changeSheet}>
-            <SheetTrigger asChild><Button className={accountPrimary}>{t("users.add")}</Button></SheetTrigger>
-            <SheetContent side="bottom" aria-describedby={undefined}
-              className="mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto rounded-t-xl border-border bg-[var(--surface)] p-4 motion-reduce:animate-none [&>button:last-child]:hidden sm:p-6">
-              <SheetTitle className="text-lg">{t("users.add")}</SheetTitle>
-              <form onSubmit={addUser} noValidate className="space-y-4" aria-busy={open && busy}>
-                <AccountErrorSummary idPrefix={usersForm} errors={formErrors} />
-                {(["displayName", "email"] as const).map((field) => {
-                  const message = formErrors.find((error) => error.field === field)?.message;
-                  const id = `${usersForm}-${field}`;
-                  return (
-                    <div key={field} className="space-y-2">
-                      <Label htmlFor={id}>{t(field === "displayName" ? "account.name" : "account.email")}</Label>
-                      <Input id={id} className={accountField} value={fields[field]} required disabled={busy}
-                        type={field === "email" ? "email" : "text"} dir={field === "email" ? "ltr" : "auto"}
-                        autoComplete={field === "email" ? "email" : "name"} aria-invalid={Boolean(message)}
-                        aria-describedby={message ? `${id}-error` : undefined}
-                        onChange={(event) => {
-                          setFields({ ...fields, [field]: event.currentTarget.value });
-                          setFormErrors((errors) => errors.filter((error) => error.field !== field));
-                        }} />
-                      {message && <p id={`${id}-error`} className="text-sm">{message}</p>}
-                    </div>
-                  );
-                })}
-                <div className="flex w-fit items-center">
-                  <Checkbox id="company-user-admin" checked={fields.isVendorAdmin} disabled={busy}
-                    className="size-11 border-[var(--field-border)] text-secondary hover:border-[var(--field-border)] focus-visible:ring-secondary motion-reduce:transition-none motion-reduce:[&>span]:animate-none"
-                    onCheckedChange={(checked) => setFields({ ...fields, isVendorAdmin: checked === true })} />
-                  <Label htmlFor="company-user-admin" className="flex min-h-11 cursor-pointer items-center px-2">{t("users.admin")}</Label>
-                </div>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button ref={cancelTrigger} type="button" variant="outline" className={accountAction} onClick={() => changeSheet(false)} disabled={busy}>{t("common.cancel")}</Button>
-                  <Button type="submit" className={accountPrimary} disabled={busy}>{t("common.save")}</Button>
-                </div>
-              </form>
-            </SheetContent>
-          </Sheet>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/vendor"
+            aria-label={t("nav.home")}
+            className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          >
+            <ArrowLeft className="size-5 rtl:rotate-180" />
+          </Link>
+          <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)] font-[var(--font-display)]">
+            {t("account.users")}
+          </h1>
+        </div>
+
+        {data?.canManage && (
+          <Button
+            type="button"
+            onClick={() => {
+              setAddErr(null);
+              setAddOpen(true);
+            }}
+            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold gap-1.5"
+          >
+            <Plus className="size-4" />
+            <span>{t("users.add")}</span>
+          </Button>
         )}
       </div>
 
-      {loading || (Boolean(me) && users.isPending) ? <AccountLoading /> : users.isError && !users.data ? (
-        <AccountLoadError error={vendorAccountError(users.error)} retry={() => void users.refetch()} />
-      ) : users.data && (
-        <>
-          {actionError && <p role="alert" className={accountCard}>{actionError}</p>}
-          <ul className="space-y-3">
-            {users.data.items.map((user) => (
-              <li key={user.userId} className={`${accountCard} flex flex-wrap justify-between gap-3`}>
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="min-w-0 wrap-anywhere font-semibold"><bdi>{user.displayName}</bdi></h2>
-                    <Badge variant="outline" className={TONE_CHIP_CLASSES[statusTones[user.status]]}>{user.statusText}</Badge>
-                  </div>
-                  <p className="text-sm text-[var(--text-secondary)]">{t(user.isVendorAdmin ? "users.admin" : "users.member")}</p>
-                  {user.lastSignInText && <p className="text-sm text-[var(--text-secondary)]">{t("users.lastSignIn")} <bdi>{user.lastSignInText}</bdi></p>}
-                </div>
-                {users.data.canManage && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" className={accountAction} disabled={busy} onClick={() => void updateUser(user, { isVendorAdmin: !user.isVendorAdmin }, false)}>
-                      {t(user.isVendorAdmin ? "users.removeAdmin" : "users.makeAdmin")}
-                    </Button>
-                    <Button variant="outline" className={accountAction} disabled={busy} onClick={(event) => {
-                      statusTrigger.current = event.currentTarget;
-                      setStatusError(null);
-                      setConfirmUser(user);
-                    }}>{t(user.status === "INACTIVE" ? "users.reactivate" : "users.deactivate")}</Button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
+      {actionErr && (
+        <div
+          role="alert"
+          className="rounded-[12px] border border-[#8A2A22] bg-[#F3D9D4] text-[#8A2A22] p-3 text-sm font-medium"
+        >
+          {actionErr}
+        </div>
       )}
 
-      <AlertDialog open={discard} onOpenChange={setDiscard}>
-        <AlertDialogContent aria-describedby={undefined} className="motion-reduce:animate-none" onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          cancelTrigger.current?.focus();
-        }}>
-          <AlertDialogTitle>{t("common.discard")}</AlertDialogTitle>
-          <AlertDialogFooter>
-            <AlertDialogCancel className={accountAction}>{t("common.cancel")}</AlertDialogCancel>
-            <Button className={accountPrimary} onClick={closeSheet}>{t("common.confirm")}</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {loading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-24 w-full rounded-[12px]" />
+          <Skeleton className="h-24 w-full rounded-[12px]" />
+        </div>
+      ) : error || !data ? (
+        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <p className="text-base text-[var(--text-primary)]">
+            Could not load users. Please try again.
+          </p>
+          <Button
+            type="button"
+            onClick={() => void load()}
+            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+          >
+            Retry
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {data.items.map((u) => {
+            const isActive = u.status !== "INACTIVE";
+            const isBusy = busyId === u.userId;
+            return (
+              <article
+                key={u.userId}
+                className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-base font-semibold text-[var(--text-primary)]">
+                        <bdi>{u.displayName}</bdi>
+                      </p>
+                      <Badge className="rounded-full px-2 py-0.5 text-xs font-medium bg-[var(--primary-tint)] text-[var(--secondary)] border-transparent">
+                        {u.isVendorAdmin ? t("users.admin") : t("users.member")}
+                      </Badge>
+                    </div>
+                    {u.lastSignInText && (
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        {u.lastSignInText}
+                      </p>
+                    )}
+                  </div>
 
-      <AlertDialog open={Boolean(confirmUser)} onOpenChange={(next) => {
-        if (!next && !pending.current) setConfirmUser(null);
-      }}>
-        <AlertDialogContent aria-describedby={undefined} className="motion-reduce:animate-none" onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          statusTrigger.current?.focus();
-        }}>
-          {confirmUser && (
-            <>
-              <AlertDialogTitle>{t(confirmUser.status === "INACTIVE" ? "users.reactivate" : "users.deactivate")}</AlertDialogTitle>
-              <p className="wrap-anywhere"><bdi>{confirmUser.displayName}</bdi></p>
-              {statusError && <p role="alert">{statusError}</p>}
-              <AlertDialogFooter>
-                <AlertDialogCancel className={accountAction} disabled={busy}>{t("common.cancel")}</AlertDialogCancel>
-                <Button className={accountPrimary} disabled={busy}
-                  onClick={() => void updateUser(confirmUser, { isActive: confirmUser.status === "INACTIVE" }, true)}>{t("common.confirm")}</Button>
-              </AlertDialogFooter>
-            </>
-          )}
-        </AlertDialogContent>
-      </AlertDialog>
+                  <Badge
+                    className={cn(
+                      "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium border-transparent",
+                      u.status === "ACTIVE"
+                        ? "bg-[#DCEBDD] text-[#1F5C31]"
+                        : u.status === "INVITED"
+                          ? "bg-[#DCE7EF] text-[#27506D]"
+                          : "bg-[#E9E9E8] text-[#595D6B]",
+                    )}
+                  >
+                    {u.statusText}
+                  </Badge>
+                </div>
+
+                {data.canManage && (
+                  <div className="pt-2 border-t border-[var(--border)] flex items-center gap-2 flex-wrap">
+                    {confirmDeactivateId === u.userId ? (
+                      <div className="flex items-center gap-2 w-full flex-wrap">
+                        <span className="text-xs text-[var(--text-secondary)] me-auto">
+                          {t("users.deactivate")}?
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isBusy}
+                          onClick={() => setConfirmDeactivateId(null)}
+                          className="min-h-[44px] border-[var(--field-border)]"
+                        >
+                          {t("common.cancel")}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isBusy}
+                          onClick={() => void handleToggleActive(u, false)}
+                          className="min-h-[44px] bg-[#8A2A22] text-white hover:bg-[#70221B]"
+                        >
+                          {t("common.confirm")}
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        {isActive && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isBusy}
+                            onClick={() => void handleToggleAdmin(u)}
+                            className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-medium"
+                          >
+                            {u.isVendorAdmin
+                              ? t("users.removeAdmin")
+                              : t("users.makeAdmin")}
+                          </Button>
+                        )}
+                        {isActive ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isBusy}
+                            onClick={() => setConfirmDeactivateId(u.userId)}
+                            className="min-h-[44px] border-[var(--field-border)] text-[var(--text-primary)]"
+                          >
+                            {t("users.deactivate")}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isBusy}
+                            onClick={() => void handleToggleActive(u, true)}
+                            className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-semibold"
+                          >
+                            {t("users.reactivate")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add User Sheet */}
+      <Sheet open={addOpen} onOpenChange={setAddOpen}>
+        <SheetContent side="bottom" className="max-w-[720px] mx-auto rounded-t-[16px]">
+          <SheetHeader>
+            <SheetTitle>{t("users.add")}</SheetTitle>
+          </SheetHeader>
+          <form onSubmit={(e) => void handleAddUser(e)} className="space-y-4 py-4">
+            {addErr && (
+              <p role="alert" className="text-sm text-[#8A2A22] font-medium">
+                {addErr}
+              </p>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="add-user-name">Name</Label>
+              <Input
+                id="add-user-name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="min-h-[44px] border-[var(--field-border)]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="add-user-email">Email</Label>
+              <Input
+                id="add-user-email"
+                type="email"
+                dir="ltr"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className="min-h-[44px] border-[var(--field-border)]"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-1">
+              <Label htmlFor="add-user-admin" className="cursor-pointer">
+                {t("users.admin")}
+              </Label>
+              <Switch
+                id="add-user-admin"
+                checked={newAdmin}
+                onCheckedChange={setNewAdmin}
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={adding}
+                onClick={() => setAddOpen(false)}
+                className="min-h-[44px] flex-1 border-[var(--field-border)]"
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button
+                type="submit"
+                disabled={adding}
+                className="min-h-[44px] flex-1 bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold"
+              >
+                {t("common.save")}
+              </Button>
+            </div>
+          </form>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

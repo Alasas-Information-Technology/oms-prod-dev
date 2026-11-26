@@ -1,5 +1,8 @@
 import api from "@/lib/api/axios";
 import type {
+  VendorCompanyDocumentItem,
+  VendorCompanyDocumentsResponse,
+  VendorCompanyResponse,
   VendorHelpResponse,
   VendorHomeResponse,
   VendorLang,
@@ -8,6 +11,8 @@ import type {
   VendorNotificationsResponse,
   VendorTarget,
   VendorTone,
+  VendorUserItem,
+  VendorUsersResponse,
 } from "./types";
 
 let activeLang: VendorLang = "en";
@@ -115,6 +120,71 @@ export async function getVendorHelp(lang?: VendorLang): Promise<VendorHelpRespon
   const { data } = await api.get<VendorHelpResponse>("/vendor/portal/help", {
     headers: vendorHeaders(lang),
   });
+  return data;
+}
+
+export async function getVendorCompany(lang?: VendorLang): Promise<VendorCompanyResponse> {
+  const { data } = await api.get<VendorCompanyResponse>("/vendor/account/company", {
+    headers: vendorHeaders(lang),
+  });
+  return data;
+}
+
+export async function getVendorCompanyDocuments(
+  lang?: VendorLang,
+): Promise<VendorCompanyDocumentsResponse> {
+  const { data } = await api.get<VendorCompanyDocumentsResponse>(
+    "/vendor/account/documents",
+    { headers: vendorHeaders(lang) },
+  );
+  return data;
+}
+
+export async function uploadVendorCompanyDocument(
+  requirementId: string,
+  formData: FormData,
+  lang?: VendorLang,
+): Promise<VendorCompanyDocumentItem> {
+  const { data } = await api.post<VendorCompanyDocumentItem>(
+    `/vendor/account/documents/${requirementId}`,
+    formData,
+    {
+      headers: {
+        ...vendorHeaders(lang),
+        "Content-Type": "multipart/form-data",
+      },
+    },
+  );
+  return data;
+}
+
+export async function getVendorUsers(lang?: VendorLang): Promise<VendorUsersResponse> {
+  const { data } = await api.get<VendorUsersResponse>("/vendor/account/users", {
+    headers: vendorHeaders(lang),
+  });
+  return data;
+}
+
+export async function createVendorUser(
+  payload: { displayName: string; email: string; isVendorAdmin: boolean },
+  lang?: VendorLang,
+): Promise<VendorUserItem> {
+  const { data } = await api.post<VendorUserItem>("/vendor/account/users", payload, {
+    headers: vendorHeaders(lang),
+  });
+  return data;
+}
+
+export async function updateVendorUser(
+  userId: string,
+  payload: { isVendorAdmin?: boolean; isActive?: boolean },
+  lang?: VendorLang,
+): Promise<VendorUserItem> {
+  const { data } = await api.put<VendorUserItem>(
+    `/vendor/account/users/${userId}`,
+    payload,
+    { headers: vendorHeaders(lang) },
+  );
   return data;
 }
 
