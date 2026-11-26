@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
+const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
-if (approvalConfigurationRun && existsSync(envFile)) loadEnvFile(envFile);
+if ((approvalConfigurationRun || vendorPortalRun) && existsSync(envFile)) loadEnvFile(envFile);
 
 const apiPort = Number(process.env.E2E_API_PORT || 4000);
 const webPort = Number(process.env.E2E_WEB_PORT || 3000);
@@ -31,8 +32,12 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: approvalConfigurationRun ? './e2e/approval-configuration.setup.ts' : './e2e/global-setup.ts',
-  globalTeardown: approvalConfigurationRun ? undefined : './e2e/global-teardown.ts',
+  globalSetup: approvalConfigurationRun
+    ? './e2e/approval-configuration.setup.ts'
+    : vendorPortalRun
+      ? './e2e/vendor-portal.setup.ts'
+      : './e2e/global-setup.ts',
+  globalTeardown: approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
     trace: 'off',

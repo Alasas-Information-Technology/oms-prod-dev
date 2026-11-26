@@ -43,6 +43,7 @@ export function buildBackendHeaders(
   const allowedHeaders = [
     "content-type",
     "accept",
+    "accept-language",
     "idempotency-key",
     "x-correlation-id",
     "user-agent",
@@ -187,6 +188,9 @@ export async function proxyToBackend(
       );
     }
 
+    const contentLang = response.headers.get("content-language");
+    const jsonHeaders = contentLang ? { "Content-Language": contentLang } : undefined;
+
     const unwrap =
       options?.unwrapEnvelope !== false;
 
@@ -196,11 +200,15 @@ export async function proxyToBackend(
       "data" in object
     ) {
       return NextResponse.json(
-        object.data
+        object.data,
+        jsonHeaders ? { headers: jsonHeaders } : undefined,
       );
     }
 
-    return NextResponse.json(payload);
+    return NextResponse.json(
+      payload,
+      jsonHeaders ? { headers: jsonHeaders } : undefined,
+    );
   } catch {
     return NextResponse.json(
       {
