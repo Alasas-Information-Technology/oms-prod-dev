@@ -149,10 +149,14 @@ export function VendorShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          aria-label={me?.vendor.name ? `${me.vendor.name} — ${t("account.company")}` : t("account.company")}
+          aria-label={
+            me?.vendor.name
+              ? `${me.vendor.initials} — ${me.vendor.name} — ${t("account.company")}`
+              : `V — ${t("account.company")}`
+          }
           className="size-11 rounded-full bg-[var(--secondary)] text-white text-sm font-semibold flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--secondary)]"
         >
-          {me?.vendor.initials ?? "V"}
+          <span aria-hidden="true">{me?.vendor.initials ?? "V"}</span>
         </button>
 
         <Link
@@ -175,12 +179,19 @@ export function VendorShell({ children }: { children: React.ReactNode }) {
 
         <Link
           href="/vendor/notifications"
-          aria-label={t("account.notifications")}
+          aria-label={
+            unread > 0
+              ? `${unread > 99 ? "99+" : unread} ${t("account.notifications")}`
+              : t("account.notifications")
+          }
           className="relative size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)] transition-colors shrink-0"
         >
-          <Bell className="size-5" />
+          <Bell className="size-5" aria-hidden="true" />
           {unread > 0 && (
-            <span className="absolute top-1.5 end-1.5 min-w-4 h-4 px-1 rounded-full bg-[var(--secondary)] text-white text-[11px] font-semibold flex items-center justify-center leading-none">
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 end-1.5 min-w-4 h-4 px-1 rounded-full bg-[var(--secondary)] text-white text-[11px] font-semibold flex items-center justify-center leading-none"
+            >
               {unread > 99 ? "99+" : unread}
             </span>
           )}

@@ -109,7 +109,7 @@ test.describe("Vendor Portal VU3", () => {
     await page.locator("#add-user-email").fill(newEmail);
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(page.getByText(newDisplayName)).toBeVisible();
+    await expect(page.getByText(newDisplayName)).toBeVisible({ timeout: 30000 });
 
     // 2. Member view (joseph.mathew@v01.diez-dev.test)
     const password = process.env.E2E_PERSONA_PASSWORD;

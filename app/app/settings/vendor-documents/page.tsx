@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { History, Plus, RefreshCw, X } from "lucide-react";
+import { Building2, CheckCircle2, ChevronDown, History, Plus, RefreshCw, Search, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,9 @@ import type {
   RequirementScope,
   VendorDocumentRequirement,
 } from "@/lib/vendor-compliance/types";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SettingsHeading, SettingsSummary, settingsColumnsClass, settingsToolbarClass, settingsWorkspaceClass } from "@/components/oms/settings/SettingsWorkspace";
 
 interface FormState {
   code: string;
@@ -130,6 +133,9 @@ export default function VendorDocumentSettingsPage() {
   const [companyItems, setCompanyItems] = React.useState<VendorDocumentRequirement[]>([]);
   const [personItems, setPersonItems] = React.useState<VendorDocumentRequirement[]>([]);
   const [options, setOptions] = React.useState<RequirementOptionsResponse | null>(null);
+  const [scope, setScope] = React.useState<RequirementScope>("COMPANY");
+  const [search, setSearch] = React.useState("");
+  const [loaded, setLoaded] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -166,6 +172,8 @@ export default function VendorDocumentSettingsPage() {
       setCompanyItems(comp.items);
       setPersonItems(pers.items);
       setOptions(opts);
+      setLoaded(true);
+      return [...comp.items, ...pers.items];
       setError(null);
     } catch (err) {
       setError(extractError(err).message);
@@ -271,6 +279,7 @@ export default function VendorDocumentSettingsPage() {
       } else {
         await createRequirement(payload);
       }
+      setScope(form.scope);
       setSheetOpen(false);
       toast.success("Requirement saved.");
       await loadAll();
@@ -282,14 +291,16 @@ export default function VendorDocumentSettingsPage() {
   };
 
   const handleReloadStale = async () => {
-    await loadAll();
-    if (editingId) {
-      const latest = [...companyItems, ...personItems].find(
+    const requirements = await loadAll();
+    if (editingId && requirements) {
+      const latest = requirements.find(
         (r) => r.requirementId === editingId,
       );
-      if (latest) setForm(fromRequirement(latest));
+      if (latest) {
+        setForm(fromRequirement(latest));
+        setSaveErr(null);
+      }
     }
-    setSaveErr(null);
   };
 
   const handleConfirmDeactivate = async () => {
@@ -333,144 +344,99 @@ export default function VendorDocumentSettingsPage() {
     }
   };
 
-  const renderGroup = (title: string, scope: RequirementScope, rows: VendorDocumentRequirement[]) => (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => openCreate(scope)}
-        >
-          <Plus className="size-4 mr-1" />
-          Add requirement
-        </Button>
-      </div>
-
-      <div className="rounded-lg border bg-card overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-muted-foreground text-xs">
-            <tr>
-              <th className="text-left p-3 font-medium">Name (EN / AR)</th>
-              <th className="text-left p-3 font-medium">Required</th>
-              {scope === "PERSON" && <th className="text-left p-3 font-medium">Location</th>}
-              <th className="text-left p-3 font-medium">Expiry</th>
-              <th className="text-left p-3 font-medium">Reminders</th>
-              <th className="text-left p-3 font-medium">HR check</th>
-              <th className="text-left p-3 font-medium">Active</th>
-              <th className="text-right p-3 font-medium">Held</th>
-              <th className="text-right p-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={scope === "PERSON" ? 9 : 8} className="p-4 text-center text-muted-foreground">
-                  No requirements configured.
-                </td>
-              </tr>
-            ) : (
-              rows.map((r) => (
-                <tr key={r.requirementId} className="hover:bg-muted/20">
-                  <td className="p-3">
-                    <div className="font-medium text-foreground">{r.nameEn}</div>
-                    {r.nameAr && (
-                      <div dir="rtl" className="text-xs text-muted-foreground">
-                        {r.nameAr}
-                      </div>
-                    )}
-                    <div className="text-[11px] font-mono text-muted-foreground">{r.code}</div>
-                  </td>
-                  <td className="p-3">{r.mandatory ? "Yes" : "No"}</td>
-                  {scope === "PERSON" && (
-                    <td className="p-3 text-xs">
-                      {[r.appliesOnshore && "Onshore", r.appliesOffshore && "Offshore"]
-                        .filter(Boolean)
-                        .join(", ") || "—"}
-                    </td>
-                  )}
-                  <td className="p-3">{r.expiryRule ?? r.inherited?.expiryRule ?? "NONE"}</td>
-                  <td className="p-3 text-xs">{r.remindDays.join(", ") || "—"}</td>
-                  <td className="p-3">{r.hrCheck ? "Yes" : "No"}</td>
-                  <td className="p-3">
-                    <Badge variant={r.isActive ? "default" : "secondary"}>
-                      {r.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </td>
-                  <td className="p-3 text-right tabular-nums">{r.documentsHeld}</td>
-                  <td className="p-3 text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <Button type="button" size="sm" variant="ghost" onClick={() => openEdit(r)}>
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`History for ${r.nameEn}`}
-                        onClick={() => void openHistory(r)}
-                      >
-                        <History className="size-4" />
-                      </Button>
-                      {r.isActive && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setDeactivateReason("");
-                            setDeactivateErr(null);
-                            setDeactivateTarget(r);
-                          }}
-                        >
-                          Deactivate
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
+  const groups = [
+    { scope: "COMPANY", label: "Company documents", items: companyItems, icon: <Building2 /> },
+    { scope: "PERSON", label: "Person documents", items: personItems, icon: <Users /> },
+  ] as const;
+  const query = search.trim().toLowerCase();
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Vendor document requirements</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage company and person document requirements shown to suppliers.
-          </p>
-        </div>
-        <Button type="button" onClick={() => openCreate("COMPANY")}>
-          <Plus className="size-4 mr-1.5" />
-          Add requirement
-        </Button>
-      </div>
+    <div className={settingsWorkspaceClass}>
+      <SettingsHeading
+        title="Vendor document requirements"
+        description="Manage the company and person documents suppliers are asked to provide."
+        action={<Button className="bg-foreground text-background hover:bg-foreground/90" type="button" onClick={() => openCreate(scope)}><Plus aria-hidden="true" />Add requirement</Button>}
+      />
 
-      {loading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border p-5 space-y-3">
-          <p className="text-sm text-destructive">{error}</p>
-          <Button type="button" onClick={() => void loadAll()}>
-            Retry
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-8">
-          {renderGroup("Company documents", "COMPANY", companyItems)}
-          {renderGroup("Person documents", "PERSON", personItems)}
-        </div>
-      )}
+      <div className={settingsColumnsClass}>
+        <Tabs value={scope} onValueChange={(value) => setScope(value as RequirementScope)} className="min-w-0 gap-4">
+          <TabsList aria-label="Requirement groups" className="flex-wrap gap-x-4 gap-y-0 sm:gap-x-6">
+            {groups.map(group => (
+              <TabsTrigger key={group.scope} value={group.scope} className="min-h-10 gap-2 px-1">
+                {group.label}
+                {loaded && <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">{group.items.length}</span>}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <div role="group" aria-label="Requirement filters and refresh" className={settingsToolbarClass}>
+            <div className="relative min-w-0 flex-1">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input aria-label="Search requirements" placeholder="Search by name or code" value={search} onChange={event => setSearch(event.target.value)} className="h-8 min-h-0 bg-card pl-9 text-xs" />
+            </div>
+            <Button type="button" variant="ghost" size="sm" aria-label="Refresh requirements" title="Refresh requirements" disabled={loading} onClick={() => void loadAll()}>
+              <RefreshCw className={loading ? "motion-safe:animate-spin" : undefined} />
+            </Button>
+          </div>
+          {loading && <p role="status" className="sr-only">{loaded ? "Updating requirements" : "Loading requirements"}</p>}
+          {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} Use Refresh to try again.</p>}
+          {!loaded && loading && <Skeleton className="h-48 w-full rounded-xl" />}
+          {loaded && groups.map(group => {
+            const rows = group.items.filter(r => [r.nameEn, r.nameAr, r.code].some(value => value?.toLowerCase().includes(query)));
+            return (
+              <TabsContent key={group.scope} value={group.scope} className="min-w-0">
+                {rows.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                    {query ? "No requirements match your search." : "No requirements configured."}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,32rem),1fr))] items-start gap-3">
+                    {rows.map(r => (
+                      <article key={r.requirementId} className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="break-all font-mono text-xs text-muted-foreground">{r.code}</span>
+                          <Badge variant="outline" className={r.isActive ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "bg-muted text-muted-foreground"}>{r.isActive ? "Active" : "Inactive"}</Badge>
+                          <span className="text-xs text-muted-foreground">{r.mandatory ? "Required" : "Optional"}</span>
+                        </div>
+                        <div>
+                          <h2 className="break-words text-lg font-semibold tracking-tight">{r.nameEn}</h2>
+                          {r.nameAr && <p lang="ar" dir="rtl" className="w-fit break-words text-sm text-muted-foreground">{r.nameAr}</p>}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                          <span className="text-xs text-muted-foreground">{r.documentsHeld} {r.documentsHeld === 1 ? "document" : "documents"} held</span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Button type="button" size="sm" variant="outline" onClick={() => openEdit(r)}>Edit</Button>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => void openHistory(r)}><History aria-hidden="true" />History</Button>
+                            {r.isActive && <Button type="button" size="sm" variant="ghost" onClick={() => {
+                              setDeactivateReason("");
+                              setDeactivateErr(null);
+                              setDeactivateTarget(r);
+                            }}>Deactivate</Button>}
+                          </div>
+                        </div>
+                        <details className="group">
+                          <summary className="flex min-h-8 w-fit cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                            Requirement details <ChevronDown aria-hidden="true" className="size-3.5 motion-safe:transition-transform group-open:rotate-180" />
+                          </summary>
+                          <dl className="mt-2 grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm">
+                            <div><dt className="text-xs text-muted-foreground">Expiry date</dt><dd className="capitalize">{(r.expiryRule ?? r.inherited?.expiryRule ?? "NONE").toLowerCase()}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">Reminders before expiry</dt><dd>{r.remindDays.length ? `${r.remindDays.join(", ")} days` : "None"}</dd></div>
+                            <div><dt className="text-xs text-muted-foreground">HR check</dt><dd>{r.hrCheck ? "Required" : "Not required"}</dd></div>
+                            {group.scope === "PERSON" && <div><dt className="text-xs text-muted-foreground">Location</dt><dd>{[r.appliesOnshore && "Onshore", r.appliesOffshore && "Offshore"].filter(Boolean).join(", ") || "—"}</dd></div>}
+                          </dl>
+                        </details>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+            );
+          })}
+        </Tabs>
+        <SettingsSummary title="Requirements overview" rows={[
+          ...groups.map(group => ({ label: group.label, value: loaded ? group.items.length : "—", icon: group.icon })),
+          { label: "Active requirements", value: loaded ? [...companyItems, ...personItems].filter(item => item.isActive).length : "—", icon: <CheckCircle2 /> },
+        ]} />
+      </div>
 
       {/* Add / Edit Sheet */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -479,7 +445,7 @@ export default function VendorDocumentSettingsPage() {
             <SheetTitle>{editingId ? "Edit requirement" : "Add requirement"}</SheetTitle>
           </SheetHeader>
 
-          <form onSubmit={(e) => void handleSave(e)} className="space-y-4 py-4">
+          <form onSubmit={(e) => void handleSave(e)} className="space-y-4 px-4 pb-6 sm:px-6">
             {saveErr && (
               <div
                 role="alert"
@@ -802,7 +768,7 @@ export default function VendorDocumentSettingsPage() {
           <SheetHeader>
             <SheetTitle>History — {historyTitle}</SheetTitle>
           </SheetHeader>
-          <div className="py-4 space-y-3">
+          <div className="space-y-3 px-4 pb-6 sm:px-6">
             {historyLoading ? (
               <Skeleton className="h-24 w-full" />
             ) : historyItems.length === 0 ? (
@@ -835,7 +801,7 @@ export default function VendorDocumentSettingsPage() {
           <SheetHeader>
             <SheetTitle>Deactivate {deactivateTarget?.nameEn}</SheetTitle>
           </SheetHeader>
-          <div className="py-4 space-y-3">
+          <div className="space-y-3 px-4 pb-6 sm:px-6">
             <p className="text-sm text-muted-foreground">
               Documents already held by vendors are kept. New uploads will no longer be required.
             </p>

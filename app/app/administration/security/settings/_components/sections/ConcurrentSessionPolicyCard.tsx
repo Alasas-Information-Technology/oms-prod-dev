@@ -42,11 +42,11 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
   const autoRevoke = form.watch("autoRevokeOldestSession");
 
   return (
-    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+    <Card className="rounded-xl border border-border bg-card shadow-none">
       <CardHeader className="pb-4 border-b border-border/50">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="size-8 shrink-0 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Laptop className="size-4" />
             </div>
             <div>

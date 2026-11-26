@@ -413,7 +413,7 @@ function TenderDetailInner() {
           dir={briefIsLtrInRtl ? "ltr" : "auto"}
           className={cn(
             "rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed",
-            briefIsLtrInRtl && "text-left",
+            briefIsLtrInRtl && "text-start",
           )}
         >
           {brief.text}

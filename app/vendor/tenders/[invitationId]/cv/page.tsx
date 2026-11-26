@@ -336,7 +336,7 @@ function SendCvInner() {
 
       {/* File upload card */}
       <div className="space-y-2">
-        <Label htmlFor="cv-file-btn">{t("cv.file")}</Label>
+        <Label htmlFor="cv-file">{t("cv.file")}</Label>
         <input
           ref={fileInputRef}
           id="cv-file"

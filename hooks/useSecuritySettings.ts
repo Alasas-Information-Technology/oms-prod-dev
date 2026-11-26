@@ -28,18 +28,13 @@ export function useSecuritySettings() {
     const updateSettings = async (data: UpdateSecuritySettingsDto) => {
         try {
             setIsSaving(true);
-            // Optimistic update
-            const previousSettings = settings;
-            setSettings({ ...previousSettings, ...data } as SecuritySettingsResponseDto);
-            
             await axios.put('/api/internal/security/settings', data);
+            setSettings(data);
             setError(null);
             return true;
         } catch (err: any) {
             const errorMsg = err.response?.data?.message || err.message || 'Failed to update security settings';
             setError(errorMsg);
-            // Revert on error
-            fetchSettings();
             throw new Error(errorMsg);
         } finally {
             setIsSaving(false);
