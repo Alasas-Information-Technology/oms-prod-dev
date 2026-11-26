@@ -1,3 +1,4 @@
+import type { SettingsPageMeta } from "@/components/oms/settings/SettingsPagination";
 /**
  * API Client for Employee Documents & Files
  * Conforming to Spec Section 7.3.
@@ -115,6 +116,19 @@ export async function fetchDocumentTypes(
   const payload = response.data?.data ?? response.data;
   const rawList = Array.isArray(payload) ? payload : [];
   return rawList.map(normalizeDocumentType);
+}
+
+export async function fetchDocumentTypePage(
+  filters: { includeInactive: boolean; page: number; search: string; category?: string },
+  signal?: AbortSignal,
+) {
+  const response = await api.get("/workforce/document-types", { params: filters, signal });
+  const payload = response.data?.data ?? response.data;
+  return {
+    items: (payload.items as unknown[]).map(normalizeDocumentType),
+    pageInfo: payload.pageInfo as SettingsPageMeta,
+    metrics: payload.metrics as { total: number; active: number; mandatory: number; automated: number },
+  };
 }
 
 /**

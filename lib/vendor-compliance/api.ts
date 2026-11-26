@@ -1,3 +1,4 @@
+import type { SettingsPageMeta } from "@/components/oms/settings/SettingsPagination";
 import api from "@/lib/api/axios";
 import type {
   RequirementHistoryResponse,
@@ -17,6 +18,19 @@ export async function getRequirements(
   const { data } = await api.get<RequirementsListResponse>(
     `/vendor-compliance/requirements?scope=${scope}`,
   );
+  return data;
+}
+
+export async function getRequirementPage(scope: RequirementScope, page: number, search: string, signal?: AbortSignal) {
+  const { data } = await api.get<RequirementsListResponse & {
+    pageInfo: SettingsPageMeta;
+    counts: { company: number; person: number; active: number };
+  }>("/vendor-compliance/requirements", { params: { scope, page, search }, signal });
+  return data;
+}
+
+export async function getRequirement(id: string) {
+  const { data } = await api.get<VendorDocumentRequirement>(`/vendor-compliance/requirements/${encodeURIComponent(id)}`);
   return data;
 }
 
@@ -53,6 +67,13 @@ export async function getRequirementHistory(
 ): Promise<RequirementHistoryResponse> {
   const { data } = await api.get<RequirementHistoryResponse>(
     `/vendor-compliance/requirements/${id}/history`,
+  );
+  return data;
+}
+
+export async function getRequirementHistoryPage(id: string, page: number, signal?: AbortSignal) {
+  const { data } = await api.get<RequirementHistoryResponse & { pageInfo: SettingsPageMeta }>(
+    `/vendor-compliance/requirements/${encodeURIComponent(id)}/history`, { params: { page }, signal },
   );
   return data;
 }

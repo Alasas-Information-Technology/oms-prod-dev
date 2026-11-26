@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -19,22 +20,25 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createRequirement,
-  getRequirementHistory,
+  getRequirementHistoryPage,
   getRequirementOptions,
-  getRequirements,
+  getRequirement,
+  getRequirementPage,
   updateRequirement,
 } from "@/lib/vendor-compliance/api";
 import type {
   ExpiryRule,
   FileTypeOption,
-  RequirementHistoryItem,
-  RequirementOptionsResponse,
   RequirementScope,
   VendorDocumentRequirement,
 } from "@/lib/vendor-compliance/types";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SettingsHeading, SettingsSummary, settingsColumnsClass, settingsToolbarClass, settingsWorkspaceClass } from "@/components/oms/settings/SettingsWorkspace";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDebounce } from "@/hooks/useDebounce";
+import { SettingsPagination } from "@/components/oms/settings/SettingsPagination";
 
 interface FormState {
   code: string;
@@ -130,14 +134,23 @@ function extractError(err: unknown): { code?: string; message: string } {
 }
 
 export default function VendorDocumentSettingsPage() {
-  const [companyItems, setCompanyItems] = React.useState<VendorDocumentRequirement[]>([]);
-  const [personItems, setPersonItems] = React.useState<VendorDocumentRequirement[]>([]);
-  const [options, setOptions] = React.useState<RequirementOptionsResponse | null>(null);
+  const client = useQueryClient();
   const [scope, setScope] = React.useState<RequirementScope>("COMPANY");
   const [search, setSearch] = React.useState("");
-  const [loaded, setLoaded] = React.useState(false);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const query = useDebounce(search.trim(), 250);
+  const list = useQuery({
+    queryKey: ["vendor-requirements", scope, page, query],
+    queryFn: ({ signal }) => getRequirementPage(scope, page, query, signal),
+  });
+  const rows = list.data?.items ?? [];
+  const counts = list.data?.counts;
+  const loading = list.isFetching;
+  const error = list.error ? extractError(list.error).message : null;
+
+  React.useEffect(() => {
+    if (list.data && page > list.data.pageInfo.totalPages) setPage(list.data.pageInfo.totalPages);
+  }, [list.data, page]);
 
   // Add / Edit sheet
   const [sheetOpen, setSheetOpen] = React.useState(false);
@@ -147,44 +160,26 @@ export default function VendorDocumentSettingsPage() {
   const [saving, setSaving] = React.useState(false);
   const [saveErr, setSaveErr] = React.useState<{ code?: string; message: string } | null>(null);
 
-  // History drawer
-  const [historyOpen, setHistoryOpen] = React.useState(false);
-  const [historyTitle, setHistoryTitle] = React.useState("");
-  const [historyItems, setHistoryItems] = React.useState<RequirementHistoryItem[]>([]);
-  const [historyLoading, setHistoryLoading] = React.useState(false);
+  const [historyTarget, setHistoryTarget] = React.useState<VendorDocumentRequirement | null>(null);
+  const [historyPage, setHistoryPage] = React.useState(1);
+  const history = useQuery({
+    queryKey: ["vendor-requirement-history", historyTarget?.requirementId, historyPage],
+    queryFn: ({ signal }) => getRequirementHistoryPage(historyTarget!.requirementId, historyPage, signal),
+    enabled: Boolean(historyTarget),
+  });
+  const historyItems = history.data?.items ?? [];
 
   // Deactivate confirm sheet
   const [deactivateTarget, setDeactivateTarget] = React.useState<VendorDocumentRequirement | null>(null);
   const [deactivateReason, setDeactivateReason] = React.useState("");
   const [deactivateErr, setDeactivateErr] = React.useState<string | null>(null);
 
-  const loadAll = React.useCallback(async (fromEffect = false) => {
-    if (!fromEffect) {
-      setLoading(true);
-      setError(null);
-    }
-    try {
-      const [comp, pers, opts] = await Promise.all([
-        getRequirements("COMPANY"),
-        getRequirements("PERSON"),
-        getRequirementOptions(),
-      ]);
-      setCompanyItems(comp.items);
-      setPersonItems(pers.items);
-      setOptions(opts);
-      setLoaded(true);
-      return [...comp.items, ...pers.items];
-      setError(null);
-    } catch (err) {
-      setError(extractError(err).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    void Promise.resolve().then(() => loadAll(true));
-  }, [loadAll]);
+  const optionQuery = useQuery({ queryKey: ["vendor-requirement-options"], queryFn: getRequirementOptions, enabled: sheetOpen });
+  const options = optionQuery.data;
+  const refreshRequirements = () => Promise.all([
+    client.invalidateQueries({ queryKey: ["vendor-requirements"] }),
+    client.invalidateQueries({ queryKey: ["vendor-requirement-history"] }),
+  ]);
 
   const openCreate = (scope: RequirementScope = "COMPANY") => {
     setEditingId(null);
@@ -202,19 +197,9 @@ export default function VendorDocumentSettingsPage() {
     setSheetOpen(true);
   };
 
-  const openHistory = async (req: VendorDocumentRequirement) => {
-    setHistoryTitle(req.nameEn);
-    setHistoryItems([]);
-    setHistoryLoading(true);
-    setHistoryOpen(true);
-    try {
-      const res = await getRequirementHistory(req.requirementId);
-      setHistoryItems(res.items);
-    } catch {
-      toast.error("Could not load requirement history.");
-    } finally {
-      setHistoryLoading(false);
-    }
+  const openHistory = (requirement: VendorDocumentRequirement) => {
+    setHistoryPage(1);
+    setHistoryTarget(requirement);
   };
 
   const selectedPersonType =
@@ -279,10 +264,14 @@ export default function VendorDocumentSettingsPage() {
       } else {
         await createRequirement(payload);
       }
-      setScope(form.scope);
+      if (!editingId) {
+        setScope(form.scope);
+        setPage(1);
+        setSearch("");
+      }
       setSheetOpen(false);
       toast.success("Requirement saved.");
-      await loadAll();
+      await refreshRequirements();
     } catch (err) {
       setSaveErr(extractError(err));
     } finally {
@@ -291,15 +280,12 @@ export default function VendorDocumentSettingsPage() {
   };
 
   const handleReloadStale = async () => {
-    const requirements = await loadAll();
-    if (editingId && requirements) {
-      const latest = requirements.find(
-        (r) => r.requirementId === editingId,
-      );
-      if (latest) {
-        setForm(fromRequirement(latest));
-        setSaveErr(null);
-      }
+    if (!editingId) return;
+    try {
+      setForm(fromRequirement(await getRequirement(editingId)));
+      setSaveErr(null);
+    } catch (err) {
+      setSaveErr(extractError(err));
     }
   };
 
@@ -336,7 +322,7 @@ export default function VendorDocumentSettingsPage() {
       setDeactivateTarget(null);
       setDeactivateReason("");
       toast.success("Requirement deactivated.");
-      await loadAll();
+      await refreshRequirements();
     } catch (err) {
       setDeactivateErr(extractError(err).message);
     } finally {
@@ -345,10 +331,9 @@ export default function VendorDocumentSettingsPage() {
   };
 
   const groups = [
-    { scope: "COMPANY", label: "Company documents", items: companyItems, icon: <Building2 /> },
-    { scope: "PERSON", label: "Person documents", items: personItems, icon: <Users /> },
+    { scope: "COMPANY", label: "Company documents", count: counts?.company, icon: <Building2 /> },
+    { scope: "PERSON", label: "Person documents", count: counts?.person, icon: <Users /> },
   ] as const;
-  const query = search.trim().toLowerCase();
 
   return (
     <div className={settingsWorkspaceClass}>
@@ -359,31 +344,29 @@ export default function VendorDocumentSettingsPage() {
       />
 
       <div className={settingsColumnsClass}>
-        <Tabs value={scope} onValueChange={(value) => setScope(value as RequirementScope)} className="min-w-0 gap-4">
+        <Tabs value={scope} onValueChange={value => { setScope(value as RequirementScope); setPage(1); }} className="min-w-0 gap-4">
           <TabsList aria-label="Requirement groups" className="flex-wrap gap-x-4 gap-y-0 sm:gap-x-6">
             {groups.map(group => (
               <TabsTrigger key={group.scope} value={group.scope} className="min-h-10 gap-2 px-1">
                 {group.label}
-                {loaded && <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">{group.items.length}</span>}
+                {group.count !== undefined && <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">{group.count}</span>}
               </TabsTrigger>
             ))}
           </TabsList>
           <div role="group" aria-label="Requirement filters and refresh" className={settingsToolbarClass}>
             <div className="relative min-w-0 flex-1">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input aria-label="Search requirements" placeholder="Search by name or code" value={search} onChange={event => setSearch(event.target.value)} className="h-8 min-h-0 bg-card pl-9 text-xs" />
+              <Input aria-label="Search requirements" placeholder="Search by name or code" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} className="h-8 min-h-0 bg-card pl-9 text-xs" />
             </div>
-            <Button type="button" variant="ghost" size="sm" aria-label="Refresh requirements" title="Refresh requirements" disabled={loading} onClick={() => void loadAll()}>
+            <Button type="button" variant="ghost" size="sm" aria-label="Refresh requirements" title="Refresh requirements" disabled={loading} onClick={() => void list.refetch()}>
               <RefreshCw className={loading ? "motion-safe:animate-spin" : undefined} />
             </Button>
           </div>
-          {loading && <p role="status" className="sr-only">{loaded ? "Updating requirements" : "Loading requirements"}</p>}
+          {loading && <p role="status" className="sr-only">{list.data ? "Updating requirements" : "Loading requirements"}</p>}
           {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} Use Refresh to try again.</p>}
-          {!loaded && loading && <Skeleton className="h-48 w-full rounded-xl" />}
-          {loaded && groups.map(group => {
-            const rows = group.items.filter(r => [r.nameEn, r.nameAr, r.code].some(value => value?.toLowerCase().includes(query)));
-            return (
-              <TabsContent key={group.scope} value={group.scope} className="min-w-0">
+          {!list.data && loading && <Skeleton className="h-48 w-full rounded-xl" />}
+          {list.data && (
+              <TabsContent value={scope} className="min-w-0 space-y-4">
                 {rows.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
                     {query ? "No requirements match your search." : "No requirements configured."}
@@ -421,31 +404,33 @@ export default function VendorDocumentSettingsPage() {
                             <div><dt className="text-xs text-muted-foreground">Expiry date</dt><dd className="capitalize">{(r.expiryRule ?? r.inherited?.expiryRule ?? "NONE").toLowerCase()}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">Reminders before expiry</dt><dd>{r.remindDays.length ? `${r.remindDays.join(", ")} days` : "None"}</dd></div>
                             <div><dt className="text-xs text-muted-foreground">HR check</dt><dd>{r.hrCheck ? "Required" : "Not required"}</dd></div>
-                            {group.scope === "PERSON" && <div><dt className="text-xs text-muted-foreground">Location</dt><dd>{[r.appliesOnshore && "Onshore", r.appliesOffshore && "Offshore"].filter(Boolean).join(", ") || "—"}</dd></div>}
+                            {scope === "PERSON" && <div><dt className="text-xs text-muted-foreground">Location</dt><dd>{[r.appliesOnshore && "Onshore", r.appliesOffshore && "Offshore"].filter(Boolean).join(", ") || "—"}</dd></div>}
                           </dl>
                         </details>
                       </article>
                     ))}
                   </div>
                 )}
+                <SettingsPagination meta={list.data.pageInfo} count={rows.length} loading={loading || query !== search.trim()} onPageChange={setPage} />
               </TabsContent>
-            );
-          })}
+          )}
         </Tabs>
         <SettingsSummary title="Requirements overview" rows={[
-          ...groups.map(group => ({ label: group.label, value: loaded ? group.items.length : "—", icon: group.icon })),
-          { label: "Active requirements", value: loaded ? [...companyItems, ...personItems].filter(item => item.isActive).length : "—", icon: <CheckCircle2 /> },
+          ...groups.map(group => ({ label: group.label, value: group.count ?? "—", icon: group.icon })),
+          { label: "Active requirements", value: counts?.active ?? "—", icon: <CheckCircle2 /> },
         ]} />
       </div>
 
       {/* Add / Edit Sheet */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>{editingId ? "Edit requirement" : "Add requirement"}</SheetTitle>
+      <Sheet open={sheetOpen} onOpenChange={open => { if (!saving) setSheetOpen(open); }}>
+        <SheetContent className="w-full gap-0 sm:max-w-2xl">
+          <SheetHeader className="shrink-0 border-b border-border pr-16 sm:pl-6">
+            <SheetTitle>{editingId ? "Edit requirement" : "Add document requirement"}</SheetTitle>
+            <SheetDescription>Set what suppliers upload, who it applies to, and how it is checked.</SheetDescription>
           </SheetHeader>
 
-          <form onSubmit={(e) => void handleSave(e)} className="space-y-4 px-4 pb-6 sm:px-6">
+          <form onSubmit={(e) => void handleSave(e)} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
             {saveErr && (
               <div
                 role="alert"
@@ -467,46 +452,34 @@ export default function VendorDocumentSettingsPage() {
             )}
 
             {!editingId && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="req-code">Code</Label>
-                  <Input
-                    id="req-code"
-                    value={form.code}
-                    onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
-                    placeholder="e.g. TAX_CLEARANCE"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="req-scope">Group</Label>
-                  <select
-                    id="req-scope"
-                    value={form.scope}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, scope: e.target.value as RequirementScope }))
-                    }
-                    className="w-full h-9 rounded-md border bg-background px-3 text-sm"
-                  >
-                    <option value="COMPANY">Company document</option>
-                    <option value="PERSON">Person document</option>
-                  </select>
-                </div>
-              </div>
+              <fieldset className="grid gap-2 sm:grid-cols-2">
+                <legend className="mb-2 text-sm font-semibold">Who provides this document?</legend>
+                {groups.map(group => (
+                  <label key={group.scope} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 has-checked:border-foreground/35 has-checked:bg-muted/40">
+                    <input type="radio" name="requirement-scope" value={group.scope} checked={form.scope === group.scope}
+                      onChange={() => setForm(previous => ({ ...previous, scope: group.scope }))} className="mt-1 accent-foreground" />
+                    <span className="text-sm"><span className="block font-medium">{group.label}</span>
+                      <span className="text-xs text-muted-foreground">{group.scope === "COMPANY" ? "Uploaded for the supplier company" : "Uploaded for each applicable person"}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
             )}
 
+            <h3 className="border-b border-border pb-2 text-sm font-semibold">Document details</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="req-nameEn">Name (English)</Label>
+                <Label htmlFor="req-nameEn">Name in English</Label>
                 <Input
-                  id="req-nameEn"
+                  id="req-nameEn" required minLength={2}
                   value={form.nameEn}
                   onChange={(e) => setForm((p) => ({ ...p, nameEn: e.target.value }))}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="req-nameAr">Name (Arabic)</Label>
+                <Label htmlFor="req-nameAr">Name in Arabic</Label>
                 <Input
-                  id="req-nameAr"
+                  id="req-nameAr" required={form.isActive} minLength={2}
                   dir="rtl"
                   value={form.nameAr}
                   onChange={(e) => setForm((p) => ({ ...p, nameAr: e.target.value }))}
@@ -514,27 +487,39 @@ export default function VendorDocumentSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="req-descEn">Description (English)</Label>
-                <Textarea
-                  id="req-descEn"
-                  rows={2}
-                  value={form.descriptionEn}
-                  onChange={(e) => setForm((p) => ({ ...p, descriptionEn: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="req-descAr">Description (Arabic)</Label>
-                <Textarea
-                  id="req-descAr"
-                  dir="rtl"
-                  rows={2}
-                  value={form.descriptionAr}
-                  onChange={(e) => setForm((p) => ({ ...p, descriptionAr: e.target.value }))}
-                />
-              </div>
-            </div>
+            {!editingId && <div className="space-y-1.5">
+              <Label htmlFor="req-code">Requirement code</Label>
+              <Input id="req-code" required pattern="[A-Z][A-Z0-9_]{1,39}" aria-describedby="req-code-hint"
+                value={form.code} onChange={event => setForm(previous => ({ ...previous, code: event.target.value.toUpperCase() }))} placeholder="TRADE_LICENSE" />
+              <p id="req-code-hint" className="text-xs text-muted-foreground">Use 2–40 characters. Start with a letter and use uppercase letters, numbers, or underscores.</p>
+            </div>}
+            <details className="group rounded-xl border border-border px-3 py-2">
+              <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                Optional descriptions <ChevronDown aria-hidden="true" className="size-4 motion-safe:transition-transform group-open:rotate-180" />
+              </summary>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="req-descEn">Description (English)</Label>
+                    <Textarea
+                      id="req-descEn"
+                      rows={2}
+                      value={form.descriptionEn}
+                      onChange={(e) => setForm((p) => ({ ...p, descriptionEn: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="req-descAr">Description (Arabic)</Label>
+                    <Textarea
+                      id="req-descAr"
+                      dir="rtl"
+                      rows={2}
+                      value={form.descriptionAr}
+                      onChange={(e) => setForm((p) => ({ ...p, descriptionAr: e.target.value }))}
+                    />
+                  </div>
+                </div>
+            </details>
+            <h3 className="border-b border-border pb-2 text-sm font-semibold">Upload and review rules</h3>
 
             {/* Person type picker + inherited read-only rules */}
             {form.scope === "PERSON" ? (
@@ -549,20 +534,21 @@ export default function VendorDocumentSettingsPage() {
                   </Link>
                 </div>
                 <select
-                  id="req-empType"
+                  id="req-empType" required
                   value={form.employeeDocumentTypeId}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, employeeDocumentTypeId: e.target.value }))
                   }
                   className="w-full h-9 rounded-md border bg-background px-3 text-sm"
                 >
-                  <option value="">Select employee document type</option>
+                  <option value="">{optionQuery.isPending ? "Loading document types…" : "Select employee document type"}</option>
                   {options?.employeeDocumentTypes.map((t) => (
                     <option key={t.typeId} value={t.typeId}>
                       {t.name} ({t.code})
                     </option>
                   ))}
                 </select>
+                {optionQuery.isError && <Button type="button" size="sm" variant="outline" onClick={() => void optionQuery.refetch()}>Retry loading document types</Button>}
                 {selectedPersonType && (
                   <p className="text-xs text-muted-foreground">
                     Inherited rules: Expiry {selectedPersonType.expiryRule} · Files{" "}
@@ -743,19 +729,20 @@ export default function VendorDocumentSettingsPage() {
             <div className="space-y-1.5">
               <Label htmlFor="req-reason">Reason for change</Label>
               <Input
-                id="req-reason"
+                id="req-reason" required minLength={3}
                 value={form.reason}
                 onChange={(e) => setForm((p) => ({ ...p, reason: e.target.value }))}
                 placeholder="Explain why you are adding or updating this requirement"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setSheetOpen(false)}>
+            </div>
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-card px-4 py-3 sm:px-6">
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setSheetOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving}>
-                Save
+              <Button type="submit" className="bg-foreground text-background hover:bg-foreground/90" disabled={saving}>
+                {saving ? "Saving…" : editingId ? "Save changes" : "Add requirement"}
               </Button>
             </div>
           </form>
@@ -763,14 +750,19 @@ export default function VendorDocumentSettingsPage() {
       </Sheet>
 
       {/* History Sheet */}
-      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+      <Sheet open={Boolean(historyTarget)} onOpenChange={open => { if (!open) setHistoryTarget(null); }}>
         <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>History — {historyTitle}</SheetTitle>
+            <SheetTitle>History — {historyTarget?.nameEn}</SheetTitle>
           </SheetHeader>
           <div className="space-y-3 px-4 pb-6 sm:px-6">
-            {historyLoading ? (
+            {history.isLoading ? (
               <Skeleton className="h-24 w-full" />
+            ) : history.isError ? (
+              <div role="alert" className="space-y-2 text-sm">
+                <p>Could not load requirement history.</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => void history.refetch()}>Retry</Button>
+              </div>
             ) : historyItems.length === 0 ? (
               <p className="text-sm text-muted-foreground">No changes recorded yet.</p>
             ) : (
@@ -791,6 +783,7 @@ export default function VendorDocumentSettingsPage() {
                 </div>
               ))
             )}
+            {history.data && <SettingsPagination meta={history.data.pageInfo} count={historyItems.length} loading={history.isFetching} onPageChange={setHistoryPage} />}
           </div>
         </SheetContent>
       </Sheet>

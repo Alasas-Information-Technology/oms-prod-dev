@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchDocumentTypes,
+  fetchDocumentTypePage,
   createDocumentType,
   updateDocumentType,
   deleteDocumentType,
@@ -42,6 +43,14 @@ export function useDocumentTypes(includeInactive = false) {
     queryKey: EMPLOYEE_DOCUMENT_QUERY_KEYS.types(includeInactive),
     queryFn: () => fetchDocumentTypes(includeInactive),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useDocumentTypePage(filters: Parameters<typeof fetchDocumentTypePage>[0], enabled: boolean) {
+  return useQuery({
+    queryKey: ["employee-document-types", "page", filters],
+    queryFn: ({ signal }) => fetchDocumentTypePage(filters, signal),
+    enabled,
   });
 }
 

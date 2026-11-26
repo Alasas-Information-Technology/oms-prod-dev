@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -41,6 +42,7 @@ import { DangerZoneCard } from "./sections/DangerZoneCard";
 import { SecurityMonitoringCard } from "./sections/SecurityMonitoringCard";
 
 export function SecuritySettingsDashboard() {
+  const client = useQueryClient();
   const { setCustomCrumbs } = usePageBar();
   const { settings, isLoading: isSettingsLoading, isSaving, error, updateSettings, refetch } = useSecuritySettings();
   const { summary, isLoading: isSummaryLoading } = useSecurityMonitoring();
@@ -106,6 +108,7 @@ export function SecuritySettingsDashboard() {
       await updateSettings(values as UpdateSecuritySettingsInput);
       toast.success("Security administration policies successfully updated.");
       form.reset(values);
+      void client.invalidateQueries({ queryKey: ["security-policy-audit"] });
     } catch (error) {
       toast.error("Failed to update security administration policies.");
     }

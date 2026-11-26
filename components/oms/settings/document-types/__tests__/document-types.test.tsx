@@ -108,13 +108,24 @@ const MOCK_TYPES: DocumentType[] = [
 ];
 
 vi.mock("@/lib/employee-documents/hooks", () => ({
-  useDocumentTypes: () => ({
-    data: MOCK_TYPES,
-    isLoading: false,
-    isError: false,
-    refetch: mockRefetch,
-    isFetching: false,
-  }),
+  useDocumentTypePage: ({ search, category, page }: { search: string; category?: string; page: number }) => {
+    const matching = MOCK_TYPES.filter(type =>
+      (!category || type.category === category) &&
+      type.displayName.toLowerCase().includes(search.toLowerCase())
+    );
+    const pageSize = 2;
+    return {
+      data: {
+        items: matching.slice((page - 1) * pageSize, page * pageSize),
+        pageInfo: { page, pageSize, total: matching.length, totalPages: Math.ceil(matching.length / pageSize) || 1 },
+        metrics: { total: MOCK_TYPES.length, active: 3, mandatory: 2, automated: 2 },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: mockRefetch,
+      isFetching: false,
+    };
+  },
   useCreateDocumentTypeMutation: () => ({
     mutateAsync: mockCreateMutateAsync,
     isPending: false,
@@ -178,16 +189,19 @@ describe("Document Types Settings (DF11)", () => {
   });
 
   describe("List & Filter Functionality", () => {
-    it("renders all configured document types with category, rules, and system badges", () => {
+    it("loads the next page and starts over when a filter changes", () => {
       renderWithClient(<DocumentTypesWorkspace />);
 
       expect(screen.getByText("Passport")).toBeInTheDocument();
-      expect(screen.getByText("Emirates ID")).toBeInTheDocument();
+      expect(screen.getAllByText("System")).toHaveLength(2);
+      expect(screen.queryByText("Custom Certificate")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
       expect(screen.getByText("Custom Certificate")).toBeInTheDocument();
-
-      // System badges for system types
-      const systemBadges = screen.getAllByText("System");
-      expect(systemBadges.length).toBe(2);
+      expect(screen.queryByText("Passport")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+      fireEvent.change(screen.getByTestId("filter-category"), { target: { value: "IDENTITY" } });
+      expect(screen.getByText("Passport")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     });
 
     it("filters document types by search text", async () => {
@@ -198,7 +212,7 @@ describe("Document Types Settings (DF11)", () => {
       await user.type(searchInput, "Passport");
 
       expect(screen.getByText("Passport")).toBeInTheDocument();
-      expect(screen.queryByText("Emirates ID")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText("Emirates ID")).not.toBeInTheDocument());
       expect(screen.queryByText("Custom Certificate")).not.toBeInTheDocument();
     });
 
@@ -377,6 +391,8 @@ describe("Document Types Settings (DF11)", () => {
 
       const passportDeleteBtn = screen.getByTestId("delete-PASSPORT");
       expect(passportDeleteBtn).toBeDisabled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
       const customDeleteBtn = screen.getByTestId("delete-CUSTOM_CERT");
       expect(customDeleteBtn).not.toBeDisabled();

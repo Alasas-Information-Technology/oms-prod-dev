@@ -1,5 +1,10 @@
 # Sending several CVs at once, with details read from the CV: prompts (26 Nov 2026)
 
+**BC0 is done** (report received 26 Nov). It couldn't check the SQL file because the file wasn't in `docs/sql/` yet. The tables and columns BC0 printed match everything the file needs (checked by the author), so it fits. Next:
+1. Copy `sourcing-02-cv-drafts.sql` into `oms-prod-dev/docs/sql/`.
+2. Run it.
+3. Run BC1. There is no need to run BC0 again.
+
 Spec: `SOURCING-BULK-CV-AND-PREFILL.md`. SQL: `sourcing-02-cv-drafts.sql`.
 
 **Before BC0**, copy the spec into `oms-prod-dev/docs/` and the SQL file into `oms-prod-dev/docs/sql/`.
@@ -13,7 +18,7 @@ Who runs what:
 | # | Who | Prompt | Needs | What |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Antigravity | BC0 🛑 | | Short read-only check. Send me the report |
-| 2 | You | `sourcing-02` | BC0 says "File sourcing-02 fits: yes" | The drafts table |
+| 2 | You | `sourcing-02` | BC0 done (the fit was checked by the author) | The drafts table |
 | 3 | Antigravity | BC1 | file | Adding files, storage, reading rules, the drafts list, edit, remove |
 | 4 | Antigravity | BC2 🛑 | BC1 | Send together, replace, Home item, expiry job, optional AI reading, proof |
 | 5 | Codex | BU1 | BC2 | The Send CVs screen (replaces the single CV form) |
@@ -63,7 +68,7 @@ OUTPUT docs/reports/BC0-report.md: one section per item, then "File sourcing-02 
 [FAST TESTS]
 [BULK CV]
 
-TASK BC1 (spec 1, 2 R30 to R34, 3, 4, 7 except send). Check file sourcing-02 ran (its final check); if not, STOP. Read docs/reports/BC0-report.md.
+TASK BC1 (spec 1, 2 R30 to R34, 3, 4, 7 except send). Check file sourcing-02 ran (its final check); if not, STOP. Read docs/reports/BC0-report.md. Dependencies: use the installed pdfjs-dist for the PDF text layer; add mammoth (DOCX text) and libphonenumber-js, and state the versions. Storage provider in dev is LOCAL; keep writing provider names as the existing code does.
 
 1. SETTINGS: add cv_prefill_enabled, cv_prefill_ai_enabled (with the cross rule of spec 4), cv_bulk_max_files and cv_draft_days to the sourcing registry by the merge rule.
 2. ADD FILES: POST /vendor/sourcing/invitations/:id/drafts (multipart, files repeated). Per file: the R22 file checks (reuse the existing checks; one refused file never blocks the others), a row in sourcing.tbl_Candidate_Files through FileStorage with the existing envelope encryption (container sourcing-cvs, key {caseId}/drafts/{draftId}.enc), a sourcing.tbl_Cv_Drafts row with expires_at = the earlier of the invitation deadline and now + cv_draft_days. R30 limits (TOO_MANY_FILES, DRAFT_LIMIT_REACHED, WINDOW_CLOSED, the upload rate limit per file); the first file sets the invitation to ACCEPTED. R31 flags (FILE_ALREADY_SENT, FILE_TWICE).
@@ -84,11 +89,11 @@ TASK BC1 (spec 1, 2 R30 to R34, 3, 4, 7 except send). Check file sourcing-02 ran
 
 TASK BC2 (spec R35 to R37, 7 send and home, B-C4 to B-C8).
 
-1. SEND: POST /vendor/sourcing/invitations/:id/drafts/send. Split the single-upload code (BC0 item 2) so that one function applies R21 to R24 and R27 to one CV with an already stored file row, in its own transaction with UPDLOCK on the case row. Send calls it per item in the given order; the single-upload endpoints call it too, so there is one implementation. NEEDS_CHECK when a LOW value is not confirmed; DRAFT_NOT_FOUND; CV_LIMIT_REACHED for the rest once the limit is reached; a SENT draft returns its existing CV (no new row). On success: draft SENT with candidate_id and sent_at, the CV's cv_file_id = the draft's file_id. On failure: last_error_json (codes and field names only, no values). One CVS_SENT_TOGETHER event per request (counts only). summaryText with Arabic plurals.
+1. SEND: POST /vendor/sourcing/invitations/:id/drafts/send. Split uploadCandidate and replaceCandidate in vendor-portal.service.ts (BC0 item 2) so that one helper, insertCandidateFromStoredFile, applies R21 to R24 and R27 to one CV with an already stored file row, in its own transaction with UPDLOCK on the case row. Send calls it per item in the given order; the single-upload endpoints call it too, so there is one implementation. NEEDS_CHECK when a LOW value is not confirmed; DRAFT_NOT_FOUND; CV_LIMIT_REACHED for the rest once the limit is reached; a SENT draft returns its existing CV (no new row). On success: draft SENT with candidate_id and sent_at, the CV's cv_file_id = the draft's file_id. On failure: last_error_json (codes and field names only, no values). One CVS_SENT_TOGETHER event per request (counts only). summaryText with Arabic plurals.
 2. REPLACE through a draft with replacesCandidateId (R26).
 3. HOME: needs-you kind CV_DRAFTS (R37) with target type TENDER_CVS.
 4. EXPIRY JOB (R36): daily 02:00 Dubai with the app lock, injected clock; open drafts past expires_at or on closed invitations become EXPIRED, their stored files are deleted and the file rows get purged_at; never a SENT draft's file.
-5. AI READING (decision 5, R32 step 3): only if BC0 found an AI provider. Call it with a fixed instruction and a JSON output schema for fullName, nationalityCode, residenceCode, yearsExperience, noticePeriodDays and earliestStartDate; fill only fields the rules left empty or LOW; check every value (R32 step 4); source AI. Runs only when cv_prefill_ai_enabled is on. If no provider exists: the setting's cross rule refuses turning it on, B-C8 is NOT RUN with that reason, and say so in Contract gaps.
+5. AI READING (decision 5, R32 step 3): BC0 found AdviceProviderClient (src/modules/requisition/request-flow/advice/provider-client.ts), configured in dev, with function-schema output. Reuse it through its module's exports (export it if it isn't; do not copy it). The settings cross rule uses its isConfigured(). Call it with a fixed instruction and a JSON output schema for fullName, nationalityCode, residenceCode, yearsExperience, noticePeriodDays and earliestStartDate; fill only fields the rules left empty or LOW; check every value (R32 step 4); source AI. Runs only when cv_prefill_ai_enabled is on. If no provider exists: the setting's cross rule refuses turning it on, B-C8 is NOT RUN with that reason, and say so in Contract gaps.
 6. TESTS: B-C4, B-C5, B-C6, B-C7, B-C8.
 7. PROOF: run the BC1 and BC2 test files and the existing sourcing vendor test files (single upload, replace, duplicates) once, in one command. Report each ID. List every route of spec 7 with "built" or "gap".
 ````

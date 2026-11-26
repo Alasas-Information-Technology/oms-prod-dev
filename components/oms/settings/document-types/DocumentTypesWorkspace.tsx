@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   FileText,
   Plus,
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/tooltip";
 import { usePermission } from "@/hooks/usePermission";
 import {
-  useDocumentTypes,
+  useDocumentTypePage,
   useCreateDocumentTypeMutation,
   useUpdateDocumentTypeMutation,
   useDeleteDocumentTypeMutation,
@@ -39,6 +39,8 @@ import type {
 } from "@/lib/employee-documents/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsHeading, SettingsSummary, settingsColumnsClass, settingsToolbarClass, settingsWorkspaceClass } from "../SettingsWorkspace";
+import { SettingsPagination } from "../SettingsPagination";
+import { useDebounce } from "@/hooks/useDebounce";
 import { DocumentTypeSheet } from "./DocumentTypeSheet";
 import { DeactivateModal } from "./DeactivateModal";
 import { DeleteDocumentTypeModal } from "./DeleteDocumentTypeModal";
@@ -83,64 +85,30 @@ export function DocumentTypesWorkspace() {
 
   // Query & Mutations
   const [includeInactive, setIncludeInactive] = useState(true);
-  const {
-    data,
-    isLoading,
-    isError,
-    refetch,
-    isFetching,
-  } = useDocumentTypes(includeInactive);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const search = useDebounce(searchQuery.trim(), 250);
+  const { data, isLoading, isError, refetch, isFetching } = useDocumentTypePage({
+    includeInactive, page, search,
+    category: selectedCategory === "ALL" ? undefined : selectedCategory,
+  }, canManage);
+  const filteredTypes = data?.items ?? [];
+  const metrics = data?.metrics;
 
-  const documentTypes = data ?? [];
+  useEffect(() => {
+    if (data && page > data.pageInfo.totalPages) setPage(data.pageInfo.totalPages);
+  }, [data, page]);
 
   const createMutation = useCreateDocumentTypeMutation();
   const updateMutation = useUpdateDocumentTypeMutation();
   const deleteMutation = useDeleteDocumentTypeMutation();
-
-  // Filters & Search
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
 
   // Modals & Sheets state
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingType, setEditingType] = useState<DocumentType | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<DocumentType | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentType | null>(null);
-
-  // Filtered document types
-  const filteredTypes = useMemo(() => {
-    return documentTypes.filter((type) => {
-      // Category filter
-      if (selectedCategory !== "ALL" && type.category !== selectedCategory) {
-        return false;
-      }
-      // Active filter
-      if (!includeInactive && !type.isActive) {
-        return false;
-      }
-      // Search query
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matchesName = type.displayName.toLowerCase().includes(query);
-        const matchesCode = type.typeCode.toLowerCase().includes(query);
-        const matchesCategory = (type.category || "").toLowerCase().includes(query);
-        const matchesSlug = (type.folderSlug || "").toLowerCase().includes(query);
-        return matchesName || matchesCode || matchesCategory || matchesSlug;
-      }
-      return true;
-    });
-  }, [documentTypes, selectedCategory, includeInactive, searchQuery]);
-
-  // KPI Metrics
-  const metrics = useMemo(() => {
-    const total = documentTypes.length;
-    const mandatory = documentTypes.filter(
-      (t) => t.requirementLevel === "MANDATORY"
-    ).length;
-    const automated = documentTypes.filter((t) => Boolean(t.extractorCode)).length;
-    const active = documentTypes.filter((t) => t.isActive).length;
-    return { total, mandatory, automated, active };
-  }, [documentTypes]);
 
   // Handlers
   const handleOpenAdd = () => {
@@ -233,10 +201,10 @@ export function DocumentTypesWorkspace() {
           <div role="group" aria-label="Document type filters" className={settingsToolbarClass}>
             <div className="relative min-w-0 basis-full sm:basis-48 sm:grow">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input aria-label="Search document types" value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
+              <Input aria-label="Search document types" value={searchQuery} onChange={event => { setSearchQuery(event.target.value); setPage(1); }}
                 placeholder="Search by name or code" className="h-8 min-h-0 bg-card pl-9 text-xs" data-testid="search-document-types" />
             </div>
-            <select aria-label="Document category" value={selectedCategory} onChange={event => setSelectedCategory(event.target.value)}
+            <select aria-label="Document category" value={selectedCategory} onChange={event => { setSelectedCategory(event.target.value); setPage(1); }}
               className="h-8 max-w-full rounded-md border border-border bg-card px-2.5 text-xs focus-visible:ring-2 focus-visible:ring-primary" data-testid="filter-category">
               <option value="ALL">All categories</option>
               {Object.entries(CATEGORY_LABELS).map(([category, { label }]) => (
@@ -244,7 +212,7 @@ export function DocumentTypesWorkspace() {
               ))}
             </select>
             <div className="flex items-center gap-2 px-1">
-              <Switch id="include-inactive-toggle" checked={includeInactive} onCheckedChange={setIncludeInactive} data-testid="toggle-include-inactive" />
+              <Switch id="include-inactive-toggle" checked={includeInactive} onCheckedChange={checked => { setIncludeInactive(checked); setPage(1); }} data-testid="toggle-include-inactive" />
               <label htmlFor="include-inactive-toggle" className="cursor-pointer text-xs text-muted-foreground">Show inactive types</label>
             </div>
             <Button type="button" variant="ghost" size="sm" onClick={() => void refetch()} disabled={isFetching} aria-label="Refresh document types" title="Refresh document types">
@@ -331,12 +299,13 @@ export function DocumentTypesWorkspace() {
               </div>
             )
           )}
+          {data && <SettingsPagination meta={data.pageInfo} count={filteredTypes.length} loading={isFetching || search !== searchQuery.trim()} onPageChange={setPage} />}
         </section>
         <SettingsSummary title="Registry overview" rows={[
-          { label: "Document types", value: data ? metrics.total : "—", icon: <FileText /> },
-          { label: "Active in forms", value: data ? metrics.active : "—", icon: <CheckCircle2 /> },
-          { label: "Mandatory for onboarding", value: data ? metrics.mandatory : "—", icon: <Lock /> },
-          { label: "Automated date reading", value: data ? metrics.automated : "—", icon: <Sparkles /> },
+          { label: "Document types", value: metrics?.total ?? "—", icon: <FileText /> },
+          { label: "Active in forms", value: metrics?.active ?? "—", icon: <CheckCircle2 /> },
+          { label: "Mandatory for onboarding", value: metrics?.mandatory ?? "—", icon: <Lock /> },
+          { label: "Automated date reading", value: metrics?.automated ?? "—", icon: <Sparkles /> },
         ]} />
       </div>
 
