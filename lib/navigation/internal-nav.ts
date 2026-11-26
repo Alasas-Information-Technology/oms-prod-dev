@@ -525,6 +525,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         isPermitted: (ctx) => {
           if (isSuperAdmin(ctx)) return true;
           if (isPureSystemAdmin(ctx)) return false;
+          if (userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REVIEW")) return true;
           const hasPerm =
             userHasPermission(ctx.permissions, "VENDOR.VIEW") ||
             userHasPermission(ctx.permissions, "PROCUREMENT.VIEW");
@@ -536,7 +537,23 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           return hasPerm && hasEligibleRole;
         },
         items: [
-          { id: "sub-vendors-directory", title: "Directory", url: "/app/vendors" },
+          {
+            id: "sub-vendors-directory",
+            title: "Directory",
+            url: "/app/vendors",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "VENDOR.VIEW") ||
+              userHasPermission(ctx.permissions, "PROCUREMENT.VIEW"),
+          },
+          {
+            id: "sub-vendor-documents-review",
+            title: "Vendor documents to check",
+            url: "/app/vendor-documents",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REVIEW"),
+          },
           {
             id: "sub-procurement-portal",
             title: "Procurement Portal",
@@ -694,7 +711,8 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
       userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN") ||
       userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
-      userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
+      userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL") ||
+      userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE"),
     items: [
       {
         id: "nav-settings-group",
@@ -735,6 +753,14 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_MANAGER"]) ||
               userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
               userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN"),
+          },
+          {
+            id: "sub-vendor-documents-settings",
+            title: "Vendor documents",
+            url: "/app/settings/vendor-documents",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE"),
           },
           {
             id: "sub-security-settings",

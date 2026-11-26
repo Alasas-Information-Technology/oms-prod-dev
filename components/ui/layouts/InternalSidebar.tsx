@@ -23,6 +23,7 @@ import {
   getActivePersonaId,
   PERSONA_AUTH_MAP
 } from "@/src/lib/demo-data/persona-auth";
+import { getReviewList } from "@/lib/vendor-compliance/api";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -89,6 +90,34 @@ function ApprovalsBadge({ personaId }: { personaId?: string }) {
   if (!count || count <= 0) return null;
   return (
     <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-secondary-foreground text-[11px] font-bold px-1.5 shadow-sm">
+      {count}
+    </span>
+  );
+}
+
+function VendorDocsWaitingBadge({ userId }: { userId?: string }) {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let mounted = true;
+    getReviewList("WAITING", 1)
+      .then((res) => {
+        if (mounted && res?.counts?.WAITING > 0) {
+          setCount(res.counts.WAITING);
+        } else if (mounted) {
+          setCount(null);
+        }
+      })
+      .catch(() => {
+        if (mounted) setCount(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  if (!count || count <= 0) return null;
+  return (
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-secondary-foreground text-[11px] font-bold px-1.5 shadow-sm tabular-nums">
       {count}
     </span>
   );
@@ -424,6 +453,9 @@ export function InternalSidebar() {
                                       <span className="min-w-0 flex-1 truncate">{sub.title}</span>
                                       {sub.id === "sub-approvals" && <ApprovalsBadge personaId={userContext.userId} />}
                                       {sub.id === "sub-my-requests" && <MyRequestsBadge userId={userContext.userId} />}
+                                      {sub.id === "sub-vendor-documents-review" && (
+                                        <VendorDocsWaitingBadge userId={userContext.userId} />
+                                      )}
                                     </Link>
                                   </SidebarMenuSubButton>
                                 </SidebarMenuSubItem>
