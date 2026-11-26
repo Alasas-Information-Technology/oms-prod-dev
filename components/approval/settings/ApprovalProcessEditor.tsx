@@ -12,11 +12,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getApprovalCatalog, getApprovalProcess } from "@/lib/approval-config/api";
+import { getApprovalCatalog, getApprovalProcess, getApprovalVersion } from "@/lib/approval-config/api";
 import { previewDefinitionKey, readRoutePreview, writeRoutePreview, type StoredRoutePreview } from "@/lib/approval-config/preview-session";
 import type { ApprovalStep, StepTexts } from "@/lib/approval-config/types";
 import { userHasPermission } from "@/lib/navigation/internal-nav";
 import { RouteRail } from "./RouteRail";
+import { ApprovalBindings } from "./ApprovalBindings";
+import { ApprovalHistory } from "./ApprovalHistory";
+import { ApprovalRules } from "./ApprovalRules";
+import { ReviewApprovalDraft } from "./ReviewApprovalDraft";
 import { RouteTestPanel } from "./RouteTestPanel";
 import { DraftStepPanel } from "./DraftStepPanel";
 import { useApprovalDraft } from "./useApprovalDraft";
@@ -84,13 +88,23 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
     refetchOnReconnect: false,
   });
   const editor = useApprovalDraft(processId, data);
+  const tab = tabs.find(({ id }) => id === query.get("tab"))?.id ?? "route";
+  const version = Number(query.get("version"));
+  const viewingVersion = Number.isSafeInteger(version) && version > 0;
+  const historical = useQuery({
+    queryKey: ["approval-config", "version", processId, version],
+    queryFn: () => getApprovalVersion(processId, version),
+    enabled: Boolean(canView && data && viewingVersion),
+    retry: false, staleTime: Infinity,
+  });
+  const [comparison, setComparison] = useState<{ from: number; to: number | "draft" }>();
   const [lastPreview, setLastPreview] = useState<StoredRoutePreview | null>(() => readRoutePreview(processId));
   const [testedEditVersion, setTestedEditVersion] = useState<number>();
   const [showPreviewCatalog, setShowPreviewCatalog] = useState(false);
   const catalog = useQuery({
     queryKey: ["approval-config", "catalog", data?.process.subjectType],
     queryFn: () => getApprovalCatalog(data!.process.subjectType),
-    enabled: Boolean(data && (editor.draft || showPreviewCatalog)),
+    enabled: Boolean(data && (editor.draft || showPreviewCatalog || tab === "rules")),
     retry: false,
     staleTime: Infinity,
   });
@@ -147,11 +161,12 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
     { label: "Approvals", href: "/app/settings/approvals" },
     { label: processName ?? "Details" },
   ], [processName]);
-  const tab = tabs.find(({ id }) => id === query.get("tab"))?.id ?? "route";
   const live = data?.live;
-  const definition = editor.definition ?? live?.definition;
-  const texts = (editor.draft ?? live)?.texts;
-  const previewTarget = editor.draft ? "draft" : live?.versionNo;
+  const visibleDraft = viewingVersion ? null : editor.draft;
+  const displayed = viewingVersion ? historical.data : visibleDraft ?? live;
+  const definition = viewingVersion ? historical.data?.definition : editor.definition ?? live?.definition;
+  const texts = displayed?.texts;
+  const previewTarget = viewingVersion ? historical.data?.versionNo : visibleDraft ? "draft" : live?.versionNo;
   const matchingPreview = lastPreview?.target === previewTarget ? lastPreview : null;
   const stalePreview = Boolean(matchingPreview && definition && (
     previewTarget === "draft" && editor.editVersion !== (testedEditVersion ?? 0)
@@ -166,7 +181,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
     writeRoutePreview(processId, preview.target === "draft" && editVersion !== editor.editVersion
       ? { ...preview, definitionKey: "" } : preview);
   }
-  const validation = editor.draft?.validation;
+  const validation = visibleDraft?.validation;
   const requestedStep = definition?.steps.find(({ stepKey }) => stepKey === query.get("step"));
   const selected = requestedStep ?? (!mobile ? definition?.steps[0] : undefined);
   const copy = selected && texts?.steps[selected.stepKey];
@@ -176,7 +191,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
     definition?.steps.filter(({ kind }) => kind === "APPROVAL").length === 1;
   const errorMessage = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
 
-  function setQuery(key: "tab" | "step", value?: string) {
+  function setQuery(key: "tab" | "step" | "version", value?: string) {
     const url = new URL(window.location.href);
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
@@ -211,7 +226,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
 
   function panel(step: ApprovalStep) {
     const sampleCount = freshSteps?.find((item) => item.stepKey === step.stepKey)?.approverCount;
-    if (!editor.draft) return <StepSentences texts={copy} sampleCount={sampleCount} />;
+    if (!visibleDraft) return <StepSentences texts={copy} sampleCount={sampleCount} />;
     if (!catalog.data) return catalog.isError
       ? <Button variant="outline" className={control} onClick={() => void catalog.refetch()}>Retry catalog</Button>
       : <Skeleton role="status" aria-label="Loading approval choices" className="h-40 motion-reduce:animate-none" />;
@@ -252,11 +267,11 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                   <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                     {live ? <>Live now: version {live.versionNo}, published <time dateTime={live.publishedAt}>{dateFormat.format(new Date(live.publishedAt))}</time></> : "No live version"}
                   </p>
-                  {editor.draft && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  {visibleDraft && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <Badge variant="outline" className="border-warning">Editing a draft</Badge>
                     <span role="status" aria-live="polite">
                       {editor.failure?.conflict ? editor.failure.message : editor.failure ? `Not saved: ${editor.failure.message}`
-                        : editor.saving || editor.dirty ? "Saving…" : editor.draft.modifiedAt ? `Draft saved ${timeFormat.format(new Date(editor.draft.modifiedAt))}` : ""}
+                        : editor.saving || editor.dirty ? "Saving…" : visibleDraft.modifiedAt ? `Draft saved ${timeFormat.format(new Date(visibleDraft.modifiedAt))}` : ""}
                     </span>
                     {editor.failure && <Button variant="link" className={control} disabled={editor.busy} onClick={() => {
                       if (editor.failure?.conflict) void editor.replace("reload");
@@ -264,7 +279,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                     }}>{editor.failure.conflict ? "Reload draft" : "Retry"}</Button>}
                   </div>}
                   </div>
-                  {editor.draft && <div className="flex flex-wrap gap-2">
+                  {visibleDraft && <div className="flex flex-wrap gap-2">
                     <Button variant="outline" className={control} disabled={editor.busy || editor.failure?.conflict}
                       onClick={(event) => openDialog("discard", event.currentTarget)}>Discard draft</Button>
                     <Button className={control} disabled={editor.busy || editor.failure?.conflict} onClick={async (event) => {
@@ -273,16 +288,22 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                     }}>{changesLabel}</Button>
                   </div>}
                 </header>
-                {editor.draft && editor.changes.isError && <p role="alert" className="text-sm text-destructive">
+                {visibleDraft && editor.changes.isError && <p role="alert" className="text-sm text-destructive">
                   Could not load draft changes. <Button variant="link" className={control} onClick={() => void editor.changes.refetch()}>Retry changes</Button>
                 </p>}
                 {!editor.draft && editor.failure && <p role="alert" className="text-sm text-destructive">{editor.failure.message}</p>}
-                {!editor.draft && (live || data.canManage) && (
+                {!viewingVersion && !editor.draft && (live || data.canManage) && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-sm">
                     {live && <p>This is the live route. To change it, start a draft.</p>}
                     {data.canManage && <Button disabled={editor.busy} className={control} onClick={() => void editor.replace("start")}>Edit route</Button>}
                   </div>
                 )}
+                {viewingVersion && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm">
+                  <p>You are looking at version {version}. {live && `Version ${live.versionNo} is live.`}</p>
+                  <Button variant="outline" className={control} onClick={() => setQuery("version")}>Back to the current route</Button>
+                  {historical.isError && <p role="alert">Could not load this version. <Button variant="link" className={control} onClick={() => void historical.refetch()}>Retry</Button></p>}
+                  {historical.isPending && <p role="status">Loading version…</p>}
+                </div>}
                 <Tabs value={tab} onValueChange={(value) => { void editor.flush(); setQuery("tab", value); }} activationMode="manual" className="min-w-0 gap-4">
                   <TabsList aria-label="Approval configuration" className="gap-2 px-1">
                     {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id} className={`${control} px-3 text-xs font-semibold data-[state=active]:bg-primary/[0.04] data-[state=active]:text-primary sm:px-4 motion-reduce:after:transition-none`}>{label}</TabsTrigger>)}
@@ -294,8 +315,8 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                           <h2 ref={railHeading} tabIndex={-1} className="mb-5 text-lg font-semibold text-heading">Route</h2>
                           <RouteRail definition={definition} texts={texts} selectedStep={selected?.stepKey}
                             validation={validation} onSelectStep={selectStep}
-                            onAddStep={editor.draft && catalog.data && !editor.busy && !editor.failure?.conflict ? (stage) => add(stage + 0.5) : undefined}
-                            onAddBeside={editor.draft && catalog.data && !editor.busy && !editor.failure?.conflict ? add : undefined} />
+                            onAddStep={visibleDraft && catalog.data && !editor.busy && !editor.failure?.conflict ? (stage) => add(stage + 0.5) : undefined}
+                            onAddBeside={visibleDraft && catalog.data && !editor.busy && !editor.failure?.conflict ? add : undefined} />
                         </section>
                         <div className="hidden min-w-0 md:block">
                           {selected && <section className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-5">
@@ -316,16 +337,29 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                     )}
                   </TabsContent>
                   <TabsContent value="used-for">
-                    <section className="space-y-3 rounded-xl border border-border bg-card p-5">
-                      <h2 className="text-lg font-semibold text-heading">Used for</h2>
-                      {live && <ul className="divide-y divide-border">{live.definition.bindings.map((binding, index) => {
-                        const sentence = live.texts.bindings[binding.bindingId ?? index];
-                        return sentence && <li key={binding.bindingId ?? index} className="py-3 text-sm">{sentence}</li>;
-                      })}</ul>}
-                    </section>
+                    {definition && texts && <ApprovalBindings bindings={definition.bindings} texts={texts}
+                      warnings={validation?.warnings.filter(({ code }) => code === "W1" || code === "W5") ?? []}
+                      errors={validation?.errors ?? []} catalog={catalog.data}
+                      update={visibleDraft && !editor.busy && !editor.failure?.conflict
+                        ? (bindings) => editor.edit((draft) => ({ ...draft, bindings })) : undefined} />}
                   </TabsContent>
-                  <TabsContent value="rules"><h2 className="text-lg font-semibold text-heading">Rules</h2></TabsContent>
-                  <TabsContent value="history"><h2 className="text-lg font-semibold text-heading">History</h2></TabsContent>
+                  <TabsContent value="rules">
+                    {definition && (catalog.data ? <ApprovalRules settings={definition.settings} catalog={catalog.data}
+                      issues={validation?.errors ?? []} update={visibleDraft && !editor.busy && !editor.failure?.conflict
+                        ? (patch) => editor.edit((draft) => ({ ...draft, settings: { ...draft.settings, ...patch } })) : undefined} />
+                      : catalog.isError ? <Button variant="outline" className={control} onClick={() => void catalog.refetch()}>Retry catalog</Button>
+                        : <Skeleton role="status" aria-label="Loading approval choices" className="h-40 motion-reduce:animate-none" />)}
+                  </TabsContent>
+                  <TabsContent value="history">
+                    {tab === "history" && <ApprovalHistory processId={processId} liveVersion={live?.versionNo}
+                      canManage={data.canManage} hasDraft={Boolean(editor.draft)} comparison={comparison} onCompare={setComparison}
+                      onView={(versionNo) => { setQuery("version", String(versionNo)); setQuery("step"); setQuery("tab", "route"); }}
+                      onRestore={async (versionNo) => {
+                        if (!await editor.replace("restore", versionNo)) return false;
+                        setQuery("version"); setQuery("step"); setQuery("tab", "route");
+                        return true;
+                      }} />}
+                  </TabsContent>
                 </Tabs>
                 <Dialog open={Boolean(mobile && requestedStep && tab === "route")} onOpenChange={(open) => { if (!open) selectStep(); }}>
                   {requestedStep && (
@@ -341,7 +375,30 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                     </DialogContent>
                   )}
                 </Dialog>
-                <Dialog open={Boolean(dialog)} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
+                {dialog === "publish" && visibleDraft && <ReviewApprovalDraft changes={editor.changes.data}
+                  issues={validation?.errors ?? []} liveVersion={live?.versionNo} basedOn={visibleDraft.basedOnVersionNo}
+                  tested={!stalePreview ? matchingPreview?.result : undefined}
+                  loading={editor.changes.isPending} retry={() => void editor.changes.refetch()}
+                  onClose={() => setDialog(undefined)} onFocusReturn={() => {
+                    const trigger = dialogTrigger.current;
+                    (trigger?.isConnected ? trigger : railHeading.current)?.focus({ preventScroll: true });
+                  }}
+                  onIssue={(key) => { setDialog(undefined); setQuery("tab", "route"); selectStep(key); }}
+                  onPublish={async (note) => { await editor.publish(note); setQuery("tab", "route"); }}
+                  onReload={() => editor.replace("reload")}
+                  onReviewLive={async (versionNo) => {
+                    if (!await editor.replace("reload")) return false;
+                    setComparison({ from: visibleDraft.basedOnVersionNo ?? live?.versionNo ?? versionNo, to: versionNo });
+                    setQuery("tab", "history");
+                    return true;
+                  }}
+                  onStartNew={async (versionNo) => {
+                    if (!window.confirm(`Replace your draft with version ${versionNo}?`)) return false;
+                    if (!await editor.replace("restore", versionNo)) return false;
+                    setQuery("step"); setQuery("tab", "route");
+                    return true;
+                  }} />}
+                <Dialog open={Boolean(dialog && dialog !== "publish")} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
                   <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-auto [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
                     onCloseAutoFocus={(event) => {
                       event.preventDefault();
@@ -402,22 +459,6 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
                           setDialog(undefined);
                         }}>Remove step</Button>
                       </DialogFooter>
-                    </>}
-                    {dialog === "publish" && <>
-                      <DialogHeader>
-                        <DialogTitle>{changesLabel}</DialogTitle>
-                        <DialogDescription>Publishing will be available in a later update.</DialogDescription>
-                      </DialogHeader>
-                      {Boolean(validation?.errors.length) && <div className="space-y-2">
-                        <h3 className="font-semibold text-heading">Problems to fix first</h3>
-                        <ul className="space-y-1 text-sm">{validation?.errors.map((issue, index) =>
-                          <li key={index}>{issue.stepKey ? <Button variant="link" className={`${control} h-auto whitespace-normal px-0 text-left`} onClick={() => {
-                            setQuery("tab", "route");
-                            selectStep(issue.stepKey ?? undefined);
-                            setDialog(undefined);
-                          }}>{issue.message}</Button> : issue.message}</li>)}</ul>
-                      </div>}
-                      <DialogFooter><Button variant="outline" className={control} onClick={() => setDialog(undefined)}>Back to the draft</Button></DialogFooter>
                     </>}
                   </DialogContent>
                 </Dialog>

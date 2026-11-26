@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
-import { discardApprovalDraft, getApprovalDraftChanges, getApprovalProcess, saveApprovalDraft, startApprovalDraft } from "@/lib/approval-config/api";
+import { discardApprovalDraft, getApprovalDraftChanges, getApprovalProcess, publishApprovalDraft, saveApprovalDraft, startApprovalDraft } from "@/lib/approval-config/api";
 import { invalidateRoutePreview } from "@/lib/approval-config/preview-session";
 import type { Definition, ProcessDetail } from "@/lib/approval-config/types";
 
@@ -104,7 +104,7 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
     timer.current = setTimeout(() => void flush(), 1500);
   }
 
-  async function replace(action: "start" | "reload" | "discard") {
+  async function replace(action: "start" | "reload" | "discard" | "restore", fromVersionNo?: number) {
     if (exclusive.current || (action !== "reload" && blocked.current)) return false;
     exclusive.current = true;
     setBusy(true);
@@ -114,7 +114,10 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
       const current = client.getQueryData<ProcessDetail>(detailKey);
       if (!current?.canManage || (action === "discard" && blocked.current)) return false;
       let next = current;
-      if (action === "start") {
+      if (action === "restore") {
+        next = await startApprovalDraft(processId, { fromVersionNo: fromVersionNo ?? null, replace: Boolean(current.draft) });
+        client.removeQueries({ queryKey: ["approval-config", "changes", processId] });
+      } else if (action === "start") {
         const started = await startApprovalDraft(processId, { fromVersionNo: null });
         next = started;
         if (!started.existing && started.draft?.basedOnVersionNo != null) {
@@ -148,5 +151,27 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
     }
   }
 
-  return { draft, editVersion, definition: pending ?? draft?.definition, dirty: Boolean(pending), busy, saving, failure, changes, edit, flush, replace };
+  async function publish(note: string) {
+    if (!await flush() || exclusive.current || queued.current) throw new Error("Save the draft before publishing.");
+    const current = client.getQueryData<ProcessDetail>(detailKey);
+    if (!current?.canManage || !current.draft) throw new Error("No draft to publish.");
+    exclusive.current = true;
+    setBusy(true);
+    try {
+      const result = await publishApprovalDraft(processId, { revision: current.draft.revision, changeNote: note });
+      client.setQueryData<ProcessDetail>(detailKey, { ...current, draft: null });
+      invalidateRoutePreview(processId);
+      client.removeQueries({ queryKey: ["approval-config", "changes", processId] });
+      void client.invalidateQueries({ queryKey: ["approval-config", "processes"], exact: true, refetchType: "none" });
+      void client.invalidateQueries({ queryKey: ["approval-config", "versions", processId], exact: true });
+      toast.success(`Version ${result.versionNo} published.`);
+      try { client.setQueryData(detailKey, await getApprovalProcess(processId)); }
+      catch { setFailure({ conflict: false, message: "Published. Could not refresh the live route." }); }
+    } finally {
+      exclusive.current = false;
+      setBusy(false);
+    }
+  }
+
+  return { draft, editVersion, definition: pending ?? draft?.definition, dirty: Boolean(pending), busy, saving, failure, changes, edit, flush, replace, publish };
 }

@@ -17,7 +17,7 @@ export async function getApprovalProcess(id: string) {
   return (await api.get<ProcessDetail>(processPath(id))).data;
 }
 
-export async function getApprovalCatalog(subjectType: string) {
+export async function getApprovalCatalog(subjectType?: string) {
   return (await api.get<Catalog>(`${root}/catalog`, { params: { subjectType } })).data;
 }
 

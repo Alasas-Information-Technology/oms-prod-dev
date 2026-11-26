@@ -82,8 +82,8 @@ function RuleValue({ field, rule, onChange }: { field: CatalogField; rule: Condi
   );
 }
 
-function ConditionGroup({ group, catalog, nested = false, count, onChange }: {
-  group: Condition; catalog: Catalog; nested?: boolean; count: number; onChange: (group: Condition) => void;
+function ConditionGroup({ group, catalog, nested = false, count, binding, onChange }: {
+  group: Condition; catalog: Catalog; nested?: boolean; count: number; binding?: boolean; onChange: (group: Condition) => void;
 }) {
   const children = nodes(group);
   const update = (next: Node[], mode = match(group)) => onChange(mode === "all" ? { all: next } : { any: next });
@@ -91,7 +91,7 @@ function ConditionGroup({ group, catalog, nested = false, count, onChange }: {
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Run this step when</span>
+        <span>{binding ? "Apply this binding when" : "Run this step when"}</span>
         <div className="w-24"><Choice label={nested ? "Group match" : "Condition match"} value={match(group)}
           options={[{ value: "all", label: "all" }, { value: "any", label: "any" }]} onChange={(value) => update(children, value)} /></div>
         <span>of these are true:</span>
@@ -99,8 +99,8 @@ function ConditionGroup({ group, catalog, nested = false, count, onChange }: {
       {children.map((node, index) => {
         if (!isRule(node)) return (
           <div key={index} className="space-y-2 rounded-lg border border-border bg-card p-3">
-            <ConditionGroup group={node} nested count={count} catalog={catalog} onChange={(next) => changeAt(index, next)} />
-            <Button variant="ghost" className={controlSize} aria-label={`Remove group ${index + 1}`} onClick={() => update(children.filter((_, at) => at !== index))}>Remove group</Button>
+            <ConditionGroup group={node} nested count={count} catalog={catalog} binding={binding} onChange={(next) => changeAt(index, next)} />
+            <Button type="button" variant="ghost" className={controlSize} aria-label={`Remove group ${index + 1}`} onClick={() => update(children.filter((_, at) => at !== index))}>Remove group</Button>
           </div>
         );
         const field = catalog.fields.find(({ path }) => path === node.field);
@@ -121,14 +121,14 @@ function ConditionGroup({ group, catalog, nested = false, count, onChange }: {
                 onChange={(op) => changeAt(index, { ...node, op, value: defaultValue(field, op) })} />
               <RuleValue key={`${node.field}:${node.op}`} field={field} rule={node} onChange={(value) => changeAt(index, { ...node, value })} />
             </>}
-            <Button variant="ghost" className={`${controlSize} justify-self-start xl:col-start-4`} aria-label={`Remove rule ${index + 1}`}
+            <Button type="button" variant="ghost" className={`${controlSize} justify-self-start xl:col-start-4`} aria-label={`Remove rule ${index + 1}`}
               onClick={() => update(children.filter((_, at) => at !== index))}>Remove</Button>
           </div>
         );
       })}
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" className={controlSize} disabled={count >= 10} onClick={() => update([...children, blankRule()])}>+ Add a rule</Button>
-        {!nested && <Button variant="outline" className={controlSize} disabled={count >= 10} onClick={() => update([...children, emptyCondition()])}>+ Add a group</Button>}
+        <Button type="button" variant="outline" className={controlSize} disabled={count >= 10} onClick={() => update([...children, blankRule()])}>+ Add a rule</Button>
+        {!nested && <Button type="button" variant="outline" className={controlSize} disabled={count >= 10} onClick={() => update([...children, emptyCondition()])}>+ Add a group</Button>}
       </div>
     </div>
   );
@@ -141,22 +141,22 @@ function ruleCount(node: Node): number {
   return isRule(node) ? 1 : nodes(node).reduce((total, child) => total + ruleCount(child), 0);
 }
 
-export function ConditionBuilder({ value, catalog, sentence, onChange }: {
-  value: Condition | null; catalog: Catalog; sentence?: string; onChange: (condition: Condition | null) => void;
+export function ConditionBuilder({ value, catalog, sentence, binding, onChange }: {
+  value: Condition | null; catalog: Catalog; sentence?: string; binding?: boolean; onChange: (condition: Condition | null) => void;
 }) {
   const confirm = useConfirm();
   const fits = !value || fitsBuilder(value);
   return (
     <div className="space-y-3">
       {fits ? <>
-        <Segments label="When this step runs" value={value ? "conditional" : "always"}
+        <Segments label={binding ? "When this binding applies" : "When this step runs"} value={value ? "conditional" : "always"}
           options={[{ value: "always", label: "Always" }, { value: "conditional", label: "Only when…" }]}
           onChange={(mode) => onChange(mode === "always" ? null : value ?? emptyCondition())} />
         {value && <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <ConditionGroup group={value} catalog={catalog} count={ruleCount(value)} onChange={onChange} />
+          <ConditionGroup group={value} catalog={catalog} binding={binding} count={ruleCount(value)} onChange={onChange} />
         </div>}
       </> : (
-        <Button variant="outline" className={controlSize} onClick={confirm(
+        <Button type="button" variant="outline" className={controlSize} onClick={confirm(
           { title: "Replace with a simpler rule?", confirmLabel: "Replace with a simpler rule", cancelLabel: "Keep editing" },
           () => onChange(null),
         )}>Replace with a simpler rule</Button>

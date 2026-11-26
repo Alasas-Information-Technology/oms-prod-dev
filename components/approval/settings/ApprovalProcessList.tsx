@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getApprovalProcesses } from "@/lib/approval-config/api";
 import { userHasPermission } from "@/lib/navigation/internal-nav";
+import { NewApprovalProcess } from "./NewApprovalProcess";
 import { RouteRail } from "./RouteRail";
 
 export function ApprovalProcessList() {
@@ -43,7 +44,7 @@ export function ApprovalProcessList() {
             Who approves each kind of request, in what order. Changes are made in a draft, tested, then published. Requests already in approval keep the route they started with.
           </p>
         </div>
-        {canView && canManage && processes && processes.length > 0 && <Button disabled className="min-h-11 min-w-11">New approval process</Button>}
+        {canView && canManage && processes && processes.length > 0 && <NewApprovalProcess />}
       </header>
       {isLoading || (canView && !processes && !error)
         ? <Skeleton role="status" aria-label="Loading approval processes" className="h-44 motion-reduce:animate-none" />
@@ -54,7 +55,7 @@ export function ApprovalProcessList() {
             : processes?.length === 0
               ? <div className="space-y-3 rounded-xl border border-border bg-card p-5">
                   <p>No approval processes yet. A process says who approves one kind of request.</p>
-                  {canManage && <Button disabled className="min-h-11 min-w-11">New approval process</Button>}
+                  {canManage && <NewApprovalProcess />}
                 </div>
               : (
                 <section aria-label="Approval processes" className="min-w-0 space-y-3">
