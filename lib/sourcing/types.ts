@@ -200,6 +200,8 @@ export interface VendorInvitationListItem {
   positions: number;
   deadlineAt: string;
   deadlineText: string;
+  timeText?: string;
+  tone?: 'danger' | 'warning' | 'info' | 'success' | 'neutral';
   batchNo: number;
   status: 'INVITED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CLOSED' | 'WITHDRAWN_BY_DIEZ';
   statusText: string;
@@ -224,6 +226,7 @@ export interface VendorCandidateItem {
   candidateId: string;
   candidateRef: string;
   fullName: string;
+  nationalityCode?: string | null;
   submittedAt: string;
   status: string;
   statusText: string;
@@ -254,6 +257,8 @@ export interface VendorInvitationDetail {
   };
   brief: {
     text: string;
+    language?: 'en' | 'ar';
+    notice?: string | null;
   };
   candidates: VendorCandidateItem[];
   canAccept: boolean;
@@ -268,6 +273,7 @@ export interface VendorInvitationDetail {
 export interface VendorSubmissionItem {
   candidateId: string;
   candidateRef: string;
+  invitationId?: string;
   fullName: string;
   requestNo: string;
   designation: string;
@@ -279,6 +285,11 @@ export interface VendorSubmissionItem {
 export interface VendorSubmissionsResponse {
   items: VendorSubmissionItem[];
   total: number;
+  statusCounts?: {
+    submitted: number;
+    withdrawn: number;
+    replaced: number;
+  };
 }
 
 // -------------------------------------------------------------

@@ -68,7 +68,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       result = { message: raw || "Unexpected backend response" };
     }
 
-    return NextResponse.json(result, { status: response.status });
+    const contentLang = response.headers.get("content-language");
+    return NextResponse.json(result, {
+      status: response.status,
+      headers: contentLang ? { "Content-Language": contentLang } : undefined,
+    });
   } catch (error: unknown) {
     console.error("[vendor-sourcing-proxy] GET error:", error);
     return NextResponse.json({ message: (error as Error)?.message || "Failed to reach backend service" }, { status: 502 });
@@ -115,7 +119,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       result = { message: raw || "Unexpected backend response" };
     }
 
-    return NextResponse.json(result, { status: response.status });
+    const contentLang = response.headers.get("content-language");
+    return NextResponse.json(result, {
+      status: response.status,
+      headers: contentLang ? { "Content-Language": contentLang } : undefined,
+    });
   } catch (error: unknown) {
     console.error("[vendor-sourcing-proxy] POST error:", error);
     return NextResponse.json({ message: (error as Error)?.message || "Failed to reach backend service" }, { status: 502 });
