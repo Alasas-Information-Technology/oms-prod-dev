@@ -1,4 +1,4 @@
-export interface ApprovalUser {
+interface ApprovalUser {
   userId: string;
   displayName: string;
 }
@@ -92,8 +92,8 @@ export interface ProcessSummary {
   runningCount: number;
 }
 
-export type LiveVersion = Published & VersionDefinition & { changeNote: string };
-export type Draft = Modified & VersionDefinition & { basedOnVersionNo: number | null; validation: Validation };
+type LiveVersion = Published & VersionDefinition & { changeNote: string };
+type Draft = Modified & VersionDefinition & { basedOnVersionNo: number | null; validation: Validation };
 
 export interface ProcessDetail {
   process: Pick<ProcessSummary, "processId" | "code" | "name" | "subjectType" | "subjectLabel"> & {
@@ -106,7 +106,7 @@ export interface ProcessDetail {
 }
 
 type CatalogOption = { code: string; label: string };
-export type FieldType = "MONEY" | "NUMBER" | "TEXT" | "ENUM" | "BOOLEAN" | "DATE" | "USER" | "USER_LIST";
+type FieldType = "MONEY" | "NUMBER" | "TEXT" | "ENUM" | "BOOLEAN" | "DATE" | "USER" | "USER_LIST";
 
 export interface CatalogField {
   path: string;

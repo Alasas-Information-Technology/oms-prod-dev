@@ -7,7 +7,6 @@ import { isAxiosError } from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -294,18 +293,11 @@ export default function RequisitionSettingsPage() {
   }
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem><BreadcrumbLink asChild><Link href="/app/settings" prefetch={false} className="inline-flex min-h-11 min-w-11 items-center">Settings</Link></BreadcrumbLink></BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbPage>Requisitions</BreadcrumbPage></BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-heading">Requisition settings</h1>
-          {data?.lastChange && <p className="text-sm text-muted-foreground">Last changed <time dateTime={data.lastChange.at}>{dateFormat.format(new Date(data.lastChange.at))}</time> by {data.lastChange.by.displayName}</p>}
+    <div data-approval-settings className="w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div className="min-w-0">
+          <h1 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Requisition settings</h1>
+          {data?.lastChange && <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Last changed <time dateTime={data.lastChange.at}>{dateFormat.format(new Date(data.lastChange.at))}</time> by {data.lastChange.by.displayName}</p>}
         </div>
         {data && <HistoryDialog items={items} />}
       </header>
@@ -333,7 +325,7 @@ export default function RequisitionSettingsPage() {
       )}
 
       {groups.length > 0 && (
-        <div className="grid min-w-0 gap-5 md:grid-cols-[minmax(11rem,1fr)_4fr]">
+        <div className="grid min-w-0 gap-5 md:grid-cols-[clamp(11rem,18%,18rem)_minmax(0,1fr)]">
           <nav aria-label="Setting groups" className="md:sticky md:top-4 md:self-start">
             <div className="md:hidden">
               <Select value={groupCode || groups[0].code} onValueChange={(code) => {
@@ -502,6 +494,6 @@ export default function RequisitionSettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }

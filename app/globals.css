@@ -316,6 +316,14 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+
+    /* Approval settings use portaled dialogs and menus outside their page container. */
+    body:has([data-approval-settings]) *,
+    body:has([data-approval-settings]) *::before,
+    body:has([data-approval-settings]) *::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 
   body {

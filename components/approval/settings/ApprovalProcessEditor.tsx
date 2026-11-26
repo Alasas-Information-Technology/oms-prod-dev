@@ -253,7 +253,7 @@ export function ApprovalProcessEditor({ processId }: { processId: string }) {
   if (moveOptions.length > 0) moveOptions.unshift({ value: 0.5, label: "A new step before Step 1" });
 
   return (
-    <div className="@container w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
+    <div data-approval-settings className="@container w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
       <PageBarBreadcrumbs crumbs={crumbs} />
       {isLoading || (canView && !data && !error)
         ? <Skeleton role="status" aria-label="Loading approval route" className="h-64 motion-reduce:animate-none" />

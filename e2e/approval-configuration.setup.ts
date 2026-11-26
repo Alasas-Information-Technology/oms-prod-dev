@@ -4,6 +4,8 @@ import path from "node:path";
 
 export const statePath = path.resolve(".test-output/approval-configuration-state.json");
 
+export const viewerStatePath = path.resolve(".test-output/approval-configuration-viewer-state.json");
+
 export function approvalConfigurationApiOrigin() {
   const base = process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL;
   if (!base) throw new Error("Set E2E_API_BASE_URL or BACKEND_BASE_URL.");
@@ -11,10 +13,11 @@ export function approvalConfigurationApiOrigin() {
   return url.endsWith("/api/v1") ? url : `${url}/api/v1`;
 }
 
-export default async function setup(config: FullConfig) {
-  const username = process.env.E2E_ADMIN_USER;
-  const password = process.env.E2E_ADMIN_PASSWORD;
-  if (!username || !password) throw new Error("Set E2E_ADMIN_USER and E2E_ADMIN_PASSWORD.");
+async function session(config: FullConfig, viewer = false) {
+  const username = viewer ? "zz_e2e_cfg_viewer@diez.ae" : process.env.E2E_ADMIN_USER;
+  const password = viewer ? process.env.E2E_PERSONA_PASSWORD : process.env.E2E_ADMIN_PASSWORD;
+  const storage = viewer ? viewerStatePath : statePath;
+  if (!username || !password) throw new Error(viewer ? "Set E2E_PERSONA_PASSWORD." : "Set E2E_ADMIN_USER and E2E_ADMIN_PASSWORD.");
   const baseURL = config.projects.find((project) => project.name === "chromium")?.use.baseURL;
   if (!baseURL) throw new Error("The Chromium project needs a base URL.");
 
@@ -32,7 +35,7 @@ export default async function setup(config: FullConfig) {
       throw new Error(`POST /auth/login returned HTTP ${login.status()}${typeof code === "string" ? ` (${code})` : ""}.`);
     }
     const token: unknown = body.data?.accessToken ?? body.accessToken;
-    if (typeof token !== "string" || !token) throw new Error("Admin login returned no access token.");
+    if (typeof token !== "string" || !token) throw new Error("Login returned no access token.");
     const state = {
       cookies: [{
         name: "oms_access_token", value: token, domain: new URL(baseURL).hostname,
@@ -40,8 +43,8 @@ export default async function setup(config: FullConfig) {
       }],
       origins: [],
     };
-    await mkdir(path.dirname(statePath), { recursive: true });
-    await writeFile(statePath, JSON.stringify(state), { mode: 0o600 });
+    await mkdir(path.dirname(storage), { recursive: true });
+    await writeFile(storage, JSON.stringify(state), { mode: 0o600 });
 
     const endSession = async () => {
       try {
@@ -52,13 +55,13 @@ export default async function setup(config: FullConfig) {
           await logout.dispose();
         }
       } finally {
-        await rm(statePath, { force: true });
+        await rm(storage, { force: true });
       }
     };
-    const warmup = await request.newContext({ baseURL, storageState: statePath, timeout: 15000 });
+    const warmup = await request.newContext({ baseURL, storageState: storage, timeout: 15000 });
     try {
       const selected = process.argv;
-      const routes = [
+      const routes = viewer ? ["/app/settings/requisitions", "/app/settings/approvals"] : [
         ...(selected.some((arg) => arg.endsWith("requisition-settings.spec.ts")) ? ["/app/settings/requisitions"] : []),
         ...(selected.some((arg) => arg.endsWith("approval-processes.spec.ts")) ? ["/app/settings/approvals"] : []),
       ];
@@ -75,5 +78,21 @@ export default async function setup(config: FullConfig) {
     return endSession;
   } finally {
     await client.dispose();
+  }
+}
+
+export default async function setup(config: FullConfig) {
+  const viewerOnly = process.env.E2E_APPROVAL_VIEWER_ONLY === "1";
+  if (viewerOnly) return session(config, true);
+  const admin = await session(config);
+  if (!process.argv.some((arg) => arg.endsWith("approval-audit.spec.ts"))) return admin;
+  try {
+    const viewer = await session(config, true);
+    return async () => {
+      try { await viewer(); } finally { await admin(); }
+    };
+  } catch (error) {
+    await admin();
+    throw error;
   }
 }

@@ -35,7 +35,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void;
 }) {
   return (
-    <ToggleGroup type="single" variant="outline" value={value} aria-label={label} className="max-w-full flex-wrap" onValueChange={(next) => {
+    <ToggleGroup type="single" variant="outline" value={value} role="radiogroup" aria-label={label} className="max-w-full flex-wrap" onValueChange={(next) => {
       const option = options.find((item) => item.value === next);
       if (option) onChange(option.value);
     }}>
