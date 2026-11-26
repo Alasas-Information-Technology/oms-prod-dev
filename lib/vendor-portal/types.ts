@@ -92,3 +92,100 @@ export interface VendorHelpResponse {
   phone: string | null;
   hoursText: string | null;
 }
+
+export interface VendorCompanyResponse {
+  company: {
+    name: string;
+    tradeLicenceNo: string | null;
+    tradeLicenceExpiry: string | null;
+    tradeLicenceExpiryText: string | null;
+    trn: string | null;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    contacts: { name: string; role: string | null; phone: string | null; email: string | null }[];
+  };
+  changeText: string;
+}
+
+export type VendorDocumentFileType = "PDF" | "JPEG" | "PNG";
+
+export interface VendorCompanyDocument {
+  requirementId: string;
+  code: string;
+  name: string;
+  description: string | null;
+  mandatory: boolean;
+  noLongerRequired: boolean;
+  state: "MISSING" | "WAITING_FOR_HR" | "ACCEPTED" | "REJECTED" | "EXPIRING" | "EXPIRED";
+  stateText: string;
+  tone: VendorTone;
+  expiryDate: string | null;
+  expiryText: string | null;
+  note: string | null;
+  latest: {
+    documentId: string;
+    version: number;
+    fileName: string;
+    uploadedAt: string;
+    uploadedText: string;
+    uploadedByName: string | null;
+    reviewState: "PENDING_REVIEW" | "ACCEPTED" | "REJECTED";
+    rejectReason: string | null;
+  } | null;
+  canUpload: boolean;
+  rules: {
+    expiryRule: "REQUIRED" | "OPTIONAL" | "NONE";
+    issueDate: "OPTIONAL" | "NONE";
+    documentNumber: "OPTIONAL" | "NONE";
+    fileTypes: VendorDocumentFileType[];
+    maxSizeMb: number;
+    hrCheck: boolean;
+  };
+}
+
+export interface VendorCompanyDocumentsResponse {
+  summaryText: string;
+  items: VendorCompanyDocument[];
+}
+
+export interface VendorDocumentUpload {
+  documentNumber?: string;
+  issueDate?: string;
+  expiryDate?: string;
+}
+
+export interface VendorAccountUser {
+  userId: string;
+  displayName: string;
+  isVendorAdmin: boolean;
+  status: "ACTIVE" | "INVITED" | "INACTIVE";
+  statusText: string;
+  lastSignInText: string | null;
+  isYou: boolean;
+}
+
+export interface VendorAccountUsersResponse {
+  items: VendorAccountUser[];
+  canManage: boolean;
+}
+
+export interface VendorUserCreate {
+  displayName: string;
+  email: string;
+  isVendorAdmin: boolean;
+}
+
+export interface VendorUserUpdate {
+  isVendorAdmin?: boolean;
+  isActive?: boolean;
+}
+
+export interface VendorAccountError {
+  code?: string;
+  message?: string;
+  details?: {
+    reason?: "TYPE" | "SIZE" | "CONTENT" | "ENCRYPTED";
+    errors?: { field: string; code: string; message: string }[];
+  };
+}

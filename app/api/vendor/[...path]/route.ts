@@ -14,20 +14,20 @@ function buildTarget(path: string[]) {
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   const { path } = await params;
-  return proxyToBackend(request, buildTarget(path));
+  return proxyToBackend(request, buildTarget(path), { preserveStatus: true });
 }
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   const { path } = await params;
-  return proxyToBackend(request, buildTarget(path));
+  return proxyToBackend(request, buildTarget(path), { preserveStatus: true });
 }
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   const { path } = await params;
-  return proxyToBackend(request, buildTarget(path));
+  return proxyToBackend(request, buildTarget(path), { preserveStatus: true });
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const { path } = await params;
-  return proxyToBackend(request, buildTarget(path));
+  return proxyToBackend(request, buildTarget(path), { preserveStatus: true });
 }

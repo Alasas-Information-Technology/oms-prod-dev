@@ -88,6 +88,7 @@ export async function proxyToBackend(
   backendPath: string,
   options?: {
     unwrapEnvelope?: boolean;
+    preserveStatus?: boolean;
   }
 ): Promise<NextResponse> {
   console.log("🚀 ~ proxyToBackend ~ backendPath:", backendPath)
@@ -107,6 +108,8 @@ export async function proxyToBackend(
   const headers =
     buildBackendHeaders(request);
 
+  const isMultipart = headers.get("content-type")?.startsWith("multipart/form-data");
+
   try {
     const response = await fetch(
       target,
@@ -119,7 +122,7 @@ export async function proxyToBackend(
             request.method !== "HEAD"
             ? {
               body:
-                await request.text(),
+                isMultipart ? await request.arrayBuffer() : await request.text(),
             }
             : {}
         ),
@@ -189,7 +192,10 @@ export async function proxyToBackend(
     }
 
     const contentLang = response.headers.get("content-language");
-    const jsonHeaders = contentLang ? { "Content-Language": contentLang } : undefined;
+    const jsonInit = {
+      headers: contentLang ? { "Content-Language": contentLang } : undefined,
+      status: options?.preserveStatus ? response.status : undefined,
+    };
 
     const unwrap =
       options?.unwrapEnvelope !== false;
@@ -201,13 +207,13 @@ export async function proxyToBackend(
     ) {
       return NextResponse.json(
         object.data,
-        jsonHeaders ? { headers: jsonHeaders } : undefined,
+        jsonInit,
       );
     }
 
     return NextResponse.json(
       payload,
-      jsonHeaders ? { headers: jsonHeaders } : undefined,
+      jsonInit,
     );
   } catch {
     return NextResponse.json(

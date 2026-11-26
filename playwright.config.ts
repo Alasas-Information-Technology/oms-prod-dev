@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
+const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
 if ((approvalConfigurationRun || vendorPortalRun) && existsSync(envFile)) loadEnvFile(envFile);
@@ -18,21 +19,23 @@ const captureDir = process.env.E2E_CAPTURE_DIR
 process.env.E2E_CAPTURE_DIR = captureDir;
 
 const localApiOrigin = `http://127.0.0.1:${apiPort}`;
-const apiOrigin = approvalConfigurationRun
+const apiOrigin = approvalConfigurationRun || vendorAccountRun
   ? (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? localApiOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '')
   : localApiOrigin;
 const webOrigin = `http://127.0.0.1:${webPort}`;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 90000,
+  timeout: vendorAccountRun ? 60000 : 90000,
   expect: {
     timeout: 15000,
   },
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: approvalConfigurationRun
+  globalSetup: vendorAccountRun
+    ? './e2e/vendor-account.setup.ts'
+    : approvalConfigurationRun
     ? './e2e/approval-configuration.setup.ts'
     : vendorPortalRun
       ? './e2e/vendor-portal.setup.ts'
@@ -54,7 +57,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    ...(!approvalConfigurationRun ? [{
+    ...(!approvalConfigurationRun && !vendorAccountRun ? [{
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
       reuseExistingServer: true,

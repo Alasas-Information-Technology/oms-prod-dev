@@ -118,7 +118,7 @@ export function VendorShell({ children }: { children: React.ReactNode }) {
       href: "/vendor/account/users",
       label: t("account.users"),
       icon: Users,
-      visible: Boolean(me?.user.isVendorAdmin),
+      visible: true,
     },
     {
       href: "/vendor/notifications",
