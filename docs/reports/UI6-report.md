@@ -46,3 +46,9 @@ The series ran once in a single scoped Chromium command. The two legacy batches 
 **Open question** — Which administrator session can be signed out for the full audit?
 
 **Commit** — `approval-config-ui: UI6 Audit and finish approval settings`. Resolve the hash with `git log -1 --format=%H -- docs/reports/UI6-report.md`.
+
+## Follow-up run
+
+Administrator and viewer login succeeded without session revocation. Chromium discovered 10 tests, reported 8 failures and no passes. F-5 hit a 15-second API timeout. The two F-6 tests and the combined F-9/F-10 audit hit the 60-second limit. F-11 stalled while loading. F-4, F-7 and the combined F-1/F-2 test failed in API setup after the backend stopped accepting connections. F-3 and F-8 did not complete.
+
+Mid-run, the two authenticated frontend read probes returned HTTP 500 and their direct backend equivalents timed out. After the run, health checks to both localhost and 127.0.0.1 on port 4000 failed and there was no listener. The audit did not complete an axe scan or produce a screenshot. Legacy reruns and verification of sandbox cleanup require the backend to be available.
