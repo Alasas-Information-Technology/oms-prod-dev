@@ -69,7 +69,7 @@ export default function VendorCompanyPage() {
         <Link
           href="/vendor"
           aria-label={t("nav.home")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
@@ -77,6 +77,7 @@ export default function VendorCompanyPage() {
           {t("account.company")}
         </h1>
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("company.context")}</p>
 
       {loading ? (
         <Skeleton className="h-48 w-full rounded-[12px]" />
@@ -88,14 +89,14 @@ export default function VendorCompanyPage() {
           <Button
             type="button"
             onClick={() => void load()}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
         </div>
       ) : (
-        <>
-          <dl className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)]">
+        <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(16rem,36%)] lg:items-start lg:gap-4 lg:space-y-0">
+          <dl className="vendor-panel rounded-[12px] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)]">
             {facts.map((fact) => (
               <div
                 key={fact.label}
@@ -114,8 +115,9 @@ export default function VendorCompanyPage() {
             ))}
           </dl>
 
+          <div className="space-y-4">
           {company.contacts.length > 0 && (
-            <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
+            <section className="vendor-panel rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">Contacts</h2>
               <div className="space-y-2">
                 {company.contacts.map((c, idx) => (
@@ -164,7 +166,8 @@ export default function VendorCompanyPage() {
               {t("account.help")}
             </Link>
           </div>
-        </>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -47,12 +47,12 @@ export function targetToRoute(target: VendorTarget): string {
   }
 }
 
-export const TONE_CHIP_CLASSES: Record<VendorTone, string> = {
-  danger: "bg-[#F3D9D4] text-[#8A2A22] border-transparent",
-  warning: "bg-[#F6E7C3] text-[#6B4400] border-transparent",
-  info: "bg-[#DCE7EF] text-[#27506D] border-transparent",
-  success: "bg-[#DCEBDD] text-[#1F5C31] border-transparent",
-  neutral: "bg-[#E9E9E8] text-[#595D6B] border-transparent",
+export const VENDOR_STATUS_TEXT: Record<VendorTone, string> = {
+  danger: "text-red-800 dark:text-red-300",
+  warning: "text-amber-900 dark:text-amber-300",
+  info: "text-sky-800 dark:text-sky-300",
+  success: "text-emerald-800 dark:text-emerald-300",
+  neutral: "text-muted-foreground",
 };
 
 export async function getVendorMe(lang?: VendorLang): Promise<VendorMeResponse> {

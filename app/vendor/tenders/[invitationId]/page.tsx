@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,7 +23,7 @@ import {
   withdrawVendorCandidate,
 } from "@/lib/sourcing/api";
 import type { VendorInvitationDetail } from "@/lib/sourcing/types";
-import { TONE_CHIP_CLASSES } from "@/lib/vendor-portal/api";
+import { VENDOR_STATUS_TEXT } from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
 import { cn } from "@/lib/utils";
 
@@ -173,7 +172,7 @@ function TenderDetailInner() {
         <Button
           type="button"
           onClick={() => void load()}
-          className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+          className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
         >
           Retry
         </Button>
@@ -192,25 +191,17 @@ function TenderDetailInner() {
         <Link
           href="/vendor/tenders"
           aria-label={t("nav.tenders")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)] shrink-0"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)] shrink-0"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
         <div className="min-w-0 space-y-1 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              dir="ltr"
-              className="text-xs font-mono font-medium text-[var(--text-secondary)]"
-            >
-              <bdi>{invitation.requestNo}</bdi>
-            </span>
-            <Badge className="rounded-full px-2.5 py-0.5 text-xs font-medium bg-[#E9E9E8] text-[#595D6B] border-transparent">
-              {invitation.statusText}
-            </Badge>
-          </div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)] font-[var(--font-display)]">
+          <h1 className="break-words text-[22px] font-bold tracking-tight text-foreground">
             <bdi>{invitation.designation}</bdi>
           </h1>
+          <p className="text-sm text-muted-foreground">
+            <bdi>{invitation.requestNo}</bdi> · {invitation.statusText}
+          </p>
         </div>
       </div>
 
@@ -227,17 +218,19 @@ function TenderDetailInner() {
         </div>
       )}
 
-      {/* Deadline card */}
-      <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
+      <div className="space-y-5 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(19rem,32%)] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-6 xl:gap-y-5 xl:space-y-0">
+      {/* Tender deadline and response */}
+      <section className="vendor-panel rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 lg:p-5 xl:col-start-2 xl:row-start-1">
+        <h2 className="text-sm font-semibold">{t("tender.response")}</h2>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <Badge
+          <span
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium",
-              TONE_CHIP_CLASSES[invitation.tone ?? "neutral"],
+              "text-xs font-medium",
+              VENDOR_STATUS_TEXT[invitation.tone ?? "neutral"],
             )}
           >
             {invitation.timeText ?? invitation.deadlineText}
-          </Badge>
+          </span>
           <span className="text-sm text-[var(--text-secondary)]">
             {formatDateTime(invitation.deadlineAt)}
           </span>
@@ -245,12 +238,7 @@ function TenderDetailInner() {
 
         <div className="flex items-center justify-between gap-3 text-sm text-[var(--text-secondary)] pt-2 border-t border-[var(--border)] flex-wrap">
           <span>Batch {invitation.batchNo}</span>
-          <div className="flex items-center gap-2">
-            <CvSquares cvActive={invitation.cvActive} cvLimit={invitation.cvLimit} />
-            <span>
-              {invitation.cvActive} of {invitation.cvLimit} CVs
-            </span>
-          </div>
+          <CvSquares cvActive={invitation.cvActive} cvLimit={invitation.cvLimit} />
         </div>
 
         {(canAccept || canDecline) && (
@@ -284,7 +272,7 @@ function TenderDetailInner() {
       </section>
 
       {/* Your CVs */}
-      <section className="space-y-3">
+      <section className="min-w-0 space-y-3 xl:col-start-1 xl:row-span-2 xl:row-start-1">
         <h2 className="text-base font-semibold text-[var(--text-primary)]">
           {t("tender.yourCvs")}
         </h2>
@@ -313,7 +301,7 @@ function TenderDetailInner() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
                           dir="ltr"
-                          className="text-xs font-mono text-[var(--text-secondary)]"
+                          className="text-xs tabular-nums text-[var(--text-secondary)]"
                         >
                           <bdi>{c.candidateRef}</bdi>
                         </span>
@@ -330,9 +318,9 @@ function TenderDetailInner() {
                         </p>
                       )}
                     </div>
-                    <Badge className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium bg-[#E9E9E8] text-[#595D6B] border-transparent">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {c.statusText}
-                    </Badge>
+                    </span>
                   </div>
 
                   {isActiveCandidate && (canWithdraw || canUpload) && (
@@ -379,7 +367,7 @@ function TenderDetailInner() {
                             <Button
                               asChild
                               variant="outline"
-                              className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-semibold"
+                              className="min-h-9 border-[var(--field-border)] text-[var(--secondary)] font-semibold"
                             >
                               <Link
                                 href={`/vendor/tenders/${invitationId}/cv?replace=${c.candidateId}`}
@@ -400,7 +388,7 @@ function TenderDetailInner() {
       </section>
 
       {/* Brief (rule L6) */}
-      <section className="space-y-2.5">
+      <section className="min-w-0 space-y-2.5 xl:col-start-2 xl:row-start-2">
         <h2 className="text-base font-semibold text-[var(--text-primary)]">
           {t("tender.brief")}
         </h2>
@@ -420,13 +408,15 @@ function TenderDetailInner() {
         </div>
       </section>
 
+      </div>
+
       {/* Sticky bottom bar: Send a CV */}
       {canUpload && (
-        <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] lg:bottom-0 inset-x-0 lg:start-56 z-20 bg-[var(--surface)] border-t border-[var(--border)] px-4 py-3">
-          <div className="max-w-[720px] mx-auto">
+        <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] lg:bottom-0 inset-x-0 lg:start-(--vendor-rail-width) z-20 bg-[var(--surface)] border-t border-[var(--border)] px-4 py-3">
+          <div className="max-w-[720px] mx-auto lg:flex lg:max-w-(--vendor-content-width) lg:justify-end lg:px-3">
             <Button
               asChild
-              className="w-full min-h-[48px] bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold text-base"
+              className="w-full min-h-[48px] lg:min-h-10 lg:w-auto lg:px-6 bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold text-base"
             >
               <Link href={`/vendor/tenders/${invitationId}/cv`}>
                 {t("tender.sendCv")}

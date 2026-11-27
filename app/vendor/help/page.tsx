@@ -74,12 +74,12 @@ export default function VendorHelpPage() {
   }, [load]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:max-w-4xl">
       <div className="flex items-center gap-2">
         <Link
           href="/vendor"
           aria-label={t("nav.home")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
@@ -98,7 +98,7 @@ export default function VendorHelpPage() {
           <Button
             type="button"
             onClick={() => void load()}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>

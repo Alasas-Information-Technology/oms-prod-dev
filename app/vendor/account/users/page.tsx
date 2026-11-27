@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -160,12 +159,12 @@ export default function VendorUsersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Link
             href="/vendor"
             aria-label={t("nav.home")}
-            className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+            className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
           >
             <ArrowLeft className="size-5 rtl:rotate-180" />
           </Link>
@@ -181,13 +180,14 @@ export default function VendorUsersPage() {
               setAddErr(null);
               setAddOpen(true);
             }}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold gap-1.5"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold gap-1.5"
           >
             <Plus className="size-4" />
             <span>{t("users.add")}</span>
           </Button>
         )}
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("users.context")}</p>
 
       {actionErr && (
         <div
@@ -211,13 +211,13 @@ export default function VendorUsersPage() {
           <Button
             type="button"
             onClick={() => void load()}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] lg:items-start lg:gap-3 lg:space-y-0">
           {data.items.map((u) => {
             const isActive = u.status !== "INACTIVE";
             const isBusy = busyId === u.userId;
@@ -232,9 +232,9 @@ export default function VendorUsersPage() {
                       <p className="text-base font-semibold text-[var(--text-primary)]">
                         <bdi>{u.displayName}</bdi>
                       </p>
-                      <Badge className="rounded-full px-2 py-0.5 text-xs font-medium bg-[var(--primary-tint)] text-[var(--secondary)] border-transparent">
+                      <span className="text-xs text-muted-foreground">
                         {u.isVendorAdmin ? t("users.admin") : t("users.member")}
-                      </Badge>
+                      </span>
                     </div>
                     {u.lastSignInText && (
                       <p className="text-xs text-[var(--text-secondary)]">
@@ -243,18 +243,18 @@ export default function VendorUsersPage() {
                     )}
                   </div>
 
-                  <Badge
+                  <span
                     className={cn(
-                      "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium border-transparent",
+                      "text-xs font-medium",
                       u.status === "ACTIVE"
-                        ? "bg-[#DCEBDD] text-[#1F5C31]"
+                        ? "text-emerald-800 dark:text-emerald-300"
                         : u.status === "INVITED"
-                          ? "bg-[#DCE7EF] text-[#27506D]"
-                          : "bg-[#E9E9E8] text-[#595D6B]",
+                          ? "text-sky-800 dark:text-sky-300"
+                          : "text-muted-foreground",
                     )}
                   >
                     {u.statusText}
-                  </Badge>
+                  </span>
                 </div>
 
                 {data.canManage && (
@@ -315,7 +315,7 @@ export default function VendorUsersPage() {
                             variant="outline"
                             disabled={isBusy}
                             onClick={() => void handleToggleActive(u, true)}
-                            className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-semibold"
+                            className="min-h-9 border-[var(--field-border)] text-[var(--secondary)] font-semibold"
                           >
                             {t("users.reactivate")}
                           </Button>

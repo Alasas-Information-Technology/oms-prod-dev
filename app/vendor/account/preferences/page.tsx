@@ -36,12 +36,12 @@ export default function VendorPreferencesPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:max-w-3xl">
       <div className="flex items-center gap-2">
         <Link
           href="/vendor"
           aria-label={t("nav.home")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>

@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +12,7 @@ import type {
   VendorInvitationListItem,
   VendorInvitationsCounts,
 } from "@/lib/sourcing/types";
-import { TONE_CHIP_CLASSES } from "@/lib/vendor-portal/api";
+import { VENDOR_STATUS_TEXT } from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
 import { cn } from "@/lib/utils";
 
@@ -84,9 +83,12 @@ export default function VendorTendersPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)] font-[var(--font-display)]">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)] font-[var(--font-display)]">
           {t("nav.tenders")}
         </h1>
+          <p className="max-w-prose text-sm text-muted-foreground">{t("tenders.context")}</p>
+        </div>
         <Link
           href="/vendor/tenders/cvs"
           className="min-h-[44px] inline-flex items-center text-sm font-medium text-[var(--secondary)] underline underline-offset-4"
@@ -95,8 +97,9 @@ export default function VendorTendersPage() {
         </Link>
       </div>
 
+      <div className="space-y-4 lg:flex lg:items-center lg:gap-4 lg:space-y-0 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-2.5">
       {/* Search (400 ms debounce) */}
-      <div className="relative">
+      <div className="relative min-w-0 lg:flex-1">
         <Search className="size-4 text-[var(--text-secondary)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <Input
           type="search"
@@ -104,7 +107,7 @@ export default function VendorTendersPage() {
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder={t("tenders.search")}
           aria-label={t("tenders.search")}
-          className="min-h-[44px] ps-10 bg-[var(--surface)] border-[var(--field-border)]"
+          className="min-h-[44px] ps-10 bg-[var(--surface)] border-[var(--field-border)] lg:h-10 lg:min-h-10 lg:text-sm"
         />
       </div>
 
@@ -112,7 +115,7 @@ export default function VendorTendersPage() {
       <div
         role="tablist"
         aria-label={t("nav.tenders")}
-        className="grid grid-cols-3 gap-1.5 rounded-[12px] bg-[var(--surface-2)] p-1"
+        className="grid grid-cols-3 gap-1.5 rounded-[12px] bg-[var(--surface-2)] p-1 lg:flex lg:flex-wrap"
       >
         {segments.map((seg) => {
           const active = tab === seg.key;
@@ -127,17 +130,19 @@ export default function VendorTendersPage() {
                 setTab(seg.key);
               }}
               className={cn(
-                "min-h-[44px] rounded-[8px] px-2 text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer",
+                "min-h-[44px] rounded-[8px] px-2 text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer lg:min-h-9 lg:px-3",
                 active
                   ? "bg-[var(--surface)] text-[var(--secondary)] shadow-xs"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
               )}
             >
               <span>{seg.label}</span>
-              <span className="text-xs font-mono opacity-80">({seg.count})</span>
+              <span className="text-xs tabular-nums opacity-80">({seg.count})</span>
             </button>
           );
         })}
+      </div>
+
       </div>
 
       {loading ? (
@@ -153,7 +158,7 @@ export default function VendorTendersPage() {
           <Button
             type="button"
             onClick={() => void load(1, false)}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
@@ -164,31 +169,32 @@ export default function VendorTendersPage() {
         </div>
       ) : (
         <div className="space-y-3">
+          <div className="space-y-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] lg:gap-3 lg:space-y-0">
           {items.map((item) => (
             <Link
               key={item.invitationId}
               href={`/vendor/tenders/${item.invitationId}`}
-              className="block rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 hover:border-[var(--field-border)] transition-colors"
+              className="vendor-panel block rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 hover:border-[var(--field-border)] transition-colors lg:min-w-0 lg:p-5 lg:hover:bg-muted/40"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       dir="ltr"
-                      className="text-xs font-mono font-medium text-[var(--text-secondary)]"
+                      className="text-xs tabular-nums font-medium text-[var(--text-secondary)]"
                     >
                       <bdi>{item.requestNo}</bdi>
                     </span>
-                    <Badge
+                    <span
                       className={cn(
-                        "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        TONE_CHIP_CLASSES[item.tone ?? "neutral"],
+                        "text-xs font-medium",
+                        VENDOR_STATUS_TEXT[item.tone ?? "neutral"],
                       )}
                     >
                       {item.timeText ?? item.deadlineText}
-                    </Badge>
+                    </span>
                   </div>
-                  <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  <h2 className="text-base font-semibold text-[var(--text-primary)] lg:text-lg">
                     <bdi>{item.designation}</bdi>
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
@@ -196,20 +202,18 @@ export default function VendorTendersPage() {
                   </p>
                 </div>
 
-                <Badge className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium bg-[#E9E9E8] text-[#595D6B] border-transparent">
+                <span className="text-xs font-medium text-muted-foreground">
                   {item.statusText}
-                </Badge>
+                </span>
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-1 border-t border-[var(--border)]">
                 <CvSquares cvActive={item.cvActive} cvLimit={item.cvLimit} />
-                <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  {item.cvActive} of {item.cvLimit} CVs
-                </span>
               </div>
             </Link>
           ))}
 
+          </div>
           {items.length < total && (
             <div className="pt-1 flex justify-center">
               <Button

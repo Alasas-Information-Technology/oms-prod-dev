@@ -309,6 +309,7 @@ function SendCvsInner() {
             }
           : prev,
       );
+      setLiveMessage(t("cvs.confirm"));
     } catch {
       // Ignore
     }
@@ -405,6 +406,7 @@ function SendCvsInner() {
 
       const res = await sendVendorDrafts(invitationId, payload);
       setToastMessage(res.summaryText);
+      setLiveMessage(res.summaryText);
 
       if (res.failed.length === 0 && payload.length === drafts.length) {
         const sentIds = res.sent.map((s) => s.candidateId).join(",");
@@ -474,7 +476,7 @@ function SendCvsInner() {
         : t("cvs.send", { count: toSend.length });
 
   return (
-    <div className="space-y-5 pb-28">
+    <div className="space-y-5 pb-28 lg:max-w-5xl">
       {/* Header */}
       <div className="space-y-1">
         <Link
@@ -498,7 +500,7 @@ function SendCvsInner() {
       </div>
 
       {/* Live region & Toast */}
-      <div className="sr-only" aria-live="polite">
+      <div className="sr-only" aria-live="polite" data-testid="cvs-live-region">
         {liveMessage}
       </div>
 
@@ -524,7 +526,7 @@ function SendCvsInner() {
           void handleFilesSelected(e.dataTransfer.files);
         }}
         className={cn(
-          "rounded-xl border-2 border-dashed p-5 text-center transition-colors",
+          "rounded-xl border-2 border-dashed p-5 text-center transition-colors focus-within:ring-2 focus-within:ring-teal-600 focus-within:ring-offset-2",
           dragOver
             ? "border-teal-600 bg-teal-50/60"
             : "border-[color:var(--field-border,#D1D5DB)] bg-card",
@@ -628,14 +630,14 @@ function SendCvsInner() {
                     </span>
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                        "text-xs font-medium",
                         isReading
-                          ? "bg-slate-100 text-slate-700"
+                          ? "text-muted-foreground"
                           : hasErr
-                            ? "bg-red-100 text-red-800"
+                            ? "text-red-800 dark:text-red-300"
                             : ready
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-900",
+                              ? "text-emerald-800 dark:text-emerald-300"
+                              : "text-amber-900 dark:text-amber-300",
                       )}
                     >
                       {stateLabel}
@@ -966,8 +968,8 @@ function SendCvsInner() {
       )}
 
       {/* Sticky bottom bar */}
-      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-[color:var(--field-border,#E5E7EB)] bg-background/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:ps-64">
-        <div className="mx-auto flex max-w-[720px] items-center justify-between gap-3">
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 border-t border-[color:var(--field-border,#E5E7EB)] bg-background/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:start-(--vendor-rail-width)">
+        <div className="mx-auto flex max-w-[720px] items-center justify-between gap-3 lg:max-w-5xl">
           <Button type="button" variant="outline" onClick={handleCancel}>
             {t("common.cancel")}
           </Button>

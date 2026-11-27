@@ -3,14 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CvSquares } from "@/components/vendor-portal/CvSquares";
 import {
   getVendorHome,
   targetToRoute,
-  TONE_CHIP_CLASSES,
+  VENDOR_STATUS_TEXT,
 } from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
 import type { VendorHomeResponse } from "@/lib/vendor-portal/types";
@@ -61,7 +60,7 @@ export default function VendorHomePage() {
         <Button
           type="button"
           onClick={() => void load()}
-          className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold"
+          className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] hover:bg-[var(--primary-dark)] font-semibold"
         >
           Retry
         </Button>
@@ -71,12 +70,16 @@ export default function VendorHomePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)] font-[var(--font-display)]">
+      <div className="min-w-0 space-y-1">
+        <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)] font-[var(--font-display)]">
         <bdi>{data.greeting}</bdi>
       </h1>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("home.context")}</p>
+      </div>
 
+      <div className="space-y-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(20rem,36%)] xl:items-start xl:gap-6 xl:space-y-0">
       {/* Needs you */}
-      <section aria-labelledby="needs-you-heading" className="space-y-3">
+      <section aria-labelledby="needs-you-heading" className="min-w-0 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2
             id="needs-you-heading"
@@ -112,7 +115,7 @@ export default function VendorHomePage() {
             {data.needsYou.items.map((item) => (
               <article
                 key={item.id}
-                className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+                className="vendor-panel rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
@@ -123,20 +126,20 @@ export default function VendorHomePage() {
                       <bdi>{item.detail}</bdi>
                     </p>
                   </div>
-                  <Badge
+                  <span
                     className={cn(
-                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
-                      TONE_CHIP_CLASSES[item.tone],
+                      "text-xs font-medium",
+                      VENDOR_STATUS_TEXT[item.tone],
                     )}
                   >
                     {item.timeText}
-                  </Badge>
+                  </span>
                 </div>
                 <div>
                   <Button
                     asChild
                     variant="outline"
-                    className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-semibold hover:bg-[var(--surface-2)]"
+                    className="min-h-9 border-[var(--field-border)] text-[var(--secondary)] font-semibold hover:bg-[var(--surface-2)]"
                   >
                     <Link href={targetToRoute(item.action.target)}>
                       {item.action.label}
@@ -151,7 +154,7 @@ export default function VendorHomePage() {
 
       {/* Open tenders horizontal scroller */}
       {data.openTenders.length > 0 && (
-        <section aria-labelledby="open-tenders-heading" className="space-y-3">
+        <section aria-labelledby="open-tenders-heading" className="min-w-0 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2
               id="open-tenders-heading"
@@ -168,26 +171,26 @@ export default function VendorHomePage() {
             </Link>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+          <div className="flex gap-3 overflow-x-auto pb-2 snap-x lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] lg:overflow-visible lg:pb-0 xl:grid-cols-1">
             {data.openTenders.map((tender) => (
               <Link
                 key={tender.invitationId}
                 href={`/vendor/tenders/${tender.invitationId}`}
-                className="min-w-[260px] max-w-[290px] shrink-0 snap-start rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col justify-between gap-3 hover:border-[var(--field-border)] transition-colors"
+                className="min-w-[260px] max-w-[290px] shrink-0 snap-start vendor-panel rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col justify-between gap-3 hover:border-[var(--field-border)] transition-colors lg:min-w-0 lg:max-w-none lg:hover:bg-muted/40"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">
+                    <span dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)]">
                       <bdi>{tender.requestNo}</bdi>
                     </span>
-                    <Badge
+                    <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-xs font-medium",
-                        TONE_CHIP_CLASSES[tender.tone],
+                        "text-xs font-medium",
+                        VENDOR_STATUS_TEXT[tender.tone],
                       )}
                     >
                       {tender.timeText}
-                    </Badge>
+                    </span>
                   </div>
                   <p className="text-base font-semibold text-[var(--text-primary)] line-clamp-2">
                     <bdi>{tender.designation}</bdi>
@@ -199,6 +202,7 @@ export default function VendorHomePage() {
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

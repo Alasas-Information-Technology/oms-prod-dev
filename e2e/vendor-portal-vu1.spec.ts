@@ -39,15 +39,22 @@ test.describe("Vendor Portal VU1", () => {
     // Screenshot 1: Home in English at 390px
     await page.screenshot({ path: path.join(evidenceDir, "vu1-home-en.png") });
 
-    // Open Account sheet and switch language to العربية
-    await page.locator("header button").first().click();
+    // Mobile navigation and account settings have separate triggers.
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Company documents");
+    await expect(page.getByRole("button", { name: "العربية" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Account" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Account" }).getByText("Company documents")).toHaveCount(0);
     await page.getByRole("button", { name: "العربية" }).click();
 
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { name: "مطلوب منك" })).toBeVisible();
 
-    // Close sheet before taking Arabic Home screenshot
+    // Close the popover before taking the Arabic Home screenshot
     await page.keyboard.press("Escape");
 
     // Screenshot 2: Home in Arabic at 390px

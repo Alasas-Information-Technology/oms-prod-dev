@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getVendorSubmissions } from "@/lib/sourcing/api";
@@ -73,7 +72,7 @@ export default function VendorMyCvsPage() {
         <Link
           href="/vendor/tenders"
           aria-label={t("nav.tenders")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
@@ -81,6 +80,7 @@ export default function VendorMyCvsPage() {
           {t("tender.yourCvs")}
         </h1>
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("cvs.context")}</p>
 
       {/* Status filter pills from statusCounts */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -122,7 +122,7 @@ export default function VendorMyCvsPage() {
           <Button
             type="button"
             onClick={() => void load(1, false)}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
@@ -146,10 +146,10 @@ export default function VendorMyCvsPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">
+                    <span dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)]">
                       <bdi>{item.candidateRef}</bdi>
                     </span>
-                    <span dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">
+                    <span dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)]">
                       <bdi>{item.requestNo}</bdi>
                     </span>
                   </div>
@@ -160,9 +160,9 @@ export default function VendorMyCvsPage() {
                     <bdi>{item.designation}</bdi>
                   </p>
                 </div>
-                <Badge className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium bg-[#E9E9E8] text-[#595D6B] border-transparent">
+                <span className="text-xs font-medium text-muted-foreground">
                   {item.statusText}
-                </Badge>
+                </span>
               </div>
             </Link>
           ))}

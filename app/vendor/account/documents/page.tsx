@@ -5,12 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getVendorCompanyDocuments,
-  TONE_CHIP_CLASSES,
+  VENDOR_STATUS_TEXT,
 } from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
 import type { VendorCompanyDocumentsResponse } from "@/lib/vendor-portal/types";
@@ -62,7 +61,7 @@ function DocumentsListInner() {
         <Link
           href="/vendor"
           aria-label={t("nav.home")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
@@ -70,6 +69,7 @@ function DocumentsListInner() {
           {t("account.documents")}
         </h1>
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("docs.context")}</p>
 
       {loading ? (
         <div className="space-y-3">
@@ -85,7 +85,7 @@ function DocumentsListInner() {
           <Button
             type="button"
             onClick={() => void load()}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
@@ -96,7 +96,7 @@ function DocumentsListInner() {
             {data.summaryText}
           </p>
 
-          <div className="space-y-3">
+          <div className="space-y-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] lg:items-start lg:gap-3 lg:space-y-0">
             {data.items.map((item) => {
               const isHighlighted = uploadedId === item.requirementId;
               return (
@@ -106,7 +106,7 @@ function DocumentsListInner() {
                     "rounded-[12px] border bg-[var(--surface)] p-4 space-y-3",
                     isHighlighted
                       ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/30"
-                      : "border-[var(--border)]",
+                      : "vendor-panel border-[var(--border)]",
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -126,14 +126,14 @@ function DocumentsListInner() {
                       )}
                     </div>
 
-                    <Badge
+                    <span
                       className={cn(
-                        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        TONE_CHIP_CLASSES[item.tone],
+                        "text-xs font-medium",
+                        VENDOR_STATUS_TEXT[item.tone],
                       )}
                     >
                       {item.stateText}
-                    </Badge>
+                    </span>
                   </div>
 
                   {item.expiryText && (

@@ -234,12 +234,12 @@ export default function VendorDocumentUploadPage() {
     item.rules.expiryRule !== "NONE";
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-5 pb-24">
+    <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-5 pb-24 lg:max-w-5xl">
       <div className="flex items-center gap-2">
         <Link
           href="/vendor/account/documents"
           aria-label={t("account.documents")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
@@ -402,8 +402,8 @@ export default function VendorDocumentUploadPage() {
       )}
 
       {/* Sticky Cancel & Upload */}
-      <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] lg:bottom-0 inset-x-0 lg:start-56 z-20 bg-[var(--surface)] border-t border-[var(--border)] px-4 py-3">
-        <div className="max-w-[720px] mx-auto flex items-center gap-3">
+      <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] lg:bottom-0 inset-x-0 lg:start-(--vendor-rail-width) z-20 bg-[var(--surface)] border-t border-[var(--border)] px-4 py-3">
+        <div className="max-w-[720px] mx-auto flex items-center gap-3 lg:max-w-5xl lg:px-3">
           <Button
             asChild
             variant="outline"

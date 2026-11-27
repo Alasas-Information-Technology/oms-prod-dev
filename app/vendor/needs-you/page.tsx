@@ -3,13 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getVendorNeedsYou,
   targetToRoute,
-  TONE_CHIP_CLASSES,
+  VENDOR_STATUS_TEXT,
 } from "@/lib/vendor-portal/api";
 import { useVendorPortal } from "@/lib/vendor-portal/i18n";
 import type { VendorNeedsYouResponse } from "@/lib/vendor-portal/types";
@@ -42,12 +41,12 @@ export default function VendorNeedsYouPage() {
   }, [load]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:max-w-5xl">
       <div className="flex items-center gap-2">
         <Link
           href="/vendor"
           aria-label={t("nav.home")}
-          className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+          className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
@@ -55,6 +54,7 @@ export default function VendorNeedsYouPage() {
           {t("home.needsYou")}
         </h1>
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("needs.context")}</p>
 
       {loading ? (
         <div className="space-y-3">
@@ -69,7 +69,7 @@ export default function VendorNeedsYouPage() {
           <Button
             type="button"
             onClick={() => void load()}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
@@ -100,19 +100,19 @@ export default function VendorNeedsYouPage() {
                     <bdi>{item.detail}</bdi>
                   </p>
                 </div>
-                <Badge
+                <span
                   className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
-                    TONE_CHIP_CLASSES[item.tone],
+                    "text-xs font-medium",
+                    VENDOR_STATUS_TEXT[item.tone],
                   )}
                 >
                   {item.timeText}
-                </Badge>
+                </span>
               </div>
               <Button
                 asChild
                 variant="outline"
-                className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-semibold"
+                className="min-h-9 border-[var(--field-border)] text-[var(--secondary)] font-semibold"
               >
                 <Link href={targetToRoute(item.action.target)}>
                   {item.action.label}

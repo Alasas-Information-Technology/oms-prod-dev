@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -77,13 +76,13 @@ export default function VendorNotificationsPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="space-y-4 lg:max-w-4xl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Link
             href="/vendor"
             aria-label={t("nav.home")}
-            className="size-11 rounded-full flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
+            className="size-10 rounded-md flex items-center justify-center text-[var(--secondary)] hover:bg-[var(--surface-2)]"
           >
             <ArrowLeft className="size-5 rtl:rotate-180" />
           </Link>
@@ -96,12 +95,13 @@ export default function VendorNotificationsPage() {
             type="button"
             variant="outline"
             onClick={handleMarkAll}
-            className="min-h-[44px] border-[var(--field-border)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 border-[var(--field-border)] text-[var(--secondary)] font-semibold"
           >
             {t("notif.markAll")}
           </Button>
         )}
       </div>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("notif.context")}</p>
 
       {loading ? (
         <div className="space-y-3">
@@ -116,7 +116,7 @@ export default function VendorNotificationsPage() {
           <Button
             type="button"
             onClick={() => void load()}
-            className="min-h-[44px] bg-[var(--primary)] text-[var(--secondary)] font-semibold"
+            className="min-h-9 bg-[var(--primary)] text-[var(--secondary)] font-semibold"
           >
             Retry
           </Button>
@@ -144,12 +144,6 @@ export default function VendorNotificationsPage() {
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
-                  {!item.isRead && (
-                    <span
-                      aria-hidden="true"
-                      className="size-2 rounded-full bg-[var(--primary)] shrink-0"
-                    />
-                  )}
                   <span className="text-base font-semibold text-[var(--text-primary)]">
                     <bdi>{item.title}</bdi>
                   </span>
@@ -162,9 +156,9 @@ export default function VendorNotificationsPage() {
                 <p className="text-xs text-[var(--text-muted)]">{item.createdText}</p>
               </div>
               {!item.isRead && (
-                <Badge className="shrink-0 rounded-full bg-[#DCE7EF] text-[#27506D] border-transparent text-xs font-medium">
+                <span className="shrink-0 text-sky-800 dark:text-sky-300 text-xs font-medium">
                   {t("notif.new")}
-                </Badge>
+                </span>
               )}
             </button>
           ))}

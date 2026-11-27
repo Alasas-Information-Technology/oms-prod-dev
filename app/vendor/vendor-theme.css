@@ -1,0 +1,110 @@
+/* Scope the palette to the vendor layout and its portaled dialogs. */
+html:has([data-vendor-portal]) {
+  --vendor-rail: #18392f;
+  --background: #f5f4ef;
+  --surface: #fdfcf9;
+  --surface-2: #eeefe8;
+  --border: #e5e7df;
+  --field-border: #7e8d80;
+  --text-primary: #21342c;
+  --text-secondary: #53635a;
+  --text-muted: #55665d;
+  --primary: #b9d7c3;
+  --primary-dark: #a6cbb2;
+  --primary-light: #d3e7d8;
+  --primary-tint: #e3eee4;
+  --primary-foreground: #193829;
+  --secondary: #285444;
+  --secondary-dark: #193829;
+  --secondary-light: #47725e;
+  --secondary-tint: #e6eee7;
+  --secondary-foreground: #fff;
+  --ring: #47725e;
+  --vendor-card-shadow: 0 1px 2px rgb(24 57 47 / 4%);
+}
+
+html.dark:has([data-vendor-portal]) {
+  --vendor-rail: #142f27;
+  --background: #171f1b;
+  --surface: #202b25;
+  --surface-2: #28362e;
+  --popover: var(--surface);
+  --border: #34473c;
+  --field-border: #7c9183;
+  --text-primary: #ecf1eb;
+  --text-secondary: #b8c7be;
+  --text-muted: #b3c3ba;
+  --primary: #a8cdb5;
+  --primary-dark: #bfdec8;
+  --primary-light: #d1e8d8;
+  --primary-tint: #294238;
+  --primary-foreground: #173527;
+  --secondary: #c1decb;
+  --secondary-dark: #d7ecdf;
+  --secondary-light: #9ab9a5;
+  --secondary-tint: #2c4338;
+  --secondary-foreground: #173527;
+  --ring: #a8cdb5;
+  --vendor-card-shadow: none;
+}
+
+[data-vendor-portal] {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--text-secondary) 22%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+[data-vendor-portal] ::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+html:has([data-vendor-portal])
+  :is(.bg-primary, [class~="bg-[var(--primary)]"]):is(.text-secondary, [class~="text-[var(--secondary)]"]) {
+  color: var(--primary-foreground);
+}
+
+@media (min-width: 64rem) {
+  [data-vendor-portal] main :is(article, section, a, dl).vendor-panel {
+    border-color: transparent;
+    box-shadow: var(--vendor-card-shadow);
+  }
+
+  [data-vendor-portal] main a.vendor-panel:hover {
+    border-color: var(--border);
+  }
+
+  html.dark [data-vendor-portal] main :is(article, section, a, dl).vendor-panel {
+    border-color: var(--border);
+  }
+}
+
+.vendor-nav-surface {
+  isolation: isolate;
+}
+
+.vendor-nav-surface::before {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: min(65%, 22rem);
+  /* Crop the blank margins in the original artwork. */
+  background: url("/images/vendor-calligraphy.avif") center calc(100% + 2.5rem) / max(165%, 24.5rem) auto no-repeat;
+  content: "";
+  filter: grayscale(1) invert(1) contrast(2.5);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 10%,
+    rgb(0 0 0 / 10%) 32%,
+    rgb(0 0 0 / 36%) 55%,
+    rgb(0 0 0 / 75%) 78%,
+    black 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.24;
+  pointer-events: none;
+}
