@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 console.log('NEXT_CONFIG: NEXT_DIST_DIR =', process.env.NEXT_DIST_DIR);
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.220.36"],
   distDir: process.env.NEXT_DIST_DIR || '.next',
   transpilePackages: ['three', '@react-three/fiber', '@react-three/drei'],
   experimental: {

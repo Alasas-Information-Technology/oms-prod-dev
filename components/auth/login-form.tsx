@@ -76,7 +76,7 @@ export function LoginForm({
     try {
       const sanitizedUsername = data.Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, data.Password);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
+      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
     } catch (err: any) {
       if (err.code === "CONFIRM_REVOKE_OLDEST" || err.message === "CONFIRM_REVOKE_OLDEST") {
         setShowRevokeConfirm(true);
@@ -93,7 +93,7 @@ export function LoginForm({
       const sanitizedUsername = form.getValues().Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, form.getValues().Password, true);
       setShowRevokeConfirm(false);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
+      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
     } catch (err: any) {
       setShowRevokeConfirm(false);
       setError("Invalid work email or password. Please check your credentials.");
@@ -104,8 +104,8 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="relative overflow-hidden border-border/50 shadow-sm! py-10 px-6">
-        <CardHeader className="flex flex-col gap-0 mb-6">
+      <Card className="relative overflow-hidden border-border/50 shadow-sm! px-4 py-6 sm:px-6 sm:py-10">
+        <CardHeader className="mb-3 flex flex-col gap-0 sm:mb-6">
           <CardDescription className="text-muted-foreground text-md">
             Welcome to DIEZ OMS
           </CardDescription>
