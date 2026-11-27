@@ -4,6 +4,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -13,76 +14,105 @@ import {
   deleteWorkEntry,
   loadWorkEntries,
   saveWorkEntry,
+  workApiError,
   type WorkEntry,
   type WorkEntryInput,
 } from "@/lib/work-management";
-
-const STORAGE_PREFIX = "diez-oms-work-management-v1:";
 
 export function useWorkManagement() {
   const { user, isLoading } = useAuth();
 
   const userId = user?.userId ?? null;
 
-  const [entries, setEntries] = useState<WorkEntry[]>([]);
-  const [loadedFor, setLoadedFor] = useState<string | null>(
-    null,
-  );
-  const [error, setError] = useState("");
+  const [entries, setEntries] =
+    useState<WorkEntry[]>([]);
 
-  const reload = useCallback(() => {
+  const [loadedFor, setLoadedFor] =
+    useState<string | null>(null);
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const requestSequence = useRef(0);
+
+  const reload = useCallback(async () => {
+    const requestId =
+      ++requestSequence.current;
+
     if (!userId) {
       setEntries([]);
       setLoadedFor(null);
+      setLoading(false);
       setError("");
       return;
     }
 
+    setLoading(true);
+    setError("");
+
     try {
-      const results = loadWorkEntries(userId);
+      const results =
+        await loadWorkEntries();
+
+      if (
+        requestId !==
+        requestSequence.current
+      ) {
+        return;
+      }
 
       setEntries(results);
       setLoadedFor(userId);
       setError("");
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Unable to load daily work.",
-      );
+      if (
+        requestId !==
+        requestSequence.current
+      ) {
+        return;
+      }
 
+      setEntries([]);
       setLoadedFor(null);
+      setError(workApiError(reason));
+    } finally {
+      if (
+        requestId ===
+        requestSequence.current
+      ) {
+        setLoading(false);
+      }
     }
   }, [userId]);
 
   useEffect(() => {
-    reload();
+    void reload();
+
+    return () => {
+      requestSequence.current += 1;
+    };
   }, [reload]);
 
   useEffect(() => {
     if (!userId) return;
 
-    const storageKey = `${STORAGE_PREFIX}${userId}`;
-
-    const onStorage = (event: StorageEvent) => {
-      if (
-        event.key === storageKey ||
-        event.key === null
-      ) {
-        reload();
-      }
-    };
-
     const onFocus = () => {
-      reload();
+      void reload();
     };
 
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("focus", onFocus);
+    window.addEventListener(
+      "focus",
+      onFocus,
+    );
 
     return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener(
+        "focus",
+        onFocus,
+      );
     };
   }, [userId, reload]);
 
@@ -97,13 +127,36 @@ export function useWorkManagement() {
         );
       }
 
-      const result = saveWorkEntry(userId, input, id);
+      const original = id
+        ? entries.find(
+            (entry) => entry.id === id,
+          )
+        : entries.find(
+            (entry) =>
+              entry.date === input.date,
+          );
 
-      reload();
+      if (id && !original) {
+        throw new Error(
+          "The selected work report could not be found. Refresh the page.",
+        );
+      }
+
+      const result =
+        await saveWorkEntry(
+          input,
+          original,
+        );
+
+      await reload();
 
       return result;
     },
-    [userId, reload],
+    [
+      userId,
+      entries,
+      reload,
+    ],
   );
 
   const remove = useCallback(
@@ -114,26 +167,59 @@ export function useWorkManagement() {
         );
       }
 
-      deleteWorkEntry(userId, id);
+      const entry = entries.find(
+        (item) => item.id === id,
+      );
 
-      reload();
+      if (!entry) {
+        throw new Error(
+          "The selected work report could not be found. Refresh the page.",
+        );
+      }
+
+      if (
+        entry.reviewStatus === "accepted"
+      ) {
+        throw new Error(
+          "Accepted daily work cannot be deleted.",
+        );
+      }
+
+      await deleteWorkEntry(
+        entry.date,
+      );
+
+      await reload();
     },
-    [userId, reload],
+    [
+      userId,
+      entries,
+      reload,
+    ],
   );
+
+  const needsLogin =
+    !isLoading && !userId;
 
   const ready =
     !isLoading &&
+    !loading &&
     Boolean(userId) &&
     loadedFor === userId &&
     !error;
 
   return {
     entries:
-      loadedFor === userId ? entries : [],
+      loadedFor === userId
+        ? entries
+        : [],
 
     ready,
-    needsLogin: !isLoading && !userId,
-    loading: isLoading || (Boolean(userId) && !ready && !error),
+    needsLogin,
+
+    loading:
+      isLoading || loading,
+
     error,
 
     reload,

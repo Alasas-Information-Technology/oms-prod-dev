@@ -1,367 +1,405 @@
-
 "use client";
 
 import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import { useAuth } from "@/context/AuthContext";
+import { toast } from "@/components/ui/sonner";
 
 import {
-  DAILY_REPORTS,
+  getOutsourcedOverview,
+  getOutsourcedEmployee,
+  getOutsourcedCorrections,
+  getOutsourcedLeaves,
+  decideOutsourcedWork,
+  decideOutsourcedCorrection,
+  saveOutsourcedRating,
+  type Overview,
+  type Details,
+  type Correction,
+  type Leave,
+} from "@/lib/api/outsourced-team";
+
+import {
   currentDubaiMonth,
-  getReportView,
-  initialPreviewState,
-  type PreviewState,
+  canViewOutsourcedTeam,
+  mapMember,
+  mapDetails,
+  mapCorrection,
+  mapLeave,
+  mapDay,
   type WorkDecision,
+  type PreviewState,
 } from "@/lib/outsourced-team-preview";
 
-const STORAGE_PREFIX =
-  "oms-outsourced-team-preview-v2:";
-
-export function useOutsourcedTeamPreview() {
+export function useOutsourcedTeamPreview(
+  employeeId?: string,
+  month = currentDubaiMonth(),
+) {
   const { user } = useAuth();
 
   const key =
-    user?.userId && user.loginSessionId
-      ? `${STORAGE_PREFIX}${user.userId}:${user.loginSessionId}`
+    user && canViewOutsourcedTeam(user)
+      ? `${user.userId}:${user.loginSessionId}:${employeeId ?? "team"}:${month}`
       : null;
 
-  const [state, setState] =
-    useState<PreviewState>(initialPreviewState);
+  const [data, setData] = useState<{
+    key: string;
+    overview?: Overview;
+    detail?: Details;
+    corrections: Correction[];
+    leaves: Leave[];
+  } | null>(null);
 
-  const [loadedKey, setLoadedKey] =
-    useState<string | null>(null);
+  const [failure, setFailure] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
 
-  useEffect(() => {
-    if (!key) {
-      setState(initialPreviewState());
-      setLoadedKey(null);
-      return;
-    }
+  const [busy, setBusy] = useState(false);
 
-    try {
-      const stored = sessionStorage.getItem(key);
+  const lock = useRef(false);
+  const generation = useRef(0);
 
-      if (stored) {
-        const parsed = JSON.parse(
-          stored,
-        ) as Partial<PreviewState>;
+  const reload = useCallback(
+    async () => {
+      if (!key) return false;
 
-        const initial = initialPreviewState();
+      const gen = ++generation.current;
 
-        setState({
-          corrections: Array.isArray(
-            parsed.corrections,
-          )
-            ? parsed.corrections
-            : initial.corrections,
+      setFailure(null);
 
-          leaves: Array.isArray(parsed.leaves)
-            ? parsed.leaves
-            : initial.leaves,
+      try {
+        let result;
 
-          decisions:
-            parsed.decisions &&
-            typeof parsed.decisions === "object"
-              ? parsed.decisions
-              : {},
-
-          ratings:
-            parsed.ratings &&
-            typeof parsed.ratings === "object"
-              ? parsed.ratings
-              : {},
-        });
-      } else {
-        setState(initialPreviewState());
-      }
-    } catch {
-      setState(initialPreviewState());
-    }
-
-    setLoadedKey(key);
-  }, [key]);
-
-  useEffect(() => {
-    if (!key || loadedKey !== key) return;
-
-    try {
-      sessionStorage.setItem(
-        key,
-        JSON.stringify(state),
-      );
-    } catch {
-      // Browser storage may be unavailable.
-    }
-  }, [key, loadedKey, state]);
-
-  const reports = useMemo(
-    () =>
-      DAILY_REPORTS.map((report) =>
-        getReportView(report, state),
-      ),
-    [state],
-  );
-
-  const decideCorrection = useCallback(
-    (
-      id: string,
-      status: "approved" | "rejected",
-      remark: string,
-    ) => {
-      if (
-        status === "rejected" &&
-        !remark.trim()
-      ) {
-        return;
-      }
-
-      setState((previous) => ({
-        ...previous,
-
-        corrections: previous.corrections.map(
-          (item) =>
-            item.id === id &&
-            item.status === "pending"
-              ? {
-                  ...item,
-                  status,
-                  managerRemark: remark.trim(),
-                }
-              : item,
-        ),
-      }));
-    },
-    [],
-  );
-
-  const decideLeave = useCallback(
-    (
-      id: string,
-      status: "approved" | "rejected",
-      remark: string,
-    ) => {
-      if (
-        status === "rejected" &&
-        !remark.trim()
-      ) {
-        return;
-      }
-
-      setState((previous) => ({
-        ...previous,
-
-        leaves: previous.leaves.map(
-          (item) =>
-            item.id === id &&
-            item.status === "pending"
-              ? {
-                  ...item,
-                  status,
-                  managerRemark: remark.trim(),
-                }
-              : item,
-        ),
-      }));
-    },
-    [],
-  );
-
-  const decideWork = useCallback(
-    (id: string, decision: WorkDecision) => {
-      setState((previous) => {
-        const report = DAILY_REPORTS.find(
-          (item) => item.id === id,
-        );
-
-        if (
-          !report ||
-          previous.decisions[id]
-        ) {
-          return previous;
-        }
-
-        const day = getReportView(
-          report,
-          previous,
-        );
-
-        if (
-          day.hasPendingCorrection ||
-          day.minutes === null
-        ) {
-          return previous;
-        }
-
-        if (
-          decision.amendment === "yes" &&
-          !decision.amendmentRemark.trim()
-        ) {
-          return previous;
-        }
-
-        if (
-          decision.status === "inquiry" &&
-          (!day.isShort ||
-            !decision.managerRemark.trim())
-        ) {
-          return previous;
-        }
-
-        if (
-          decision.salaryDecision === "recommend" &&
-          (!day.isShort ||
-            !decision.managerRemark.trim())
-        ) {
-          return previous;
-        }
-
-        if (
-          !day.isShort &&
-          (decision.status !== "accepted" ||
-            decision.salaryDecision !== "none")
-        ) {
-          return previous;
-        }
-
-        return {
-          ...previous,
-
-          decisions: {
-            ...previous.decisions,
-            [id]: decision,
-          },
-        };
-      });
-    },
-    [],
-  );
-
-  const acceptBulk = useCallback(
-    (ids: string[]) => {
-      setState((previous) => {
-        const decisions = {
-          ...previous.decisions,
-        };
-
-        for (const id of ids) {
-          const report = DAILY_REPORTS.find(
-            (item) => item.id === id,
+        if (employeeId) {
+          const detail = await getOutsourcedEmployee(
+            employeeId,
+            month,
           );
 
-          if (
-            !report ||
-            decisions[id]
-          ) {
-            continue;
-          }
+          result = {
+            key,
+            detail,
+            corrections: [],
+            leaves: [],
+          };
+        } else {
+          const [
+            overview,
+            corrections,
+            leaves,
+          ] = await Promise.all([
+            getOutsourcedOverview(month),
+            getOutsourcedCorrections(),
+            getOutsourcedLeaves(month),
+          ]);
 
-          const day = getReportView(
-            report,
-            previous,
-          );
-
-          if (
-            day.isShort ||
-            day.minutes === null ||
-            day.hasPendingCorrection
-          ) {
-            continue;
-          }
-
-          decisions[id] = {
-            status: "accepted",
-            amendment: "no",
-            amendmentRemark: "",
-            salaryDecision: "none",
-            managerRemark: "",
+          result = {
+            key,
+            overview,
+            corrections,
+            leaves,
           };
         }
 
-        return {
-          ...previous,
-          decisions,
-        };
-      });
-    },
-    [],
-  );
-
-  const resubmitWork = useCallback(
-    (id: string) => {
-      setState((previous) => {
-        if (
-          previous.decisions[id]?.status !==
-          "inquiry"
-        ) {
-          return previous;
+        if (gen !== generation.current) {
+          return false;
         }
 
-        const decisions = {
-          ...previous.decisions,
-        };
+        setData(result);
 
-        delete decisions[id];
+        return true;
+      } catch (err) {
+        if (gen === generation.current) {
+          setFailure({
+            key,
+            message:
+              err instanceof Error
+                ? err.message
+                : String(err),
+          });
+        }
 
-        return {
-          ...previous,
-          decisions,
-        };
-      });
+        return false;
+      }
     },
-    [],
+    [key, employeeId, month],
   );
 
-  const saveRating = useCallback(
-    (
-      employeeId: string,
-      month: string,
-      score: number,
-      comment: string,
+  useEffect(() => {
+    void reload();
+
+    return () => {
+      generation.current++;
+    };
+  }, [reload]);
+
+  const current =
+    data?.key === key
+      ? data
+      : null;
+
+  const overview = current?.overview;
+  const detail = current?.detail;
+
+  const employees = useMemo(
+    () =>
+      overview?.employees.map(mapMember) ?? [],
+    [overview],
+  );
+
+  const employee = useMemo(
+    () =>
+      detail
+        ? mapDetails(detail)
+        : undefined,
+    [detail],
+  );
+
+  const reports = useMemo(
+    () =>
+      detail && employee
+        ? detail.days.map(d => mapDay(d, employee))
+        : [],
+    [detail, employee],
+  );
+
+  const state = useMemo<PreviewState>(
+    () => ({
+      corrections:
+        current?.corrections.map(
+          c =>
+            mapCorrection(
+              c,
+              c.employeeId ?? "",
+              c.employeeName ?? "Employee",
+            ),
+        ) ?? [],
+
+      leaves:
+        current?.leaves.map(mapLeave) ?? [],
+
+      ratings: Object.fromEntries(
+        (detail?.ratings ?? []).map(
+          r => [
+            `${detail?.employee.id}:${r.month}`,
+            {
+              score: r.score,
+              comment: r.comment ?? "",
+            },
+          ],
+        ),
+      ),
+    }),
+    [current, detail],
+  );
+
+  const run = useCallback(
+    async (
+      action: () => Promise<unknown>,
+      message: string,
     ) => {
-      if (
-        month >= currentDubaiMonth() ||
-        score < 1 ||
-        score > 5 ||
-        !Number.isInteger(score * 2)
-      ) {
-        return;
+      if (lock.current) {
+        return false;
       }
 
-      setState((previous) => ({
-        ...previous,
+      lock.current = true;
+      setBusy(true);
 
-        ratings: {
-          ...previous.ratings,
-          [`${employeeId}:${month}`]: {
-            score,
-            comment: comment.trim(),
-          },
-        },
-      }));
+      try {
+        await action();
+
+        toast.success(message);
+
+        if (!await reload()) {
+          toast.error(
+            "Saved, but the latest records could not be refreshed. Use Refresh.",
+          );
+        }
+
+        return true;
+      } catch (e) {
+        toast.error(
+          e instanceof Error
+            ? e.message
+            : String(e),
+        );
+
+        return false;
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
     },
-    [],
+    [reload],
   );
 
-  const resetPreview = useCallback(
-    () => setState(initialPreviewState()),
-    [],
-  );
+  const decideCorrection = (
+    id: string,
+    status: "approved" | "rejected",
+    remark: string,
+  ) =>
+    run(
+      () =>
+        decideOutsourcedCorrection(
+          id,
+          status,
+          remark,
+        ),
+      `Correction ${status}.`,
+    );
+
+  const work = (
+    id: string,
+    decision: WorkDecision,
+  ) => {
+    const day = reports.find(r => r.id === id);
+
+    if (
+      !day ||
+      !day.canReviewWork ||
+      day.hasPendingCorrection ||
+      day.minutes === null
+    ) {
+      throw new Error(
+        "Work report is not eligible for review.",
+      );
+    }
+
+    return decideOutsourcedWork(
+      day.employeeId,
+      day.date,
+      {
+        amendmentRequired:
+          decision.amendment === "yes",
+
+        amendmentRemarks:
+          decision.amendmentRemark,
+
+        decision:
+          decision.status === "inquiry"
+            ? "inquiry"
+            : decision.salaryDecision === "recommend"
+              ? "recommend_deduction"
+              : day.isShort
+                ? "no_deduction"
+                : "approve",
+
+        managerRemarks:
+          decision.managerRemark,
+      },
+    );
+  };
+
+  const decideWork = (
+    id: string,
+    decision: WorkDecision,
+  ) =>
+    run(
+      () => work(id, decision),
+      "Work report decision recorded.",
+    );
+
+  const acceptBulk = (
+    ids: string[],
+  ) =>
+    run(
+      async () => {
+        let count = 0;
+        const errors: string[] = [];
+
+        for (const id of ids) {
+          try {
+            const day = reports.find(r => r.id === id);
+
+            if (!day || day.isShort) {
+              throw new Error(
+                "Not eligible for bulk acceptance.",
+              );
+            }
+
+            await work(
+              id,
+              {
+                status: "accepted",
+                amendment: "no",
+                amendmentRemark: "",
+                salaryDecision: "none",
+                managerRemark: "",
+              },
+            );
+
+            count++;
+          } catch (e) {
+            errors.push(
+              `${id.split(":").at(-1)}: ${
+                e instanceof Error
+                  ? e.message
+                  : String(e)
+              }`,
+            );
+          }
+        }
+
+        if (errors.length) {
+          toast.error(
+            `${count}/${ids.length} accepted. ${errors.join("; ")}`,
+          );
+        } else {
+          toast.success(
+            `${count} reports accepted.`,
+          );
+        }
+      },
+      "Bulk processing finished.",
+    );
+
+  const saveRating = (
+    id: string,
+    m: string,
+    score: number,
+    comment: string,
+  ) =>
+    run(
+      () =>
+        saveOutsourcedRating(
+          id,
+          m,
+          score,
+          comment,
+        ),
+      "Monthly rating saved.",
+    );
 
   return {
     state,
     reports,
-    ready: !key || loadedKey === key,
+    employees,
+    employee,
+    overview,
+    detail,
+    busy,
+
+    error:
+      failure?.key === key
+        ? failure.message
+        : null,
+
+    ready:
+      !key ||
+      !!current ||
+      failure?.key === key,
+
     decideCorrection,
-    decideLeave,
     decideWork,
     acceptBulk,
-    resubmitWork,
     saveRating,
-    resetPreview,
+    reload,
   };
 }

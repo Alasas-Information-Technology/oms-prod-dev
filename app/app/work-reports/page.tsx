@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -17,7 +16,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 
 import {
   Tabs,
@@ -26,8 +24,6 @@ import {
   TabsContent,
 } from "@/components/ui/tabs";
 
-import { Textarea } from "@/components/ui/textarea";
-
 import {
   DataTable,
   type ColumnDef,
@@ -35,15 +31,17 @@ import {
 
 import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { PageBarBreadcrumbs } from
+  "@/components/ui/layouts/page-bar-context";
 
-import { toast } from "@/components/ui/sonner";
 import { useAuth } from "@/context/AuthContext";
 
-import { useOutsourcedTeamPreview } from "@/hooks/use-outsourced-team-preview";
+import { useOutsourcedTeamPreview } from
+  "@/hooks/use-outsourced-team-preview";
 
 import {
-  EMPLOYEES,
+  currentDubaiMonth,
+  monthsEnding,
   averageRating,
   canViewOutsourcedTeam,
   fullDate,
@@ -56,7 +54,7 @@ function initials(name: string) {
   return name
     .split(" ")
     .slice(0, 2)
-    .map((part) => part[0])
+    .map(part => part[0])
     .join("")
     .toUpperCase();
 }
@@ -65,32 +63,37 @@ export default function OutsourcedTeamPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
+  const [month, setMonth] = useState(currentDubaiMonth);
+
   const {
     state,
-    reports,
+    employees,
+    overview,
+    busy,
+    error,
     ready,
-    decideLeave,
-    resetPreview,
-  } = useOutsourcedTeamPreview();
+    reload,
+  } = useOutsourcedTeamPreview(undefined, month);
 
   const [tab, setTab] = useState("team");
 
-  const [correctionFilter, setCorrectionFilter] =
-    useState("pending");
-
-  const [leaveFilter, setLeaveFilter] =
-    useState("pending");
-
-  const [rejectLeaveId, setRejectLeaveId] =
-    useState<string | null>(null);
-
-  const [rejectReason, setRejectReason] =
-    useState("");
+  const [
+    correctionFilter,
+    setCorrectionFilter,
+  ] = useState("pending");
 
   useEffect(() => {
-    const requestedTab = new URLSearchParams(
-      window.location.search,
-    ).get("tab");
+    const query = new URLSearchParams(window.location.search);
+
+    const requestedTab = query.get("tab");
+    const requestedMonth = query.get("month");
+
+    if (
+      requestedMonth &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
+    ) {
+      setMonth(requestedMonth);
+    }
 
     if (
       requestedTab === "attendance" ||
@@ -101,107 +104,59 @@ export default function OutsourcedTeamPage() {
   }, []);
 
   const teamStats = useMemo(() => {
-    const working = EMPLOYEES.reduce(
-      (sum, employee) =>
-        sum + employee.workingDays,
-      0,
-    );
-
-    const worked = EMPLOYEES.reduce(
-      (sum, employee) =>
-        sum + employee.daysWorked,
-      0,
-    );
-
-    const totalMinutes = reports.reduce(
-      (sum, report) =>
-        sum + (report.minutes ?? 0),
-      0,
-    );
-
-    const waitingLeaves = state.leaves.filter(
-      (leave) => leave.status === "pending",
-    ).length;
-
-    const average = EMPLOYEES.length
-      ? EMPLOYEES.reduce(
-          (sum, employee) =>
-            sum + averageRating(employee, state),
-          0,
-        ) / EMPLOYEES.length
-      : 0;
+    const k = overview?.kpis;
 
     return [
       {
         title: "Attendance",
-        value: `${
-          working
-            ? Math.round(
-                (worked / working) * 100,
-              )
-            : 0
-        }%`,
-        description: "Days worked of scheduled",
+        value:
+          k?.attendancePercentage == null
+            ? "—"
+            : `${k.attendancePercentage}%`,
+        description: "Confirmed scheduled days required",
         color: "blue",
       },
       {
         title: "Hours clocked",
-        value: (totalMinutes / 60).toFixed(1),
+        value: k?.hoursClocked.toFixed(1) ?? "—",
         description: "Across the team",
         color: "teal",
       },
       {
         title: "Hours a day worked",
-        value: worked
-          ? (totalMinutes / 60 / worked).toFixed(1)
-          : "0.0",
+        value: k?.hoursPerDay.toFixed(1) ?? "—",
         description: "Standard is 8.0",
         color: "indigo",
       },
       {
         title: "Short-hour days",
-        value: reports.filter(
-          (report) => report.isShort,
-        ).length,
+        value: k?.shortHourDays ?? "—",
         description: "Less than 8 hours",
         color: "amber",
       },
       {
-        title: "Leave requests waiting",
-        value: waitingLeaves,
-        description: "Awaiting your review",
-        color: "purple",
-      },
-      {
         title: "Daily reports submitted",
-        value: `${
-          worked
-            ? Math.round(
-                (reports.length / worked) * 100,
-              )
-            : 0
-        }%`,
-        description: `${reports.length} of ${worked} due`,
+        value: k?.dailyReportsSubmitted ?? "—",
+        description: "Submitted reports",
         color: "emerald",
       },
       {
         title: "Average rating to date",
-        value: average.toFixed(2),
+        value: k?.averageRatingToDate?.toFixed(2) ?? "—",
         description: "Out of 5",
         color: "blue",
       },
     ];
-  }, [reports, state]);
+  }, [overview]);
 
-  const employeeColumns = useMemo<
-    ColumnDef<Employee>[]
-  >(
+  const employeeColumns = useMemo<ColumnDef<Employee>[]>(
     () => [
       {
         key: "name",
         header: "Employee Name",
         sortable: true,
         width: "17%",
+
         render: (_, employee) => (
           <div className="flex min-w-[160px] items-center gap-3">
             <Avatar className="size-9">
@@ -215,7 +170,7 @@ export default function OutsourcedTeamPage() {
                 {employee.name}
               </p>
               <p className="text-xs text-muted-foreground">
-                {employee.id}
+                {employee.code}
               </p>
             </div>
           </div>
@@ -239,10 +194,13 @@ export default function OutsourcedTeamPage() {
         sortable: true,
         width: "10%",
         align: "center",
+
         render: (_, employee) => (
           <span>
-            {employee.daysWorked} of{" "}
-            {employee.workingDays}
+            {employee.daysWorked}
+            {employee.workingDays == null
+              ? ""
+              : ` of ${employee.workingDays}`}
           </span>
         ),
       },
@@ -251,13 +209,9 @@ export default function OutsourcedTeamPage() {
         header: "Leaves Taken",
         width: "9%",
         align: "center",
+
         render: (_, employee) => (
-          <span
-            title={`${employee.annualLeave} annual, ${employee.sickLeave} sick`}
-          >
-            {employee.annualLeave +
-              employee.sickLeave}
-          </span>
+          <span>{employee.leavesTaken}</span>
         ),
       },
       {
@@ -265,39 +219,22 @@ export default function OutsourcedTeamPage() {
         header: "Total Hours Clocked",
         width: "12%",
         align: "center",
-        render: (_, employee) => {
-          const total = reports
-            .filter(
-              (report) =>
-                report.employeeId === employee.id,
-            )
-            .reduce(
-              (sum, report) =>
-                sum + (report.minutes ?? 0),
-              0,
-            );
 
-          return (
-            <span className="font-semibold">
-              {(total / 60).toFixed(1)}
-            </span>
-          );
-        },
+        render: (_, employee) => (
+          <span className="font-semibold">
+            {employee.totalHours.toFixed(1)}
+          </span>
+        ),
       },
       {
         key: "reports",
         header: "Work Reports",
         width: "9%",
         align: "center",
+
         render: (_, employee) => (
           <span>
-            {
-              reports.filter(
-                (report) =>
-                  report.employeeId === employee.id,
-              ).length
-            }
-            /{employee.daysWorked}
+            {employee.workReportsSubmitted}/{employee.daysWorked}
           </span>
         ),
       },
@@ -306,17 +243,15 @@ export default function OutsourcedTeamPage() {
         header: "Average Rating to Date",
         width: "12%",
         align: "center",
+
         render: (_, employee) => (
           <span className="font-semibold">
-            {averageRating(
-              employee,
-              state,
-            ).toFixed(2)}
+            {averageRating(employee)?.toFixed(2) ?? "—"}
           </span>
         ),
       },
     ],
-    [reports, state],
+    [],
   );
 
   const correctionColumns = useMemo<
@@ -327,42 +262,33 @@ export default function OutsourcedTeamPage() {
         key: "employee",
         header: "Employee",
         width: "15%",
-        render: (_, correction) => {
-          const employee = EMPLOYEES.find(
-            (item) =>
-              item.id ===
-              correction.reportId.split(":")[0],
-          );
 
-          return (
-            <span className="font-semibold">
-              {employee?.name ?? "—"}
-            </span>
-          );
-        },
+        render: (_, correction) => (
+          <span className="font-semibold">
+            {correction.employeeName}
+          </span>
+        ),
       },
       {
         key: "date",
         header: "Date",
         width: "12%",
+
         render: (_, correction) =>
-          fullDate(
-            correction.reportId.split(":")[1],
-          ),
+          fullDate(correction.reportId.split(":")[1]),
       },
       {
         key: "field",
         header: "Punch",
         width: "10%",
-        render: (_, correction) =>
-          correction.field === "clockIn"
-            ? "Clock In"
-            : "Clock Out",
+
+        render: () => "Clock In / Out",
       },
       {
         key: "original",
         header: "Original",
         width: "12%",
+
         render: (_, correction) =>
           correction.original ?? "Missing",
       },
@@ -375,6 +301,7 @@ export default function OutsourcedTeamPage() {
         key: "reason",
         header: "Employee Reason",
         width: "22%",
+
         render: (_, correction) => (
           <span className="line-clamp-2 max-w-[260px]">
             {correction.reason}
@@ -385,6 +312,7 @@ export default function OutsourcedTeamPage() {
         key: "status",
         header: "Status",
         width: "9%",
+
         render: (_, correction) => (
           <span
             className={
@@ -403,20 +331,36 @@ export default function OutsourcedTeamPage() {
         key: "review",
         header: "Action",
         width: "8%",
+
         render: (_, correction) => {
           const [employeeId, date] =
             correction.reportId.split(":");
+
+          const inTeam = employees.some(
+            employee =>
+              employee.id.toLowerCase() === employeeId.toLowerCase(),
+          );
+
+          if (!inTeam) {
+            return (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  router.push("/app/attendance/approvals")
+                }
+              >
+                Attendance Inbox
+              </Button>
+            );
+          }
 
           return (
             <Button
               size="sm"
               onClick={() =>
                 router.push(
-                  `/app/work-reports/${encodeURIComponent(
-                    employeeId,
-                  )}?day=${encodeURIComponent(
-                    date,
-                  )}&from=attendance`,
+                  `/app/work-reports/${encodeURIComponent(employeeId)}?day=${encodeURIComponent(date)}&from=attendance`,
                 )
               }
             >
@@ -426,112 +370,50 @@ export default function OutsourcedTeamPage() {
         },
       },
     ],
-    [router],
+    [router, employees],
   );
 
-  const leaveColumns = useMemo<
-    ColumnDef<LeaveRequest>[]
-  >(
+  const leaveColumns = useMemo<ColumnDef<LeaveRequest>[]>(
     () => [
       {
-        key: "employee",
+        key: "employeeName",
         header: "Employee",
-        width: "19%",
-        render: (_, leave) => (
-          <span className="font-semibold">
-            {EMPLOYEES.find(
-              (employee) =>
-                employee.id === leave.employeeId,
-            )?.name ?? "—"}
-          </span>
-        ),
+        sortable: true,
       },
       {
         key: "type",
         header: "Leave Type",
-        width: "15%",
+        sortable: true,
       },
       {
         key: "dates",
-        header: "Requested Dates",
-        width: "19%",
+        header: "Approved Dates",
       },
       {
-        key: "reason",
-        header: "Employee Reason",
-        width: "24%",
+        key: "monthUnits",
+        header: "Approved Units This Month",
+      },
+      {
+        key: "approvedOn",
+        header: "Final Approval Date",
       },
       {
         key: "status",
         header: "Status",
-        width: "10%",
+
         render: (_, leave) => (
-          <span
-            className={
-              leave.status === "pending"
-                ? "text-amber-700"
-                : leave.status === "approved"
-                  ? "text-emerald-600"
-                  : "text-muted-foreground"
-            }
-          >
+          <span className="font-medium text-emerald-600">
             {leave.status}
           </span>
         ),
       },
-      {
-        key: "action",
-        header: "Action",
-        width: "13%",
-        render: (_, leave) =>
-          leave.status === "pending" ? (
-            <div className="flex gap-1">
-              <Button
-                size="sm"
-                onClick={() => {
-                  decideLeave(
-                    leave.id,
-                    "approved",
-                    "",
-                  );
-
-                  toast.success(
-                    "Leave approved in preview.",
-                  );
-                }}
-              >
-                Approve
-              </Button>
-
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setRejectLeaveId(leave.id);
-                  setRejectReason("");
-                }}
-              >
-                Reject
-              </Button>
-            </div>
-          ) : (
-            <span className="text-muted-foreground">
-              Reviewed
-            </span>
-          ),
-      },
     ],
-    [decideLeave],
+    [],
   );
 
   const pendingCorrections =
     state.corrections.filter(
-      (item) => item.status === "pending",
-    ).length;
-
-  const pendingLeaves =
-    state.leaves.filter(
-      (item) => item.status === "pending",
+      item => item.status === "pending",
     ).length;
 
   return (
@@ -552,44 +434,58 @@ export default function OutsourcedTeamPage() {
           </h1>
 
           <p className="text-sm text-muted-foreground">
-            Manager Approval and Reporting Hub ·
-            November 2026
+            Manager Approval and Reporting Hub ·{" "}
+            {monthsEnding(month).at(-1)?.label}
           </p>
         </div>
 
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            resetPreview();
+        <div className="flex items-center gap-2">
+          <input
+            aria-label="Report month"
+            type="month"
+            value={month}
+            max={currentDubaiMonth()}
+            onChange={event => {
+              if (event.target.value) {
+                setMonth(event.target.value);
+              }
+            }}
+            className="rounded-md border bg-background px-2 py-1 text-sm"
+          />
 
-            toast.success(
-              "Sample approval data reset.",
-            );
-          }}
-        >
-          <RotateCcw className="mr-2 size-4" />
-          Reset Preview
-        </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void reload()}
+          >
+            <RotateCcw className="mr-2 size-4" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {isLoading || !ready ? (
         <p className="text-muted-foreground">
-          Loading preview...
+          Loading team records...
         </p>
       ) : !canViewOutsourcedTeam(user) ? (
-        <Card
-          surface="bordered"
-          className="gap-2"
-        >
+        <Card surface="bordered" className="gap-2">
           <h2 className="font-semibold">
             Manager access required
           </h2>
 
           <p className="text-sm text-muted-foreground">
-            Only authorised managers and
-            administrators can use this preview.
+            Only authorised managers and administrators
+            can access this module.
           </p>
+        </Card>
+      ) : error ? (
+        <Card surface="bordered">
+          <p className="text-rose-600">{error}</p>
+          <Button onClick={() => void reload()}>
+            Retry
+          </Button>
         </Card>
       ) : (
         <Tabs
@@ -610,24 +506,18 @@ export default function OutsourcedTeamPage() {
             </TabsTrigger>
 
             <TabsTrigger value="leave">
-              Leave Requests{" "}
-              {pendingLeaves > 0
-                ? `(${pendingLeaves})`
-                : ""}
+              Approved Leave
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent
-            value="team"
-            className="space-y-6"
-          >
+          <TabsContent value="team" className="space-y-6">
             <section className="space-y-3">
               <h2 className="font-semibold">
                 Team KPIs
               </h2>
 
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
-                {teamStats.map((kpi) => (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-6">
+                {teamStats.map(kpi => (
                   <SimpleKpiCard
                     key={kpi.title}
                     {...kpi}
@@ -645,14 +535,13 @@ export default function OutsourcedTeamPage() {
                 </h2>
 
                 <p className="text-xs text-muted-foreground">
-                  Click an employee row to view
-                  their daily reports and manager
-                  decisions.
+                  Click an employee row to view their daily
+                  reports and manager decisions.
                 </p>
               </div>
 
               <DataTable<Employee>
-                data={EMPLOYEES}
+                data={employees}
                 columns={employeeColumns}
                 keyField="id"
                 pageSize={20}
@@ -660,27 +549,22 @@ export default function OutsourcedTeamPage() {
                 enableSearch
                 searchPlaceholder="Search employees, titles or vendors..."
                 globalFilterFields={[
-                  "id",
+                  "code",
                   "name",
                   "title",
                   "vendor",
                   "department",
                 ]}
-                onRowClick={(employee) =>
+                onRowClick={employee =>
                   router.push(
-                    `/app/work-reports/${encodeURIComponent(
-                      employee.id,
-                    )}`,
+                    `/app/work-reports/${encodeURIComponent(employee.id)}?month=${encodeURIComponent(month)}`,
                   )
                 }
               />
             </section>
           </TabsContent>
 
-          <TabsContent
-            value="attendance"
-            className="space-y-3"
-          >
+          <TabsContent value="attendance" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-semibold">
@@ -688,8 +572,8 @@ export default function OutsourcedTeamPage() {
                 </h2>
 
                 <p className="text-xs text-muted-foreground">
-                  Review opens the same daily approval
-                  drawer used in Employee Details.
+                  Review opens the same daily approval drawer
+                  used in Employee Details.
                 </p>
               </div>
 
@@ -701,9 +585,7 @@ export default function OutsourcedTeamPage() {
                       ? "default"
                       : "outline"
                   }
-                  onClick={() =>
-                    setCorrectionFilter("pending")
-                  }
+                  onClick={() => setCorrectionFilter("pending")}
                 >
                   Pending
                 </Button>
@@ -715,9 +597,7 @@ export default function OutsourcedTeamPage() {
                       ? "default"
                       : "outline"
                   }
-                  onClick={() =>
-                    setCorrectionFilter("all")
-                  }
+                  onClick={() => setCorrectionFilter("all")}
                 >
                   All
                 </Button>
@@ -726,7 +606,7 @@ export default function OutsourcedTeamPage() {
 
             <DataTable<AttendanceCorrection>
               data={state.corrections.filter(
-                (item) =>
+                item =>
                   correctionFilter === "all" ||
                   item.status === "pending",
               )}
@@ -737,130 +617,33 @@ export default function OutsourcedTeamPage() {
             />
           </TabsContent>
 
-          <TabsContent
-            value="leave"
-            className="space-y-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-semibold">
-                  Leave Requests
-                </h2>
+          <TabsContent value="leave" className="space-y-3">
+            <div>
+              <h2 className="font-semibold">
+                Approved Leave
+              </h2>
 
-                <p className="text-xs text-muted-foreground">
-                  Review leave independently of
-                  daily work reports.
-                </p>
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant={
-                    leaveFilter === "pending"
-                      ? "default"
-                      : "outline"
-                  }
-                  onClick={() =>
-                    setLeaveFilter("pending")
-                  }
-                >
-                  Pending
-                </Button>
-
-                <Button
-                  size="sm"
-                  variant={
-                    leaveFilter === "all"
-                      ? "default"
-                      : "outline"
-                  }
-                  onClick={() =>
-                    setLeaveFilter("all")
-                  }
-                >
-                  All
-                </Button>
-              </div>
+              <p className="text-xs text-muted-foreground">
+                Read-only final approvals from Leave Management
+                for the selected month. Pending, rejected and
+                cancelled requests are not included.
+              </p>
             </div>
 
             <DataTable<LeaveRequest>
-              data={state.leaves.filter(
-                (item) =>
-                  leaveFilter === "all" ||
-                  item.status === "pending",
-              )}
+              data={state.leaves}
               columns={leaveColumns}
               keyField="id"
               pageSize={10}
-              emptyMessage="No leave requests in this filter."
+              emptyMessage="No finally approved leave for this month."
             />
-
-            {rejectLeaveId && (
-              <Card
-                surface="bordered"
-                className="max-w-xl gap-3"
-              >
-                <h3 className="font-semibold">
-                  Reject Leave Request
-                </h3>
-
-                <Label>
-                  Manager Remarks *
-                </Label>
-
-                <Textarea
-                  rows={3}
-                  value={rejectReason}
-                  onChange={(event) =>
-                    setRejectReason(
-                      event.target.value,
-                    )
-                  }
-                  placeholder="Explain why the leave request is rejected..."
-                />
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setRejectLeaveId(null);
-                      setRejectReason("");
-                    }}
-                  >
-                    Cancel
-                  </Button>
-
-                  <Button
-                    disabled={!rejectReason.trim()}
-                    onClick={() => {
-                      decideLeave(
-                        rejectLeaveId,
-                        "rejected",
-                        rejectReason,
-                      );
-
-                      setRejectLeaveId(null);
-                      setRejectReason("");
-
-                      toast.success(
-                        "Leave rejected in preview.",
-                      );
-                    }}
-                  >
-                    Confirm Rejection
-                  </Button>
-                </div>
-              </Card>
-            )}
           </TabsContent>
         </Tabs>
       )}
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Clock3 className="size-3" />
-        Fictional data and browser-session approvals.
-        No API or SQL changes.
+        Live OMS records. Leave approvals are managed in Leave Management.
       </p>
     </div>
   );

@@ -1,4 +1,8 @@
 
+import { isAxiosError } from "axios";
+
+import api from "@/lib/api/axios";
+
 export type WorkReviewStatus =
   | "pending"
   | "inquiry"
@@ -27,32 +31,176 @@ export type WorkEntryInput = Pick<
   "date" | "details"
 >;
 
-const STORAGE_PREFIX = "diez-oms-work-management-v1:";
+type ApiWorkEntry = {
+  id: string;
+  employeeId: string;
+  date: string;
+  details: string;
+  reviewStatus: string;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  payrollDecision?: string | null;
+  payrollReason?: string | null;
+  payrollDecidedAt?: string | null;
+  createdAt?: string | null;
+  submittedAt?: string | null;
+  updatedAt?: string | null;
+};
 
-function storageKey(userId: string): string {
-  return `${STORAGE_PREFIX}${userId}`;
+type WorkListResponse = {
+  employeeId: string;
+  month: string | null;
+  total: number;
+  reports: ApiWorkEntry[];
+};
+
+type WorkSaveResponse = {
+  success: boolean;
+  message: string;
+  report: ApiWorkEntry;
+};
+
+type WorkDeleteResponse = {
+  success: boolean;
+  message: string;
+  date: string;
+};
+
+type ApiErrorBody = {
+  message?: string | string[];
+  error?:
+    | string
+    | {
+        message?: string | string[];
+      };
+};
+
+const API_ROOT = "/work-management";
+
+function unwrapResponse<T>(value: unknown): T {
+  if (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  ) {
+    const result = value as Record<
+      string,
+      unknown
+    >;
+
+    if (
+      result.success === true &&
+      "data" in result
+    ) {
+      return result.data as T;
+    }
+  }
+
+  return value as T;
+}
+
+function errorText(
+  value: string | string[] | undefined,
+): string | null {
+  if (typeof value === "string" && value.trim()) {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(String).join("; ");
+  }
+
+  return null;
+}
+
+export function workApiError(
+  error: unknown,
+): string {
+  if (isAxiosError(error)) {
+    const body = error.response
+      ?.data as ApiErrorBody | undefined;
+
+    const nestedError =
+      body?.error &&
+      typeof body.error === "object"
+        ? body.error
+        : null;
+
+    const message =
+      errorText(nestedError?.message) ??
+      errorText(body?.message);
+
+    if (message) {
+      return message;
+    }
+
+    switch (error.response?.status) {
+      case 400:
+        return "Check the work details and try again.";
+
+      case 401:
+        return "Your OMS session has expired. Please sign in again.";
+
+      case 403:
+        return "Your account is not linked to an active employee.";
+
+      case 404:
+        return "The Work Management endpoint or report was not found.";
+
+      case 409:
+        return "This work report cannot be changed in its current status.";
+
+      case 502:
+        return "Cannot connect to the OMS backend. Check that the backend server is running.";
+
+      default:
+        return (
+          error.message ||
+          "Work Management request failed."
+        );
+    }
+  }
+
+  return error instanceof Error
+    ? error.message
+    : "Unable to complete the Work Management request.";
 }
 
 export function todayWorkDate(): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Dubai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
+  const parts = new Intl.DateTimeFormat(
+    "en-GB",
+    {
+      timeZone: "Asia/Dubai",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    },
+  ).formatToParts(new Date());
 
   const part = (name: string) =>
-    parts.find((value) => value.type === name)?.value ?? "";
+    parts.find(
+      (item) => item.type === name,
+    )?.value ?? "";
 
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return (
+    `${part("year")}-` +
+    `${part("month")}-` +
+    `${part("day")}`
+  );
 }
 
-export function validWorkDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+export function validWorkDate(
+  value: string,
+): boolean {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
     return false;
   }
 
-  const parsed = new Date(`${value}T12:00:00.000Z`);
+  const parsed = new Date(
+    `${value}T00:00:00.000Z`,
+  );
 
   return (
     Number.isFinite(parsed.getTime()) &&
@@ -60,176 +208,174 @@ export function validWorkDate(value: string): boolean {
   );
 }
 
-export function formatWorkDate(value: string): string {
+export function formatWorkDate(
+  value: string,
+): string {
   if (!validWorkDate(value)) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T12:00:00.000Z`));
+  return new Intl.DateTimeFormat(
+    "en-GB",
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    },
+  ).format(
+    new Date(`${value}T12:00:00.000Z`),
+  );
 }
 
-function nullableText(value: unknown): string | null {
-  return typeof value === "string" && value.trim()
+function nullableText(
+  value: unknown,
+): string | null {
+  return typeof value === "string" &&
+    value.trim()
     ? value
     : null;
 }
 
-function normalizeEntry(value: unknown): WorkEntry | null {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-
-  const record = value as Record<string, unknown>;
-
+function normalizeEntry(
+  value: ApiWorkEntry,
+): WorkEntry {
   if (
-    typeof record.date !== "string" ||
-    !validWorkDate(record.date) ||
-    typeof record.details !== "string"
+    !value ||
+    typeof value.id !== "string" ||
+    !value.id ||
+    typeof value.date !== "string" ||
+    !validWorkDate(value.date) ||
+    typeof value.details !== "string"
   ) {
-    return null;
+    throw new Error(
+      "The OMS API returned an invalid daily work report.",
+    );
   }
 
-  const status: WorkReviewStatus =
-    record.reviewStatus === "accepted"
-      ? "accepted"
-      : record.reviewStatus === "inquiry" ||
-          record.reviewStatus === "clarification"
-        ? "inquiry"
-        : "pending";
+  let status: WorkReviewStatus = "pending";
 
-  const now = new Date().toISOString();
+  if (value.reviewStatus === "accepted") {
+    status = "accepted";
+  } else if (
+    value.reviewStatus === "inquiry" ||
+    value.reviewStatus === "clarification"
+  ) {
+    status = "inquiry";
+  }
 
   return {
-    id:
-      typeof record.id === "string" && record.id
-        ? record.id
-        : record.date,
-
-    date: record.date,
-    details: record.details,
+    id: value.id,
+    date: value.date,
+    details: value.details,
     reviewStatus: status,
 
     reviewNote:
-      nullableText(record.reviewNote) ??
-      nullableText(record.managerRemarks),
+      nullableText(value.reviewNote),
 
-    reviewedAt: nullableText(record.reviewedAt),
+    reviewedAt:
+      nullableText(value.reviewedAt),
 
     payrollDecision:
-      record.payrollDecision === "no_deduction" ||
-      record.payrollDecision === "recommend_deduction"
-        ? record.payrollDecision
+      value.payrollDecision ===
+        "no_deduction" ||
+      value.payrollDecision ===
+        "recommend_deduction"
+        ? value.payrollDecision
         : null,
 
-    payrollReason: nullableText(record.payrollReason),
-    payrollDecidedAt: nullableText(record.payrollDecidedAt),
+    payrollReason:
+      nullableText(value.payrollReason),
 
-    createdAt: nullableText(record.createdAt) ?? now,
-    submittedAt: nullableText(record.submittedAt) ?? now,
-    updatedAt: nullableText(record.updatedAt) ?? now,
+    payrollDecidedAt:
+      nullableText(value.payrollDecidedAt),
+
+    createdAt:
+      nullableText(value.createdAt),
+
+    submittedAt:
+      nullableText(value.submittedAt),
+
+    updatedAt:
+      nullableText(value.updatedAt),
   };
 }
 
-export function loadWorkEntries(userId: string): WorkEntry[] {
-  if (!userId || typeof window === "undefined") {
-    return [];
-  }
-
-  let parsed: unknown;
-
-  try {
-    const saved = window.localStorage.getItem(
-      storageKey(userId),
-    );
-
-    if (!saved) return [];
-
-    parsed = JSON.parse(saved);
-  } catch {
-    return [];
-  }
-
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-
-  return parsed
-    .map(normalizeEntry)
-    .filter(
-      (entry): entry is WorkEntry => entry !== null,
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-}
-
-function persistWorkEntries(
-  userId: string,
-  entries: WorkEntry[],
-): void {
-  if (!userId || typeof window === "undefined") {
-    throw new Error(
-      "Browser storage is not available.",
-    );
-  }
-
-  window.localStorage.setItem(
-    storageKey(userId),
-    JSON.stringify(entries),
-  );
-}
-
-export function saveWorkEntry(
-  userId: string,
+function validateInput(
   input: WorkEntryInput,
-  id?: string,
-): WorkEntry {
-  if (!userId) {
-    throw new Error(
-      "Please sign in to save your daily work.",
-    );
-  }
-
+): WorkEntryInput {
   if (
     !validWorkDate(input.date) ||
     input.date > todayWorkDate()
   ) {
     throw new Error(
-      "Select a valid date that is not in the future.",
+      "Choose a valid work date that is not in the future.",
     );
   }
 
   const details = input.details.trim();
 
-  if (!details || details.length > 12000) {
+  if (
+    !details ||
+    details.length > 12000
+  ) {
     throw new Error(
       "Enter 1 to 12,000 characters describing your work.",
     );
   }
 
-  const entries = loadWorkEntries(userId);
+  return {
+    date: input.date,
+    details,
+  };
+}
 
-  const original = id
-    ? entries.find((entry) => entry.id === id)
-    : entries.find((entry) => entry.date === input.date);
+export async function loadWorkEntries(
+  month?: string,
+): Promise<WorkEntry[]> {
+  try {
+    const params = month
+      ? `?month=${encodeURIComponent(month)}`
+      : "";
 
-  if (id && !original) {
-    throw new Error(
-      "The selected work entry could not be found.",
+    const response = await api.get<unknown>(
+      `${API_ROOT}/me${params}`,
     );
-  }
 
-  const onSelectedDate = entries.find(
-    (entry) => entry.date === input.date,
-  );
+    const payload =
+      unwrapResponse<WorkListResponse>(
+        response.data,
+      );
+
+    if (
+      !payload ||
+      !Array.isArray(payload.reports)
+    ) {
+      throw new Error(
+        "The Work Management API returned an unexpected response.",
+      );
+    }
+
+    return payload.reports
+      .map(normalizeEntry)
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date),
+      );
+  } catch (error) {
+    throw new Error(workApiError(error));
+  }
+}
+
+export async function saveWorkEntry(
+  input: WorkEntryInput,
+  original?: WorkEntry,
+): Promise<WorkEntry> {
+  const valid = validateInput(input);
 
   if (
-    original?.reviewStatus === "accepted" ||
-    onSelectedDate?.reviewStatus === "accepted"
+    original?.reviewStatus === "accepted"
   ) {
     throw new Error(
       "This day's work has been accepted and cannot be edited.",
@@ -238,71 +384,78 @@ export function saveWorkEntry(
 
   if (
     original &&
-    onSelectedDate &&
-    original.id !== onSelectedDate.id
+    original.date !== valid.date
   ) {
     throw new Error(
-      "A work entry already exists for this date.",
+      "You cannot change the date of an existing work report.",
     );
   }
 
-  const now = new Date().toISOString();
+  try {
+    const response = original
+      ? await api.patch<unknown>(
+          `${API_ROOT}/me/${encodeURIComponent(
+            original.date,
+          )}`,
+          {
+            details: valid.details,
+          },
+        )
+      : await api.post<unknown>(
+          `${API_ROOT}/me`,
+          valid,
+        );
 
-  const saved: WorkEntry = {
-    id: original?.id ?? input.date,
-    date: input.date,
-    details,
-    reviewStatus: "pending",
+    const payload =
+      unwrapResponse<WorkSaveResponse>(
+        response.data,
+      );
 
-    reviewNote: original?.reviewNote ?? null,
-    reviewedAt: null,
+    if (!payload?.report) {
+      throw new Error(
+        "The backend did not return the saved work report.",
+      );
+    }
 
-    payrollDecision: null,
-    payrollReason: null,
-    payrollDecidedAt: null,
-
-    createdAt: original?.createdAt ?? now,
-    submittedAt: now,
-    updatedAt: now,
-  };
-
-  const next = [
-    saved,
-    ...entries.filter((entry) => entry.id !== saved.id),
-  ].sort((a, b) => b.date.localeCompare(a.date));
-
-  persistWorkEntries(userId, next);
-
-  return saved;
+    return normalizeEntry(
+      payload.report,
+    );
+  } catch (error) {
+    throw new Error(workApiError(error));
+  }
 }
 
-export function deleteWorkEntry(
-  userId: string,
-  id: string,
-): void {
-  if (!userId) {
+export async function deleteWorkEntry(
+  date: string,
+): Promise<void> {
+  if (!validWorkDate(date)) {
     throw new Error(
-      "Please sign in to delete daily work.",
+      "The selected work date is invalid.",
     );
   }
 
-  const entries = loadWorkEntries(userId);
-  const entry = entries.find((item) => item.id === id);
+  try {
+    const response =
+      await api.delete<unknown>(
+        `${API_ROOT}/me/${encodeURIComponent(
+          date,
+        )}`,
+      );
 
-  if (!entry) {
-    throw new Error(
-      "Daily work entry not found.",
-    );
+    const payload =
+      unwrapResponse<WorkDeleteResponse>(
+        response.data,
+      );
+
+    if (
+      !payload ||
+      payload.success !== true
+    ) {
+      throw new Error(
+        "The backend did not confirm deletion.",
+      );
+    }
+  } catch (error) {
+    throw new Error(workApiError(error));
   }
-
-  if (entry.reviewStatus === "accepted") {
-    throw new Error(
-      "Accepted daily work cannot be deleted.",
-    );
-  }
-
-  persistWorkEntries(
-    userId,
-    entries.filter((item) => item.id !== id),
-  );
 }
