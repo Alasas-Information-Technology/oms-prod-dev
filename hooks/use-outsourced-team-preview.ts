@@ -66,71 +66,68 @@ export function useOutsourcedTeamPreview(
   const lock = useRef(false);
   const generation = useRef(0);
 
-  const reload = useCallback(
-    async () => {
-      if (!key) return false;
+  const reload = useCallback(async () => {
+    if (!key) return false;
 
-      const gen = ++generation.current;
+    const gen = ++generation.current;
 
-      setFailure(null);
+    setFailure(null);
 
-      try {
-        let result;
+    try {
+      let result;
 
-        if (employeeId) {
-          const detail = await getOutsourcedEmployee(
-            employeeId,
-            month,
-          );
+      if (employeeId) {
+        const detail = await getOutsourcedEmployee(
+          employeeId,
+          month,
+        );
 
-          result = {
-            key,
-            detail,
-            corrections: [],
-            leaves: [],
-          };
-        } else {
-          const [
-            overview,
-            corrections,
-            leaves,
-          ] = await Promise.all([
-            getOutsourcedOverview(month),
-            getOutsourcedCorrections(),
-            getOutsourcedLeaves(month),
-          ]);
+        result = {
+          key,
+          detail,
+          corrections: [],
+          leaves: [],
+        };
+      } else {
+        const [
+          overview,
+          corrections,
+          leaves,
+        ] = await Promise.all([
+          getOutsourcedOverview(month),
+          getOutsourcedCorrections(),
+          getOutsourcedLeaves(month),
+        ]);
 
-          result = {
-            key,
-            overview,
-            corrections,
-            leaves,
-          };
-        }
+        result = {
+          key,
+          overview,
+          corrections,
+          leaves,
+        };
+      }
 
-        if (gen !== generation.current) {
-          return false;
-        }
-
-        setData(result);
-
-        return true;
-      } catch (err) {
-        if (gen === generation.current) {
-          setFailure({
-            key,
-            message:
-              err instanceof Error
-                ? err.message
-                : String(err),
-          });
-        }
-
+      if (gen !== generation.current) {
         return false;
       }
-    },
-    [key, employeeId, month],
-  );
+
+      setData(result);
+
+      return true;
+    } catch (err) {
+      if (gen === generation.current) {
+        setFailure({
+          key,
+          message:
+            err instanceof Error
+              ? err.message
+              : String(err),
+        });
+      }
+
+      return false;
+    }
+  }, [key, employeeId, month]);
 
   useEffect(() => {
     void reload();
@@ -140,25 +137,18 @@ export function useOutsourcedTeamPreview(
     };
   }, [reload]);
 
-  const current =
-    data?.key === key
-      ? data
-      : null;
+  const current = data?.key === key ? data : null;
 
   const overview = current?.overview;
   const detail = current?.detail;
 
   const employees = useMemo(
-    () =>
-      overview?.employees.map(mapMember) ?? [],
+    () => overview?.employees.map(mapMember) ?? [],
     [overview],
   );
 
   const employee = useMemo(
-    () =>
-      detail
-        ? mapDetails(detail)
-        : undefined,
+    () => detail ? mapDetails(detail) : undefined,
     [detail],
   );
 
@@ -173,28 +163,25 @@ export function useOutsourcedTeamPreview(
   const state = useMemo<PreviewState>(
     () => ({
       corrections:
-        current?.corrections.map(
-          c =>
-            mapCorrection(
-              c,
-              c.employeeId ?? "",
-              c.employeeName ?? "Employee",
-            ),
+        current?.corrections.map(c =>
+          mapCorrection(
+            c,
+            c.employeeId ?? "",
+            c.employeeName ?? "Employee",
+          ),
         ) ?? [],
 
       leaves:
         current?.leaves.map(mapLeave) ?? [],
 
       ratings: Object.fromEntries(
-        (detail?.ratings ?? []).map(
-          r => [
-            `${detail?.employee.id}:${r.month}`,
-            {
-              score: r.score,
-              comment: r.comment ?? "",
-            },
-          ],
-        ),
+        (detail?.ratings ?? []).map(r => [
+          `${detail?.employee.id}:${r.month}`,
+          {
+            score: r.score,
+            comment: r.comment ?? "",
+          },
+        ]),
       ),
     }),
     [current, detail],
@@ -205,9 +192,7 @@ export function useOutsourcedTeamPreview(
       action: () => Promise<unknown>,
       message: string,
     ) => {
-      if (lock.current) {
-        return false;
-      }
+      if (lock.current) return false;
 
       lock.current = true;
       setBusy(true);
@@ -261,14 +246,39 @@ export function useOutsourcedTeamPreview(
   ) => {
     const day = reports.find(r => r.id === id);
 
+    if (!day || !day.canReviewWork) {
+      throw new Error(
+        "Work report is not eligible for review.",
+      );
+    }
+
+    if (decision.amendment === "yes") {
+      const reason = decision.amendmentRemark.trim();
+
+      if (!reason) {
+        throw new Error(
+          "Amendment reason is required.",
+        );
+      }
+
+      return decideOutsourcedWork(
+        day.employeeId,
+        day.date,
+        {
+          amendmentRequired: true,
+          amendmentRemarks: reason,
+          decision: "inquiry",
+        },
+      );
+    }
+
     if (
-      !day ||
-      !day.canReviewWork ||
+      decision.status !== "accepted" ||
       day.hasPendingCorrection ||
       day.minutes === null
     ) {
       throw new Error(
-        "Work report is not eligible for review.",
+        "Complete attendance before approving work.",
       );
     }
 
@@ -276,23 +286,16 @@ export function useOutsourcedTeamPreview(
       day.employeeId,
       day.date,
       {
-        amendmentRequired:
-          decision.amendment === "yes",
-
-        amendmentRemarks:
-          decision.amendmentRemark,
+        amendmentRequired: false,
 
         decision:
-          decision.status === "inquiry"
-            ? "inquiry"
-            : decision.salaryDecision === "recommend"
-              ? "recommend_deduction"
-              : day.isShort
-                ? "no_deduction"
-                : "approve",
+          decision.salaryDecision === "recommend"
+            ? "recommend_deduction"
+            : day.isShort
+              ? "no_deduction"
+              : "approve",
 
-        managerRemarks:
-          decision.managerRemark,
+        managerRemarks: decision.managerRemark,
       },
     );
   };
@@ -303,12 +306,13 @@ export function useOutsourcedTeamPreview(
   ) =>
     run(
       () => work(id, decision),
-      "Work report decision recorded.",
+
+      decision.amendment === "yes"
+        ? "Report sent back to employee for amendment."
+        : "Work report decision recorded.",
     );
 
-  const acceptBulk = (
-    ids: string[],
-  ) =>
+  const acceptBulk = (ids: string[]) =>
     run(
       async () => {
         let count = 0;
@@ -324,16 +328,13 @@ export function useOutsourcedTeamPreview(
               );
             }
 
-            await work(
-              id,
-              {
-                status: "accepted",
-                amendment: "no",
-                amendmentRemark: "",
-                salaryDecision: "none",
-                managerRemark: "",
-              },
-            );
+            await work(id, {
+              status: "accepted",
+              amendment: "no",
+              amendmentRemark: "",
+              salaryDecision: "none",
+              managerRemark: "",
+            });
 
             count++;
           } catch (e) {

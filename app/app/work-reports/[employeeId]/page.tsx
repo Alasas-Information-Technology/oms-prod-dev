@@ -66,7 +66,8 @@ import {
   type ColumnDef,
 } from "@/components/shared/DataTable";
 
-import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
+import { SimpleKpiCard } from
+  "@/components/budget/SimpleKpiCard";
 
 import { WorkReportDrawer } from
   "@/components/work-reports/WorkReportDrawer";
@@ -74,7 +75,8 @@ import { WorkReportDrawer } from
 import { PageBarBreadcrumbs } from
   "@/components/ui/layouts/page-bar-context";
 
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from
+  "@/context/AuthContext";
 
 import { useOutsourcedTeamPreview } from
   "@/hooks/use-outsourced-team-preview";
@@ -159,7 +161,8 @@ export default function OutsourcedEmployeePage() {
     employeeId: string;
   }>();
 
-  const [month, setMonth] = useState(currentDubaiMonth);
+  const [month, setMonth] =
+    useState(currentDubaiMonth);
 
   const MONTHS = useMemo(
     () => monthsEnding(month),
@@ -186,19 +189,32 @@ export default function OutsourcedEmployeePage() {
     month,
   );
 
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [selectedKeys, setSelectedKeys] =
+    useState<string[]>([]);
 
   const [activeReportId, setActiveReportId] =
     useState<string | null>(null);
 
-  const [confirmBulk, setConfirmBulk] = useState(false);
-  const [returnTab, setReturnTab] = useState("team");
-  const [ratingMonth, setRatingMonth] = useState(currentDubaiMonth);
-  const [ratingValue, setRatingValue] = useState("");
-  const [ratingComment, setRatingComment] = useState("");
+  const [confirmBulk, setConfirmBulk] =
+    useState(false);
+
+  const [returnTab, setReturnTab] =
+    useState("team");
+
+  const [ratingMonth, setRatingMonth] =
+    useState(currentDubaiMonth);
+
+  const [ratingValue, setRatingValue] =
+    useState("");
+
+  const [ratingComment, setRatingComment] =
+    useState("");
 
   useEffect(() => {
-    const query = new URLSearchParams(window.location.search);
+    const query = new URLSearchParams(
+      window.location.search,
+    );
+
     const date = query.get("day");
 
     const requestedMonth =
@@ -207,7 +223,9 @@ export default function OutsourcedEmployeePage() {
 
     if (
       requestedMonth &&
-      /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(
+        requestedMonth,
+      )
     ) {
       setMonth(requestedMonth);
       setRatingMonth(requestedMonth);
@@ -230,7 +248,8 @@ export default function OutsourcedEmployeePage() {
     () =>
       reports
         .filter(
-          report => report.employeeId === employee?.id,
+          report =>
+            report.employeeId === employee?.id,
         )
         .sort(
           (a, b) => b.date.localeCompare(a.date),
@@ -243,28 +262,37 @@ export default function OutsourcedEmployeePage() {
       report => report.id === activeReportId,
     ) ?? null;
 
-  const pendingBulkEligible = employeeReports.filter(
-    report =>
-      report.canReviewWork &&
-      !report.isShort &&
-      report.minutes !== null &&
-      !report.hasPendingCorrection &&
-      !report.decision,
-  );
+  const pendingBulkEligible =
+    employeeReports.filter(
+      report =>
+        report.canReviewWork &&
+        !report.isShort &&
+        report.minutes !== null &&
+        !report.hasPendingCorrection &&
+        !report.decision,
+    );
 
-  const selectedEligible = pendingBulkEligible.filter(
-    report => selectedKeys.includes(report.id),
-  );
+  const selectedEligible =
+    pendingBulkEligible.filter(
+      report =>
+        selectedKeys.includes(report.id),
+    );
 
   const currentRating = employee
-    ? monthRating(employee, ratingMonth, state)
+    ? monthRating(
+        employee,
+        ratingMonth,
+        state,
+      )
     : null;
 
   useEffect(() => {
     if (!employee) return;
 
     const saved =
-      state.ratings[`${employee.id}:${ratingMonth}`];
+      state.ratings[
+        `${employee.id}:${ratingMonth}`
+      ];
 
     setRatingValue(
       saved?.score.toString() ??
@@ -275,7 +303,9 @@ export default function OutsourcedEmployeePage() {
         ),
     );
 
-    setRatingComment(saved?.comment ?? "");
+    setRatingComment(
+      saved?.comment ?? "",
+    );
   }, [
     employee,
     ratingMonth,
@@ -283,7 +313,9 @@ export default function OutsourcedEmployeePage() {
     currentRating,
   ]);
 
-  const columns = useMemo<ColumnDef<ReportView>[]>(
+  const columns = useMemo<
+    ColumnDef<ReportView>[]
+  >(
     () => [
       {
         key: "select",
@@ -294,15 +326,24 @@ export default function OutsourcedEmployeePage() {
         render: (_, report) => (
           <div
             className="flex justify-center"
-            onClick={event => event.stopPropagation()}
-            onKeyDown={event => event.stopPropagation()}
+            onClick={event =>
+              event.stopPropagation()
+            }
+            onKeyDown={event =>
+              event.stopPropagation()
+            }
           >
             <Checkbox
-              aria-label={`Select ${fullDate(report.date)}`}
-              checked={selectedKeys.includes(report.id)}
+              aria-label={`Select ${fullDate(
+                report.date,
+              )}`}
+              checked={selectedKeys.includes(
+                report.id,
+              )}
               disabled={
                 !pendingBulkEligible.some(
-                  item => item.id === report.id,
+                  item =>
+                    item.id === report.id,
                 )
               }
               onCheckedChange={checked =>
@@ -315,7 +356,8 @@ export default function OutsourcedEmployeePage() {
                         ]),
                       ]
                     : previous.filter(
-                        id => id !== report.id,
+                        id =>
+                          id !== report.id,
                       ),
                 )
               }
@@ -323,6 +365,7 @@ export default function OutsourcedEmployeePage() {
           </div>
         ),
       },
+
       {
         key: "date",
         header: "Date",
@@ -335,26 +378,39 @@ export default function OutsourcedEmployeePage() {
           </span>
         ),
       },
+
       {
         key: "clockIn",
         header: "Clock In",
         width: "11%",
 
         render: (_, report) =>
-          report.clockIn ?? "Missing",
+          report.clockIn ??
+          (
+            report.leaveWithoutPunches
+              ? "—"
+              : "Missing"
+          ),
       },
+
       {
         key: "clockOut",
         header: "Clock Out",
         width: "11%",
 
         render: (_, report) =>
-          report.clockOut ?? (
-            <span className="text-rose-600">
-              Missing
-            </span>
+          report.clockOut ??
+          (
+            report.leaveWithoutPunches ? (
+              "—"
+            ) : (
+              <span className="text-rose-600">
+                Missing
+              </span>
+            )
           ),
       },
+
       {
         key: "hours",
         header: "Hours",
@@ -364,13 +420,18 @@ export default function OutsourcedEmployeePage() {
         render: (_, report) =>
           hoursLabel(report.minutes),
       },
+
       {
         key: "flag",
         header: "Flag",
         width: "9%",
 
         render: (_, report) =>
-          report.minutes === null ? (
+          report.leaveWithoutPunches ? (
+            <span className="font-medium text-emerald-600">
+              Leave
+            </span>
+          ) : report.minutes === null ? (
             <span className="text-rose-600">
               Missing punch
             </span>
@@ -387,30 +448,54 @@ export default function OutsourcedEmployeePage() {
             </span>
           ),
       },
+
       {
         key: "attendance",
         header: "Attendance",
         width: "12%",
 
-        render: (_, report) =>
-          report.hasPendingCorrection ? (
-            <span className="font-medium text-amber-700">
-              Correction pending
-            </span>
-          ) : report.corrections.some(
-              item => item.status === "approved",
-            ) ? (
-            <span className="text-emerald-600">
-              Corrected
-            </span>
-          ) : report.corrections.some(
-              item => item.status === "rejected",
-            ) ? (
-            "Correction rejected"
-          ) : (
-            "No correction"
-          ),
+        render: (_, report) => (
+          <div className="space-y-1">
+            {report.leaves.map(leave => (
+              <div
+                key={leave.id}
+                className="font-medium text-emerald-600"
+              >
+                {leave.name}
+
+                {leave.units > 0
+                  ? ` (${leave.units} ${leave.unit})`
+                  : ""}
+              </div>
+            ))}
+
+            {report.hasPendingCorrection ? (
+              <span className="text-amber-700">
+                Correction pending
+              </span>
+            ) : report.corrections.some(
+                item =>
+                  item.status === "approved",
+              ) ? (
+              <span className="text-emerald-600">
+                Corrected
+              </span>
+            ) : report.corrections.some(
+                item =>
+                  item.status === "rejected",
+              ) ? (
+              <span>
+                Correction rejected
+              </span>
+            ) : !report.leaveWithoutPunches ? (
+              <span>
+                No correction
+              </span>
+            ) : null}
+          </div>
+        ),
       },
+
       {
         key: "summary",
         header: "Work Report",
@@ -427,7 +512,10 @@ export default function OutsourcedEmployeePage() {
               className="text-xs font-semibold text-blue-600 hover:underline"
               onClick={event => {
                 event.stopPropagation();
-                setActiveReportId(report.id);
+
+                setActiveReportId(
+                  report.id,
+                );
               }}
             >
               View Full Summary
@@ -435,19 +523,27 @@ export default function OutsourcedEmployeePage() {
           </div>
         ),
       },
+
       {
         key: "status",
         header: "Status",
         width: "10%",
 
         render: (_, report) =>
-          report.decision?.status === "accepted" ? (
+          report.decision?.status ===
+          "accepted" ? (
             <span className="text-emerald-600">
               Accepted
             </span>
-          ) : report.decision?.status === "inquiry" ? (
+          ) : report.decision?.status ===
+            "inquiry" ? (
             <span className="text-blue-600">
-              More Inquiry
+              Amendment Requested
+            </span>
+          ) : report.leaveWithoutPunches &&
+            !report.hasWork ? (
+            <span className="text-emerald-600">
+              Approved Leave
             </span>
           ) : (
             <span className="text-amber-700">
@@ -460,37 +556,54 @@ export default function OutsourcedEmployeePage() {
           ),
       },
     ],
-    [selectedKeys, pendingBulkEligible],
+    [
+      selectedKeys,
+      pendingBulkEligible,
+    ],
   );
 
-  const monthHistory = useMemo<MonthlyHistoryItem[]>(
-    () =>
-      MONTHS.map(m => ({
-        month: m.short,
+  const monthHistory =
+    useMemo<MonthlyHistoryItem[]>(
+      () =>
+        MONTHS.map(m => ({
+          month: m.short,
 
-        hours:
-          detail?.hoursHistory.find(
-            h => h.month === m.value,
-          )?.hours ?? null,
+          hours:
+            detail?.hoursHistory.find(
+              h => h.month === m.value,
+            )?.hours ?? null,
 
-        rating: employee
-          ? monthRating(employee, m.value, state)
-          : null,
-      })),
-    [MONTHS, detail, employee, state],
-  );
+          rating: employee
+            ? monthRating(
+                employee,
+                m.value,
+                state,
+              )
+            : null,
+        })),
+      [
+        MONTHS,
+        detail,
+        employee,
+        state,
+      ],
+    );
 
   const maxHours = Math.max(
     200,
     Math.ceil(
       Math.max(
-        ...monthHistory.map(item => item.hours ?? 0),
+        ...monthHistory.map(
+          item => item.hours ?? 0,
+        ),
       ) / 50,
     ) * 50,
   );
 
   const hourTicks = Array.from(
-    { length: maxHours / 50 + 1 },
+    {
+      length: maxHours / 50 + 1,
+    },
     (_, index) => index * 50,
   );
 
@@ -508,7 +621,10 @@ export default function OutsourcedEmployeePage() {
             href: "/app/work-reports",
           },
           {
-            label: employee?.name ?? "Employee",
+            label:
+              employee?.name ??
+              "Employee",
+
             isCurrent: true,
           },
         ]}
@@ -521,6 +637,7 @@ export default function OutsourcedEmployeePage() {
           onClick={returnToTeam}
         >
           <ArrowLeft className="mr-2 size-4" />
+
           Back to Outsourced Team
         </Button>
 
@@ -533,7 +650,11 @@ export default function OutsourcedEmployeePage() {
             onChange={event => {
               if (event.target.value) {
                 setMonth(event.target.value);
-                setRatingMonth(event.target.value);
+
+                setRatingMonth(
+                  event.target.value,
+                );
+
                 setSelectedKeys([]);
                 setActiveReportId(null);
               }
@@ -548,6 +669,7 @@ export default function OutsourcedEmployeePage() {
             onClick={() => void reload()}
           >
             <RotateCcw className="mr-2 size-4" />
+
             Refresh
           </Button>
         </div>
@@ -565,8 +687,13 @@ export default function OutsourcedEmployeePage() {
         </Card>
       ) : error ? (
         <Card surface="bordered">
-          <p className="text-rose-600">{error}</p>
-          <Button onClick={() => void reload()}>
+          <p className="text-rose-600">
+            {error}
+          </p>
+
+          <Button
+            onClick={() => void reload()}
+          >
             Retry
           </Button>
         </Card>
@@ -578,7 +705,10 @@ export default function OutsourcedEmployeePage() {
         </Card>
       ) : (
         <>
-          <Card surface="bordered" className="space-y-4">
+          <Card
+            surface="bordered"
+            className="space-y-4"
+          >
             <div className="flex items-center gap-4">
               <Avatar className="size-16">
                 <AvatarFallback className="bg-blue-50 text-xl font-bold text-blue-700">
@@ -592,7 +722,8 @@ export default function OutsourcedEmployeePage() {
                 </h1>
 
                 <p className="text-sm text-muted-foreground">
-                  {employee.title} · {employee.vendor}
+                  {employee.title} ·{" "}
+                  {employee.vendor}
                 </p>
 
                 <p className="text-xs text-blue-600">
@@ -603,12 +734,35 @@ export default function OutsourcedEmployeePage() {
 
             <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
               {[
-                ["Employee ID", employee.code],
-                ["Email", employee.email],
-                ["Department", employee.department],
-                ["Report Period", MONTHS.at(-1)?.label ?? month],
-                ["Assigned Since", fullDate(employee.assignedSince)],
-                ["Contract Ends", fullDate(employee.contractEnds)],
+                [
+                  "Employee ID",
+                  employee.code,
+                ],
+                [
+                  "Email",
+                  employee.email,
+                ],
+                [
+                  "Department",
+                  employee.department,
+                ],
+                [
+                  "Report Period",
+                  MONTHS.at(-1)?.label ??
+                    month,
+                ],
+                [
+                  "Assigned Since",
+                  fullDate(
+                    employee.assignedSince,
+                  ),
+                ],
+                [
+                  "Contract Ends",
+                  fullDate(
+                    employee.contractEnds,
+                  ),
+                ],
               ].map(([label, value]) => (
                 <div key={label}>
                   <p className="text-xs text-muted-foreground">
@@ -626,28 +780,45 @@ export default function OutsourcedEmployeePage() {
               {[
                 {
                   title: "Days Worked",
-                  value: employee.daysWorked,
+
+                  value:
+                    employee.daysWorked,
+
                   description:
                     employee.workingDays === null
                       ? "Recorded attendance days"
                       : `Of ${employee.workingDays} working days`,
+
                   color: "blue",
                 },
                 {
                   title: "Annual Leave Balance",
-                  value: employee.annualLeave,
-                  description: "Available now",
+
+                  value:
+                    employee.annualLeave,
+
+                  description:
+                    "Available now",
+
                   color: "teal",
                 },
                 {
                   title: "Sick Leave Balance",
-                  value: employee.sickLeave,
-                  description: "Available now",
+
+                  value:
+                    employee.sickLeave,
+
+                  description:
+                    "Available now",
+
                   color: "amber",
                 },
                 {
                   title: "Hours Clocked",
-                  value: employee.totalHours.toFixed(1),
+
+                  value:
+                    employee.totalHours.toFixed(1),
+
                   description: `${
                     employee.daysWorked
                       ? (
@@ -656,29 +827,48 @@ export default function OutsourcedEmployeePage() {
                         ).toFixed(1)
                       : "0.0"
                   } hours per day`,
+
                   color: "blue",
                 },
                 {
                   title: "Daily Work Reports",
-                  value: employee.workReportsSubmitted,
+
+                  value:
+                    employee.workReportsSubmitted,
+
                   description: `${
                     employeeReports.filter(
                       report =>
-                        report.decision?.status === "accepted",
+                        report.decision?.status ===
+                        "accepted",
                     ).length
                   } accepted`,
+
                   color: "emerald",
                 },
                 {
                   title: "Flagged Days",
-                  value: detail?.kpis.flaggedDays ?? 0,
-                  description: "Short or missing punches",
+
+                  value:
+                    detail?.kpis.flaggedDays ??
+                    0,
+
+                  description:
+                    "Short or missing punches",
+
                   color: "amber",
                 },
                 {
                   title: "Average Rating to Date",
-                  value: averageRating(employee)?.toFixed(2) ?? "—",
-                  description: "Out of 5",
+
+                  value:
+                    averageRating(
+                      employee,
+                    )?.toFixed(2) ?? "—",
+
+                  description:
+                    "Out of 5",
+
                   color: "purple",
                 },
               ].map(kpi => (
@@ -690,20 +880,6 @@ export default function OutsourcedEmployeePage() {
                 />
               ))}
             </div>
-
-            {employee.balances.length > 0 && (
-              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                {employee.balances.map(b => (
-                  <span
-                    key={b.enrollmentId}
-                    className="rounded border p-2"
-                  >
-                    {b.name}: {b.available} {b.unit} available ·{" "}
-                    {b.used} used · {b.pending} pending
-                  </span>
-                ))}
-              </div>
-            )}
           </Card>
 
           <section className="space-y-3">
@@ -714,8 +890,9 @@ export default function OutsourcedEmployeePage() {
                 </h2>
 
                 <p className="text-xs text-muted-foreground">
-                  Four-word work report preview. Click View Full Summary
-                  for the complete daily approval drawer.
+                  Four-word work report preview.
+                  Click View Full Summary for the
+                  complete daily approval drawer.
                 </p>
               </div>
 
@@ -723,11 +900,17 @@ export default function OutsourcedEmployeePage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={busy || !pendingBulkEligible.length}
+                  disabled={
+                    busy ||
+                    !pendingBulkEligible.length
+                  }
                   onClick={() => {
                     setSelectedKeys(
-                      pendingBulkEligible.map(report => report.id),
+                      pendingBulkEligible.map(
+                        report => report.id,
+                      ),
                     );
+
                     setConfirmBulk(false);
                   }}
                 >
@@ -736,10 +919,16 @@ export default function OutsourcedEmployeePage() {
 
                 <Button
                   size="sm"
-                  disabled={busy || !selectedEligible.length}
-                  onClick={() => setConfirmBulk(true)}
+                  disabled={
+                    busy ||
+                    !selectedEligible.length
+                  }
+                  onClick={() =>
+                    setConfirmBulk(true)
+                  }
                 >
-                  Accept Selected ({selectedEligible.length})
+                  Accept Selected (
+                  {selectedEligible.length})
                 </Button>
               </div>
             </div>
@@ -752,21 +941,31 @@ export default function OutsourcedEmployeePage() {
                 keyField="id"
                 compact
                 pageSize={10}
-                onRowClick={report => setActiveReportId(report.id)}
-                selectedRowKey={activeReportId}
+                onRowClick={report =>
+                  setActiveReportId(
+                    report.id,
+                  )
+                }
+                selectedRowKey={
+                  activeReportId
+                }
                 emptyMessage="No daily work reports found."
               />
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Pale yellow indicates less than 8 hours.
-              Missing punches and pending attendance corrections
-              cannot be bulk-approved.
+              Pale yellow indicates less than
+              8 hours. Missing punches and pending
+              attendance corrections cannot be
+              bulk-approved.
             </p>
           </section>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <Card surface="bordered" className="space-y-3">
+            <Card
+              surface="bordered"
+              className="space-y-3"
+            >
               <h2 className="font-semibold">
                 Hours Clocked & Rating by Month
               </h2>
@@ -796,13 +995,18 @@ export default function OutsourcedEmployeePage() {
 
                   <YAxis
                     type="number"
-                    domain={[0, maxHours]}
+                    domain={[
+                      0,
+                      maxHours,
+                    ]}
                     ticks={hourTicks}
                     tickLine={false}
                     axisLine={false}
                     tickMargin={8}
                     width={42}
-                    tick={{ fontSize: 12 }}
+                    tick={{
+                      fontSize: 12,
+                    }}
                   />
 
                   <XAxis
@@ -813,26 +1017,37 @@ export default function OutsourcedEmployeePage() {
                     height={62}
                     tick={props => {
                       const month = String(
-                        props.payload?.value ?? "",
+                        props.payload?.value ??
+                        "",
                       );
 
-                      const item = monthHistory.find(
-                        entry => entry.month === month,
-                      );
+                      const item =
+                        monthHistory.find(
+                          entry =>
+                            entry.month === month,
+                        );
 
                       return (
                         <MonthRatingTick
-                          x={Number(props.x ?? 0)}
-                          y={Number(props.y ?? 0)}
+                          x={Number(
+                            props.x ?? 0,
+                          )}
+                          y={Number(
+                            props.y ?? 0,
+                          )}
                           month={month}
-                          rating={item?.rating ?? null}
+                          rating={
+                            item?.rating ?? null
+                          }
                         />
                       );
                     }}
                   />
 
                   <ChartTooltip
-                    content={<ChartTooltipContent />}
+                    content={
+                      <ChartTooltipContent />
+                    }
                   />
 
                   <Bar
@@ -845,21 +1060,29 @@ export default function OutsourcedEmployeePage() {
               </ChartContainer>
             </Card>
 
-            <Card surface="bordered" className="space-y-3">
+            <Card
+              surface="bordered"
+              className="space-y-3"
+            >
               <h2 className="font-semibold">
                 Monthly Performance Rating
               </h2>
 
               <p className="text-xs text-muted-foreground">
-                Rate from 1 to 5 in half-point increments.
-                The month must be closed before rating.
+                Rate from 1 to 5 in half-point
+                increments. The month must be
+                closed before rating.
               </p>
 
-              <Label>Rating Month</Label>
+              <Label>
+                Rating Month
+              </Label>
 
               <Select
                 value={ratingMonth}
-                onValueChange={setRatingMonth}
+                onValueChange={
+                  setRatingMonth
+                }
               >
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -877,12 +1100,19 @@ export default function OutsourcedEmployeePage() {
                 </SelectContent>
               </Select>
 
-              <Label>Rating</Label>
+              <Label>
+                Rating
+              </Label>
 
               <Select
                 value={ratingValue}
-                onValueChange={setRatingValue}
-                disabled={ratingMonth >= currentDubaiMonth()}
+                onValueChange={
+                  setRatingValue
+                }
+                disabled={
+                  ratingMonth >=
+                  currentDubaiMonth()
+                }
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select rating" />
@@ -890,8 +1120,15 @@ export default function OutsourcedEmployeePage() {
 
                 <SelectContent>
                   {[
-                    1, 1.5, 2, 2.5, 3,
-                    3.5, 4, 4.5, 5,
+                    1,
+                    1.5,
+                    2,
+                    2.5,
+                    3,
+                    3.5,
+                    4,
+                    4.5,
+                    5,
                   ].map(score => (
                     <SelectItem
                       key={score}
@@ -903,22 +1140,30 @@ export default function OutsourcedEmployeePage() {
                 </SelectContent>
               </Select>
 
-              <Label>Manager Comment (optional)</Label>
+              <Label>
+                Manager Comment (optional)
+              </Label>
 
               <Textarea
                 rows={4}
                 maxLength={2000}
                 value={ratingComment}
                 onChange={event =>
-                  setRatingComment(event.target.value)
+                  setRatingComment(
+                    event.target.value,
+                  )
                 }
-                disabled={ratingMonth >= currentDubaiMonth()}
+                disabled={
+                  ratingMonth >=
+                  currentDubaiMonth()
+                }
                 placeholder="Write monthly performance comments..."
               />
 
               <Button
                 disabled={
-                  ratingMonth >= currentDubaiMonth() ||
+                  ratingMonth >=
+                    currentDubaiMonth() ||
                   !ratingValue ||
                   busy
                 }
@@ -934,7 +1179,8 @@ export default function OutsourcedEmployeePage() {
                 Save Rating
               </Button>
 
-              {ratingMonth >= currentDubaiMonth() && (
+              {ratingMonth >=
+                currentDubaiMonth() && (
                 <p className="text-xs text-rose-600">
                   This month is still open.
                   Rating is available after month-end.
@@ -946,15 +1192,23 @@ export default function OutsourcedEmployeePage() {
           <WorkReportDrawer
             employee={employee}
             day={activeReport}
-            onClose={() => setActiveReportId(null)}
-            onCorrection={decideCorrection}
-            onWork={decideWork}
+            onClose={() =>
+              setActiveReportId(null)
+            }
+            onCorrection={
+              decideCorrection
+            }
+            onWork={
+              decideWork
+            }
             busy={busy}
           />
 
           <AlertDialog
             open={confirmBulk}
-            onOpenChange={setConfirmBulk}
+            onOpenChange={
+              setConfirmBulk
+            }
           >
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -963,10 +1217,12 @@ export default function OutsourcedEmployeePage() {
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>
-                  Accept {selectedEligible.length} normal-hour work
-                  reports with no pending attendance corrections?
-                  This confirms that no task amendment or salary
-                  deduction is required for these reports.
+                  Accept {selectedEligible.length}{" "}
+                  normal-hour work reports with
+                  no pending attendance corrections?
+                  This confirms that no task amendment
+                  or salary deduction is required
+                  for these reports.
                 </AlertDialogDescription>
               </AlertDialogHeader>
 
@@ -980,7 +1236,10 @@ export default function OutsourcedEmployeePage() {
                   onClick={async () => {
                     if (
                       await acceptBulk(
-                        selectedEligible.map(report => report.id),
+                        selectedEligible.map(
+                          report =>
+                            report.id,
+                        ),
                       )
                     ) {
                       setSelectedKeys([]);

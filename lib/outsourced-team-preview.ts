@@ -1,5 +1,4 @@
-import type { UserSession } from
-  "@/lib/types/auth.types";
+import type { UserSession } from "@/lib/types/auth.types";
 
 import type {
   Balance,
@@ -8,6 +7,7 @@ import type {
   Details,
   Leave,
   Member,
+  ApprovedLeaveDay,
 } from "@/lib/api/outsourced-team";
 
 export type Employee = {
@@ -76,6 +76,8 @@ export type PreviewState = {
 };
 
 export type ReportView = {
+  leaves: ApprovedLeaveDay[];
+  leaveWithoutPunches: boolean;
   id: string;
   employeeId: string;
   date: string;
@@ -98,54 +100,42 @@ export type ReportView = {
 };
 
 export function currentDubaiMonth(): string {
-  const parts = new Intl.DateTimeFormat(
-    "en-GB",
-    {
-      timeZone: "Asia/Dubai",
-      year: "numeric",
-      month: "2-digit",
-    },
-  ).formatToParts(new Date());
+  const p = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dubai",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
 
   return `${
-    parts.find(x => x.type === "year")?.value
+    p.find(x => x.type === "year")?.value
   }-${
-    parts.find(x => x.type === "month")?.value
+    p.find(x => x.type === "month")?.value
   }`;
 }
 
 export function monthsEnding(month: string) {
   const date = new Date(`${month}-01T00:00:00Z`);
 
-  return Array.from(
-    { length: 6 },
-    (_, i) => {
-      const d = new Date(date);
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(date);
 
-      d.setUTCMonth(d.getUTCMonth() - 5 + i);
+    d.setUTCMonth(d.getUTCMonth() - 5 + i);
 
-      return {
-        value: d.toISOString().slice(0, 7),
+    return {
+      value: d.toISOString().slice(0, 7),
 
-        label: new Intl.DateTimeFormat(
-          "en-GB",
-          {
-            month: "short",
-            year: "numeric",
-            timeZone: "UTC",
-          },
-        ).format(d),
+      label: new Intl.DateTimeFormat("en-GB", {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(d),
 
-        short: new Intl.DateTimeFormat(
-          "en-GB",
-          {
-            month: "short",
-            timeZone: "UTC",
-          },
-        ).format(d),
-      };
-    },
-  );
+      short: new Intl.DateTimeFormat("en-GB", {
+        month: "short",
+        timeZone: "UTC",
+      }).format(d),
+    };
+  });
 }
 
 export const MONTHS =
@@ -158,15 +148,12 @@ export const fullDate = (date: string) => {
 
   return Number.isNaN(d.getTime())
     ? "—"
-    : new Intl.DateTimeFormat(
-        "en-GB",
-        {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        },
-      ).format(d);
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(d);
 };
 
 export const shortSummary = (summary: string) =>
@@ -188,9 +175,7 @@ export const monthRating = (
   month: string,
   state: PreviewState,
 ) =>
-  state.ratings[
-    `${employee.id}:${month}`
-  ]?.score ?? null;
+  state.ratings[`${employee.id}:${month}`]?.score ?? null;
 
 export const averageRating = (employee: Employee) =>
   employee.averageRating;
@@ -207,9 +192,7 @@ function balanceLabel(
   );
 
   return matches.length
-    ? matches
-        .map(b => `${b.available} ${b.unit}`)
-        .join(" / ")
+    ? matches.map(b => `${b.available} ${b.unit}`).join(" / ")
     : "—";
 }
 
@@ -224,10 +207,8 @@ export function mapMember(m: Member): Employee {
     email: "—",
     assignedSince: "",
     contractEnds: m.contractEnd ?? "",
-
     daysWorked: m.daysWorked,
     workingDays: m.scheduledDays,
-
     annualLeave: "—",
     sickLeave: "—",
 
@@ -257,7 +238,6 @@ export function mapDetails(d: Details): Employee {
     email: a.email ?? "—",
     assignedSince: a.assignedSince ?? "",
     contractEnds: a.contractEnd ?? "",
-
     daysWorked: d.kpis.daysWorked,
     workingDays: null,
 
@@ -289,17 +269,14 @@ export function mapCorrection(
     clock: string | null,
   ) =>
     at
-      ? new Intl.DateTimeFormat(
-          "en-GB",
-          {
-            timeZone: "Asia/Dubai",
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          },
-        ).format(new Date(at))
+      ? new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Dubai",
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        }).format(new Date(at))
       : clock ?? "Missing";
 
   return {
@@ -326,21 +303,13 @@ export function mapCorrection(
         c.requestedClockOut,
       )}`,
 
-    reason: [
-      c.reason,
-      c.remarks,
-    ]
+    reason: [c.reason, c.remarks]
       .filter(Boolean)
       .join(" — "),
 
     status: c.status,
-
-    managerRemark:
-      c.reviewerRemarks ?? "",
-
-    canDecide:
-      c.canDecide ??
-      c.status === "pending",
+    managerRemark: c.reviewerRemarks ?? "",
+    canDecide: c.canDecide ?? c.status === "pending",
   };
 }
 
@@ -374,20 +343,13 @@ export function mapDay(
   const w = d.work;
 
   const corrections = a.corrections.map(
-    c =>
-      mapCorrection(
-        c,
-        employee.id,
-        employee.name,
-      ),
+    c => mapCorrection(c, employee.id, employee.name),
   );
 
   const decision: WorkDecision | undefined =
-    w &&
-    ["accepted", "inquiry"].includes(w.reviewStatus)
+    w && ["accepted", "inquiry"].includes(w.reviewStatus)
       ? {
-          status:
-            w.reviewStatus as WorkDecision["status"],
+          status: w.reviewStatus as WorkDecision["status"],
 
           amendment:
             w.amendment?.required ? "yes" : "no",
@@ -411,13 +373,18 @@ export function mapDay(
     id: `${employee.id}:${d.date}`,
     employeeId: employee.id,
     date: d.date,
-
     clockIn: a.clockIn,
     clockOut: a.clockOut,
+    leaves: d.leaves ?? [],
+    leaveWithoutPunches: d.leaveWithoutPunches ?? false,
 
     summary:
       w?.details ??
-      "No work report submitted",
+      (
+        d.leaveWithoutPunches
+          ? "Approved leave"
+          : "No work report submitted"
+      ),
 
     sessions: a.sessions.map(s => ({
       in: s.checkIn,
@@ -471,20 +438,16 @@ export function canViewOutsourcedTeam(
   ]);
 
   return (
-    (user.roles ?? []).some(
-      role =>
-        managerRoles.has(
-          role
-            .toUpperCase()
-            .replace(/[\s-]/g, "_"),
-        ),
+    (user.roles ?? []).some(role =>
+      managerRoles.has(
+        role.toUpperCase().replace(/[\s-]/g, "_"),
+      ),
     ) ||
-    (user.permissions ?? []).some(
-      permission =>
-        [
-          "OUTSOURCED_TEAM_VIEW",
-          "WORK_REPORT_VIEW_MANAGER",
-        ].includes(permission.toUpperCase()),
+    (user.permissions ?? []).some(permission =>
+      [
+        "OUTSOURCED_TEAM_VIEW",
+        "WORK_REPORT_VIEW_MANAGER",
+      ].includes(permission.toUpperCase()),
     )
   );
 }

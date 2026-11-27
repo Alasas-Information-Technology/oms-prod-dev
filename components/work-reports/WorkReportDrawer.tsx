@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
 
 import {
   CheckCircle2,
@@ -40,7 +37,6 @@ import {
 type Props = {
   employee: Employee;
   day: ReportView | null;
-
   onClose: () => void;
 
   onCorrection: (
@@ -57,15 +53,8 @@ type Props = {
   busy: boolean;
 };
 
-type ManagerChoice =
-  | "none"
-  | "recommend"
-  | "inquiry"
-  | "";
-
-type DrawerMode =
-  | "attendance"
-  | "full";
+type ManagerChoice = "none" | "recommend" | "";
+type DrawerMode = "attendance" | "full";
 
 const optionClass = (active: boolean) =>
   `h-auto min-h-12 whitespace-normal rounded-xl px-3 py-3 font-semibold ${
@@ -85,34 +74,26 @@ export function WorkReportDrawer({
   const [mode, setMode] =
     useState<DrawerMode>("full");
 
-  const [
-    resolvedDayId,
-    setResolvedDayId,
-  ] = useState<string | null>(null);
+  const [resolvedDayId, setResolvedDayId] =
+    useState<string | null>(null);
 
   const [amendment, setAmendment] =
     useState<"yes" | "no" | "">("");
 
-  const [
-    amendmentRemark,
-    setAmendmentRemark,
-  ] = useState("");
+  const [amendmentRemark, setAmendmentRemark] =
+    useState("");
 
   const [decision, setDecision] =
     useState<ManagerChoice>("");
 
-  const [
-    managerRemark,
-    setManagerRemark,
-  ] = useState("");
+  const [managerRemark, setManagerRemark] =
+    useState("");
 
   const [rejectId, setRejectId] =
     useState<string | null>(null);
 
-  const [
-    rejectionReason,
-    setRejectionReason,
-  ] = useState("");
+  const [rejectionReason, setRejectionReason] =
+    useState("");
 
   useEffect(() => {
     if (!day) {
@@ -120,8 +101,9 @@ export function WorkReportDrawer({
       return;
     }
 
-    const query =
-      new URLSearchParams(window.location.search);
+    const query = new URLSearchParams(
+      window.location.search,
+    );
 
     const fromAttendance =
       query.get("from") === "attendance";
@@ -159,8 +141,7 @@ export function WorkReportDrawer({
   const attendanceOnly =
     mode === "attendance";
 
-  const reviewed =
-    Boolean(day?.decision);
+  const reviewed = Boolean(day?.decision);
 
   const amendmentReady =
     amendment === "no" ||
@@ -171,94 +152,88 @@ export function WorkReportDrawer({
 
   const pendingCorrection =
     day?.corrections.some(
-      correction => correction.status === "pending",
+      correction =>
+        correction.status === "pending",
     ) ?? false;
 
   const workReady = Boolean(
     day &&
-      day.canReviewWork &&
-      !busy &&
-      !reviewed &&
-      !pendingCorrection &&
-      day.minutes !== null &&
-      amendmentReady,
+    day.canReviewWork &&
+    !busy &&
+    !reviewed &&
+    !attendanceOnly,
   );
 
-  function selectAmendment(
-    value: "yes" | "no",
-  ) {
+  const approvalReady =
+    workReady &&
+    amendment === "no" &&
+    !pendingCorrection &&
+    day?.minutes !== null;
+
+  function selectAmendment(value: "yes" | "no") {
     setAmendment(value);
     setAmendmentRemark("");
     setDecision("");
     setManagerRemark("");
   }
 
-  async function saveWork(
-    choice: "none" | "recommend" | "inquiry",
-  ) {
+  async function sendAmendment() {
     if (
       !day ||
       !workReady ||
-      attendanceOnly
+      amendment !== "yes" ||
+      !amendmentRemark.trim()
     ) {
       return;
     }
 
+    await onWork(day.id, {
+      status: "inquiry",
+      amendment: "yes",
+      amendmentRemark: amendmentRemark.trim(),
+      salaryDecision: "none",
+      managerRemark: "",
+    });
+  }
+
+  async function saveWork(
+    choice: "none" | "recommend",
+  ) {
+    if (!day || !approvalReady) return;
+
     if (
-      (
-        choice === "recommend" ||
-        choice === "inquiry"
-      ) &&
+      choice === "recommend" &&
       !managerRemark.trim()
     ) {
       return;
     }
 
-    const result: WorkDecision = {
-      status:
-        choice === "inquiry"
-          ? "inquiry"
-          : "accepted",
-
-      amendment:
-        amendment as "yes" | "no",
-
-      amendmentRemark:
-        amendment === "yes"
-          ? amendmentRemark.trim()
-          : "",
-
-      salaryDecision:
-        choice === "recommend"
-          ? "recommend"
-          : "none",
+    await onWork(day.id, {
+      status: "accepted",
+      amendment: "no",
+      amendmentRemark: "",
+      salaryDecision: choice,
 
       managerRemark:
-        choice === "none"
-          ? ""
-          : managerRemark.trim(),
-    };
-
-    await onWork(day.id, result);
+        choice === "recommend"
+          ? managerRemark.trim()
+          : "",
+    });
   }
 
   async function approveCorrection(id: string) {
     if (
-      await onCorrection(
-        id,
-        "approved",
-        "",
-      )
+      await onCorrection(id, "approved", "")
     ) {
       setRejectId(null);
       setRejectionReason("");
     }
   }
 
-  async function rejectAttendanceCorrection(id: string) {
-    if (!rejectionReason.trim()) {
-      return;
-    }
+  async function rejectAttendanceCorrection(
+    id: string,
+  ) {
+    if (!rejectionReason.trim()) return;
 
     if (
       await onCorrection(
@@ -276,9 +251,7 @@ export function WorkReportDrawer({
     <Sheet
       open={Boolean(day)}
       onOpenChange={open => {
-        if (!open) {
-          onClose();
-        }
+        if (!open) onClose();
       }}
     >
       <SheetContent
@@ -314,7 +287,12 @@ export function WorkReportDrawer({
                   </span>
 
                   <p className="text-xl font-bold text-foreground">
-                    {day.clockIn ?? "Missing"}
+                    {day.clockIn ??
+                      (
+                        day.leaveWithoutPunches
+                          ? "—"
+                          : "Missing"
+                      )}
                   </p>
                 </Card>
 
@@ -329,46 +307,73 @@ export function WorkReportDrawer({
                   </span>
 
                   <p className="text-xl font-bold text-foreground">
-                    {day.clockOut ?? "Missing"}
+                    {day.clockOut ??
+                      (
+                        day.leaveWithoutPunches
+                          ? "—"
+                          : "Missing"
+                      )}
                   </p>
                 </Card>
               </div>
+
+              {day.leaves.length > 0 && (
+                <section className="rounded-lg border border-emerald-200 p-3 text-sm text-emerald-700">
+                  <h3 className="font-semibold">
+                    Approved Leave
+                  </h3>
+
+                  {day.leaves.map(leave => (
+                    <p key={leave.id}>
+                      {leave.name}{" "}
+                      {leave.units > 0
+                        ? `· ${leave.units} ${leave.unit}`
+                        : ""}
+                    </p>
+                  ))}
+                </section>
+              )}
 
               {!attendanceOnly && (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span
                       className={
-                        day.minutes === null
-                          ? "font-semibold text-rose-600"
-                          : day.isShort
-                            ? "font-semibold text-amber-700"
-                            : "font-semibold text-emerald-600"
+                        day.leaveWithoutPunches
+                          ? "font-semibold text-emerald-600"
+                          : day.minutes === null
+                            ? "font-semibold text-rose-600"
+                            : day.isShort
+                              ? "font-semibold text-amber-700"
+                              : "font-semibold text-emerald-600"
                       }
                     >
-                      {day.minutes === null
-                        ? "Missing punch"
-                        : day.isShort
-                          ? "Short day · Less than 8 hours"
-                          : "Normal day · 8+ hours"}
+                      {day.leaveWithoutPunches
+                        ? "Approved leave"
+                        : day.minutes === null
+                          ? "Missing punch"
+                          : day.isShort
+                            ? "Short day · Less than 8 hours"
+                            : "Normal day · 8+ hours"}
                     </span>
 
                     <span className="text-muted-foreground">
-                      {day.minutes === null
-                        ? "Hours unavailable"
-                        : `${Math.floor(
-                            day.minutes / 60,
-                          )}h ${String(
-                            day.minutes % 60,
-                          ).padStart(2, "0")}m`}
+                      {day.leaveWithoutPunches
+                        ? "—"
+                        : day.minutes === null
+                          ? "Hours unavailable"
+                          : `${Math.floor(
+                              day.minutes / 60,
+                            )}h ${String(
+                              day.minutes % 60,
+                            ).padStart(2, "0")}m`}
                     </span>
                   </div>
 
                   <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
                     <Info className="mt-0.5 size-4 shrink-0" />
-
-                    Review the attendance and work summary before
-                    making a manager decision.
+                    Review the attendance and work summary
+                    before making a manager decision.
                   </div>
 
                   <section className="space-y-2">
@@ -397,9 +402,7 @@ export function WorkReportDrawer({
                           key={index}
                           className="flex justify-between gap-3 rounded-md border px-3 py-2 text-xs"
                         >
-                          <span>
-                            Session {index + 1}
-                          </span>
+                          <span>Session {index + 1}</span>
 
                           <span>
                             {session.in} —{" "}
@@ -575,79 +578,81 @@ export function WorkReportDrawer({
 
               {!attendanceOnly && (
                 <>
-                  <section className="space-y-3 rounded-xl border p-4">
-                    <h3 className="font-semibold">
-                      Task Amendment
-                    </h3>
+                  {day.hasWork && (
+                    <section className="space-y-3 rounded-xl border p-4">
+                      <h3 className="font-semibold">
+                        Task Amendment
+                      </h3>
 
-                    <p className="text-xs text-muted-foreground">
-                      Is a task amendment required for this day's work?
-                    </p>
+                      <p className="text-xs text-muted-foreground">
+                        Is a task amendment required for this day's work?
+                      </p>
 
-                    {reviewed ? (
-                      <div className="space-y-1 text-sm">
-                        <p>
-                          {day.decision?.amendment === "yes"
-                            ? "Yes"
-                            : "No"}
-                        </p>
-
-                        {day.decision?.amendmentRemark && (
-                          <p className="text-muted-foreground">
-                            {day.decision.amendmentRemark}
+                      {reviewed ? (
+                        <div className="space-y-1 text-sm">
+                          <p>
+                            {day.decision?.amendment === "yes"
+                              ? "Yes"
+                              : "No"}
                           </p>
-                        )}
-                      </div>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Button
-                            variant="outline"
-                            className={optionClass(
-                              amendment === "yes",
-                            )}
-                            onClick={() =>
-                              selectAmendment("yes")
-                            }
-                          >
-                            Yes
-                          </Button>
 
-                          <Button
-                            variant="outline"
-                            className={optionClass(
-                              amendment === "no",
-                            )}
-                            onClick={() =>
-                              selectAmendment("no")
-                            }
-                          >
-                            No
-                          </Button>
+                          {day.decision?.amendmentRemark && (
+                            <p className="text-muted-foreground">
+                              {day.decision.amendmentRemark}
+                            </p>
+                          )}
                         </div>
-
-                        {amendment === "yes" && (
-                          <div className="space-y-2">
-                            <Label>
-                              Amendment Reason / Remarks *
-                            </Label>
-
-                            <Textarea
-                              rows={3}
-                              maxLength={2000}
-                              value={amendmentRemark}
-                              onChange={event =>
-                                setAmendmentRemark(
-                                  event.target.value,
-                                )
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button
+                              variant="outline"
+                              className={optionClass(
+                                amendment === "yes",
+                              )}
+                              onClick={() =>
+                                selectAmendment("yes")
                               }
-                              placeholder="What needs amending and why?"
-                            />
+                            >
+                              Yes
+                            </Button>
+
+                            <Button
+                              variant="outline"
+                              className={optionClass(
+                                amendment === "no",
+                              )}
+                              onClick={() =>
+                                selectAmendment("no")
+                              }
+                            >
+                              No
+                            </Button>
                           </div>
-                        )}
-                      </>
-                    )}
-                  </section>
+
+                          {amendment === "yes" && (
+                            <div className="space-y-2">
+                              <Label>
+                                Amendment Reason / Remarks *
+                              </Label>
+
+                              <Textarea
+                                rows={3}
+                                maxLength={2000}
+                                value={amendmentRemark}
+                                onChange={event =>
+                                  setAmendmentRemark(
+                                    event.target.value,
+                                  )
+                                }
+                                placeholder="What needs amending and why?"
+                              />
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </section>
+                  )}
 
                   {day.decision?.status === "accepted" ? (
                     <Card
@@ -680,7 +685,7 @@ export function WorkReportDrawer({
                     >
                       <p className="flex items-center gap-2 font-semibold text-blue-700">
                         <MessageCircle className="size-4" />
-                        More Inquiry Requested
+                        Amendment Requested
                       </p>
 
                       <p className="text-sm">
@@ -697,20 +702,31 @@ export function WorkReportDrawer({
                         ? "This work report is not awaiting review."
                         : "No work report has been submitted for this day."}
                     </p>
-                  ) : pendingCorrection ? (
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                      Resolve the pending attendance correction before
-                      approving this work report.
-                    </p>
-                  ) : day.minutes === null ? (
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                      A missing punch must be corrected before worked
-                      hours can be determined.
-                    </p>
+                  ) : amendment === "yes" ? (
+                    <Button
+                      className="w-full"
+                      disabled={
+                        !workReady ||
+                        !amendmentRemark.trim()
+                      }
+                      onClick={() => void sendAmendment()}
+                    >
+                      Send Back to Employee
+                    </Button>
                   ) : !amendmentReady ? (
                     <p className="text-xs text-muted-foreground">
                       Select Task Amendment Yes or No to continue.
-                      If Yes, provide a reason.
+                    </p>
+                  ) : pendingCorrection ? (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                      Resolve the pending attendance correction
+                      before approving this work report.
+                    </p>
+                  ) : day.minutes === null ? (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                      {day.leaveWithoutPunches
+                        ? "Approved leave is recorded. There are no attendance sessions to approve for this day."
+                        : "A missing punch must be corrected before worked hours can be determined."}
                     </p>
                   ) : day.isShort ? (
                     <section className="space-y-3 border-t pt-4">
@@ -718,7 +734,7 @@ export function WorkReportDrawer({
                         Manager Decision — Short Day
                       </h3>
 
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {(
                           [
                             [
@@ -730,11 +746,6 @@ export function WorkReportDrawer({
                               "recommend",
                               "Recommend Salary Deduction",
                               Wallet,
-                            ],
-                            [
-                              "inquiry",
-                              "More Inquiry",
-                              MessageCircle,
                             ],
                           ] as const
                         ).map(([value, title, Icon]) => (
@@ -755,15 +766,10 @@ export function WorkReportDrawer({
                         ))}
                       </div>
 
-                      {(
-                        decision === "recommend" ||
-                        decision === "inquiry"
-                      ) && (
+                      {decision === "recommend" && (
                         <div className="space-y-2">
                           <Label>
-                            {decision === "recommend"
-                              ? "Reason for Salary Deduction Recommendation *"
-                              : "Manager Inquiry Remarks *"}
+                            Reason for Salary Deduction Recommendation *
                           </Label>
 
                           <Textarea
@@ -783,20 +789,18 @@ export function WorkReportDrawer({
                       <Button
                         className="w-full"
                         disabled={
+                          !approvalReady ||
                           !decision ||
                           (
-                            decision !== "none" &&
+                            decision === "recommend" &&
                             !managerRemark.trim()
                           )
                         }
-                        onClick={() =>
-                          saveWork(
-                            decision as
-                              | "none"
-                              | "recommend"
-                              | "inquiry",
-                          )
-                        }
+                        onClick={() => {
+                          if (decision) {
+                            void saveWork(decision);
+                          }
+                        }}
                       >
                         Save Decision
                       </Button>
@@ -804,7 +808,8 @@ export function WorkReportDrawer({
                   ) : (
                     <Button
                       className="w-full"
-                      onClick={() => saveWork("none")}
+                      disabled={!approvalReady}
+                      onClick={() => void saveWork("none")}
                     >
                       <CheckCircle2 className="mr-2 size-4" />
                       Approve Work Report

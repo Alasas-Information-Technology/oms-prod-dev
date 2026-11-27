@@ -22,27 +22,20 @@ export type Correction = {
   id: string;
   date: string;
   status: string;
-
   employeeId?: string;
   employeeName?: string;
   employeeCode?: string | null;
-
   originalClockIn: string | null;
   originalClockOut: string | null;
-
   requestedClockIn: string | null;
   requestedClockOut: string | null;
-
   originalCheckInAt: string | null;
   originalCheckOutAt: string | null;
-
   requestedCheckInAt: string | null;
   requestedCheckOutAt: string | null;
-
   reason: string | null;
   remarks: string | null;
   reviewerRemarks: string | null;
-
   canDecide?: boolean;
 };
 
@@ -69,13 +62,11 @@ export type Member = {
   department: string | null;
   vendorName: string | null;
   contractEnd: string | null;
-
   daysWorked: number;
   scheduledDays: number | null;
   totalHours: number;
   workReportsSubmitted: number;
   averageRating: number | null;
-
   leavesTaken: {
     unit: string;
     units: number;
@@ -85,7 +76,6 @@ export type Member = {
 export type Overview = {
   month: string;
   employees: Member[];
-
   kpis: {
     attendancePercentage: number | null;
     hoursClocked: number;
@@ -96,8 +86,18 @@ export type Overview = {
   };
 };
 
+export type ApprovedLeaveDay = {
+  id: string;
+  date: string;
+  name: string;
+  units: number;
+  unit: string;
+};
+
 export type Day = {
   date: string;
+  leaves: ApprovedLeaveDay[];
+  leaveWithoutPunches: boolean;
 
   attendance: {
     status: string | null;
@@ -150,7 +150,6 @@ export type Details = {
   };
 
   days: Day[];
-
   leaveBalances: Balance[];
 
   hoursHistory: {
@@ -186,16 +185,13 @@ let refresh: Promise<boolean> | null = null;
 
 async function refreshSession() {
   if (!refresh) {
-    refresh = fetch(
-      "/api/auth/refresh",
-      {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-      },
-    )
+    refresh = fetch("/api/auth/refresh", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+    })
       .then(
-        async (r) =>
+        async r =>
           r.ok &&
           (await r.json()).success === true,
       )
@@ -221,7 +217,6 @@ async function api<T>(
 
       headers: {
         Accept: "application/json",
-
         ...(body === undefined
           ? {}
           : {
@@ -238,16 +233,11 @@ async function api<T>(
 
   let res = await send();
 
-  if (
-    res.status === 401 &&
-    await refreshSession()
-  ) {
+  if (res.status === 401 && await refreshSession()) {
     res = await send();
   }
 
-  const value = await res
-    .json()
-    .catch(() => null);
+  const value = await res.json().catch(() => null);
 
   if (!res.ok) {
     const msg =
@@ -267,8 +257,7 @@ async function api<T>(
     throw new Error("Empty or invalid OMS response.");
   }
 
-  return value.success === true &&
-    "data" in value
+  return value.success === true && "data" in value
     ? value.data
     : value;
 }
@@ -334,10 +323,7 @@ export const saveOutsourcedRating = (
   api<unknown>(
     `/employees/${e(id)}/ratings/${e(month)}`,
     "PUT",
-    {
-      score,
-      comment,
-    },
+    { score, comment },
   );
 
 export const decideOutsourcedCorrection = (
@@ -348,8 +334,5 @@ export const decideOutsourcedCorrection = (
   api<unknown>(
     `/corrections/${e(id)}/decision`,
     "PATCH",
-    {
-      decision,
-      remarks,
-    },
+    { decision, remarks },
   );
