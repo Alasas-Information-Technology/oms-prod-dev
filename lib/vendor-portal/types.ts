@@ -3,7 +3,7 @@ export type VendorLang = "en" | "ar";
 export type VendorTone = "danger" | "warning" | "info" | "success" | "neutral";
 
 export interface VendorTarget {
-  type: "TENDER" | "CV" | "COMPANY_DOCUMENT" | "NOTIFICATIONS";
+  type: "TENDER" | "TENDER_CVS" | "CV" | "COMPANY_DOCUMENT" | "NOTIFICATIONS";
   id: string | null;
 }
 
@@ -34,7 +34,7 @@ export interface VendorMeResponse {
 
 export interface NeedsYouItem {
   id: string;
-  kind: "TENDER_ANSWER" | "TENDER_DEADLINE" | "COMPANY_DOCUMENT";
+  kind: "TENDER_ANSWER" | "CV_DRAFTS" | "TENDER_DEADLINE" | "COMPANY_DOCUMENT";
   title: string;
   detail: string;
   timeText: string;

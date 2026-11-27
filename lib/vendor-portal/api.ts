@@ -33,6 +33,8 @@ export function targetToRoute(target: VendorTarget): string {
   switch (target.type) {
     case "TENDER":
       return target.id ? `/vendor/tenders/${target.id}` : "/vendor/tenders";
+    case "TENDER_CVS":
+      return target.id ? `/vendor/tenders/${target.id}/cv` : "/vendor/tenders";
     case "CV":
       return "/vendor/tenders/cvs";
     case "COMPANY_DOCUMENT":

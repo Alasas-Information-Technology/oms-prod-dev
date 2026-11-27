@@ -454,4 +454,127 @@ export interface SourcingSettingsHistoryResponse {
   total: number;
 }
 
+// -------------------------------------------------------------
+// Bulk CV Drafts & Prefill Types (Spec SOURCING-BULK-CV-AND-PREFILL)
+// -------------------------------------------------------------
+
+export type CvDraftParseStatus = 'READING' | 'READY' | 'NO_TEXT' | 'FAILED' | 'OFF';
+
+export interface CvDraftSuggestion {
+  value: string | number;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  source: 'RULE' | 'AI';
+  needsCheck: boolean;
+  confirmed: boolean;
+}
+
+export interface CvDraftFields {
+  fullName: string | null;
+  nationalityCode: string | null;
+  residenceCode: string | null;
+  yearsExperience: number | null;
+  noticePeriodDays: number | null;
+  earliestStartDate: string | null;
+}
+
+export interface CvDraftContactSuggestion {
+  value: string;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface CvDraftFieldError {
+  field: string;
+  code: string;
+  message: string;
+}
+
+export interface CvDraftError {
+  code: string;
+  message: string;
+  errors: CvDraftFieldError[];
+}
+
+export interface CvDraftItem {
+  draftId: string;
+  invitationId: string;
+  fileName: string;
+  fileSizeBytes: number;
+  contentType: string;
+  parseStatus: CvDraftParseStatus;
+  parseStatusText: string;
+  parseSource: 'RULES' | 'RULES_AI' | null;
+  replacesCandidateId: string | null;
+  expiresAt: string;
+  fields: CvDraftFields;
+  suggestions: Partial<Record<keyof CvDraftFields, CvDraftSuggestion>>;
+  contactSuggestions: {
+    email: CvDraftContactSuggestion | null;
+    mobile: CvDraftContactSuggestion | null;
+  };
+  flags: Array<{ code: string; message: string }>;
+  lastError?: CvDraftError | null;
+  needsCheck: boolean;
+}
+
+export interface CvDraftsCounts {
+  total: number;
+  ready: number;
+  needsYou: number;
+  remaining: number;
+}
+
+export interface CvDraftsListResponse {
+  items: CvDraftItem[];
+  counts: CvDraftsCounts;
+  summaryText: string;
+  remainingText: string;
+}
+
+export interface RefusedCvDraftFile {
+  fileName: string;
+  code: string;
+  reason?: string | null;
+  message: string;
+}
+
+export interface AddCvDraftsResponse {
+  accepted: CvDraftItem[];
+  refused: RefusedCvDraftFile[];
+  summary: string;
+  counts: CvDraftsCounts;
+}
+
+export interface PatchCvDraftPayload {
+  fullName?: string | null;
+  nationalityCode?: string | null;
+  residenceCode?: string | null;
+  yearsExperience?: number | null;
+  noticePeriodDays?: number | null;
+  earliestStartDate?: string | null;
+  confirmedFields?: string[];
+}
+
+export interface SendCvDraftItemPayload {
+  draftId: string;
+  email: string;
+  mobile: string;
+  fullName: string;
+  nationalityCode: string;
+  residenceCode?: string | null;
+  yearsExperience?: number | null;
+  noticePeriodDays?: number | null;
+  earliestStartDate?: string | null;
+}
+
+export interface SendCvDraftsResponse {
+  sent: Array<{ draftId: string; candidateId: string; candidateRef: string }>;
+  failed: Array<{
+    draftId: string;
+    code: string;
+    message: string;
+    errors: CvDraftFieldError[];
+  }>;
+  summaryText: string;
+}
+
 

@@ -14,8 +14,8 @@ const BACKEND_BASE_URL = (
 ).replace(/\/+$/, "").replace("://localhost:", "://127.0.0.1:");
 
 const VENDOR_SOURCING_CONFIG = {
-  allowedMethods: ["GET", "POST"],
-  allowedPathPrefixes: ["invitations", "candidates"],
+  allowedMethods: ["GET", "POST", "PATCH", "DELETE"],
+  allowedPathPrefixes: ["invitations", "candidates", "drafts"],
 };
 
 function getBackendPath(path: string[]) {
@@ -79,9 +79,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function forwardMutation(
+  method: "POST" | "PATCH" | "DELETE",
+  request: NextRequest,
+  { params }: RouteParams,
+) {
   const { path } = await params;
-  const validation = validateForwarder("POST", path, VENDOR_SOURCING_CONFIG);
+  const validation = validateForwarder(method, path, VENDOR_SOURCING_CONFIG);
   if (!validation.ok) {
     return NextResponse.json({ message: validation.message }, { status: validation.status! });
   }
@@ -96,12 +100,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   const isMultipart = contentType.includes("multipart/form-data");
 
   try {
-    const bodyPayload: BodyInit | undefined = isMultipart
-      ? await request.arrayBuffer()
-      : await request.text();
+    const bodyPayload: BodyInit | undefined =
+      method === "DELETE"
+        ? undefined
+        : isMultipart
+          ? await request.arrayBuffer()
+          : await request.text();
 
     const response = await fetch(target, {
-      method: "POST",
+      method,
       headers,
       cache: "no-store",
       body: bodyPayload,
@@ -125,7 +132,19 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       headers: contentLang ? { "Content-Language": contentLang } : undefined,
     });
   } catch (error: unknown) {
-    console.error("[vendor-sourcing-proxy] POST error:", error);
+    console.error(`[vendor-sourcing-proxy] ${method} error:`, error);
     return NextResponse.json({ message: (error as Error)?.message || "Failed to reach backend service" }, { status: 502 });
   }
+}
+
+export async function POST(request: NextRequest, context: RouteParams) {
+  return forwardMutation("POST", request, context);
+}
+
+export async function PATCH(request: NextRequest, context: RouteParams) {
+  return forwardMutation("PATCH", request, context);
+}
+
+export async function DELETE(request: NextRequest, context: RouteParams) {
+  return forwardMutation("DELETE", request, context);
 }

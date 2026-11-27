@@ -25,6 +25,12 @@ import {
   VendorInvitationsResponse,
   VendorInvitationDetail,
   VendorSubmissionsResponse,
+  AddCvDraftsResponse,
+  CvDraftItem,
+  CvDraftsListResponse,
+  PatchCvDraftPayload,
+  SendCvDraftItemPayload,
+  SendCvDraftsResponse,
   SourcingSettingsResponse,
   UpdateSourcingSettingsPayload,
   SourcingSettingsHistoryResponse,
@@ -255,6 +261,66 @@ export async function getVendorSubmissions(params?: {
   const res = await api.get(`/vendor/sourcing/candidates${qs ? `?${qs}` : ''}`, {
     headers: vendorHeaders(),
   });
+  return res.data?.data ?? res.data;
+}
+
+// -------------------------------------------------------------
+// Bulk CV Drafts APIs (Spec SOURCING-BULK-CV-AND-PREFILL)
+// -------------------------------------------------------------
+
+export async function addVendorDrafts(
+  invitationId: string,
+  formData: FormData,
+): Promise<AddCvDraftsResponse> {
+  const res = await api.post(
+    `/vendor/sourcing/invitations/${invitationId}/drafts`,
+    formData,
+    {
+      headers: { ...vendorHeaders(), 'Content-Type': 'multipart/form-data' },
+    },
+  );
+  return res.data?.data ?? res.data;
+}
+
+export async function getVendorDrafts(
+  invitationId: string,
+): Promise<CvDraftsListResponse> {
+  const res = await api.get(`/vendor/sourcing/invitations/${invitationId}/drafts`, {
+    headers: vendorHeaders(),
+  });
+  return res.data?.data ?? res.data;
+}
+
+export async function patchVendorDraft(
+  draftId: string,
+  payload: PatchCvDraftPayload,
+): Promise<CvDraftItem> {
+  const res = await api.patch(`/vendor/sourcing/drafts/${draftId}`, payload, {
+    headers: vendorHeaders(),
+  });
+  return res.data?.data ?? res.data;
+}
+
+export async function deleteVendorDraft(
+  draftId: string,
+): Promise<{ deleted: boolean; draftId: string }> {
+  const res = await api.delete(`/vendor/sourcing/drafts/${draftId}`, {
+    headers: vendorHeaders(),
+  });
+  return res.data?.data ?? res.data;
+}
+
+export async function sendVendorDrafts(
+  invitationId: string,
+  items: SendCvDraftItemPayload[],
+): Promise<SendCvDraftsResponse> {
+  const res = await api.post(
+    `/vendor/sourcing/invitations/${invitationId}/drafts/send`,
+    { items },
+    {
+      headers: vendorHeaders(),
+    },
+  );
   return res.data?.data ?? res.data;
 }
 
