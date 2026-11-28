@@ -152,7 +152,7 @@ export function UserWorkActivity({
   return (
     <section
       aria-label="My Work Activity"
-      className="flex h-full min-h-[350px] min-w-0 flex-col rounded-[16px] border border-[#e2e4e8] bg-white px-5 py-4"
+      className="flex h-full min-h-[350px] min-w-0 flex-col rounded-[16px] border border-[#e2e4e8] dark:border-border bg-white px-5 py-4"
     >
       {/* ============================================= */}
       {/* HEADER */}
@@ -160,7 +160,7 @@ export function UserWorkActivity({
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-[18px] font-medium tracking-tight text-[#20283d]">
+          <h2 className="text-[18px] font-medium tracking-tight text-[#20283d] dark:text-foreground">
             My Work Activity
           </h2>
 
@@ -169,7 +169,7 @@ export function UserWorkActivity({
           </p>
         </div>
 
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#e1e3e8] bg-white text-[#26344e]">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#e1e3e8] dark:border-border bg-white text-[#26344e] dark:text-foreground">
           <Activity
             className="size-5"
             strokeWidth={1.7}
@@ -233,7 +233,7 @@ export function UserWorkActivity({
                   y1={y}
                   x2="550"
                   y2={y}
-                  stroke="#e9edf3"
+                  stroke="#e9edf3" className="dark:stroke-border"
                   strokeWidth="1"
                   strokeDasharray="4 5"
                 />
@@ -242,7 +242,7 @@ export function UserWorkActivity({
                   x="28"
                   y={y + 4}
                   textAnchor="end"
-                  fill="#a0aab9"
+                  fill="#a0aab9" className="dark:fill-muted-foreground"
                   fontSize="11"
                 >
                   {value}
@@ -326,7 +326,7 @@ export function UserWorkActivity({
                   x={x}
                   y="199"
                   textAnchor="middle"
-                  fill="#8290a3"
+                  fill="#8290a3" className="dark:fill-muted-foreground"
                   fontSize="11"
                   pointerEvents="none"
                 >
@@ -436,7 +436,7 @@ export function UserWorkActivity({
             Tasks assigned
           </p>
 
-          <p className="mt-1 text-[25px] font-medium leading-none text-[#17254a]">
+          <p className="mt-1 text-[25px] font-medium leading-none text-[#17254a] dark:text-foreground">
             {totalAssigned}
           </p>
         </div>
@@ -446,7 +446,7 @@ export function UserWorkActivity({
             Tasks completed
           </p>
 
-          <p className="mt-1 text-[25px] font-medium leading-none text-[#17254a]">
+          <p className="mt-1 text-[25px] font-medium leading-none text-[#17254a] dark:text-foreground">
             {totalCompleted}
           </p>
         </div>

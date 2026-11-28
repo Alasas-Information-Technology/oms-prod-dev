@@ -49,7 +49,7 @@ export function HaloTabsList({
         variant === "underline" &&
           "w-full gap-6 border-border/50 border-b pb-px data-[orientation=vertical]:flex-col data-[orientation=vertical]:gap-2 data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-l data-[orientation=vertical]:pb-0 data-[orientation=vertical]:pl-px",
         variant === "pill" &&
-          "gap-0 rounded-full border border-border/80 bg-muted/35 p-1 shadow-[0_1px_0_rgba(255,255,255,0.08)_inset] backdrop-blur-md dark:border-border dark:bg-muted/25",
+          "gap-0 rounded-full border border-border/80 bg-muted/35 p-1 shadow-[0_1px_0_rgba(255,255,255,0.08)_inset] backdrop-blur-md dark:border-transparent dark:bg-muted/50 dark:shadow-none dark:backdrop-blur-none",
         className
       )}
       data-slot="halo-tabs-list"
@@ -130,7 +130,7 @@ export function HaloTabsIndicator({
       {variant === "pill" ? (
         <span
           aria-hidden
-          className="-bottom-px pointer-events-none absolute inset-x-0 h-1/2 rounded-b-full opacity-55 blur-sm dark:opacity-75"
+          className="-bottom-px pointer-events-none absolute inset-x-0 h-1/2 rounded-b-full opacity-55 blur-sm dark:opacity-40"
           style={{ background: TAB_GRADIENT_GLOW }}
         />
       ) : null}

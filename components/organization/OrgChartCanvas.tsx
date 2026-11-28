@@ -33,11 +33,14 @@ import {
   Maximize,
   Minus,
   X,
+  Search,
 } from "lucide-react";
 
 import { OrgTypeIcon } from "./OrgTypeIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
@@ -91,7 +94,9 @@ function ReportingPathEdge({ id, style, data, sourceX, sourceY, sourcePosition, 
 
 const edgeTypes: EdgeTypes = { reportingPath: ReportingPathEdge };
 
-const fitPadding = { top: "28px", right: "24px", bottom: "76px", left: "24px" } as const;
+const fitPadding = { top: "92px", right: "24px", bottom: "76px", left: "24px" } as const;
+
+const SIBLING_THRESHOLD = 100;
 
 const STORAGE_KEY_EXPANDED = "oms_org_chart_expanded_v3";
 const STORAGE_KEY_ORIENTATION = "oms_org_chart_orientation_v1";
@@ -193,6 +198,17 @@ function OrgChartCanvasInner({
   const { data: directory, isLoading: isLoadingRoots, isError: isErrorRoots, refetch: refetchRoots } =
     useOrganizationDirectory();
   const activeUnitsList = React.useMemo(() => directory?.filter((unit) => unit.isActive) ?? [], [directory]);
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [focusRequest, setFocusRequest] = React.useState<string | null>(null);
+  const searchResults = React.useMemo(() => {
+    if (!searchOpen) return [];
+    const terms = searchQuery.trim().toLowerCase().split(/\s+/);
+    return activeUnitsList.filter((unit) => {
+      const searchable = [unit.name, unit.code, unit.parentName, unit.head?.displayName, unit.head?.userDisplayName].join(" ").toLowerCase();
+      return terms.every((term) => searchable.includes(term));
+    }).slice(0, 40);
+  }, [activeUnitsList, searchOpen, searchQuery]);
   const childrenCache = React.useMemo(() => indexUnitChildren(activeUnitsList), [activeUnitsList]);
 
   const effectiveRoots = React.useMemo(() => {
@@ -313,7 +329,7 @@ function OrgChartCanvasInner({
   }, []);
 
   React.useEffect(() => {
-    const revealUnitId = selectedUnitId ?? deepLinkUnitId;
+    const revealUnitId = focusRequest ?? selectedUnitId ?? deepLinkUnitId;
     if (!revealUnitId || !directory) return;
     const byId = new Map(directory.map((unit) => [unit.orgUnitId, unit]));
     const ancestors = new Set<string>();
@@ -322,11 +338,15 @@ function OrgChartCanvasInner({
       ancestors.add(parentId);
       parentId = byId.get(parentId)?.parentOrgUnitId;
     }
+    const hiddenBranches = [...ancestors].filter((id) => (childrenCache.get(id)?.length ?? 0) > SIBLING_THRESHOLD);
+    if (hiddenBranches.length) setShowAllSiblingsForParents((previous) =>
+      hiddenBranches.some((id) => !previous.has(id)) ? new Set([...previous, ...hiddenBranches]) : previous
+    );
     if (ancestors.size) setExpandedIds((previous) => {
       const missing = [...ancestors].filter((id) => !previous.has(id));
       return missing.length ? new Set([...previous, ...missing]) : previous;
     });
-  }, [deepLinkUnitId, directory, selectedUnitId]);
+  }, [childrenCache, deepLinkUnitId, directory, focusRequest, selectedUnitId]);
 
   // 7. Compute Layout Nodes & Edges (with Custom Positions & Part 1.5 Collision Avoidance)
   const computedLayout = React.useMemo(() => {
@@ -335,7 +355,7 @@ function OrgChartCanvasInner({
       expandedIds,
       showAllSiblingsForParents,
       selectedUnitId,
-      siblingThreshold: 100,
+      siblingThreshold: SIBLING_THRESHOLD,
       nodeWidth: 280,
       nodeHeight: 180,
       spacingX: 64,
@@ -495,10 +515,11 @@ function OrgChartCanvasInner({
     }
   }, [computedLayout.nodes.length, orientation, reactFlowInstance, reducedMotion]);
 
-  // Center on deep-linked node
+  // Center once the requested unit and its ancestors are visible.
   React.useEffect(() => {
-    if (deepLinkUnitId) {
-      const targetNode = computedLayout.nodes.find((n) => n.id === deepLinkUnitId);
+    const targetId = focusRequest ?? (!selectedUnitId || selectedUnitId === deepLinkUnitId ? deepLinkUnitId : null);
+    if (targetId) {
+      const targetNode = computedLayout.nodes.find((node) => node.id === targetId);
       if (targetNode) {
         const timer = setTimeout(() => {
           try {
@@ -507,6 +528,7 @@ function OrgChartCanvasInner({
               targetNode.position.y + 90,
               { zoom: 0.9, duration: reducedMotion ? 0 : 500 }
             );
+            if (focusRequest) setFocusRequest(null);
           } catch {
             // Viewport not ready
           }
@@ -514,7 +536,7 @@ function OrgChartCanvasInner({
         return () => clearTimeout(timer);
       }
     }
-  }, [deepLinkUnitId, computedLayout.nodes, reactFlowInstance, reducedMotion]);
+  }, [deepLinkUnitId, focusRequest, selectedUnitId, computedLayout.nodes, reactFlowInstance, reducedMotion]);
 
   // 9. Node Drag Handlers (Part 3.1 - 3.3)
   const handleNodeDragStart = React.useCallback(
@@ -603,7 +625,7 @@ function OrgChartCanvasInner({
   // 10. Keyboard Navigation & Shortcuts (Part 3.4, Part 3.5, Part 9)
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.defaultPrevented || (e.target instanceof HTMLElement && e.target.closest("button, input"))) return;
+      if (!e.currentTarget.contains(e.target as globalThis.Node) || e.defaultPrevented || (e.target instanceof HTMLElement && e.target.closest("button, input"))) return;
 
       // Undo: Cmd+Z / Ctrl+Z (Part 3.4)
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
@@ -761,7 +783,7 @@ function OrgChartCanvasInner({
       aria-label="Organization Chart Canvas. Use arrow keys to navigate between departments, Enter or Space to open details, Plus/Minus to zoom, Zero to fit view."
       onKeyDown={handleKeyDown}
       className={cn(
-        "relative w-full h-full min-h-[500px] overflow-hidden select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none [--org-chart-highlight:var(--color-blue-500)] dark:[--org-chart-highlight:var(--color-blue-400)]",
+        "relative w-full h-full min-h-[500px] overflow-hidden select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none [--org-chart-highlight:var(--color-blue-500)] dark:[--org-chart-highlight:var(--color-lime-300)]",
         className
       )}
     >
@@ -777,7 +799,51 @@ function OrgChartCanvasInner({
       )}
 
       {/* Top-Left Notification & Indicator Stack (16px inset per Part 4) */}
-      <div className="absolute top-4 left-4 z-10 flex flex-col gap-2 items-start pointer-events-none">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-start gap-2 sm:right-auto sm:max-w-[calc(100%-23rem)]">
+        <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-xl border border-border/60 bg-card p-1.5 pr-2 shadow-sm sm:gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Building2 aria-hidden="true" className="size-4" />
+          </span>
+          <h1 className="min-w-0 truncate text-sm font-semibold tracking-tight text-card-foreground">Organization</h1>
+          <Popover open={searchOpen} onOpenChange={(open) => {
+            setSearchOpen(open);
+            if (!open) setSearchQuery("");
+          }}>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="ghost" size="sm" aria-label="Find a unit"
+                disabled={isLocked || !activeUnitsList.length}
+                className="min-h-11 shrink-0 gap-2 rounded-lg text-muted-foreground sm:min-h-9">
+                <Search aria-hidden="true" className="size-4" />
+                <span className="hidden sm:inline">Find a unit</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" sideOffset={10}
+              className="w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden p-0 motion-reduce:animate-none">
+              <Command shouldFilter={false} label="Find an organization unit" className="rounded-none">
+                <CommandInput placeholder="Search name, code, or head…" value={searchQuery} onValueChange={setSearchQuery} className="h-12" />
+                <CommandList className="max-h-[min(22rem,55dvh)] overscroll-contain p-1.5">
+                  <CommandEmpty>No matching units.</CommandEmpty>
+                  {searchResults.map((unit) => (
+                    <CommandItem key={unit.orgUnitId} value={unit.orgUnitId}
+                      className="min-h-12 gap-2.5 rounded-md px-2.5"
+                      onSelect={() => {
+                        setSearchOpen(false);
+                        setSearchQuery("");
+                        setFocusRequest(unit.orgUnitId);
+                        onSelectUnit?.(unit);
+                      }}>
+                      <OrgTypeIcon type={(unit.type ?? unit.orgUnitType)?.code} size="sm" className="shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{unit.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{[unit.code, unit.parentName].filter(Boolean).join(" · ")}</span>
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
         {/* Scoped User Notice Banner (Part 6.2 - Calm, non-technical) */}
         {isScopedFragment && (
           <div className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-background/90 backdrop-blur-md border border-border shadow-xs text-xs text-muted-foreground animate-in fade-in-50 pointer-events-auto">
@@ -928,7 +994,7 @@ function OrgChartCanvasInner({
       </ReactFlow>
 
       {!isLoadingRoots && !isErrorRoots && effectiveRoots.length > 0 && (
-        <div role="group" aria-label="Chart controls" className="absolute bottom-20 right-4 z-10 flex max-w-[calc(100%-1rem)] items-center xl:bottom-4 gap-0.5 rounded-xl border border-border bg-card p-1.5 shadow-sm">
+        <div role="group" aria-label="Chart controls" className="absolute bottom-20 right-4 z-10 flex max-w-[calc(100%-1rem)] items-center xl:bottom-4 gap-0.5 rounded-xl border border-border/60 bg-card p-1.5 shadow-sm">
           {[
             { label: "Zoom out", icon: Minus, action: () => reactFlowInstance.zoomOut({ duration: reducedMotion ? 0 : 200 }) },
             { label: "Zoom in", icon: Plus, action: () => reactFlowInstance.zoomIn({ duration: reducedMotion ? 0 : 200 }) },
@@ -955,7 +1021,7 @@ function OrgChartCanvasInner({
 
       {selectedNode && selectedUnit && !isLocked && !effectiveIsDragging && (
         <aside aria-label="Selected organization unit" key={selectedUnit.orgUnitId}
-          className="absolute inset-x-2 bottom-36 z-10 min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-md motion-safe:animate-in motion-safe:slide-in-from-bottom-2 motion-safe:fade-in-0 motion-safe:duration-200 sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:w-80">
+          className="absolute inset-x-2 bottom-36 z-10 min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-md motion-safe:animate-in motion-safe:slide-in-from-bottom-2 motion-safe:fade-in-0 motion-safe:duration-200 sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:w-80">
           <div className="flex min-w-0 items-center gap-2.5 px-3 py-2">
             <OrgTypeIcon type={selectedType?.code} size="md" className="shrink-0" />
             <div className="min-w-0 flex-1">
@@ -968,7 +1034,7 @@ function OrgChartCanvasInner({
               <X aria-hidden="true" />
             </Button>}
           </div>
-          <div className="max-h-[28dvh] space-y-2.5 overflow-y-auto overscroll-contain border-y border-border px-3 py-2.5 text-xs">
+          <div className="max-h-[28dvh] space-y-2.5 overflow-y-auto overscroll-contain bg-muted/20 px-3 py-3 text-xs">
             {selectedUnit.description?.trim() && (
               <p className="line-clamp-2 [overflow-wrap:anywhere] text-muted-foreground">{selectedUnit.description.trim()}</p>
             )}
@@ -979,7 +1045,7 @@ function OrgChartCanvasInner({
               </div>)}
             </dl>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 bg-muted/25 px-2 py-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5">
             <Button type="button" variant="ghost" size="icon-sm" className="size-11 shrink-0 sm:size-8"
               aria-label="Center on selected unit" title="Center on selected unit" onClick={() => {
                 void reactFlowInstance.setCenter(selectedNode.position.x + 140, selectedNode.position.y + 90, {

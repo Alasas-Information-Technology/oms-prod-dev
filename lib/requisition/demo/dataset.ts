@@ -13,12 +13,7 @@
  * All monetary amounts are integers in minor units (fils).
  */
 
-import {
-  RequisitionDetail,
-  RequisitionLine,
-  ReapprovalRouteStep,
-  LineStatus,
-} from "@/components/oms/requests/foundation/requisition.types";
+import { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { buildRoute } from "../mock-service";
 
 // ============================================================================

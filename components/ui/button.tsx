@@ -7,18 +7,18 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { cn } from "./utils";
 
 const buttonVariants = cva(
-  "group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] cursor-pointer disabled:cursor-not-allowed",
+  "group inline-flex items-center justify-center whitespace-nowrap font-medium select-none transition-all duration-150 ease-out outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:focus-visible:ring-ring/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[0.5px] cursor-pointer disabled:cursor-not-allowed",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-white/10",
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-transparent",
         primary:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-white/10",
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/92 border border-primary/15 dark:border-transparent",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 border border-destructive/20",
         outline:
-          "border border-border/80 bg-card dark:bg-background text-foreground shadow-2xs hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-card/40 dark:border-white/[0.08] dark:hover:bg-muted/40",
+          "border border-border/80 bg-card text-foreground shadow-2xs hover:bg-muted/60 hover:border-border hover:text-foreground dark:bg-surface-2 dark:border-[color:var(--field-border)] dark:hover:bg-muted/70 dark:hover:border-muted-foreground",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/85 border border-secondary/20",
         ghost:

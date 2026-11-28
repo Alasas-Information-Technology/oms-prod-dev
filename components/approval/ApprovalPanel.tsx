@@ -1,16 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  GitCommit,
-  History,
-  ShieldCheck,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Loader2,
-  RefreshCw,
-} from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { GitCommit, History, ShieldCheck, AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { InstanceReadResponse, HubInstanceRow } from "@/lib/approval/types";
 import { getSubjectApproval, getInstances } from "@/lib/approval/api";
 import { ApprovalRoute } from "./ApprovalRoute";

@@ -9,13 +9,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { stageEmployeeFile, analyzeStagedFile, deleteStagedFile } from "./api";
-import {
-  UploadMachineState,
-  UploadStep,
-  UploadMachineError,
-  AnalyzeResponse,
-  mapErrorCodeToUserMessage,
-} from "./types";
+import { UploadMachineState, AnalyzeResponse, mapErrorCodeToUserMessage } from "./types";
 
 export interface StartUploadOptions {
   typeCode?: string;

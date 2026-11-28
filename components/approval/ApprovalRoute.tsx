@@ -1,17 +1,6 @@
 "use client";
 
-import React from "react";
-import {
-  CheckCircle2,
-  Clock,
-  Circle,
-  Slash,
-  MinusCircle,
-  HelpCircle,
-  UserCheck,
-  ChevronRight,
-  Info,
-} from "lucide-react";
+import { CheckCircle2, Clock, Circle, Slash, MinusCircle, HelpCircle, UserCheck, Info } from "lucide-react";
 import { InstanceRouteStep, StepState } from "@/lib/approval/types";
 import { cn } from "@/lib/utils";
 

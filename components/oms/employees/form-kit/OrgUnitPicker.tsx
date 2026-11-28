@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { ChevronDown, Search, Folder, FolderOpen } from "lucide-react";
+import { ChevronDown, Folder } from "lucide-react";
 
 interface OrgUnitNode {
   id: string;

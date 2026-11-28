@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { AlertTriangle, Trash2, AlertCircle } from "lucide-react";
+import { Trash2, AlertCircle } from "lucide-react";
 import type { EmployeeDocumentItem } from "@/lib/employee-documents/types";
 import { endEmployeeDocument } from "@/lib/employee-documents/api";
 

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { IdentityHealthPanel } from "@/components/identity/IdentityHealthPanel";
 import { GlassBackground } from "@/components/ui/GlassBackground";
 

@@ -2,20 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  Building2,
-  ChevronRight,
-  ExternalLink,
-  Info,
-  Loader2,
-  Maximize2,
-  RefreshCw,
-  Search,
-  User,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { AlertCircle, Building2, Info, Loader2, Maximize2, RefreshCw, Search, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

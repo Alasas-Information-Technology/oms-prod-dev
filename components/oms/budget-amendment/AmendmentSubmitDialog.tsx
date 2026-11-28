@@ -1,20 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Coins,
-  FileCheck,
-  FolderOpen,
-  Info,
-  ShieldAlert,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, Clock, FileCheck, ShieldAlert, UserCheck, XCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,

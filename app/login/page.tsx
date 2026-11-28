@@ -3,6 +3,9 @@
 import { LoginForm } from "@/components/auth/login-form";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import Image from "next/image";
+import { shellIcons } from "@/components/ui/layouts/internal-shell-icons";
+
+const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
 
 export default function LoginPage() {
   return (
@@ -16,13 +19,14 @@ export default function LoginPage() {
       <div className="absolute top-5 right-6 sm:right-10 z-20">
         <AnimatedThemeToggler
           variant="circle"
+          icons={themeIcons}
           duration={500}
           className="border border-white/20 bg-white/10 text-white hover:bg-white/20 shadow-xs"
         />
       </div>
 
       {/* Top 50vh Brand Banner */}
-      <div className="relative w-full bg-secondary px-6 pb-6 pt-5 text-primary-foreground! sm:px-10 lg:absolute lg:inset-x-0 lg:top-0 lg:h-[50vh] lg:pb-8 lg:pt-28">
+      <div className="relative w-full bg-secondary dark:bg-surface px-6 pb-6 pt-5 text-primary-foreground! sm:px-10 lg:absolute lg:inset-x-0 lg:top-0 lg:h-[50vh] lg:pb-8 lg:pt-28">
         <div className="max-w-xl">
 
           <div className="max-w-lg">
@@ -34,13 +38,13 @@ export default function LoginPage() {
               priority
             // className="absolute right-[43%] bottom-[-4px] hidden lg:block"
             />
-            <h1 className="mb-2 text-2xl font-bold leading-tight text-primary-foreground sm:text-4xl">
+            <h1 className="mb-2 text-2xl font-bold leading-tight text-primary-foreground dark:text-foreground sm:text-4xl">
               RASIKH
             </h1>
             {/* <h4 className="text-2xl sm:text-3xl mb-2 text-primary-foreground font-medium">
             Engineered for DIEZ.
           </h4> */}
-            <p className="max-w-lg pe-5 text-sm leading-relaxed text-primary-foreground/80 lg:pe-0 lg:text-base">
+            <p className="max-w-lg pe-5 text-sm leading-relaxed text-primary-foreground/80 dark:text-text-secondary lg:pe-0 lg:text-base">
               A single, highly secure system that makes it easy to manage your workers, approve contractors, and handle all your business purchasing from start to finish.
             </p>
           </div>

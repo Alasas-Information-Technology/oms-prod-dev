@@ -1,22 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertCircle,
-  Briefcase,
-  Building2,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Clock,
-  Coins,
-  HelpCircle,
-  MessageCircle,
-  Search,
-  Sparkles,
-  X,
-  Zap,
-} from 'lucide-react';
+import { AlertCircle, Briefcase, Building2, Calendar, Check, Clock, Coins, HelpCircle, MessageCircle, Search, Sparkles, X, Zap } from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
 import { ANSWER_LABELS } from '@/lib/request-flow/answers';
 import type {
@@ -31,7 +16,6 @@ import type {
 import styles from './RequestEditor.module.css';
 import { CardRadioGroup } from './CardRadioGroup';
 import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
-import { HaloCard, HaloCardHeader } from '../ui/halo-card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';

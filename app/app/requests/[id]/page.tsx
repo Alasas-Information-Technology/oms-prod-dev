@@ -3,17 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import {
-  ChevronRight,
-  FileText,
-  History,
-  Users,
-  ChevronDown,
-  Info,
-  ExternalLink,
-  ShieldAlert,
-  SearchX
-} from "lucide-react";
+import { ChevronRight, FileText, History, ChevronDown, Info, ExternalLink, ShieldAlert, SearchX } from "lucide-react";
 import { EssentialsStrip, EssentialItem } from "@/components/oms/requests/ui/EssentialsStrip";
 import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute";
 import { FlagBadge } from "@/components/oms/requests/ui/FlagBadge";
@@ -195,8 +185,6 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const [selectedLineId, setSelectedLineId] = useState<string>("all");
 
   const [isWithdrawing, setIsWithdrawing] = useState(false);
-  const [isSendingBack, setIsSendingBack] = useState(false);
-  const [isDeclining, setIsDeclining] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingLine, setEditingLine] = useState<RequestLine | null>(null);
@@ -429,7 +417,6 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   });
 
   // 4px progress rail ("Approval · step X of Y")
-  const requiredSteps = displayRoute.filter(s => s.state !== "NOT_REQUIRED");
   const currentStepIdx = displayRoute.findIndex(s => s.state === "CURRENT");
   const currentStepNumber = currentStepIdx >= 0
     ? (currentStepIdx + 1)

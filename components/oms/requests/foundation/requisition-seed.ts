@@ -10,12 +10,7 @@
  * 6. Empty draft request
  */
 
-import {
-  ApprovalGate,
-  Position,
-  RequestLine,
-  ResourceRequest,
-} from "./requisition.types";
+import { ApprovalGate, RequestLine, ResourceRequest } from "./requisition.types";
 import { buildRoute } from "./route-builder";
 import { createPositionsForApprovedLine, deriveRequestStatus } from "./line-status-rules";
 

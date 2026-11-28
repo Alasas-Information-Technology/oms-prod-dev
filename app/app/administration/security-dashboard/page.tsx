@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { format } from "date-fns";
 import { SimpleKpiCard } from "@/components/budget";
@@ -9,7 +8,7 @@ import { DataTable, RowAction } from "@/components/shared/DataTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { GlassBackground } from "@/components/ui/GlassBackground";
-import { RefreshCcw, Shield, Radio, Activity } from "lucide-react";
+import { RefreshCcw } from "lucide-react";
 import { Icon } from "@iconify/react";
 import { useConfirm } from "@/hooks/use-confirm";
 import { sessionsApi } from "@/lib/api/sessions";

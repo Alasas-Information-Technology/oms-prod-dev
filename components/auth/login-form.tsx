@@ -31,7 +31,6 @@ import { useState } from "react";
 import RHFInput from "@/components/ui/formfields/RHFInput";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, LoaderPinwheel } from "lucide-react";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import { InfinityLoop } from "../loading-ui/infinity";

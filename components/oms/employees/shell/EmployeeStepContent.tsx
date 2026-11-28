@@ -5,26 +5,7 @@ import type { FormSectionDef, FormSectionDef as SectionDef, SectionState, Requir
 import { FORM_STEPS } from "@/lib/employees/form/steps";
 import { EmployeeDocumentsSection } from "@/components/oms/employees/documents";
 import { AvatarUploader } from "@/components/oms/employees/photo";
-import {
-  AutoGrowTextarea,
-  ChipGroup,
-  CountryBox,
-  DateField,
-  DateRangeField,
-  EntityPicker,
-  FileDropZone,
-  MoneyNumberField,
-  MonthYearField,
-  OrgUnitPicker,
-  PhoneField,
-  RatingDots,
-  SearchableCombobox,
-  SegmentedChoice,
-  SliderField,
-  YesNoSwitch,
-  type CountryOption,
-  type EntityOption,
-} from "@/components/oms/employees/form-kit";
+import { AutoGrowTextarea, ChipGroup, CountryBox, DateField, DateRangeField, EntityPicker, MoneyNumberField, MonthYearField, OrgUnitPicker, PhoneField, RatingDots, SearchableCombobox, SegmentedChoice, SliderField, YesNoSwitch, type CountryOption, type EntityOption } from "@/components/oms/employees/form-kit";
 import { Lock, Plus, Trash2, Pencil, Star, CheckCircle2 } from "lucide-react";
 import { checkWorkEmail } from "@/lib/api/employees";
 import { getFieldValue } from "@/lib/employees/form/progress-engine";

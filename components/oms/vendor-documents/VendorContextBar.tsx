@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import {
   VendorCandidateSummary,
@@ -8,15 +7,7 @@ import {
 } from "@/src/types/vendor-documents";
 import { getDeadlineVisuals } from "@/src/lib/vendor-documents/formatters";
 import { Button } from "@/components/ui/button";
-import {
-  ChevronRight,
-  Clock,
-  AlertTriangle,
-  AlertCircle,
-  FileCheck2,
-  Save,
-  Send,
-} from "lucide-react";
+import { ChevronRight, Clock, AlertTriangle, AlertCircle, Save, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface VendorContextBarProps {

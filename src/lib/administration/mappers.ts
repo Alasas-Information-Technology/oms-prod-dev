@@ -11,7 +11,7 @@ import {
   UserStatus,
 } from "@/lib/types/authorization.types";
 import { Person } from "@/src/lib/demo-data/entities";
-import { listPersons, getPerson } from "@/src/lib/demo-data";
+import { listPersons } from "@/src/lib/demo-data";
 
 /**
  * Maps a canonical Person from the demo-data cast into UserSummaryDto

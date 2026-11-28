@@ -1,27 +1,11 @@
 "use client";
 import { PortalAccessPanel } from "../portal/PortalAccessPanel";
 
-import React, {
-  useState,
-  useEffect,
-  useRef,
-  useMemo,
-  useCallback,
-} from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  Clock,
-  ArrowRight,
-} from "lucide-react";
+import { CheckCircle2, AlertCircle, Clock } from "lucide-react";
 import { FORM_STEPS, STEP_BY_ID } from "@/lib/employees/form/steps";
-import {
-  useEmployeeFormState,
-  INITIAL_EMPLOYEE_RECORD,
-} from "@/lib/employees/form/use-employee-form-state";
+import { useEmployeeFormState } from "@/lib/employees/form/use-employee-form-state";
 import {
   sectionStatus,
   stepStatus,

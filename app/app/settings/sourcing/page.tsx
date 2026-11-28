@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { getSourcingSettings, updateSourcingSettings } from "@/lib/sourcing/api";
 import {
   SourcingSettingsResponse,

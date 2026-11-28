@@ -1,15 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Keyboard,
-  Sparkles,
-  Calendar,
-  Layers,
-  RotateCcw,
-  X,
-  Info,
-} from "lucide-react";
+import { Keyboard, Sparkles, Calendar, Layers, Info } from "lucide-react";
 import {
   Dialog,
   DialogContent,

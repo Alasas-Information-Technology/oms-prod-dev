@@ -7,13 +7,6 @@ import { Icon as Iconify, type IconifyIcon } from "@iconify/react";
 import { cn } from "@/lib/utils";
 import { getComplementaryColor } from "@/lib/utils/colors";
 import { DirhamPrice } from "dirham/react";
-import {
-  Banknote,
-  CircleCheck,
-  Layers,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
 import React, { useMemo } from "react";
 
 export type LensType = "requisitions" | "budget" | "resources" | "salary";

@@ -2,21 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  UserCheck,
-  Calendar,
-  Clock,
-  Search,
-  ExternalLink,
-  ArrowRight,
-  FileCheck2,
-  FileText,
-  Building2,
-  Globe,
-  Briefcase,
-  AlertCircle,
-  CheckCircle2,
-} from "lucide-react";
+import { UserCheck, Calendar, ArrowRight, FileCheck2, FileText, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";

@@ -6,18 +6,7 @@ import {
   EnvelopeStatus,
 } from "@/src/types/vendor-documents";
 import { Button } from "@/components/ui/button";
-import {
-  FileSignature,
-  FileText,
-  Send,
-  Eye,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  ShieldCheck,
-  UserCheck,
-  User,
-} from "lucide-react";
+import { FileSignature, Send, Eye, CheckCircle2, Clock, AlertCircle, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SignaturePanelProps {

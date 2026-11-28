@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import {
-  AlertTriangle,
-  AlertCircle,
-  WifiOff,
-  RefreshCw,
-  Clock,
-} from "lucide-react";
+import { AlertTriangle, WifiOff, Clock } from "lucide-react";
 import { RequirementBanner } from "./RequirementBanner";
 import { RequiredDocumentCards } from "./RequiredDocumentCards";
 import { OtherDocumentsList } from "./OtherDocumentsList";

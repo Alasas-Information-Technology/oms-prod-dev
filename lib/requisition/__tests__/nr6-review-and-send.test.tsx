@@ -4,7 +4,6 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import React from "react";
 import ReactDOMServer from "react-dom/server";
 
 vi.mock("next/navigation", () => ({
@@ -21,13 +20,7 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children, className }: any) => <div className={className}>{children}</div>,
 }));
 
-import {
-  requestReadiness,
-  requestSummary,
-  linesSummary,
-  lineCost,
-  lineStatus,
-} from "../services";
+import { requestReadiness, requestSummary, lineCost } from "../services";
 import { submitRequisition } from "../adapters";
 import { localDraftRepository } from "../repository";
 import { useRequisitionDemoStore } from "../demo/store";

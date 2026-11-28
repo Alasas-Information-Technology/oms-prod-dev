@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { User, ShieldAlert, Clock, Calendar, FileText } from "lucide-react";
 import {
   CandidateEvaluationSummary,

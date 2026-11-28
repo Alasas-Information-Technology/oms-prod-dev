@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { UpcomingMilestonesData, MilestoneType } from "@/types/dashboard";

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   PieChart,
   Pie,
@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
-import { TimeInStageData, TimeInStageItem } from "@/types/dashboard";
+import { TimeInStageData } from "@/types/dashboard";
 import { DataTable, ColumnDef } from "@/components/shared/DataTable";
 import { cn } from "@/lib/utils";
 

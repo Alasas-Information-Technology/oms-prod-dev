@@ -9,23 +9,7 @@ import {
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/components/ui/utils';
-import {
-  Activity,
-  BriefcaseBusiness,
-  Building2,
-  CheckCircle2,
-  ChevronDown,
-  Circle,
-  CircleDashed,
-  CreditCard,
-  FileText,
-  History,
-  House,
-  Lock,
-  UserRound,
-  UsersRound,
-  type LucideIcon,
-} from 'lucide-react';
+import { Activity, BriefcaseBusiness, Building2, CheckCircle2, ChevronDown, CircleDashed, CreditCard, FileText, History, House, Lock, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import type { DetailTabKey, ProfileCompletenessSummary } from './types';
 
 export interface EmployeeDetailRailProps {

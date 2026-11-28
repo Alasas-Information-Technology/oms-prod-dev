@@ -8,31 +8,7 @@ import {
   useSearchParams,
 } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import {
-  AlertTriangle,
-  ArrowUpDown,
-  Briefcase,
-  Building2,
-  CheckCircle2,
-  FileSpreadsheet,
-  Filter,
-  LockKeyhole,
-  Mail,
-  MoreHorizontal,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  ShieldAlert,
-  Store,
-  Trash2,
-  Unlock,
-  UserCheck,
-  UserPlus,
-  Users,
-  UserX,
-  X,
-} from "lucide-react";
+import { ArrowUpDown, Briefcase, CheckCircle2, FileSpreadsheet, Filter, LockKeyhole, Mail, MoreHorizontal, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, Store, Unlock, UserCheck, UserPlus, Users, UserX, X } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -59,7 +35,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,12 +48,6 @@ import {
   PageBarActions,
 } from "@/components/ui/layouts/page-bar-context";
 import {
-  HaloTabs,
-  HaloTabsIndicator,
-  HaloTabsList,
-  HaloTabsTrigger,
-} from "@/components/ui/halo-tabs";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -90,20 +59,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  RoleChip,
-  UserAvatar,
-  UserDetailPanel,
-  UserKpiCard,
-  UserStatusBadge,
-  resolveUserStatus,
-} from "@/components/users2";
+import { RoleChip, UserAvatar, UserDetailPanel, UserKpiCard, resolveUserStatus } from "@/components/users2";
 import {
   useDeactivateUser,
   useDeleteUser,
-  useInviteUser,
   useReactivateUser,
-  useResetPassword,
   useUnlockUser,
   useUsers,
   useCreateVendorUser,
@@ -149,6 +109,12 @@ function PeopleListPageContent() {
   const { can } = usePermission();
 
   const selectedUserId = searchParams.get("selected");
+  const detailPanel = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (selectedUserId && window.matchMedia("(width < 80rem)").matches) {
+      detailPanel.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedUserId]);
 
   // User type switcher: INTERNAL vs VENDOR
   const [selectedUserType, setSelectedUserType] = React.useState<UserType>(UserType.INTERNAL);
@@ -191,19 +157,6 @@ function PeopleListPageContent() {
   // =========================================================================
   // Queries
   // =========================================================================
-
-  // Counter queries for tab badges
-  const internalCountQuery = useUsers({
-    page: 1,
-    pageSize: 1,
-    userType: UserType.INTERNAL,
-  });
-
-  const vendorCountQuery = useUsers({
-    page: 1,
-    pageSize: 1,
-    userType: UserType.VENDOR,
-  });
 
   // Main data list query
   const {
@@ -302,8 +255,6 @@ function PeopleListPageContent() {
   const reactivateMutation = useReactivateUser();
   const unlockMutation = useUnlockUser();
   const deleteMutation = useDeleteUser();
-  const inviteMutation = useInviteUser();
-  const resetPasswordMutation = useResetPassword();
   const createVendorMutation = useCreateVendorUser();
 
   const users = React.useMemo(() => getItems(usersData), [usersData]);
@@ -314,8 +265,8 @@ function PeopleListPageContent() {
     (usersData as any)?.data?.totalPages ??
     Math.max(1, Math.ceil(totalCount / pageSize));
 
-  const internalTotalCount = getTotal(internalCountQuery.data, 0);
-  const vendorTotalCount = getTotal(vendorCountQuery.data, 0);
+  const internalTotalCount = getTotal(internalTotalQuery.data);
+  const vendorTotalCount = getTotal(vendorTotalQuery.data);
 
   // =========================================================================
   // Handlers
@@ -334,6 +285,8 @@ function PeopleListPageContent() {
   const clearFilters = () => {
     setSearchInput("");
     setSelectedStatus("ALL");
+    setHasExceptionOnly(false);
+    setNoEmployeeOnly(false);
     setSelectedRole("ALL");
     setSelectedDepartment(null);
     setHasNoRoleOnly(false);
@@ -355,11 +308,11 @@ function PeopleListPageContent() {
     setPage(1);
   };
 
-  const openUser = (user: UserSummaryDto) => {
+  const openUser = React.useCallback((user: UserSummaryDto) => {
     const next = new URLSearchParams(searchParams.toString());
     next.set("selected", user.userId);
     router.push(`${pathname}?${next.toString()}`, { scroll: false });
-  };
+  }, [pathname, router, searchParams]);
 
   const closeUser = () => {
     const next = new URLSearchParams(searchParams.toString());
@@ -428,19 +381,24 @@ function PeopleListPageContent() {
     }
   };
 
-  // Filter count for badge
-  const filterCount =
-    (selectedStatus !== "ALL" ? 1 : 0) +
-    (hasExceptionOnly ? 1 : 0) +
-    (noEmployeeOnly ? 1 : 0) +
-    (selectedRole !== "ALL" ? 1 : 0) +
-    (selectedDepartment ? 1 : 0) +
-    (hasNoRoleOnly ? 1 : 0) +
-    (vendorFilter.trim() ? 1 : 0) +
-    (isLockedOnly ? 1 : 0) +
-    (sortBy !== "createdAt" || sortOrder !== "DESC" ? 1 : 0);
-
-  const hasFilters = Boolean(searchInput || filterCount > 0);
+  const activeFilters = [
+    { label: searchInput && `Search: ${searchInput}`, clear: () => setSearchInput("") },
+    { label: selectedStatus !== "ALL" && `Status: ${selectedStatus}`, clear: () => setSelectedStatus("ALL") },
+    { label: selectedRole !== "ALL" && `Role: ${getRoleDisplayName(selectedRole)}`, clear: () => setSelectedRole("ALL") },
+    { label: selectedDepartment && `Dept: ${selectedDepartment.name}`, clear: () => setSelectedDepartment(null) },
+    { label: hasNoRoleOnly && "No role assigned", clear: () => setHasNoRoleOnly(false) },
+    { label: vendorFilter.trim() && `Vendor: ${vendorFilter}`, clear: () => setVendorFilter("") },
+    { label: isLockedOnly && "Locked accounts only", clear: () => setIsLockedOnly(false) },
+    { label: hasExceptionOnly && "Identity exception", clear: () => setHasExceptionOnly(false) },
+    { label: noEmployeeOnly && "No employee linked", clear: () => setNoEmployeeOnly(false) },
+    {
+      label: (sortBy !== "createdAt" || sortOrder !== "DESC") && `Sorted: ${sortBy} (${sortOrder})`,
+      clear: () => { setSortBy("createdAt"); setSortOrder("DESC"); },
+    },
+  ].filter((filter): filter is { label: string; clear: () => void } =>
+    typeof filter.label === "string" && filter.label.length > 0);
+  const hasFilters = activeFilters.length > 0;
+  const filterCount = activeFilters.length - Number(Boolean(searchInput));
 
   // =========================================================================
   // Table Columns
@@ -784,14 +742,69 @@ function PeopleListPageContent() {
     return baseColumns;
   }, [
     selectedUserType,
+    openUser,
     can,
     deactivateMutation,
     reactivateMutation,
     unlockMutation,
   ]);
 
+  const metrics = selectedUserType === UserType.INTERNAL
+    ? [
+      {
+        title: "Total Internal", caption: "Internal user accounts", Icon: Users, iconColor: "text-primary",
+        count: internalTotalQuery.isLoading ? "—" : internalTotalCount,
+        isActive: selectedStatus === "ALL" && !hasNoRoleOnly && !isLockedOnly,
+        onClick: () => applyMetric("ALL"),
+      },
+      {
+        title: "Active", caption: "Can currently access OMS", Icon: CheckCircle2, iconColor: "text-success",
+        count: internalActiveQuery.isLoading ? "—" : getTotal(internalActiveQuery.data),
+        isActive: selectedStatus === "ACTIVE" && !hasNoRoleOnly && !isLockedOnly,
+        onClick: () => applyMetric("ACTIVE"),
+      },
+      {
+        title: "No Role Assigned", caption: "Requires role mapping", Icon: ShieldAlert, iconColor: "text-warning",
+        count: internalNoRoleQuery.isLoading ? "—" : getTotal(internalNoRoleQuery.data),
+        isActive: hasNoRoleOnly,
+        onClick: () => applyMetric("ALL", true),
+      },
+      {
+        title: "Locked", caption: "Exceeded failed login attempts", Icon: LockKeyhole, iconColor: "text-destructive",
+        count: internalLockedQuery.isLoading ? "—" : getTotal(internalLockedQuery.data),
+        isActive: selectedStatus === "LOCKED" || isLockedOnly,
+        onClick: () => applyMetric("LOCKED", false, true),
+      },
+    ]
+    : [
+      {
+        title: "Total Vendor Users", caption: "Supplier & partner accounts", Icon: Store, iconColor: "text-primary",
+        count: vendorTotalQuery.isLoading ? "—" : vendorTotalCount,
+        isActive: selectedStatus === "ALL" && !isLockedOnly,
+        onClick: () => applyMetric("ALL"),
+      },
+      {
+        title: "Active Vendors", caption: "Active vendor representatives", Icon: CheckCircle2, iconColor: "text-success",
+        count: vendorActiveQuery.isLoading ? "—" : getTotal(vendorActiveQuery.data),
+        isActive: selectedStatus === "ACTIVE" && !isLockedOnly,
+        onClick: () => applyMetric("ACTIVE"),
+      },
+      {
+        title: "Invited", caption: "Onboarding invitation dispatched", Icon: Mail, iconColor: "text-accent",
+        count: vendorInvitedQuery.isLoading ? "—" : getTotal(vendorInvitedQuery.data),
+        isActive: selectedStatus === "INVITED",
+        onClick: () => applyMetric("INVITED"),
+      },
+      {
+        title: "Locked / Suspended", caption: "Suspended or locked access", Icon: LockKeyhole, iconColor: "text-destructive",
+        count: vendorLockedQuery.isLoading ? "—" : getTotal(vendorLockedQuery.data),
+        isActive: selectedStatus === "LOCKED" || isLockedOnly,
+        onClick: () => applyMetric("LOCKED", false, true),
+      },
+    ];
+
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col relative pb-10">
+    <div className="min-h-full text-foreground">
       <PageBarBreadcrumbs
         crumbs={[
           {
@@ -806,7 +819,7 @@ function PeopleListPageContent() {
       />
 
       <PageBarActions>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {selectedUserType === UserType.INTERNAL ? (
             <>
               {can("USER.IMPORT") && (
@@ -848,228 +861,43 @@ function PeopleListPageContent() {
       </PageBarActions>
 
       {/* Main Workspace Body */}
-      <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-6 p-4 md:p-6 lg:p-8 flex-1">
-        {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              User Administration
-            </h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {selectedUserType === UserType.INTERNAL
-                ? "Manage internal accounts, role assignments, organizational access scopes, and account security."
-                : "Manage external vendor accounts, supplier access credentials, and partner onboarding."}
-            </p>
-          </div>
+      <div className="mx-auto flex w-full min-w-0 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+        <header>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">User Administration</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {selectedUserType === UserType.INTERNAL
+              ? "Manage internal accounts, role assignments, organizational access scopes, and account security."
+              : "Manage external vendor accounts, supplier access credentials, and partner onboarding."}
+          </p>
+        </header>
 
-          <div className="flex items-center gap-2 sm:hidden">
-            {selectedUserType === UserType.INTERNAL ? (
-              <>
-                {can("USER.IMPORT") && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => router.push("/app/administration/portal-access")}
-                    className="h-8 text-xs font-semibold gap-1.5"
-                  >
-                    <FileSpreadsheet className="size-3.5" />
-                    <span>Portal</span>
-                  </Button>
-                )}
-                {can("USER.CREATE") && (
-                  <Button
-                    size="sm"
-                    onClick={() => router.push("/app/employees/new")}
-                    className="h-8 text-xs font-semibold gap-1.5"
-                  >
-                    <Plus className="size-3.5" />
-                    <span>Add</span>
-                  </Button>
-                )}
-              </>
-            ) : (
-              can("VENDORUSER.MANAGE") && (
-                <Button
-                  size="sm"
-                  onClick={() => setIsCreateVendorOpen(true)}
-                  className="h-8 text-xs font-semibold gap-1.5"
-                >
-                  <UserPlus className="size-3.5" />
-                  <span>Register</span>
-                </Button>
-              )
-            )}
-          </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="User account totals">
+          {metrics.map((metric) => <UserKpiCard key={metric.title} {...metric} />)}
         </div>
-
-        {/* KPI CARDS (Dynamic based on selected user type) */}
-        {selectedUserType === UserType.INTERNAL ? (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <UserKpiCard
-              title="Total Internal"
-              count={internalTotalQuery.isLoading ? "—" : internalTotalCount}
-              caption="Internal user accounts"
-              Icon={Users}
-              color="#2b7fff"
-              iconColor="text-blue-500 dark:text-blue-400"
-              iconBg="bg-blue-500/20"
-              isActive={selectedStatus === "ALL" && !hasNoRoleOnly && !isLockedOnly}
-              onClick={() => applyMetric("ALL")}
-            />
-            <UserKpiCard
-              title="Active"
-              count={
-                internalActiveQuery.isLoading
-                  ? "—"
-                  : getTotal(internalActiveQuery.data)
-              }
-              caption="Can currently access OMS"
-              Icon={CheckCircle2}
-              color="#00d492"
-              iconColor="text-emerald-600 dark:text-emerald-400"
-              iconBg="bg-emerald-500/20"
-              isActive={selectedStatus === "ACTIVE" && !hasNoRoleOnly && !isLockedOnly}
-              onClick={() => applyMetric("ACTIVE")}
-            />
-            <UserKpiCard
-              title="No Role Assigned"
-              count={
-                internalNoRoleQuery.isLoading
-                  ? "—"
-                  : getTotal(internalNoRoleQuery.data)
-              }
-              caption="Requires role mapping"
-              Icon={ShieldAlert}
-              color="#f59e0b"
-              iconColor="text-amber-600 dark:text-amber-400"
-              iconBg="bg-amber-500/20"
-              isActive={hasNoRoleOnly}
-              onClick={() => applyMetric("ALL", true)}
-            />
-            <UserKpiCard
-              title="Locked"
-              count={
-                internalLockedQuery.isLoading
-                  ? "—"
-                  : getTotal(internalLockedQuery.data)
-              }
-              caption="Exceeded failed login attempts"
-              Icon={LockKeyhole}
-              color="#fb64b6"
-              iconColor="text-pink-600 dark:text-pink-400"
-              iconBg="bg-pink-500/20"
-              isActive={selectedStatus === "LOCKED" || isLockedOnly}
-              onClick={() => applyMetric("LOCKED", false, true)}
-            />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <UserKpiCard
-              title="Total Vendor Users"
-              count={vendorTotalQuery.isLoading ? "—" : vendorTotalCount}
-              caption="Supplier & partner accounts"
-              Icon={Store}
-              color="#2b7fff"
-              iconColor="text-blue-500 dark:text-blue-400"
-              iconBg="bg-blue-500/20"
-              isActive={selectedStatus === "ALL" && !isLockedOnly}
-              onClick={() => applyMetric("ALL")}
-            />
-            <UserKpiCard
-              title="Active Vendors"
-              count={
-                vendorActiveQuery.isLoading
-                  ? "—"
-                  : getTotal(vendorActiveQuery.data)
-              }
-              caption="Active vendor representatives"
-              Icon={CheckCircle2}
-              color="#00d492"
-              iconColor="text-emerald-600 dark:text-emerald-400"
-              iconBg="bg-emerald-500/20"
-              isActive={selectedStatus === "ACTIVE" && !isLockedOnly}
-              onClick={() => applyMetric("ACTIVE")}
-            />
-            <UserKpiCard
-              title="Invited"
-              count={
-                vendorInvitedQuery.isLoading
-                  ? "—"
-                  : getTotal(vendorInvitedQuery.data)
-              }
-              caption="Onboarding invitation dispatched"
-              Icon={Mail}
-              color="#6366f1"
-              iconColor="text-indigo-600 dark:text-indigo-400"
-              iconBg="bg-indigo-500/20"
-              isActive={selectedStatus === "INVITED"}
-              onClick={() => applyMetric("INVITED")}
-            />
-            <UserKpiCard
-              title="Locked / Suspended"
-              count={
-                vendorLockedQuery.isLoading
-                  ? "—"
-                  : getTotal(vendorLockedQuery.data)
-              }
-              caption="Suspended or locked access"
-              Icon={LockKeyhole}
-              color="#fb64b6"
-              iconColor="text-pink-600 dark:text-pink-400"
-              iconBg="bg-pink-500/20"
-              isActive={selectedStatus === "LOCKED" || isLockedOnly}
-              onClick={() => applyMetric("LOCKED", false, true)}
-            />
-          </div>
-        )}
 
         {/* Unified Table Workspace Card */}
         <section
           aria-label="Users directory"
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] overflow-hidden"
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
         >
           {/* Top Row: Tab switcher on left, Comprehensive Filter + Search on right */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/50 dark:bg-slate-900/40">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Button
-                variant={selectedUserType === UserType.INTERNAL ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => handleUserTypeSwitch(UserType.INTERNAL)}
-                className={cn(
-                  "h-9 px-3.5 text-xs font-semibold gap-2 rounded-xl transition-all cursor-pointer",
-                  selectedUserType === UserType.INTERNAL
-                    ? "bg-white dark:bg-slate-800 text-[#252d55] dark:text-slate-100 shadow-2xs border border-slate-200 dark:border-slate-700"
-                    : "text-slate-500 hover:text-[#252d55] dark:hover:text-slate-200"
-                )}
-              >
-                <Users className="size-4 text-primary" />
-                <span>Internal Users</span>
-                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-normal ml-0.5 text-slate-600 dark:text-slate-400">
-                  {internalTotalCount}
-                </span>
-              </Button>
-
-              <Button
-                variant={selectedUserType === UserType.VENDOR ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => handleUserTypeSwitch(UserType.VENDOR)}
-                className={cn(
-                  "h-9 px-3.5 text-xs font-semibold gap-2 rounded-xl transition-all cursor-pointer",
-                  selectedUserType === UserType.VENDOR
-                    ? "bg-white dark:bg-slate-800 text-[#252d55] dark:text-slate-100 shadow-2xs border border-slate-200 dark:border-slate-700"
-                    : "text-slate-500 hover:text-[#252d55] dark:hover:text-slate-200"
-                )}
-              >
-                <Store className="size-4 text-primary" />
-                <span>Vendor Users</span>
-                <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-normal ml-0.5 text-slate-600 dark:text-slate-400">
-                  {vendorTotalCount}
-                </span>
-              </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
+            <div className="flex min-w-0 flex-wrap gap-1" role="group" aria-label="Account type">
+              {[
+                { type: UserType.INTERNAL, label: "Internal Users", Icon: Users, count: internalTotalCount },
+                { type: UserType.VENDOR, label: "Vendor Users", Icon: Store, count: vendorTotalCount },
+              ].map(({ type, label, Icon, count }) => (
+                <Button key={type} variant="ghost" size="sm" aria-pressed={selectedUserType === type}
+                  onClick={() => handleUserTypeSwitch(type)}
+                  className="gap-2 text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:text-foreground">
+                  <Icon aria-hidden="true" /> {label}
+                  <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{count}</span>
+                </Button>
+              ))}
             </div>
 
             {/* Filter and Search on right */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
               {/* COMPREHENSIVE FILTER BUTTON */}
               <Popover>
                 <PopoverTrigger asChild>
@@ -1081,8 +909,7 @@ function PeopleListPageContent() {
                     <span>Filter</span>
                     {filterCount > 0 && (
                       <span
-                        className="inline-flex min-w-4.5 h-4.5 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white ml-0.5"
-                        style={{ backgroundColor: "#18366F" }}
+                        className="inline-flex min-w-4.5 h-4.5 items-center justify-center rounded-full px-1 text-[10px] font-semibold bg-primary/15 text-foreground ml-0.5"
                       >
                         {filterCount}
                       </span>
@@ -1092,7 +919,7 @@ function PeopleListPageContent() {
 
                 <PopoverContent
                   align="end"
-                  className="w-[360px] p-4 shadow-xl border-border/80"
+                  className="w-[min(360px,calc(100vw-1.5rem))] max-h-(--radix-popover-content-available-height) overflow-y-auto p-4"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b pb-2">
@@ -1324,7 +1151,7 @@ function PeopleListPageContent() {
               </Popover>
 
               {/* SEARCH INPUT */}
-              <div className="w-full sm:w-[260px] lg:w-[300px]">
+              <div className="min-w-0 flex-1 sm:w-64">
                 <Input
                   type="search"
                   placeholder={
@@ -1337,8 +1164,8 @@ function PeopleListPageContent() {
                     setSearchInput(event.target.value);
                     setPage(1);
                   }}
-                  startIcon={<Search className="size-4 text-slate-400" />}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 text-xs font-medium text-[#252d55] dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40 shadow-2xs"
+                  startIcon={<Search className="size-4 text-muted-foreground" />}
+                  className="h-9 w-full text-sm" aria-label="Search users"
                 />
               </div>
 
@@ -1347,8 +1174,8 @@ function PeopleListPageContent() {
                   variant="ghost"
                   size="icon"
                   onClick={clearFilters}
-                  className="size-9.5 shrink-0 rounded-xl text-slate-500 hover:text-[#252d55] cursor-pointer"
-                  title="Reset all filters"
+                  className="size-9 shrink-0"
+                  aria-label="Reset all filters" title="Reset all filters"
                 >
                   <RotateCcw className="size-4" />
                 </Button>
@@ -1359,8 +1186,8 @@ function PeopleListPageContent() {
                 size="icon"
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="size-9.5 shrink-0 rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-[#252d55] hover:bg-slate-50 shadow-2xs cursor-pointer"
-                title="Refresh directory"
+                className="size-9 shrink-0"
+                aria-label="Refresh directory" title="Refresh directory"
               >
                 <RefreshCw
                   className={`size-4 ${isFetching ? "animate-spin" : ""}`}
@@ -1369,159 +1196,21 @@ function PeopleListPageContent() {
             </div>
           </div>
 
-          {/* ACTIVE FILTER CHIPS */}
           {hasFilters && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/40 dark:bg-slate-900/30">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">
-                Active filters:
-              </span>
-
-              {searchInput && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSearchInput("")}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Search: {searchInput}</span>
-                  <X className="size-3 text-slate-400" />
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <span className="text-xs text-muted-foreground">Active filters</span>
+              {activeFilters.map(({ label, clear }) => (
+                <Button key={label} type="button" variant="ghost" size="sm" onClick={clear}
+                  aria-label={`Remove filter: ${label}`} className="h-8 max-w-full gap-1.5 rounded-full bg-muted px-2.5 text-xs">
+                  <span className="truncate">{label}</span><X aria-hidden="true" />
                 </Button>
-              )}
-
-              {selectedStatus !== "ALL" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedStatus("ALL")}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Status: {selectedStatus}</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {selectedRole !== "ALL" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedRole("ALL")}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Role: {getRoleDisplayName(selectedRole)}</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {selectedDepartment && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedDepartment(null)}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Dept: {selectedDepartment.name}</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {hasNoRoleOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setHasNoRoleOnly(false)}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>No role assigned</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {vendorFilter.trim() && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setVendorFilter("")}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Vendor: {vendorFilter}</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {isLockedOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsLockedOnly(false)}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Locked accounts only</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {hasExceptionOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setHasExceptionOnly(false)}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Identity exception</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {noEmployeeOnly && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setNoEmployeeOnly(false)}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-[#252d55] dark:text-slate-200 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>No employee linked</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              {(sortBy !== "createdAt" || sortOrder !== "DESC") && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSortBy("createdAt");
-                    setSortOrder("DESC");
-                  }}
-                  className="h-7 rounded-full border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-500 dark:text-slate-400 gap-1.5 shadow-2xs hover:bg-slate-50 cursor-pointer font-normal"
-                >
-                  <span>Sorted: {sortBy} ({sortOrder})</span>
-                  <X className="size-3 text-slate-400" />
-                </Button>
-              )}
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearFilters}
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                Clear all
-              </Button>
+              ))}
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 text-xs">Clear all</Button>
             </div>
           )}
 
           {/* Directory Table and Docked Summary Pane */}
-          <div className="flex gap-0 items-stretch min-h-[500px]">
+          <div className="flex min-w-0 flex-col items-stretch xl:flex-row">
             <div className="flex-1 min-w-0 h-full flex flex-col">
               <DataTable
                 embedded
@@ -1553,7 +1242,7 @@ function PeopleListPageContent() {
 
             {/* DOCKED SUMMARY PANE */}
             {selectedUserId && (
-              <aside className="w-[390px] sm:w-[420px] shrink-0 border-l border-border/80 bg-card overflow-hidden flex flex-col animate-in slide-in-from-right-3 duration-200">
+              <aside ref={detailPanel} className="order-first flex min-w-0 shrink-0 flex-col overflow-hidden border-b border-border bg-card xl:order-none xl:w-[390px] xl:border-b-0 xl:border-l">
                 <UserDetailPanel
                   isOpen
                   userId={selectedUserId}

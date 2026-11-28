@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, X, Check, ArrowRight, ChevronDown, RefreshCw } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AnswerKey, ExtractSuggestion, ChosenAnswer, RequestCatalog } from '@/lib/request-flow/types';
 import { ANSWER_LABELS, optionsFor } from '@/lib/request-flow/answers';

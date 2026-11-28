@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 import { categoricalScale } from "@/lib/dashboard/chart-tokens";
 import { DistributionSegment } from "./DistributionBar";

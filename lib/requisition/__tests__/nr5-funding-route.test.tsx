@@ -3,8 +3,7 @@
  * Specification: docs/NEW-REQUISITION-UI.md (NR5 Tasks 1 - 6) and REQUISITION-REBUILD-UI.md (1.11, 3.4, 3.5)
  */
 
-import { describe, it, expect, vi } from "vitest";
-import React from "react";
+import { describe, it, expect } from "vitest";
 import ReactDOMServer from "react-dom/server";
 import {
   budgetPreview,

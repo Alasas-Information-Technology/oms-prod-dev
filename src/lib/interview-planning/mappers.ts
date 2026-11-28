@@ -21,11 +21,7 @@ import {
   Candidate,
   InterviewPlan,
 } from "@/src/lib/demo-data/entities";
-import {
-  getCandidatesForRequisition,
-  getInterview,
-  getPerson,
-} from "@/src/lib/demo-data";
+import { getCandidatesForRequisition, getInterview } from "@/src/lib/demo-data";
 
 const DEFAULT_SETTINGS: InterviewPlanningSettings = {
   defaultDurationMinutes: 45,

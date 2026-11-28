@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ClarificationRouteStep } from "@/types/clarification";
 import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute";
 

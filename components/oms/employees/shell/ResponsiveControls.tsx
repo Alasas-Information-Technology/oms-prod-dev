@@ -1,20 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  ChevronDown,
-  ShieldCheck,
-  Sparkles,
-  AlertTriangle,
-  X,
-  Check,
-  CheckCircle2,
-  CircleDot,
-  MinusCircle,
-  CircleDashed,
-  Circle,
-  Lock,
-} from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ShieldCheck, AlertTriangle, X, Check } from "lucide-react";
 import type {
   FormStepDef,
   FormSectionDef,

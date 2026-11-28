@@ -34,18 +34,7 @@ import {
   ColumnDef as TanstackColumnDef,
   useReactTable,
 } from "@tanstack/react-table";
-import {
-  ArrowUpDown,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsUpDown,
-  ChevronUp,
-  Download,
-  FileSpreadsheet,
-  MoreHorizontal,
-  Search,
-} from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, MoreHorizontal, Search } from "lucide-react";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 
 export interface ColumnDef<T = any> {
@@ -227,7 +216,7 @@ export function DataTable<T = any>({
           <div className={cn("flex justify-end pr-6")}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-slate-700 shadow-2xs transition-colors cursor-pointer">
+                <Button variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-muted shadow-2xs transition-colors cursor-pointer">
                   <MoreHorizontal size={14} />
                 </Button>
               </DropdownMenuTrigger>
@@ -330,7 +319,7 @@ export function DataTable<T = any>({
     >
       {/* Top Toolbar */}
       {hasToolbar && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-card p-3.5 rounded-2xl border border-slate-200 dark:border-border shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)]">
           {enableSearch ? (
             <div className="relative w-full sm:max-w-md">
               <Input
@@ -338,7 +327,7 @@ export function DataTable<T = any>({
                 value={globalFilter ?? ""}
                 onChange={(e) => setGlobalFilter(e.target.value)}
                 startIcon={<Search className="h-4 w-4 text-slate-400" />}
-                className="h-10 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs font-medium text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="h-10 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs font-medium text-[#252d55] outline-none transition-colors focus:border-blue-400 focus:bg-white dark:focus:bg-card focus:ring-2 focus:ring-blue-100 dark:border-border dark:bg-surface-2 dark:text-slate-100"
               />
             </div>
           ) : <div />}
@@ -366,13 +355,13 @@ export function DataTable<T = any>({
           "min-w-0 overflow-hidden",
           embedded
             ? "bg-transparent flex-1 flex flex-col justify-between"
-            : "rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-slate-800 dark:bg-card"
+            : "rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-border dark:bg-card"
         )}
       >
         <Table className="w-full border-collapse text-left">
-          <TableHeader className="bg-[#e9effb] dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/60 sticky top-0 z-10">
+          <TableHeader className="bg-[#e9effb] dark:bg-muted/45 border-b border-slate-200 dark:border-border sticky top-0 z-10">
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="border-b border-slate-200 dark:border-slate-700/60 hover:bg-transparent">
+              <TableRow key={headerGroup.id} className="border-b border-slate-200 dark:border-border hover:bg-transparent">
                 {headerGroup.headers.map((header, colIdx) => {
                   const meta = header.column.columnDef.meta as any;
                   return (
@@ -422,7 +411,7 @@ export function DataTable<T = any>({
                 if (row.getIsGrouped()) {
                   const colId = row.groupingColumnId || "";
                   return (
-                    <TableRow key={row.id} className="bg-slate-100/60 dark:bg-slate-800/50 hover:bg-slate-100 cursor-pointer font-medium border-b border-slate-200 dark:border-slate-800" onClick={row.getToggleExpandedHandler()}>
+                    <TableRow key={row.id} className="bg-slate-100/60 dark:bg-muted/50 hover:bg-slate-100 cursor-pointer font-medium border-b border-slate-200 dark:border-border" onClick={row.getToggleExpandedHandler()}>
                       <TableCell colSpan={finalColumns.length} className="py-2.5 px-6">
                         <div className="flex items-center gap-2 text-foreground">
                           {row.getIsExpanded() ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -450,11 +439,11 @@ export function DataTable<T = any>({
                     } : undefined}
                     role={onRowClick ? "button" : undefined}
                     className={cn(
-                      "cursor-pointer border-b border-slate-100 dark:border-slate-800/60 transition-colors select-none",
-                      "hover:bg-blue-50/75 dark:hover:bg-blue-950/30",
-                      "even:bg-slate-50/45 dark:even:bg-slate-900/20",
+                      "cursor-pointer border-b border-slate-100 dark:border-border/70 transition-colors select-none",
+                      "hover:bg-blue-50/75 dark:hover:bg-muted/55",
+                      "even:bg-slate-50/45 dark:even:bg-muted/15",
                       "focus-visible:bg-blue-50 dark:focus-visible:bg-blue-950/40 focus-visible:outline-blue-400",
-                      isSelected && "bg-blue-50/90 dark:bg-blue-950/40 border-l-4 border-l-[#252d55] dark:border-l-blue-400 font-medium hover:bg-blue-50/95"
+                      isSelected && "bg-blue-50/90 dark:bg-primary/10 dark:hover:bg-primary/15 border-l-4 border-l-[#252d55] dark:border-l-primary font-medium hover:bg-blue-50/95"
                     )}
                   >
                     {row.getVisibleCells().map((cell, colIdx) => {
@@ -486,7 +475,7 @@ export function DataTable<T = any>({
               <TableRow>
                 <TableCell colSpan={finalColumns.length} className="text-center py-14 text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2.5">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-surface-2 text-slate-400">
                       <FileSpreadsheet className="h-6 w-6" />
                     </div>
                     <p className="text-sm font-semibold text-[#252d55] dark:text-slate-100">{emptyMessage}</p>
@@ -506,8 +495,8 @@ export function DataTable<T = any>({
         {!hidePagination && (
           <div
             className={cn(
-              "px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400",
-              embedded ? "bg-transparent mt-auto" : "bg-white dark:bg-slate-900/80"
+              "px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-border flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400",
+              embedded ? "bg-transparent mt-auto" : "bg-white dark:bg-card"
             )}
           >
             <div className="flex flex-wrap items-center gap-3">
@@ -526,7 +515,7 @@ export function DataTable<T = any>({
                         setInternalPagination(p => ({ ...p, pageSize: newSize, pageIndex: 0 }));
                       }
                     }}
-                    className="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#252d55] dark:text-slate-200 shadow-sm focus:outline-none cursor-pointer"
+                    className="h-8 px-2 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-xs font-semibold text-[#252d55] dark:text-slate-200 shadow-sm focus:outline-none cursor-pointer"
                   >
                     {pageSizeOptions.map(size => (
                       <option key={size} value={size}>
@@ -583,7 +572,7 @@ export function DataTable<T = any>({
                           table.previousPage();
                         }
                       }}
-                      className="size-8 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#34416f] dark:text-slate-200 shadow-2xs hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+                      className="size-8 rounded-lg border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-[#34416f] dark:text-slate-200 shadow-2xs hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-muted"
                     >
                       <ChevronLeft className="size-4" />
                     </Button>
@@ -605,7 +594,7 @@ export function DataTable<T = any>({
                           table.nextPage();
                         }
                       }}
-                      className="size-8 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#34416f] dark:text-slate-200 shadow-2xs hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+                      className="size-8 rounded-lg border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-[#34416f] dark:text-slate-200 shadow-2xs hover:border-blue-200 hover:bg-slate-50 dark:hover:bg-muted"
                     >
                       <ChevronRight className="size-4" />
                     </Button>

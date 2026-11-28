@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { SourcingSettingPlaceholder } from "@/lib/sourcing/types";
 import { AlertCircle, Eye, Sparkles } from "lucide-react";
 

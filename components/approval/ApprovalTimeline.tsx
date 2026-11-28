@@ -1,17 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  CheckCircle2,
-  XCircle,
-  Undo2,
-  Clock,
-  MessageSquare,
-  Send,
-  UserCheck,
-  History,
-  Layers,
-} from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, XCircle, Undo2, Clock, MessageSquare, Send, UserCheck, History } from "lucide-react";
 import { InstanceTimelineEvent } from "@/lib/approval/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

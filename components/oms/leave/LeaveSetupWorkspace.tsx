@@ -1,21 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  AlertCircle,
-  Check,
-  ChevronRight,
-  Copy,
-  Download,
-  Eye,
-  FileText,
-  Filter,
-  Loader2,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { ChevronRight, Copy, Download, Eye, Filter, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {

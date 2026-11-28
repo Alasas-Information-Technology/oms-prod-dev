@@ -2,15 +2,7 @@
 
 import React from 'react';
 import styles from './ReviewAdvice.module.css';
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Edit2,
-  Trash2,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Edit2, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import type {

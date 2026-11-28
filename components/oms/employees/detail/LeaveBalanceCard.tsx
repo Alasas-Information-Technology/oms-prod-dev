@@ -1,16 +1,7 @@
 'use client';
 
-import * as React from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  Calendar,
-  CalendarDays,
-  ChevronRight,
-  Info,
-  Palmtree,
-  RefreshCw,
-} from 'lucide-react';
+import { AlertCircle, CalendarDays, ChevronRight, Info, Palmtree, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

@@ -69,15 +69,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             aria-invalid={Boolean(error)}
             className={cn(
-              "flex w-full bg-surface-2 dark:bg-card/40 text-foreground transition-all duration-150 ease-out outline-none",
-              "border border-border/80 shadow-2xs placeholder:text-muted-foreground/70",
+              "flex w-full bg-surface-2 text-foreground transition-all duration-150 ease-out outline-none",
+              "border border-border/80 dark:border-[color:var(--field-border)] dark:hover:border-muted-foreground dark:focus-visible:border-ring shadow-2xs placeholder:text-muted-foreground/70 dark:placeholder:text-muted-foreground",
               "hover:border-border hover:bg-surface-2/80",
-              "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
+              "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 dark:focus-visible:ring-ring/70 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
               "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-muted/40",
               inputSizeMap[inputSize],
               startIcon && (isSm ? "pl-8" : isXl ? "pl-11" : "pl-9.5"),
               (error || endIcon) && (isSm ? "pr-8" : isXl ? "pr-11" : "pr-9.5"),
-              error && "border-destructive text-destructive focus-visible:ring-destructive/20 focus-visible:border-destructive",
+              error && "border-destructive dark:border-destructive dark:hover:border-destructive dark:focus-visible:border-destructive text-destructive focus-visible:ring-destructive/20 focus-visible:border-destructive",
               className
             )}
             {...props}

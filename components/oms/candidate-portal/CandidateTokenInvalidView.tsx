@@ -1,8 +1,7 @@
 "use client";
 
-import * as React from "react";
 import Image from "next/image";
-import { Link2Off, MailQuestion, ShieldAlert } from "lucide-react";
+import { Link2Off, ShieldAlert } from "lucide-react";
 
 /**
  * Full-page error view for invalid, expired, revoked, or unknown candidate tokens.

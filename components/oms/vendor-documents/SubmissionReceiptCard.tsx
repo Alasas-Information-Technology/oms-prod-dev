@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import { Receipt, CheckCircle2, Download, ExternalLink, ShieldCheck } from "lucide-react";
+import { Receipt, CheckCircle2, Download, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatAuditTimestamp } from "@/src/lib/vendor-documents/formatters";

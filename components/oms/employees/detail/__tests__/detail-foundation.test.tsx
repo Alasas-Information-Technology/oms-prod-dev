@@ -12,14 +12,7 @@ function render(ui: React.ReactElement) {
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
   );
 }
-import {
-  formatDate,
-  formatDateTime,
-  formatTenure,
-  getContractChipInfo,
-  getProbationChipInfo,
-  getInitials,
-} from '@/lib/datetime';
+import { formatDate, formatTenure, getContractChipInfo, getInitials } from '@/lib/datetime';
 import {
   profileToFormData,
   calculateProfileCompleteness,

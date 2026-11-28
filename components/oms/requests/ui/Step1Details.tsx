@@ -20,24 +20,7 @@ import { REQUISITION_SETTINGS } from "@/lib/requisition/settings";
 import type { Request } from "@/lib/requisition/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import {
-  AlertCircle,
-  Briefcase,
-  Building2,
-  Calendar as CalendarIcon,
-  Check,
-  CheckCircle2,
-  Circle,
-  Clock,
-  Copy,
-  FileStack,
-  FileText,
-  Info,
-  Lock,
-  Plus,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, Calendar as CalendarIcon, Check, CheckCircle2, Circle, Clock, Copy, FileStack, FileText, Info, Lock, Plus, ShieldCheck, Sparkles } from "lucide-react";
 import React, { useRef, useState } from "react";
 import { DraftManagementModal } from "./DraftManagementModal";
 

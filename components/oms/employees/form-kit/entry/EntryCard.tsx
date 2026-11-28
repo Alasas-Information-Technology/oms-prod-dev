@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { Edit, Copy, Trash2, Clock } from "lucide-react";
+import { Edit, Copy, Trash2 } from "lucide-react";
 
 interface EntryCardProps {
   entry: Record<string, any>;

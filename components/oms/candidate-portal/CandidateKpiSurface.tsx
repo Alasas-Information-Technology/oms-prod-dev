@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { CheckCircle2, CalendarCheck, Clock, Check, AlertCircle } from "lucide-react";
 import { CandidatePortalKpi, CandidateResidentStatus } from "@/src/types/candidate-portal";
 import { cn } from "@/lib/utils";

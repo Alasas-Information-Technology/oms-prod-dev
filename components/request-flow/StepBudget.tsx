@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from 'motion/react';
-import React, { useMemo, useId } from 'react';
+import { useMemo, useId } from 'react';
 import { AlertTriangle, Banknote, Building2, Check, CircleAlert } from 'lucide-react';
 import styles from './BudgetStep.module.css';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';

@@ -69,10 +69,7 @@ import {
   UserAvatar,
 } from "@/components/users2/UserAvatar";
 
-import {
-  computeUserStatus,
-  UserStatusBadge,
-} from "@/components/users2/UserStatusBadge";
+import { computeUserStatus } from "@/components/users2/UserStatusBadge";
 
 import {
   useDeactivateUser,

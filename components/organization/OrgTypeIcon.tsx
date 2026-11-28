@@ -1,17 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Building2,
-  Briefcase,
-  Layers,
-  Landmark,
-  Boxes,
-  Crown,
-  Award,
-  ShieldCheck,
-  LucideIcon,
-} from "lucide-react";
+import { Building2, Layers, Landmark, Boxes, Crown, Award, LucideIcon } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 
 export type OrgTypeKey =

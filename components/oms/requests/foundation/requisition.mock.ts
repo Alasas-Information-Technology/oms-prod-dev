@@ -6,20 +6,9 @@
  * Strictly mirrors real REST/GraphQL mutations for drop-in backend replacement.
  */
 
-import {
-  LineStatus,
-  Position,
-  RequestLine,
-  ResourceRequest,
-  StatusEvent,
-} from "./requisition.types";
+import { Position, RequestLine, ResourceRequest, StatusEvent } from "./requisition.types";
 import { INITIAL_RESOURCE_REQUESTS } from "./requisition-seed";
-import {
-  canTransition,
-  createPositionsForApprovedLine,
-  deriveRequestStatus,
-  normalizeRole,
-} from "./line-status-rules";
+import { createPositionsForApprovedLine, deriveRequestStatus, normalizeRole } from "./line-status-rules";
 import { validateLine } from "./validators";
 import { buildRoute } from "./route-builder";
 

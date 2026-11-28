@@ -5,7 +5,7 @@
  * Produces valid HMAC-SHA256 JWT access tokens matching the system's JWT_SECRET and contracts.
  */
 
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT } from "jose";
 import { CAST } from "./cast";
 import { Person } from "./entities";
 

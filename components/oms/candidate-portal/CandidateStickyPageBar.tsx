@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { CandidateResidentStatus } from "@/src/types/candidate-portal";
 

@@ -4,30 +4,13 @@
  * into InterviewEvaluationWorkspace API contract.
  */
 
-import {
-  InterviewEvaluationWorkspace,
-  InterviewDetails,
-  EvaluationCriterion,
-  PanelEvaluation,
-  CandidateEvaluationSummary,
-  EvaluationCostSummary,
-  PositionProgress,
-  RejectionReason,
-  EvaluationDeadline,
-  EvaluationAuditEvent,
-  CriterionRatingLevel,
-} from "@/src/types/interview-evaluation";
+import { InterviewEvaluationWorkspace, EvaluationCriterion, PanelEvaluation, CandidateEvaluationSummary, EvaluationCostSummary, PositionProgress, RejectionReason, CriterionRatingLevel } from "@/src/types/interview-evaluation";
 import {
   Requisition,
   Candidate,
   Evaluation,
 } from "@/src/lib/demo-data/entities";
-import {
-  getAmendment,
-  getEvaluation,
-  getCandidate,
-  getRequisition,
-} from "@/src/lib/demo-data";
+import { getAmendment, getEvaluation } from "@/src/lib/demo-data";
 
 const DEFAULT_REJECTION_REASONS: RejectionReason[] = [
   {

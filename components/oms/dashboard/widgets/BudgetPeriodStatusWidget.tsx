@@ -1,11 +1,9 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { BudgetPeriodStatusData } from "@/types/dashboard";
-import { CheckCircle2, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function BudgetPeriodStatusWidget({

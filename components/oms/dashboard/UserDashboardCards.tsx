@@ -83,11 +83,11 @@ function CardHeader({
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="text-[18px] font-medium tracking-tight text-[#20283d]">
+      <h2 className="text-[18px] font-medium tracking-tight text-[#20283d] dark:text-foreground">
         {title}
       </h2>
 
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#e1e3e8] bg-white text-[#26344e]">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#e1e3e8] dark:border-border bg-white text-[#26344e] dark:text-foreground">
         {icon}
       </div>
     </div>
@@ -108,7 +108,7 @@ function CardLink({
   return (
     <Link
       href={href}
-      className="inline-flex h-8 items-center gap-2 self-start rounded-lg border border-[#e1e4e9] bg-white px-3 text-xs font-medium text-[#25334d] shadow-sm transition-colors hover:bg-slate-50"
+      className="inline-flex h-8 items-center gap-2 self-start rounded-lg border border-[#e1e4e9] dark:border-border bg-white px-3 text-xs font-medium text-[#25334d] dark:text-foreground shadow-sm transition-colors hover:bg-slate-50"
     >
       {label}
       <ArrowRight className="size-3.5" />
@@ -126,7 +126,7 @@ function LeaveBalanceTile({
   leave: LeaveBalancePreview;
 }) {
   return (
-    <div className="min-w-0 rounded-lg border border-[#edf0f4] bg-[#f8fafc] px-3 py-2.5">
+    <div className="min-w-0 rounded-lg border border-[#edf0f4] dark:border-border bg-[#f8fafc] dark:bg-muted/50 px-3 py-2.5">
       <p
         className="truncate text-[11px] font-normal text-slate-500"
         title={leave.name}
@@ -140,7 +140,7 @@ function LeaveBalanceTile({
         </p>
       ) : (
         <div className="mt-1 flex items-baseline gap-1">
-          <span className="text-[19px] font-medium leading-none text-[#17254a]">
+          <span className="text-[19px] font-medium leading-none text-[#17254a] dark:text-foreground">
             {leave.balance}
           </span>
 
@@ -159,7 +159,7 @@ function LeaveBalanceTile({
 
 function MyLeaveBalancesCard() {
   return (
-    <article className="w-full rounded-[16px] border border-[#e2e4e8] bg-white px-5 py-4">
+    <article className="w-full rounded-[16px] border border-[#e2e4e8] dark:border-border bg-white px-5 py-4">
       <CardHeader
         title="My Leave Balances"
         icon={
@@ -204,7 +204,7 @@ function MyRequisitionsCard() {
   );
 
   return (
-    <article className="w-full rounded-[16px] border border-[#e2e4e8] bg-white px-5 py-4">
+    <article className="w-full rounded-[16px] border border-[#e2e4e8] dark:border-border bg-white px-5 py-4">
       <CardHeader
         title="My Requisitions"
         icon={

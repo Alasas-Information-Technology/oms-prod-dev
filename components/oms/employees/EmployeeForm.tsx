@@ -6,23 +6,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import {
-  AlertTriangle,
-  Archive,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  Download,
-  FileText,
-  Plus,
-  RotateCcw,
-  Save,
-  ShieldCheck,
-  Trash2,
-  UserRound,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeft, ArrowRight, CheckCircle2, Clock, Download, FileText, Plus, RotateCcw, Save, Trash2, UserRound, X } from "lucide-react";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { Button } from "@/components/ui/button";
@@ -47,22 +31,7 @@ import {
 
 import { EmployeeHistoryTab } from "./history/EmployeeHistoryTab";
 
-import {
-  addSessionDocument,
-  downloadSessionDocument,
-  downloadSessionAttachment,
-  putSessionAttachment,
-  getSessionAttachment,
-  removeSessionAttachment,
-  emptyHrmsExtras,
-  getSessionDocuments,
-  readHrmsExtras,
-  removeSessionDocument,
-  saveHrmsExtras,
-  type HrmsExtras,
-  type HrmsRow,
-  type SessionDocument,
-} from "./employee-hrms";
+import { addSessionDocument, downloadSessionDocument, downloadSessionAttachment, putSessionAttachment, getSessionAttachment, removeSessionAttachment, emptyHrmsExtras, getSessionDocuments, removeSessionDocument, type HrmsExtras, type HrmsRow, type SessionDocument } from "./employee-hrms";
 
 import {
   TABS,

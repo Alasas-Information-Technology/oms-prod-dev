@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { shellIcons } from "./internal-shell-icons";
 import Link from "next/link";
@@ -20,7 +20,7 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
-import { useNotifications, InAppNotification } from "@/lib/notifications";
+import { useNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 function formatRelativeTime(dateStr: string): string {
@@ -90,7 +90,7 @@ export default function NotificationDropdown() {
           <Icon icon={shellIcons.bell} className="size-5!" aria-hidden="true" />
           {unreadCount > 0 && (
             <span
-              className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-secondary-foreground text-[10px] font-bold flex items-center justify-center ring-2 ring-card leading-none"
+              className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-secondary-foreground dark:text-primary-foreground text-[10px] font-bold flex items-center justify-center ring-2 ring-card leading-none"
               data-testid="unread-badge"
             >
               {unreadCount > 99 ? "99+" : unreadCount}

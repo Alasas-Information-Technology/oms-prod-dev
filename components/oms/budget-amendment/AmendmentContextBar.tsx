@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { format, isValid } from "date-fns";
-import { Clock, AlertTriangle, ExternalLink, ArrowRight } from "lucide-react";
+import { Clock, AlertTriangle, ExternalLink } from "lucide-react";
 import {
   AmendmentDeadline,
   AmendmentTriggeredBy,

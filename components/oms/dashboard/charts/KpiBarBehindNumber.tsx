@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import { HatchPatternDefs } from "../HatchPattern";
 import { ChartTooltip } from "../ChartTooltip";
 import { cn } from "@/lib/utils";

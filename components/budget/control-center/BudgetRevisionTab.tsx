@@ -127,15 +127,6 @@ function ApprovalStatusBadge({ status }: { status: string }) {
   );
 }
 
-function RevisionTypeBadge({ type }: { type: string }) {
-  const norm = (type || "").toUpperCase();
-  return (
-    <Badge tone="neutral" className="font-mono text-xs font-semibold px-2 py-0.5">
-      {norm}
-    </Badge>
-  );
-}
-
 export function BudgetRevisionTab() {
   const [revisions] = React.useState<IBudgetRevisionItemDto[]>(INITIAL_REVISIONS);
   const [search, setSearch] = React.useState("");

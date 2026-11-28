@@ -1,16 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Layers,
-  Wallet,
-  GitBranch,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  Building2,
-  ArrowRight,
-} from "lucide-react";
+import { Layers, Wallet, GitBranch, CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Amount } from "@/components/budget/Amount";
 import { MoneyInput } from "./MoneyInput";
 import {

@@ -3,26 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  Users,
-  Calendar,
-  FileText,
-  Briefcase,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Search,
-  Filter,
-  ArrowRight,
-  ExternalLink,
-  Building2,
-  Globe,
-  DollarSign,
-  UserCheck,
-  ChevronRight,
-  Layers,
-} from "lucide-react";
+import { Users, Calendar, FileText, Briefcase, AlertTriangle, CheckCircle2, XCircle, Clock, Search, ArrowRight, ExternalLink, Globe, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -33,10 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  PageBarBreadcrumbs,
-  PageBarActions,
-} from "@/components/ui/layouts/page-bar-context";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import {
   listCandidates,
   listRequisitions,
@@ -44,7 +22,7 @@ import {
   getAmendment,
   getOnboarding,
 } from "@/src/lib/demo-data";
-import { Candidate, Requisition } from "@/src/lib/demo-data/entities";
+import { Requisition } from "@/src/lib/demo-data/entities";
 
 export function CandidatePipelineWorkspace() {
   const searchParams = useSearchParams();

@@ -1,8 +1,7 @@
 "use client";
 
-import * as React from "react";
-import { Link2, AlertCircle } from "lucide-react";
-import { formatTime, getSlotDateLabel, REQUISITION_TIMEZONE } from "../calendar/calendar-utils";
+import { Link2 } from "lucide-react";
+import { formatTime, REQUISITION_TIMEZONE } from "../calendar/calendar-utils";
 
 export interface CollisionNoticeItem {
   slotStart: string;

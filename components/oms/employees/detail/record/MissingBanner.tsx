@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowUpRight } from 'lucide-react';
 import { employeeFixLink } from '@/lib/employees/detail/overview-fields';

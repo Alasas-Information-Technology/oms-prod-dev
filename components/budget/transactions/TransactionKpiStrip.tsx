@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ArrowUpRight, Layers, Lock, CheckCircle2 } from "lucide-react";
 import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 

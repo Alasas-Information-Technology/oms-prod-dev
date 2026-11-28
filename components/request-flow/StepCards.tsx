@@ -1,7 +1,6 @@
 "use client";
 
-import React from 'react';
-import { AlertTriangle, Brain, BriefcaseBusiness, CalendarClock, Check, Clock3, Layers3, LayoutGrid, MapPin, Timer, Workflow } from 'lucide-react';
+import { AlertTriangle, Brain, BriefcaseBusiness, CalendarClock, Clock3, Layers3, LayoutGrid, MapPin, Timer, Workflow } from 'lucide-react';
 import type {
   AnswerKey,
   ChosenAnswer,

@@ -1,19 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import {
-  FileText,
-  Plus,
-  Search,
-  CheckCircle2,
-  ChevronDown,
-  Layers,
-  Sparkles,
-  Lock,
-  Edit2,
-  Trash2,
-  RefreshCw,
-} from "lucide-react";
+import { useState, useEffect } from "react";
+import { FileText, Plus, Search, CheckCircle2, ChevronDown, Sparkles, Lock, Edit2, Trash2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";

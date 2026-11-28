@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Wallet, Coins, Layers, Lock, CheckCircle2 } from "lucide-react";
 import { SimpleKpiCard } from "./SimpleKpiCard";
 import { Skeleton } from "@/components/ui/skeleton";

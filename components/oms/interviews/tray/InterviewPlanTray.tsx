@@ -1,16 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Layers,
-  ArrowRight,
-  RotateCcw,
-  CheckCircle2,
-  ChevronUp,
-  ChevronDown,
-  X,
-  Send,
-} from "lucide-react";
+import { Layers, ArrowRight, RotateCcw, CheckCircle2, ChevronUp, ChevronDown } from "lucide-react";
 import {
   InterviewCandidate,
   InterviewProposedSlot,

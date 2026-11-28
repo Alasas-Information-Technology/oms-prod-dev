@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { cn } from "@/lib/utils";
 import { formatAbbreviated } from "@/lib/money";
 import { Progress } from "@/components/ui/progress";

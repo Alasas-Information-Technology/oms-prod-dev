@@ -24,13 +24,13 @@ html:has([data-vendor-portal]) {
 }
 
 html.dark:has([data-vendor-portal]) {
-  --vendor-rail: #142f27;
-  --background: #171f1b;
-  --surface: #202b25;
-  --surface-2: #28362e;
-  --popover: var(--surface);
-  --border: #34473c;
-  --field-border: #7c9183;
+  --vendor-rail: #0b1712;
+  --background: #000;
+  --surface: #101a14;
+  --surface-2: #1b2920;
+  --popover: #17241c;
+  --border: #202e26;
+  --field-border: #748b7c;
   --text-primary: #ecf1eb;
   --text-secondary: #b8c7be;
   --text-muted: #b3c3ba;
@@ -42,6 +42,7 @@ html.dark:has([data-vendor-portal]) {
   --secondary: #c1decb;
   --secondary-dark: #d7ecdf;
   --secondary-light: #9ab9a5;
+  --secondary-ink: var(--secondary);
   --secondary-tint: #2c4338;
   --secondary-foreground: #173527;
   --ring: #a8cdb5;
@@ -55,6 +56,10 @@ html.dark:has([data-vendor-portal]) {
     transparent 1px
   );
   background-size: 22px 22px;
+}
+
+html.dark [data-vendor-portal] {
+  background-image: none;
 }
 
 [data-vendor-portal] ::selection {

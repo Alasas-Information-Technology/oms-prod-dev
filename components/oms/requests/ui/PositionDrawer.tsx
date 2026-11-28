@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,18 +14,7 @@ import {
   RequisitionPosition,
   RequisitionLine,
 } from "@/components/oms/requests/foundation/requisition.types";
-import {
-  Building2,
-  Home,
-  Copy,
-  CheckCircle2,
-  AlertCircle,
-  Coins,
-  MapPin,
-  Calendar,
-  User,
-  Paperclip,
-} from "lucide-react";
+import { Building2, Home, Copy, CheckCircle2, AlertCircle, Coins, User, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PositionDrawerProps {

@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import { AlertCircle, Clock, Info, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

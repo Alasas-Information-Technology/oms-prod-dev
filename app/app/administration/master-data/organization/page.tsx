@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsDown, Download, Layers, List, Network, Plus, RefreshCw } from "lucide-react";
+import { Building2, ChevronsDown, Download, Layers, List, Network, Plus, RefreshCw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
@@ -205,7 +205,7 @@ function OrganizationPageContent() {
   };
   const ExportIcon = isExporting ? RefreshCw : Download;
   const organizationControls = (
-    <div role="group" aria-label="Organization controls" className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-sm">
+    <div role="group" aria-label="Organization controls" className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-card p-1.5 shadow-sm">
       <div role="group" aria-label="Organization view" className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5">
         {organizationViews.map(({ value, label, icon: ViewIcon }) => (
           <Button
@@ -263,16 +263,21 @@ function OrganizationPageContent() {
 
         {viewMode !== "chart" && (
           <div className="flex w-full min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
-            <header>
-              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Organization</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {viewMode === "list" ? "Browse the hierarchy and inspect individual units." : "Browse units by type, leadership, and status."}
-              </p>
+            <header className="flex items-center gap-3">
+              <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary sm:size-12">
+                <Building2 aria-hidden="true" className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Organization</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {viewMode === "list" ? "Browse the reporting hierarchy and view unit details." : "Browse units by type, leadership, and status."}
+                </p>
+              </div>
             </header>
             {viewMode === "list" && (
               <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)]">
-                <section aria-label="Organization hierarchy" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/45 px-4 py-2">
+                <section aria-label="Organization hierarchy" className="min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/30 px-4 py-2">
                     <h2 className="text-sm font-semibold">Unit hierarchy</h2>
                     <Button type="button" variant="outline" size="sm"
                       className={toolbarButton}
@@ -320,7 +325,7 @@ function OrganizationPageContent() {
                       />
                     </div>
                   ) : (
-                    <div className="grid min-h-64 place-content-center justify-items-center gap-2 rounded-xl border border-border bg-card px-6 py-12 text-center">
+                    <div className="grid min-h-64 place-content-center justify-items-center gap-2 rounded-xl border border-border/60 bg-card px-6 py-12 text-center">
                       <Network aria-hidden="true" className="mb-1 size-8 text-primary" />
                       <h2 className="text-base font-semibold">Select an organization unit</h2>
                       <p className="text-sm text-muted-foreground">Choose a unit to view its details, leadership, and activity.</p>
@@ -366,7 +371,7 @@ function OrganizationPageContent() {
       <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-3xl lg:max-w-4xl xl:max-w-[960px] p-0 flex flex-col border-l border-border bg-card overflow-y-auto [&>button:last-child]:hidden"
+          className="w-full gap-0 overflow-y-auto overscroll-contain border-border/40 bg-background p-0 sm:max-w-[780px] dark:bg-background [&>button:last-child]:top-4 [&>button:last-child]:right-3 sm:[&>button:last-child]:top-5 sm:[&>button:last-child]:right-6 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-ring motion-reduce:animate-none"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Organization unit details</SheetTitle>
@@ -375,7 +380,7 @@ function OrganizationPageContent() {
           {detailPanelUnitId && (
             <OrgUnitDetailView
               unitId={detailPanelUnitId}
-              className="border-none shadow-none rounded-none min-h-full"
+              presentation="drawer"
               onNavigateUnit={(targetId) => {
                 if (targetId) {
                   setSelectedUnitId(targetId);
@@ -384,7 +389,6 @@ function OrganizationPageContent() {
                   setIsDetailOpen(false);
                 }
               }}
-              onClose={() => setIsDetailOpen(false)}
             />
           )}
         </SheetContent>

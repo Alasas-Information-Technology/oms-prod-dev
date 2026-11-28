@@ -1,17 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  CalendarX2,
-  CalendarOff,
-  RotateCcw,
-  Sparkles,
-  ChevronDown,
-  Calendar as CalendarIcon,
-  Users,
-  Filter,
-  Keyboard,
-} from "lucide-react";
+import { CalendarX2, CalendarOff, RotateCcw, ChevronDown, Calendar as CalendarIcon, Users } from "lucide-react";
 import {
   InterviewSuggestion,
   InterviewCandidate,

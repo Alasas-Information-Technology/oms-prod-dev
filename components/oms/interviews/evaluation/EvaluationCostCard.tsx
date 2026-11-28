@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, CheckCircle2, TrendingDown, TrendingUp, Users } from "lucide-react";
 import {

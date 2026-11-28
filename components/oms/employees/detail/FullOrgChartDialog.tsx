@@ -2,20 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  Building2,
-  ChevronDown,
-  ChevronRight,
-  Focus,
-  Loader2,
-  Maximize2,
-  Minimize2,
-  RefreshCw,
-  Search,
-  User,
-  X,
-} from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronRight, Focus, Loader2, RefreshCw } from 'lucide-react';
 import {
   Dialog,
   DialogContent,

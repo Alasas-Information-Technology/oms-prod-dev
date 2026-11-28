@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   RequisitionDetail,
   RequisitionLine,
@@ -22,13 +22,7 @@ import {
   Coins,
   Paperclip,
 } from "lucide-react";
-import {
-  positionsComplete,
-  formatPositionsMissingMessage,
-  isPositionComplete,
-  copyToAllPositions,
-  createPositionsOnHodApproval,
-} from "@/lib/requisition/mock-service";
+import { positionsComplete, formatPositionsMissingMessage, isPositionComplete, createPositionsOnHodApproval } from "@/lib/requisition/mock-service";
 import { useSendToHr, useUpdatePosition } from "@/lib/requisition/api";
 
 interface PositionsTabProps {

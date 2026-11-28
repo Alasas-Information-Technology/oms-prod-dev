@@ -1,15 +1,6 @@
 "use client";
 
-import React from "react";
-import {
-  User,
-  AlertTriangle,
-  CheckCircle2,
-  ChevronRight,
-  Info,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 import type { EmployeeFormData } from "@/lib/employees/form/types";
 import type {
   RequiredProgressResult,
