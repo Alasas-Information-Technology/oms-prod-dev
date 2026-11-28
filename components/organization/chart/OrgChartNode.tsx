@@ -75,7 +75,8 @@ export function OrgChartNode({ data, sourcePosition, targetPosition, dragging }:
       <Handle
         type="target"
         position={targetPos}
-        className="!opacity-0 !w-2 !h-2 !pointer-events-none !border-0 !bg-transparent"
+        className={cn("!pointer-events-none !size-2 !border-2 !border-card !bg-muted-foreground",
+          isSelected && "!bg-[color:var(--org-chart-highlight)]", !unit.parentOrgUnitId && "!opacity-0")}
       />
 
       {/* Presentation Card */}
@@ -105,7 +106,8 @@ export function OrgChartNode({ data, sourcePosition, targetPosition, dragging }:
       <Handle
         type="source"
         position={sourcePos}
-        className="!opacity-0 !w-2 !h-2 !pointer-events-none !border-0 !bg-transparent"
+        className={cn("!pointer-events-none !size-2 !border-2 !border-card !bg-muted-foreground",
+          isSelected && "!bg-[color:var(--org-chart-highlight)]", !childCount && "!opacity-0")}
       />
     </div>
   );

@@ -44,14 +44,16 @@ export function AppSignature() {
 
                     }}
                 >
-                    <Image
-                        src="/c-logo.png"
-                        alt="logo"
-                        width={80}
-                        height={32}
-                        priority
-                        style={{ width: "auto", height: "auto" }}
-                    />
+                    <a href="/app" className="flex items-center focus-visible:outline-2 focus-visible:outline-ring rounded-xs">
+                        <Image
+                            src="/c-logo.png"
+                            alt="logo"
+                            width={80}
+                            height={32}
+                            priority
+                            style={{ width: "auto", height: "auto" }}
+                        />
+                    </a>
                 </motion.div>
 
                 <motion.div layout className="flex-1" />

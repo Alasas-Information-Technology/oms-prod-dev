@@ -138,9 +138,9 @@ function StepResult({ step }: { step: Preview["steps"][number] }) {
   );
 }
 
-export function RouteTestPanel({ mobile, processId, subjectType, target, definition, editVersion, catalog, requestCatalog, retryCatalog, userId,
+export function RouteTestPanel({ mobile, compact = false, processId, subjectType, target, definition, editVersion, catalog, requestCatalog, retryCatalog, userId,
   result, stale, onResult }: {
-  mobile: boolean; processId: string; subjectType: string; target: "draft" | number; definition: Definition; editVersion: number;
+  mobile: boolean; compact?: boolean; processId: string; subjectType: string; target: "draft" | number; definition: Definition; editVersion: number;
   catalog?: Catalog; requestCatalog: () => void; retryCatalog?: () => void; userId: string;
   result?: Preview; stale: boolean; onResult: (preview: StoredRoutePreview, editVersion: number) => void;
 }) {
@@ -230,9 +230,11 @@ export function RouteTestPanel({ mobile, processId, subjectType, target, definit
     </div>
   );
 
-  if (mobile) return <Dialog open={open} onOpenChange={setOpen}>
+  if (mobile || compact) return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><Button variant="outline" className={`${controlSize} w-full`}>Test this route</Button></DialogTrigger>
-    <DialogContent aria-describedby={undefined} className="!inset-0 !h-dvh !w-full !max-w-none !translate-x-0 !translate-y-0 content-start overflow-y-auto rounded-none [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none">
+    <DialogContent aria-describedby={undefined} className={compact
+      ? "max-h-[85dvh] content-start overflow-y-auto overscroll-contain [&>button:last-child]:size-11"
+      : "!inset-0 !h-dvh !w-full !max-w-none !translate-x-0 !translate-y-0 content-start overflow-y-auto rounded-none [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"}>
       <DialogHeader className="pr-12 text-left"><DialogTitle>Test this route</DialogTitle></DialogHeader>
       {body}
     </DialogContent>

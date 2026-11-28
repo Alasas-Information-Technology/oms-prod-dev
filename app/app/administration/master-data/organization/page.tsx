@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon } from "@iconify/react";
+import { ChevronsDown, Download, Layers, List, Network, Plus, RefreshCw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
@@ -50,9 +50,9 @@ const toolbarButton = "h-9 gap-1.5 rounded-lg px-2 text-xs font-semibold motion-
 const STORAGE_KEY_VIEW_MODE = "oms_org_view_mode_v2";
 
 const organizationViews = [
-  { value: "chart", label: "Chart", icon: "solar:structure-linear" },
-  { value: "list", label: "List", icon: "solar:list-linear" },
-  { value: "grouped", label: "Grouped", icon: "solar:layers-linear" },
+  { value: "chart", label: "Chart", icon: Network },
+  { value: "list", label: "List", icon: List },
+  { value: "grouped", label: "Grouped", icon: Layers },
 ] as const;
 
 type ViewMode = (typeof organizationViews)[number]["value"];
@@ -198,6 +198,49 @@ function OrganizationPageContent() {
     }
   };
 
+  const canCreate = can(ORG_PERMISSIONS.CREATE);
+  const openCreate = (parent: OrgUnitSummaryDto | OrgUnitEntity | null) => {
+    setCreateParentUnit(parent);
+    setIsCreateOpen(true);
+  };
+  const ExportIcon = isExporting ? RefreshCw : Download;
+  const organizationControls = (
+    <div role="group" aria-label="Organization controls" className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-sm">
+      <div role="group" aria-label="Organization view" className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5">
+        {organizationViews.map(({ value, label, icon: ViewIcon }) => (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            aria-pressed={viewMode === value}
+            title={label}
+            onClick={() => setViewMode(value)}
+            className={cn(toolbarButton, "aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs")}
+          >
+            <ViewIcon aria-hidden="true" className="size-4" />
+            <span className="hidden sm:inline">{label}</span>
+          </Button>
+        ))}
+      </div>
+      {can(ORG_PERMISSIONS.EXPORT) && (
+        <Button type="button" variant="ghost" size="sm" onClick={handleExport} disabled={isExporting}
+          aria-label={isExporting ? "Exporting organization" : "Export organization"} title="Export organization" className={toolbarButton}>
+          <ExportIcon aria-hidden="true"
+            className={cn("size-4", isExporting && "motion-safe:animate-spin")} />
+          <span className="hidden sm:inline">{isExporting ? "Exporting…" : "Export"}</span>
+        </Button>
+      )}
+      {canCreate && (
+        <Button type="button" size="sm" onClick={() => openCreate(null)} className={toolbarButton}>
+          <Plus aria-hidden="true" className="size-4" />
+          Add unit
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <>
       <div className={cn("relative", viewMode === "chart" ? "h-full" : "flex min-h-full flex-col")}>
@@ -207,10 +250,9 @@ function OrganizationPageContent() {
               selectedUnitId={selectedUnitId}
               onSelectUnit={(unit) => setSelectedUnitId(unit.orgUnitId)}
               onOpenDetails={handleOpenDetails}
-              onAddUnit={can(ORG_PERMISSIONS.CREATE) ? () => {
-                setCreateParentUnit(null);
-                setIsCreateOpen(true);
-              } : undefined}
+              onAddUnit={canCreate ? () => openCreate(null) : undefined}
+              onAddChild={canCreate ? openCreate : undefined}
+              onClearSelection={() => setSelectedUnitId(null)}
               onSwitchToList={() => setViewMode("list")}
               deepLinkUnitId={deepLinkUnitId}
               isLocked={isCreateOpen || isMoveOpen || isArchiveOpen || isDeleteOpen || isDetailOpen}
@@ -235,7 +277,7 @@ function OrganizationPageContent() {
                     <Button type="button" variant="outline" size="sm"
                       className={toolbarButton}
                       onClick={() => setTreeExpandAll((prev) => !prev)}>
-                      <Icon icon="solar:double-alt-arrow-down-linear" aria-hidden="true" className={cn("size-4 motion-safe:transition-transform", treeExpandAll && "rotate-180")} />
+                      <ChevronsDown aria-hidden="true" className={cn("size-4 motion-safe:transition-transform", treeExpandAll && "rotate-180")} />
                       {treeExpandAll ? "Collapse all" : "Expand all"}
                     </Button>
                   </div>
@@ -279,7 +321,7 @@ function OrganizationPageContent() {
                     </div>
                   ) : (
                     <div className="grid min-h-64 place-content-center justify-items-center gap-2 rounded-xl border border-border bg-card px-6 py-12 text-center">
-                      <Icon icon="solar:structure-linear" aria-hidden="true" className="mb-1 size-8 text-primary" />
+                      <Network aria-hidden="true" className="mb-1 size-8 text-primary" />
                       <h2 className="text-base font-semibold">Select an organization unit</h2>
                       <p className="text-sm text-muted-foreground">Choose a unit to view its details, leadership, and activity.</p>
                     </div>
@@ -314,43 +356,7 @@ function OrganizationPageContent() {
           "pointer-events-none z-30 flex shrink-0 justify-center px-3 pb-4",
           viewMode === "chart" ? "absolute inset-x-0 bottom-0" : "sticky bottom-0",
         )}>
-          <div role="group" aria-label="Organization controls" className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-sm">
-            <div role="group" aria-label="Organization view" className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5">
-              {organizationViews.map(({ value, label, icon }) => (
-                <Button
-                  key={value}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label={label}
-                  aria-pressed={viewMode === value}
-                  title={label}
-                  onClick={() => setViewMode(value)}
-                  className={cn(toolbarButton, "aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs")}
-                >
-                  <Icon icon={icon} aria-hidden="true" className="size-4" />
-                  <span className="hidden sm:inline">{label}</span>
-                </Button>
-              ))}
-            </div>
-            {can(ORG_PERMISSIONS.EXPORT) && (
-              <Button type="button" variant="ghost" size="sm" onClick={handleExport} disabled={isExporting}
-                aria-label={isExporting ? "Exporting organization" : "Export organization"} title="Export organization" className={toolbarButton}>
-                <Icon icon={isExporting ? "solar:refresh-linear" : "solar:download-linear"} aria-hidden="true"
-                  className={cn("size-4", isExporting && "motion-safe:animate-spin")} />
-                <span className="hidden sm:inline">{isExporting ? "Exporting…" : "Export"}</span>
-              </Button>
-            )}
-            {can(ORG_PERMISSIONS.CREATE) && (
-              <Button type="button" size="sm" onClick={() => {
-                setCreateParentUnit(null);
-                setIsCreateOpen(true);
-              }} className={toolbarButton}>
-                <Icon icon="solar:add-circle-linear" aria-hidden="true" className="size-4" />
-                Add unit
-              </Button>
-            )}
-          </div>
+          {organizationControls}
         </div>
       </div>
 

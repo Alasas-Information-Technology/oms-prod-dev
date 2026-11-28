@@ -142,12 +142,12 @@ export function LoginForm({
                   name="Password"
                   label="Password"
                   type="password"
-                  placeholder="*********"
+                  placeholder="Enter your password"
                 />
                 <div className="flex justify-end mt-2">
                   <a
-                    href="#"
-                    className="text-sm underline-offset-4 hover:underline"
+                    href="mailto:support@diez.ae?subject=Password%20Reset%20Request"
+                    className="text-sm underline-offset-4 hover:underline text-muted-foreground hover:text-primary transition-colors"
                   >
                     Forgot your password?
                   </a>
@@ -179,8 +179,8 @@ export function LoginForm({
         </CardContent>
       </Card>
       {/* <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        By clicking continue, you agree to our <a href="/#security">Terms of Service</a>{" "}
+        and <a href="/#security">Privacy Policy</a>.
       </FieldDescription> */}
 
       <AlertDialog open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>

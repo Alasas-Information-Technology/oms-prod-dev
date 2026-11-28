@@ -11,6 +11,7 @@ import { getNeedsAttentionSummary } from "@/lib/fixtures/dashboard-attention.fix
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { shellIcons } from "./internal-shell-icons";
 import { usePageBar } from "./page-bar-context";
+import { SidebarTrigger } from "../sidebar";
 
 const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
 
@@ -22,6 +23,7 @@ export function InternalHeader() {
   return (
     <header className="z-30! grid min-h-16 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-border bg-card px-3 text-card-foreground sm:gap-x-4 sm:px-4 xl:grid-cols-[minmax(0,1fr)_auto_auto] print:hidden">
       <div className="flex min-w-0 items-center gap-2 py-2 sm:gap-3">
+        <SidebarTrigger className="flex md:hidden mr-1" />
         <AppBreadcrumb className="min-w-0 overflow-hidden" />
       </div>
 

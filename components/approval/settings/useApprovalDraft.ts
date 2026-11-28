@@ -19,7 +19,7 @@ function getFailure(error: unknown) {
   };
 }
 
-export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
+export function useApprovalDraft(processId: string, detail?: ProcessDetail, eagerChanges = true, reviewing = false) {
   const client = useQueryClient();
   const detailKey = ["approval-config", "processes", processId];
   const draft = detail?.canManage ? detail.draft : null;
@@ -38,7 +38,7 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
   const changes = useQuery({
     queryKey: changesKey(revision),
     queryFn: () => getApprovalDraftChanges(processId),
-    enabled: revision !== undefined,
+    enabled: revision !== undefined && (eagerChanges || reviewing),
     staleTime: Infinity,
     retry: false,
   });
@@ -64,15 +64,15 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
             setPending(undefined);
           }
           // Populate the new revision's change query before the editor subscribes to it.
-          const changed = client.fetchQuery({
+          const changed = eagerChanges ? client.fetchQuery({
             queryKey: ["approval-config", "changes", processId, saved.revision],
             queryFn: () => getApprovalDraftChanges(processId),
             staleTime: Infinity,
             retry: false,
-          });
+          }) : undefined;
           client.setQueryData<ProcessDetail>(key, { ...current, draft: { ...current.draft, ...saved } });
           void client.invalidateQueries({ queryKey: ["approval-config", "processes"], exact: true, refetchType: "none" });
-          await changed.catch(() => undefined);
+          await changed?.catch(() => undefined);
         }
         return true;
       } catch (error) {
@@ -88,7 +88,7 @@ export function useApprovalDraft(processId: string, detail?: ProcessDetail) {
     };
     inFlight.current = Promise.resolve().then(work);
     return inFlight.current;
-  }, [client, processId]);
+  }, [client, processId, eagerChanges]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
