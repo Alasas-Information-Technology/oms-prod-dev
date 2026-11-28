@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ClarificationBudgetResult } from "@/types/clarification";
 import { BudgetImpactPanel } from "@/components/oms/clarification/BudgetImpactPanel";
 

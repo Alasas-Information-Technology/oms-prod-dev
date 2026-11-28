@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { EnvelopeStatus } from "@/src/types/vendor-documents";
 import {
   Dialog,
@@ -11,16 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Send,
-  FileCheck2,
-  FileSignature,
-  Receipt,
-  Clock,
-  ShieldCheck,
-  User,
-  AlertCircle,
-} from "lucide-react";
+import { Send, FileCheck2, FileSignature, Receipt, Clock, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SubmitConfirmationModalContentProps {

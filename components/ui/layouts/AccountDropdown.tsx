@@ -130,6 +130,7 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
             displayName,
             initials,
             avatarUrl,
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             userRole,
             organizationName,
             isVendor = false,
@@ -175,12 +176,13 @@ export const AccountTrigger = React.forwardRef<HTMLButtonElement, AccountTrigger
                             />
                         ) : null}
                         <AvatarFallback
+                            aria-hidden="true"
                             className={cn(
                                 "font-semibold text-xs tracking-wider",
                                 isVendor
                                     ? "bg-linear-to-br from-teal-600 to-emerald-600 text-white"
                                     : "bg-linear-to-br from-primary/90 to-primary",
-                                !isVendor && (inSidebar ? "text-secondary-foreground" : "text-primary-foreground")
+                                !isVendor && (inSidebar ? "text-secondary-foreground dark:text-primary-foreground" : "text-primary-foreground")
                             )}
                         >
                             {initials}
@@ -308,6 +310,7 @@ export function AccountHeader({
                             />
                         ) : null}
                         <AvatarFallback
+                            aria-hidden="true"
                             className={cn(
                                 "font-bold text-sm tracking-wider select-none",
                                 isVendor
@@ -613,10 +616,10 @@ export function AccountDropdown({
     const organizationName =
         customOrganizationName ||
         user?.organizationName ||
-        (user as any)?.organization ||
-        (user as any)?.orgName ||
+        (user as unknown as Record<string, unknown>)?.organization as string | undefined ||
+        (user as unknown as Record<string, unknown>)?.orgName as string | undefined ||
         localProfile?.organizationName ||
-        (localProfile as any)?.organization ||
+        (localProfile as unknown as Record<string, unknown>)?.organization as string | undefined ||
         (isVendorPortal
             ? companyName || "Falcon Tech Resourcing LLC"
             : "DIEZ");

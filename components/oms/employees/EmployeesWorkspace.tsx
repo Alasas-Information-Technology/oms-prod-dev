@@ -3,26 +3,8 @@
 
 import { useRouter } from "next/navigation";
 import * as React from "react";
-import {
-  ArrowUpDown,
-  BriefcaseBusiness,
-  Building2,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Download,
-  Filter,
-  LayoutGrid,
-  List,
-  MapPin,
-  Plus,
-  Search,
-  ShieldCheck,
-  UserRoundX,
-  UsersRound,
-  X,
-} from "lucide-react";
+
+import { ArrowUpDown, BriefcaseBusiness, Building2, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Download, Filter, MapPin, Plus, Search, ShieldCheck, UserRoundX, UsersRound, X } from "lucide-react";
 
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
@@ -51,6 +33,11 @@ import {
 import { photoUrl } from "@/lib/employee-documents/photo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Icon } from "@iconify/react";
 
 type ViewMode = "cards" | "table";
 
@@ -59,35 +46,11 @@ type KpiFilter = "ALL" | EmployeeStatus;
 const PAGE_SIZE = 16;
 
 const KPI_CONFIG = [
-  {
-    key: "ALL" as KpiFilter,
-    title: "Active Employees",
-    Icon: UsersRound,
-    color: "#2b7fff",
-    subtitle: "All employee records",
-  },
-  {
-    key: "ACTIVE" as KpiFilter,
-    title: "Employees on Duty",
-    Icon: CheckCircle2,
-    color: "#00b98b",
-    subtitle: "Currently active",
-  },
-  {
-    key: "ON_LEAVE" as KpiFilter,
-    title: "On Leave",
-    Icon: Clock3,
-    color: "#e6a500",
-    subtitle: "Employees on leave",
-  },
-  {
-    key: "INACTIVE" as KpiFilter,
-    title: "Inactive Employees",
-    Icon: UserRoundX,
-    color: "#f43f5e",
-    subtitle: "Inactive records",
-  },
-];
+  { key: "ALL", title: "All Employees", Icon: UsersRound },
+  { key: "ACTIVE", title: "Employees on Duty", Icon: CheckCircle2 },
+  { key: "ON_LEAVE", title: "On Leave", Icon: Clock3 },
+  { key: "INACTIVE", title: "Inactive Employees", Icon: UserRoundX },
+] as const satisfies ReadonlyArray<{ key: KpiFilter; title: string; Icon: typeof UsersRound }>;
 
 function statusLabel(status: EmployeeStatus): string {
   switch (status) {
@@ -132,125 +95,54 @@ function getStatusStyle(status: EmployeeStatus) {
   };
 }
 
-type EmployeeKpiCardProps = {
-  title: string;
-  value: number;
-  Icon: typeof UsersRound;
-  color: string;
-  subtitle: string;
-  isActive: boolean;
-  onClick: () => void;
-};
-
 function EmployeeKpiCard({
   title,
   value,
   Icon,
-  color,
-  subtitle,
   isActive,
   onClick,
-}: EmployeeKpiCardProps) {
+}: {
+  title: string;
+  value: number;
+  Icon: typeof UsersRound;
+  isActive: boolean;
+  onClick: () => void;
+}) {
   return (
-    <button
-      type="button"
-      aria-pressed={isActive}
-      aria-label={`Filter employees by ${title}`}
-      onClick={onClick}
-      className={`
-        group relative flex min-h-[142px]
-        w-full min-w-0 flex-col
-        overflow-hidden rounded-2xl
-        border bg-white p-4 text-left
-        shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_25px_rgba(30,41,75,.07)]
-        transition-all duration-300
-        hover:-translate-y-1
-        hover:shadow-[0_10px_30px_rgba(30,41,75,.13)]
-        focus-visible:outline-none
-        focus-visible:ring-2 focus-visible:ring-blue-400
-        motion-reduce:transform-none
-        ${
-          isActive
-            ? "border-slate-300 ring-2 ring-blue-100"
-            : "border-slate-200"
-        }
-      `}
-      style={{
-        borderTopColor: color,
-        borderTopWidth: 3,
-      }}
+    <Card
+      padding="none"
+      surface="bordered"
+      className={isActive ? "min-w-0 border-primary/60 bg-primary/5" : "min-w-0 bg-card"}
     >
-      <div
-        aria-hidden="true"
-        className="
-          pointer-events-none absolute
-          -right-8 -top-8 size-32
-          rounded-full opacity-40
-          blur-2xl transition-opacity
-          group-hover:opacity-70
-        "
-        style={{
-          backgroundColor: color,
-          opacity: 0.08,
-        }}
-      />
-
-      <div className="relative flex w-full items-start justify-between gap-3">
-        <span
-          className="
-            flex size-11 shrink-0
-            items-center justify-center
-            rounded-xl
-          "
-          style={{
-            backgroundColor: `${color}18`,
-            color,
-          }}
-        >
-          <Icon className="size-5" />
+      <Button
+        type="button"
+        variant="ghost"
+        aria-pressed={isActive}
+        aria-label={`Filter employees by ${title}`}
+        onClick={onClick}
+        className="grid h-full min-h-28 w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-2 whitespace-normal rounded-2xl p-3 text-left sm:p-4"
+      >
+        <span className="self-center text-xs font-medium leading-snug text-muted-foreground sm:text-sm">{title}</span>
+        <span className="rounded-lg bg-muted p-2 text-muted-foreground">
+          <Icon aria-hidden="true" className="size-4" />
         </span>
-
-        {isActive && (
-          <CheckCircle2
-            className="size-4"
-            style={{ color }}
-          />
-        )}
-      </div>
-
-      <div className="relative mt-3">
-        <p className="text-xs font-semibold text-slate-500">
-          {title}
-        </p>
-
-        <p
-          className="mt-1 text-3xl font-bold tracking-tight"
-          style={{ color }}
-        >
+        <span className="col-span-2 self-end text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
           {value.toLocaleString()}
-        </p>
-
-        <p className="mt-1 text-[11px] text-slate-400">
-          {subtitle}
-        </p>
-      </div>
-    </button>
+        </span>
+      </Button>
+    </Card>
   );
 }
 
 function EmployeeKpiCardSkeleton() {
   return (
-    <div className="group relative flex min-h-[142px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_25px_rgba(30,41,75,.07)]">
-      <div className="relative flex w-full items-start justify-between gap-3">
-        <Skeleton className="h-11 w-11 rounded-xl" />
+    <Card padding="none" surface="bordered" className="min-h-28 justify-between bg-card p-3 sm:p-4">
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="h-4 w-24 max-w-full" />
+        <Skeleton className="size-8 shrink-0 rounded-lg" />
       </div>
-
-      <div className="relative mt-3 space-y-2">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-8 w-16" />
-        <Skeleton className="h-2.5 w-32" />
-      </div>
-    </div>
+      <Skeleton className="h-7 w-12" />
+    </Card>
   );
 }
 
@@ -948,7 +840,7 @@ export function EmployeesWorkspace() {
         ]}
       />
 
-      <div className="w-full min-w-0 space-y-5 px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-[1680px] min-w-0 space-y-5 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
         {loadError && (
           <p
             role="alert"
@@ -958,13 +850,15 @@ export function EmployeesWorkspace() {
           </p>
         )}
 
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        {/* PAGE HEADER */}
+
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#252d55]">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               Workforce Directory
             </h1>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Browse employee profiles, teams, contacts
               and work assignments.
             </p>
@@ -985,9 +879,15 @@ export function EmployeesWorkspace() {
 
         <section
           aria-label="Employee Key Performance Indicators"
-          className="w-full min-w-0 [container-type:inline-size]"
+          aria-busy={loading}
+          className="@container w-full min-w-0"
         >
-          <div className="grid grid-cols-2 gap-4 @[900px]:grid-cols-4">
+          <div
+            className="
+              grid grid-cols-2 gap-3
+              @[48rem]:grid-cols-4
+            "
+          >
             {loading
               ? KPI_CONFIG.map((kpi) => (
                   <EmployeeKpiCardSkeleton
@@ -995,207 +895,118 @@ export function EmployeesWorkspace() {
                   />
                 ))
               : KPI_CONFIG.map((kpi) => (
-                  <EmployeeKpiCard
-                    key={kpi.key}
-                    title={kpi.title}
-                    value={kpiCounts[kpi.key]}
-                    Icon={kpi.Icon}
-                    color={kpi.color}
-                    subtitle={kpi.subtitle}
-                    isActive={kpiFilter === kpi.key}
-                    onClick={() => selectKpi(kpi.key)}
-                  />
-                ))}
+                <EmployeeKpiCard
+                  key={kpi.key}
+                  title={kpi.title}
+                  value={kpiCounts[kpi.key]}
+                  Icon={kpi.Icon}
+                  isActive={kpiFilter === kpi.key}
+                  onClick={() => selectKpi(kpi.key)}
+                />
+              ))}
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_0_rgba(30,41,75,.03),0_12px_26px_rgba(30,41,75,.06)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-0 flex-1 sm:max-w-sm">
-              {loading ? (
-                <Skeleton className="h-10 w-full rounded-xl" />
-              ) : (
-                <>
-                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+        <section aria-labelledby="directory-controls">
+          <Card padding="none" surface="glass" className="@container gap-0 bg-card">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
 
-                  <input
+
+              <div role="group" aria-label="Employee directory filters" className="grid min-w-0 basis-full gap-2 @[38rem]:grid-cols-[minmax(10rem,1fr)_auto] @[64rem]:basis-auto @[64rem]:flex-1">
+                {loading ? <Skeleton className="h-9 w-full" /> : (
+                  <Input
+                    type="search"
                     aria-label="Search Employees"
                     value={search}
-                    onChange={(event) => {
-                      setSearch(event.target.value);
-                      setPage(1);
-                    }}
+                    inputSize="sm"
+                    startIcon={<Search aria-hidden="true" />}
+                    endIcon={search && (
+                      <Button variant="ghost" type="button" aria-label="Clear search" className="size-8 p-0"
+                        onClick={() => { setSearch(""); setPage(1); }}>
+                        <X aria-hidden="true" className="size-4" />
+                      </Button>
+                    )}
+                    onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                     placeholder="Search employees..."
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-9 text-sm outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                    className="h-9 w-full [&::-webkit-search-cancel-button]:hidden"
                   />
+                )}
 
-                  {search && (
-                    <button
-                      type="button"
-                      aria-label="Clear search"
-                      onClick={() => {
-                        setSearch("");
-                        setPage(1);
-                      }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    >
-                      <X className="size-4" />
-                    </button>
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  {loading ? (
+                    <>
+                      <Skeleton className="h-9 w-36" />
+                      <Skeleton className="h-9 w-20" />
+                      <Skeleton className="h-9 w-28" />
+                    </>
+                  ) : (
+                    <>
+                      <Select value={jobTitle} onValueChange={(value) => { setJobTitle(value); setPage(1); }}>
+                        <SelectTrigger size="sm" aria-label="Filter by job title" className="h-9 w-auto min-w-28 flex-1 @[38rem]:w-40 @[38rem]:flex-none">
+                          <BriefcaseBusiness aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ALL">All Job Titles</SelectItem>
+                          {jobTitles.map((title) => <SelectItem key={title} value={title}>{title}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button type="button" variant={department === "ALL" ? "outline" : "secondary"}
+                        size="sm" className="h-9" aria-expanded={showFilters} aria-controls={showFilters ? "directory-advanced-filters" : undefined}
+                        onClick={() => setShowFilters((current) => !current)}>
+                        <Filter aria-hidden="true" className="size-4" />
+                        Filters{department !== "ALL" ? " (1)" : ""}
+                      </Button>
+                      <Button type="button" variant="ghost" size="sm" className="h-9" aria-label={exporting ? "Exporting to Excel" : "Export to Excel"} title="Export to Excel" disabled={exporting} onClick={exportExcel}>
+                        <Download aria-hidden="true" className="size-4" />
+                        <span className="hidden @[30rem]:inline">{exporting ? "Exporting…" : "Export to Excel"}</span>
+                      </Button>
+                    </>
                   )}
-                </>
-              )}
+                </div>
+              </div>
+              <ToggleGroup
+                className="ml-auto shrink-0 border-border/20"
+                type="single"
+                value={viewMode}
+                onValueChange={(value) => {
+                  if (value === "cards" || value === "table") setViewMode(value);
+                }}
+                aria-label="Employee directory display mode"
+                size="sm"
+                variant="outline"
+              >
+                <ToggleGroupItem value="cards" aria-label="Card View" title="Card View">
+                  <Icon icon="solar:grid-3x3-bold-duotone" aria-hidden="true" className="size-5" />
+                </ToggleGroupItem>
+                <ToggleGroupItem value="table" aria-label="Table View" title="Table View">
+                  <Icon icon="solar:layout-list-bold-duotone" aria-hidden="true" className="size-5" />
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {loading ? (
-                <>
-                  <Skeleton className="h-10 w-36 rounded-xl" />
-                  <Skeleton className="h-10 w-24 rounded-xl" />
-                  <Skeleton className="h-10 w-32 rounded-xl" />
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
-                    <BriefcaseBusiness className="size-4 text-slate-400" />
+            {showFilters && !loading && (
+              <div id="directory-advanced-filters" className="grid gap-1.5 border-t border-border px-3 py-3 sm:px-4">
+                <label htmlFor="employee-department-filter" className="text-sm font-medium">Department</label>
+                <Select value={department} onValueChange={(value) => { setDepartment(value); setPage(1); }}>
+                  <SelectTrigger size="md" id="employee-department-filter" className="h-10 w-full min-w-0 sm:max-w-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Departments</SelectItem>
+                    {departments.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
-                    <select
-                      aria-label="Filter by job title"
-                      value={jobTitle}
-                      onChange={(event) => {
-                        setJobTitle(event.target.value);
-                        setPage(1);
-                      }}
-                      className="max-w-[160px] bg-transparent text-xs font-medium text-[#252d55] outline-none"
-                    >
-                      <option value="ALL">
-                        All Job Titles
-                      </option>
-
-                      {jobTitles.map((title) => (
-                        <option
-                          key={title}
-                          value={title}
-                        >
-                          {title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-expanded={showFilters}
-                    onClick={() =>
-                      setShowFilters((current) => !current)
-                    }
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#252d55] hover:bg-slate-50"
-                  >
-                    <Filter className="size-4" />
-                    Filters
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={exporting}
-                    onClick={exportExcel}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-60"
-                  >
-                    <Download className="size-4" />
-
-                    {exporting
-                      ? "Exporting..."
-                      : "Export to Excel"}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {showFilters && !loading && (
-            <div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-3">
-              <label className="space-y-1 text-xs font-semibold text-slate-600">
-                Department
-
-                <select
-                  value={department}
-                  onChange={(event) => {
-                    setDepartment(event.target.value);
-                    setPage(1);
-                  }}
-                  className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal"
-                >
-                  <option value="ALL">
-                    All Departments
-                  </option>
-
-                  {departments.map((item) => (
-                    <option
-                      key={item}
-                      value={item}
-                    >
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
-
-          {exportError && (
-            <p
-              role="alert"
-              className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-            >
-              {exportError}
-            </p>
-          )}
+            {exportError && <p role="alert" className="border-t border-border px-4 py-3 text-sm text-destructive">{exportError}</p>}
+          </Card>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="tablist"
-            aria-label="Employee directory display mode"
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "cards"}
-              onClick={() => setViewMode("cards")}
-              className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-semibold transition-all duration-200 ${
-                viewMode === "cards"
-                  ? "bg-white text-[#252d55] shadow-sm"
-                  : "text-slate-500 hover:text-[#252d55]"
-              }`}
-            >
-              <LayoutGrid className="size-4" />
-              Card View
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === "table"}
-              onClick={() => setViewMode("table")}
-              className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-semibold transition-all duration-200 ${
-                viewMode === "table"
-                  ? "bg-white text-[#252d55] shadow-sm"
-                  : "text-slate-500 hover:text-[#252d55]"
-              }`}
-            >
-              <List className="size-4" />
-              Table View
-            </button>
-          </div>
-
-          {loading ? (
-            <Skeleton className="h-4 w-28" />
-          ) : (
-            <p className="text-xs font-medium text-slate-500">
-              {total} employees found
-            </p>
-          )}
-        </div>
+        {/* ==================================
+            CARD VIEW
+            ================================== */}
 
         {viewMode === "cards" && (
           <>

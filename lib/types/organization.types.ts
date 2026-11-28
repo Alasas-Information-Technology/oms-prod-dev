@@ -172,6 +172,7 @@ export interface OrgUnitSummaryDto {
   allowsBudget?: boolean;
   allowsRequisition?: boolean;
   sortOrder: number;
+  createdAt?: string | null;
   effectiveFrom: string;
   effectiveTo?: string | null;
   isActive: boolean;

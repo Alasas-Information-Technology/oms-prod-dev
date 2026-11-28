@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from "react";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import {
   render,

@@ -1,15 +1,6 @@
 'use client';
 
-import * as React from 'react';
-import {
-  Activity,
-  AlertCircle,
-  Calendar,
-  ChevronRight,
-  History,
-  RefreshCw,
-  User,
-} from 'lucide-react';
+import { Activity, AlertCircle, ChevronRight, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

@@ -31,7 +31,6 @@ import { useState } from "react";
 import RHFInput from "@/components/ui/formfields/RHFInput";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, LoaderPinwheel } from "lucide-react";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import { InfinityLoop } from "../loading-ui/infinity";
@@ -43,6 +42,10 @@ const schema = z.object({
 });
 
 type FormFields = z.infer<typeof schema>;
+
+
+
+const SIGNOUT_OLDEST_MSG = `You are already logged in on too many devices. Would you like to log out of the oldest one to continue here?`
 
 export function LoginForm({
   className,
@@ -72,7 +75,7 @@ export function LoginForm({
     try {
       const sanitizedUsername = data.Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, data.Password);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
+      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
     } catch (err: any) {
       if (err.code === "CONFIRM_REVOKE_OLDEST" || err.message === "CONFIRM_REVOKE_OLDEST") {
         setShowRevokeConfirm(true);
@@ -89,7 +92,7 @@ export function LoginForm({
       const sanitizedUsername = form.getValues().Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, form.getValues().Password, true);
       setShowRevokeConfirm(false);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app";
+      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
     } catch (err: any) {
       setShowRevokeConfirm(false);
       setError("Invalid work email or password. Please check your credentials.");
@@ -100,8 +103,8 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="relative overflow-hidden border-border/50 shadow-sm! py-10 px-6">
-        <CardHeader className="flex flex-col gap-0 mb-6">
+      <Card className="relative overflow-hidden border-border/50 shadow-sm! px-4 py-6 sm:px-6 sm:py-10">
+        <CardHeader className="mb-3 flex flex-col gap-0 sm:mb-6">
           <CardDescription className="text-muted-foreground text-md">
             Welcome to DIEZ OMS
           </CardDescription>
@@ -138,12 +141,12 @@ export function LoginForm({
                   name="Password"
                   label="Password"
                   type="password"
-                  placeholder="*********"
+                  placeholder="Enter your password"
                 />
                 <div className="flex justify-end mt-2">
                   <a
-                    href="#"
-                    className="text-sm underline-offset-4 hover:underline"
+                    href="mailto:support@diez.ae?subject=Password%20Reset%20Request"
+                    className="text-sm underline-offset-4 hover:underline text-muted-foreground hover:text-primary transition-colors"
                   >
                     Forgot your password?
                   </a>
@@ -175,8 +178,8 @@ export function LoginForm({
         </CardContent>
       </Card>
       {/* <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        By clicking continue, you agree to our <a href="/#security">Terms of Service</a>{" "}
+        and <a href="/#security">Privacy Policy</a>.
       </FieldDescription> */}
 
       <AlertDialog open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
@@ -184,7 +187,7 @@ export function LoginForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Maximum Sessions Reached</AlertDialogTitle>
             <AlertDialogDescription>
-              You have reached the maximum number of active sessions. Do you want to sign out from your oldest session to continue logging in?
+              {SIGNOUT_OLDEST_MSG}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -197,7 +200,7 @@ export function LoginForm({
               disabled={isRevoking}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isRevoking ? <span className="flex item-center!"> <Loader2 className="animate-spin" /> Signing Out Oldest...</span> : "Yes, Sign Out Oldest"}
+              {isRevoking ? <span className="flex items-center!"> <Loader variant="morph" className="mr-2" size={18} label="Signing out..." /> Signing out...</span> : "Yes, Sign Out Oldest"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

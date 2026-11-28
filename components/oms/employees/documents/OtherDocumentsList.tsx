@@ -1,19 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import {
-  FileText,
-  Plus,
-  Eye,
-  RefreshCw,
-  History,
-  MoreVertical,
-  Edit2,
-  Trash2,
-  Lock,
-  Search,
-  Filter,
-} from "lucide-react";
+import { FileText, Plus, Eye, RefreshCw, History, MoreVertical, Edit2, Trash2, Lock, Search } from "lucide-react";
 import type {
   EmployeeDocumentItem,
   DocumentType,

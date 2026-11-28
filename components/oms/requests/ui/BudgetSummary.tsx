@@ -1,17 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChevronUp,
-  FileSpreadsheet,
-  MoreVertical,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { useState } from "react";
+import { AlertCircle, CheckCircle2, ChevronUp, FileSpreadsheet, TrendingUp, Users } from "lucide-react";
 import { Amount } from "@/components/budget/Amount";
 import NumberFlow from "@number-flow/react";
 import type { RequestSummaryResult, LineShareItem } from "@/lib/requisition/types";

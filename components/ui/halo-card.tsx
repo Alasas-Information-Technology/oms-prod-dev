@@ -377,16 +377,16 @@ const HaloCard = forwardRef<HTMLDivElement, HaloCardProps>(function HaloCard(
           className={cn(
             "relative z-0 flex flex-col gap-6 rounded-[15px] border border-border/90",
             "shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_1px_2px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.05)]",
-            "dark:border-border dark:shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_1px_2px_rgba(0,0,0,0.35),0_4px_20px_rgba(0,0,0,0.35)]",
+            "dark:border-border/55 dark:shadow-none",
             "outline-none transition-[background-color,backdrop-filter,border-color,box-shadow] duration-200 ease-out",
             interactive &&
               "fine-hover:hover:border-ring/50 fine-hover:hover:shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_1px_2px_rgba(0,0,0,0.09),0_4px_14px_rgba(0,0,0,0.11)]",
             interactive &&
-              "dark:fine-hover:hover:border-zinc-500/60 dark:fine-hover:hover:shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_1px_2px_rgba(0,0,0,0.42),0_4px_20px_rgba(0,0,0,0.48)]",
+              "dark:fine-hover:hover:border-border/75 dark:fine-hover:hover:shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_1px_2px_rgba(0,0,0,0.42),0_4px_20px_rgba(0,0,0,0.48)]",
             interactive &&
               "focus-within:border-ring/70 focus-within:shadow-[0_1px_0_rgba(255,255,255,0.14)_inset,0_1px_2px_rgba(0,0,0,0.09),0_4px_14px_rgba(0,0,0,0.11)]",
             interactive &&
-              "dark:focus-within:border-zinc-500/55 dark:focus-within:shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_1px_2px_rgba(0,0,0,0.42),0_4px_20px_rgba(0,0,0,0.48)]",
+              "dark:focus-within:border-ring/30 dark:focus-within:shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_1px_2px_rgba(0,0,0,0.42),0_4px_20px_rgba(0,0,0,0.48)]",
             translucent && "backdrop-blur-xl backdrop-saturate-150",
             padding !== "none" && paddingClass[padding]
           )}
@@ -566,7 +566,7 @@ const HaloCardButton = forwardRef<HTMLButtonElement, HaloCardButtonProps>(
                 "dark:border-border dark:bg-muted dark:text-foreground",
                 "fine-hover:hover:border-ring/50 fine-hover:hover:bg-accent fine-hover:hover:text-accent-foreground",
                 "outline-none transition-[background-color,border-color,box-shadow,color,transform] duration-200 ease-out",
-                "focus-visible:border-ring/70 focus-visible:ring-2 focus-visible:ring-ring/30 dark:focus-visible:border-zinc-500/45",
+                "focus-visible:border-ring/70 focus-visible:ring-2 focus-visible:ring-ring/30 dark:focus-visible:border-ring dark:focus-visible:ring-ring/75",
                 "enabled:active:scale-[0.96] motion-reduce:enabled:active:scale-100",
                 "disabled:pointer-events-none disabled:opacity-50",
                 size === "icon"
@@ -617,11 +617,11 @@ const HaloCardButton = forwardRef<HTMLButtonElement, HaloCardButtonProps>(
               "relative flex min-w-0 select-none items-center justify-center rounded-full",
               "border border-border/90",
               "shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_1px_2px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.05)]",
-              "dark:border-border dark:shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_1px_2px_rgba(0,0,0,0.35),0_4px_20px_rgba(0,0,0,0.35)]",
+              "dark:border-border/55 dark:shadow-none",
               "outline-none transition-[transform,background-color,backdrop-filter,border-color,box-shadow] duration-200 ease-out",
               "fine-hover:hover:border-ring/50 fine-hover:hover:shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_2px_6px_rgba(0,0,0,0.06),0_8px_24px_rgba(0,0,0,0.08)]",
-              "dark:fine-hover:hover:border-zinc-500/60 dark:fine-hover:hover:shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_4px_12px_rgba(0,0,0,0.45),0_12px_32px_rgba(0,0,0,0.45)]",
-              "focus-visible:border-ring/70 focus-visible:ring-2 focus-visible:ring-ring/30 dark:focus-visible:border-zinc-500/45",
+              "dark:fine-hover:hover:border-border/75 dark:fine-hover:hover:shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_4px_12px_rgba(0,0,0,0.45),0_12px_32px_rgba(0,0,0,0.45)]",
+              "focus-visible:border-ring/70 focus-visible:ring-2 focus-visible:ring-ring/30 dark:focus-visible:border-ring dark:focus-visible:ring-ring/75",
               "enabled:active:scale-[0.96] motion-reduce:enabled:active:scale-100",
               "disabled:pointer-events-none disabled:opacity-50",
               "backdrop-blur-xl backdrop-saturate-150",

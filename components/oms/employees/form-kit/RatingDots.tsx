@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { Rating } from "@/components/ui/rating";
 import { Star } from "lucide-react";

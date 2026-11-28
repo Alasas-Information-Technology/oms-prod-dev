@@ -1,17 +1,13 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import {
   Clock,
   AlertTriangle,
-  User,
-  Building,
+  ChevronDown,
   CheckCircle2,
   XCircle,
-  FileText,
   ChevronRight,
-  ExternalLink,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +21,7 @@ interface HubRowCardProps {
   selected?: boolean;
   onToggleSelect?: (taskId: string) => void;
   showCheckbox?: boolean;
+  grouped?: boolean;
 }
 
 function formatMinorUnits(amountMinor?: number | null, currency = "AED"): string {
@@ -118,6 +115,7 @@ export function HubRowCard({
   selected = false,
   onToggleSelect,
   showCheckbox = false,
+  grouped = false,
 }: HubRowCardProps) {
   const isActionable = Boolean(item.myTask);
   const dueInfo = formatDueStatus(item.ageDays, item.dueAt, item.overdue);
@@ -128,54 +126,52 @@ export function HubRowCard({
     ? `${item.link}${item.link.includes("?") ? "&" : "?"}review=1`
     : item.link;
 
+  const prefix = item.parent?.code && item.parent.code + " · ";
+  const title = prefix && item.title.startsWith(prefix) ? item.title.slice(prefix.length) : item.title;
+  const waitingOn = item.waitingOn?.map(person => person.name).join(", ");
   return (
-    <div
-      className={cn(
-        "group relative flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border bg-card transition-all shadow-xs",
-        selected ? "border-primary/60 bg-primary/[0.02] ring-1 ring-primary/30" : "border-border hover:border-border/80 hover:shadow-sm",
-        item.overdue && !selected && "border-l-4 border-l-destructive",
-      )}
-    >
-      {/* Left side: Checkbox + Details */}
-      <div className="flex items-start gap-3.5 flex-1 min-w-0">
-        {showCheckbox && isActionable && onToggleSelect && (
-          <div className="pt-1 shrink-0">
-            <Checkbox
-              checked={selected}
-              onCheckedChange={() => onToggleSelect(item.myTask!.taskId)}
-              aria-label={`Select ${item.title}`}
-              className="h-5 w-5 rounded-md border-border"
-            />
-          </div>
+    <article className={cn(
+      "min-w-0 bg-card p-4 sm:p-5 motion-safe:transition-colors focus-within:bg-muted/20",
+      !grouped && "rounded-xl border border-border",
+      selected && "bg-primary/5",
+    )}>
+      <div className="flex items-start gap-3">
+        {showCheckbox && item.myTask && onToggleSelect && (
+          <Checkbox className="mt-1" checked={selected} onCheckedChange={() => onToggleSelect(item.myTask!.taskId)} aria-label={`Select ${title}`} />
         )}
-
-        <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-          {/* Header Row: Parent Code, Stage Chip, Status, Delegation Badge */}
-          <div className="flex flex-wrap items-center gap-2">
-            {item.parent?.code && (
-              <Link
-                href={item.link}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-muted hover:bg-muted/80 text-foreground transition-colors border border-border"
-              >
-                <FileText className="h-3 w-3 text-muted-foreground" />
-                <span>{item.parent.code}</span>
-              </Link>
-            )}
-
-            {/* Current Step / Stage Chip */}
-            {item.currentStep && (
-              <Badge
-                variant="outline"
-                className="text-xs px-2 py-0.5 font-medium border-accent/30 bg-accent/10 text-accent-dark dark:text-accent-light"
-              >
-                Stage {item.currentStep.stage}: {item.currentStep.label}
-              </Badge>
-            )}
-
-            {/* Status Chip */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            {!grouped && item.parent?.code && <Link href={item.link} className="font-medium text-muted-foreground hover:underline">{item.parent.code}</Link>}
             {getStatusBadge(item.status)}
-
-            {/* Summary Chips (Route, Advice Overruled, etc.) */}
+            {item.myTask?.actingFor && <ActingForBadge actingFor={item.myTask.actingFor} />}
+          </div>
+          <h3 className="mt-2 break-words text-lg font-semibold leading-snug tracking-tight">
+            <Link href={actionHref} className="hover:underline underline-offset-4">{title}</Link>
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{item.requester.name}{item.subtitle && ` · ${item.subtitle}`}</p>
+        </div>
+        {item.amountMinor != null && <p className="hidden text-right font-semibold tabular-nums sm:block">{formatMinorUnits(item.amountMinor, item.currency)}</p>}
+      </div>
+      {item.amountMinor != null && <p className="mt-3 font-semibold tabular-nums sm:hidden">{formatMinorUnits(item.amountMinor, item.currency)}</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <span className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", dueInfo.tone === "danger" && "text-destructive", dueInfo.tone === "warning" && "text-amber-700 dark:text-amber-300")}>
+          {dueInfo.tone === "danger" ? <AlertTriangle className="size-3.5" /> : <Clock className="size-3.5" />}
+          {dueInfo.label}
+        </span>
+        <Button asChild size="sm" variant={isActionable ? "default" : "outline"}>
+          <Link href={actionHref}>{isActionable ? "Review request" : "View details"}<ChevronRight className="size-3.5" /></Link>
+        </Button>
+      </div>
+      <details className="group/detail mt-2">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+          Approval details<ChevronDown className="size-3.5 motion-safe:transition-transform group-open/detail:rotate-180" />
+        </summary>
+        <dl className="mt-3 grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs text-muted-foreground">Requested by</dt><dd>{item.requester.name}{item.requester.orgUnit && ` · ${item.requester.orgUnit}`}</dd></div>
+          {item.currentStep && <div><dt className="text-xs text-muted-foreground">Approval stage</dt><dd>{item.currentStep.stage} · {item.currentStep.label}</dd></div>}
+          {waitingOn && item.status === "ACTIVE" && <div><dt className="text-xs text-muted-foreground">Waiting on</dt><dd>{waitingOn}</dd></div>}
+        </dl>
+        {summaryChips.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">
             {summaryChips.map((chip, idx) => {
               const lower = chip.toLowerCase();
               const isOverruled = lower.includes("overruled");
@@ -214,106 +210,8 @@ export function HubRowCard({
               );
             })}
 
-            {/* Delegation Badge if holding task on behalf of someone */}
-            {item.myTask?.actingFor && (
-              <ActingForBadge actingFor={item.myTask.actingFor} />
-            )}
-          </div>
-
-          {/* Title and Subtitle */}
-          <div>
-            <Link
-              href={actionHref}
-              className="text-sm font-semibold text-foreground hover:text-primary transition-colors leading-snug line-clamp-1 group-hover:underline"
-            >
-              {item.title}
-            </Link>
-            {item.subtitle && (
-              <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                {item.subtitle}
-              </div>
-            )}
-          </div>
-
-          {/* Metadata Row: Requester, Unit, Cost, Waiting On, Age/Due */}
-          <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-muted-foreground pt-1">
-            {/* Requester & Org Unit */}
-            <div className="flex items-center gap-1 shrink-0">
-              <User className="h-3.5 w-3.5 text-muted-foreground/80" />
-              <span className="font-medium text-foreground">{item.requester.name}</span>
-              {item.requester.orgUnit && (
-                <>
-                  <span className="text-muted-foreground/50">·</span>
-                  <span className="truncate max-w-[140px]">{item.requester.orgUnit}</span>
-                </>
-              )}
-            </div>
-
-            {/* Cost */}
-            {item.amountMinor !== undefined && item.amountMinor !== null && (
-              <div className="flex items-center gap-1 font-semibold text-foreground shrink-0">
-                <span className="text-muted-foreground/50">·</span>
-                <span>{formatMinorUnits(item.amountMinor, item.currency)}</span>
-              </div>
-            )}
-
-            {/* Waiting On Approvers */}
-            {item.waitingOn && item.waitingOn.length > 0 && item.status === "ACTIVE" && (
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="text-muted-foreground/50">·</span>
-                <span className="text-muted-foreground">Waiting on:</span>
-                <span className="font-medium text-foreground">
-                  {item.waitingOn.slice(0, 3).map((w) => w.name).join(", ")}
-                  {item.waitingOn.length > 3 && ` +${item.waitingOn.length - 3}`}
-                </span>
-              </div>
-            )}
-
-            {/* Age & Due Date Status */}
-            <div
-              className={cn(
-                "flex items-center gap-1 shrink-0",
-                dueInfo.tone === "danger" && "text-destructive font-medium",
-                dueInfo.tone === "warning" && "text-amber-700 dark:text-amber-400 font-medium",
-              )}
-            >
-              <span className="text-muted-foreground/50">·</span>
-              {dueInfo.tone === "danger" ? (
-                <AlertTriangle className="h-3.5 w-3.5" />
-              ) : (
-                <Clock className="h-3.5 w-3.5" />
-              )}
-              <span>{dueInfo.label}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Right side: Action Button (44px min height) */}
-      <div className="flex items-center justify-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-border/50">
-        {isActionable ? (
-          <Button
-            asChild
-            className="h-11 min-h-[44px] px-5 gap-1.5 font-semibold text-xs bg-primary hover:bg-primary-dark text-primary-foreground shadow-xs transition-all"
-          >
-            <Link href={actionHref}>
-              <span>Review & approve</span>
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        ) : (
-          <Button
-            asChild
-            variant="outline"
-            className="h-11 min-h-[44px] px-4 gap-1.5 font-medium text-xs border-border bg-card dark:bg-background hover:bg-muted text-foreground transition-all"
-          >
-            <Link href={actionHref}>
-              <span>View details</span>
-              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-            </Link>
-          </Button>
-        )}
-      </div>
-    </div>
+        </div>}
+      </details>
+    </article>
   );
 }

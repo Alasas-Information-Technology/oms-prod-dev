@@ -5,15 +5,8 @@
  * status aggregation per OMS v3 requirements.
  */
 
-import {
-  ApprovalGate,
-  LineStatus,
-  Position,
-  RequestLine,
-  RequestStatus,
-  StatusEvent,
-} from "./requisition.types";
-import { calculateLineTotal, calculatePerPersonCost } from "./cost-helpers";
+import { LineStatus, Position, RequestLine, RequestStatus } from "./requisition.types";
+import { calculatePerPersonCost } from "./cost-helpers";
 
 export interface LineAction {
   id: string;

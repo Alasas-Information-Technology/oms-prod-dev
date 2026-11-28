@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Clock, Plus, Sparkles } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import {
   InterviewCandidate,
   InterviewProposedSlot,

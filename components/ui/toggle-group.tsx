@@ -28,7 +28,8 @@ function ToggleGroup({
       data-variant={variant}
       data-size={size}
       className={cn(
-        "group/toggle-group flex w-fit items-center rounded-sm data-[variant=outline]:shadow-xs",
+        "group/toggle-group flex w-fit items-center data-[orientation=vertical]:flex-col",
+        variant === "outline" && "gap-0.5 rounded-lg border border-border bg-muted/45 p-0.5",
         className,
       )}
       {...props}
@@ -49,18 +50,21 @@ function ToggleGroupItem({
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
   VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext);
+  const itemVariant = context.variant ?? variant;
 
   return (
     <ToggleGroupPrimitive.Item
       data-slot="toggle-group-item"
-      data-variant={context.variant || variant}
+      data-variant={itemVariant}
       data-size={context.size || size}
       className={cn(
         toggleVariants({
-          variant: context.variant || variant,
+          variant: itemVariant,
           size: context.size || size,
         }),
-        "min-w-0 flex-1 shrink-0 rounded-none shadow-none first:rounded-l-sm last:rounded-r-sm focus:z-10 focus-visible:z-10 data-[variant=outline]:border-l-0 data-[variant=outline]:first:border-l",
+        "flex-1 shrink-0 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none",
+        itemVariant === "outline" &&
+        "rounded-md border-transparent text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:border-border data-[state=on]:bg-card data-[state=on]:text-primary!",
         className,
       )}
       {...props}

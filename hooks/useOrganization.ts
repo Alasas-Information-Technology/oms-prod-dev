@@ -109,8 +109,8 @@ export function useOrgUnits(
   });
 }
 
-export function useOrgUnitTree(
-  options?: Omit<UseQueryOptions<OrgUnitTreeNodeDto[], Error>, 'queryKey' | 'queryFn'>,
+export function useOrgUnitTree<T = OrgUnitTreeNodeDto[]>(
+  options?: Omit<UseQueryOptions<OrgUnitTreeNodeDto[], Error, T>, 'queryKey' | 'queryFn'>,
 ) {
   return useQuery({
     queryKey: orgKeys.tree(),

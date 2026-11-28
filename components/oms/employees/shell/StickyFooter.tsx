@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import { ArrowLeft, ArrowRight, UserCheck, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, UserCheck } from "lucide-react";
 import type { FormMode } from "@/lib/employees/form/types";
 
 export interface StickyFooterProps {

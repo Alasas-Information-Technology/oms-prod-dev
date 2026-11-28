@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, Coins, FileText, Trash2, Users } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";

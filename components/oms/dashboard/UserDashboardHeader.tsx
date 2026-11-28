@@ -56,7 +56,7 @@ export function UserDashboardHeader({
   userName = "Admin",
 }: UserDashboardHeaderProps) {
   return (
-    <section className="relative w-full overflow-hidden rounded-[18px] border border-[#e2e5eb] bg-white">
+    <section className="relative w-full overflow-hidden rounded-[18px] border border-[#e2e5eb] dark:border-border bg-white">
 
       <div className="grid min-h-[240px] grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(240px,34%)]">
 
@@ -67,7 +67,7 @@ export function UserDashboardHeader({
           {/* WELCOME HEADING */}
 
           <div>
-            <h1 className="text-[25px] font-bold tracking-tight text-[#17254a] sm:text-[27px]">
+            <h1 className="text-[25px] font-bold tracking-tight text-[#17254a] dark:text-foreground sm:text-[27px]">
               Welcome, {userName} 👋
             </h1>
 
@@ -100,7 +100,7 @@ export function UserDashboardHeader({
                       </p>
                     </div>
 
-                    <p className="mt-2 text-[32px] font-medium leading-none text-[#17254a]">
+                    <p className="mt-2 text-[32px] font-medium leading-none text-[#17254a] dark:text-foreground">
                       {metric.value}
                     </p>
 

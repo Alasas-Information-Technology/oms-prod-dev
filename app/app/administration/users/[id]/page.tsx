@@ -101,7 +101,6 @@ function UserDetailPageContent() {
   const [isAddOverrideOpen, setIsAddOverrideOpen] = React.useState(false);
   const [isCreateDelegationOpen, setIsCreateDelegationOpen] = React.useState(false);
   const [isForceChangePasswordOpen, setIsForceChangePasswordOpen] = React.useState(false);
-  const [copiedField, setCopiedField] = React.useState<string | null>(null);
 
   // Immediate Action Dialogs (Moved into UserProfileCard, only keeping unused state references to not break existing callbacks for now, will clean up)
   const [showDeactivateConfirm, setShowDeactivateConfirm] = React.useState(false);
@@ -137,7 +136,7 @@ function UserDetailPageContent() {
 
   const { data: effectivePerms, isLoading: isPermsLoading, refetch: refetchPerms } =
     useEffectivePermissions(userId);
-  const { data: delegationsData, refetch: refetchDelegations } = useUserDelegations(userId);
+  const { data: delegationsData } = useUserDelegations(userId);
   const delegations: IDelegationDto[] = Array.isArray(delegationsData)
     ? delegationsData
     : Array.isArray((delegationsData as any)?.data)
@@ -300,18 +299,6 @@ function UserDetailPageContent() {
     if (Array.isArray((effectivePerms as any).data)) return (effectivePerms as any).data.length;
     return 0;
   }, [effectivePerms]);
-
-  const invitationSentDate = React.useMemo(() => {
-    if (!user?.createdAt) return null;
-    try {
-      const parsed = new Date(user.createdAt);
-      return !isNaN(parsed.getTime())
-        ? formatDistanceToNow(parsed, { addSuffix: true })
-        : null;
-    } catch {
-      return null;
-    }
-  }, [user?.createdAt]);
 
   // Mutations
   const deactivateMutation = useDeactivateUser();
@@ -531,21 +518,6 @@ function UserDetailPageContent() {
   };
 
   // Immediate Action Handlers (Overview Tab)
-  const handleToggleActive = async (checked: boolean) => {
-    if (!checked) {
-      setShowDeactivateConfirm(true);
-    } else {
-      try {
-        await reactivateMutation.mutateAsync(userId);
-        toast.success(`Access turned on for ${displayName}.`);
-        refetchUser();
-      } catch (err: any) {
-        const errorCode = err?.response?.data?.code || err?.code;
-        toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
-      }
-    }
-  };
-
   const handleConfirmDeactivate = async () => {
     try {
       setShowDeactivateConfirm(false);
@@ -562,17 +534,6 @@ function UserDetailPageContent() {
     try {
       await unlockMutation.mutateAsync(userId);
       toast.success(`Account unlocked for ${displayName}.`);
-      refetchUser();
-    } catch (err: any) {
-      const errorCode = err?.response?.data?.code || err?.code;
-      toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
-    }
-  };
-
-  const handleResendInvite = async () => {
-    try {
-      await inviteMutation.mutateAsync({ id: userId, resend: true });
-      toast.success(`Onboarding invitation re-sent to ${user?.email}.`);
       refetchUser();
     } catch (err: any) {
       const errorCode = err?.response?.data?.code || err?.code;
@@ -598,15 +559,6 @@ function UserDetailPageContent() {
     } catch (err: any) {
       const errorCode = err?.response?.data?.code || err?.code;
       toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
-    }
-  };
-
-  const copyToClipboard = (text: string, fieldName: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedField(fieldName);
-      toast.success(`Copied ${fieldName} to clipboard`);
-      setTimeout(() => setCopiedField(null), 2000);
     }
   };
 
@@ -647,31 +599,19 @@ function UserDetailPageContent() {
     );
   }
 
-  const initials =
-    (user.profile?.firstName?.[0] || "") + (user.profile?.lastName?.[0] || "") ||
-    user.username.substring(0, 2).toUpperCase();
-
   const userStatus = computeUserStatus(user);
-  const isLocked = userStatus === "LOCKED";
-  const isInvited = userStatus === "INVITED";
-  const isActive = Boolean(user.isActive);
 
   const activeRoleList = serverRoles.filter((r) => r.isActive !== false);
   const primaryRoleCode = activeRoleList[0]?.roleCode || user.roles?.[0];
   const activeRolesCount = activeRoleList.length;
 
   const activeScopeList = serverScopes.filter((s) => s.isActive !== false);
-  const primaryScope = activeScopeList[0];
   const activeScopesCount = activeScopeList.length;
 
   const activeDelegationsList = delegations.filter((d: IDelegationDto) => d.isActive);
   const delegationsCount = activeDelegationsList.length;
 
   const canManageActive = can("USER.DEACTIVATE") || can("USER.REACTIVATE");
-  const canUnlock = can("USER.UNLOCK");
-  const canInvite = can("USER.INVITE");
-  const canResetPassword = can("USER.RESET_PASSWORD");
-  const canRevokeSessions = can("USER.UPDATE") || can("USER.DEACTIVATE");
 
   return (
     <div className="p-6 space-y-6 animate-in fade-in-50 duration-200">

@@ -1,22 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  AlertTriangle,
-  Archive,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  GitCompare,
-  History,
-  RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
-  Undo2,
-  X,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, Archive, CheckCircle2, Clock, GitCompare, History, RotateCcw, ShieldAlert, ShieldCheck, Undo2, X } from "lucide-react";
 
 import { usePermission } from "@/hooks/usePermission";
 import {

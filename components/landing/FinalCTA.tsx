@@ -50,9 +50,9 @@ export function FinalCTA() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="rounded-md h-13 sm: px-8 text-base font-semibold bg-white/50 dark:bg-card/50 backdrop-blur-sm border-border/80 hover:bg-white dark:hover:bg-card hover:shadow-md transition-all duration-300 w-full sm:w-auto">
-            <Link href="#">
+            <a href="mailto:info@diez.ae">
               Contact Us
-            </Link>
+            </a>
           </Button>
         </motion.div>
         

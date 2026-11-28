@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useFormContext } from "react-hook-form";
 import {
   KeyRound,
@@ -40,11 +39,11 @@ export function AuthenticationPoliciesCard() {
   return (
     <div className="space-y-6">
       {/* ── 1. Token Lifecycles Card ── */}
-      <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+      <Card className="rounded-xl border border-border bg-card shadow-none">
         <CardHeader className="pb-4 border-b border-border/50">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <div className="size-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                 <KeyRound className="size-4" />
               </div>
               <div>
@@ -56,7 +55,7 @@ export function AuthenticationPoliciesCard() {
                 </CardDescription>
               </div>
             </div>
-            <Badge variant="outline" className="text-[15px] font-semibold bg-primary/5 text-primary border-primary/20">
+            <Badge variant="outline" className="text-xs font-medium bg-muted text-foreground border-border">
               JWT HMAC-SHA256
             </Badge>
           </div>
@@ -201,11 +200,11 @@ export function AuthenticationPoliciesCard() {
       </Card>
 
       {/* ── 2. Account Lockout Defenses Card ── */}
-      <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+      <Card className="rounded-xl border border-border bg-card shadow-none">
         <CardHeader className="pb-4 border-b border-border/50">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <div className="size-8 shrink-0 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                 <Lock className="size-4" />
               </div>
               <div>

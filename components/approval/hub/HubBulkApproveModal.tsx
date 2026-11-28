@@ -1,14 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  CheckCircle2,
-  AlertTriangle,
-  Loader2,
-  FileText,
-  User,
-  ShieldCheck,
-} from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import {
   Dialog,
   DialogContent,

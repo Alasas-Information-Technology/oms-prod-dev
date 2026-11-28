@@ -6,7 +6,6 @@
  * Unknown types gracefully fall back to default rendering.
  */
 
-import React from "react";
 import {
   FileText,
   Layers,

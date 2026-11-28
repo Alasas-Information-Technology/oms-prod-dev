@@ -19,22 +19,16 @@ import {
   FileText,
   Wallet,
   Users,
-  UserPlus,
   Store,
   BarChart3,
   Settings,
   ShieldCheck,
-  Network,
-  UserCheck,
-  Lock,
-  ShoppingCart,
-  Sliders,
-  Database,
   UserRound,
   FolderOpen,
   Building2,
   Clock3,
-  BriefcaseBusiness
+  Compass,
+  BriefcaseBusiness,
 } from "lucide-react";
 
 
@@ -540,6 +534,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         isPermitted: (ctx) => {
           if (isSuperAdmin(ctx)) return true;
           if (isPureSystemAdmin(ctx)) return false;
+          if (userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REVIEW")) return true;
           const hasPerm =
             userHasPermission(ctx.permissions, "VENDOR.VIEW") ||
             userHasPermission(ctx.permissions, "PROCUREMENT.VIEW");
@@ -551,7 +546,23 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           return hasPerm && hasEligibleRole;
         },
         items: [
-          { id: "sub-vendors-directory", title: "Directory", url: "/app/vendors" },
+          {
+            id: "sub-vendors-directory",
+            title: "Directory",
+            url: "/app/vendors",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "VENDOR.VIEW") ||
+              userHasPermission(ctx.permissions, "PROCUREMENT.VIEW"),
+          },
+          {
+            id: "sub-vendor-documents-review",
+            title: "Vendor documents to check",
+            url: "/app/vendor-documents",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REVIEW"),
+          },
           {
             id: "sub-procurement-portal",
             title: "Procurement Portal",
@@ -560,6 +571,39 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               isSuperAdmin(ctx) ||
               userHasPermission(ctx.permissions, "PROCUREMENT.VIEW") ||
               userHasRole(ctx.roles, ["PROCUREMENT_OFFICER", "PROCUREMENT", "VENDOR_MANAGER"]),
+          },
+        ],
+      },
+      {
+        id: "nav-sourcing",
+        title: "Sourcing",
+        url: "/app/sourcing",
+        icon: Compass,
+        isPermitted: (ctx) => {
+          if (isSuperAdmin(ctx)) return true;
+          if (isPureSystemAdmin(ctx)) return false;
+          return (
+            userHasPermission(ctx.permissions, "SOURCING_MANAGE_OWN") ||
+            userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL")
+          );
+        },
+        items: [
+          {
+            id: "sub-my-sourcing",
+            title: "My sourcing",
+            url: "/app/sourcing",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "SOURCING_MANAGE_OWN") ||
+              userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
+          },
+          {
+            id: "sub-sourcing-overview",
+            title: "Overview",
+            url: "/app/sourcing/overview",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
           },
         ],
       },
@@ -674,13 +718,25 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
       userHasPermission(ctx.permissions, "SECURITY.VIEW") ||
       userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
-      userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN"),
+      userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN") ||
+      userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
+      userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL") ||
+      userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE"),
     items: [
       {
         id: "nav-settings-group",
         title: "Settings",
         icon: Settings,
         items: [
+          {
+            id: "sub-sourcing-settings",
+            title: "Sourcing Settings",
+            url: "/app/settings/sourcing",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
+              userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
+          },
           {
             id: "sub-requisition-settings",
             title: "Requisition Settings",
@@ -693,15 +749,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           },
           {
             id: "sub-approval-settings",
-            title: "Approval Settings",
+            title: "Approvals",
             url: "/app/settings/approvals",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "EXECUTIVE", "MANAGER"]) ||
-              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
-              userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
-              userHasPermission(ctx.permissions, "APPROVAL.VIEW") ||
-              userHasPermission(ctx.permissions, "APPROVAL_VIEW_OWN"),
+            isPermitted: (ctx) => userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW"),
           },
           {
             id: "sub-document-types-settings",
@@ -712,6 +762,14 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_MANAGER"]) ||
               userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
               userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN"),
+          },
+          {
+            id: "sub-vendor-documents-settings",
+            title: "Vendor documents",
+            url: "/app/settings/vendor-documents",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE"),
           },
           {
             id: "sub-security-settings",

@@ -17,11 +17,7 @@ import {
   InterviewEvaluationSubmitResponse,
   InterviewEvaluationError,
 } from "@/src/types/interview-evaluation";
-import {
-  MOCK_INTERVIEW_EVALUATION_FIXTURES,
-  FIXTURE_EVALUATION_REFERENCE,
-  getInterviewEvaluationFixture,
-} from "./fixtures";
+import { MOCK_INTERVIEW_EVALUATION_FIXTURES, getInterviewEvaluationFixture } from "./fixtures";
 import { useDebounce } from "@/hooks/useDebounce";
 
 /**

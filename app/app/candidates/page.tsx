@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense } from "react";
+import { Suspense } from "react";
 import { CandidatePipelineWorkspace } from "@/components/oms/candidates/CandidatePipelineWorkspace";
 import { Loader2 } from "lucide-react";
 

@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Amount } from "@/components/budget/Amount";
 import { RevisedPositionRow } from "@/src/types/budget-amendment";

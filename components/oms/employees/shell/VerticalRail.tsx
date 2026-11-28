@@ -1,17 +1,6 @@
 "use client";
 
-import React from "react";
-import {
-  Check,
-  AlertTriangle,
-  CheckCircle2,
-  MinusCircle,
-  CircleDot,
-  CircleDashed,
-  Lock,
-  Circle,
-  ChevronDown,
-} from "lucide-react";
+import { Check, AlertTriangle, CheckCircle2, MinusCircle, CircleDot, CircleDashed, Lock, Circle } from "lucide-react";
 import type {
   FormStepDef,
   FormSectionDef,

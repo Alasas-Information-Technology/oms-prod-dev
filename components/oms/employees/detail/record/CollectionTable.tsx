@@ -1,7 +1,6 @@
 'use client';
 
 import { SkillRating } from "../../form-kit/SkillRating";
-import * as React from 'react';
 import Link from 'next/link';
 import { formatDate } from '@/lib/datetime';
 import { employeeFixLink } from '@/lib/employees/detail/overview-fields';

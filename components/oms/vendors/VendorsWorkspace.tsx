@@ -113,12 +113,12 @@ function VendorCard({
         group flex h-full min-w-0 flex-col
         overflow-hidden rounded-2xl
         border border-slate-200
-        bg-gradient-to-br from-white via-white to-slate-50
+        bg-gradient-to-br from-white via-white to-slate-50 dark:bg-card dark:bg-none dark:border-border/60 dark:shadow-none
         p-4
         shadow-[0_4px_0_rgba(30,41,75,0.04),0_10px_18px_rgba(30,41,75,0.075)]
         transition-all duration-300 ease-out
         hover:-translate-y-1
-        hover:shadow-[0_7px_0_rgba(30,41,75,0.055),0_18px_28px_rgba(30,41,75,0.13)]
+        hover:shadow-[0_7px_0_rgba(30,41,75,0.055),0_18px_28px_rgba(30,41,75,0.13)] dark:hover:shadow-none dark:hover:border-border
         motion-reduce:transform-none
         motion-reduce:transition-none
       "
@@ -128,21 +128,21 @@ function VendorCard({
           className="
             flex size-10 shrink-0 items-center justify-center
             rounded-xl border border-white
-            bg-gradient-to-br from-blue-50 to-indigo-100
+            bg-gradient-to-br from-blue-50 to-indigo-100 dark:bg-primary/10 dark:bg-none dark:border-transparent dark:shadow-none
             shadow-[0_3px_0_#d3dff4,0_6px_10px_rgba(30,50,95,0.10)]
             transition-transform duration-300
             group-hover:-translate-y-0.5
           "
         >
-          <Building2 className="size-5 text-[#34416f]" />
+          <Building2 className="size-5 text-[#34416f] dark:text-foreground" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 min-h-[36px] break-words text-sm font-semibold leading-snug text-[#252d55]">
+          <h2 className="line-clamp-2 min-h-[36px] break-words text-sm font-semibold leading-snug text-[#252d55] dark:text-foreground">
             {vendor.name}
           </h2>
 
-          <span className="mt-1 inline-block max-w-full truncate rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] text-slate-500">
+          <span className="mt-1 inline-block max-w-full truncate rounded-md border border-slate-200 bg-white dark:border-border dark:bg-card px-2 py-0.5 text-[10px] text-slate-500">
             {vendor.code}
           </span>
         </div>
@@ -152,9 +152,9 @@ function VendorCard({
           aria-label={`View details for ${vendor.name}`}
           className="
             flex size-8 shrink-0 items-center justify-center
-            rounded-lg border border-slate-200 bg-white
-            text-[#34416f] shadow-sm
-            transition-all hover:-translate-y-0.5 hover:bg-blue-50
+            rounded-lg border border-slate-200 bg-white dark:border-border dark:bg-card
+            text-[#34416f] dark:text-foreground shadow-sm
+            transition-all hover:-translate-y-0.5 hover:bg-blue-50 dark:hover:bg-muted
             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400
           "
         >
@@ -186,16 +186,16 @@ function VendorCard({
       </div>
 
       <div className="mt-auto pt-4">
-        <div className="space-y-2 border-t border-slate-100 pt-3">
+        <div className="space-y-2 border-t border-slate-100 dark:border-border pt-3">
           <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
-            <UserRound className="size-3.5 shrink-0 text-[#6a7ca9]" />
+            <UserRound className="size-3.5 shrink-0 text-[#6a7ca9] dark:text-muted-foreground" />
             <span className="truncate">
               {vendor.coordinator || "Unassigned coordinator"}
             </span>
           </div>
 
           <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
-            <Mail className="size-3.5 shrink-0 text-[#6a7ca9]" />
+            <Mail className="size-3.5 shrink-0 text-[#6a7ca9] dark:text-muted-foreground" />
             <span className="truncate">
               {vendor.contactEmail || "Email not provided"}
             </span>
@@ -203,7 +203,7 @@ function VendorCard({
 
           {vendor.contactPhone && (
             <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500">
-              <Phone className="size-3.5 shrink-0 text-[#6a7ca9]" />
+              <Phone className="size-3.5 shrink-0 text-[#6a7ca9] dark:text-muted-foreground" />
               <span className="truncate">
                 {vendor.contactPhone}
               </span>
@@ -216,9 +216,9 @@ function VendorCard({
         href={`/app/vendors/${encodeURIComponent(vendor.id)}`}
         className="
           mt-4 inline-flex items-center justify-between
-          rounded-lg border border-slate-200 bg-white
-          px-3 py-2 text-[11px] font-semibold text-[#34416f]
-          transition-colors hover:bg-slate-50
+          rounded-lg border border-slate-200 bg-white dark:border-border dark:bg-card
+          px-3 py-2 text-[11px] font-semibold text-[#34416f] dark:text-foreground
+          transition-colors hover:bg-slate-50 dark:hover:bg-muted
         "
       >
         View Details
@@ -365,7 +365,7 @@ export function VendorsWorkspace() {
 
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#252d55]">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#252d55] dark:text-foreground">
                 Vendors
               </h1>
 
@@ -382,7 +382,7 @@ export function VendorsWorkspace() {
                 bg-[#252d55] px-4 text-sm font-semibold text-white
                 shadow-[0_3px_0_#171d39,0_8px_15px_rgba(25,34,70,0.15)]
                 transition-all hover:-translate-y-0.5
-                hover:bg-[#343e70]
+                hover:bg-[#343e70] dark:bg-primary dark:text-primary-foreground dark:shadow-none dark:hover:bg-primary/85
               "
             >
               <Plus className="size-4" />
@@ -415,7 +415,7 @@ export function VendorsWorkspace() {
           <div
             className="
               flex flex-wrap items-center justify-between gap-3
-              rounded-xl border border-slate-200 bg-white p-3
+              rounded-xl border border-slate-200 bg-white dark:border-border dark:bg-card p-3
               shadow-[0_3px_0_rgba(30,41,75,0.025),0_7px_14px_rgba(30,41,75,0.045)]
             "
           >
@@ -430,9 +430,9 @@ export function VendorsWorkspace() {
                 placeholder="Search vendors, codes or contacts..."
                 className="
                   h-10 w-full rounded-lg border border-slate-200
-                  bg-white pl-9 pr-9 text-sm outline-none
+                  bg-white pl-9 pr-9 text-sm outline-none dark:bg-surface-2 dark:border-[color:var(--field-border)] dark:placeholder:text-muted-foreground
                   transition-colors focus:border-blue-400
-                  focus:ring-2 focus:ring-blue-100
+                  focus:ring-2 focus:ring-blue-100 dark:focus:border-ring dark:focus:ring-ring/60
                 "
               />
 
@@ -460,12 +460,12 @@ export function VendorsWorkspace() {
                 className="
                   inline-flex h-10 items-center gap-2
                   rounded-lg border border-emerald-200
-                  bg-emerald-50 px-4
-                  text-xs font-semibold text-emerald-800
+                  bg-emerald-50 px-4 dark:bg-success/15 dark:border-transparent dark:shadow-none
+                  text-xs font-semibold text-emerald-800 dark:text-success
                   shadow-[0_2px_0_rgba(21,128,61,0.12)]
                   transition-all
                   hover:-translate-y-0.5
-                  hover:bg-emerald-100
+                  hover:bg-emerald-100 dark:hover:bg-success/20
                   disabled:cursor-not-allowed
                   disabled:opacity-60
                 "
@@ -514,10 +514,10 @@ export function VendorsWorkspace() {
           {/* EMPTY STATE */}
 
           {filtered.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center">
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white dark:bg-card dark:border-border px-4 py-12 text-center">
               <Building2 className="mx-auto mb-3 size-8 text-slate-400" />
 
-              <h3 className="text-sm font-semibold text-[#252d55]">
+              <h3 className="text-sm font-semibold text-[#252d55] dark:text-foreground">
                 No vendors found
               </h3>
 
@@ -542,7 +542,7 @@ export function VendorsWorkspace() {
           {/* PAGINATION */}
 
           {filtered.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white dark:border-border dark:bg-card px-4 py-3 shadow-sm">
               <p className="text-xs text-slate-500">
                 Showing {start}–{end} of {filtered.length} vendors
               </p>
@@ -552,7 +552,7 @@ export function VendorsWorkspace() {
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setPage(currentPage - 1)}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-[#252d55] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-[#252d55] dark:text-foreground hover:bg-slate-50 dark:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="size-4" />
                   Previous
@@ -566,7 +566,7 @@ export function VendorsWorkspace() {
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setPage(currentPage + 1)}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-[#252d55] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-[#252d55] dark:text-foreground hover:bg-slate-50 dark:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="size-4" />

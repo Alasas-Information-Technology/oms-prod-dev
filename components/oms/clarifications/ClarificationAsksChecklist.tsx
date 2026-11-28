@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ClarificationAsk, ClarificationDetail, ClarificationPreviewResponse } from "@/types/clarification";
 import { AskList } from "@/components/oms/clarification/AskList";
 

@@ -8,12 +8,7 @@ import type {
   StepProgressResult,
   StepState,
 } from "./types";
-import {
-  ALL_SECTIONS,
-  FORM_STEPS,
-  SECTION_BY_ID,
-  STEP_BY_ID,
-} from "./steps";
+import { ALL_SECTIONS, SECTION_BY_ID, STEP_BY_ID } from "./steps";
 import {
   evaluateClientRequirements,
   type StagedOrSavedDocument,

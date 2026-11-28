@@ -51,10 +51,10 @@ function SelectTrigger({
       data-size={size}
       className={cn(
         "flex w-full items-center justify-between whitespace-nowrap text-foreground transition-all duration-150 ease-out outline-none select-none",
-        "bg-surface-2 dark:bg-card/40 border border-border/80 shadow-2xs",
+        "bg-surface-2 border border-border/80 dark:border-[color:var(--field-border)] dark:hover:border-muted-foreground dark:focus-visible:border-ring shadow-2xs",
         "hover:border-border hover:bg-surface-2/80",
-        "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
-        "aria-invalid:border-destructive aria-invalid:text-destructive aria-invalid:focus-visible:ring-destructive/20",
+        "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 dark:focus-visible:ring-ring/70 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
+        "aria-invalid:border-destructive dark:aria-invalid:border-destructive dark:aria-invalid:hover:border-destructive dark:aria-invalid:focus-visible:border-destructive aria-invalid:text-destructive aria-invalid:focus-visible:ring-destructive/20",
         "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-muted/40",
         selectSizeMap[size] || selectSizeMap.default,
         "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:truncate *:data-[slot=select-value]:whitespace-nowrap *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -81,7 +81,7 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "bg-popover/95 backdrop-blur-md text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-border/80 dark:border-white/[0.08] shadow-lg p-1.5 transition-all duration-150 ease-out",
+          "bg-popover/95 backdrop-blur-md dark:bg-popover dark:backdrop-blur-none text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-border/80 dark:border-[color:var(--overlay-border)] shadow-lg p-1.5 transition-all duration-150 ease-out",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1.5 data-[side=left]:-translate-x-1.5 data-[side=right]:translate-x-1.5 data-[side=top]:-translate-y-1.5",
           className,

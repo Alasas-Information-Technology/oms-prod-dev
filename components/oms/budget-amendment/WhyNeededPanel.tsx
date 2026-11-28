@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Amount } from "@/components/budget/Amount";
 import { AttachmentList } from "@/components/oms/clarification/AttachmentList";
 import { ClarificationAttachment } from "@/types/clarification";

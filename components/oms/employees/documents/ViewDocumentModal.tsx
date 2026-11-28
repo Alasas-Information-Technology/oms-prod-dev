@@ -1,13 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Download, X } from "lucide-react";
 import { DocumentPreview } from "./shared/DocumentPreview";
 import { getDocumentDownloadUrl, getDocumentPreviewUrl } from "@/lib/employee-documents/api";

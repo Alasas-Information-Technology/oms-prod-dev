@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { UploadCloud, FileText, Image as ImageIcon, CheckCircle2, Trash2, RefreshCw } from "lucide-react";
+import { UploadCloud, FileText, Image as ImageIcon, CheckCircle2, Trash2 } from "lucide-react";
 
 interface FileDropZoneProps {
   /** Label displayed next to the control */

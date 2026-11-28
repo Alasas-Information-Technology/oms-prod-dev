@@ -11,7 +11,7 @@ export function useSecuritySettings() {
     const fetchSettings = useCallback(async () => {
         try {
             setIsLoading(true);
-            const response = await axios.get<SecuritySettingsResponseDto>('/api/internal/security/settings');
+            const response = await axios.get<SecuritySettingsResponseDto>('/api/security/settings');
             setSettings(response.data);
             setError(null);
         } catch (err: any) {
@@ -28,18 +28,13 @@ export function useSecuritySettings() {
     const updateSettings = async (data: UpdateSecuritySettingsDto) => {
         try {
             setIsSaving(true);
-            // Optimistic update
-            const previousSettings = settings;
-            setSettings({ ...previousSettings, ...data } as SecuritySettingsResponseDto);
-            
-            await axios.put('/api/internal/security/settings', data);
+            await axios.put('/api/security/settings', data);
+            setSettings(data);
             setError(null);
             return true;
         } catch (err: any) {
             const errorMsg = err.response?.data?.message || err.message || 'Failed to update security settings';
             setError(errorMsg);
-            // Revert on error
-            fetchSettings();
             throw new Error(errorMsg);
         } finally {
             setIsSaving(false);

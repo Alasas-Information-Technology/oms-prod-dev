@@ -1,10 +1,6 @@
 "use client";
 
-import * as React from "react";
-import {
-  VendorSignatureInfo,
-  VendorCandidateSummary,
-} from "@/src/types/vendor-documents";
+import { VendorSignatureInfo } from "@/src/types/vendor-documents";
 import {
   Dialog,
   DialogContent,
@@ -14,16 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  FileText,
-  FileSignature,
-  Send,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
-  Printer,
-  X,
-} from "lucide-react";
+import { FileSignature, Send, CheckCircle2, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface NdaPreviewModalContentProps {

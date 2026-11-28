@@ -1,24 +1,9 @@
 "use client";
 
 import React from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import {
-  History,
-  Eye,
-  Download,
-  FileText,
-  X,
-  CheckCircle2,
-  RefreshCw,
-  Info,
-} from "lucide-react";
+import { History, Eye, Download, X, CheckCircle2, RefreshCw, Info } from "lucide-react";
 import { useVersions } from "@/lib/employee-documents/hooks";
 import { formatDateTime, formatDate } from "@/lib/datetime";
 import { getDocumentDownloadUrl } from "@/lib/employee-documents/api";

@@ -1,16 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Save,
-  Trash2,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-  HelpCircle,
-} from "lucide-react";
+import { ArrowLeft, Save, Trash2, Loader2, AlertCircle } from "lucide-react";
 import type { FormMode } from "@/lib/employees/form/types";
 
 export interface ShellHeaderProps {

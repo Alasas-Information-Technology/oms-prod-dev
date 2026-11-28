@@ -5,12 +5,7 @@
  * so gates can be re-ordered, added, or removed without changing the line state machine.
  */
 
-import {
-  ApprovalGate,
-  ApprovalGateType,
-  ApprovalGateMode,
-  RequestLine,
-} from "./requisition.types";
+import { ApprovalGateType, ApprovalGateMode, RequestLine } from "./requisition.types";
 import { FALLBACK_APPROVER_PERSONAS } from "../temporary-lookups";
 import { ORG_UNITS } from "@/src/lib/demo-data/org";
 import { CAST } from "@/src/lib/demo-data/cast";

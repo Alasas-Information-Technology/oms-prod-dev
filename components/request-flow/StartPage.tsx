@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { getOpenRequests } from '@/lib/request-flow/api';
-import { OpenRequisitionItem, ContractRoute } from '@/lib/request-flow/types';
-import { Sparkles, ArrowRight, Clock, Users, ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
+import { OpenRequisitionItem } from '@/lib/request-flow/types';
+import { Sparkles, ArrowRight, AlertCircle } from 'lucide-react';
 
 export function StartPage() {
   const { routes, loading, error, advisorName } = useCatalog();

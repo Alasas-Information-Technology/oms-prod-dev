@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Urbanist, Google_Sans_Flex } from "next/font/google";
+import { Urbanist, Google_Sans_Flex, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Providers } from "@/components/providers";
@@ -15,6 +15,12 @@ const fontUI = Google_Sans_Flex({
   variable: "--font-ui",
   axes: ["wdth", "ROND", "GRAD"],
   adjustFontFallback: false,
+});
+
+const fontArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-arabic",
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -37,6 +43,7 @@ export default function RootLayout({
         "min-h-full antialiased",
         fontDisplay.variable,
         fontUI.variable,
+        fontArabic.variable,
         "font-sans"
       )}
       suppressHydrationWarning

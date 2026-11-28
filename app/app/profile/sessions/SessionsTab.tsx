@@ -199,29 +199,6 @@ export function SessionsTab({
         );
     }
 
-    // Build per-row actions so the confirm closure captures the correct row
-    function buildRowActions(row: SessionRow): RowAction<SessionRow>[] {
-        if (row.isCurrentSession) return [];
-
-        return [
-            {
-                label: "Terminate",
-                icon: <Icon icon="mdi:trash-can-outline" className="w-3.5 h-3.5" />,
-                variant: "destructive",
-                onClick: confirm(
-                    {
-                        title: "Terminate Session",
-                        description: `Sign out ${String(row.deviceType ?? "").toLowerCase()} · ${String(row.browserName ?? "").toUpperCase()} (${String(row.loginSessionId ?? "")})? This cannot be undone.`,
-                        confirmLabel: "Terminate",
-                        cancelLabel: "Cancel",
-                        variant: "destructive",
-                    },
-                    () => onTerminate(String(row.loginSessionId)),
-                ),
-            },
-        ];
-    }
-
     const currentCount = sessions.filter(
         (session) => session.isCurrentSession === true
     ).length;

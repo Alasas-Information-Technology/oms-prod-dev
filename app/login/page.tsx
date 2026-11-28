@@ -3,11 +3,13 @@
 import { LoginForm } from "@/components/auth/login-form";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import Image from "next/image";
-import Link from "next/link";
+import { shellIcons } from "@/components/ui/layouts/internal-shell-icons";
+
+const themeIcons = { light: shellIcons.sun, dark: shellIcons.moon };
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 items-center justify-center gap-6 bg-card dark:bg-background p-4 md:p-6 lg:p-8 relative overflow-hidden">
+    <div className="relative flex min-h-dvh flex-col bg-card dark:bg-background lg:grid lg:grid-cols-2 lg:items-center lg:gap-6 lg:overflow-hidden lg:p-8">
       {/* DIEZ Logo on top-left */}
       {/* <a href="#" className="flex items-center gap-2 self-center font-medium absolute top-5 left-6 sm:left-10 z-20">
         <Image src={"/logos/DIEZ_Logo_white.svg"} alt="DIEZ_logo" width={130} height={130} style={{ height: "auto" }} priority />
@@ -17,13 +19,14 @@ export default function LoginPage() {
       <div className="absolute top-5 right-6 sm:right-10 z-20">
         <AnimatedThemeToggler
           variant="circle"
+          icons={themeIcons}
           duration={500}
           className="border border-white/20 bg-white/10 text-white hover:bg-white/20 shadow-xs"
         />
       </div>
 
       {/* Top 50vh Brand Banner */}
-      <div className="absolute left-0 top-0 w-full h-[50vh] bg-secondary dark:bg-secondary px-6 sm:px-10 pt-24 sm:pt-28 pb-8 text-primary-foreground! z-0">
+      <div className="relative w-full bg-secondary dark:bg-surface px-6 pb-6 pt-5 text-primary-foreground! sm:px-10 lg:absolute lg:inset-x-0 lg:top-0 lg:h-[50vh] lg:pb-8 lg:pt-28">
         <div className="max-w-xl">
 
           <div className="max-w-lg">
@@ -31,17 +34,17 @@ export default function LoginPage() {
               src={"/logos/logo.png"}
               alt="login-illustration"
               width={120} height={130}
-              style={{ height: "auto" }}
+              className="h-auto w-16 lg:w-[120px]"
               priority
-            // className="absolute right-[43%] bottom-[-4px] "
+            // className="absolute right-[43%] bottom-[-4px] hidden lg:block"
             />
-            <h1 className="text-3xl sm:text-4xl font-bold mb-2 text-primary-foreground leading-tight">
+            <h1 className="mb-2 text-2xl font-bold leading-tight text-primary-foreground dark:text-foreground sm:text-4xl">
               RASIKH
             </h1>
             {/* <h4 className="text-2xl sm:text-3xl mb-2 text-primary-foreground font-medium">
             Engineered for DIEZ.
           </h4> */}
-            <p className="text-md text-primary-foreground/80 leading-relaxed max-w-lg">
+            <p className="max-w-lg pe-5 text-sm leading-relaxed text-primary-foreground/80 dark:text-text-secondary lg:pe-0 lg:text-base">
               A single, highly secure system that makes it easy to manage your workers, approve contractors, and handle all your business purchasing from start to finish.
             </p>
           </div>
@@ -52,7 +55,7 @@ export default function LoginPage() {
             width={300} height={130}
             style={{ height: "auto" }}
             priority
-            className="absolute right-[43%] bottom-[-4px] "
+            className="absolute right-[43%] bottom-[-4px] hidden lg:block"
           />
 
         </div>
@@ -67,7 +70,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Column: User's form container */}
-      <div className="flex flex-col w-full justify-end items-center gap-6 z-10 pt-[42vh] lg:pt-0">
+      <div className="relative z-10 flex w-full flex-col items-center px-4 py-5 sm:px-6 lg:p-0">
         <div className="w-full lg:min-w-md! max-w-lg!">
           <LoginForm />
         </div>

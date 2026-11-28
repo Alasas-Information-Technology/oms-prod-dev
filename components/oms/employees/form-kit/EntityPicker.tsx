@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { User, Shield, Briefcase, Award, ChevronDown, ChevronRight } from "lucide-react";
+import { User, Briefcase, Award, ChevronDown } from "lucide-react";
 
 export interface EntityOption {
   id: string;

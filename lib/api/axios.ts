@@ -29,6 +29,8 @@ const processQueue = (error: any) => {
 };
 
 api.interceptors.request.use((config) => {
+    // Approval work uses the signed-in session, including after a simulator was used.
+    if (/^\/approval\/(instances|tasks|subjects|inbox)(\/|\?|$)/.test(config.url ?? "")) return config;
     if (typeof window !== "undefined") {
         const rawPersona = localStorage.getItem("diez_active_persona");
         if (rawPersona) {

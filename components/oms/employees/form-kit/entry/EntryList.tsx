@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { Plus, Check, Trash2, Clock, Edit, Copy, X } from "lucide-react";
+import { Plus, Clock } from "lucide-react";
 import { EntryCard } from "./EntryCard";
 import { InlineEntryEditor } from "./InlineEntryEditor";
 import { YesNoSwitch } from "../YesNoSwitch";

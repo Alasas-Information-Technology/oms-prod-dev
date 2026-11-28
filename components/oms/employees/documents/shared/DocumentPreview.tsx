@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Download, ExternalLink, FileText, AlertCircle, RefreshCw } from "lucide-react";
+import { Download, ExternalLink, AlertCircle, RefreshCw } from "lucide-react";
 import type { ExtractedRegion } from "@/lib/employee-documents/types";
 import { RegionOverlay } from "./RegionOverlay";
 

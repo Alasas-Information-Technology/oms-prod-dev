@@ -9,7 +9,7 @@ const JWT_ISSUER = process.env.JWT_ISSUER || 'OMS';
 const JWT_AUDIENCE = process.env.JWT_AUDIENCE || 'OMS_USERS';
 
 // Portal protection route patterns
-const INTERNAL_ROUTES = ['/api/internal', '/app', '/api/organization'];
+const INTERNAL_ROUTES = ['/api/internal', '/api/security', '/app', '/api/organization'];
 const VENDOR_ROUTES = ['/api/vendor', '/vendor'];
 
 export async function proxy(request: NextRequest) {

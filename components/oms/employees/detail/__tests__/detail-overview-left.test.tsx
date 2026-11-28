@@ -1,16 +1,11 @@
 // @vitest-environment jsdom
-import * as React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { OrganizationCard } from '../OrganizationCard';
 import { ApprovalRouteCard } from '../ApprovalRouteCard';
 import { GeneralDetailsCard } from '../GeneralDetailsCard';
 import { FullOrgChartDialog } from '../FullOrgChartDialog';
-import {
-  employeeFixLink,
-  EXCLUDED_OVERVIEW_FIELD_KEYS,
-  OVERVIEW_CARDS_CONFIG,
-} from '@/lib/employees/detail/overview-fields';
+import { employeeFixLink } from '@/lib/employees/detail/overview-fields';
 import type {
   SectionEnvelope,
   OrgPosition,

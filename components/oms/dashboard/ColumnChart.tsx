@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { BarChartCard, BarChartCardProps } from "./charts/BarChartCard";
 import { cn } from "@/lib/utils";
 

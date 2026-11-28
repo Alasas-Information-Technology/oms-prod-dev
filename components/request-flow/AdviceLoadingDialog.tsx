@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Circle, Pause, Play } from 'lucide-react';
+import { Check, Circle } from 'lucide-react';
 import { AiOrb } from '@/components/ui/ai-orb';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';

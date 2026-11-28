@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { UpcomingMilestoneItem, MilestoneType } from "@/types/dashboard";
 import { cn } from "@/lib/utils";

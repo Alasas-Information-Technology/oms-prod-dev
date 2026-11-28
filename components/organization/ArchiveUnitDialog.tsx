@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { toast } from "sonner";
 import { Archive, RotateCcw, Loader2 } from "lucide-react";
 import {

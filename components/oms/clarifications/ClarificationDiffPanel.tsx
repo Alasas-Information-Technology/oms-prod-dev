@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ClarificationDiffItem } from "@/types/clarification";
 import { FieldDiffTable } from "@/components/oms/clarification/FieldDiffTable";
 

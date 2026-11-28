@@ -43,6 +43,7 @@ export function buildBackendHeaders(
   const allowedHeaders = [
     "content-type",
     "accept",
+    "accept-language",
     "idempotency-key",
     "x-correlation-id",
     "user-agent",
@@ -87,6 +88,7 @@ export async function proxyToBackend(
   backendPath: string,
   options?: {
     unwrapEnvelope?: boolean;
+    preserveStatus?: boolean;
   }
 ): Promise<NextResponse> {
   console.log("🚀 ~ proxyToBackend ~ backendPath:", backendPath)
@@ -106,6 +108,8 @@ export async function proxyToBackend(
   const headers =
     buildBackendHeaders(request);
 
+  const isMultipart = headers.get("content-type")?.startsWith("multipart/form-data");
+
   try {
     const response = await fetch(
       target,
@@ -118,7 +122,7 @@ export async function proxyToBackend(
             request.method !== "HEAD"
             ? {
               body:
-                await request.text(),
+                isMultipart ? await request.arrayBuffer() : await request.text(),
             }
             : {}
         ),
@@ -187,6 +191,12 @@ export async function proxyToBackend(
       );
     }
 
+    const contentLang = response.headers.get("content-language");
+    const jsonInit = {
+      headers: contentLang ? { "Content-Language": contentLang } : undefined,
+      status: options?.preserveStatus ? response.status : undefined,
+    };
+
     const unwrap =
       options?.unwrapEnvelope !== false;
 
@@ -196,11 +206,15 @@ export async function proxyToBackend(
       "data" in object
     ) {
       return NextResponse.json(
-        object.data
+        object.data,
+        jsonInit,
       );
     }
 
-    return NextResponse.json(payload);
+    return NextResponse.json(
+      payload,
+      jsonInit,
+    );
   } catch {
     return NextResponse.json(
       {

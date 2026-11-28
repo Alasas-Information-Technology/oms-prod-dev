@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { VendorDocument } from "@/src/types/vendor-documents";
 import { DocumentStatusBadge } from "./DocumentStatusBadge";
 import { formatJoiningDate } from "@/src/lib/vendor-documents/formatters";

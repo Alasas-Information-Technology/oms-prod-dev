@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Archive, Calendar, Database, FileText } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";

@@ -9,15 +9,7 @@ import {
   getPerson,
   getRequisition,
 } from "@/src/lib/demo-data";
-import {
-  ClarificationDetail,
-  InfoWithApprovalClarificationDetail,
-  MoreInfoClarificationDetail,
-  AmendClarificationDetail,
-  ClarificationUser,
-  ClarificationRouteStep,
-  ClarificationThreadEntry,
-} from "@/types/clarification";
+import { ClarificationDetail, InfoWithApprovalClarificationDetail, MoreInfoClarificationDetail, AmendClarificationDetail, ClarificationUser, ClarificationThreadEntry } from "@/types/clarification";
 
 export function mapToClarificationDetail(
   clarification: Clarification | null,

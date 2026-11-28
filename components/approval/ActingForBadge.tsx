@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { UserCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 

@@ -3,7 +3,6 @@
 // TODO(notifications): wire to the real delivery service
 // Note: Domain 3 invitations and SLA reminder alerts depend on this service.
 
-import React from "react";
 import { AlertCircle, Clock, Mail, RefreshCw, Send } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";

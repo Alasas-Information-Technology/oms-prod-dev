@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute";
 import { FundStateBadge } from "@/components/budget/FundStateBadge";

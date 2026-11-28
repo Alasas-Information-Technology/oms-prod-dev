@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Inbox, Clock, CheckCircle2, FileQuestion, ArrowRight, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HubTabType } from "@/lib/approval/types";

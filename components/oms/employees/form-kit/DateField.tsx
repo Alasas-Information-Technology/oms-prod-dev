@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import * as DayPickerReact from "react-day-picker";
 import { cn } from "@/components/ui/utils";
 import { Calendar } from "@/components/ui/calendar";
-import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 interface DateFieldProps {
   /** Label displayed next to the control */

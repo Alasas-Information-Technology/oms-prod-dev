@@ -1,4 +1,3 @@
-import React from "react";
 import { Loader } from "@/components/ui/loader";
 
 export type LoaderVariant = "ring" | "grid" | "progress" | "default";

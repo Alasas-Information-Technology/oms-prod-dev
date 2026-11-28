@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Sliders } from "lucide-react";
 import { ModuleUnderDevelopment } from "@/components/oms/shared/ModuleUnderDevelopment";
 

@@ -19,13 +19,7 @@ import {
   InterviewSuggestionsResponse,
   InterviewSuggestionsParams,
 } from "@/src/types/interview-planning";
-import {
-  MOCK_INTERVIEW_PLANNING_FIXTURES,
-  FIXTURE_INTERVIEW_REFERENCE,
-  MOCK_INTERVIEW_SUGGESTIONS_FIXTURES,
-  FIXTURE_SUGGESTIONS_REFERENCE,
-  getInterviewPlanningFixture,
-} from "./fixtures";
+import { MOCK_INTERVIEW_PLANNING_FIXTURES, MOCK_INTERVIEW_SUGGESTIONS_FIXTURES, FIXTURE_SUGGESTIONS_REFERENCE, getInterviewPlanningFixture } from "./fixtures";
 import { useDebounce } from "@/hooks/useDebounce";
 
 /**

@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ClarificationThreadEntry } from "@/types/clarification";
 import { ClarificationThread as SharedClarificationThread } from "@/components/oms/clarification/ClarificationThread";
 

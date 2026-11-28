@@ -1,14 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  AlertCircle,
-  Lock,
-  Calendar,
-  Sparkles,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, AlertCircle, Lock } from "lucide-react";
 import {
   InterviewProposedSlot,
   InterviewAvailability,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -13,11 +13,7 @@ import { Step2LinesWorkspace } from "./Step2LinesWorkspace";
 import { Step3ReviewAndSend } from "./Step3ReviewAndSend";
 import { DraftManagementModal } from "./DraftManagementModal";
 import { localDraftRepository, isDraftEmpty } from "@/lib/requisition/repository";
-import {
-  isDateInFuture,
-  lineStatus,
-  requestReadiness,
-} from "@/lib/requisition/services";
+import { isDateInFuture, requestReadiness } from "@/lib/requisition/services";
 import { getBudgetLines, enrichRequestLines } from "@/lib/requisition/adapters";
 import type { Request, BudgetLineOption } from "@/lib/requisition/types";
 import { useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";

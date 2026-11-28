@@ -3,7 +3,6 @@
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { Calendar } from "@/components/ui/calendar";
-import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 
 interface DateRangePreset {
   label: string;

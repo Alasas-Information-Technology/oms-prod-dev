@@ -2,25 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  Users2,
-  Calendar,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Search,
-  Filter,
-  ArrowRight,
-  ExternalLink,
-  Building2,
-  ShieldAlert,
-  UserX,
-  UserCheck,
-  RefreshCw,
-  FileText,
-  DollarSign,
-} from "lucide-react";
+import { Users2, Calendar, AlertTriangle, CheckCircle2, XCircle, Clock, Search, ArrowRight, ExternalLink, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -31,12 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  PageBarBreadcrumbs,
-  PageBarActions,
-} from "@/components/ui/layouts/page-bar-context";
-import { listWorkforceMembers, getRequisition } from "@/src/lib/demo-data";
-import { WorkforceMember, WorkforceStatus } from "@/src/lib/demo-data/entities";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { listWorkforceMembers } from "@/src/lib/demo-data";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/lib/money";
 

@@ -23,6 +23,7 @@ import {
   getActivePersonaId,
   PERSONA_AUTH_MAP
 } from "@/src/lib/demo-data/persona-auth";
+import { getReviewList } from "@/lib/vendor-compliance/api";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -59,7 +60,7 @@ function MyRequestsBadge({ userId }: { userId?: string }) {
   return (
     <span
       data-testid="my-requests-nav-badge"
-      className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold bg-primary text-secondary-foreground tabular-nums ml-auto"
+      className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold bg-primary text-secondary-foreground dark:text-primary-foreground tabular-nums ml-auto"
     >
       {count}
     </span>
@@ -88,7 +89,35 @@ function ApprovalsBadge({ personaId }: { personaId?: string }) {
 
   if (!count || count <= 0) return null;
   return (
-    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-secondary-foreground text-[11px] font-bold px-1.5 shadow-sm">
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-secondary-foreground dark:text-primary-foreground text-[11px] font-bold px-1.5 shadow-sm">
+      {count}
+    </span>
+  );
+}
+
+function VendorDocsWaitingBadge({ userId }: { userId?: string }) {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let mounted = true;
+    getReviewList("WAITING", 1)
+      .then((res) => {
+        if (mounted && res?.counts?.WAITING > 0) {
+          setCount(res.counts.WAITING);
+        } else if (mounted) {
+          setCount(null);
+        }
+      })
+      .catch(() => {
+        if (mounted) setCount(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  if (!count || count <= 0) return null;
+  return (
+    <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 rounded-full bg-primary text-secondary-foreground dark:text-primary-foreground text-[11px] font-bold px-1.5 shadow-sm tabular-nums">
       {count}
     </span>
   );
@@ -299,7 +328,7 @@ export function InternalSidebar() {
       collapsible="icon"
       overlay
       desktopExpanded={isExpanded}
-      className="z-40 border-[#1C2042] bg-[#282c52] dark:bg-accent-dark select-none overflow-hidden motion-reduce:transition-none print:hidden"
+      className="z-40 border-[#1C2042] dark:border-sidebar-border bg-[#282c52] dark:bg-sidebar select-none overflow-hidden motion-reduce:transition-none print:hidden"
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") setHovered(true);
       }}
@@ -318,8 +347,8 @@ export function InternalSidebar() {
         if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false);
       }}
     >
-      <div ref={railRef} className="flex h-full min-h-0 flex-col bg-[#282c52] text-white dark:bg-accent-dark">
-        <div className="flex h-16 shrink-0 items-center border-b border-white/10 px-4">
+      <div ref={railRef} className="flex h-full min-h-0 flex-col bg-[#282c52] text-white dark:bg-sidebar">
+        <div className="flex h-16 shrink-0 items-center border-b border-white/10 dark:border-sidebar-border px-4">
           <Link
             href="/app"
             aria-label="RASIKH home"
@@ -334,7 +363,7 @@ export function InternalSidebar() {
         <SidebarContent className="gap-0 overflow-x-hidden overflow-y-auto! overscroll-contain py-2 [scrollbar-width:none]">
           <nav aria-label="Main navigation">
             {navGroups.map((group) => (
-              <SidebarGroup key={group.id} className="px-4 py-0 [&+&]:mt-3 [&+&]:border-t [&+&]:border-white/10 [&+&]:pt-3">
+              <SidebarGroup key={group.id} className="px-4 py-0 [&+&]:mt-3 [&+&]:border-t [&+&]:border-white/10 dark:[&+&]:border-sidebar-border [&+&]:pt-3">
                 {group.groupLabel && (
                   <div className={cn(
                     "flex h-6 items-center whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-[0.08em] text-white/70",
@@ -424,6 +453,9 @@ export function InternalSidebar() {
                                       <span className="min-w-0 flex-1 truncate">{sub.title}</span>
                                       {sub.id === "sub-approvals" && <ApprovalsBadge personaId={userContext.userId} />}
                                       {sub.id === "sub-my-requests" && <MyRequestsBadge userId={userContext.userId} />}
+                                      {sub.id === "sub-vendor-documents-review" && (
+                                        <VendorDocsWaitingBadge userId={userContext.userId} />
+                                      )}
                                     </Link>
                                   </SidebarMenuSubButton>
                                 </SidebarMenuSubItem>

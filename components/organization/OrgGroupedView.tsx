@@ -1,402 +1,229 @@
 "use client";
 
 import * as React from "react";
-import {
-  Search,
-  Filter,
-  Archive,
-  Sparkles,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-
-import { DataTable, ColumnDef } from "@/components/shared/DataTable";
-import { OrgTypeIcon, UnitPath } from "@/components/organization";
-import {
-  useOrgUnits,
-  useOrgUnitTypes,
-} from "@/hooks/useOrganization";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { OrgTypeIcon } from "@/components/organization/OrgTypeIcon";
+import { useOrganizationDirectory } from "./useOrganizationDirectory";
 import { usePermission } from "@/hooks/usePermission";
-import {
-  OrgUnitSummaryDto,
-  OrgUnitEntity,
-} from "@/lib/types/organization.types";
+import { ORG_PERMISSIONS, type OrgUnitSummaryDto } from "@/lib/types/organization.types";
 import { cn } from "@/lib/utils";
 
-export interface OrgGroupedViewProps {
+interface OrgGroupedViewProps {
   selectedUnitId?: string | null;
-  onSelectUnit?: (unit: OrgUnitSummaryDto | OrgUnitEntity) => void;
-  onOpenDetails?: (unit: OrgUnitSummaryDto | OrgUnitEntity) => void;
-  onMoveUnit?: (unit: OrgUnitSummaryDto | OrgUnitEntity) => void;
-  onArchiveUnit?: (unit: OrgUnitSummaryDto | OrgUnitEntity) => void;
-  onDeleteUnit?: (unit: OrgUnitSummaryDto | OrgUnitEntity) => void;
-  onAddUnit?: () => void;
-  initialTypeFilter?: number | null; // 2 for BU, 3 for Department, 4 for Section
-  searchQuery?: string;
-  className?: string;
+  onOpenDetails: (unit: OrgUnitSummaryDto) => void;
+  onMoveUnit: (unit: OrgUnitSummaryDto) => void;
+  onArchiveUnit: (unit: OrgUnitSummaryDto) => void;
+  onDeleteUnit: (unit: OrgUnitSummaryDto) => void;
+  initialTypeFilter?: string | null;
 }
 
-type PresetFilter = "all" | "no-head" | "archived" | "added-this-year";
+const legacyTypeCodes: Record<string, string[]> = {
+  "2": ["BUSINESS_UNIT", "BU"],
+  "3": ["DEPARTMENT", "DEP", "DEPT"],
+  "4": ["SECTION", "SEC"],
+};
 
-/**
- * OrgGroupedView — Flat filterable directory grouped by unit type (Part 3.6).
- *
- * Implements:
- * - Direct replacement of legacy /business-units, /departments, /sections routes.
- * - Preset filters: "No one in charge", "Archived", "Added this year".
- * - Lineage paths for every row using UnitPath.
- * - Row click triggers slide-over detail panel.
- */
+const rowsPerGroup = 25;
+
+const filters = [
+  { value: "all", label: "All units" },
+  { value: "no-head", label: "No head assigned" },
+  { value: "archived", label: "Archived" },
+  { value: "added-this-year", label: "Added this year" },
+] as const;
+
 export function OrgGroupedView({
   selectedUnitId,
-  onSelectUnit,
   onOpenDetails,
   onMoveUnit,
   onArchiveUnit,
   onDeleteUnit,
-  onAddUnit,
   initialTypeFilter,
-  searchQuery = "",
-  className,
 }: OrgGroupedViewProps) {
   const { can } = usePermission();
-
-  // Active Type Tab: "all" | "2" (BU) | "3" (DEP) | "4" (SEC)
-  const [activeTypeTab, setActiveTypeTab] = React.useState<string>(
-    initialTypeFilter ? String(initialTypeFilter) : "all"
+  const [type, setType] = React.useState(initialTypeFilter ?? "all");
+  const [preset, setPreset] = React.useState<(typeof filters)[number]["value"]>("all");
+  const [search, setSearch] = React.useState("");
+  const [groupLimits, setGroupLimits] = React.useState<Record<string, number>>({});
+  const [closedGroups, setClosedGroups] = React.useState<Set<string>>(new Set());
+  const query = useOrganizationDirectory();
+  const unitTypes = new Map(
+    (query.data ?? []).flatMap((unit) => {
+      const unitType = unit.type ?? unit.orgUnitType;
+      return unitType ? [[String(unitType.orgUnitTypeId), unitType] as const] : [];
+    })
   );
+  const availableTypes = [...unitTypes.values()].sort((a, b) => a.name.localeCompare(b.name));
 
-  // Preset Filter: "all" | "no-head" | "archived" | "added-this-year"
-  const [presetFilter, setPresetFilter] = React.useState<PresetFilter>("all");
+  React.useEffect(() => setType(initialTypeFilter ?? "all"), [initialTypeFilter]);
+  const legacyType = availableTypes.find((item) => legacyTypeCodes[type]?.includes(item.code.toUpperCase()));
+  const selectedType = unitTypes.has(type) || !legacyType ? type : String(legacyType.orgUnitTypeId);
 
-  // Local search filter input (synced with parent global search)
-  const [localSearch, setLocalSearch] = React.useState("");
+  const needle = search.trim().toLocaleLowerCase();
+  const year = new Date().getFullYear();
+  const groups = new Map<string, { name: string; code?: string; units: OrgUnitSummaryDto[] }>();
 
-  React.useEffect(() => {
-    if (searchQuery) {
-      setLocalSearch(searchQuery);
-    }
-  }, [searchQuery]);
+  for (const unit of query.data ?? []) {
+    const unitType = unit.type ?? unit.orgUnitType;
+    const typeId = String(unit.orgUnitTypeId ?? unitType?.orgUnitTypeId ?? "unknown");
+    if (selectedType !== "all" && selectedType !== typeId) continue;
 
-  React.useEffect(() => {
-    if (initialTypeFilter) {
-      setActiveTypeTab(String(initialTypeFilter));
-    }
-  }, [initialTypeFilter]);
+    const head = unit.head?.displayName || unit.head?.userDisplayName;
+    if (preset === "no-head" && head) continue;
+    if (preset === "archived" && unit.isActive) continue;
+    if (preset === "added-this-year" && new Date(unit.createdAt ?? unit.effectiveFrom).getFullYear() !== year) continue;
+    if (needle && ![unit.name, unit.nameAr, unit.code, head, unit.parentName].some((value) => value?.toLocaleLowerCase().includes(needle))) continue;
 
-  // Fetch all units
-  const { data: unitsData, isLoading, refetch } = useOrgUnits({
-    page: 1,
-    pageSize: 100,
-    orgUnitTypeId: activeTypeTab !== "all" ? Number(activeTypeTab) : undefined,
-  });
-
-  const { data: unitTypes } = useOrgUnitTypes();
-
-  // Active types list & active type set
-  const activeTypes = React.useMemo(() => {
-    return (unitTypes || []).filter((t) => t.isActive);
-  }, [unitTypes]);
-
-  const activeTypeSet = React.useMemo(() => {
-    const set = new Set<string>();
-    activeTypes.forEach((t) => {
-      set.add(String(t.orgUnitTypeId).toUpperCase());
-      if (t.code) set.add(String(t.code).toUpperCase());
-    });
-    return set;
-  }, [activeTypes]);
-
-  const isUnitTypeActive = React.useCallback(
-    (u: OrgUnitSummaryDto) => {
-      if (activeTypes.length === 0) return true;
-      if (u.type && (u.type as any).isActive === false) return false;
-      if (u.orgUnitType && (u.orgUnitType as any).isActive === false) return false;
-      const uTypeId = u.orgUnitTypeId || u.type?.orgUnitTypeId || (u as any).unitTypeId;
-      const uCode = u.type?.code || u.orgUnitType?.code;
-      if (uTypeId && activeTypeSet.has(String(uTypeId).toUpperCase())) return true;
-      if (uCode && activeTypeSet.has(String(uCode).toUpperCase())) return true;
-      return false;
-    },
-    [activeTypeSet, activeTypes.length]
-  );
-
-  const currentYear = new Date().getFullYear();
-
-  // Filter units based on preset filter and search query (excluding inactive types)
-  const filteredUnits = React.useMemo(() => {
-    const rawList = (unitsData?.data || []).filter(isUnitTypeActive);
-    const searchLower = localSearch.trim().toLowerCase();
-
-    return rawList.filter((unit) => {
-      // 1. Preset Filter
-      if (presetFilter === "no-head") {
-        const hasHead = Boolean(unit.head?.displayName || unit.head?.userDisplayName);
-        if (hasHead) return false;
-      } else if (presetFilter === "archived") {
-        if (unit.isActive) return false;
-      } else if (presetFilter === "added-this-year") {
-        if (!unit.effectiveFrom) return false;
-        const effectiveDate = new Date(unit.effectiveFrom);
-        if (isNaN(effectiveDate.getTime()) || effectiveDate.getFullYear() < currentYear) return false;
-      }
-
-      // 2. Search Filter
-      if (searchLower) {
-        const matchName = unit.name?.toLowerCase().includes(searchLower);
-        const matchNameAr = unit.nameAr?.toLowerCase().includes(searchLower);
-        const matchCode = unit.code?.toLowerCase().includes(searchLower);
-        const matchHead = (unit.head?.displayName || unit.head?.userDisplayName || "")
-          .toLowerCase()
-          .includes(searchLower);
-        const matchParent = unit.parentName?.toLowerCase().includes(searchLower);
-        if (!matchName && !matchNameAr && !matchCode && !matchHead && !matchParent) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [unitsData, isUnitTypeActive, presetFilter, localSearch, currentYear]);
-
-  // Counts for preset filters
-  const filterCounts = React.useMemo(() => {
-    const rawList = (unitsData?.data || []).filter(isUnitTypeActive);
-    return {
-      all: rawList.length,
-      noHead: rawList.filter((u) => !u.head?.displayName && !u.head?.userDisplayName).length,
-      archived: rawList.filter((u) => !u.isActive).length,
-      addedThisYear: rawList.filter((u) => {
-        if (!u.effectiveFrom) return false;
-        const d = new Date(u.effectiveFrom);
-        return !isNaN(d.getTime()) && d.getFullYear() >= currentYear;
-      }).length,
+    const group = groups.get(typeId) ?? {
+      name: unitType?.name ?? "Other units",
+      code: unitType?.code,
+      units: [],
     };
-  }, [unitsData, currentYear]);
+    group.units.push(unit);
+    groups.set(typeId, group);
+  }
 
-  // Table Columns Definition
-  const columns: ColumnDef<OrgUnitSummaryDto>[] = [
-    {
-      key: "name",
-      header: "Unit Name",
-      render: (_, unit) => {
-        const typeCode = unit.type?.code || unit.orgUnitType?.code || "DEPARTMENT";
-        return (
-          <div className="flex items-center gap-3 min-w-[200px]">
-            <OrgTypeIcon type={typeCode} size="sm" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-sm text-foreground hover:text-primary transition-colors truncate">
-                  {unit.name}
-                </span>
-                <span className="text-[15px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/50">
-                  {unit.code}
-                </span>
-              </div>
-              {unit.nameAr && (
-                <p dir="rtl" lang="ar" className="text-xs text-muted-foreground font-arabic truncate mt-0.5">
-                  {unit.nameAr}
-                </p>
-              )}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      key: "type",
-      header: "Type",
-      render: (_, unit) => {
-        const typeCode = unit.type?.code || unit.orgUnitType?.code || "DEPARTMENT";
-        return <OrgTypeIcon type={typeCode} size="sm" showLabel />;
-      },
-    },
-    {
-      key: "partOf",
-      header: "Part of",
-      render: (_, unit) => {
-        if (!unit.parentName) {
-          return <span className="text-xs text-muted-foreground italic">Top level</span>;
-        }
-        return (
-          <UnitPath
-            path={[unit.parentName]}
-            currentName={unit.name}
-            showCurrent={false}
-            className="text-xs"
-          />
-        );
-      },
-    },
-    {
-      key: "head",
-      header: "Who's in charge",
-      render: (_, unit) => {
-        const headName = unit.head?.displayName || unit.head?.userDisplayName;
-
-        if (!headName) {
-          return (
-            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 font-medium">
-              <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-              <span>No one in charge</span>
-            </div>
-          );
-        }
-
-        return (
-          <div className="flex items-center gap-2 text-xs">
-            <div className="h-6 w-6 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[15px]">
-              {headName.charAt(0)}
-            </div>
-            <span className="text-foreground font-medium truncate">{headName}</span>
-          </div>
-        );
-      },
-    },
-    {
-      key: "inside",
-      header: "What's inside",
-      render: (_, unit) => {
-        const childCount = unit.childCount ?? 0;
-        const peopleCount = (unit as any).peopleCount ?? (unit as any).assignedUserCount ?? 0;
-        const canonicalLevel = unit.type?.canonicalLevel || unit.orgUnitType?.canonicalLevel || (unit as any).depth || 3;
-        const childWord = canonicalLevel === 3 ? "sections" : canonicalLevel === 2 ? "departments" : "teams";
-
-        return (
-          <span className="text-xs text-muted-foreground">
-            {childCount > 0 ? `${childCount} ${childWord}` : "0 teams"} · {peopleCount} {peopleCount === 1 ? "person" : "people"}
-          </span>
-        );
-      },
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (_, unit) => {
-        return (
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-xs font-semibold border",
-              unit.isActive
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
-                : "bg-muted text-muted-foreground border-border"
-            )}
-          >
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                unit.isActive ? "bg-emerald-500" : "bg-muted-foreground"
-              )}
-            />
-            {unit.isActive ? "Active" : "Archived"}
-          </span>
-        );
-      },
-    },
-  ];
+  const hasCreationDates = query.data?.some((unit) => unit.createdAt || unit.effectiveFrom);
+  const count = [...groups.values()].reduce((total, group) => total + group.units.length, 0);
+  const canMove = can(ORG_PERMISSIONS.MOVE);
+  const canDelete = can(ORG_PERMISSIONS.DELETE);
+  const canChangeStatus = can(ORG_PERMISSIONS.UPDATE);
 
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* Top Filter Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md bg-card border border-border shadow-2xs">
-        {/* Type Category Tabs (Only Active Types) */}
-        <Tabs value={activeTypeTab} onValueChange={setActiveTypeTab} className="w-full sm:w-auto">
-          <TabsList className="flex flex-wrap gap-1">
-            <TabsTrigger value="all">
-              All Active Units
-            </TabsTrigger>
-            {activeTypes.map((t) => (
-              <TabsTrigger key={t.orgUnitTypeId} value={String(t.orgUnitTypeId)}>
-                {t.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+    <section aria-label="Organization directory" className="min-w-0 space-y-4">
+      <div role="group" aria-label="Filter by unit status or leadership" className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
+        {filters.map(({ value, label }) => (
+          <Button key={value} variant="ghost" aria-pressed={preset === value} onClick={() => setPreset(value)} className="min-h-10 rounded-none border-b-2 border-transparent px-3 text-xs font-semibold text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary">
+            {label}
+          </Button>
+        ))}
+      </div>
 
-        {/* Local Search */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2.5">
         <div className="w-full sm:w-72">
-          <Input
-            label="Search within group"
-            placeholder="Search within group..."
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            startIcon={<Search className="h-4 w-4" />}
-          />
+          <Input inputSize="md" aria-label="Search organization directory" placeholder="Search units, codes, or leaders"
+            value={search} onChange={(event) => setSearch(event.target.value)}
+            startIcon={<Icon icon="solar:magnifier-linear" aria-hidden="true" className="size-4" />} />
         </div>
+        <Select value={selectedType} onValueChange={setType}>
+          <SelectTrigger aria-label="Unit type" className="w-auto min-w-36 bg-card"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All unit types</SelectItem>
+            {availableTypes.map((item) => <SelectItem key={item.orgUnitTypeId} value={String(item.orgUnitTypeId)}>{item.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {(search || type !== "all" || preset !== "all") && (
+          <Button variant="ghost" size="sm" onClick={() => {
+            setSearch("");
+            setType("all");
+            setPreset("all");
+          }}>Reset filters</Button>
+        )}
       </div>
 
-      {/* Preset Filter Pills (Part 3.6) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1 shrink-0">
-          <Filter className="h-3.5 w-3.5" /> Filter:
-        </span>
-
-        <Button
-          type="button"
-          variant={presetFilter === "all" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setPresetFilter("all")}
-          className="h-7 px-3 text-xs rounded-lg font-medium"
-        >
-          All ({filterCounts.all})
-        </Button>
-
-        <Button
-          type="button"
-          variant={presetFilter === "no-head" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setPresetFilter("no-head")}
-          className={cn(
-            "h-7 px-3 text-xs rounded-lg font-medium gap-1.5",
-            presetFilter !== "no-head" && "text-amber-700 dark:text-amber-300 border-amber-500/30"
+      {query.isPending ? (
+        <div aria-label="Loading organization directory" className="space-y-3">
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+        </div>
+      ) : query.isError && !query.data ? (
+        <div role="alert" className="space-y-3 rounded-xl border border-border bg-card p-6">
+          <p className="text-sm">Unable to load the organization directory.</p>
+          <Button variant="outline" size="sm" onClick={() => query.refetch()}>Retry</Button>
+        </div>
+      ) : (
+        <>
+          <p role="status" className="text-xs text-muted-foreground">{count} {count === 1 ? "unit" : "units"}</p>
+          {count === 0 && (
+            <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+              <h2 className="font-semibold">No units found</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{preset === "added-this-year" && !hasCreationDates ? "Creation dates are unavailable for this directory." : "Try a different search or filter."}</p>
+            </div>
           )}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-          No one in charge ({filterCounts.noHead})
-        </Button>
-
-        <Button
-          type="button"
-          variant={presetFilter === "archived" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setPresetFilter("archived")}
-          className="h-7 px-3 text-xs rounded-lg font-medium gap-1.5"
-        >
-          <Archive className="h-3 w-3" />
-          Archived ({filterCounts.archived})
-        </Button>
-
-        <Button
-          type="button"
-          variant={presetFilter === "added-this-year" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setPresetFilter("added-this-year")}
-          className="h-7 px-3 text-xs rounded-lg font-medium gap-1.5"
-        >
-          <Sparkles className="h-3 w-3" />
-          Added this year ({filterCounts.addedThisYear})
-        </Button>
-      </div>
-
-      {/* Grouped Data Table */}
-      <DataTable
-        columns={columns}
-        data={filteredUnits}
-        keyField="orgUnitId"
-        loading={isLoading}
-        onRowClick={(row) => {
-          onSelectUnit?.(row);
-          onOpenDetails?.(row);
-        }}
-        emptyMessage={
-          localSearch || presetFilter !== "all"
-            ? "No organization units match your current filters."
-            : "No units found in this category."
-        }
-      />
-    </div>
+          {[...groups].map(([id, group]) => {
+            const isOpen = !closedGroups.has(id);
+            const visibleLimit = groupLimits[id] ?? rowsPerGroup;
+            return (
+              <section key={id} aria-labelledby={`org-group-${id}`} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+                <h2 id={`org-group-${id}`} className="bg-muted/45 px-2 py-1">
+                  <Button variant="ghost" aria-expanded={isOpen} aria-controls={`org-rows-${id}`}
+                    className="w-full justify-start gap-2 px-2 text-sm font-semibold"
+                    onClick={() => setClosedGroups((current) => {
+                      const next = new Set(current);
+                      if (next.has(id)) next.delete(id);
+                      else next.add(id);
+                      return next;
+                    })}>
+                    <Icon icon="solar:alt-arrow-down-linear" aria-hidden="true" className={cn("size-4 motion-safe:transition-transform", !isOpen && "-rotate-90")} />
+                    <OrgTypeIcon type={group.code ?? "DEPARTMENT"} size="xs" />
+                    <span className="min-w-0 truncate">{group.name}</span>
+                    <Badge tone="neutral" className="ml-auto rounded-full tabular-nums">{group.units.length}</Badge>
+                  </Button>
+                </h2>
+                <ul id={`org-rows-${id}`} hidden={!isOpen} className="divide-y divide-border border-t border-border">
+                  {isOpen && group.units.slice(0, visibleLimit).map((unit) => {
+                    const head = unit.head?.displayName || unit.head?.userDisplayName;
+                    const childCount = unit.childCount;
+                    return (
+                      <li key={unit.orgUnitId} className={cn("grid gap-3 px-4 py-3 transition-colors hover:bg-muted/35 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center", selectedUnitId === unit.orgUnitId && "bg-primary/5")}>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <span className="break-all font-medium">{unit.code}</span>
+                            <Badge tone={unit.isActive ? "success" : "neutral"} className="rounded-full">{unit.isActive ? "Active" : "Archived"}</Badge>
+                          </div>
+                          <Button variant="link" onClick={() => onOpenDetails(unit)} className="mt-1 h-auto max-w-full justify-start whitespace-normal p-0 text-left text-base font-semibold leading-snug text-foreground">
+                            <span className="break-words [overflow-wrap:anywhere]">{unit.name}</span>
+                          </Button>
+                          {unit.nameAr && <p lang="ar" dir="rtl" className="mt-0.5 w-fit max-w-full break-words text-xs text-muted-foreground">{unit.nameAr}</p>}
+                        </div>
+                        <dl className="grid min-w-0 gap-1 text-xs text-muted-foreground">
+                          <div><dt className="inline">Part of </dt><dd className="inline break-words font-medium text-foreground">{unit.parentName || (unit.parentOrgUnitId ? "Parent outside your view" : "Top level")}</dd></div>
+                          <div><dt className="sr-only">Head of unit</dt><dd className={cn("break-words", head ? "text-foreground" : "text-amber-700 dark:text-amber-300")}>{head || "No head assigned"}</dd></div>
+                          {typeof childCount === "number" && <div><dt className="sr-only">Direct reports</dt><dd>{childCount} {childCount === 1 ? "subunit" : "subunits"}</dd></div>}
+                        </dl>
+                        <div className="flex items-center gap-1">
+                          <Button variant="outline" size="sm" className="text-xs" onClick={() => onOpenDetails(unit)}>
+                            View details <Icon icon="solar:arrow-right-up-linear" aria-hidden="true" className="size-3.5" />
+                          </Button>
+                          {(canMove || canChangeStatus || canDelete) && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" aria-label={`Actions for ${unit.name}`} className="size-8">
+                                  <Icon icon="solar:menu-dots-linear" aria-hidden="true" className="size-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {canMove && <DropdownMenuItem onSelect={() => onMoveUnit(unit)}>Move unit</DropdownMenuItem>}
+                                {canChangeStatus && <DropdownMenuItem onSelect={() => onArchiveUnit(unit)}>{unit.isActive ? "Archive unit" : "Reactivate unit"}</DropdownMenuItem>}
+                                {canDelete && <DropdownMenuItem variant="destructive" onSelect={() => onDeleteUnit(unit)}>Remove unit</DropdownMenuItem>}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                  {isOpen && group.units.length > visibleLimit && (
+                    <li className="px-4 py-2">
+                      <Button variant="ghost" size="sm" onClick={() => setGroupLimits((limits) => ({
+                        ...limits,
+                        [id]: visibleLimit + rowsPerGroup,
+                      }))}>Show more units</Button>
+                    </li>
+                  )}
+                </ul>
+              </section>
+            );
+          })}
+        </>
+      )}
+    </section>
   );
 }

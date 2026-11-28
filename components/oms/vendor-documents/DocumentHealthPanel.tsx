@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { DocumentHealth } from "@/src/types/vendor-documents";
 import {
   FileCheck,

@@ -1,8 +1,15 @@
 "use client";
 
 import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Wizard } from '@/components/request-flow/Wizard';
 import SidebarInsetLoader from '@/components/ui/sidebarinsetloader';
+
+function WizardWrapper() {
+  const searchParams = useSearchParams();
+  const draftId = searchParams.get('draft') || undefined;
+  return <Wizard initialDraftId={draftId} />;
+}
 
 export default function CreateRequestWizardPage() {
   return (
@@ -14,7 +21,7 @@ export default function CreateRequestWizardPage() {
         variant='grid' />
     }
     >
-      <Wizard />
+      <WizardWrapper />
     </Suspense>
   );
 }

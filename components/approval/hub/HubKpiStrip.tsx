@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
   Inbox,
   AlertTriangle,
@@ -9,7 +8,6 @@ import {
   XCircle,
   Timer,
 } from "lucide-react";
-import { MagicCard } from "@/components/ui/magic-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HubKpis, HubTabCounts, HubTabType } from "@/lib/approval/types";
 import { cn } from "@/lib/utils";
@@ -35,9 +33,9 @@ export function HubKpiStrip({
 }: HubKpiStripProps) {
   if (isLoading && !kpis) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 w-full rounded-lg" />
+          <Skeleton key={i} className="h-14 w-full rounded-lg" />
         ))}
       </div>
     );
@@ -50,6 +48,15 @@ export function HubKpiStrip({
   const rejectedCount = kpis?.rejectedThisMonth ?? 0;
   const turnaroundDays = kpis?.avgTurnaroundDays ? Number(kpis.avgTurnaroundDays).toFixed(1) : "0.0";
 
+  const iconTones = {
+    primary: "bg-primary/10 text-primary",
+    danger: "bg-destructive/10 text-destructive",
+    neutral: "bg-muted text-muted-foreground",
+    info: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    muted: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    accent: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
+  };
   const tiles = [
     {
       id: "mine",
@@ -113,67 +120,36 @@ export function HubKpiStrip({
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-      {tiles.map((t) => {
-        const Icon = t.icon;
-        const isClickable = Boolean(t.onClick);
-
-        const toneColorMap: Record<string, string> = {
-          primary: "#262C50",
-          danger: "#ef4444",
-          info: "#4AB7B6",
-          success: "#10b981",
-          muted: "#64748b",
-          accent: "#7474C1",
-          neutral: "#64748b",
-        };
-        const tileColor = toneColorMap[t.tone] || "#262C50";
-
-        return (
-          <MagicCard
-            key={t.id}
-            gradientColor={`${tileColor}35`}
-            gradientFrom={`${tileColor}90`}
-            gradientTo="#262C5090"
-            onClick={t.onClick}
-            className={cn(
-              "relative overflow-hidden rounded-lg p-3.5 flex flex-col justify-between h-full select-none transition-all duration-200 border",
-              isClickable && "cursor-pointer hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
-              t.active
-                ? "border-primary ring-2 ring-primary ring-offset-2 ring-offset-background bg-card shadow-sm"
-                : "bg-card border-border/80",
-              t.tone === "danger" && overdueCount > 0 && "border-destructive/40 bg-destructive/[0.02]",
-            )}
-          >
-            <div className="flex items-center justify-between gap-1 mb-2">
-              <span className="text-[11px] font-semibold text-muted-foreground truncate uppercase tracking-wider">
-                {t.label}
-              </span>
-              <div
-                className={cn(
-                  "flex items-center justify-center w-7 h-7 rounded-md shrink-0 shadow-2xs border border-border/60",
-                  t.tone === "primary" && "bg-primary/10 text-primary",
-                  t.tone === "danger" && "bg-destructive/10 text-destructive",
-                  t.tone === "info" && "bg-secondary/15 text-secondary-dark dark:text-secondary",
-                  t.tone === "success" && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-                  t.tone === "muted" && "bg-muted text-muted-foreground",
-                  t.tone === "accent" && "bg-accent/10 text-accent",
-                )}
-              >
-                <Icon className="h-4 w-4" />
-              </div>
-            </div>
-            <div>
-              <div className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground font-display leading-none">
-                {t.value}
-              </div>
-              <div className="text-[11px] text-muted-foreground mt-1 truncate">
-                {t.subtext}
-              </div>
-            </div>
-          </MagicCard>
-        );
-      })}
+    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-1">
+      {[
+        { title: "Current workload", metrics: tiles.slice(0, 3) },
+        { title: "Decision outcomes", metrics: tiles.slice(3) },
+      ].map(({ title, metrics }) => (
+        <section key={title}>
+          <h2 className="mb-2 text-sm font-semibold">{title}</h2>
+          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {metrics.map((metric) => {
+              const Row = metric.onClick ? "button" : "div";
+              return (
+                <Row
+                  key={metric.id}
+                  onClick={metric.onClick}
+                  title={metric.subtext}
+                  className={cn(
+                    "flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm",
+                    metric.onClick && "hover:bg-muted/60 focus-visible:outline-offset-[-3px]",
+                    metric.active && "bg-primary/5 font-semibold",
+                  )}
+                >
+                  <span className={cn("grid size-7 shrink-0 place-items-center rounded-md", iconTones[metric.tone])}><metric.icon aria-hidden="true" className="size-4" /></span>
+                  <span>{metric.label}</span>
+                  <strong className="ml-auto text-lg font-semibold tabular-nums">{metric.value}</strong>
+                </Row>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

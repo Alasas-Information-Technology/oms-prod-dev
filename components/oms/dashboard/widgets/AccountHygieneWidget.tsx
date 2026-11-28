@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, Lock, MailWarning, UserMinus, UserX } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";

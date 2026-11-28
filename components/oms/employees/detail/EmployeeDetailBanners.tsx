@@ -1,15 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {
-  AlertCircle,
-  Archive,
-  CalendarClock,
-  Clock,
-  Loader2,
-  RotateCcw,
-  X,
-} from 'lucide-react';
+import { Archive, CalendarClock, Clock, Loader2, RotateCcw, X } from 'lucide-react';
 import type { HeaderArchived, HeaderVersion, ScheduledChange } from './types';
 import { Button } from '@/components/ui/button';
 import {

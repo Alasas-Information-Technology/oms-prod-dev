@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X, Users, Link2 } from "lucide-react";
+import { X, Link2 } from "lucide-react";
 import { InterviewProposedSlot, SlotCollision } from "@/src/types/interview-planning";
 import { getCandidateColor } from "@/src/lib/interview-planning/candidate-colors";
 import {

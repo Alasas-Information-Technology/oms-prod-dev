@@ -25,15 +25,7 @@ import {
   WidgetId,
   WidgetPlacement,
 } from "@/types/dashboard";
-import {
-  Layers,
-  RefreshCw,
-  User,
-  Building2,
-  Users,
-  Landmark,
-  ShieldCheck,
-} from "lucide-react";
+import { RefreshCw, User, Building2, Users, Landmark, ShieldCheck } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -95,7 +87,6 @@ const PERSONA_MAP = Object.fromEntries(
 
 function DashboardPageContent() {
   const { user } = useAuth();
-  const { can } = usePermission();
   const searchParams = useSearchParams();
 
   const queryPersona = searchParams?.get("persona") as DashboardPersona | null;
@@ -192,19 +183,6 @@ function DashboardPageContent() {
 
     return map;
   }, [allPlacements, widgetQueries]);
-
-  // Concise time-of-day greeting text using current logged-in user name
-  const greetingText = React.useMemo(() => {
-    const name = loggedInFirstName || layout?.greeting?.name || "there";
-    const period = layout?.greeting?.period || "MORNING";
-    const salute =
-      period === "EVENING"
-        ? "Good evening"
-        : period === "AFTERNOON"
-          ? "Good afternoon"
-          : "Good morning";
-    return `${salute}, ${name}`;
-  }, [loggedInFirstName, layout]);
 
   // Resolved scope label reflecting logged in user's department when available
   const displayScopeLabel = React.useMemo(() => {

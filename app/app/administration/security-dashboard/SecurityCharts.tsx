@@ -20,17 +20,7 @@ import {
   SessionsCreatedPerDayDto
 } from "@/lib/types/security.types";
 import { format } from "date-fns";
-import {
-  Activity,
-  KeyRound,
-  Shield,
-  ShieldAlert,
-  ShieldBan,
-  ShieldCheck,
-  ShieldX,
-  Radio,
-  Filter,
-} from "lucide-react";
+import { Activity, KeyRound, Shield, ShieldAlert, ShieldBan, ShieldCheck, ShieldX } from "lucide-react";
 import { useMemo, useState, ReactNode } from "react";
 import {
   Area,

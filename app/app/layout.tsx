@@ -4,6 +4,15 @@ import { PageBarProvider } from "@/components/ui/layouts/page-bar-context";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSurfaceInset } from "@/components/ui/layouts/AppSurfaceInset";
 import { LayoutGroup } from "motion/react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: {
+    template: "%s | RASIKH - DIEZ OMS",
+    default: "Dashboard | RASIKH - DIEZ OMS",
+  },
+  description: "Enterprise Outsource Management Portal for Dubai Integrated Economic Zones Authority.",
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

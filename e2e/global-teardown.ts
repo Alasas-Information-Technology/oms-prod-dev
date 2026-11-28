@@ -17,7 +17,7 @@ function loadEnvFile(envPath: string) {
 loadEnvFile(path.resolve(__dirname, '../.env'));
 loadEnvFile(path.resolve(__dirname, '../../oms-backend/.env'));
 
-const apiPort = Number(process.env.E2E_API_PORT || 4100);
+const apiPort = Number(process.env.E2E_API_PORT || 4000);
 const apiOrigin = `http://127.0.0.1:${apiPort}/api/v1`;
 const stateFile = path.resolve(__dirname, '../.test-output/advice-settings.json');
 
