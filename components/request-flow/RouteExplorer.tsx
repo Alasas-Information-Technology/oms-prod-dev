@@ -5,7 +5,8 @@ import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
 
 export function RouteExplorer() {
-  const { routes, loading, error, advisorName } = useCatalog();
+  const { routes, catalog, loading, error, advisorName } = useCatalog();
+  const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 py-8 space-y-8">
@@ -50,11 +51,18 @@ export function RouteExplorer() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="route-cards-grid">
-          {routes.map((route) => (
+          {routes.map((route) => {
+            const isDisabled = disabledSet.has(route.routeCode.toUpperCase());
+            return (
             <div
               key={route.routeCode}
               data-testid={`route-card-${route.routeCode}`}
-              className="p-6 rounded-xl border border-border bg-card shadow-sm hover:border-primary/50 transition-all flex flex-col justify-between space-y-6"
+              aria-disabled={isDisabled || undefined}
+              className={`p-6 rounded-xl border bg-card shadow-sm flex flex-col justify-between space-y-6 ${
+                isDisabled
+                  ? 'border-border/60 bg-muted/40 opacity-60'
+                  : 'border-border hover:border-primary/50 transition-all'
+              }`}
             >
               <div className="space-y-4">
                 {/* Header: Letter & Funding Badge */}
@@ -73,7 +81,9 @@ export function RouteExplorer() {
                       >
                         {route.routeName}
                       </h2>
-                      <span className="text-xs text-muted-foreground">{route.spendType}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {isDisabled ? 'Not available here' : route.spendType}
+                      </span>
                     </div>
                   </div>
                   <span
@@ -151,15 +161,25 @@ export function RouteExplorer() {
               </div>
 
               <div className="pt-2">
-                <Link
-                  href={`/app/requests/new?preferredRoute=${route.routeCode}`}
-                  className="w-full inline-flex items-center justify-center gap-2 h-[44px] rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span>Select {route.routeName}</span>
-                </Link>
+                {isDisabled ? (
+                  <span
+                    aria-disabled="true"
+                    className="w-full inline-flex items-center justify-center gap-2 h-[44px] rounded-lg border border-border bg-muted text-muted-foreground font-medium text-sm cursor-not-allowed"
+                  >
+                    Not available here
+                  </span>
+                ) : (
+                  <Link
+                    href={`/app/requests/new?preferredRoute=${route.routeCode}`}
+                    className="w-full inline-flex items-center justify-center gap-2 h-[44px] rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span>Select {route.routeName}</span>
+                  </Link>
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

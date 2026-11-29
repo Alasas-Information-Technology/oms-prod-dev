@@ -17,7 +17,6 @@ import type {
 export const ANSWER_KEYS: AnswerKey[] = [
   'workType',
   'level',
-  'area',
   'location',
   'speed',
   'hours',
@@ -28,7 +27,7 @@ export const ANSWER_KEYS: AnswerKey[] = [
 export const ANSWER_LABELS: Record<AnswerKey, string> = {
   workType: 'Type of work',
   level: 'Level',
-  area: 'Area',
+  area: 'Functional area',
   location: 'Location',
   speed: 'Speed',
   hours: 'Working hours',
@@ -50,7 +49,6 @@ export const SUGGESTED_QUESTIONS: Record<string, AnswerKey> = {
 export const BRAIN_QUESTIONS: AnswerKey[] = [
   'workType',
   'level',
-  'area',
   'location',
   'speed',
   'hours',
@@ -129,7 +127,7 @@ export function optionsFor(catalog: RequestCatalog, key: AnswerKey): CardOption[
         hint: option.hint,
       }));
     case 'area':
-      return catalog.areas.map((option) => ({
+      return (catalog.functionalAreas ?? catalog.areas ?? []).map((option) => ({
         value: option.id,
         label: option.name,
         hint: option.hint,

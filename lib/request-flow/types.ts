@@ -57,17 +57,27 @@ export interface RequestLimits {
   maxNeedLength: number;
 }
 
+export interface DurationStop {
+  value: number;
+  unit: 'WEEK' | 'MONTH';
+  label: string;
+  months: number;
+}
+
 export interface RequestCatalog {
   routes: ContractRoute[];
   levels: LevelOption[];
   locations: LocationOption[];
-  areas: AreaOption[];
+  functionalAreas: AreaOption[];
+  areas?: AreaOption[];
   workTypes: MasterOption[];
   speeds: MasterOption[];
   hours: MasterOption[];
   situations: MasterOption[];
   durations: MasterOption[];
   costBases: MasterOption[];
+  disabledRoutes?: string[];
+  durationStops?: DurationStop[];
   countBands: CountBand[];
   limits: RequestLimits;
   advisorName: string;
@@ -259,14 +269,44 @@ export interface SavedBudgetDetail {
   shortfallMinor?: number;
 }
 
+export interface JobDescriptionStandard {
+  jdId: string;
+  versionNo: number;
+  title: string;
+  summary: string;
+  responsibilities: string;
+  requirements: string;
+}
+
+export interface WizardJobDescription {
+  standard: JobDescriptionStandard | null;
+  missingText: string | null;
+  additionalMinChars: number;
+  additionalText?: string;
+  standardText?: string | null;
+  jdId?: string | null;
+  versionNo?: number | null;
+}
+
 export interface RequestPage {
   id: string;
   lineId?: string | null;
   requisitionNo: string;
   version: number;
   wizardStep: number;
+  resumeStep?: number;
   role: RequestRole | null;
   roleName?: string | null;
+  jobFamilyId?: string | null;
+  functionalAreaSource?: 'AUTO' | 'MANUAL' | null;
+  jd?: WizardJobDescription | null;
+  jdAdditionalText?: string | null;
+  durationValue?: number | null;
+  durationUnit?: 'WEEK' | 'MONTH' | null;
+  durationMonths?: number | null;
+  clearedRouteNotice?: string | null;
+  durationResetNotice?: string | null;
+  routeInMind?: string | null;
   needText: string | null;
   resources: number;
   preferredRouteCode: string | null;
@@ -397,9 +437,14 @@ export interface AutosaveDraftInput {
   version: number;
   wizardStep: number;
   designationId?: string | null;
+  jobFamilyId?: string | null;
+  jdAdditionalText?: string | null;
+  durationValue?: number | null;
+  durationUnit?: 'WEEK' | 'MONTH' | null;
   needText?: string | null;
   resources?: number;
   preferredRouteCode?: string | null;
+  routeInMind?: string | null;
   answers?: DraftAnswerInput;
   budget?: BudgetAutosaveInput | null;
 }
@@ -409,6 +454,7 @@ export interface AutosaveDraftResult {
   wizardStep: number;
   savedAt: string;
   budgetCleared?: boolean;
+  jdNote?: string | null;
 }
 
 export interface ValidationItem {
@@ -432,6 +478,7 @@ export interface ExtractSuggestion {
 
 export interface ExtractResult {
   suggestions: ExtractSuggestion[];
+  durationSuggestion?: DurationStop | null;
   resources: number | null;
 }
 
@@ -476,6 +523,7 @@ export interface AdviceAsked extends RouteFit {
 export interface AdviceRankingItem extends RouteFit {
   rank: number | null;
   reason: string | null;
+  disabled?: boolean;
 }
 
 export interface RouteAdvice {
@@ -485,6 +533,7 @@ export interface RouteAdvice {
   stale: boolean;
   askedRoute: string | null;
   recommendedRoute: string;
+  disabledRoutes?: string[];
   headline: string;
   recommended: AdviceRecommended;
   asked: AdviceAsked | null;
@@ -539,4 +588,53 @@ export interface ChosenAnswer {
   value: string;
   label: string;
   source: 'USER' | 'EXTRACTED' | 'SAVED';
+}
+
+export interface HrJobDescriptionItem {
+  jdId: string;
+  jobFamilyId: string;
+  familyName: string;
+  designationId: string;
+  designationCode: string;
+  designationName: string;
+  title: string;
+  summary: string;
+  responsibilities: string;
+  requirements: string;
+  versionNo: number;
+  isActive: boolean;
+  rowVersion: string;
+  createdAt: string;
+  modifiedAt: string | null;
+}
+
+export interface MissingJobDescriptionItem {
+  jobFamilyId: string;
+  familyName: string;
+  designationId: string;
+  designationCode: string;
+  designationName: string;
+}
+
+export interface JobDescriptionHistoryItem {
+  historyId: string;
+  jdId: string;
+  versionNo: number;
+  action: string;
+  title: string;
+  summary: string;
+  responsibilities: string;
+  requirements: string;
+  reason: string;
+  changedByDisplayName: string | null;
+  changedAt: string;
+}
+
+export interface FunctionalAreaTreeNode {
+  orgUnitId: string;
+  name: string;
+  typeText: string;
+  own: { jobFamilyId: string; name: string } | null;
+  inherited: { jobFamilyId: string; name: string; fromUnitName: string } | null;
+  children: FunctionalAreaTreeNode[];
 }

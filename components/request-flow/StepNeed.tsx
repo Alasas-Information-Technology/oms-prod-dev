@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Briefcase, Building2, Calendar, Check, Clock, Coins, HelpCircle, MessageCircle, Search, Sparkles, X, Zap } from 'lucide-react';
+import { AlertCircle, Briefcase, Building2, Calendar, Check, ChevronDown, ChevronUp, Clock, Coins, HelpCircle, MessageCircle, Search, Sparkles, X, Zap } from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
 import { ANSWER_LABELS } from '@/lib/request-flow/answers';
 import type {
@@ -12,6 +12,7 @@ import type {
   ExtractSuggestion,
   RequestCatalog,
   RequestLimits,
+  WizardJobDescription,
 } from '@/lib/request-flow/types';
 import styles from './RequestEditor.module.css';
 import { CardRadioGroup } from './CardRadioGroup';
@@ -22,6 +23,7 @@ import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { Badge } from '../ui/badge';
 import { Card, CardHeader } from '../ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
 import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
@@ -31,6 +33,14 @@ interface StepNeedProps {
   catalog: RequestCatalog;
   limits: RequestLimits;
   designation: DesignationSummary | null;
+  jobFamilyId: string | null;
+  functionalAreaSource: 'AUTO' | 'MANUAL' | null;
+  jd: WizardJobDescription | null;
+  jdLoading?: boolean;
+  jdAdditionalText: string;
+  jdNote?: string | null;
+  clearedRouteNotice?: string | null;
+  step1Error?: string | null;
   needText: string;
   resources: number;
   preferredRouteCode: string | null;
@@ -40,22 +50,37 @@ interface StepNeedProps {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   advisorName: string;
   onPickDesignation: (designation: DesignationSummary) => void;
+  onJobFamilyChange: (jobFamilyId: string) => void;
+  onJdAdditionalChange: (value: string) => void;
   onNeedChange: (value: string) => void;
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
   onAcceptSuggestion: (key: AnswerKey, suggestion: ExtractSuggestion) => void;
 }
 
-function routeOptions(routes: ContractRoute[]) {
-  const options = routes.map((route) => ({
-    value: route.routeCode,
-    label: route.routeName,
-    hint: route.startText
-      ? `${route.tagline ? `${route.tagline} · ` : ''}Starts in ${route.startText}`
-      : route.tagline,
-    testId: `preferred-route-${route.routeCode}`,
-  }));
-  options.push({ value: '', label: 'Not sure', hint: null, testId: 'preferred-route-not-sure' });
+function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
+  const disabledSet = new Set(disabledRoutes.map((r) => r.toUpperCase()));
+  const options = routes.map((route) => {
+    const isDisabled = disabledSet.has(route.routeCode.toUpperCase());
+    return {
+      value: route.routeCode,
+      label: route.routeName,
+      hint: route.startText
+        ? `${route.tagline ? `${route.tagline} · ` : ''}Starts in ${route.startText}`
+        : route.tagline,
+      testId: `preferred-route-${route.routeCode}`,
+      disabled: isDisabled,
+      disabledReason: isDisabled ? 'Not available here' : null,
+    };
+  });
+  options.push({
+    value: 'NOT_SURE',
+    label: 'Not sure',
+    hint: null,
+    testId: 'preferred-route-not-sure',
+    disabled: false,
+    disabledReason: null,
+  });
   return options;
 }
 
@@ -140,6 +165,14 @@ export function StepNeed({
   catalog,
   limits,
   designation,
+  jobFamilyId,
+  functionalAreaSource,
+  jd,
+  jdLoading,
+  jdAdditionalText,
+  jdNote,
+  clearedRouteNotice,
+  step1Error,
   needText,
   resources,
   preferredRouteCode,
@@ -149,11 +182,14 @@ export function StepNeed({
   answers,
   advisorName,
   onPickDesignation,
+  onJobFamilyChange,
+  onJdAdditionalChange,
   onNeedChange,
   onResourcesChange,
   onPreferredRouteChange,
   onAcceptSuggestion,
 }: StepNeedProps) {
+  const [jdExpanded, setJdExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [editingRole, setEditingRole] = useState(false);
@@ -258,8 +294,14 @@ export function StepNeed({
         </div>
       </CardHeader>
       <div className="space-y-8" data-testid="step-need-container">
-        {/* ── Role or Task Section ─────────────────────────────────── */}
-
+        {step1Error && (
+          <p role="alert" data-testid="step1-validation-error" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{step1Error}</span>
+          </p>
+        )}
+        {/* ── Role or Task + Functional Area (beside on desktop, stacked on mobile) ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         <div className="space-y-2">
           <Label
             htmlFor="role-search-input"
@@ -404,6 +446,141 @@ export function StepNeed({
           )}
         </div>
 
+        {/* ── Functional Area Section ──────────────────────────────── */}
+        <div className="space-y-2">
+          <Label
+            htmlFor="functional-area-select"
+            className="text-sm font-semibold text-foreground flex items-center gap-1"
+          >
+            <span>Functional area</span>
+            <span className="text-destructive">*</span>
+          </Label>
+          <Select value={jobFamilyId ?? ''} onValueChange={onJobFamilyChange}>
+            <SelectTrigger
+              id="functional-area-select"
+              data-testid="functional-area-select"
+              className="min-h-[44px] w-full bg-card"
+            >
+              <SelectValue placeholder="Choose the functional area for this role." />
+            </SelectTrigger>
+            <SelectContent>
+              {(catalog.functionalAreas ?? catalog.areas ?? []).map((area) => (
+                <SelectItem key={area.id} value={area.id} className="min-h-[44px]">
+                  {area.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground" data-testid="functional-area-hint">
+            {functionalAreaSource === 'AUTO'
+              ? 'Filled in from your section. You can change it.'
+              : !jobFamilyId
+                ? 'Choose the functional area for this role.'
+                : 'Selected for this request.'}
+          </p>
+        </div>
+        </div>
+
+        {/* ── Job Description Section (J3, J4, J5, J6) ─────────────── */}
+        <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold text-foreground">Job description</h2>
+            {jdLoading ? (
+              <p className="text-xs text-muted-foreground" role="status">Loading standard job description…</p>
+            ) : jd?.standard ? (
+              <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground">{jd.standard.title}</span>
+                  <span className="text-xs text-muted-foreground">Standard · v{jd.standard.versionNo}</span>
+                </div>
+                <div className="space-y-2 text-xs text-foreground">
+                  <div>
+                    <p className="font-semibold text-muted-foreground">Summary</p>
+                    <p className="mt-0.5 leading-relaxed">{jd.standard.summary}</p>
+                  </div>
+                  {(jdExpanded || (jd.standard.responsibilities.length + jd.standard.requirements.length) < 350) && (
+                    <>
+                      <div>
+                        <p className="font-semibold text-muted-foreground">Main responsibilities</p>
+                        <p className="mt-0.5 whitespace-pre-line leading-relaxed">{jd.standard.responsibilities}</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-muted-foreground">Requirements</p>
+                        <p className="mt-0.5 whitespace-pre-line leading-relaxed">{jd.standard.requirements}</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {(jd.standard.responsibilities.length + jd.standard.requirements.length) >= 350 && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="min-h-11 px-0 text-xs"
+                    data-testid="jd-show-toggle"
+                    onClick={() => setJdExpanded((v) => !v)}
+                  >
+                    {jdExpanded ? (
+                      <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
+                    ) : (
+                      <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
+                    )}
+                  </Button>
+                )}
+              </div>
+            ) : jd?.missingText ? (
+              <p
+                role="status"
+                data-testid="jd-missing-notice"
+                className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-foreground"
+              >
+                {jd.missingText}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Pick a designation and functional area to view the standard job description.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <span>Anything to add for this request</span>
+              {jd && !jd.standard && jd.additionalMinChars > 0 ? (
+                <span className="text-destructive">*</span>
+              ) : (
+                <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+              )}
+            </Label>
+            {jdNote && (
+              <p role="status" className="text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="jd-role-changed-note">
+                {jdNote}
+              </p>
+            )}
+            <Textarea
+              id="jd-additional-input"
+              data-testid="jd-additional-input"
+              value={jdAdditionalText}
+              maxLength={4000}
+              rows={3}
+              onChange={(e) => onJdAdditionalChange(e.target.value)}
+              placeholder="Add what is specific to this request: project, tools, shift, site."
+              className="resize-y bg-card text-sm"
+            />
+            <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
+              <span>
+                Add what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
+                {jd && !jd.standard && jd.additionalMinChars > 0
+                  ? ` Minimum ${jd.additionalMinChars} characters required.`
+                  : ''}
+              </span>
+              <span className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
+                {jdAdditionalText.length} / 4000
+              </span>
+            </div>
+          </div>
+        </div>
+
         {/* ── The Need Description Section ─────────────────────────── */}
         <div className="space-y-2">
           <Label
@@ -542,29 +719,34 @@ export function StepNeed({
         {/* ── Preferred Route Section ───────────────────────────────── */}
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+            <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
               <span>What did you have in mind?</span>
-              <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+              <span className="text-destructive">*</span>
             </Label>
+            {clearedRouteNotice && (
+              <p role="status" data-testid="cleared-route-notice" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+                {clearedRouteNotice}
+              </p>
+            )}
             {editDesign ? (
               <div className={styles.advisor}>
                 <span className={styles.questionIcon}><Sparkles size={17} aria-hidden="true" /></span>
                 <div>
                   <p className="text-sm font-semibold">{advisorName} route guidance</p>
                   <p className="text-sm text-muted-foreground">
-                    Share a route preference if you have one. {advisorName} checks it against all seven routes.
+                    Choose one of the open routes, or Not sure. {advisorName} checks it against all seven routes.
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">{advisorName} checks this against all seven routes.</p>
+              <p className="text-xs text-muted-foreground">Choose one of the open routes, or Not sure.</p>
             )}
           </div>
           <CardRadioGroup
             ariaLabel="What did you have in mind"
-            options={routeOptions(catalog.routes)}
+            options={routeOptions(catalog.routes, catalog.disabledRoutes)}
             selected={preferredRouteCode ?? ''}
-            onSelect={(value) => onPreferredRouteChange(value === '' ? null : value)}
+            onSelect={(value) => onPreferredRouteChange(value || null)}
             idPrefix="preferred-route"
             testId="preferred-route-group"
             columns="four"

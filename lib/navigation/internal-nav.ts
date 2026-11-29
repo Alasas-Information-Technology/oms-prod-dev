@@ -739,6 +739,22 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW"),
           },
           {
+            id: "sub-job-descriptions-settings",
+            title: "Job descriptions",
+            url: "/app/settings/job-descriptions",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "JOB_DESCRIPTION_MANAGE"),
+          },
+          {
+            id: "sub-functional-areas-settings",
+            title: "Functional areas",
+            url: "/app/settings/functional-areas",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE"),
+          },
+          {
             id: "sub-approval-settings",
             title: "Approvals",
             url: "/app/settings/approvals",

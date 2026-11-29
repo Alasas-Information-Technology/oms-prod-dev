@@ -527,6 +527,38 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             <p className="max-w-[75ch] whitespace-pre-line text-sm leading-relaxed">
               {page.needText?.trim() || page.briefText?.trim() || 'Request description unavailable.'}
             </p>
+            {(page.jd?.standardText || page.jd?.additionalText || page.jdAdditionalText) && (
+              <div className="mt-4 space-y-3" data-testid="request-detail-jd">
+                {page.jd?.standardText && (
+                  <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1 text-xs">
+                    <p className="font-semibold text-muted-foreground">Standard</p>
+                    <p className="whitespace-pre-line text-foreground">{page.jd.standardText}</p>
+                  </div>
+                )}
+                {(page.jd?.additionalText || page.jdAdditionalText) && (
+                  <div className="rounded-lg border border-border/70 bg-muted/20 p-3 space-y-1 text-xs">
+                    <p className="font-semibold text-muted-foreground">Added for this request</p>
+                    <p className="whitespace-pre-wrap text-foreground">{page.jd?.additionalText || page.jdAdditionalText}</p>
+                  </div>
+                )}
+              </div>
+            )}
+            <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs border-t border-border pt-3">
+              <div>
+                <dt className="text-muted-foreground">Functional area</dt>
+                <dd className="font-semibold text-foreground">
+                  {page.answers?.area?.name ?? 'Not specified'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Duration</dt>
+                <dd className="font-semibold text-foreground">
+                  {page.durationValue && page.durationUnit
+                    ? `${page.durationValue} ${page.durationUnit === 'WEEK' ? (page.durationValue === 1 ? 'week' : 'weeks') : (page.durationValue === 1 ? 'month' : 'months')}`
+                    : page.answers?.duration?.name ?? 'Not specified'}
+                </dd>
+              </div>
+            </dl>
             <details data-testid="request-other-answers" className="mt-3 border-t border-border pt-2">
               <summary className="cursor-pointer py-2 text-sm font-medium">Work and route details</summary>
               <dl className="mt-2 grid grid-cols-2 gap-4 text-sm">

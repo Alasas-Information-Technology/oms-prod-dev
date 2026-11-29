@@ -256,6 +256,13 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   }
 
   const routes = catalog?.routes ?? [];
+  const disabledSet = new Set(
+    [...(advice?.disabledRoutes ?? []), ...(catalog?.disabledRoutes ?? [])].map((r) =>
+      r.toUpperCase(),
+    ),
+  );
+  const isRouteDisabled = (code?: string | null) =>
+    Boolean(code && disabledSet.has(code.toUpperCase()));
   const route = routes.find((r) => r.routeCode === selected);
   const recommended = selected === advice?.recommendedRoute;
   const askedRouteObj = askedCode ? routes.find((r) => r.routeCode === askedCode) : null;
@@ -396,7 +403,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
         </Button>
 
         <div className="flex flex-wrap items-center gap-3">
-          {asked && (
+          {asked && !isRouteDisabled(asked.code) && (
             <Button
               type="button"
               variant="outline"
@@ -465,26 +472,35 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
               .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
               .map((item) => {
                 const isSelected = selected === item.code;
+                const itemDisabled = Boolean(item.disabled) || isRouteDisabled(item.code);
                 return (
                   <li key={item.code}>
                     <button
                       type="button"
                       data-testid={`ranking-route-card-${item.code}`}
                       aria-pressed={isSelected}
-                      disabled={pending}
+                      aria-disabled={itemDisabled || undefined}
+                      disabled={pending || itemDisabled}
                       onClick={() => {
-                        if (selected !== item.code) choose(item.code);
+                        if (!itemDisabled && selected !== item.code) choose(item.code);
                       }}
-                      className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${isSelected
-                        ? 'border-foreground bg-secondary-tint'
-                        : 'border-border bg-card hover:bg-muted/40'
-                        }`}
+                      className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${
+                        itemDisabled
+                          ? 'border-border/60 bg-muted/40 opacity-60 cursor-not-allowed'
+                          : isSelected
+                            ? 'border-foreground bg-secondary-tint'
+                            : 'border-border bg-card hover:bg-muted/40'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="tabular-nums text-muted-foreground">{item.rank ?? '-'}.</span>
                           <span>{item.name}</span>
-                          {item.code === advice.recommendedRoute && (
+                          {itemDisabled ? (
+                            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium text-[10px]">
+                              Not available here
+                            </span>
+                          ) : item.code === advice.recommendedRoute && (
                             <span className="px-2 py-0.5 rounded-full bg-primary/20 text-foreground font-bold text-[10px]">
                               Recommended
                             </span>

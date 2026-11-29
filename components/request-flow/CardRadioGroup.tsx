@@ -12,6 +12,8 @@ export interface CardOption {
   hint?: string | null;
   badge?: React.ReactNode;
   testId?: string;
+  disabled?: boolean;
+  disabledReason?: string | null;
 }
 
 interface CardRadioGroupProps {
@@ -63,9 +65,16 @@ export function CardRadioGroup({
 
   function moveFocus(nextIndex: number) {
     if (options.length === 0) return;
-    const wrapped = (nextIndex + options.length) % options.length;
-    setFocusIndex(wrapped);
-    refs.current[wrapped]?.focus();
+    const step = nextIndex >= focusIndex ? 1 : -1;
+    let idx = (nextIndex + options.length) % options.length;
+    for (let i = 0; i < options.length; i++) {
+      if (!options[idx]?.disabled) {
+        setFocusIndex(idx);
+        refs.current[idx]?.focus();
+        return;
+      }
+      idx = (idx + step + options.length) % options.length;
+    }
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -81,17 +90,29 @@ export function CardRadioGroup({
     }
     if (event.key === 'Home') {
       event.preventDefault();
-      moveFocus(0);
+      const firstEnabled = options.findIndex((o) => !o.disabled);
+      if (firstEnabled >= 0) {
+        setFocusIndex(firstEnabled);
+        refs.current[firstEnabled]?.focus();
+      }
       return;
     }
     if (event.key === 'End') {
       event.preventDefault();
-      moveFocus(options.length - 1);
+      for (let i = options.length - 1; i >= 0; i--) {
+        if (!options[i]?.disabled) {
+          setFocusIndex(i);
+          refs.current[i]?.focus();
+          return;
+        }
+      }
       return;
     }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
-      onSelect(options[index].value);
+      if (!options[index]?.disabled) {
+        onSelect(options[index].value);
+      }
     }
   }
 
@@ -126,19 +147,23 @@ export function CardRadioGroup({
         >
           {options.map((option, index) => {
             const isSelected = option.value === selected;
+            const isDisabled = Boolean(option.disabled);
             const buttonProps = {
               ref: (element: HTMLButtonElement | null) => {
                 refs.current[index] = element;
               },
               role: 'radio',
               'aria-checked': isSelected,
+              'aria-disabled': isDisabled ? true : undefined,
               id: `${idPrefix}-${option.value || 'none'}`,
               'data-testid': option.testId,
-              tabIndex: index === (activeIndex < 0 ? 0 : activeIndex) ? 0 : -1,
-              onFocus: () => setFocusIndex(index),
+              tabIndex: isDisabled ? -1 : index === (activeIndex < 0 ? 0 : activeIndex) ? 0 : -1,
+              onFocus: () => {
+                if (!isDisabled) setFocusIndex(index);
+              },
               onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => handleKeyDown(event, index),
             };
-            if (treatment) {
+            if (treatment && !isDisabled) {
               return (
                 <ChoiceCard
                   key={option.value || 'none'}
@@ -158,18 +183,27 @@ export function CardRadioGroup({
                 key={option.value || 'none'}
                 {...buttonProps}
                 type="button"
-                onClick={() => onSelect(option.value)}
-                className={`min-h-[44px] w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected
-                  ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                  : 'border-border bg-card hover:bg-muted/50'
-                  }`}
+                onClick={() => {
+                  if (!isDisabled) onSelect(option.value);
+                }}
+                className={`min-h-[44px] w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  isDisabled
+                    ? 'cursor-not-allowed border-border/60 bg-muted/40 opacity-60'
+                    : isSelected
+                      ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                      : 'border-border bg-card hover:bg-muted/50'
+                }`}
               >
                 <span className="contents">
                   <span className="flex min-w-0 items-start justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{option.label}</span>
                     {option.badge ? <span className="shrink-0">{option.badge}</span> : null}
                   </span>
-                  {option.hint ? (
+                  {isDisabled && option.disabledReason ? (
+                    <span className="mt-1 block text-xs font-medium text-muted-foreground">
+                      {option.disabledReason}
+                    </span>
+                  ) : option.hint ? (
                     <span className="mt-1 block text-xs leading-relaxed text-muted-foreground break-words">
                       {option.hint}
                     </span>
