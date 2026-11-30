@@ -167,6 +167,13 @@ export interface BudgetOptionLine {
   availableMinor: number;
 }
 
+export interface BudgetAutoMeta {
+  active: boolean;
+  gradeAuto: boolean;
+  linesAuto: boolean;
+  messageText?: string | null;
+}
+
 export interface BudgetOptionsResult {
   months: number | null;
   fullCostMonths: number | null;
@@ -175,6 +182,7 @@ export interface BudgetOptionsResult {
   grades: BudgetOptionGrade[];
   fiscalYear: string;
   lines: BudgetOptionLine[];
+  auto?: BudgetAutoMeta | null;
 }
 
 export interface BudgetAutosaveGradeInput {
@@ -209,6 +217,8 @@ export interface SavedBudgetLineDetail {
   releasedMinor?: number | null;
   decision?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
   allocationSource?: 'REQUESTER' | 'FINANCE';
+  source?: 'AUTO' | 'MANUAL';
+  selectionSource?: 'AUTO' | 'MANUAL';
   allocatedByUserId?: string | null;
   allocatedByName?: string | null;
   allocatedAt?: string | null;
@@ -257,6 +267,7 @@ export interface SavedBudgetGradeDetail {
   resources: number;
   salaryMinMinor: number;
   salaryMaxMinor: number;
+  source?: 'AUTO' | 'MANUAL';
 }
 
 export interface SavedBudgetDetail {
@@ -267,6 +278,7 @@ export interface SavedBudgetDetail {
   grades?: SavedBudgetGradeDetail[];
   covered: boolean;
   shortfallMinor?: number;
+  auto?: BudgetAutoMeta | null;
 }
 
 export interface JobDescriptionStandard {

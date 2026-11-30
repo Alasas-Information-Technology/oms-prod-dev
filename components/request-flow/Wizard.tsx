@@ -9,11 +9,13 @@ import {
   createDraft,
   discardDraft,
   extractSuggestions,
+  getBudget,
   getBudgetOptions,
   getRequestPage,
   getWizardJobDescription,
   readApiError,
   requestAdvice,
+  runBudgetAuto,
   validateDraft,
 } from '@/lib/request-flow/api';
 import type {
@@ -127,6 +129,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [budgetOptions, setBudgetOptions] = useState<BudgetOptionsResult | null>(null);
   const [savedBudget, setSavedBudget] = useState<SavedBudgetDetail | null>(null);
   const [budgetInput, setBudgetInput] = useState<BudgetAutosaveInput | null>(null);
+  const [autoRunning, setAutoRunning] = useState(false);
 
   const draftIdRef = useRef<string | null>(draftId);
   const versionRef = useRef(1);
@@ -366,9 +369,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setBudgetOptionsLoading(true);
     setBudgetOptionsError(null);
     void enqueueSave(3)
-      .then(() => getBudgetOptions(draftId))
-      .then((opts) => {
-        if (!cancelled) setBudgetOptions(opts);
+      .then(() => Promise.all([
+        getBudgetOptions(draftId),
+        getBudget(draftId).catch(() => null),
+      ]))
+      .then(([opts, freshBudget]) => {
+        if (cancelled) return;
+        setBudgetOptions(opts);
+        if (freshBudget) {
+          savedBudgetRef.current = freshBudget;
+          setSavedBudget(freshBudget);
+          budgetInputRef.current = null;
+          setBudgetInput(null);
+        }
       })
       .catch(() => {
         if (!cancelled) setBudgetOptionsError('Could not load grades and budget lines. Please try again.');
@@ -800,6 +813,22 @@ export function Wizard({ initialDraftId }: WizardProps) {
     scheduleSave();
   }, [scheduleSave]);
 
+  const handleSelectAutomaticallyAgain = useCallback(async () => {
+    const id = draftIdRef.current;
+    if (!id) return;
+    setAutoRunning(true);
+    try {
+      const nextBudget = await runBudgetAuto(id);
+      savedBudgetRef.current = nextBudget;
+      setSavedBudget(nextBudget);
+      budgetInputRef.current = null;
+      setBudgetInput(null);
+      setBudgetRetry((v) => v + 1);
+    } finally {
+      setAutoRunning(false);
+    }
+  }, []);
+
   const refreshAdviceReview = useCallback(() => {
     setAdviceSession(null);
     setRouteAdvice(null);
@@ -1023,6 +1052,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 savedBudget={savedBudget}
                 draftBudget={budgetInput}
                 onBudgetChange={handleBudgetChange}
+                onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
+                autoRunning={autoRunning}
               />
             ) : null}
 
@@ -1058,6 +1089,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                       onAdvice={setRouteAdvice}
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
+                      onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
                     />
                   )}
                   budget={savedBudget}

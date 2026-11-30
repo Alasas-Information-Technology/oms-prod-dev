@@ -23,6 +23,7 @@ import type {
   ValidationResult,
   SubjectApprovalInstance,
   BudgetOptionsResult,
+  SavedBudgetDetail,
   WizardJobDescription,
   HrJobDescriptionItem,
   MissingJobDescriptionItem,
@@ -236,6 +237,21 @@ export async function autosaveDraft(
 
 export async function getRequestPage(id: string): Promise<RequestPage> {
   const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`);
+  return unwrap(res.data);
+}
+
+export async function getBudget(id: string): Promise<SavedBudgetDetail> {
+  const res = await api.get<ApiPayload<SavedBudgetDetail>>(
+    `/requisition/requests/${id}/budget`,
+  );
+  return unwrap(res.data);
+}
+
+export async function runBudgetAuto(id: string): Promise<SavedBudgetDetail> {
+  const res = await api.post<ApiPayload<SavedBudgetDetail>>(
+    `/requisition/requests/${id}/budget/auto`,
+    {},
+  );
   return unwrap(res.data);
 }
 

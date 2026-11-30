@@ -71,13 +71,14 @@ function FourFacts({
   );
 }
 
-export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh }: {
+export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
   draft: RequestPage;
   catalog: RequestCatalog;
   initialAdvice?: RouteAdvice | null;
   onAdvice: (result: RouteAdvice) => void;
   onEdit: (step: number) => void;
   onRefresh: () => void;
+  onSelectAutomaticallyAgain?: () => Promise<void>;
 }) {
   const router = useRouter();
   const id = draft.id;
@@ -305,16 +306,30 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
           {(errorCode === 'ROUTE_UNRESOLVED' ||
             errorCode === 'BUDGET_NOT_AVAILABLE' ||
             errorCode === 'BUDGET_PERIOD_MISSING') && (
-              <Button
-                variant="outline"
-                size="sm"
-                data-testid="edit-budget-error-link"
-                onClick={() => onEdit(3)}
-                className="shrink-0 min-h-[36px] border-destructive/40 text-destructive hover:bg-destructive/10"
-              >
-                <Edit2 className="w-3.5 h-3.5 mr-1.5" />
-                <span>Edit budget</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {errorCode === 'BUDGET_NOT_AVAILABLE' && onSelectAutomaticallyAgain && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="advice-select-auto-again"
+                    onClick={() => void onSelectAutomaticallyAgain().then(() => onEdit(3))}
+                    className="shrink-0 min-h-11 border-destructive/40 text-destructive hover:bg-destructive/10"
+                  >
+                    Select automatically again
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="edit-budget-error-link"
+                  onClick={() => onEdit(3)}
+                  className="shrink-0 min-h-11 border-destructive/40 text-destructive hover:bg-destructive/10"
+                >
+                  <Edit2 className="w-3.5 h-3.5 mr-1.5" />
+                  <span>Edit budget</span>
+                </Button>
+              </div>
             )}
         </section>
       )}
