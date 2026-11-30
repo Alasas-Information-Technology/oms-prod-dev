@@ -115,20 +115,27 @@ export function DurationSlider({
           data-testid="duration-slider"
           className="min-h-11 [&_[data-slot=slider-thumb]]:size-5"
         />
-        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+        <div className="relative mt-1 h-11 text-[11px] text-muted-foreground tabular-nums">
           {TICK_STOPS.map((tick) => {
             const idx = stops.findIndex((s) => s.value === tick.value && s.unit === tick.unit);
+            if (idx < 0) return null;
+            const pct = maxIndex > 0 ? (idx / maxIndex) * 100 : 0;
+            const transform =
+              idx === 0
+                ? 'translateX(0)'
+                : idx === maxIndex
+                  ? 'translateX(-100%)'
+                  : 'translateX(-50%)';
             return (
               <button
                 key={`${tick.value}-${tick.unit}`}
                 type="button"
+                style={{ left: `${pct}%`, transform }}
                 onClick={() => {
-                  if (idx >= 0) {
-                    setSnapMessage(null);
-                    onChange(stops[idx]);
-                  }
+                  setSnapMessage(null);
+                  onChange(stops[idx]);
                 }}
-                className="min-h-11 px-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                className="absolute top-0 min-h-11 px-1 whitespace-nowrap hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
               >
                 {tick.short}
               </button>
