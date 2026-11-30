@@ -11,7 +11,7 @@ interface RouteParams {
 
 const REQUISITION_CONFIG = {
   allowedMethods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
-  allowedPathPrefixes: ["requisitions", "templates", "approvals", "workflow", "budget", "salary-grade", "reports", "settings", "request-catalog", "requests", "drafts", "preview", "designations"],
+  allowedPathPrefixes: ["requisitions", "templates", "approvals", "workflow", "budget", "salary-grade", "reports", "settings", "request-catalog", "requests", "drafts", "preview", "designations", "functional-areas", "job-descriptions"],
 };
 
 function getBackendPath(path: string[]) {

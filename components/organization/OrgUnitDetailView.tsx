@@ -469,12 +469,12 @@ export function OrgUnitDetailView({
         className
       )}
     >
-      <div className={cn("space-y-5", isDrawer && "bg-card dark:bg-popover px-4 pt-4 sm:px-8 sm:pt-5")}>
+      <div className={cn("space-y-5", isDrawer && "space-y-3 px-4 pb-4 pt-4 sm:space-y-4 sm:px-6 sm:pt-5")}>
         {/* ── 1. IDENTITY & ACTION ROW (§3.1) ── */}
         <div className={cn("flex items-center justify-between gap-2", isDrawer && "min-h-11 pr-12")}>
           {/* Code chip · Type */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
-            <span className="truncate rounded-md bg-muted/60 px-2 py-1 font-mono text-xs font-medium text-foreground" title={unit.code}>
+          <div className={cn("flex min-w-0 items-center gap-2 text-xs text-muted-foreground", isDrawer && "hidden sm:flex")}>
+            <span className={cn("truncate font-mono text-xs font-medium", isDrawer ? "text-muted-foreground" : "rounded-md bg-muted/60 px-2 py-1 text-foreground")} title={unit.code}>
               {unit.code}
             </span>
             <span className="text-muted-foreground/40">·</span>
@@ -493,7 +493,7 @@ export function OrgUnitDetailView({
                       asChild
                       variant="ghost"
                       size="sm"
-                      className="size-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                      className={cn("rounded-lg text-muted-foreground hover:text-foreground", isDrawer ? "size-11 sm:size-9" : "size-8")}
                     >
                       <Link href={`/app/administration/master-data/organization/${unit.orgUnitId}`} aria-label="Open full page">
                         <ExternalLink className="size-3.5" />
@@ -509,10 +509,10 @@ export function OrgUnitDetailView({
 
             {can(ORG_PERMISSIONS.UPDATE) && (
               <Button
-                variant={isDrawer ? "secondary" : "ghost"}
+                variant={isDrawer ? "outline" : "ghost"}
                 size="sm"
                 onClick={() => setIsEditOpen(true)}
-                className={cn("gap-1.5 rounded-lg", isDrawer ? "h-11 sm:h-9" : "h-8 text-xs text-muted-foreground")}
+                className={cn("gap-1.5 rounded-lg", isDrawer ? "h-11 border-transparent bg-primary/15 text-foreground hover:bg-primary/25 sm:h-9 dark:border-transparent dark:bg-primary/15 dark:hover:bg-primary/25" : "h-8 text-xs text-muted-foreground")}
               >
                 <Edit2 className="size-3.5" />
                 <span>Edit</span>
@@ -594,15 +594,20 @@ export function OrgUnitDetailView({
         </div>
 
         {/* ── 2. TITLE BLOCK (§3.2) ── */}
-        <div className={cn("flex items-start gap-3.5 pt-1", isDrawer && "pb-1")}>
-          <div className={cn("grid shrink-0 place-items-center rounded-xl", isDrawer ? "size-12 bg-muted/70 sm:size-14" : "size-9 border border-border/60 bg-muted/30")}>
+        <div className={cn("flex items-start gap-3.5 pt-1", isDrawer && "gap-3")}>
+          <div className={cn("grid shrink-0 place-items-center rounded-xl", isDrawer ? "size-10 bg-primary/10 sm:size-11" : "size-9 border border-border/60 bg-muted/30")}>
             <OrgTypeIcon type={typeCode || "DEPARTMENT"} size="sm" className="size-5" />
           </div>
           <div className="space-y-1 min-w-0 flex-1">
-            <h1 className={cn("font-semibold tracking-tight text-foreground leading-tight", isDrawer ? "break-words text-2xl sm:text-3xl" : "truncate text-2xl")}>
+            <h1 className={cn("font-semibold tracking-tight text-foreground leading-tight", isDrawer ? "break-words text-xl sm:text-2xl" : "truncate text-2xl")}>
               {unit.name}
             </h1>
-            {isDrawer && <div className="pt-1">{status}</div>}
+            {isDrawer && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+                {status}
+                <span className="text-xs text-muted-foreground sm:hidden">{typeName}</span>
+              </div>
+            )}
             {unit.nameAr && (
               <p dir="rtl" lang="ar" className={cn("text-xs text-muted-foreground font-arabic", isDrawer ? "w-fit break-words" : "truncate")}>
                 {unit.nameAr}
@@ -631,9 +636,11 @@ export function OrgUnitDetailView({
           </div>
         </div>
 
+      </div>
+      <div className={cn(isDrawer && "sticky top-0 z-20 border-b border-border/50 bg-background px-4 sm:px-6")}>
         <TabsList
           aria-label="Organization unit details"
-          className={cn("gap-4 sm:gap-7", isDrawer && "border-border/40")}
+          className={cn("gap-4 sm:gap-7", isDrawer && "gap-1 border-0 py-1 sm:gap-2")}
         >
           {[
             { id: "overview", label: "Overview" },
@@ -643,11 +650,11 @@ export function OrgUnitDetailView({
           ].map(({ id, label, count }) => (
             <TabsTrigger key={id} value={id} className={cn(
               "min-h-10 shrink-0 gap-1.5 px-1 text-xs text-muted-foreground focus-visible:ring-inset",
-              isDrawer && "min-h-11 sm:text-sm"
+              isDrawer && "min-h-11 rounded-lg px-2.5 after:hidden hover:bg-muted/50 data-[state=active]:bg-muted/80 sm:min-h-9 sm:px-3 sm:text-sm"
             )}>
               {label}
               {count !== undefined && count > 0 && (
-                <span className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] leading-tight tabular-nums">
+                <span className={cn("text-[11px] leading-tight tabular-nums", isDrawer ? "text-muted-foreground" : "rounded-md bg-muted/70 px-1.5 py-0.5")}>
                   {count}
                 </span>
               )}
@@ -656,14 +663,14 @@ export function OrgUnitDetailView({
         </TabsList>
       </div>
 
-      <div className={cn(isDrawer && "px-4 py-5 sm:px-8 sm:py-7")}>
+      <div className={cn(isDrawer && "px-4 py-4 sm:px-6 sm:py-5")}>
         <TabsContent value="overview">
-          <div className="pt-2">
-            <div className={cn("grid items-start gap-7", isDrawer ? "md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_300px]")}>
+          <div className={cn(!isDrawer && "pt-2")}>
+            <div className={cn("grid items-start gap-6", isDrawer ? "sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_300px]")}>
               {/* ── Main Column ── */}
-              <div className="space-y-8 min-w-0">
+              <div className={cn("min-w-0", isDrawer ? "space-y-6" : "space-y-8")}>
                 {/* Section 1: Who's in Charge (§3.5) */}
-                <section className={cn(isDrawer && "rounded-2xl bg-card p-4 shadow-xs dark:shadow-none sm:p-5")}>
+                <section className={cn(isDrawer && "rounded-xl bg-card px-4 py-3")}>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h2 className={cn("font-semibold", isDrawer ? "text-sm text-foreground" : "text-xs text-muted-foreground")}>
                       Leadership
@@ -756,7 +763,7 @@ export function OrgUnitDetailView({
               </div>
 
               {/* ── Aside Column (§3.7) ── */}
-              <div className={cn("min-w-0 space-y-6", isDrawer ? "rounded-2xl bg-card p-4 shadow-xs dark:shadow-none sm:p-5" : "lg:border-l lg:border-border/50 lg:pl-8")}>
+              <div className={cn("min-w-0 space-y-6", isDrawer ? "rounded-xl bg-card p-4" : "lg:border-l lg:border-border/50 lg:pl-8")}>
                 {/* Budget held by */}
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -838,7 +845,7 @@ export function OrgUnitDetailView({
 
                               {/* Node Information */}
                               <div className="min-w-0 flex-1 pt-0.5">
-                                <div className="flex items-center gap-1.5 flex-wrap">
+                                <div className="flex items-start gap-1.5">
                                   <button
                                     type="button"
                                     aria-label={`Open unit ${node.name || node.code || node.orgUnitId}`}
@@ -849,7 +856,7 @@ export function OrgUnitDetailView({
                                   </button>
                                   {!hasHead && (
                                     <span
-                                      className="size-1.5 rounded-full bg-amber-500 shrink-0"
+                                      className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500"
                                       title="No active head assigned"
                                     />
                                   )}

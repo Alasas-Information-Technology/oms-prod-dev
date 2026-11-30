@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { History, Plus, Search } from "lucide-react";
+import { History, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,8 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { SettingsHeading, settingsWorkspaceClass } from "@/components/oms/settings/SettingsWorkspace";
 import {
   createJobDescription,
   deactivateJobDescription,
@@ -38,7 +39,10 @@ export default function JobDescriptionsSettingsPage() {
   const [areas, setAreas] = useState<AreaOption[]>([]);
   const [filterFamily, setFilterFamily] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const hasFilters = searchQuery !== "" || filterFamily !== "ALL";
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeItems, setActiveItems] = useState<HrJobDescriptionItem[]>([]);
   const [missingItems, setMissingItems] = useState<MissingJobDescriptionItem[]>([]);
 
@@ -66,19 +70,27 @@ export default function JobDescriptionsSettingsPage() {
   // Deactivate dialog
   const [deactivateTarget, setDeactivateTarget] = useState<HrJobDescriptionItem | null>(null);
   const [deactivateReason, setDeactivateReason] = useState("");
+  const areasLoadedRef = useRef(false);
+  const requestVersion = useRef(0);
+  const criteria = useRef({ filterFamily, searchQuery, tab });
 
   const loadData = useCallback(async () => {
+    const { filterFamily, searchQuery, tab } = criteria.current;
+    const version = ++requestVersion.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const [cat, res] = await Promise.all([
-        areas.length === 0 ? getCatalog() : Promise.resolve(null),
+        !areasLoadedRef.current ? getCatalog() : Promise.resolve(null),
         listJobDescriptions({
           jobFamilyId: filterFamily === "ALL" ? undefined : filterFamily,
           q: searchQuery.trim() || undefined,
           missing: tab === "missing",
         }),
       ]);
+      if (version !== requestVersion.current) return;
       if (cat) {
+        areasLoadedRef.current = true;
         setAreas(cat.functionalAreas ?? cat.areas ?? []);
       }
       if (tab === "missing") {
@@ -87,15 +99,19 @@ export default function JobDescriptionsSettingsPage() {
         setActiveItems(res.items as HrJobDescriptionItem[]);
       }
     } catch (err) {
-      toast.error(readApiError(err).message ?? "Could not load job descriptions.");
+      if (version !== requestVersion.current) return;
+      setLoadError("Couldn't load the job descriptions. Try again.");
+      toast.error(readApiError(err).message ?? "Couldn't load the job descriptions. Try again.");
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
-  }, [areas.length, filterFamily, searchQuery, tab]);
+  }, []);
 
   useEffect(() => {
+    criteria.current = { filterFamily, searchQuery, tab };
     void loadData();
-  }, [loadData]);
+    return () => { requestVersion.current++; };
+  }, [filterFamily, loadData, searchQuery, tab]);
 
   useEffect(() => {
     if (!sheetOpen || editing || desigSearch.trim().length < 2) {
@@ -107,7 +123,7 @@ export default function JobDescriptionsSettingsPage() {
         .then((rows) => {
           if (!cancelled) setDesigResults(rows);
         })
-        .catch(() => {});
+        .catch(() => { });
     }, 250);
     return () => {
       cancelled = true;
@@ -205,151 +221,176 @@ export default function JobDescriptionsSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Job descriptions</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage standard role descriptions by functional area and designation.
-          </p>
-        </div>
-        <Button type="button" className="min-h-11 gap-2" data-testid="jd-add-button" onClick={() => openCreate()}>
-          <Plus className="size-4" aria-hidden="true" />
-          Add job description
-        </Button>
-      </div>
+    <div className={settingsWorkspaceClass}>
+      <SettingsHeading
+        title="Job descriptions"
+        description="Manage standard role descriptions by functional area and designation."
+        action={
+          <Button type="button" size="sm" className="min-h-10 bg-foreground px-3.5 text-background hover:bg-foreground/90"
+            data-testid="jd-add-button" onClick={() => openCreate()}>
+            <Plus aria-hidden="true" />
+            Add job description
+          </Button>
+        }
+      />
 
-      <Card className="p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as "active" | "missing")}>
-            <TabsList>
-              <TabsTrigger value="active" className="min-h-11" data-testid="jd-tab-active">
-                Standard descriptions
-              </TabsTrigger>
-              <TabsTrigger value="missing" className="min-h-11" data-testid="jd-tab-missing">
-                Missing
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <Tabs value={tab} onValueChange={(value) => setTab(value as "active" | "missing")} className="min-w-0 gap-3">
+        <TabsList aria-label="Job description views" className="gap-4 sm:gap-6">
+          <TabsTrigger value="active" className="min-h-10 px-2" data-testid="jd-tab-active">
+            Standard descriptions
+          </TabsTrigger>
+          <TabsTrigger value="missing" className="min-h-10 px-2" data-testid="jd-tab-missing">
+            Missing
+          </TabsTrigger>
+        </TabsList>
+        <Card surface="bordered" padding="none" className="min-w-0 gap-0 overflow-hidden rounded-xl bg-card">
+          <div role="group" aria-label="Job description filters" className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+            <div className="min-w-0 basis-full sm:basis-64">
+              <Input
+                ref={searchInputRef}
+                type="search"
+                inputSize="md"
+                aria-label="Search job descriptions"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search title or role"
+                startIcon={<Search aria-hidden="true" />}
+                className="bg-background shadow-none"
+              />
+            </div>
             <Select value={filterFamily} onValueChange={setFilterFamily}>
-              <SelectTrigger className="min-h-11 w-56" aria-label="Filter by functional area">
+              <SelectTrigger size="md" className="w-52 max-w-full min-w-0 bg-background shadow-none" aria-label="Filter by functional area">
                 <SelectValue placeholder="All functional areas" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL" className="min-h-11">All functional areas</SelectItem>
-                {areas.map((a) => (
-                  <SelectItem key={a.id} value={a.id} className="min-h-11">{a.name}</SelectItem>
+                <SelectItem value="ALL">All functional areas</SelectItem>
+                {areas.map((area) => (
+                  <SelectItem key={area.id} value={area.id}>{area.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search title or role"
-                className="min-h-11 w-56 pl-9"
-              />
-            </div>
+            {hasFilters && (
+              <Button type="button" variant="ghost" size="sm" className="min-h-9" onClick={() => {
+                setFilterFamily("ALL");
+                setSearchQuery("");
+                searchInputRef.current?.focus();
+              }}>
+                <X aria-hidden="true" />
+                Clear filters
+              </Button>
+            )}
+            {!loading && !loadError && (
+              <span role="status" className="ml-auto px-1 text-xs tabular-nums text-muted-foreground">
+                {tab === "missing" ? `${missingItems.length} missing shown` : `${activeItems.length} ${activeItems.length === 1 ? "description" : "descriptions"} shown`}
+              </span>
+            )}
           </div>
-        </div>
 
-        {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-full" />
-          </div>
-        ) : tab === "missing" ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Functional area</TableHead>
-                <TableHead>Designation</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {missingItems.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3} className="text-center text-sm text-muted-foreground py-8">
-                    No missing combinations in use.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                missingItems.map((m) => (
-                  <TableRow key={`${m.jobFamilyId}-${m.designationId}`}>
-                    <TableCell>{m.familyName}</TableCell>
-                    <TableCell>{m.designationName}</TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() => openCreate({
-                          jobFamilyId: m.jobFamilyId,
-                          designationId: m.designationId,
-                          designationName: m.designationName,
-                        })}
-                      >
-                        Add description
-                      </Button>
-                    </TableCell>
+          <TabsContent value={tab} aria-busy={loading} className="focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            {loading ? (
+              <div role="status" className="space-y-2 p-4" data-testid="jd-loading">
+                <span className="sr-only">Loading job descriptions</span>
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+            ) : loadError ? (
+              <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center" data-testid="jd-error">
+                <p className="text-sm text-destructive">{loadError}</p>
+                <Button type="button" variant="outline" className="min-h-11" onClick={() => void loadData()}>
+                  Try again
+                </Button>
+              </div>
+            ) : tab === "missing" ? (
+              <Table className="min-w-[30rem]">
+                <TableHeader className="bg-muted/30">
+                  <TableRow>
+                    <TableHead className="pl-4">Designation</TableHead>
+                    <TableHead>Functional area</TableHead>
+                    <TableHead className="pr-4 text-right">Action</TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        ) : (
-          <Table data-testid="jd-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Functional area</TableHead>
-                <TableHead>Designation</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {activeItems.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
-                    No job descriptions found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                activeItems.map((item) => (
-                  <TableRow key={item.jdId}>
-                    <TableCell>{item.familyName}</TableCell>
-                    <TableCell>{item.designationName}</TableCell>
-                    <TableCell className="font-medium">
-                      {item.title}
-                      {!item.isActive && <Badge variant="outline" className="ml-2">Inactive</Badge>}
-                    </TableCell>
-                    <TableCell className="tabular-nums">v{item.versionNo}</TableCell>
-                    <TableCell className="text-right space-x-2">
-                      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => openEdit(item)}>
-                        Edit
-                      </Button>
-                      <Button type="button" variant="ghost" size="sm" className="min-h-11 gap-1" onClick={() => void openHistory(item)}>
-                        <History className="size-3.5" aria-hidden="true" />
-                        History
-                      </Button>
-                      {item.isActive && (
-                        <Button type="button" variant="ghost" size="sm" className="min-h-11 text-destructive" onClick={() => setDeactivateTarget(item)}>
-                          Deactivate
-                        </Button>
-                      )}
-                    </TableCell>
+                </TableHeader>
+                <TableBody>
+                  {missingItems.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center text-sm text-muted-foreground py-8">
+                        No missing combinations in use.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    missingItems.map((m) => (
+                      <TableRow key={`${m.jobFamilyId}-${m.designationId}`}>
+                        <TableCell className="max-w-72 whitespace-normal break-words py-3 pl-4 font-medium">{m.designationName}</TableCell>
+                        <TableCell className="max-w-56 whitespace-normal break-words text-muted-foreground">{m.familyName}</TableCell>
+                        <TableCell className="pr-4 text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openCreate({
+                              jobFamilyId: m.jobFamilyId,
+                              designationId: m.designationId,
+                              designationName: m.designationName,
+                            })}
+                          >
+                            Add description
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            ) : (
+              <Table data-testid="jd-table" className="min-w-[45rem]">
+                <TableHeader className="bg-muted/30">
+                  <TableRow>
+                    <TableHead className="pl-4">Title</TableHead>
+                    <TableHead>Designation</TableHead>
+                    <TableHead>Functional area</TableHead>
+                    <TableHead>Version</TableHead>
+                    <TableHead className="pr-4 text-right">Actions</TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {activeItems.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
+                        No job descriptions found.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    activeItems.map((item) => (
+                      <TableRow key={item.jdId}>
+                        <TableCell className="max-w-80 whitespace-normal break-words py-3 pl-4 font-semibold">
+                          {item.title}
+                          {!item.isActive && <Badge variant="outline" className="ml-2">Inactive</Badge>}
+                        </TableCell>
+                        <TableCell className="max-w-56 whitespace-normal break-words text-muted-foreground">{item.designationName}</TableCell>
+                        <TableCell className="max-w-56 whitespace-normal break-words text-muted-foreground">{item.familyName}</TableCell>
+                        <TableCell className="tabular-nums text-muted-foreground">v{item.versionNo}</TableCell>
+                        <TableCell className="space-x-1 pr-4 text-right">
+                          <Button type="button" variant="outline" size="sm" onClick={() => openEdit(item)}>
+                            Edit
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => void openHistory(item)}>
+                            <History className="size-3.5" aria-hidden="true" />
+                            History
+                          </Button>
+                          {item.isActive && (
+                            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setDeactivateTarget(item)}>
+                              Deactivate
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            )}
+          </TabsContent>
+        </Card>
+      </Tabs>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent className="w-full sm:max-w-xl overflow-y-auto">

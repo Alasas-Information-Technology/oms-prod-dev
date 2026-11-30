@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,25 +19,30 @@ export default function FunctionalAreasSettingsPage() {
   const [units, setUnits] = useState<FunctionalAreaTreeNode[]>([]);
   const [areas, setAreas] = useState<AreaOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const areasLoadedRef = useRef(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [treeRes, catRes] = await Promise.all([
         getFunctionalAreaUnits(),
-        areas.length === 0 ? getCatalog() : Promise.resolve(null),
+        !areasLoadedRef.current ? getCatalog() : Promise.resolve(null),
       ]);
       setUnits(treeRes.units);
       if (catRes) {
+        areasLoadedRef.current = true;
         setAreas(catRes.functionalAreas ?? catRes.areas ?? []);
       }
     } catch (err) {
-      toast.error(readApiError(err).message ?? "Could not load functional area mappings.");
+      setLoadError("Couldn't load the organisation units. Try again.");
+      toast.error(readApiError(err).message ?? "Couldn't load the organisation units. Try again.");
     } finally {
       setLoading(false);
     }
-  }, [areas.length]);
+  }, []);
 
   useEffect(() => {
     void loadAll();
@@ -128,13 +133,22 @@ export default function FunctionalAreasSettingsPage() {
 
       <Card className="p-4 space-y-3" data-testid="functional-areas-tree">
         {loading ? (
-          <div className="space-y-2">
+          <div className="space-y-2" data-testid="functional-areas-loading">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center" data-testid="functional-areas-error">
+            <p className="text-sm text-destructive">{loadError}</p>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => void loadAll()}>
+              Try again
+            </Button>
+          </div>
         ) : units.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-6 text-center">No active organization units found.</p>
+          <p className="text-sm text-muted-foreground py-6 text-center" data-testid="functional-areas-empty">
+            No departments or sections are set up yet.
+          </p>
         ) : (
           units.map((u) => renderNode(u, 0))
         )}

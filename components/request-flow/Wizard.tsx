@@ -98,6 +98,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [functionalAreaSource, setFunctionalAreaSource] = useState<'AUTO' | 'MANUAL' | null>(null);
   const [jd, setJd] = useState<WizardJobDescription | null>(null);
   const [jdLoading, setJdLoading] = useState(false);
+  const [jdError, setJdError] = useState<string | null>(null);
+  const [jdRetryTick, setJdRetryTick] = useState(0);
   const [jdAdditionalText, setJdAdditionalText] = useState('');
   const [jdNote, setJdNote] = useState<string | null>(null);
   const [clearedRouteNotice, setClearedRouteNotice] = useState<string | null>(null);
@@ -756,20 +758,26 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) setJdLoading(true);
+      if (!cancelled) {
+        setJdLoading(true);
+        setJdError(null);
+      }
       return getWizardJobDescription(draftId, designation.id, jobFamilyId);
     })
       .then((res) => {
         if (!cancelled) setJd(res);
       })
       .catch(() => {
-        if (!cancelled) setJd(null);
+        if (!cancelled) {
+          setJd(null);
+          setJdError("Couldn't load the job description. Try again.");
+        }
       })
       .finally(() => {
         if (!cancelled) setJdLoading(false);
       });
     return () => { cancelled = true; };
-  }, [draftId, designation?.id, jobFamilyId]);
+  }, [draftId, designation?.id, jobFamilyId, jdRetryTick]);
 
   function handleNeedChange(value: string) {
     needRef.current = value;
@@ -1002,6 +1010,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 functionalAreaSource={functionalAreaSource}
                 jd={jd}
                 jdLoading={jdLoading}
+                jdError={jdError}
+                onRetryJd={() => setJdRetryTick((n) => n + 1)}
                 jdAdditionalText={jdAdditionalText}
                 jdNote={jdNote}
                 clearedRouteNotice={clearedRouteNotice}

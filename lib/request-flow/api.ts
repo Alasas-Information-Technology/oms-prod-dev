@@ -130,6 +130,10 @@ export async function listJobDescriptions(params: {
       missing: params.missing ? 'true' : undefined,
       page: params.page || 1,
     },
+    headers: {
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      Pragma: 'no-cache',
+    },
   });
   return unwrap(res.data);
 }
@@ -191,6 +195,12 @@ export async function getJobDescriptionHistory(
 export async function getFunctionalAreaUnits(): Promise<{ units: FunctionalAreaTreeNode[] }> {
   const res = await api.get<ApiPayload<{ units: FunctionalAreaTreeNode[] }>>(
     '/requisition/functional-areas/units',
+    {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+      },
+    },
   );
   return unwrap(res.data);
 }

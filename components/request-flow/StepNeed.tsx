@@ -37,6 +37,8 @@ interface StepNeedProps {
   functionalAreaSource: 'AUTO' | 'MANUAL' | null;
   jd: WizardJobDescription | null;
   jdLoading?: boolean;
+  jdError?: string | null;
+  onRetryJd?: () => void;
   jdAdditionalText: string;
   jdNote?: string | null;
   clearedRouteNotice?: string | null;
@@ -169,6 +171,8 @@ export function StepNeed({
   functionalAreaSource,
   jd,
   jdLoading,
+  jdError,
+  onRetryJd,
   jdAdditionalText,
   jdNote,
   clearedRouteNotice,
@@ -487,6 +491,15 @@ export function StepNeed({
             <h2 className="text-sm font-semibold text-foreground">Job description</h2>
             {jdLoading ? (
               <p className="text-xs text-muted-foreground" role="status">Loading standard job description…</p>
+            ) : jdError ? (
+              <div role="alert" data-testid="jd-block-error" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-xs">
+                <span className="text-destructive">{jdError}</span>
+                {onRetryJd && (
+                  <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetryJd}>
+                    Try again
+                  </Button>
+                )}
+              </div>
             ) : jd?.standard ? (
               <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
