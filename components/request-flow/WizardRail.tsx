@@ -186,12 +186,12 @@ export function WizardRail({
                     className="relative ml-7 mt-1.5 mb-2 pl-3.5 border-l-2 border-primary/30 space-y-1 animate-in fade-in slide-in-from-top-1 duration-200"
                   >
                     {BRAIN_QUESTIONS.map((key, idx) => {
-                      const isOptional = key === 'area';
+                      const isOptional = false;
                       const isAnswered = Boolean(
                         answers &&
                         answers[key] !== null &&
                         answers[key] !== undefined &&
-                        (answers[key]?.value !== '' || answers[key]?.label === 'No specific area')
+                        answers[key]?.value !== ''
                       );
                       const isActive = activeSubroute === key;
 
