@@ -4,8 +4,10 @@ import { AlertTriangle, Brain, BriefcaseBusiness, CalendarClock, Clock3, Layers3
 import type {
   AnswerKey,
   ChosenAnswer,
+  DurationStop,
   RequestCatalog,
 } from '@/lib/request-flow/types';
+import { DurationSlider } from './DurationSlider';
 import {
   ANSWER_LABELS,
   BRAIN_QUESTIONS,
@@ -35,7 +37,11 @@ interface StepCardsProps {
   stepNumber: number;
   catalog: RequestCatalog;
   answers: Record<AnswerKey, ChosenAnswer | null>;
+  durationValue: number | null;
+  durationUnit: 'WEEK' | 'MONTH' | null;
+  durationResetNotice?: string | null;
   onSelect: (key: AnswerKey, value: string, label: string) => void;
+  onDurationChange: (stop: DurationStop) => void;
 }
 
 export function StepCards({
@@ -43,13 +49,19 @@ export function StepCards({
   stepNumber,
   catalog,
   answers,
+  durationValue,
+  durationUnit,
+  durationResetNotice,
   onSelect,
+  onDurationChange,
 }: StepCardsProps) {
-  // Step 2 is the Brain step with the 8 questions
+  // Step 2 is the Brain step with the 7 questions
   const keys = stepNumber === 2 ? BRAIN_QUESTIONS : [];
 
-  const answeredRequiredCount = BRAIN_REQUIRED_QUESTIONS.filter(
-    (k) => answers[k] !== null && answers[k]?.value !== '',
+  const answeredRequiredCount = BRAIN_REQUIRED_QUESTIONS.filter((k) =>
+    k === 'duration'
+      ? durationValue != null && durationUnit != null
+      : answers[k] !== null && answers[k]?.value !== '',
   ).length;
 
   return (
@@ -78,10 +90,39 @@ export function StepCards({
 
       <div className="space-y-10" data-testid={`step-cards-${stepNumber}`}>
         {keys.map((key) => {
-          const chosen = answers[key];
-          const selectedValue = chosen?.value ?? (key === 'area' ? '' : null);
-          const isOptional = key === 'area';
           const QuestionIcon = questionIcons[key];
+          if (key === 'duration') {
+            return (
+              <section
+                key={key}
+                id={`question-group-${key}`}
+                data-testid={`question-group-${key}`}
+                className="space-y-3 pt-2 scroll-mt-6"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className={`${editDesign ? "flex flex-wrap items-center gap-2 " : ""}text-base font-bold text-foreground sm:text-lg`}>
+                    {editDesign && <span className={styles.questionIcon}><QuestionIcon size={17} aria-hidden="true" /></span>}
+                    {ANSWER_LABELS[key]}{' '}
+                    <span className="text-destructive">*</span>
+                  </h2>
+                </div>
+                {durationResetNotice && (
+                  <p role="status" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                    {durationResetNotice}
+                  </p>
+                )}
+                <DurationSlider
+                  stops={catalog.durationStops ?? []}
+                  value={durationValue}
+                  unit={durationUnit}
+                  onChange={onDurationChange}
+                />
+              </section>
+            );
+          }
+          const chosen = answers[key];
+          const selectedValue = chosen?.value ?? null;
+          const isOptional = false;
           const options: CardOption[] = optionsFor(catalog, key).map((option) => ({
             value: option.value,
             label: option.label,
@@ -89,15 +130,6 @@ export function StepCards({
             testId: `option-card-${key}-${option.value}`,
             badge: null, // Spec 15.7: No suggestions inside form cards
           }));
-
-          if (key === 'area') {
-            options.push({
-              value: '',
-              label: 'No specific area',
-              hint: null,
-              testId: 'option-card-area-none',
-            });
-          }
 
           if (chosen && !optionExists(catalog, key, chosen.value)) {
             options.push({

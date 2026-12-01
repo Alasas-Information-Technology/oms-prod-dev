@@ -721,7 +721,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN") ||
       userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
       userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL") ||
-      userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE"),
+      userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE") ||
+      userHasPermission(ctx.permissions, "JOB_DESCRIPTION_MANAGE") ||
+      userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE"),
     items: [
       {
         id: "nav-settings-group",
@@ -787,6 +789,45 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]),
+          },
+        ],
+      },
+      {
+        id: "nav-sg-masters-group",
+        title: "S&G Masters",
+        icon: FolderOpen,
+        items: [
+          {
+            id: "sub-sg-masters-settings",
+            title: "S&G Masters",
+            url: "/app/administration/master-data/sg-masters",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
+              userHasPermission(ctx.permissions, "ORG.VIEW"),
+          },
+          {
+            id: "sub-job-descriptions-settings",
+            title: "Job descriptions",
+            url: "/app/settings/job-descriptions",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "JOB_DESCRIPTION_MANAGE"),
+          },
+        ],
+      },
+      {
+        id: "nav-kscr-engine-settings",
+        title: "KSCR engine settings",
+        icon: Settings,
+        items: [
+          {
+            id: "sub-functional-areas-settings",
+            title: "Functional areas",
+            url: "/app/settings/functional-areas",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE"),
           },
         ],
       },

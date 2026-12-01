@@ -25,6 +25,11 @@ interface StepReviewProps {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   role?: DesignationSummary | null;
   roleName?: string | null;
+  jobFamilyId?: string | null;
+  jd?: import('@/lib/request-flow/types').WizardJobDescription | null;
+  jdAdditionalText?: string | null;
+  durationValue?: number | null;
+  durationUnit?: 'WEEK' | 'MONTH' | null;
   resources: number;
   preferredRouteCode?: string | null;
   needText?: string | null;
@@ -165,6 +170,11 @@ export function StepReview({
   answers,
   role,
   roleName,
+  jobFamilyId,
+  jd,
+  jdAdditionalText,
+  durationValue,
+  durationUnit,
   resources = 1,
   preferredRouteCode,
   needText,
@@ -223,11 +233,23 @@ export function StepReview({
       ['Cost model', asked?.costModel ?? preferredRoute?.costModel, advice.recommended.costModel],
     ] satisfies ComparisonRow[] : []),
   ];
-  const brainRows = BRAIN_QUESTIONS.map<ComparisonRow>((key) => [
-    ANSWER_LABELS[key],
-    answerValue(catalog, key, answers[key]),
-    getAdvisedBrainValue(key, catalog, answers, advice),
-  ]);
+  const brainRows = BRAIN_QUESTIONS.map<ComparisonRow>((key) => {
+    if (key === 'duration') {
+      const durText = durationValue && durationUnit
+        ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'week' : 'weeks') : (durationValue === 1 ? 'month' : 'months')}`
+        : answerValue(catalog, key, answers[key]);
+      return [ANSWER_LABELS[key], durText, getAdvisedBrainValue(key, catalog, answers, advice)];
+    }
+    return [
+      ANSWER_LABELS[key],
+      answerValue(catalog, key, answers[key]),
+      getAdvisedBrainValue(key, catalog, answers, advice),
+    ];
+  });
+  const functionalAreaName =
+    (catalog.functionalAreas ?? catalog.areas ?? []).find((a) => a.id === jobFamilyId)?.name ??
+    answers.area?.label ??
+    'Not specified';
 
   function comparison(rows: ComparisonRow[], adviceId?: string) {
     return (
@@ -285,6 +307,7 @@ export function StepReview({
           </header>
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
             {[
+              ['Functional area', functionalAreaName],
               ['Positions', resources],
               ['Selected route', selectedRouteName],
               ['Time to start (from route)', timeToStart],
@@ -299,9 +322,30 @@ export function StepReview({
               </div>
             ))}
           </dl>
-          <div data-testid="brief-text-display">
+          <div data-testid="brief-text-display" className="space-y-3">
             <h3 className="text-sm text-muted-foreground">Description</h3>
             <p className="whitespace-pre-wrap break-words">{needText?.trim() || 'No description provided'}</p>
+            {(jd?.standard || jd?.standardText) && (
+              <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1.5 text-xs" data-testid="review-jd-standard">
+                <p className="font-semibold text-muted-foreground">Standard</p>
+                {jd.standard ? (
+                  <>
+                    <p className="font-semibold text-foreground">{jd.standard.title}</p>
+                    <p className="text-foreground">{jd.standard.summary}</p>
+                    <p className="whitespace-pre-line text-foreground">{jd.standard.responsibilities}</p>
+                    <p className="whitespace-pre-line text-foreground">{jd.standard.requirements}</p>
+                  </>
+                ) : (
+                  <p className="whitespace-pre-line text-foreground">{jd.standardText}</p>
+                )}
+              </div>
+            )}
+            {(jdAdditionalText?.trim() || jd?.additionalText?.trim()) && (
+              <div className="rounded-lg border border-border/70 bg-muted/20 p-3 space-y-1 text-xs" data-testid="review-jd-additional">
+                <p className="font-semibold text-muted-foreground">Added for this request</p>
+                <p className="whitespace-pre-wrap text-foreground">{jdAdditionalText?.trim() || jd?.additionalText?.trim()}</p>
+              </div>
+            )}
           </div>
           <div className="rounded-lg bg-muted/50 p-3 text-sm">
             <h3 className="font-semibold">Budget availability</h3>

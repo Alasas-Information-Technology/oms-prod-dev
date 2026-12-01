@@ -371,7 +371,7 @@ function OrganizationPageContent() {
       <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
         <SheetContent
           side="right"
-          className="w-full gap-0 overflow-y-auto overscroll-contain border-border/40 bg-background p-0 sm:max-w-[780px] dark:bg-background [&>button:last-child]:top-4 [&>button:last-child]:right-3 sm:[&>button:last-child]:top-5 sm:[&>button:last-child]:right-6 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-ring motion-reduce:animate-none"
+          className="w-full gap-0 overflow-y-auto overscroll-contain border-0 bg-background p-0 dark:bg-background sm:inset-y-3 sm:right-3 sm:h-auto sm:max-w-[min(740px,calc(100%_-_1.5rem))] sm:rounded-2xl sm:border sm:border-border/70 sm:shadow-xl dark:sm:border-border/70 [&>button:last-child]:top-4 [&>button:last-child]:right-3 sm:[&>button:last-child]:top-5 sm:[&>button:last-child]:right-6 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-ring motion-reduce:animate-none"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Organization unit details</SheetTitle>

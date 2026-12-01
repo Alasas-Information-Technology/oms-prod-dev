@@ -23,6 +23,12 @@ import type {
   ValidationResult,
   SubjectApprovalInstance,
   BudgetOptionsResult,
+  SavedBudgetDetail,
+  WizardJobDescription,
+  HrJobDescriptionItem,
+  MissingJobDescriptionItem,
+  JobDescriptionHistoryItem,
+  FunctionalAreaTreeNode,
 } from './types';
 
 type ApiPayload<T> = T | { success: boolean; data: T };
@@ -85,6 +91,131 @@ export function readApiError(error: unknown): ApiErrorDetails {
   };
 }
 
+export async function getWizardJobDescription(
+  id: string,
+  designationId: string,
+  jobFamilyId: string,
+): Promise<WizardJobDescription> {
+  const res = await api.get<ApiPayload<WizardJobDescription>>(
+    `/requisition/requests/${id}/job-description`,
+    { params: { designationId, jobFamilyId } },
+  );
+  return unwrap(res.data);
+}
+
+export async function listJobDescriptions(params: {
+  jobFamilyId?: string;
+  q?: string;
+  missing?: boolean;
+  page?: number;
+}): Promise<{
+  items: Array<HrJobDescriptionItem | MissingJobDescriptionItem>;
+  total: number;
+  page: number;
+  pageSize: number;
+  missing: boolean;
+}> {
+  const res = await api.get<
+    ApiPayload<{
+      items: Array<HrJobDescriptionItem | MissingJobDescriptionItem>;
+      total: number;
+      page: number;
+      pageSize: number;
+      missing: boolean;
+    }>
+  >('/requisition/job-descriptions', {
+    params: {
+      jobFamilyId: params.jobFamilyId || undefined,
+      q: params.q || undefined,
+      missing: params.missing ? 'true' : undefined,
+      page: params.page || 1,
+    },
+    headers: {
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      Pragma: 'no-cache',
+    },
+  });
+  return unwrap(res.data);
+}
+
+export async function createJobDescription(input: {
+  jobFamilyId: string;
+  designationId: string;
+  title: string;
+  summary: string;
+  responsibilities: string;
+  requirements: string;
+  reason: string;
+}): Promise<HrJobDescriptionItem> {
+  const res = await api.post<ApiPayload<HrJobDescriptionItem>>(
+    '/requisition/job-descriptions',
+    input,
+  );
+  return unwrap(res.data);
+}
+
+export async function updateJobDescription(
+  id: string,
+  input: {
+    title: string;
+    summary: string;
+    responsibilities: string;
+    requirements: string;
+    reason: string;
+    rowVersion: string;
+  },
+): Promise<HrJobDescriptionItem> {
+  const res = await api.put<ApiPayload<HrJobDescriptionItem>>(
+    `/requisition/job-descriptions/${id}`,
+    input,
+  );
+  return unwrap(res.data);
+}
+
+export async function deactivateJobDescription(
+  id: string,
+  reason: string,
+): Promise<HrJobDescriptionItem> {
+  const res = await api.post<ApiPayload<HrJobDescriptionItem>>(
+    `/requisition/job-descriptions/${id}/deactivate`,
+    { reason },
+  );
+  return unwrap(res.data);
+}
+
+export async function getJobDescriptionHistory(
+  id: string,
+): Promise<{ jdId: string; items: JobDescriptionHistoryItem[] }> {
+  const res = await api.get<ApiPayload<{ jdId: string; items: JobDescriptionHistoryItem[] }>>(
+    `/requisition/job-descriptions/${id}/history`,
+  );
+  return unwrap(res.data);
+}
+
+export async function getFunctionalAreaUnits(): Promise<{ units: FunctionalAreaTreeNode[] }> {
+  const res = await api.get<ApiPayload<{ units: FunctionalAreaTreeNode[] }>>(
+    '/requisition/functional-areas/units',
+    {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+      },
+    },
+  );
+  return unwrap(res.data);
+}
+
+export async function setUnitFunctionalArea(
+  orgUnitId: string,
+  jobFamilyId: string | null,
+): Promise<{ orgUnitId: string; jobFamilyId: string | null }> {
+  const res = await api.put<ApiPayload<{ orgUnitId: string; jobFamilyId: string | null }>>(
+    `/requisition/functional-areas/units/${orgUnitId}`,
+    { jobFamilyId },
+  );
+  return unwrap(res.data);
+}
+
 export async function getCatalog(): Promise<RequestCatalog> {
   const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/request-catalog');
   return unwrap(res.data);
@@ -116,6 +247,21 @@ export async function autosaveDraft(
 
 export async function getRequestPage(id: string): Promise<RequestPage> {
   const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`);
+  return unwrap(res.data);
+}
+
+export async function getBudget(id: string): Promise<SavedBudgetDetail> {
+  const res = await api.get<ApiPayload<SavedBudgetDetail>>(
+    `/requisition/requests/${id}/budget`,
+  );
+  return unwrap(res.data);
+}
+
+export async function runBudgetAuto(id: string): Promise<SavedBudgetDetail> {
+  const res = await api.post<ApiPayload<SavedBudgetDetail>>(
+    `/requisition/requests/${id}/budget/auto`,
+    {},
+  );
   return unwrap(res.data);
 }
 

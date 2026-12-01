@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
+const requestFlowJdRun = process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
@@ -33,14 +34,16 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: vendorAccountRun
-    ? './e2e/vendor-account.setup.ts'
-    : approvalConfigurationRun
-    ? './e2e/approval-configuration.setup.ts'
-    : vendorPortalRun
-      ? './e2e/vendor-portal.setup.ts'
-      : './e2e/global-setup.ts',
-  globalTeardown: approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
+  globalSetup: requestFlowJdRun
+    ? undefined
+    : vendorAccountRun
+      ? './e2e/vendor-account.setup.ts'
+      : approvalConfigurationRun
+        ? './e2e/approval-configuration.setup.ts'
+        : vendorPortalRun
+          ? './e2e/vendor-portal.setup.ts'
+          : './e2e/global-setup.ts',
+  globalTeardown: requestFlowJdRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
     trace: 'off',
@@ -57,7 +60,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    ...(!approvalConfigurationRun && !vendorAccountRun ? [{
+    ...(!approvalConfigurationRun && !vendorAccountRun && !requestFlowJdRun ? [{
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
       reuseExistingServer: true,

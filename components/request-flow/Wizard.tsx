@@ -9,10 +9,13 @@ import {
   createDraft,
   discardDraft,
   extractSuggestions,
+  getBudget,
   getBudgetOptions,
   getRequestPage,
+  getWizardJobDescription,
   readApiError,
   requestAdvice,
+  runBudgetAuto,
   validateDraft,
 } from '@/lib/request-flow/api';
 import type {
@@ -21,11 +24,13 @@ import type {
   BudgetAutosaveInput,
   BudgetOptionsResult,
   DesignationSummary,
+  DurationStop,
   ExtractSuggestion,
   RequestPage,
   RouteAdvice,
   SavedBudgetDetail,
   ValidationItem,
+  WizardJobDescription,
 } from '@/lib/request-flow/types';
 import {
   ANSWER_KEYS,
@@ -89,6 +94,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [preferredRouteCode, setPreferredRouteCode] = useState<string | null>(
     searchParams.get('preferredRoute'),
   );
+  const [jobFamilyId, setJobFamilyId] = useState<string | null>(null);
+  const [functionalAreaSource, setFunctionalAreaSource] = useState<'AUTO' | 'MANUAL' | null>(null);
+  const [jd, setJd] = useState<WizardJobDescription | null>(null);
+  const [jdLoading, setJdLoading] = useState(false);
+  const [jdError, setJdError] = useState<string | null>(null);
+  const [jdRetryTick, setJdRetryTick] = useState(0);
+  const [jdAdditionalText, setJdAdditionalText] = useState('');
+  const [jdNote, setJdNote] = useState<string | null>(null);
+  const [clearedRouteNotice, setClearedRouteNotice] = useState<string | null>(null);
+  const [durationValue, setDurationValue] = useState<number | null>(null);
+  const [durationUnit, setDurationUnit] = useState<'WEEK' | 'MONTH' | null>(null);
+  const [durationResetNotice, setDurationResetNotice] = useState<string | null>(null);
+  const [step1Error, setStep1Error] = useState<string | null>(null);
   const [answers, setAnswers] = useState<AnswersState>(emptyAnswers);
   const [suggestions, setSuggestions] = useState<Partial<Record<AnswerKey, ExtractSuggestion>>>({});
   const [suggestedCount, setSuggestedCount] = useState<number | null>(null);
@@ -113,11 +131,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [budgetOptions, setBudgetOptions] = useState<BudgetOptionsResult | null>(null);
   const [savedBudget, setSavedBudget] = useState<SavedBudgetDetail | null>(null);
   const [budgetInput, setBudgetInput] = useState<BudgetAutosaveInput | null>(null);
+  const [autoRunning, setAutoRunning] = useState(false);
 
   const draftIdRef = useRef<string | null>(draftId);
   const versionRef = useRef(1);
   const stepRef = useRef(1);
   const designationRef = useRef<DesignationSummary | null>(null);
+  const jobFamilyRef = useRef<string | null>(null);
+  const jdAdditionalRef = useRef('');
+  const durationValueRef = useRef<number | null>(null);
+  const durationUnitRef = useRef<'WEEK' | 'MONTH' | null>(null);
   const needRef = useRef('');
   const resourcesRef = useRef(1);
   const routeRef = useRef<string | null>(preferredRouteCode);
@@ -160,15 +183,29 @@ export function Wizard({ initialDraftId }: WizardProps) {
       : null;
     needRef.current = page.needText ?? '';
     resourcesRef.current = page.resources;
-    routeRef.current = page.preferredRouteCode;
+    const effectiveRoute = page.routeInMind ?? page.preferredRouteCode ?? null;
+    routeRef.current = effectiveRoute;
+    const effectiveFamily = page.jobFamilyId ?? page.answers?.area?.id ?? null;
+    jobFamilyRef.current = effectiveFamily;
+    jdAdditionalRef.current = page.jdAdditionalText ?? page.jd?.additionalText ?? '';
+    durationValueRef.current = page.durationValue ?? null;
+    durationUnitRef.current = page.durationUnit ?? null;
 
     setDraftId(page.id);
     setRequisitionNo(page.requisitionNo);
     setStep(initialStep);
     setDesignation(designationRef.current);
+    setJobFamilyId(effectiveFamily);
+    setFunctionalAreaSource(page.functionalAreaSource ?? null);
+    setJd(page.jd ?? null);
+    setJdAdditionalText(jdAdditionalRef.current);
+    setClearedRouteNotice(page.clearedRouteNotice ?? null);
+    setDurationValue(page.durationValue ?? null);
+    setDurationUnit(page.durationUnit ?? null);
+    setDurationResetNotice(page.durationResetNotice ?? null);
     setNeedText(needRef.current);
     setResources(page.resources);
-    setPreferredRouteCode(page.preferredRouteCode);
+    setPreferredRouteCode(effectiveRoute);
     setCountTouched(page.resources !== 1);
     countTouchedRef.current = page.resources !== 1;
     applyAnswers(answersFromPage(page));
@@ -213,12 +250,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
         version: versionRef.current,
         wizardStep: stepValue,
         designationId: designationRef.current?.id ?? null,
+        jobFamilyId: jobFamilyRef.current,
+        jdAdditionalText: jdAdditionalRef.current,
+        durationValue: durationValueRef.current,
+        durationUnit: durationUnitRef.current,
         needText: needRef.current.trim().length > 0 ? needRef.current : null,
         resources: Math.min(
           Math.max(1, resourcesRef.current),
           catalog?.limits.maxResources ?? Math.max(1, resourcesRef.current),
         ),
         preferredRouteCode: routeRef.current,
+        routeInMind: routeRef.current,
         answers: draftAnswerInput(answersRef.current),
         budget: budgetInputRef.current,
       };
@@ -227,6 +269,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
           ? await autosaveRevision(id, payload)
           : await autosaveDraft(id, payload);
         versionRef.current = result.version;
+        if (result.jdNote) {
+          setJdNote(result.jdNote);
+        }
         if (result.budgetCleared && budgetInputRef.current === payload.budget) {
           budgetInputRef.current = null;
           setBudgetInput(null);
@@ -326,9 +371,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setBudgetOptionsLoading(true);
     setBudgetOptionsError(null);
     void enqueueSave(3)
-      .then(() => getBudgetOptions(draftId))
-      .then((opts) => {
-        if (!cancelled) setBudgetOptions(opts);
+      .then(() => Promise.all([
+        getBudgetOptions(draftId),
+        getBudget(draftId).catch(() => null),
+      ]))
+      .then(([opts, freshBudget]) => {
+        if (cancelled) return;
+        setBudgetOptions(opts);
+        if (freshBudget) {
+          savedBudgetRef.current = freshBudget;
+          setSavedBudget(freshBudget);
+          budgetInputRef.current = null;
+          setBudgetInput(null);
+        }
       })
       .catch(() => {
         if (!cancelled) setBudgetOptionsError('Could not load grades and budget lines. Please try again.');
@@ -444,9 +499,38 @@ export function Wizard({ initialDraftId }: WizardProps) {
     return step3Problems;
   }, [step, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, resources, savedBudget?.lines]);
 
+  const r4Problems = useMemo(() => {
+    const extra: Array<{ key: string; message: string }> = [];
+    if (step === 1) {
+      if (!designation) extra.push({ key: 'designation', message: 'Choose a designation.' });
+      if (!jobFamilyId) extra.push({ key: 'functionalArea', message: 'Choose the functional area for this role.' });
+      if (designation && jobFamilyId && jd && !jd.standard && jd.additionalMinChars > 0) {
+        if (jdAdditionalText.trim().length < jd.additionalMinChars) {
+          extra.push({
+            key: 'jdAdditionalText',
+            message: `Add at least ${jd.additionalMinChars} characters describing this role.`,
+          });
+        }
+      }
+      const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
+      if (!preferredRouteCode) {
+        extra.push({ key: 'routeInMind', message: 'Choose the route you had in mind, or Not sure.' });
+      } else if (preferredRouteCode !== 'NOT_SURE' && disabledSet.has(preferredRouteCode.toUpperCase())) {
+        extra.push({ key: 'routeInMind', message: 'The selected route is not available here.' });
+      }
+    }
+    if (step === 2) {
+      if (durationValue == null || !durationUnit) {
+        extra.push({ key: 'duration', message: "Set exactly how long it's needed." });
+      }
+    }
+    return extra;
+  }, [step, designation, jobFamilyId, jd, jdAdditionalText, preferredRouteCode, catalog?.disabledRoutes, durationValue, durationUnit]);
+
   const allProblems = useMemo(() => {
-    return [...problems, ...budgetProblems];
-  }, [problems, budgetProblems]);
+    const filteredProblems = step === 2 ? problems.filter((p) => p.key !== 'duration') : problems;
+    return [...filteredProblems, ...r4Problems, ...budgetProblems];
+  }, [step, problems, r4Problems, budgetProblems]);
 
   const currentStepValid = allProblems.length === 0;
 
@@ -601,7 +685,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }
 
   function handleContinue() {
-    if (!currentStepValid) return;
+    if (!currentStepValid) {
+      if (step === 1 && allProblems[0]) setStep1Error(allProblems[0].message);
+      return;
+    }
+    setStep1Error(null);
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
@@ -629,10 +717,67 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }
 
   function handlePickDesignation(picked: DesignationSummary) {
+    const prevId = designationRef.current?.id;
     designationRef.current = picked;
     setDesignation(picked);
+    if (prevId && prevId !== picked.id && jdAdditionalRef.current.trim().length > 0) {
+      setJdNote('Check your additional text still fits the new role.');
+    }
     scheduleSave();
   }
+
+  function handleJobFamilyChange(nextFamilyId: string) {
+    const prevFamily = jobFamilyRef.current;
+    jobFamilyRef.current = nextFamilyId || null;
+    setJobFamilyId(nextFamilyId || null);
+    setFunctionalAreaSource('MANUAL');
+    if (prevFamily && prevFamily !== nextFamilyId && jdAdditionalRef.current.trim().length > 0) {
+      setJdNote('Check your additional text still fits the new role.');
+    }
+    scheduleSave();
+  }
+
+  function handleJdAdditionalChange(value: string) {
+    jdAdditionalRef.current = value;
+    setJdAdditionalText(value);
+    scheduleSave();
+  }
+
+  function handleDurationChange(stop: DurationStop) {
+    durationValueRef.current = stop.value;
+    durationUnitRef.current = stop.unit;
+    setDurationValue(stop.value);
+    setDurationUnit(stop.unit);
+    setDurationResetNotice(null);
+    scheduleSave();
+  }
+
+  useEffect(() => {
+    if (!draftId || !designation?.id || !jobFamilyId) {
+      return;
+    }
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        setJdLoading(true);
+        setJdError(null);
+      }
+      return getWizardJobDescription(draftId, designation.id, jobFamilyId);
+    })
+      .then((res) => {
+        if (!cancelled) setJd(res);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setJd(null);
+          setJdError("Couldn't load the job description. Try again.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setJdLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [draftId, designation?.id, jobFamilyId, jdRetryTick]);
 
   function handleNeedChange(value: string) {
     needRef.current = value;
@@ -675,6 +820,22 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setBudgetInput(nextBudget);
     scheduleSave();
   }, [scheduleSave]);
+
+  const handleSelectAutomaticallyAgain = useCallback(async () => {
+    const id = draftIdRef.current;
+    if (!id) return;
+    setAutoRunning(true);
+    try {
+      const nextBudget = await runBudgetAuto(id);
+      savedBudgetRef.current = nextBudget;
+      setSavedBudget(nextBudget);
+      budgetInputRef.current = null;
+      setBudgetInput(null);
+      setBudgetRetry((v) => v + 1);
+    } finally {
+      setAutoRunning(false);
+    }
+  }, []);
 
   const refreshAdviceReview = useCallback(() => {
     setAdviceSession(null);
@@ -845,6 +1006,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 catalog={catalog}
                 limits={catalog.limits}
                 designation={designation}
+                jobFamilyId={jobFamilyId}
+                functionalAreaSource={functionalAreaSource}
+                jd={jd}
+                jdLoading={jdLoading}
+                jdError={jdError}
+                onRetryJd={() => setJdRetryTick((n) => n + 1)}
+                jdAdditionalText={jdAdditionalText}
+                jdNote={jdNote}
+                clearedRouteNotice={clearedRouteNotice}
+                step1Error={step1Error}
                 needText={needText}
                 resources={resources}
                 preferredRouteCode={preferredRouteCode}
@@ -854,6 +1025,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 answers={answers}
                 advisorName={catalog.advisorName}
                 onPickDesignation={handlePickDesignation}
+                onJobFamilyChange={handleJobFamilyChange}
+                onJdAdditionalChange={handleJdAdditionalChange}
                 onNeedChange={handleNeedChange}
                 onResourcesChange={handleResourcesChange}
                 onPreferredRouteChange={handleRouteChange}
@@ -867,7 +1040,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 stepNumber={2}
                 catalog={catalog}
                 answers={answers}
+                durationValue={durationValue}
+                durationUnit={durationUnit}
+                durationResetNotice={durationResetNotice}
                 onSelect={handleSelectAnswer}
+                onDurationChange={handleDurationChange}
               />
             ) : null}
 
@@ -885,6 +1062,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 savedBudget={savedBudget}
                 draftBudget={budgetInput}
                 onBudgetChange={handleBudgetChange}
+                onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
+                autoRunning={autoRunning}
               />
             ) : null}
 
@@ -902,6 +1081,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   answers={answers}
                   role={designation}
                   roleName={designation?.name}
+                  jobFamilyId={jobFamilyId}
+                  jd={jd}
+                  jdAdditionalText={jdAdditionalText}
+                  durationValue={durationValue}
+                  durationUnit={durationUnit}
                   resources={resources}
                   preferredRouteCode={preferredRouteCode}
                   requisitionNo={requisitionNo}
@@ -915,6 +1099,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                       onAdvice={setRouteAdvice}
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
+                      onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
                     />
                   )}
                   budget={savedBudget}

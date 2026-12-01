@@ -1,15 +1,17 @@
 "use client";
 
 import { useReducedMotion } from 'motion/react';
-import { useMemo, useId } from 'react';
-import { AlertTriangle, Banknote, Building2, Check, CircleAlert } from 'lucide-react';
+import { useMemo, useId, useState } from 'react';
+import { AlertTriangle, Banknote, Building2, Check, CircleAlert, Sparkles } from 'lucide-react';
 import styles from './BudgetStep.module.css';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChoiceCard } from '@/components/oms/requests/ui/ChoiceCard';
 import { Amount } from '@/components/oms/budget/Amount';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,6 +39,8 @@ interface StepBudgetProps {
   savedBudget: SavedBudgetDetail | null;
   draftBudget: BudgetAutosaveInput | null;
   onBudgetChange: (budget: BudgetAutosaveInput) => void;
+  onSelectAutomaticallyAgain?: () => Promise<void>;
+  autoRunning?: boolean;
 }
 
 export { formatFilsToAed, parseAedToFils } from '@/lib/request-flow/budget-cost';
@@ -71,9 +75,17 @@ export function StepBudget({
   savedBudget,
   draftBudget,
   onBudgetChange,
+  onSelectAutomaticallyAgain,
+  autoRunning = false,
 }: StepBudgetProps) {
   const reasonHelpId = useId();
   const reducedMotion = useReducedMotion();
+  const [confirmAutoOpen, setConfirmAutoOpen] = useState(false);
+
+  const autoMeta = savedBudget?.auto ?? options?.auto ?? null;
+  const gradesTouched = Boolean(draftBudget && draftBudget.grades !== undefined);
+  const fundingTouched = Boolean(draftBudget && draftBudget.fundingType !== undefined);
+  const linesTouched = Boolean(draftBudget && (draftBudget.selectedBudgetLineId !== undefined || draftBudget.lines !== undefined));
 
   const grades = draftBudget?.grades ?? savedBudget?.grades;
   const selectedGrades = useMemo(
@@ -102,11 +114,20 @@ export function StepBudget({
     return budgetCost(gradesInput, planningMonths, options?.reserveMonths ?? 0);
   }, [selectedGrades, options, planningMonths]);
 
-  const requestedAmountMinor = costCalculation.requestedAmountMinor;
+  const requestedAmountMinor =
+    !gradesTouched && savedBudget?.cost?.requestedAmountMinor != null
+      ? savedBudget.cost.requestedAmountMinor
+      : costCalculation.requestedAmountMinor;
   const totalTickedResources = Object.values(selectedGrades).reduce((a, b) => a + b, 0);
 
-  const fullCostMax = costCalculation.fullCostMaxMinor;
-  const fullCostMin = costCalculation.fullCostMinMinor;
+  const fullCostMax =
+    !gradesTouched && savedBudget?.cost?.fullCostMaxMinor != null
+      ? savedBudget.cost.fullCostMaxMinor
+      : costCalculation.fullCostMaxMinor;
+  const fullCostMin =
+    !gradesTouched && savedBudget?.cost?.fullCostMinMinor != null
+      ? savedBudget.cost.fullCostMinMinor
+      : costCalculation.fullCostMinMinor;
   const showFundingCoverage = fundingType === 'BUDGETED' || fundingType === 'UNALLOCATED';
 
   // Calculate covered amount from allocated lines or selected line
@@ -153,13 +174,6 @@ export function StepBudget({
       additionalBudgetReason: isShort ? nextReason : null,
       grades: gradesPayload,
       selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
-      lines:
-        savedBudget?.lines && savedBudget.lines.length > 1
-          ? savedBudget.lines.map((l) => ({
-              budgetLineId: l.budgetLineId,
-              amountMinor: l.allocatedMinor,
-            }))
-          : undefined,
     });
   };
 
@@ -199,6 +213,46 @@ export function StepBudget({
 
   return (
     <div className={styles.budget} data-testid="step-budget-container">
+      {autoMeta?.active && (
+        <div
+          role="status"
+          data-testid="budget-auto-banner"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground"
+        >
+          <span className="flex items-center gap-2">
+            <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
+            <span>We filled this in from your available budget. Check it and change anything.</span>
+          </span>
+          {onSelectAutomaticallyAgain && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              disabled={autoRunning}
+              data-testid="select-auto-again-button"
+              onClick={() => setConfirmAutoOpen(true)}
+            >
+              Select automatically again
+            </Button>
+          )}
+        </div>
+      )}
+      {!autoMeta?.active && onSelectAutomaticallyAgain && (
+        <div className="mb-4 flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            disabled={autoRunning}
+            data-testid="select-auto-again-button"
+            onClick={() => setConfirmAutoOpen(true)}
+          >
+            Select automatically again
+          </Button>
+        </div>
+      )}
       {optionsError && (
         <Alert variant="destructive">
           <AlertTriangle aria-hidden="true" />
@@ -257,6 +311,8 @@ export function StepBudget({
                         const isSelected = selectedGrades[grade.gradeId] !== undefined;
                         const count = selectedGrades[grade.gradeId] ?? 0;
                         const gradeCost = costCalculation.grades.find((g) => g.gradeId === grade.gradeId);
+                        const savedGrade = savedBudget?.grades?.find((sg) => sg.gradeId === grade.gradeId);
+                        const isGradeAuto = isSelected && !gradesTouched && savedGrade?.source === 'AUTO';
 
                         return (
                           <tr
@@ -277,7 +333,14 @@ export function StepBudget({
                               />
                             </td>
                             <td className="p-3">
-                              <div className="font-semibold text-foreground">{grade.code}</div>
+                              <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                                <span>{grade.code}</span>
+                                {isGradeAuto && (
+                                  <Badge variant="secondary" data-testid={`auto-tag-grade-${grade.code}`}>
+                                    Selected automatically
+                                  </Badge>
+                                )}
+                              </div>
                               <div className="text-xs text-muted-foreground">{grade.name}</div>
                             </td>
                             <td className="p-3 tabular-nums text-xs">
@@ -333,7 +396,14 @@ export function StepBudget({
 
             {/* Funding Type selection */}
             <div className="space-y-3">
-              <label className="text-sm font-semibold text-foreground">Funding Type *</label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="text-sm font-semibold text-foreground">Funding Type *</label>
+                {autoMeta?.linesAuto && !fundingTouched && fundingType && (
+                  <Badge variant="secondary" data-testid="auto-tag-funding">
+                    Selected automatically
+                  </Badge>
+                )}
+              </div>
               <div className={styles.fundingChoices} data-testid="funding-type-radiogroup">
                 {(
                   [
@@ -386,7 +456,14 @@ export function StepBudget({
             {/* Case 1: BUDGETED or UNALLOCATED -> Lines table */}
             {optionsLoading ? <BudgetDataLoading label="budget lines" /> : dataReady && showFundingCoverage && (
               <div className="space-y-3">
-                <label htmlFor={reasonHelpId + '-line'} className="text-sm font-semibold">Selected budget line</label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor={reasonHelpId + '-line'} className="text-sm font-semibold">Selected budget line</label>
+                  {!linesTouched && savedBudget?.lines?.length === 1 && (savedBudget.lines[0].selectionSource === 'AUTO' || savedBudget.lines[0].source === 'AUTO') && (
+                    <Badge variant="secondary" data-testid={`auto-tag-line-${savedBudget.lines[0].code}`}>
+                      Selected automatically
+                    </Badge>
+                  )}
+                </div>
                 {savedBudget && savedBudget.lines.length > 1 && (
                   <div className="overflow-x-auto rounded-xl border border-border bg-background">
                     <table className="w-full text-left text-xs" data-testid="budget-lines-table">
@@ -401,7 +478,16 @@ export function StepBudget({
                       <tbody className="divide-y divide-border/60">
                         {savedBudget.lines.map((l) => (
                           <tr key={l.budgetLineId} data-testid={`budget-line-row-${l.code}`}>
-                            <td className="p-2.5 font-mono font-medium">{l.code}</td>
+                            <td className="p-2.5 font-mono font-medium">
+                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                <span>{l.code}</span>
+                                {!linesTouched && (l.selectionSource === 'AUTO' || l.source === 'AUTO') && (
+                                  <Badge variant="secondary" data-testid={`auto-tag-line-${l.code}`}>
+                                    Selected automatically
+                                  </Badge>
+                                )}
+                              </span>
+                            </td>
                             <td className="p-2.5 text-muted-foreground">{l.name}</td>
                             <td className="p-2.5 text-right tabular-nums">{formatFilsToAed(l.availableMinor)}</td>
                             <td className="p-2.5 text-right tabular-nums font-semibold">{formatFilsToAed(l.allocatedMinor)}</td>
@@ -489,6 +575,15 @@ export function StepBudget({
             {/* Case 2: UNBUDGETED -> Reason textarea */}
             {fundingType === 'UNBUDGETED' && (
               <div className="space-y-3 pt-2" data-testid="unbudgeted-reason-container">
+                {autoMeta?.messageText && (
+                  <div
+                    role="status"
+                    data-testid="auto-unbudgeted-message"
+                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs font-medium text-amber-900 dark:text-amber-200"
+                  >
+                    {autoMeta.messageText}
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <label htmlFor="additional-budget-reason" className="text-sm font-semibold text-foreground">
                     Reason for Additional Unbudgeted Request *
@@ -550,6 +645,38 @@ export function StepBudget({
           )}
         </aside>
       </div>
+      <Dialog open={confirmAutoOpen} onOpenChange={setConfirmAutoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Select automatically again</DialogTitle>
+            <DialogDescription>
+              This replaces your grades and budget lines.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setConfirmAutoOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11"
+              disabled={autoRunning}
+              data-testid="confirm-select-auto-again"
+              onClick={() => {
+                setConfirmAutoOpen(false);
+                void onSelectAutomaticallyAgain?.();
+              }}
+            >
+              Confirm
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
