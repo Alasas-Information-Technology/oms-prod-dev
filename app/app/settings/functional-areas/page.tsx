@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { CornerDownRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SettingsHeading, settingsWorkspaceClass } from "@/components/oms/settings/SettingsWorkspace";
 import {
   getCatalog,
   getFunctionalAreaUnits,
@@ -62,42 +63,48 @@ export default function FunctionalAreasSettingsPage() {
   }
 
   function renderNode(node: FunctionalAreaTreeNode, depth = 0) {
+    const isSaving = savingId === node.orgUnitId;
+
     return (
-      <div key={node.orgUnitId} className="space-y-2" data-testid={`fa-unit-${node.orgUnitId}`}>
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"
-          style={{ marginLeft: `${Math.min(depth, 5) * 16}px` }}
-        >
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-sm text-foreground">{node.name}</span>
-              <Badge variant="outline" className="text-xs">{node.typeText}</Badge>
+      <li key={node.orgUnitId} data-testid={`fa-unit-${node.orgUnitId}`}>
+        <div className="grid min-w-0 gap-3 border-b border-border px-4 py-3 sm:grid-cols-[minmax(0,1fr)_clamp(16rem,28%,28rem)] sm:items-center sm:px-5">
+          <div
+            className="flex min-w-0 items-start gap-2"
+            style={{ paddingInlineStart: `${Math.min(depth, 4) * 12}px` }}
+          >
+            {depth > 0 && <CornerDownRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="break-words text-sm font-semibold text-foreground">{node.name}</span>
+                {node.typeText !== node.name && <span className="text-xs text-muted-foreground">{node.typeText}</span>}
+              </div>
+              <p className="break-words text-xs text-muted-foreground" data-testid={`fa-unit-status-${node.orgUnitId}`}>
+                {node.own
+                  ? `Set directly: ${node.own.name}`
+                  : node.inherited
+                    ? `From ${node.inherited.fromUnitName}: ${node.inherited.name}`
+                    : "No functional area mapped"}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground" data-testid={`fa-unit-status-${node.orgUnitId}`}>
-              {node.own
-                ? `Set directly: ${node.own.name}`
-                : node.inherited
-                  ? `From ${node.inherited.fromUnitName}: ${node.inherited.name}`
-                  : "No functional area mapped"}
-            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Select
               value={node.own?.jobFamilyId ?? ""}
-              disabled={savingId === node.orgUnitId}
+              disabled={loading || savingId !== null || Boolean(loadError)}
               onValueChange={(val) => void handleChange(node.orgUnitId, val)}
             >
               <SelectTrigger
-                className="min-h-11 w-56"
+                size="md"
+                className="min-h-11 min-w-0 flex-1 bg-background shadow-none sm:min-h-0"
                 aria-label={`Functional area for ${node.name}`}
                 data-testid={`fa-unit-select-${node.orgUnitId}`}
               >
                 <SelectValue placeholder={node.inherited ? `Inherit (${node.inherited.name})` : "Choose functional area"} />
               </SelectTrigger>
               <SelectContent>
-                {areas.map((a) => (
-                  <SelectItem key={a.id} value={a.id} className="min-h-11">
-                    {a.name}
+                {areas.map((area) => (
+                  <SelectItem key={area.id} value={area.id} className="min-h-11">
+                    {area.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -106,51 +113,68 @@ export default function FunctionalAreasSettingsPage() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="min-h-11"
-                disabled={savingId === node.orgUnitId}
+                className="min-h-11 sm:min-h-0"
+                aria-label={`Clear functional area for ${node.name}`}
+                disabled={loading || savingId !== null || Boolean(loadError)}
                 data-testid={`fa-unit-clear-${node.orgUnitId}`}
                 onClick={() => void handleChange(node.orgUnitId, null)}
               >
                 Clear
               </Button>
             )}
+            {isSaving && (
+              <span role="status" className="flex shrink-0 items-center">
+                <Loader2 aria-hidden="true" className="size-4 text-muted-foreground motion-safe:animate-spin" />
+                <span className="sr-only">Updating functional area for {node.name}</span>
+              </span>
+            )}
           </div>
         </div>
-        {node.children.map((child) => renderNode(child, depth + 1))}
-      </div>
+        {node.children.length > 0 && (
+          <ul role="list">{node.children.map((child) => renderNode(child, depth + 1))}</ul>
+        )}
+      </li>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Functional areas</h1>
-        <p className="text-sm text-muted-foreground">
-          Map departments and sections to functional areas. Sections inherit from their department unless set directly.
-        </p>
-      </div>
+    <div className={settingsWorkspaceClass}>
+      <SettingsHeading
+        title="Functional areas"
+        description="Map departments and sections to functional areas. Sections inherit from their department unless set directly."
+      />
 
-      <Card className="p-4 space-y-3" data-testid="functional-areas-tree">
-        {loading ? (
-          <div className="space-y-2" data-testid="functional-areas-loading">
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-          </div>
-        ) : loadError ? (
-          <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center" data-testid="functional-areas-error">
+      <Card surface="bordered" padding="none" className="min-w-0 gap-0 overflow-hidden rounded-xl bg-card" data-testid="functional-areas-tree">
+        <div className="grid gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:grid-cols-[minmax(0,1fr)_clamp(16rem,28%,28rem)] sm:px-5">
+          <span>Organisation unit</span>
+          <span className="hidden sm:block">Functional area</span>
+        </div>
+        {loadError && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5" data-testid="functional-areas-error">
             <p className="text-sm text-destructive">{loadError}</p>
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => void loadAll()}>
+            <Button type="button" variant="outline" className="min-h-11 sm:min-h-0" onClick={() => void loadAll()}>
               Try again
             </Button>
           </div>
-        ) : units.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-6 text-center" data-testid="functional-areas-empty">
+        )}
+        {loading && units.length > 0 && !savingId && (
+          <p role="status" className="px-4 py-2 text-xs text-muted-foreground sm:px-5">Refreshing organisation units…</p>
+        )}
+        {loading && units.length === 0 ? (
+          <div role="status" className="space-y-2 p-4 sm:px-5" data-testid="functional-areas-loading">
+            <span className="sr-only">Loading organisation units</span>
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </div>
+        ) : units.length > 0 ? (
+          <ul role="list" aria-label="Organisation units" className="[&>li:last-child]:-mb-px">
+            {units.map((unit) => renderNode(unit))}
+          </ul>
+        ) : !loadError && (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground" data-testid="functional-areas-empty">
             No departments or sections are set up yet.
           </p>
-        ) : (
-          units.map((u) => renderNode(u, 0))
         )}
       </Card>
     </div>

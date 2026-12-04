@@ -54,6 +54,7 @@ export default function JobDescriptionsSettingsPage() {
   const [formDesignationName, setFormDesignationName] = useState("");
   const [desigSearch, setDesigSearch] = useState("");
   const [desigResults, setDesigResults] = useState<DesignationSummary[]>([]);
+  const [desigStatus, setDesigStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [formTitle, setFormTitle] = useState("");
   const [formSummary, setFormSummary] = useState("");
   const [formResponsibilities, setFormResponsibilities] = useState("");
@@ -113,23 +114,36 @@ export default function JobDescriptionsSettingsPage() {
     return () => { requestVersion.current++; };
   }, [filterFamily, loadData, searchQuery, tab]);
 
+  const designationQuery = desigSearch.trim();
   useEffect(() => {
-    if (!sheetOpen || editing || desigSearch.trim().length < 2) {
+    if (!sheetOpen || editing || formDesignationId || designationQuery.length < 2) {
       return;
     }
     let cancelled = false;
     const t = setTimeout(() => {
-      void searchDesignations(desigSearch.trim())
+      void searchDesignations(designationQuery)
         .then((rows) => {
-          if (!cancelled) setDesigResults(rows);
+          if (cancelled) return;
+          setDesigResults(rows);
+          setDesigStatus("ready");
         })
-        .catch(() => { });
+        .catch(() => {
+          if (!cancelled) setDesigStatus("error");
+        });
     }, 250);
     return () => {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [sheetOpen, editing, desigSearch]);
+  }, [sheetOpen, editing, formDesignationId, designationQuery]);
+
+  function updateDesignationSearch(value: string) {
+    if (value.trim() !== desigSearch.trim()) {
+      setDesigResults([]);
+      setDesigStatus(value.trim().length >= 2 ? "loading" : "idle");
+    }
+    setDesigSearch(value);
+  }
 
   function openCreate(prefill?: { jobFamilyId: string; designationId: string; designationName: string }) {
     setEditing(null);
@@ -137,6 +151,8 @@ export default function JobDescriptionsSettingsPage() {
     setFormDesignationId(prefill?.designationId ?? "");
     setFormDesignationName(prefill?.designationName ?? "");
     setDesigSearch("");
+    setDesigResults([]);
+    setDesigStatus("idle");
     setFormTitle("");
     setFormSummary("");
     setFormResponsibilities("");
@@ -392,106 +408,146 @@ export default function JobDescriptionsSettingsPage() {
         </Card>
       </Tabs>
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>{editing ? "Edit job description" : "Add job description"}</SheetTitle>
+      <Sheet open={sheetOpen} onOpenChange={(open) => !saving && setSheetOpen(open)}>
+        <SheetContent className="h-dvh w-full gap-0 sm:max-w-2xl motion-reduce:animate-none [&>button:focus-visible]:ring-2 [&>button:focus-visible]:ring-ring">
+          <SheetHeader className="shrink-0 border-b border-border pr-16 sm:pl-6">
+            <SheetTitle>
+              {editing ? "Edit job description" : "Add job description"}
+            </SheetTitle>
             <SheetDescription>
-              {editing ? `Version ${editing.versionNo} · Saving bumps the version.` : "Create a standard description for a functional area and designation."}
+              {editing ? `Version ${editing.versionNo}. Saving creates a new version.` : "Create a standard description for a functional area and designation."}
             </SheetDescription>
           </SheetHeader>
-          <div className="space-y-4 py-4">
-            {formError && (
-              <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
-                {formError}
-              </p>
-            )}
-            {!editing && (
-              <>
-                <div className="space-y-1.5">
-                  <Label>Functional area</Label>
-                  <Select value={formFamilyId} onValueChange={setFormFamilyId}>
-                    <SelectTrigger className="min-h-11 w-full">
-                      <SelectValue placeholder="Choose functional area" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {areas.map((a) => (
-                        <SelectItem key={a.id} value={a.id} className="min-h-11">{a.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Designation</Label>
-                  {formDesignationName ? (
-                    <div className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
-                      <span>{formDesignationName}</span>
-                      <Button type="button" variant="link" size="sm" className="min-h-11" onClick={() => { setFormDesignationId(""); setFormDesignationName(""); }}>
-                        Change
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      <Input
-                        value={desigSearch}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          setDesigSearch(v);
-                          if (v.trim().length < 2) setDesigResults([]);
-                        }}
-                        placeholder="Search designation..."
-                        className="min-h-11"
-                      />
-                      {desigResults.length > 0 && (
-                        <div className="max-h-40 overflow-y-auto rounded-md border border-border divide-y divide-border">
-                          {desigResults.map((d) => (
-                            <button
-                              key={d.id}
-                              type="button"
-                              className="w-full px-3 py-2 text-left text-sm hover:bg-muted min-h-11"
-                              onClick={() => {
-                                setFormDesignationId(d.id);
-                                setFormDesignationName(d.name);
-                                setDesigResults([]);
-                              }}
-                            >
-                              {d.name}
-                            </button>
+
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!saving) void handleSave();
+            }}
+          >
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+              <fieldset disabled={saving} className="min-w-0 space-y-5">
+                {!editing && (
+                  <section aria-labelledby="jd-role-heading" className="grid gap-3 sm:grid-cols-2">
+                    <h3 id="jd-role-heading" className="border-b border-border pb-2 text-sm font-semibold sm:col-span-2">Role details</h3>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="jd-area">Functional area</Label>
+                      <Select value={formFamilyId} onValueChange={setFormFamilyId} disabled={saving}>
+                        <SelectTrigger id="jd-area" className="min-h-11 w-full">
+                          <SelectValue placeholder="Choose functional area" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {areas.map((a) => (
+                            <SelectItem key={a.id} value={a.id} className="min-h-11">{a.name}</SelectItem>
                           ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={formDesignationName ? undefined : "jd-designation"}>Designation</Label>
+                      {formDesignationName ? (
+                        <div className="flex min-h-11 items-center gap-3 rounded-md border border-border/80 bg-muted/30 px-3">
+                          <span className="min-w-0 flex-1 break-words py-2 text-sm">{formDesignationName}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-11 shrink-0"
+                            onClick={() => {
+                              setFormDesignationId("");
+                              setFormDesignationName("");
+                              updateDesignationSearch("");
+                            }}
+                          >
+                            Change
+                          </Button>
                         </div>
+                      ) : (
+                        <>
+                          <Input
+                            id="jd-designation"
+                            value={desigSearch}
+                            onChange={(event) => updateDesignationSearch(event.target.value)}
+                            onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+                            placeholder="Search by designation"
+                            startIcon={<Search aria-hidden="true" />}
+                            className="min-h-11 placeholder:text-muted-foreground"
+                          />
+                          <p role="status" className="text-xs text-muted-foreground empty:sr-only">
+                            {desigStatus === "idle" && "Enter at least 2 characters."}
+                            {desigStatus === "loading" && "Searching designations…"}
+                            {desigStatus === "ready" && (desigResults.length
+                              ? `${desigResults.length} ${desigResults.length === 1 ? "match" : "matches"} found.`
+                              : "No matching designations. Try a different search.")}
+                            {desigStatus === "error" && "Couldn’t search designations. Edit the search to try again."}
+                          </p>
+                          {desigResults.length > 0 && (
+                            <div role="group" aria-label="Matching designations" className="max-h-40 divide-y divide-border/70 overflow-y-auto rounded-md border border-border/80">
+                              {desigResults.map((d) => (
+                                <Button
+                                  key={d.id}
+                                  type="button"
+                                  variant="ghost"
+                                  className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-none px-3 py-2 text-left"
+                                  onClick={() => {
+                                    setFormDesignationId(d.id);
+                                    setFormDesignationName(d.name);
+                                    updateDesignationSearch("");
+                                  }}
+                                >
+                                  {d.name}
+                                </Button>
+                              ))}
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
-                  )}
+                  </section>
+                )}
+                <section aria-labelledby="jd-description-heading" className="space-y-4">
+                  <h3 id="jd-description-heading" className="border-b border-border pb-2 text-sm font-semibold">Description</h3>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="jd-title">Title</Label>
+                    <Input id="jd-title" value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="min-h-11" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="jd-summary">Summary</Label>
+                    <Textarea id="jd-summary" rows={3} value={formSummary} onChange={(e) => setFormSummary(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="jd-resp">Main responsibilities</Label>
+                    <Textarea id="jd-resp" rows={4} value={formResponsibilities} onChange={(e) => setFormResponsibilities(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="jd-req">Requirements</Label>
+                    <Textarea id="jd-req" rows={4} value={formRequirements} onChange={(e) => setFormRequirements(e.target.value)} />
+                  </div>
+                </section>
+                <div className="space-y-1.5">
+                  <Label htmlFor="jd-reason">Reason for change</Label>
+                  <Input id="jd-reason" value={formReason} onChange={(e) => setFormReason(e.target.value)} placeholder={editing ? "Why is this description changing?" : "Why is this description needed?"} className="min-h-11 placeholder:text-muted-foreground" />
                 </div>
-              </>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="jd-title">Title</Label>
-              <Input id="jd-title" value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="min-h-11" />
+              </fieldset>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="jd-summary">Summary</Label>
-              <Textarea id="jd-summary" rows={3} value={formSummary} onChange={(e) => setFormSummary(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="jd-resp">Main responsibilities</Label>
-              <Textarea id="jd-resp" rows={4} value={formResponsibilities} onChange={(e) => setFormResponsibilities(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="jd-req">Requirements</Label>
-              <Textarea id="jd-req" rows={4} value={formRequirements} onChange={(e) => setFormRequirements(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="jd-reason">Reason for change</Label>
-              <Input id="jd-reason" value={formReason} onChange={(e) => setFormReason(e.target.value)} placeholder="Why is this being created or updated?" className="min-h-11" />
-            </div>
-          </div>
-          <SheetFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => setSheetOpen(false)}>Cancel</Button>
-            <Button type="button" className="min-h-11" disabled={saving} onClick={() => void handleSave()}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </SheetFooter>
+            <SheetFooter className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+              {formError && (
+                <p role="alert" className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2">
+                <Button type="button" variant="outline" className="min-h-11" disabled={saving} onClick={() => setSheetOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" className="min-h-11 border-transparent bg-foreground text-background hover:bg-foreground/90" disabled={saving}>
+                  {saving ? "Saving…" : editing ? "Save changes" : "Add description"}
+                </Button>
+              </div>
+              <span className="sr-only" role="status">{saving ? "Saving job description…" : ""}</span>
+            </SheetFooter>
+          </form>
         </SheetContent>
       </Sheet>
 

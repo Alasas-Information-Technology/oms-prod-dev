@@ -2,13 +2,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { listJobDescriptions } from "@/lib/request-flow/api";
+import { listJobDescriptions, searchDesignations } from "@/lib/request-flow/api";
 import JobDescriptionsSettingsPage from "./page";
 
 vi.mock("@/lib/request-flow/api", () => ({
   getCatalog: vi.fn().mockResolvedValue({ functionalAreas: [] }),
   listJobDescriptions: vi.fn().mockResolvedValue({ items: [] }),
   readApiError: vi.fn(),
+  searchDesignations: vi.fn(),
 }));
 
 it("lets users clear a search from the filters and keeps the results associated with their tab", async () => {
@@ -54,4 +55,24 @@ it("ignores an earlier search that finishes after the filters are cleared", asyn
     }],
   }));
   expect(screen.queryByText("Stale result")).toBeNull();
+});
+
+it("removes previous designation matches as soon as the search changes", async () => {
+  vi.mocked(searchDesignations)
+    .mockResolvedValueOnce([{ id: "engineer", code: "ENG", name: "Engineer", summary: null }])
+    .mockResolvedValueOnce([]);
+
+  render(<JobDescriptionsSettingsPage />);
+  await screen.findByTestId("jd-table");
+  await userEvent.click(screen.getByRole("button", { name: "Add job description" }));
+
+  const drawer = within(await screen.findByRole("dialog", { name: "Add job description" }));
+  const search = drawer.getByRole("textbox", { name: "Designation" });
+  fireEvent.change(search, { target: { value: "engineer" } });
+  expect(await drawer.findByRole("button", { name: "Engineer" })).toBeVisible();
+
+  fireEvent.change(search, { target: { value: "writer" } });
+  expect(drawer.queryByRole("button", { name: "Engineer" })).toBeNull();
+  expect(drawer.getByText("Searching designations…")).toBeVisible();
+  expect(await drawer.findByText("No matching designations. Try a different search.")).toBeVisible();
 });
