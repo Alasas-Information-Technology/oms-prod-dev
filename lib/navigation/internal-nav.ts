@@ -714,7 +714,8 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL") ||
       userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE") ||
       userHasPermission(ctx.permissions, "JOB_DESCRIPTION_MANAGE") ||
-      userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE"),
+      userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE") ||
+      userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),
     items: [
       {
         id: "nav-settings-group",
@@ -819,6 +820,22 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE"),
+          },
+          {
+            id: "sub-kscr-job-families",
+            title: "Job families",
+            url: "/app/settings/job-families",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),
+          },
+          {
+            id: "sub-kscr-job-profiles",
+            title: "Job profiles",
+            url: "/app/settings/job-profiles",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),
           },
         ],
       },
