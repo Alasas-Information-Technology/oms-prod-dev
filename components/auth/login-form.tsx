@@ -146,14 +146,14 @@ export function LoginForm({
                 <div className="flex justify-end mt-2">
                   <a
                     href="mailto:support@diez.ae?subject=Password%20Reset%20Request"
-                    className="text-sm underline-offset-4 hover:underline text-muted-foreground hover:text-primary transition-colors"
+                    className="text-sm underline-offset-4 hover:underline text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Forgot your password?
                   </a>
                 </div>
 
                 <Field>
-                  <Button type="submit" size="lg" disabled={isSubmitting}>
+                  <Button type="submit" size="lg" disabled={isSubmitting} className="border-transparent bg-foreground text-background hover:bg-foreground/90">
                     {isSubmitting ? <span className="flex items-center"><Loader variant="morph" className="mr-2" size={18} label="Logging in..." />Logging in...</span> : "Login"}
                   </Button>
                 </Field>
@@ -182,7 +182,7 @@ export function LoginForm({
         and <a href="/#security">Privacy Policy</a>.
       </FieldDescription> */}
 
-      <AlertDialog open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
+      <AlertDialog modalOnly open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Maximum Sessions Reached</AlertDialogTitle>
@@ -198,7 +198,6 @@ export function LoginForm({
                 handleConfirmRevoke();
               }}
               disabled={isRevoking}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isRevoking ? <span className="flex items-center!"> <Loader variant="morph" className="mr-2" size={18} label="Signing out..." /> Signing out...</span> : "Yes, Sign Out Oldest"}
             </AlertDialogAction>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import Link from "next/link";
@@ -495,35 +496,17 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
                     return true;
                   }}
                   onStartNew={async (versionNo) => {
-                    if (!window.confirm(`Replace your draft with version ${versionNo}?`)) return false;
                     if (!await editor.replace("restore", versionNo)) return false;
                     setQuery("step"); setQuery("tab", "route");
                     return true;
                   }} />}
-                <Dialog open={Boolean(dialog && dialog !== "publish")} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
+                <Dialog open={dialog === "move"} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
                   <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-auto [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
                     onCloseAutoFocus={(event) => {
                       event.preventDefault();
                       const trigger = dialogTrigger.current;
                       (trigger?.isConnected ? trigger : (canvasRegion.current ?? railHeading.current))?.focus({ preventScroll: true });
                     }}>
-                    {dialog === "discard" && <>
-                      <DialogHeader>
-                        <DialogTitle>Discard the draft?</DialogTitle>
-                        <DialogDescription>
-                          {changeCount == null ? "Your draft changes are lost." : changeCount === 1 ? "Your 1 change is lost." : `Your ${changeCount} changes are lost.`}
-                          {live && ` Version ${live.versionNo} stays live.`}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <DialogFooter>
-                        <Button variant="outline" className={control} disabled={editor.busy} onClick={() => setDialog(undefined)}>Keep editing</Button>
-                        <Button variant="destructive" className={control} disabled={editor.busy} onClick={async () => {
-                          const discarded = await editor.replace("discard");
-                          setDialog(undefined);
-                          if (discarded) setQuery("step");
-                        }}>Discard draft</Button>
-                      </DialogFooter>
-                    </>}
                     {dialog === "move" && selected && <>
                       <DialogHeader>
                         <DialogTitle>Move {selected.name} to:</DialogTitle>
@@ -547,23 +530,49 @@ export function ApprovalProcessEditor({ processId, canvas = false }: { processId
                         }}>Move</Button>
                       </DialogFooter>
                     </>}
+                  </DialogContent>
+                </Dialog>
+                <AlertDialog anchor={dialogTrigger.current} open={dialog === "discard" || dialog === "remove"} onOpenChange={(open) => { if (!open && !editor.busy) setDialog(undefined); }}>
+                  <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-auto [&>button:last-child]:size-11 [&>button:last-child]:motion-reduce:transition-none"
+                    onCloseAutoFocus={(event) => {
+                      event.preventDefault();
+                      const trigger = dialogTrigger.current;
+                      (trigger?.isConnected ? trigger : (canvasRegion.current ?? railHeading.current))?.focus({ preventScroll: true });
+                    }}>
+                    {dialog === "discard" && <>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Discard the draft?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          {changeCount == null ? "Your draft changes are lost." : changeCount === 1 ? "Your 1 change is lost." : `Your ${changeCount} changes are lost.`}
+                          {live && ` Version ${live.versionNo} stays live.`}
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <Button data-confirm-cancel="" variant="outline" className={control} disabled={editor.busy} onClick={() => setDialog(undefined)}>Keep editing</Button>
+                        <Button variant="destructive" className={control} disabled={editor.busy} onClick={async () => {
+                          const discarded = await editor.replace("discard");
+                          setDialog(undefined);
+                          if (discarded) setQuery("step");
+                        }}>Discard draft</Button>
+                      </AlertDialogFooter>
+                    </>}
                     {dialog === "remove" && selected && <>
-                      <DialogHeader>
-                        <DialogTitle>Remove {selected.name} from the draft?</DialogTitle>
-                        <DialogDescription className="sr-only">Remove step</DialogDescription>
-                      </DialogHeader>
-                      <DialogFooter>
-                        <Button variant="outline" className={control} onClick={() => setDialog(undefined)}>Keep editing</Button>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove {selected.name} from the draft?</AlertDialogTitle>
+                        <AlertDialogDescription className="sr-only">Remove step</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <Button data-confirm-cancel="" variant="outline" className={control} onClick={() => setDialog(undefined)}>Keep editing</Button>
                         <Button variant="destructive" className={control} disabled={lastApproval(selected)} onClick={() => {
                           if (lastApproval(selected)) return;
                           editor.edit((current) => ({ ...current, steps: orderSteps(current.steps.filter((step) => step.stepKey !== selected.stepKey)) }));
                           selectStep();
                           setDialog(undefined);
                         }}>Remove step</Button>
-                      </DialogFooter>
+                      </AlertDialogFooter>
                     </>}
-                  </DialogContent>
-                </Dialog>
+                  </AlertDialogContent>
+                </AlertDialog>
               </>
             )}
     </div>

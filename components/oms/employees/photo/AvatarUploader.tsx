@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import {
   UploadDropZone,
   UploadFormatChips,
@@ -75,6 +76,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
 }) => {
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [removeAnchor, setRemoveAnchor] = useState<HTMLElement>();
   const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState(false);
 
   // Selected file & preview for crop
@@ -477,7 +479,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={() => setIsRemoveConfirmOpen(true)}
+                      onClick={(event) => { setRemoveAnchor(event.currentTarget); setIsRemoveConfirmOpen(true); }}
                       className="min-h-[40px] shrink-0 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/30"
                     >
                       <Trash2 className="mr-1.5 size-4" aria-hidden="true" />
@@ -698,32 +700,24 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       {/* ===================================================================== */}
       {/* 2. REMOVE PHOTO CONFIRMATION                                          */}
       {/* ===================================================================== */}
-      <Dialog open={isRemoveConfirmOpen} onOpenChange={setIsRemoveConfirmOpen}>
-        <DialogContent className="gap-0 space-y-4 rounded-2xl border border-border p-6 sm:max-w-md">
-          <DialogHeader className="space-y-2 text-center sm:text-center">
+      <AlertDialog anchor={removeAnchor} open={isRemoveConfirmOpen} onOpenChange={(open) => { if (!isProcessing) setIsRemoveConfirmOpen(open); }}>
+        <AlertDialogContent className="gap-0 space-y-4 rounded-2xl border border-border p-6 sm:max-w-md">
+          <AlertDialogHeader className="space-y-2 text-center sm:text-center">
             <div className="mx-auto mb-1 flex size-12 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300">
               <Trash2 className="size-5" aria-hidden="true" />
             </div>
-            <DialogTitle className="text-lg font-semibold text-foreground">
+            <AlertDialogTitle className="text-lg font-semibold text-foreground">
               Remove Profile Photo?
-            </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs leading-relaxed text-muted-foreground">
               Are you sure you want to remove the profile photo for {fullName}? The
               avatar will show their initials instead. Earlier versions stay in the
               audit history.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
-          <DialogFooter className="flex items-center justify-end gap-2.5 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isProcessing}
-              onClick={() => setIsRemoveConfirmOpen(false)}
-              className="text-xs font-semibold"
-            >
-              Keep photo
-            </Button>
+          <AlertDialogFooter className="flex items-center justify-end gap-2.5 pt-2">
+            <AlertDialogCancel disabled={isProcessing}>Keep photo</AlertDialogCancel>
             <Button
               type="button"
               variant="destructive"
@@ -740,9 +734,9 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                 "Remove photo"
               )}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

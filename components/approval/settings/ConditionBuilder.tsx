@@ -157,7 +157,7 @@ export function ConditionBuilder({ value, catalog, sentence, binding, onChange }
         </div>}
       </> : (
         <Button type="button" variant="outline" className={controlSize} onClick={confirm(
-          { title: "Replace with a simpler rule?", confirmLabel: "Replace with a simpler rule", cancelLabel: "Keep editing" },
+          { title: "Replace with a simpler rule?", confirmLabel: "Replace with a simpler rule", cancelLabel: "Keep editing", successMessage: "Rule reset in the draft." },
           () => onChange(null),
         )}>Replace with a simpler rule</Button>
       )}

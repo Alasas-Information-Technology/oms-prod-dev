@@ -49,7 +49,7 @@ export interface ColumnDef<T = any> {
 export interface RowAction<T = any> {
   label: string | ((row: T) => string);
   icon?: ReactNode;
-  onClick: (row: T) => void;
+  onClick: (row: T, anchor?: HTMLElement) => void;
   variant?: "default" | "destructive";
   separator?: boolean;
 }
@@ -216,7 +216,7 @@ export function DataTable<T = any>({
           <div className={cn("flex justify-end pr-6")}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-muted shadow-2xs transition-colors cursor-pointer">
+                <Button aria-label="Row actions" variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-muted shadow-2xs transition-colors cursor-pointer">
                   <MoreHorizontal size={14} />
                 </Button>
               </DropdownMenuTrigger>
@@ -225,7 +225,10 @@ export function DataTable<T = any>({
                   <div key={typeof action.label === "string" ? action.label : i}>
                     {action.separator && i > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem
-                      onClick={() => action.onClick(row.original)}
+                      onClick={(event) => {
+                        const triggerId = event.currentTarget.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+                        action.onClick(row.original, triggerId ? document.getElementById(triggerId) ?? undefined : undefined);
+                      }}
                       className={cn(
                         "gap-2 text-sm cursor-pointer",
                         action.variant === "destructive" && "text-destructive focus:text-destructive"

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import * as React from "react";
 import {
   AlertTriangle,
@@ -45,14 +46,8 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -2269,20 +2264,20 @@ export function LeaveWorkspace() {
       </Dialog>
 
       {/* CONFIRMATION / REVIEW DIALOG */}
-      <Dialog
+      <AlertDialog
         open={confirmOpen}
         onOpenChange={(open) => {
           setConfirmOpen(open);
           if (!open && currentStep === 2) setCurrentStep(1);
         }}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Review & Confirm Leave Request</DialogTitle>
-            <DialogDescription>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Review & Confirm Leave Request</AlertDialogTitle>
+            <AlertDialogDescription>
               Verify type, dates, working duration, balance impact, and approval route before submitting.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
           <div className="space-y-2.5 py-2 text-xs">
             <div className="flex justify-between border-b pb-2">
               <span className="text-slate-500">Leave Type:</span>
@@ -2341,8 +2336,8 @@ export function LeaveWorkspace() {
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button
+          <AlertDialogFooter>
+            <Button data-confirm-cancel=""
               type="button"
               variant="outline"
               disabled={submitting}
@@ -2368,9 +2363,9 @@ export function LeaveWorkspace() {
                 "Confirm & Submit"
               )}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* MY LEAVE REQUESTS & HISTORY DIALOG */}
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>

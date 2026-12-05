@@ -18,7 +18,7 @@ interface InlineEntryEditorProps {
   initialValues?: Record<string, string>;
   onSave: (values: Record<string, string>) => void;
   onSaveAndAddAnother: (values: Record<string, string>) => void;
-  onCancel: () => void;
+  onCancel: (anchor: HTMLElement | null) => void;
   mode?: "add" | "edit";
   showMoreDetails?: boolean;
 }
@@ -53,21 +53,18 @@ export function InlineEntryEditor({
     onSaveAndAddAnother(values);
   };
 
-  // Keyboard shortcuts
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCancel();
-      }
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        handleSave();
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [values]);
+  function handleKeyDown(event: React.KeyboardEvent) {
+    if (event.defaultPrevented) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel(null);
+    }
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      handleSave();
+    }
+  }
 
   const renderField = (field: FieldConfig) => {
     const value = values[field.key] || "";
@@ -135,6 +132,7 @@ export function InlineEntryEditor({
 
   return (
     <div
+      onKeyDown={handleKeyDown}
       className="rounded-xl border-2 border-blue-400 bg-blue-50/30 p-4 space-y-4 shadow-sm"
       role="group"
       aria-label={mode === "add" ? "Add new entry" : "Edit entry"}
@@ -179,7 +177,7 @@ export function InlineEntryEditor({
         </button>
         <button
           type="button"
-          onClick={onCancel}
+          onClick={(event) => onCancel(event.currentTarget)}
           className="inline-flex items-center gap-2 min-h-10 px-4 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors text-sm font-medium"
         >
           <X className="h-4 w-4" />

@@ -1,8 +1,9 @@
 
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import * as React from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/sonner";
 
 import {
   type MyDocument,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/my-docs";
 
 export function useMyDocs() {
+  const confirm = useConfirm();
   const [documents, setDocuments] =
     React.useState<MyDocument[]>(
       createInitialDocuments
@@ -424,19 +426,18 @@ export function useMyDocs() {
     }
   }
 
-  function removeDocument(
-    document: MyDocument
-  ) {
-    if (!hasDocumentFile(document)) {
-      return;
-    }
+  function confirmRemoveDocument(document: MyDocument, anchor?: HTMLElement) {
+    if (!hasDocumentFile(document)) return;
+    confirm({
+      title: `Remove "${document.title}"?`,
+      description: "The uploaded file will be removed from My Docs.",
+      confirmLabel: "Remove document",
+      variant: "destructive",
+      successMessage: "Document removed.",
+    }, () => removeDocument(document))(anchor);
+  }
 
-    const confirmed = window.confirm(
-      `Are you sure you want to remove "${document.title}"?`
-    );
-
-    if (!confirmed) return;
-
+  function removeDocument(document: MyDocument) {
     const event = {
       id: crypto.randomUUID(),
       action: "Document removed",
@@ -479,13 +480,9 @@ export function useMyDocs() {
       nextDocuments
     );
 
-    if (!saved) return;
+    if (!saved) return false;
 
     setSelectedId(null);
-
-    toast.success(
-      "Document removed successfully."
-    );
   }
 
   return {
@@ -514,6 +511,6 @@ export function useMyDocs() {
     openUpload,
     saveUpload,
     downloadDocument,
-    removeDocument,
+    removeDocument: confirmRemoveDocument,
   };
 }

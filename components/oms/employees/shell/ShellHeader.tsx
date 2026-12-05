@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useConfirm } from "@/hooks/use-confirm";
 import Link from "next/link";
 import { ArrowLeft, Save, Trash2, Loader2, AlertCircle } from "lucide-react";
 import type { FormMode } from "@/lib/employees/form/types";
@@ -24,7 +24,7 @@ export function ShellHeader({
   onSaveDraft,
   onDiscard,
 }: ShellHeaderProps) {
-  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const confirm = useConfirm();
 
   // Derive mode titles
   const pageTitle =
@@ -108,7 +108,12 @@ export function ShellHeader({
             {mode === "create" && (
               <button
                 type="button"
-                onClick={() => setShowDiscardConfirm(true)}
+                onClick={confirm({
+                  title: "Discard onboarding draft?",
+                  description: "All entered fields, dependants, and settings will be cleared and cannot be recovered.",
+                  confirmLabel: "Discard draft",
+                  variant: "destructive",
+                }, onDiscard)}
                 className="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition-colors focus:outline-none focus:ring-2 focus:ring-rose-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -136,49 +141,6 @@ export function ShellHeader({
         </div>
       </header>
 
-      {/* Discard Confirmation Modal */}
-      {showDiscardConfirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="discard-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-in fade-in"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-center gap-3 text-rose-600 mb-3">
-              <div className="h-10 w-10 rounded-xl bg-rose-50 flex items-center justify-center">
-                <Trash2 className="h-5 w-5" />
-              </div>
-              <h3 id="discard-title" className="text-base font-bold text-slate-900">
-                Discard Onboarding Draft?
-              </h3>
-            </div>
-            <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-              Are you sure you want to discard this draft? All entered fields, dependants,
-              and settings will be cleared and cannot be recovered.
-            </p>
-            <div className="flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowDiscardConfirm(false)}
-                className="min-h-[40px] px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDiscardConfirm(false);
-                  onDiscard();
-                }}
-                className="min-h-[40px] px-4 rounded-xl bg-rose-600 text-xs font-semibold text-white hover:bg-rose-700 transition-colors focus:outline-none focus:ring-2 focus:ring-rose-400"
-              >
-                Yes, Discard Draft
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

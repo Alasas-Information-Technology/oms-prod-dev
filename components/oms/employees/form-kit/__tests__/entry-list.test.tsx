@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { ConfirmProvider } from "@/hooks/use-confirm";
 import { EntryList } from "../entry/EntryList";
 
 describe("EntryList", () => {
@@ -13,13 +14,13 @@ describe("EntryList", () => {
     const onChange = vi.fn();
     const onUnsavedChange = vi.fn();
     render(
-      <EntryList
+      <ConfirmProvider><EntryList
         sectionId="family"
         entries={[]}
         onChange={onChange}
         fields={mockFields}
         onUnsavedChange={onUnsavedChange}
-      />
+      /></ConfirmProvider>
     );
 
     fireEvent.click(screen.getByText(/Add/));
@@ -31,20 +32,17 @@ describe("EntryList", () => {
     const onChange = vi.fn();
     const entries = [{ id: "1", name: "John", relation: "Child" }];
     render(
-      <EntryList
+      <ConfirmProvider><EntryList
         sectionId="family"
         entries={entries}
         onChange={onChange}
         fields={mockFields}
-      />
+      /></ConfirmProvider>
     );
 
-    // Find and click remove
-    const removeBtn = screen.getByLabelText(/Remove/);
-    fireEvent.click(removeBtn);
-    // Confirm dialog
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    fireEvent.click(removeBtn);
+    fireEvent.click(screen.getByLabelText("Remove entry"));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove entry" }));
     
     expect(screen.getByText(/Entry removed/)).toBeInTheDocument();
     expect(screen.getByText(/Undo/)).toBeInTheDocument();
@@ -54,12 +52,12 @@ describe("EntryList", () => {
     const onChange = vi.fn();
     const entries = [{ id: "1", name: "John", relation: "Child" }];
     render(
-      <EntryList
+      <ConfirmProvider><EntryList
         sectionId="family"
         entries={entries}
         onChange={onChange}
         fields={mockFields}
-      />
+      /></ConfirmProvider>
     );
 
     const duplicateBtn = screen.getByLabelText(/Duplicate/);
@@ -83,12 +81,12 @@ describe("EntryList", () => {
     const onChange = vi.fn();
     
     render(
-      <EntryList
+      <ConfirmProvider><EntryList
         sectionId="family"
         entries={entries}
         onChange={onChange}
         fields={mockFields}
-      />
+      /></ConfirmProvider>
     );
 
     // The sponsorship panel should reuse the values

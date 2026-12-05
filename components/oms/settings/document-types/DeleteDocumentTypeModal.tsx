@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Trash2, ShieldAlert, Loader2, Info } from "lucide-react";
 import type { DocumentType } from "@/lib/employee-documents/types";
@@ -34,12 +34,12 @@ export function DeleteDocumentTypeModal({
   const isSystem = Boolean(documentType.isSystem);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="max-w-md p-6"
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent
+        className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-md p-6"
         data-testid="delete-document-type-modal"
       >
-        <DialogHeader className="space-y-3">
+        <AlertDialogHeader className="space-y-3">
           <div
             className={`w-12 h-12 rounded-full flex items-center justify-center ${
               isSystem
@@ -50,18 +50,18 @@ export function DeleteDocumentTypeModal({
             {isSystem ? <ShieldAlert className="size-6" /> : <Trash2 className="size-6" />}
           </div>
           <div>
-            <DialogTitle className="text-base font-bold text-foreground">
+            <AlertDialogTitle className="text-base font-bold text-foreground">
               {isSystem
                 ? `System Type: ${documentType.displayName}`
                 : `Delete ${documentType.displayName}?`}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground mt-2 leading-relaxed">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground mt-2 leading-relaxed">
               {isSystem
                 ? "System document types cannot be deleted to preserve core compliance rules and historical records. You can deactivate it instead to hide it from upload pickers."
                 : "Are you sure you want to delete this custom document type? Once deleted, it will no longer be available in the system registry."}
-            </DialogDescription>
+            </AlertDialogDescription>
           </div>
-        </DialogHeader>
+        </AlertDialogHeader>
 
         {isSystem ? (
           <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg text-xs text-blue-900 dark:text-blue-300 flex items-start gap-2">
@@ -79,8 +79,8 @@ export function DeleteDocumentTypeModal({
           </div>
         )}
 
-        <DialogFooter className="flex flex-row items-center justify-end gap-3 pt-3">
-          <Button
+        <AlertDialogFooter className="flex flex-row items-center justify-end gap-3 pt-3">
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             onClick={onClose}
@@ -123,9 +123,9 @@ export function DeleteDocumentTypeModal({
               )}
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

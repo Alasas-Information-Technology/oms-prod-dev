@@ -1,12 +1,13 @@
 "use client";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { History, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -69,6 +70,7 @@ export default function JobDescriptionsSettingsPage() {
   const [historyItems, setHistoryItems] = useState<JobDescriptionHistoryItem[]>([]);
 
   // Deactivate dialog
+  const [deactivateAnchor, setDeactivateAnchor] = useState<HTMLElement | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<HrJobDescriptionItem | null>(null);
   const [deactivateReason, setDeactivateReason] = useState("");
   const areasLoadedRef = useRef(false);
@@ -393,7 +395,7 @@ export default function JobDescriptionsSettingsPage() {
                             History
                           </Button>
                           {item.isActive && (
-                            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setDeactivateTarget(item)}>
+                            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={(event) => { setDeactivateAnchor(event.currentTarget); setDeactivateTarget(item); }}>
                               Deactivate
                             </Button>
                           )}
@@ -575,22 +577,22 @@ export default function JobDescriptionsSettingsPage() {
         </SheetContent>
       </Sheet>
 
-      <Dialog open={Boolean(deactivateTarget)} onOpenChange={(o) => !o && setDeactivateTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Deactivate job description</DialogTitle>
-            <DialogDescription>{deactivateTarget?.title}</DialogDescription>
-          </DialogHeader>
+      <AlertDialog anchor={deactivateAnchor} open={Boolean(deactivateTarget)} onOpenChange={(o) => !o && setDeactivateTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deactivate job description</AlertDialogTitle>
+            <AlertDialogDescription>{deactivateTarget?.title}</AlertDialogDescription>
+          </AlertDialogHeader>
           <div className="space-y-2 py-2">
             <Label htmlFor="deactivate-reason">Reason</Label>
             <Input id="deactivate-reason" value={deactivateReason} onChange={(e) => setDeactivateReason(e.target.value)} className="min-h-11" />
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => setDeactivateTarget(null)}>Cancel</Button>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild><Button type="button" variant="outline" className="min-h-11" onClick={() => setDeactivateTarget(null)}>Cancel</Button></AlertDialogCancel>
             <Button type="button" variant="destructive" className="min-h-11" onClick={() => void confirmDeactivate()}>Deactivate</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,14 +20,7 @@ import { EssentialsStrip } from '@/components/oms/requests/ui/EssentialsStrip';
 import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
+
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
 import { getRequestPage, getSubjectApproval, openRevision, withdrawRequest } from '@/lib/request-flow/api';
@@ -1092,20 +1086,20 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         </aside>
       </div>
       {/* WITHDRAW CONFIRMATION DIALOG */}
-      <Dialog
+      <AlertDialog
         open={isWithdrawOpen}
         onOpenChange={(open) => {
           if (!isWithdrawing) setIsWithdrawOpen(open);
         }}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Withdraw request</DialogTitle>
-            <DialogDescription>
+        <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Withdraw request</AlertDialogTitle>
+            <AlertDialogDescription>
               Are you sure you want to withdraw this request? The approval instance will be stopped
               immediately and reserved budget will be released.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
           <div className="space-y-3 py-2">
             <label htmlFor={withdrawInputId} className="text-xs font-medium text-foreground block">
@@ -1127,8 +1121,8 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             {withdrawError && <p className="text-xs font-medium text-destructive">{withdrawError}</p>}
           </div>
 
-          <DialogFooter className="flex gap-2 sm:justify-end">
-            <Button
+          <AlertDialogFooter className="flex gap-2 sm:justify-end">
+            <Button data-confirm-cancel=""
               type="button"
               variant="outline"
               onClick={() => setIsWithdrawOpen(false)}
@@ -1146,9 +1140,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             >
               {isWithdrawing ? 'Withdrawing…' : 'Confirm withdrawal'}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -26,13 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+
 import { LineCard } from "@/components/oms/requests/ui/LineCard";
 import { LineDrawer } from "@/components/oms/requests/ui/LineDrawer";
 import { BudgetMeter } from "@/components/oms/requests/ui/BudgetMeter";
@@ -184,6 +179,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   const [activeTab, setActiveTab] = useState<"lines" | "approvals" | "budget" | "positions" | "documents" | "history">("lines");
   const [selectedLineId, setSelectedLineId] = useState<string>("all");
 
+  const [decisionAnchor, setDecisionAnchor] = useState<HTMLElement>();
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -721,7 +717,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
                 <Button
                   variant="outline"
                   className="min-h-[44px] text-danger border-danger/40 hover:bg-danger/10 hover:text-danger cursor-pointer"
-                  onClick={() => setIsWithdrawing(true)}
+                  onClick={(event) => { setDecisionAnchor(event.currentTarget); setIsWithdrawing(true); }}
                 >
                   Withdraw
                 </Button>
@@ -758,20 +754,17 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
       </div>
 
       {/* Withdraw Confirmation Dialog (Confirms once per TASK 3) */}
-      <Dialog open={isWithdrawing} onOpenChange={setIsWithdrawing}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Withdraw request</DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-text-primary text-sm">
-              Withdrawing closes this line and releases any reserved funds. You can create a new request.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsWithdrawing(false)}>
+      <AlertDialog anchor={decisionAnchor} open={isWithdrawing} onOpenChange={setIsWithdrawing}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Withdraw request</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogDescription>Withdrawing closes this line and releases any reserved funds. You can create a new request.
+            </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild><Button variant="outline" onClick={() => setIsWithdrawing(false)}>
               Cancel
-            </Button>
+            </Button></AlertDialogCancel>
             <Button
               variant="outline"
               className="text-danger border-danger hover:bg-danger/10 text-destructive-foreground hover:text-danger"
@@ -785,25 +778,22 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             >
               Confirm withdraw
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Decision confirmation dialog for Approvers */}
-      <Dialog open={isApproving} onOpenChange={setIsApproving}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm Approval</DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-text-primary text-sm">
-              Are you sure you want to approve Line {currentLine.lineNo}?
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsApproving(false)}>
+      <AlertDialog anchor={decisionAnchor} open={isApproving} onOpenChange={setIsApproving}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Approval</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogDescription>Are you sure you want to approve Line {currentLine.lineNo}?
+            </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild><Button variant="outline" onClick={() => setIsApproving(false)}>
               Cancel
-            </Button>
+            </Button></AlertDialogCancel>
             <Button
               variant="primary"
               onClick={async () => {
@@ -818,9 +808,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             >
               Approve
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Line Drawer for Editing / Resending per TASK 4 */}
       <LineDrawer

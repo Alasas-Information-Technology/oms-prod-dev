@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { DocumentType } from "@/lib/employee-documents/types";
@@ -30,24 +30,24 @@ export function DeactivateModal({
   if (!documentType) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="max-w-md p-6"
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent
+        className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-md p-6"
         data-testid="deactivate-document-type-modal"
       >
-        <DialogHeader className="space-y-3">
+        <AlertDialogHeader className="space-y-3">
           <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <AlertTriangle className="size-6" />
           </div>
           <div>
-            <DialogTitle className="text-base font-bold text-foreground">
+            <AlertDialogTitle className="text-base font-bold text-foreground">
               Deactivate {documentType.displayName}?
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground mt-2 leading-relaxed">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-muted-foreground mt-2 leading-relaxed">
               Deactivating hides this document type from all upload pickers and create forms. Existing employee documents of this type will remain safely stored and visible in employee records.
-            </DialogDescription>
+            </AlertDialogDescription>
           </div>
-        </DialogHeader>
+        </AlertDialogHeader>
 
         <div className="p-3 bg-muted/60 rounded-lg text-xs text-muted-foreground">
           <p className="font-semibold text-foreground">What happens next:</p>
@@ -58,8 +58,8 @@ export function DeactivateModal({
           </ul>
         </div>
 
-        <DialogFooter className="flex flex-row items-center justify-end gap-3 pt-3">
-          <Button
+        <AlertDialogFooter className="flex flex-row items-center justify-end gap-3 pt-3">
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             onClick={onClose}
@@ -85,9 +85,9 @@ export function DeactivateModal({
               "Deactivate"
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

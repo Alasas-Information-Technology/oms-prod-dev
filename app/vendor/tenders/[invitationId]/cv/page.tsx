@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -90,7 +91,7 @@ function SendCvsInner() {
   const [refused, setRefused] = React.useState<RefusedCvDraftFile[]>([]);
   const [liveMessage, setLiveMessage] = React.useState("");
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-  const [leaveOpen, setLeaveOpen] = React.useState(false);
+  const confirm = useConfirm();
   const [pendingFocusId, setPendingFocusId] = React.useState<string | null>(null);
 
   // Local edits for the 6 non-contact fields + page-only email/mobile state
@@ -448,11 +449,18 @@ function SendCvsInner() {
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = (event: React.MouseEvent<HTMLElement>) => {
+    const leave = () => router.push(`/vendor/tenders/${invitationId}`);
     if (drafts.length > 0) {
-      setLeaveOpen(true);
+      confirm({
+        title: t("cvs.leaveTitle"),
+        description: t("cvs.leaveBody"),
+        confirmLabel: t("cvs.leave"),
+        cancelLabel: t("cvs.stay"),
+        variant: "destructive",
+      }, leave)(event);
     } else {
-      router.push(`/vendor/tenders/${invitationId}`);
+      leave();
     }
   };
 
@@ -984,38 +992,6 @@ function SendCvsInner() {
         </div>
       </div>
 
-      {/* Leave dialog */}
-      {leaveOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="leave-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-sm space-y-4 rounded-xl bg-background p-5 shadow-lg">
-            <h2 id="leave-dialog-title" className="text-base font-semibold">
-              {t("cvs.leaveTitle")}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t("cvs.leaveBody")}</p>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setLeaveOpen(false)}
-              >
-                {t("cvs.stay")}
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={() => router.push(`/vendor/tenders/${invitationId}`)}
-              >
-                {t("cvs.leave")}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

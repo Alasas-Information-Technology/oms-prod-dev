@@ -1,8 +1,9 @@
 
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import * as React from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/sonner";
 import {
   SCHEDULE_CATEGORIES,
   FIRST_HOUR,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/schedule";
 
 export function useSchedule() {
+  const confirm = useConfirm();
   const [ready, setReady] = React.useState(false);
   const [focusDate, setFocusDate] = React.useState(() => new Date());
   const [view, setView] = React.useState<ScheduleView>("week");
@@ -143,15 +145,20 @@ export function useSchedule() {
     return true;
   }
 
-  function deleteEvent(id: string) {
+  function deleteEvent(id: string, anchor?: HTMLElement) {
     const event = events.find((item) => item.id === id);
     if (!event) return;
-    if (!window.confirm(`Delete "${event.title}"?`)) return;
-    if (persist(events.filter((item) => item.id !== id))) {
+    confirm({
+      title: `Delete "${event.title}"?`,
+      description: "This event will be removed from your schedule.",
+      confirmLabel: "Delete event",
+      variant: "destructive",
+      successMessage: "Schedule deleted.",
+    }, () => {
+      if (!persist(events.filter((item) => item.id !== id))) return false;
       setSelectedId(null);
       setDialogOpen(false);
-      toast.success("Schedule deleted.");
-    }
+    })(anchor);
   }
 
   return {

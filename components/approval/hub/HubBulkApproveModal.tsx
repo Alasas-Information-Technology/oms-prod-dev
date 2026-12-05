@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -90,21 +90,21 @@ export function HubBulkApproveModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
-      <DialogContent className="max-w-2xl p-6 gap-5 bg-card border-border shadow-xl">
-        <DialogHeader className="gap-1.5">
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-2xl p-6 gap-5 bg-card border-border shadow-xl">
+        <AlertDialogHeader className="gap-1.5">
           <div className="flex items-center gap-2 text-primary font-bold">
             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <DialogTitle className="text-lg font-bold font-display">
+            <AlertDialogTitle className="text-lg font-bold font-display">
               Bulk Approve Requisitions ({selectedItems.length})
-            </DialogTitle>
+            </AlertDialogTitle>
           </div>
-          <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
+          <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">
             Review the selected requisition lines below. All {selectedItems.length} tasks will be approved atomically in your queue. Rejection or send-back decisions must be performed individually.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         {/* Selected Items Scrollable List */}
         <div className="flex flex-col gap-2 max-h-60 overflow-y-auto p-1 pr-2 rounded-md border border-border bg-background/50">
@@ -168,9 +168,9 @@ export function HubBulkApproveModal({
           </div>
         </div>
 
-        {/* Dialog Footer with 44px Controls */}
-        <DialogFooter className="gap-2 sm:gap-2 pt-2 border-t border-border/60">
-          <Button
+        {/* AlertDialog Footer with 44px Controls */}
+        <AlertDialogFooter className="gap-2 sm:gap-2 pt-2 border-t border-border/60">
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             onClick={onClose}
@@ -198,8 +198,8 @@ export function HubBulkApproveModal({
               </>
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

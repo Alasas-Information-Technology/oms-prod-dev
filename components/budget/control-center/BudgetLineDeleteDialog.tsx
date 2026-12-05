@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { IBudgetLine, budgetLinesApi } from "@/lib/api/budget-lines";
 import { toast } from "sonner";
@@ -50,22 +50,22 @@ export function BudgetLineDeleteDialog({
   if (!budgetLine) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-xl p-6 border-border/80 shadow-xl bg-card">
-        <DialogHeader className="space-y-2 text-left">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] sm:max-w-md rounded-xl p-6 border-border/80 shadow-xl bg-card">
+        <AlertDialogHeader className="space-y-2 text-left">
           <div className="size-10 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center mb-1">
             <AlertTriangle className="size-5" />
           </div>
-          <DialogTitle className="text-lg font-bold font-[family-name:var(--font-ui)]">
+          <AlertDialogTitle className="text-lg font-bold font-[family-name:var(--font-ui)]">
             Delete Budget Line
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">
             Are you sure you want to delete budget line{" "}
             <span className="font-semibold text-foreground font-mono">{budgetLine.lineCode}</span> (
             <span className="font-medium text-foreground">{budgetLine.lineName}</span>)? This action
             will mark the line as deleted in the financial ledger.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="rounded-lg bg-surface-2/60 border border-border/70 p-3 space-y-1.5 text-xs text-muted-foreground">
           <div className="flex justify-between">
@@ -85,8 +85,8 @@ export function BudgetLineDeleteDialog({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/60">
-          <Button
+        <AlertDialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/60">
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             size="sm"
@@ -113,8 +113,8 @@ export function BudgetLineDeleteDialog({
               <span>Confirm Delete</span>
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

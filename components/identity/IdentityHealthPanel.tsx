@@ -1,16 +1,10 @@
 "use client";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+
 import {
   ShieldAlert,
   AlertTriangle,
@@ -59,6 +53,7 @@ export function IdentityHealthPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [repairing, setRepairing] = useState(false);
+  const [repairAnchor, setRepairAnchor] = useState<HTMLElement | null>(null);
   const [confirmRepairOpen, setConfirmRepairOpen] = useState(false);
 
   const fetchReport = async () => {
@@ -161,7 +156,7 @@ export function IdentityHealthPanel() {
           {hasCopyDrift && (
             <Button
               size="sm"
-              onClick={() => setConfirmRepairOpen(true)}
+              onClick={(event) => { setRepairAnchor(event.currentTarget); setConfirmRepairOpen(true); }}
               disabled={loading || repairing}
               className="text-xs gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
               data-testid="repair-copy-drift-btn"
@@ -270,7 +265,7 @@ export function IdentityHealthPanel() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setConfirmRepairOpen(true)}
+                        onClick={(event) => { setRepairAnchor(event.currentTarget); setConfirmRepairOpen(true); }}
                         className="text-xs shrink-0 self-start sm:self-center"
                       >
                         <Wrench className="size-3 mr-1" /> Repair drift
@@ -315,27 +310,27 @@ export function IdentityHealthPanel() {
       </div>
 
       {/* Confirmation Modal for Safe Repair (Copy Drift) */}
-      <Dialog open={confirmRepairOpen} onOpenChange={setConfirmRepairOpen}>
-        <DialogContent data-testid="repair-copy-drift-dialog">
-          <DialogHeader>
-            <DialogTitle>Confirm Copy Drift Repair</DialogTitle>
-            <DialogDescription>
+      <AlertDialog anchor={repairAnchor} open={confirmRepairOpen} onOpenChange={setConfirmRepairOpen}>
+        <AlertDialogContent data-testid="repair-copy-drift-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Copy Drift Repair</AlertDialogTitle>
+            <AlertDialogDescription>
               Safe repair will synchronize stale name, job title, and contact copy values in the identity table with the authoritative Employee Master records. No credentials, tokens, or HR data will be altered.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
           <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
             <span className="font-semibold block">Audited Action</span>
             <p>This repair is executed idempotently and recorded in the security audit log.</p>
           </div>
-          <DialogFooter>
-            <Button
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild><Button
               variant="outline"
               size="sm"
               onClick={() => setConfirmRepairOpen(false)}
               disabled={repairing}
             >
               Cancel
-            </Button>
+            </Button></AlertDialogCancel>
             <Button
               size="sm"
               disabled={repairing}
@@ -345,9 +340,9 @@ export function IdentityHealthPanel() {
             >
               {repairing ? "Repairing…" : "Confirm & Repair"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

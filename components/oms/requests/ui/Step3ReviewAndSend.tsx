@@ -1,17 +1,11 @@
 "use client";
 
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { Amount } from "@/components/budget/Amount";
 import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import {
   Tooltip,
   TooltipContent,
@@ -852,23 +846,23 @@ export function Step3ReviewAndSend({
       </section>
 
       {/* 6. SEND CONFIRMATION MODAL (Section 6 Four Points) */}
-      <Dialog open={isModalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-lg p-0 overflow-hidden rounded-2xl border-border/80 shadow-2xl">
+      <AlertDialog open={isModalOpen} onOpenChange={setModalOpen}>
+        <AlertDialogContent className="sm:max-w-lg p-0 overflow-y-auto rounded-2xl border-border/80 shadow-2xl">
           {/* Brand trim line */}
           <div className="h-1.5 bg-gradient-to-r from-secondary via-accent to-primary" />
 
           <div className="p-6 pb-2">
-            <DialogHeader>
+            <AlertDialogHeader>
               <div className="size-11 rounded-xl bg-secondary/15 border border-secondary/30 flex items-center justify-center text-secondary mb-3 shadow-2xs">
                 <Send className="size-5" />
               </div>
-              <DialogTitle className="font-heading text-lg sm:text-xl font-bold text-foreground">
+              <AlertDialogTitle className="font-heading text-lg sm:text-xl font-bold text-foreground">
                 Send requisition for approval?
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground mt-1">
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-xs text-muted-foreground mt-1">
                 Please review the following confirmation details before submitting:
-              </DialogDescription>
-            </DialogHeader>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
             <div className="flex flex-col gap-3 pt-4 text-xs">
               {/* 1. What is sent */}
@@ -914,8 +908,8 @@ export function Step3ReviewAndSend({
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 p-6 pt-4 border-t border-border/60 bg-muted/10">
-            <Button
+          <AlertDialogFooter className="gap-2 sm:gap-0 p-6 pt-4 border-t border-border/60 bg-muted/10">
+            <Button data-confirm-cancel=""
               type="button"
               variant="outline"
               disabled={isSubmitting}
@@ -938,29 +932,29 @@ export function Step3ReviewAndSend({
               )}
               <span>{isSubmitting ? "Sending…" : "Send request"}</span>
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* 7. ESTIMATE CHANGED MODAL (Scenario S4) */}
-      <Dialog open={estimateChangedModalOpen} onOpenChange={setEstimateChangedModalOpen}>
-        <DialogContent
+      <AlertDialog modalOnly open={estimateChangedModalOpen} onOpenChange={setEstimateChangedModalOpen}>
+        <AlertDialogContent
           data-testid="estimate-changed-modal"
-          className="sm:max-w-lg p-0 overflow-hidden rounded-2xl border-border/80 shadow-2xl"
+          className="sm:max-w-lg p-0 overflow-y-auto rounded-2xl border-border/80 shadow-2xl"
         >
           <div className="h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600" />
           <div className="p-6">
-            <DialogHeader>
+            <AlertDialogHeader>
               <div className="size-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 mb-3 shadow-2xs">
                 <AlertCircle className="size-5" />
               </div>
-              <DialogTitle className="font-heading text-lg sm:text-xl font-bold text-foreground">
+              <AlertDialogTitle className="font-heading text-lg sm:text-xl font-bold text-foreground">
                 Estimate Changed
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground mt-1">
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-xs text-muted-foreground mt-1">
                 Salary bands were updated while drafting. Review the updated total before confirming submission.
-              </DialogDescription>
-            </DialogHeader>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
             {estimateChangedData && (
               <div className="flex flex-col gap-3 pt-4 text-xs">
@@ -985,8 +979,8 @@ export function Step3ReviewAndSend({
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 p-6 pt-4 border-t border-border/60 bg-muted/10">
-            <Button
+          <AlertDialogFooter className="gap-2 sm:gap-0 p-6 pt-4 border-t border-border/60 bg-muted/10">
+            <Button data-confirm-cancel=""
               type="button"
               variant="outline"
               onClick={() => {
@@ -1035,9 +1029,9 @@ export function Step3ReviewAndSend({
               )}
               <span>{isSubmitting ? "Submitting…" : "Confirm & Submit"}</span>
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

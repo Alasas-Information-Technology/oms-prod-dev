@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ const generatedCode = (name: string) => {
 };
 
 export function NewApprovalProcess() {
+  const confirm = useConfirm();
   const router = useRouter();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -49,10 +51,15 @@ export function NewApprovalProcess() {
       router.push(`/app/settings/approvals/${encodeURIComponent(id)}`);
     },
   });
-  const close = () => {
-    if (create.isPending || ((name || description || customCode || subjectType) && !window.confirm("Close the new process dialog?"))) return;
+  const reset = () => {
     setOpen(false); setName(""); setDescription(""); setCustomCode(undefined); setSubjectType(""); setCreated(undefined); create.reset();
     if (created) void client.invalidateQueries({ queryKey: ["approval-config", "processes"], exact: true });
+  };
+  const close = (anchor?: HTMLElement | null) => {
+    if (create.isPending) return;
+    if (name || description || customCode || subjectType) {
+      confirm({ title: "Close the new process dialog?", description: "Your unsaved form entries will be cleared.", confirmLabel: "Close dialog" }, reset)(anchor);
+    } else reset();
   };
   const valid = name.trim().length >= 3 && name.trim().length <= 80 && /^[A-Z][A-Z0-9_]{2,39}$/.test(code) && subjectType;
   return <Dialog open={open} onOpenChange={(next) => { if (next) setOpen(true); else close(); }}>
@@ -76,7 +83,7 @@ export function NewApprovalProcess() {
               onChange={(event) => setCustomCode(event.target.value)} className={controlSize} /></div>
         </fieldset>
         {create.isError && <p role="alert" className="text-sm text-destructive">{approvalError(create.error)?.message || "Could not create the approval process."}</p>}
-        <DialogFooter><Button type="button" variant="outline" className={controlSize} disabled={create.isPending} onClick={close}>Cancel</Button>
+        <DialogFooter><Button type="button" variant="outline" className={controlSize} disabled={create.isPending} onClick={(event) => close(event.currentTarget)}>Cancel</Button>
           <Button type="submit" className={controlSize} disabled={!valid || create.isPending}>{created ? "Retry draft" : "New approval process"}</Button></DialogFooter>
       </form>
     </DialogContent>

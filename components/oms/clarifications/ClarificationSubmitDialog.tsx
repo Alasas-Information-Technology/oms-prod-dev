@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   ClarificationDetail,
@@ -96,17 +96,17 @@ export function ClarificationSubmitDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-xl max-h-[90vh] overflow-y-auto">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-lg font-bold flex items-center gap-2 text-foreground">
             <Send className="size-5 text-primary" />
             <span>Confirm Clarification Response</span>
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs text-muted-foreground">
             Please review the summary below before submitting your response.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="space-y-4 pt-2 text-xs">
           {/* Specific Plain-Language Error Banners per Task 3 */}
@@ -235,8 +235,8 @@ export function ClarificationSubmitDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t border-border/60">
-          <Button
+        <AlertDialogFooter className="gap-2 sm:gap-0 pt-3 border-t border-border/60">
+          <Button data-confirm-cancel=""
             type="button"
             variant="ghost"
             disabled={isSubmitting}
@@ -264,8 +264,8 @@ export function ClarificationSubmitDialog({
               </>
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

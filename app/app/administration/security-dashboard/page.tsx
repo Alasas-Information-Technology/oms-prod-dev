@@ -201,7 +201,7 @@ export default function SecurityDashboard() {
       label: "Terminate",
       icon: <Icon icon="mdi:trash-can-outline" width={14} height={14} />,
       variant: "destructive",
-      onClick: (row) => {
+      onClick: (row, anchor) => {
         confirm(
           {
             title: "Terminate Session",
@@ -211,7 +211,7 @@ export default function SecurityDashboard() {
             variant: "destructive",
           },
           () => handleTerminateSession(row.LoginSessionID)
-        )();
+        )(anchor);
       },
     },
   ];

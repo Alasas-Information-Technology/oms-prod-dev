@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   useDeleteOrgUnit,
@@ -144,17 +144,17 @@ export function DeleteUnitDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 rounded-md">
-        <DialogHeader className="space-y-1">
-          <DialogTitle className="text-lg font-bold flex items-center gap-2 text-destructive">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-md p-6 rounded-md">
+        <AlertDialogHeader className="space-y-1">
+          <AlertDialogTitle className="text-lg font-bold flex items-center gap-2 text-destructive">
             <Trash2 className="h-5 w-5" />
             Remove {unit.name}
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             Delete this {typeName.toLowerCase()}. Only possible if nothing is using it.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="space-y-4 py-2">
           {/* ================================================================= */}
@@ -274,9 +274,9 @@ export function DeleteUnitDialog({
           )}
         </div>
 
-        {/* Dialog Actions */}
+        {/* AlertDialog Actions */}
         <div className="flex items-center justify-between pt-3 border-t border-border/60">
-          <Button
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             size="sm"
@@ -313,7 +313,7 @@ export function DeleteUnitDialog({
             </Button>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

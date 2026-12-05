@@ -9,7 +9,7 @@ type Props = {
   event: ScheduleEvent;
   onClose: () => void;
   onEdit: (event: ScheduleEvent) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string, anchor?: HTMLElement) => void;
 };
 
 export function ScheduleEventDetails({ event, onClose, onEdit, onDelete }: Props) {
@@ -31,7 +31,7 @@ export function ScheduleEventDetails({ event, onClose, onEdit, onDelete }: Props
       </div>
       <div className="mt-5 grid grid-cols-2 gap-2">
         <button type="button" onClick={() => onEdit(event)} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-700 hover:bg-blue-100"><Pencil className="size-3.5" /> Edit</button>
-        <button type="button" onClick={() => onDelete(event.id)} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100"><Trash2 className="size-3.5" /> Delete</button>
+        <button type="button" onClick={(eventClick) => onDelete(event.id, eventClick.currentTarget)} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100"><Trash2 className="size-3.5" /> Delete</button>
       </div>
     </div>
   );

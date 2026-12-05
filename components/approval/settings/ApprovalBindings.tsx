@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +19,7 @@ const today = () => new Intl.DateTimeFormat("sv-SE", { dateStyle: "short" }).for
 export function ApprovalBindings({ bindings, texts, warnings, errors, catalog, update }: {
   bindings: Binding[]; texts: Texts; warnings: Issue[]; errors: Issue[]; catalog?: Catalog; update?: (bindings: Binding[]) => void;
 }) {
+  const confirm = useConfirm();
   const trigger = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState<number>();
   const [form, setForm] = useState<Binding>();
@@ -26,9 +28,10 @@ export function ApprovalBindings({ bindings, texts, warnings, errors, catalog, u
     trigger.current = button;
     setInitial(binding); setForm(binding); setIndex(at);
   }
-  function close() {
-    if (initial !== form && !window.confirm("Discard the binding changes?")) return;
-    setForm(undefined);
+  function close(anchor?: HTMLElement | null) {
+    const discard = () => setForm(undefined);
+    if (initial === form) discard();
+    else confirm({ title: "Discard the binding changes?", description: "Your unsaved edits to this binding will be lost.", confirmLabel: "Discard", variant: "destructive" }, discard)(anchor);
   }
   return <section aria-label="Used for" className="rounded-xl border border-border bg-card p-4 sm:p-5">
     <header className="flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +89,7 @@ export function ApprovalBindings({ bindings, texts, warnings, errors, catalog, u
           {form.effectiveTo && form.effectiveTo <= form.effectiveFrom && <p role="alert" className="text-sm text-destructive">Until must be after From.</p>}
           <label className="flex min-h-11 items-center gap-2 text-sm"><Switch checked={form.isActive} onCheckedChange={(isActive) => setForm({ ...form, isActive })} />{form.isActive ? "On" : "Off"}</label>
           <ConditionBuilder value={form.condition} catalog={catalog} onChange={(condition) => setForm({ ...form, condition })} binding />
-          <DialogFooter><Button type="button" variant="outline" className={controlSize} onClick={close}>Cancel</Button>
+          <DialogFooter><Button type="button" variant="outline" className={controlSize} onClick={(event) => close(event.currentTarget)}>Cancel</Button>
             <Button type="submit" className={controlSize}>Save binding</Button></DialogFooter>
         </form>
       </DialogContent>
