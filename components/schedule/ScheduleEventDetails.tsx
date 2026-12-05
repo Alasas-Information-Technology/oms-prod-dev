@@ -1,6 +1,7 @@
 
 "use client";
 
+import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import { CalendarDays, Clock3, MapPin, Pencil, Trash2, UsersRound, X } from "lucide-react";
 import { formatDay, fromDateKey, timeLabel, type ScheduleEvent } from "@/lib/schedule";
 import { ScheduleCategoryTag } from "./ScheduleCategoryTag";
@@ -14,7 +15,7 @@ type Props = {
 
 export function ScheduleEventDetails({ event, onClose, onEdit, onDelete }: Props) {
   return (
-    <div role="dialog" aria-label={`${event.title} details`} className="absolute right-3 top-24 z-30 w-[min(355px,calc(100%-1.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:right-5">
+    <AdaptiveDialog open showCloseButton={false} onClose={onClose} label={`${event.title} details`} className="absolute right-3 top-24 z-30 w-[min(355px,calc(100%-1.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:right-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="break-words text-base font-bold text-[#252d55]">{event.title}</h3>
@@ -33,6 +34,6 @@ export function ScheduleEventDetails({ event, onClose, onEdit, onDelete }: Props
         <button type="button" onClick={() => onEdit(event)} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-700 hover:bg-blue-100"><Pencil className="size-3.5" /> Edit</button>
         <button type="button" onClick={(eventClick) => onDelete(event.id, eventClick.currentTarget)} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100"><Trash2 className="size-3.5" /> Delete</button>
       </div>
-    </div>
+    </AdaptiveDialog>
   );
 }

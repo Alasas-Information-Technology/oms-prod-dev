@@ -1,5 +1,6 @@
 "use client";
 
+import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { Calendar } from "@/components/ui/calendar";
@@ -120,10 +121,7 @@ export function DateField({
 
         {/* Calendar picker */}
         {open && !isDisabled && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Date picker"
+          <AdaptiveDialog open={open} onClose={() => setOpen(false)} label="Date picker"
             className="absolute top-full z-20 mt-1 rounded-md border border-slate-300 bg-white shadow-lg p-2 focus:outline-none"
           >
             <Calendar
@@ -139,7 +137,7 @@ export function DateField({
               }}
               disabled={isDisabled}
             />
-          </div>
+          </AdaptiveDialog>
         )}
       </div>
 

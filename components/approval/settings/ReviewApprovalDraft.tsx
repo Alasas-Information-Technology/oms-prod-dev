@@ -67,7 +67,7 @@ export function ReviewApprovalDraft({ changes, issues, tested, liveVersion, base
   }
   const title = version == null ? "Review and publish" : `Publish version ${version}`;
   return <Dialog open onOpenChange={(open) => { if (!open) discardNote(onClose); }}>
-    <DialogContent className={`${wideDialog} max-sm:!inset-0 max-sm:!h-dvh max-sm:!w-full max-sm:!max-h-none max-sm:!max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none content-start`}
+    <DialogContent className={`${wideDialog} content-start`}
       onCloseAutoFocus={(event) => { event.preventDefault(); onFocusReturn(); }}>
       <DialogHeader className="pr-12 text-left">
         <DialogTitle>{title}</DialogTitle><DialogDescription className="sr-only">Review and publish</DialogDescription>

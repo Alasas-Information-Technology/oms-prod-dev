@@ -182,7 +182,7 @@ export function LoginForm({
         and <a href="/#security">Privacy Policy</a>.
       </FieldDescription> */}
 
-      <AlertDialog modalOnly open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
+      <AlertDialog open={showRevokeConfirm} onOpenChange={setShowRevokeConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Maximum Sessions Reached</AlertDialogTitle>

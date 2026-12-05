@@ -43,7 +43,7 @@ type ConfirmFn = (
 const ConfirmContext = createContext<ConfirmFn | null>(null)
 
 /**
- * Hook that opens a button-anchored confirmation, or a modal on small screens.
+ * Hook that opens a desktop dialog or a touch-friendly bottom sheet.
  * Must be used inside a `<ConfirmProvider>`.
  *
  * @example
@@ -120,7 +120,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <AlertDialog open={open} onOpenChange={handleOpenChange} anchor={anchor}>
+      <AlertDialog open={open} onOpenChange={handleOpenChange} anchor={anchor} tone={options.variant}>
         <AlertDialogContent className="sm:max-w-[420px]">
           <AlertDialogHeader>
             <AlertDialogTitle>{options.title}</AlertDialogTitle>

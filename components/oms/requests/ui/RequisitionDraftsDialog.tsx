@@ -528,6 +528,7 @@ function DraftList({
       </footer>
       <AlertDialog
         anchor={deleteSelectedButtonRef.current}
+        tone="destructive"
         open={isConfirmingDelete}
         onOpenChange={(open) => { if (!isDeleting) setIsConfirmingDelete(open); }}
       >

@@ -146,6 +146,7 @@ export function LineEditorModalShell({
 
   return (
     <AnimatePresence>
+      {open && <div key="line-editor-scrim" className="touch-sheet-scrim fixed inset-0 z-50 bg-black/40" aria-hidden="true" onClick={() => attemptClose(null)} />}
       {open && (
         <motion.div
           key="line-editor-modal"
@@ -156,7 +157,7 @@ export function LineEditorModalShell({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.985, y: 16 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 flex flex-col bg-card dark:bg-background text-foreground"
+          className="touch-sheet touch-sheet-tall fixed inset-0 z-50 flex flex-col bg-card dark:bg-background text-foreground"
         >
           {/* Subtle Top Multi-Color Brand Trim */}
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-secondary via-accent to-primary z-20 pointer-events-none" />
@@ -254,7 +255,7 @@ export function LineEditorModalShell({
               transition={{ duration: 0.2, delay: 0.04, ease: "easeOut" }}
               className="px-6 sm:px-10 py-4.5 border-t border-border/70 bg-card/95 backdrop-blur shrink-0 shadow-2xs"
             >
-              <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
+              <div className="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -264,7 +265,7 @@ export function LineEditorModalShell({
                   Cancel
                 </Button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"

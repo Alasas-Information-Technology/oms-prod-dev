@@ -1,5 +1,6 @@
 "use client";
 
+import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { ChevronDown, Folder } from "lucide-react";
@@ -154,14 +155,10 @@ export function OrgUnitPicker({
       </div>
 
       {/* Tree view */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Org unit picker"
+      <AdaptiveDialog open={open} onClose={() => setOpen(false)} label="Org unit picker"
         className={cn(
           "absolute top-full w-full max-w-md rounded-md border border-slate-300 bg-white shadow-lg z-10 mt-1 max-h-80 overflow-y-auto",
           "focus:outline-none",
-          !open && "hidden",
           disabled && "pointer-events-none opacity-50",
         )}
       >
@@ -309,7 +306,7 @@ export function OrgUnitPicker({
               Select
             </button>
           </div>
-        </div>
+      </AdaptiveDialog>
     </div>
   );
 }

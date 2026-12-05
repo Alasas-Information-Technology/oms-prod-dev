@@ -937,7 +937,7 @@ export function Step3ReviewAndSend({
       </AlertDialog>
 
       {/* 7. ESTIMATE CHANGED MODAL (Scenario S4) */}
-      <AlertDialog modalOnly open={estimateChangedModalOpen} onOpenChange={setEstimateChangedModalOpen}>
+      <AlertDialog open={estimateChangedModalOpen} onOpenChange={setEstimateChangedModalOpen}>
         <AlertDialogContent
           data-testid="estimate-changed-modal"
           className="sm:max-w-lg p-0 overflow-y-auto rounded-2xl border-border/80 shadow-2xl"

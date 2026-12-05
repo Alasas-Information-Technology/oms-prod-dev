@@ -11,11 +11,7 @@ vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn(), error: vi.
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal("ResizeObserver", class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  });
+
 });
 
 afterEach(() => {
@@ -35,10 +31,11 @@ function DeleteButton({ onConfirm, successMessage }: { onConfirm: () => void | P
 }
 
 it.each([
-  [true, "popover-content"],
-  [false, "alert-dialog-content"],
-])("uses the right presentation and restores focus when dismissed (desktop: %s)", async (desktop, slot) => {
-  vi.stubGlobal("matchMedia", () => ({ matches: desktop }));
+  ["desktop", [], "dialog"],
+  ["narrow", ["(max-width: 47.999rem)"], "sheet"],
+  ["touch tablet", ["(pointer: coarse)"], "sheet"],
+] as const)("uses the right confirmation and restores focus on %s", async (_device, matches, presentation) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: (matches as readonly string[]).includes(query) }));
   const user = userEvent.setup();
   const onConfirm = vi.fn();
   render(<ConfirmProvider><DeleteButton onConfirm={onConfirm} /></ConfirmProvider>);
@@ -50,10 +47,8 @@ it.each([
     name: "Delete this record?",
     description: "The record will be permanently removed.",
   });
-  expect(dialog).toHaveAttribute("data-slot", slot);
-  const arrow = within(dialog).queryByTestId("confirmation-arrow");
-  if (desktop) expect(arrow).toHaveAttribute("aria-hidden", "true");
-  else expect(arrow).not.toBeInTheDocument();
+  expect(dialog).toHaveAttribute("data-presentation", presentation);
+  expect(within(dialog).queryByTestId("confirmation-arrow")).not.toBeInTheDocument();
   expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(trigger).toHaveFocus());
@@ -64,8 +59,8 @@ it.each([
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
 
-it("anchors controlled confirmations to the clicked button when clicks do not focus it", async () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+it("returns focus to a clicked button that did not receive focus", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
 
   function ControlledPrompt() {
     const [open, setOpen] = useState(false);
@@ -85,7 +80,7 @@ it("anchors controlled confirmations to the clicked button when clicks do not fo
   const trigger = screen.getByRole("button", { name: "Clear mapping" });
   expect(trigger).not.toHaveFocus();
   fireEvent.click(trigger);
-  expect(await screen.findByRole("alertdialog", { name: "Clear this mapping?" })).toHaveAttribute("data-slot", "popover-content");
+  expect(await screen.findByRole("alertdialog", { name: "Clear this mapping?" })).toHaveAttribute("data-presentation", "dialog");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(trigger).toHaveFocus());
 });
