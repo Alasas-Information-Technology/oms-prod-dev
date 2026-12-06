@@ -179,7 +179,7 @@ export function DocumentTypesWorkspace() {
   return (
     <div className={settingsWorkspaceClass} data-testid="document-types-workspace">
       <SettingsHeading
-        title="Employee Document types"
+        title="Workforce Document types"
         description="Manage employee document categories, onboarding rules, date extraction, and expiry alerts."
         action={<Button className="bg-foreground text-background hover:bg-foreground/90" onClick={handleOpenAdd} data-testid="add-document-type-btn"><Plus aria-hidden="true" />Add document type</Button>}
       />

@@ -56,7 +56,7 @@ function getNotificationIcon(topic?: string) {
   return <Bell className="h-4 w-4 text-primary" />;
 }
 
-export default function NotificationDropdown() {
+export default function NotificationDropdown({ onNavigate }: { onNavigate?: () => void } = {}) {
   const [open, setOpen] = useState(false);
   const {
     unreadCount,
@@ -101,7 +101,7 @@ export default function NotificationDropdown() {
 
       <DropdownMenuContent
         align="end"
-        className="w-96 sm:w-[420px] p-0 rounded-lg overflow-hidden shadow-2xl border border-border bg-popover text-popover-foreground z-50"
+        className="w-96 max-w-[calc(100vw-1rem)] sm:w-[420px] p-0 rounded-lg overflow-hidden shadow-2xl border border-border bg-popover text-popover-foreground z-50"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border/80 bg-muted/40">
@@ -216,6 +216,7 @@ export default function NotificationDropdown() {
                   <Link
                     key={n.notificationId}
                     href={n.link}
+                    onNavigate={onNavigate}
                     onClick={() => {
                       if (!n.isRead) {
                         markRead(n.notificationId);
@@ -242,6 +243,7 @@ export default function NotificationDropdown() {
         <div className="p-2.5 border-t border-border/80 bg-muted/20 text-center">
           <Link
             href="/app/approvals"
+            onNavigate={onNavigate}
             onClick={() => setOpen(false)}
             className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors inline-flex items-center gap-1 min-h-[44px] px-3 py-2"
           >

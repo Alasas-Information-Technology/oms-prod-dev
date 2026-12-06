@@ -204,6 +204,7 @@ function SourcingOverviewContent() {
     const q = searchQuery.toLowerCase();
     return (
       (c.requestNo && c.requestNo.toLowerCase().includes(q)) ||
+      (c.roleText && c.roleText.toLowerCase().includes(q)) ||
       (c.designation && c.designation.toLowerCase().includes(q)) ||
       (c.owner?.displayName && c.owner.displayName.toLowerCase().includes(q)) ||
       (c.department && c.department.toLowerCase().includes(q))
@@ -518,8 +519,8 @@ function SourcingOverviewContent() {
                               <span>{c.requestNo}</span>
                               <ArrowRight className="size-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary" />
                             </Link>
-                            <p className="truncate text-xs font-semibold text-foreground dark:text-slate-100" title={c.designation}>
-                              {c.designation}
+                            <p className="truncate text-xs font-semibold text-foreground dark:text-slate-100" title={c.roleText || c.designation}>
+                              {c.roleText || c.designation}
                             </p>
                           </div>
                         </div>

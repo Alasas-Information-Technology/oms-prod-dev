@@ -301,7 +301,12 @@ function SourcingCaseDetailContent({ params }: PageProps) {
               </h1>
               <span className="text-muted-foreground/60 text-lg font-light">·</span>
               <span className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-                {caseInfo.designation} <span className="font-normal text-muted-foreground">({caseInfo.level})</span>
+                {caseInfo.roleText || (
+                  <>
+                    {caseInfo.designation}{" "}
+                    <span className="font-normal text-muted-foreground">({caseInfo.level})</span>
+                  </>
+                )}
               </span>
               <span
                 data-testid="route-chip"

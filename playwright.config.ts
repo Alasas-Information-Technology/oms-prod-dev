@@ -4,11 +4,15 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
-const requestFlowJdRun = process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
+const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
+const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
 if ((approvalConfigurationRun || vendorPortalRun || requestFlowJdRun) && existsSync(envFile)) loadEnvFile(envFile);
+if (kscrFixtureRun && !process.env.E2E_BACKEND_DIR?.trim()) {
+  throw new Error('Set E2E_BACKEND_DIR to the oms-backend checkout before running the KSCR fixture tests.');
+}
 
 const apiPort = Number(process.env.E2E_API_PORT || 4000);
 const webPort = Number(process.env.E2E_WEB_PORT || 3000);
@@ -34,7 +38,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: requestFlowJdRun
+  globalSetup: kscrFixtureRun
+    ? './e2e/kscr-fixture.setup.ts'
+    : requestFlowJdRun
     ? undefined
     : vendorAccountRun
       ? './e2e/vendor-account.setup.ts'

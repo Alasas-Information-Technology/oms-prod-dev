@@ -798,14 +798,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN"]) ||
               userHasPermission(ctx.permissions, "ORG.VIEW"),
           },
-          {
-            id: "sub-job-descriptions-settings",
-            title: "Job descriptions",
-            url: "/app/settings/job-descriptions",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasPermission(ctx.permissions, "JOB_DESCRIPTION_MANAGE"),
-          },
         ],
       },
       {
@@ -813,14 +805,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         title: "KSCR engine settings",
         icon: Settings,
         items: [
-          {
-            id: "sub-functional-areas-settings",
-            title: "Functional areas",
-            url: "/app/settings/functional-areas",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE"),
-          },
           {
             id: "sub-kscr-job-families",
             title: "Job families",

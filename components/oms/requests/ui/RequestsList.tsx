@@ -585,14 +585,16 @@ export function RequestsList({
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
           <p className="mt-1 hidden text-sm text-muted-foreground md:block">Track open roles, approvals, and budget requests.</p>
         </div>
+
+
         <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => setDraftManagementOpen(true)}
             aria-label="Drafts"
             title="Drafts"
-            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-3"
+            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-3 rounded-full md:rounded-md"
           >
             <FileStack aria-hidden="true" className="size-4 text-primary" />
             <span className="hidden sm:inline">Drafts</span>
@@ -602,12 +604,12 @@ export function RequestsList({
             type="button"
             aria-label="Add New Requisition"
             title="Add New Requisition"
-            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-4"
+            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-4 rounded-full md:rounded-md"
             onClick={() => router.push("/app/requests/new")}
           >
             <Plus aria-hidden="true" className="size-4" />
             <span className="hidden lg:inline">Add New Requisition</span>
-            <span className="hidden sm:inline lg:hidden">New</span>
+            <span className="lg:hidden">Add New</span>
           </Button>
         </div>
       </header>
@@ -741,16 +743,16 @@ export function RequestsList({
                 No hiring requests match your current scope, search, or status filter.
               </p>
               {(debouncedSearch || hasToolbarFilters || lens) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleClearFilters}
-                    className="mt-2 text-xs"
-                  >
-                    Clear filters
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearFilters}
+                  className="mt-2 text-xs"
+                >
+                  Clear filters
+                </Button>
+              )}
             </div>
           ) : (
             <DataTable<RequisitionListItemDto>

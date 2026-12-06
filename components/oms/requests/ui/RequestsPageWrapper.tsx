@@ -37,7 +37,7 @@ function PageContent({ initialFilter }: { initialFilter: "all" | "mine" }) {
   const resolvedPersonaId = persona.id || activePersonaId;
 
   return (
-    <div className="bg-background text-foreground font-sans antialiased flex flex-col relative">
+    <div className="bg-card text-foreground font-sans antialiased flex flex-col relative">
       <main className="flex w-full flex-col pb-4 md:pb-8">
         <RequestsList
           personaRole={role}

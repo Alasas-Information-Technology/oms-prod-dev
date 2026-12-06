@@ -497,7 +497,7 @@ function SendCvsInner() {
         <h1 className="text-xl font-semibold text-foreground">
           {replaceId
             ? t("cvs.replaceHeading")
-            : `${detail?.invitation.requestNo ?? ""} · ${detail?.invitation.designation ?? ""}`}
+            : `${detail?.invitation.requestNo ?? ""} · ${detail?.invitation.roleText ?? detail?.invitation.designation ?? ""}`}
         </h1>
         {detail?.invitation.deadlineText && (
           <p className="text-sm text-muted-foreground">{detail.invitation.deadlineText}</p>

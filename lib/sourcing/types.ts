@@ -31,6 +31,7 @@ export interface SourcingCaseListItem {
   requisitionId: string;
   lineId: string;
   designation: string;
+  roleText?: string | null;
   level: string;
   positions: number;
   route: SourcingRoute;
@@ -69,6 +70,7 @@ export interface SourcingCaseHeader {
   requisitionId: string;
   lineId: string;
   designation: string;
+  roleText?: string | null;
   level: string;
   positions: number;
   route: SourcingRoute;
@@ -196,6 +198,7 @@ export interface VendorInvitationListItem {
   invitationId: string;
   requestNo: string;
   designation: string;
+  roleText?: string | null;
   level: string;
   positions: number;
   deadlineAt: string;
@@ -277,6 +280,7 @@ export interface VendorSubmissionItem {
   fullName: string;
   requestNo: string;
   designation: string;
+  roleText?: string | null;
   submittedAt: string;
   status: string;
   statusText: string;

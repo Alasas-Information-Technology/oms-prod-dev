@@ -197,7 +197,7 @@ function TenderDetailInner() {
         </Link>
         <div className="min-w-0 space-y-1 flex-1">
           <h1 className="break-words text-[22px] font-bold tracking-tight text-foreground">
-            <bdi>{invitation.designation}</bdi>
+            <bdi>{invitation.roleText || invitation.designation}</bdi>
           </h1>
           <p className="text-sm text-muted-foreground">
             <bdi>{invitation.requestNo}</bdi> · {invitation.statusText}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@iconify/react";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +25,7 @@ import {
   PERSONA_AUTH_MAP
 } from "@/src/lib/demo-data/persona-auth";
 import { getReviewList } from "@/lib/vendor-compliance/api";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -33,6 +34,7 @@ import * as React from "react";
 import { getInboxCounts } from "@/lib/approval";
 import { requestsApi } from "@/lib/requisition/requests-api";
 import AccountDropdown from "./AccountDropdown";
+import { InternalHeaderUtilities } from "./InternalHeader";
 import { internalSidebarIcons } from "./internal-sidebar-icons";
 
 function MyRequestsBadge({ userId }: { userId?: string }) {
@@ -348,7 +350,7 @@ export function InternalSidebar() {
       }}
     >
       <div ref={railRef} className="flex h-full min-h-0 flex-col bg-[#282c52] text-white dark:bg-sidebar">
-        <div className="flex h-16 shrink-0 items-center border-b border-white/10 dark:border-sidebar-border px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 dark:border-sidebar-border px-4">
           <Link
             href="/app"
             aria-label="RASIKH home"
@@ -358,6 +360,11 @@ export function InternalSidebar() {
             <Image src="/logos/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 object-contain" priority />
             {isExpanded && <span className="whitespace-nowrap text-base font-semibold">RASIKH</span>}
           </Link>
+          {isMobile && (
+            <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" onClick={closeMobileSidebar} className="size-11 text-white hover:bg-white/10 hover:text-white">
+              <X aria-hidden="true" />
+            </Button>
+          )}
         </div>
 
         <SidebarContent className="gap-0 overflow-x-hidden overflow-y-auto! overscroll-contain py-2 [scrollbar-width:none]">
@@ -472,7 +479,15 @@ export function InternalSidebar() {
           </nav>
         </SidebarContent>
 
-        <div className="shrink-0 border-t border-white/10 px-4 py-2">
+        {isMobile && (
+          <div role="group" aria-label="Workspace tools" className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-4 py-1 text-card-foreground">
+            <span className="text-xs font-medium text-muted-foreground">Workspace tools</span>
+            <div className="flex items-center">
+              <InternalHeaderUtilities onNavigate={closeMobileSidebar} />
+            </div>
+          </div>
+        )}
+        <div className="shrink-0 border-t border-white/10 px-4 py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <AccountDropdown
             portal="internal"
             inSidebar

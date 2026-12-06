@@ -193,7 +193,7 @@ export default function VendorHomePage() {
                     </span>
                   </div>
                   <p className="text-base font-semibold text-[var(--text-primary)] line-clamp-2">
-                    <bdi>{tender.designation}</bdi>
+                    <bdi>{tender.roleText || tender.designation}</bdi>
                   </p>
                 </div>
                 <CvSquares cvActive={tender.cvActive} cvLimit={tender.cvLimit} />

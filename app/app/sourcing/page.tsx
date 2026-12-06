@@ -560,8 +560,12 @@ function SourcingCasesContent() {
                                 <span>{item.requestNo}</span>
                                 <ArrowRight className="size-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary" />
                               </Link>
-                              <p className="truncate text-xs font-semibold text-foreground dark:text-slate-100" title={`${item.designation} (${item.level})`}>
-                                {item.designation} <span className="font-normal text-muted-foreground">({item.level})</span>
+                              <p className="truncate text-xs font-semibold text-foreground dark:text-slate-100" title={item.roleText || `${item.designation} (${item.level})`}>
+                                {item.roleText || (
+                                  <>
+                                    {item.designation} <span className="font-normal text-muted-foreground">({item.level})</span>
+                                  </>
+                                )}
                               </p>
                             </div>
                           </div>

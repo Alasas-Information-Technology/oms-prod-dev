@@ -361,7 +361,7 @@ export function WizardToolbar({
             aria-live="polite"
           >
             {saveStatus === "SAVING" && (
-              <span className="inline-flex items-center gap-1 text-primary">
+              <span className="inline-flex items-center gap-1 text-foreground">
                 <RefreshCw className="size-3 animate-spin" />
                 <span>Saving…</span>
               </span>
@@ -399,7 +399,7 @@ export function WizardToolbar({
         <div className="flex items-center gap-2 text-xs">
           {/* Step Pill */}
           <div className="flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-xs font-medium text-foreground">
-            <span className="font-semibold text-primary">
+            <span className="font-semibold text-foreground">
               {returnToReview ? (
                 "Review Mode"
               ) : (
@@ -413,7 +413,7 @@ export function WizardToolbar({
           </div>
 
           {/* Mini step dots (tablet/desktop) */}
-          <div className="hidden md:flex items-center gap-1" aria-hidden="true">
+          <div className="hidden md:flex items-center gap-1">
             {WIZARD_STEPS.slice(0, totalSteps).map((s) => {
               const isCurrent = s.number === currentStep;
               const isCompleted = completedSteps.has(s.number);
@@ -421,6 +421,7 @@ export function WizardToolbar({
                 <button
                   key={s.number}
                   type="button"
+                  aria-label={`Step ${s.number}: ${s.label}`}
                   onClick={() => onStepClick?.(s.number)}
                   disabled={!onStepClick}
                   className={cn(

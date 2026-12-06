@@ -84,7 +84,7 @@ export function FloatingSuggestionsPanel({
             data-testid="suggestions-pill"
             aria-label={`${activeSuggestions.length} suggestions available`}
             onClick={() => setIsOpen(true)}
-            className="rounded-full shadow-lg px-4 py-2.5 bg-primary text-primary-foreground flex items-center gap-2 hover:bg-primary/90 min-h-[44px] text-sm font-semibold motion-reduce:transition-none"
+            className="rounded-full shadow-lg px-4 py-2.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 flex items-center gap-2 min-h-[44px] text-sm font-semibold motion-reduce:transition-none"
           >
             <Sparkles className="w-4 h-4 text-amber-300" aria-hidden="true" />
             <span>

@@ -456,7 +456,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
           <div className="flex items-center gap-4 mb-2">
             <h1 className="text-2xl font-bold text-foreground">
-              {request.title || (request.lines?.length > 0 && request.lines[0].designation?.name ? (request.lines[0].designation.name + (request.lines.length > 1 ? ` +${request.lines.length - 1}` : "")) : "Untitled Request")}
+              {request.title || (request.lines?.length > 0 && (request.lines[0].roleText || request.lines[0].designation?.name) ? ((request.lines[0].roleText || request.lines[0].designation?.name) + (request.lines.length > 1 ? ` +${request.lines.length - 1}` : "")) : "Untitled Request")}
             </h1>
           </div>
 
@@ -507,7 +507,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
                   </DropdownMenuItem>
                   {request.lines.map((l, lIdx) => (
                     <DropdownMenuItem key={l.lineId || `line-${l.lineNo || lIdx}`} onClick={() => setSelectedLineId(l.lineId || "")}>
-                      Line {l.lineNo} ({l.designation?.name || l.grade?.code || "Line"})
+                      Line {l.lineNo} ({l.roleText || l.designation?.name || l.grade?.code || "Line"})
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -560,7 +560,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
                   <LineCard
                     key={line.lineId || line.lineNo}
                     lineNo={line.lineNo}
-                    title={line.designation?.name || `Line ${line.lineNo}`}
+                    title={line.roleText || line.designation?.name || `Line ${line.lineNo}`}
                     deploymentName={line.deployment?.name || "Deployment"}
                     gradeCode={line.grade?.code || "—"}
                     numberOfPositions={line.numberOfPositions || 1}
