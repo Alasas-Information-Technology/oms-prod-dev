@@ -5,7 +5,7 @@
  * Produces valid HMAC-SHA256 JWT access tokens matching the system's JWT_SECRET and contracts.
  */
 
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT } from "jose";
 import { CAST } from "./cast";
 import { Person } from "./entities";
 
@@ -219,6 +219,26 @@ export const PERSONA_AUTH_MAP: Record<string, { roles: string[]; permissions: st
     permissions: ["*"],
     scopes: [{ scopeCode: "GLOBAL" }],
   },
+  "usr-hussain": {
+    roles: ["FINANCE", "APPROVER"],
+    permissions: ["APPROVAL.VIEW", "APPROVAL.DECIDE", "APPROVAL.APPROVE", "APPROVAL.REJECT", "REQUEST.VIEW", "REQUISITION.VIEW"],
+    scopes: [{ scopeCode: "DEPARTMENT", departmentId: "dept-finance" }],
+  },
+  "usr-ahmed-k": {
+    roles: ["DEPARTMENT_REQUESTOR", "REQUESTOR"],
+    permissions: ["REQUEST.CREATE", "REQUEST.VIEW", "REQUEST.EDIT", "REQUEST.SUBMIT", "REQUEST.LIST_MINE", "REQUISITION.CREATE", "REQUISITION.VIEW"],
+    scopes: [{ scopeCode: "DEPARTMENT", departmentId: "dept-hr" }],
+  },
+  "usr-deepak": {
+    roles: ["GLOBAL_HR_MANAGER", "HR_ADMIN", "ADMIN"],
+    permissions: ["*"],
+    scopes: [{ scopeCode: "GLOBAL" }],
+  },
+  "usr-sarah": {
+    roles: ["SECTION_HEAD", "APPROVER"],
+    permissions: ["APPROVAL.VIEW", "APPROVAL.DECIDE", "APPROVAL.APPROVE", "APPROVAL.REJECT", "APPROVAL.SEND_BACK", "REQUEST.VIEW", "REQUISITION.VIEW"],
+    scopes: [{ scopeCode: "DEPARTMENT", departmentId: "dept-digital-security" }],
+  },
 };
 
 /**
@@ -308,16 +328,6 @@ export async function switchPersona(personaId: string): Promise<void> {
     })
   );
 
-  // 3. Server-side cookie synchronization
-  try {
-    await fetch("/api/demo/set-persona", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ personaId: person.id, token }),
-    });
-  } catch (err) {
-    console.warn("Failed to notify /api/demo/set-persona:", err);
-  }
 
   // 4. Portal navigation check
   const currentPath = window.location.pathname;

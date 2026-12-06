@@ -80,11 +80,11 @@ export function DashboardListRow({
         )}
 
         <div className="flex flex-col min-w-0">
-          <div className="text-[13px] font-medium text-foreground/90 truncate leading-tight group-hover:text-foreground transition-colors">
+          <div className="text-[15px] font-medium text-foreground/90 truncate leading-tight group-hover:text-foreground transition-colors">
             {title}
           </div>
           {subtitle && (
-            <div className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+            <div className="text-[15px] text-muted-foreground truncate leading-tight mt-0.5">
               {subtitle}
             </div>
           )}
@@ -98,7 +98,7 @@ export function DashboardListRow({
       {(trailing || trailingSubtitle) && (
         <div className="flex flex-col items-end shrink-0 pl-2">
           {trailing && (
-            <div className="text-[13px] font-semibold text-foreground tabular-nums leading-tight">
+            <div className="text-[15px] font-semibold text-foreground tabular-nums leading-tight">
               {trailing}
             </div>
           )}

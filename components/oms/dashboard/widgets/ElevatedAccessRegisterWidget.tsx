@@ -30,12 +30,12 @@ function MetricTile({ href, label, icon, value, sub, focus = false }: MetricTile
         focus && "bg-gradient-to-br from-brand-teal/15 to-brand-teal/50 border-brand-teal/30 dark:border-brand-teal/20"
       )}
     >
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between text-[15px] text-muted-foreground">
         <span>{label}</span>
         <span className={cn("text-foreground/70", focus && "text-brand-teal")}>{icon}</span>
       </div>
       <div className={cn("text-lg font-bold text-foreground tabular-nums mt-1", focus && "text-brand-teal")}>{value}</div>
-      <div className="text-[10px] text-muted-foreground mt-0.5">{sub}</div>
+      <div className="text-[15px] text-muted-foreground mt-0.5">{sub}</div>
     </Link>
   );
 }
@@ -92,7 +92,7 @@ export function ElevatedAccessRegisterWidget({
             </div>
             <Link
               href="/app/administration/users?role=SYSTEM_ADMIN"
-              className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-0.5 hover:underline"
+              className="text-[15px] text-muted-foreground hover:text-foreground flex items-center gap-0.5 hover:underline"
             >
               <span>Manage</span>
               <ArrowUpRight className="w-3 h-3" />
@@ -104,7 +104,7 @@ export function ElevatedAccessRegisterWidget({
               sysAdmins.users.map((u) => (
                 <span
                   key={u.userId}
-                  className="text-[11.5px] font-medium px-2 py-0.5 rounded bg-background border border-border/60 text-foreground"
+                  className="text-[11.5px] font-medium px-2 py-0.5 rounded bg-card dark:bg-background border border-border/60 text-foreground"
                 >
                   {u.name}
                 </span>

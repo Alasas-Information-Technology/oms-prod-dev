@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { cn } from "@/lib/utils";
 import { formatAbbreviated } from "@/lib/money";
 import { Progress } from "@/components/ui/progress";
@@ -36,6 +35,8 @@ export interface HeroInsightCardProps {
  * - An optional thin progress track at the base.
  * - Exactly ONE per dashboard. If a second use is needed, stop and ask first.
  */
+import { Card } from "@/components/ui/card";
+
 export function HeroInsightCard({
   value,
   isCurrency = false,
@@ -51,45 +52,22 @@ export function HeroInsightCard({
   const isAccent = tone === "accent";
 
   return (
-    <div
+    <Card
       className={cn(
-        // U4: 20px radius, no border
-        "relative rounded-lg border-0 overflow-hidden select-none",
-        "flex flex-col justify-between p-5 min-h-[152px]",
-        // SVG background images
-        "bg-cover bg-center",
-        isAccent
-          ? "bg-[url('/images/kpi-gradient.svg')] dark:bg-[url('/images/kpi-gradient-dark.svg')] text-[var(--primary-foreground)]"
-          : "bg-[url('/images/kpi-gradient-danger.svg')] dark:bg-[url('/images/kpi-gradient-danger-dark.svg')] text-white",
-        // Subtle inner glow
-        isAccent
-          ? "shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.10)]"
-          : "shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.10)]",
-        className,
+        "relative flex flex-col justify-between p-6 min-h-[152px] select-none",
+        isAccent ? "bg-surface border-primary/20 text-foreground" : "bg-surface border-destructive/20 text-foreground",
+        className
       )}
     >
-
       {/* Top: Large value */}
       <div className="flex flex-col gap-1">
-        <span
-          className={cn(
-            "text-[28px] font-bold tracking-tight leading-none font-display",
-            isAccent ? "text-white" : "text-white",
-          )}
-        >
+        <span className="text-[28px] font-bold tracking-tight leading-none font-display text-primary">
           {displayValue}
         </span>
       </div>
 
       {/* Bottom: Sentence */}
-      <p
-        className={cn(
-          "text-[13px] leading-snug font-medium mt-2",
-          isAccent
-            ? "text-white/80"
-            : "text-white/85",
-        )}
-      >
+      <p className="text-[15px] leading-snug font-medium mt-2 text-text-secondary">
         {sentence}
       </p>
 
@@ -97,9 +75,9 @@ export function HeroInsightCard({
       {trackProgress !== undefined && trackProgress >= 0 && (
         <Progress
           value={Math.min(100, Math.max(0, trackProgress * 100))}
-          className="mt-3 h-[6px] bg-white/20 [&_[data-slot=progress-indicator]]:bg-white/60"
+          className="mt-3 h-[6px]"
         />
       )}
-    </div>
+    </Card>
   );
 }

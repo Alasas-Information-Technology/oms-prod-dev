@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { DocumentHealth } from "@/src/types/vendor-documents";
 import {
   FileCheck,
@@ -37,14 +36,14 @@ export function DocumentHealthPanel({
     >
       <div className="flex items-center justify-between border-b border-border/50 pb-2.5">
         <div className="space-y-0.5">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">
             Document Health
           </span>
           <h4 className="text-xs font-semibold text-foreground">
             Compliance Reconciliation
           </h4>
         </div>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-[15px] text-muted-foreground">
           Derived counts
         </span>
       </div>

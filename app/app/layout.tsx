@@ -1,18 +1,27 @@
 import { InternalSidebar } from "@/components/ui/layouts/InternalSidebar";
 import { InternalHeader } from "@/components/ui/layouts/InternalHeader";
-import { AppBreadcrumb } from "@/components/ui/layouts/app-breadcrumb";
 import { PageBarProvider } from "@/components/ui/layouts/page-bar-context";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSurfaceInset } from "@/components/ui/layouts/AppSurfaceInset";
 import { LayoutGroup } from "motion/react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: {
+    template: "%s | RASIKH - DIEZ OMS",
+    default: "Dashboard | RASIKH - DIEZ OMS",
+  },
+  description: "Enterprise Outsource Management Portal for Dubai Integrated Economic Zones Authority.",
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider
+      defaultOpen={false}
       style={
         {
-          "--sidebar-width": "240px",
-          "--sidebar-width-icon": "56px",
+          "--sidebar-width": "256px",
+          "--sidebar-width-icon": "80px",
         } as React.CSSProperties
       }
     >
@@ -26,17 +35,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <InternalSidebar />
 
               <AppSurfaceInset>
-                {/* Global bar inside inset */}
+                {/* Global app bar with integrated breadcrumbs and search */}
                 <InternalHeader />
-
-                {/* Page bar: 56px sticky directly beneath global bar (Part 4) */}
-                <AppBreadcrumb />
 
                 {/* Content: THE ONLY scroll container (Part 7 & 8) */}
                 <div
                   id="main-content"
                   tabIndex={-1}
-                  className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden focus:outline-none print:overflow-visible bg-page-bg"
+                  className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden focus:outline-none print:overflow-visible bg-background"
                 >
                   {children}
                 </div>

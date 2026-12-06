@@ -1,0 +1,269 @@
+### Sourcing API Examples (Phase 1)
+# Frozen Contract Reference: oms-prod-dev/docs/SOURCING-PHASE-1-SPEC.md Section 8
+
+@baseUrl = http://localhost:4000/api/v1
+@adminToken = {{ADMIN_JWT_TOKEN}}
+@procurementToken = {{PROCUREMENT_JWT_TOKEN}}
+@hrToken = {{HR_JWT_TOKEN}}
+@vendorToken = {{VENDOR_JWT_TOKEN}}
+
+@caseId = D1000000-0000-0000-0000-000000000022
+@candidateId = 00000000-0000-0000-0000-000000000000
+@invitationId = D1000000-0000-0000-0000-000000000031
+@vendorId = D0000001-0000-0000-0000-000000000001
+
+###############################################################################
+# 8.1 INTERNAL SOURCING ENDPOINTS
+###############################################################################
+
+### 1. List Sourcing Cases
+GET {{baseUrl}}/sourcing/cases?tab=COLLECTING&scope=all&page=1&pageSize=20
+Authorization: Bearer {{procurementToken}}
+
+### 2. Get Sourcing Case Detail (Board, Duplicates, Actions)
+GET {{baseUrl}}/sourcing/cases/{{caseId}}
+Authorization: Bearer {{procurementToken}}
+
+### 3. Get Case Audit Events
+GET {{baseUrl}}/sourcing/cases/{{caseId}}/events?page=1&pageSize=20
+Authorization: Bearer {{procurementToken}}
+
+### 4. Query Eligible Vendors to Invite
+GET {{baseUrl}}/sourcing/cases/{{caseId}}/eligible-vendors?q=Sandstone&windowDays=5
+Authorization: Bearer {{procurementToken}}
+
+### 5. Preview Brief Template (Renders without persisting)
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/brief-preview
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "message": "Please prioritize candidates available immediately in Dubai.",
+  "windowDays": 5,
+  "cvLimit": 10
+}
+
+### 6. Invite Vendors (Initial Batch)
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/invitations
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "vendorIds": [
+    "{{vendorId}}"
+  ],
+  "windowDays": 5,
+  "cvLimit": 10,
+  "message": "First batch of candidates requested.",
+  "singleSourceReason": "Specialized interim requirement with pre-qualified vendor"
+}
+
+### 7. Ask for Another Batch of Candidates
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/batches
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "vendorIds": [
+    "{{vendorId}}"
+  ],
+  "windowDays": 5,
+  "cvLimit": 10,
+  "message": "Requesting second batch of profiles."
+}
+
+### 8. Extend Submission Deadline
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/extend
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "invitationIds": [
+    "{{invitationId}}"
+  ],
+  "workingDays": 2,
+  "reason": "Vendor requested 2 extra days to source specialized profile."
+}
+
+### 9. Close Collection
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/close
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "reason": "Sufficient candidates received for preliminary review."
+}
+
+### 10. Cancel Case
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/cancel
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "reason": "Position cancelled per business re-alignment."
+}
+
+### 11. Reassign Case Owner
+POST {{baseUrl}}/sourcing/cases/{{caseId}}/reassign
+Authorization: Bearer {{procurementToken}}
+Content-Type: application/json
+
+{
+  "ownerUserId": "B1000000-0000-0000-0000-000000000052",
+  "reason": "Reassigned to colleague during annual leave."
+}
+
+### 12. Lookup Procurement Users for Reassignment
+GET {{baseUrl}}/sourcing/lookup/procurement-users?q=Lina
+Authorization: Bearer {{procurementToken}}
+
+### 13. List Candidates for Case (Masking Rule M1 applied)
+# If called by HR (SOURCING_CV_VIEW only) -> vendor is null
+# If called by Administrator (SOURCING_CV_VIEW + SOURCING_VIEW_ALL) -> vendor is populated
+GET {{baseUrl}}/sourcing/cases/{{caseId}}/candidates
+Authorization: Bearer {{hrToken}}
+
+### 14. Download Candidate CV File (Rule M1: Logs CV_DOWNLOADED event without candidate name)
+GET {{baseUrl}}/sourcing/candidates/{{candidateId}}/file
+Authorization: Bearer {{hrToken}}
+
+### 15. Sourcing Overview (Cases & 90-Day Vendor Performance Table)
+GET {{baseUrl}}/sourcing/overview?status=COLLECTING&route=I&page=1&pageSize=20
+Authorization: Bearer {{procurementToken}}
+
+### 16. Get Sourcing Settings
+GET {{baseUrl}}/sourcing/settings
+Authorization: Bearer {{adminToken}}
+
+### 17. Update Sourcing Settings
+PUT {{baseUrl}}/sourcing/settings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "revision": "CURRENT_HEX_REVISION",
+  "reason": "Update default invitation window and CV limit per committee decision",
+  "values": {
+    "window_default_days": 5,
+    "cv_limit_default": 10
+  }
+}
+
+### 18. Get Sourcing Settings Change History
+GET {{baseUrl}}/sourcing/settings/history
+Authorization: Bearer {{adminToken}}
+
+###############################################################################
+# 8.2 VENDOR PORTAL ENDPOINTS (Vendor users only)
+###############################################################################
+
+### 19. Vendor Invitations List
+GET {{baseUrl}}/vendor/sourcing/invitations?tab=OPEN&page=1
+Authorization: Bearer {{vendorToken}}
+
+### 20. Vendor Invitation Detail
+GET {{baseUrl}}/vendor/sourcing/invitations/{{invitationId}}
+Authorization: Bearer {{vendorToken}}
+
+### 21. Accept Invitation
+POST {{baseUrl}}/vendor/sourcing/invitations/{{invitationId}}/accept
+Authorization: Bearer {{vendorToken}}
+
+### 22. Decline Invitation
+POST {{baseUrl}}/vendor/sourcing/invitations/{{invitationId}}/decline
+Authorization: Bearer {{vendorToken}}
+Content-Type: application/json
+
+{
+  "reasonCode": "NO_CAPACITY",
+  "reasonText": "Unable to provide candidates within the required timeline"
+}
+
+### 23. Upload Candidate CV
+POST {{baseUrl}}/vendor/sourcing/invitations/{{invitationId}}/candidates
+Authorization: Bearer {{vendorToken}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="candidate_cv.pdf"
+Content-Type: application/pdf
+
+< ./sample_cv.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="fullName"
+
+Zaid Al-Mansoor
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="email"
+
+zaid.mansoor@diez-dev.test
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="mobile"
+
++971501112233
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="nationalityCode"
+
+ARE
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="residenceCountryCode"
+
+ARE
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="yearsExperience"
+
+8
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="noticePeriodDays"
+
+30
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### 24. Withdraw Candidate
+POST {{baseUrl}}/vendor/sourcing/candidates/{{candidateId}}/withdraw
+Authorization: Bearer {{vendorToken}}
+Content-Type: application/json
+
+{
+  "reason": "Candidate accepted another permanent job offer."
+}
+
+### 25. Replace Candidate
+POST {{baseUrl}}/vendor/sourcing/candidates/{{candidateId}}/replace
+Authorization: Bearer {{vendorToken}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="replacement_cv.pdf"
+Content-Type: application/pdf
+
+< ./replacement_cv.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="fullName"
+
+Hassan Al-Nuaimi
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="email"
+
+hassan.nuaimi@diez-dev.test
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="mobile"
+
++971509998877
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="nationalityCode"
+
+ARE
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="yearsExperience"
+
+9
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="noticePeriodDays"
+
+15
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### 26. Download Candidate File as Vendor (Own Vendor Candidates Only)
+GET {{baseUrl}}/vendor/sourcing/candidates/{{candidateId}}/file
+Authorization: Bearer {{vendorToken}}

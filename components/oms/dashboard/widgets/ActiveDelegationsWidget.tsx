@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { ArrowRight, UserCheck } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";
@@ -96,7 +95,7 @@ export function ActiveDelegationsWidget({
                       <ArrowRight className="w-3 h-3 text-muted-foreground/60 shrink-0" />
                       <span className="font-semibold text-primary truncate">{del.delegate.name}</span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground/70 truncate leading-tight mt-0.5">
+                    <span className="text-[15px] text-muted-foreground/70 truncate leading-tight mt-0.5">
                       {del.scope}
                     </span>
                   </div>

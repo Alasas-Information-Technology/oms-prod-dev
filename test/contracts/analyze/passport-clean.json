@@ -1,0 +1,84 @@
+{
+  "fixture": "passport_clean.png",
+  "typeCode": "PASSPORT",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "5d26ba53-e71f-4f29-b904-c8b9f8adafd9",
+  "capturedAt": "2026-11-05T05:03:39.561Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": true,
+      "documentTypeSuggestion": {
+        "code": "PASSPORT",
+        "confidence": 0.98
+      },
+      "fields": {
+        "documentNumber": {
+          "value": "P12345678",
+          "source": "MRZ",
+          "verified": true,
+          "confidence": 1
+        },
+        "issueDate": {
+          "value": "2020-01-15",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.88
+        },
+        "expiryDate": {
+          "value": "2030-01-14",
+          "source": "MRZ",
+          "verified": true,
+          "confidence": 1
+        }
+      },
+      "holder": {
+        "name": "DOE, JOHN",
+        "firstName": "JOHN",
+        "lastName": "DOE",
+        "dateOfBirth": "1985-01-01",
+        "nationality": "GBR",
+        "gender": "M"
+      },
+      "warnings": [],
+      "regions": [
+        {
+          "field": "mrz",
+          "page": 1,
+          "x": 0.05,
+          "y": 0.75,
+          "w": 0.9,
+          "h": 0.2
+        },
+        {
+          "field": "issueDate",
+          "page": 1,
+          "x": 0.1,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "expiryDate",
+          "page": 1,
+          "x": 0.5,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        }
+      ],
+      "durationMs": 2572,
+      "stagingId": "5d26ba53-e71f-4f29-b904-c8b9f8adafd9"
+    },
+    "meta": {
+      "correlationId": "03b0a50a-9557-4433-9aee-d2e6c767abb0",
+      "timestamp": "2026-11-05T05:03:39.558Z",
+      "durationMs": 9,
+      "path": "/api/v1/workforce/employee-files/staging/5d26ba53-e71f-4f29-b904-c8b9f8adafd9/analyze"
+    }
+  }
+}

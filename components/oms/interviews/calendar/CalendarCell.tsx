@@ -112,7 +112,7 @@ export const CalendarCell = React.memo(function CalendarCell({
         </TooltipTrigger>
         <TooltipContent side="top" className="text-xs max-w-xs z-50">
           <p className="font-semibold">{timeLabel}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{tooltipText}</p>
+          <p className="text-[15px] text-muted-foreground mt-0.5">{tooltipText}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

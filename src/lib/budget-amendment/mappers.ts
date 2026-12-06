@@ -16,11 +16,7 @@ import {
   Amendment,
   Requisition,
 } from "@/src/lib/demo-data/entities";
-import {
-  getRequisition,
-  listBudgetLines,
-  getAmendment,
-} from "@/src/lib/demo-data";
+import { getRequisition, listBudgetLines } from "@/src/lib/demo-data";
 
 /**
  * Builds funding route options scoped to the requisition's department

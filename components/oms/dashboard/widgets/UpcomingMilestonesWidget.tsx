@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { UpcomingMilestonesData, MilestoneType } from "@/types/dashboard";
@@ -101,7 +100,7 @@ export function UpcomingMilestonesWidget({
                   trailing={
                     <span
                       className={cn(
-                        "text-[12px]",
+                        "text-[15px]",
                         isOverdue
                           ? "text-rose-600 dark:text-rose-400 font-semibold"
                           : "text-muted-foreground tabular-nums"

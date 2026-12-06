@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { useRouter } from "next/navigation";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
@@ -68,9 +67,9 @@ export function ItemsRequiringAttentionTable({
         <div className="flex flex-col gap-2.5 w-full select-none">
           {/* Visual 1: On-track vs overdue SegmentedBar summary per Part 1.4 ceiling */}
           <div className="flex items-center justify-between px-1 pb-1 text-xs border-b border-border/20">
-            <span className="text-muted-foreground text-[11px] font-medium">Pending action urgency:</span>
+            <span className="text-muted-foreground text-[15px] font-medium">Pending action urgency:</span>
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-foreground tabular-nums">
+              <span className="text-[15px] font-medium text-foreground tabular-nums">
                 {Math.max(0, items.length - overdueCount)}/{items.length} on track
               </span>
               <SegmentedBar
@@ -106,7 +105,7 @@ export function ItemsRequiringAttentionTable({
                   trailingSubtitle={
                     <span
                       className={cn(
-                        "text-[11px]",
+                        "text-[15px]",
                         item.priority === "HIGH"
                           ? "text-danger-text font-semibold"
                           : item.priority === "MEDIUM"

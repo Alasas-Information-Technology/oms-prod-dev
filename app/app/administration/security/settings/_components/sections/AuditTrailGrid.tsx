@@ -1,274 +1,113 @@
 "use client";
 
-import * as React from "react";
-import {
-  Search,
-  Download,
-  History,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Download, History, RefreshCw, Search } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SettingsPagination, type SettingsPageMeta } from "@/components/oms/settings/SettingsPagination";
+import { useDebounce } from "@/hooks/useDebounce";
+import api from "@/lib/api/axios";
 
-interface AuditLogEntry {
-  id: number;
+interface PolicyChange {
+  id: string;
+  changedAt: string;
   changedBy: string;
-  role: string;
-  setting: string;
-  category: "AUTHENTICATION" | "SESSION" | "PROTECTION" | "RETENTION";
-  oldVal: string;
-  newVal: string;
-  date: string;
-  ipAddress: string;
+  description: string | null;
+  category: string;
+  ipAddress: string | null;
 }
 
-const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
-  {
-    id: 1,
-    changedBy: "khalid.admin@diez.ae",
-    role: "Security Administrator",
-    setting: "Maximum Concurrent Sessions",
-    category: "SESSION",
-    oldVal: "3",
-    newVal: "5",
-    date: "2026-08-27 14:30:00",
-    ipAddress: "192.168.10.45",
-  },
-  {
-    id: 2,
-    changedBy: "fatima.sec@diez.ae",
-    role: "SOC Lead",
-    setting: "Access Token Lifetime",
-    category: "AUTHENTICATION",
-    oldVal: "15 mins",
-    newVal: "30 mins",
-    date: "2026-08-26 09:15:22",
-    ipAddress: "192.168.10.88",
-  },
-  {
-    id: 3,
-    changedBy: "system.orchestrator@diez.ae",
-    role: "Automated Policy Engine",
-    setting: "Enable Replay Detection",
-    category: "PROTECTION",
-    oldVal: "Disabled",
-    newVal: "Enforced",
-    date: "2026-08-25 18:00:00",
-    ipAddress: "127.0.0.1",
-  },
-  {
-    id: 4,
-    changedBy: "khalid.admin@diez.ae",
-    role: "Security Administrator",
-    setting: "Lockout Duration",
-    category: "AUTHENTICATION",
-    oldVal: "15 mins",
-    newVal: "30 mins",
-    date: "2026-08-24 11:45:10",
-    ipAddress: "192.168.10.45",
-  },
-  {
-    id: 5,
-    changedBy: "fatima.sec@diez.ae",
-    role: "SOC Lead",
-    setting: "Security Events Retention",
-    category: "RETENTION",
-    oldVal: "180 days",
-    newVal: "365 days",
-    date: "2026-08-22 16:20:00",
-    ipAddress: "192.168.10.88",
-  },
-];
+const categories = { AUTHENTICATION: "Authentication", SESSION: "Sessions", PROTECTION: "Protection", RETENTION: "Retention" };
 
 export function AuditTrailGrid() {
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const [selectedCategory, setSelectedCategory] = React.useState<string>("ALL");
-  const [page, setPage] = React.useState(1);
-  const pageSize = 5;
+  const [searchText, setSearchText] = useState("");
+  const [category, setCategory] = useState("");
+  const [page, setPage] = useState(1);
+  const search = useDebounce(searchText.trim(), 250);
+  const audit = useQuery({
+    queryKey: ["security-policy-audit", page, category, search],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ items: PolicyChange[]; pageInfo: SettingsPageMeta }>("/security/settings/audit", {
+        params: { page, search, category: category || undefined }, signal,
+      });
+      return data;
+    },
+  });
+  const entries = audit.data?.items ?? [];
 
-  const filteredLogs = React.useMemo(() => {
-    return INITIAL_AUDIT_LOGS.filter((log) => {
-      const matchesSearch =
-        log.changedBy.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        log.setting.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        log.ipAddress.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory =
-        selectedCategory === "ALL" || log.category === selectedCategory;
-      return matchesSearch && matchesCategory;
-    });
-  }, [searchQuery, selectedCategory]);
+  useEffect(() => {
+    if (audit.data && page > audit.data.pageInfo.totalPages) setPage(audit.data.pageInfo.totalPages);
+  }, [audit.data, page]);
 
-  const handleExportCsv = () => {
-    const headers = "ID,Changed By,Role,Setting,Category,Old Value,New Value,Timestamp,IP Address\n";
-    const rows = filteredLogs
-      .map(
-        (l) =>
-          `"${l.id}","${l.changedBy}","${l.role}","${l.setting}","${l.category}","${l.oldVal}","${l.newVal}","${l.date}","${l.ipAddress}"`
-      )
-      .join("\n");
-    const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+  function exportPage() {
+    const rows = entries.map(entry => [entry.changedAt, entry.changedBy, entry.category, entry.description, entry.ipAddress]);
+    const csv = [
+      "Timestamp,Changed by,Category,Change,IP address",
+      ...rows.map(row => row.map(value => {
+        const text = value ?? "";
+        const escaped = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+        return `"${escaped.replaceAll('"', '""')}"`;
+      }).join(",")),
+    ].join("\r\n");
+    const href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `security-settings-audit-${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
+    link.href = href;
+    link.download = `security-policy-audit-page-${page}.csv`;
     link.click();
-    document.body.removeChild(link);
-    toast.success("Audit trail exported successfully as CSV.");
-  };
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
 
   return (
-    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
-      <CardHeader className="pb-4 border-b border-border/50">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <History className="size-4" />
-            </div>
-            <div>
-              <CardTitle className="text-base font-semibold font-display">
-                Policy Modification Audit Trail
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Tamper-evident chronological log of security parameter updates.
-              </CardDescription>
-            </div>
+    <Card className="min-w-0 rounded-xl shadow-none">
+      <CardHeader className="border-b border-border">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base"><History aria-hidden="true" className="size-4" />Policy change history</CardTitle>
+            <CardDescription>Recorded updates to security settings.</CardDescription>
           </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportCsv}
-            className="h-8 px-3 text-xs gap-1.5 rounded-md font-semibold cursor-pointer"
-          >
-            <Download className="size-3.5 text-muted-foreground" />
-            <span>Export CSV</span>
+          <Button type="button" variant="outline" size="sm" disabled={!entries.length || audit.isFetching} onClick={exportPage}>
+            <Download aria-hidden="true" />Export page
           </Button>
         </div>
-
-        {/* Filter Controls Bar */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 pt-3">
-          <div className="relative w-full sm:w-64">
-            <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              type="text"
-              placeholder="Search admin, setting, IP..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 text-xs rounded-md"
-            />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 basis-full sm:basis-48 sm:grow">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input aria-label="Search policy changes" placeholder="Search administrator, setting, or IP" value={searchText}
+              onChange={event => { setSearchText(event.target.value); setPage(1); }} className="h-8 min-h-0 bg-card pl-9 text-xs" />
           </div>
-
-          <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto">
-            {["ALL", "AUTHENTICATION", "SESSION", "PROTECTION", "RETENTION"].map((cat) => (
-              <Button
-                key={cat}
-                type="button"
-                variant={selectedCategory === cat ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSelectedCategory(cat)}
-                className="h-7 px-2.5 text-[10px] font-semibold rounded-lg"
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
+          <select aria-label="Policy category" value={category} onChange={event => { setCategory(event.target.value); setPage(1); }}
+            className="h-8 rounded-md border border-border bg-card px-2.5 text-xs">
+            <option value="">All categories</option>
+            {Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <Button type="button" variant="ghost" size="sm" aria-label="Refresh policy changes" disabled={audit.isFetching} onClick={() => void audit.refetch()}>
+            <RefreshCw aria-hidden="true" className={audit.isFetching ? "motion-safe:animate-spin" : undefined} />
+          </Button>
         </div>
       </CardHeader>
-
-      <CardContent className="pt-4 space-y-4">
-        <div className="rounded-md border border-border/70 overflow-hidden bg-background/50">
-          <Table>
-            <TableHeader className="bg-muted/40">
-              <TableRow>
-                <TableHead className="text-xs font-semibold">Timestamp</TableHead>
-                <TableHead className="text-xs font-semibold">Administrator</TableHead>
-                <TableHead className="text-xs font-semibold">Security Setting</TableHead>
-                <TableHead className="text-xs font-semibold">Previous</TableHead>
-                <TableHead className="text-xs font-semibold">Applied</TableHead>
-                <TableHead className="text-xs font-semibold text-right">Origin IP</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredLogs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
-                    No matching audit trail records found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredLogs.map((log) => (
-                  <TableRow key={log.id} className="hover:bg-muted/30">
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {log.date}
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-0.5">
-                        <span className="text-xs font-semibold text-foreground block">
-                          {log.changedBy}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">{log.role}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs font-medium text-foreground">
-                      {log.setting}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20"
-                      >
-                        {log.oldVal}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
-                      >
-                        {log.newVal}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {log.ipAddress}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Showing {filteredLogs.length} logged modifications</span>
-          <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" disabled className="h-7 w-7 p-0 rounded-lg">
-              <ChevronLeft className="size-3.5" />
-            </Button>
-            <span className="text-[11px] px-1.5">1 / 1</span>
-            <Button variant="outline" size="sm" disabled className="h-7 w-7 p-0 rounded-lg">
-              <ChevronRight className="size-3.5" />
-            </Button>
+      <CardContent className="space-y-3">
+        {audit.isLoading && <div role="status"><span className="sr-only">Loading policy changes</span><Skeleton className="h-32 rounded-lg" /></div>}
+        {audit.isError && <p role="alert" className="text-sm text-destructive">Could not load policy changes. Use Refresh to try again.</p>}
+        {audit.data && (entries.length ? (
+          <div className="overflow-hidden rounded-lg border border-border">
+            <Table className="min-w-[38rem]" aria-label="Policy changes">
+              <TableHeader><TableRow className="bg-muted/40">
+                <TableHead>Timestamp</TableHead><TableHead>Changed by</TableHead><TableHead>Change</TableHead><TableHead>Origin IP</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>{entries.map(entry => <TableRow key={entry.id}>
+                <TableCell className="text-xs tabular-nums">{new Date(entry.changedAt).toLocaleString()}</TableCell>
+                <TableCell className="max-w-56 whitespace-normal break-all text-xs">{entry.changedBy}</TableCell>
+                <TableCell className="max-w-md whitespace-normal break-words text-sm">{entry.description ?? "Policy updated"}</TableCell>
+                <TableCell className="text-xs">{entry.ipAddress ?? "—"}</TableCell>
+              </TableRow>)}</TableBody>
+            </Table>
           </div>
-        </div>
+        ) : <p className="py-4 text-sm text-muted-foreground">No matching policy changes.</p>)}
+        {audit.data && <SettingsPagination meta={audit.data.pageInfo} count={entries.length} loading={audit.isFetching || search !== searchText.trim()} onPageChange={setPage} />}
       </CardContent>
     </Card>
   );

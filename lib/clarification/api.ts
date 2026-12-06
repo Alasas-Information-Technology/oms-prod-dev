@@ -16,11 +16,7 @@ import {
   ClarificationSubmitPayload,
   ClarificationSubmitResponse,
 } from "@/types/clarification";
-import {
-  MOCK_CLARIFICATION_FIXTURES,
-  generateMockClarificationPreview,
-  getClarificationFixture,
-} from "./fixtures";
+import { generateMockClarificationPreview, getClarificationFixture } from "./fixtures";
 import { useDebounce } from "@/hooks/useDebounce";
 
 /**

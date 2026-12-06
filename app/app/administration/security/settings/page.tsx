@@ -38,9 +38,5 @@ export default async function SecuritySettingsPage() {
         );
     }
 
-    return (
-        <div className="p-6 space-y-6">
-            <SecuritySettingsDashboard />
-        </div>
-    );
+    return <SecuritySettingsDashboard />;
 }

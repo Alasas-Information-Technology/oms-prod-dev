@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
 import { WidgetProps } from "@/lib/dashboard/registry";
@@ -114,7 +114,7 @@ export function DraftExpiryWatchWidget({
             <span className="text-xs text-muted-foreground">
               {count} drafts across 60-day purge schedule:
             </span>
-            <span className="text-[11px] font-medium text-warning-text">
+            <span className="text-[15px] font-medium text-warning-text">
               Soonest: {days}d
             </span>
           </div>

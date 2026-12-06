@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
-
 import { cn } from "./utils";
 
 function Switch({
@@ -13,7 +12,12 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        "peer data-[state=checked]:bg-primary data-[state=unchecked]:bg-border dark:data-[state=unchecked]:bg-zinc-600 inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-all duration-200 outline-none focus-visible:border-ring focus-visible:ring-ring/20 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        "peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-out outline-none select-none",
+        "border border-border/60 shadow-2xs",
+        "data-[state=checked]:bg-primary data-[state=checked]:border-primary/40",
+        "data-[state=unchecked]:bg-muted/80 dark:data-[state=unchecked]:bg-muted dark:data-[state=unchecked]:border-[color:var(--field-border)]",
+        "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:focus-visible:ring-ring/80",
+        "disabled:cursor-not-allowed disabled:opacity-40",
         className,
       )}
       {...props}
@@ -21,7 +25,8 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "bg-white pointer-events-none block size-4 rounded-full shadow-sm ring-0 transition-transform duration-200 data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0",
+          "pointer-events-none block size-3.5 rounded-full bg-white dark:bg-muted-foreground dark:data-[state=checked]:bg-primary-foreground shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "data-[state=checked]:translate-x-[17px] data-[state=unchecked]:translate-x-[2px]"
         )}
       />
     </SwitchPrimitive.Root>

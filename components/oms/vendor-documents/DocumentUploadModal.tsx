@@ -18,17 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  ShieldAlert,
-  ShieldCheck,
-  FileText,
-  Clock,
-  RefreshCw,
-  Upload,
-  Calendar,
-  AlertTriangle,
-  Info,
-} from "lucide-react";
+import { ShieldAlert, ShieldCheck, FileText, Clock, RefreshCw, Upload, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DocumentUploadModalProps {
@@ -196,7 +186,7 @@ export function DocumentUploadModalContent({
         {/* Previous File Retention Card (Replace Flow §1.13) */}
         {isReplaceFlow && doc.file && (
           <div className="p-3 rounded-lg bg-muted/40 border border-border/70 space-y-1.5">
-            <div className="flex items-center justify-between text-muted-foreground text-[11px]">
+            <div className="flex items-center justify-between text-muted-foreground text-[15px]">
               <span className="uppercase font-semibold">Currently Active File</span>
               <span>Retained until scan clears</span>
             </div>
@@ -210,7 +200,7 @@ export function DocumentUploadModalContent({
                   ({formatBytes(doc.file.sizeBytes)})
                 </span>
               </div>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
+              <span className="text-[15px] px-1.5 py-0.2 rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
                 Active
               </span>
             </div>
@@ -219,10 +209,10 @@ export function DocumentUploadModalContent({
 
         {/* Stated Limits BEFORE Upload per §1.13 & §4.2 */}
         <div className="p-2.5 rounded-md bg-muted/20 border border-border/50 text-muted-foreground space-y-1">
-          <p className="text-[11px] leading-relaxed">
+          <p className="text-[15px] leading-relaxed">
             <strong>Accepted file types:</strong> PDF, DOCX, XLSX, PNG, JPG. Max file size: <strong>10 MB</strong>.
           </p>
-          <p className="text-[10px] text-muted-foreground/80 flex items-center gap-1">
+          <p className="text-[15px] text-muted-foreground/80 flex items-center gap-1">
             <ShieldCheck className="size-3 text-teal-600 dark:text-teal-400" />
             All files are automatically verified by server-side malware scanning before acceptance.
           </p>
@@ -252,14 +242,14 @@ export function DocumentUploadModalContent({
               }}
               className="hidden"
             />
-            <div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <Upload className="size-5" />
             </div>
             <div className="space-y-0.5">
               <p className="text-xs sm:text-sm font-semibold text-foreground">
                 <span className="text-primary hover:underline">Click to browse file</span> or drag and drop here
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 Official high-resolution scan or digital document
               </p>
             </div>
@@ -288,7 +278,7 @@ export function DocumentUploadModalContent({
                   <p className="font-semibold text-xs leading-tight">
                     Scanning for security threats...
                   </p>
-                  <p className="text-[11px] text-sky-700/80 dark:text-sky-300/80 leading-tight mt-0.5">
+                  <p className="text-[15px] text-sky-700/80 dark:text-sky-300/80 leading-tight mt-0.5">
                     Checking file signature and malware hashes before ingestion
                   </p>
                 </div>
@@ -302,11 +292,11 @@ export function DocumentUploadModalContent({
                   <ShieldAlert className="size-4 shrink-0" />
                   <span>Malware Scan Failed — Quarantined</span>
                 </div>
-                <p className="text-[11px] text-destructive/90 leading-normal pl-5.5">
+                <p className="text-[15px] text-destructive/90 leading-normal pl-5.5">
                   {errorMessage}
                 </p>
                 {isReplaceFlow && (
-                  <p className="text-[10px] text-muted-foreground/80 pl-5.5 pt-0.5 italic">
+                  <p className="text-[15px] text-muted-foreground/80 pl-5.5 pt-0.5 italic">
                     ✓ Previous file "{doc.file?.name}" remains active and undamaged.
                   </p>
                 )}

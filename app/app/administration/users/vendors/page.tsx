@@ -1,30 +1,28 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import {
-  Store,
-  ArrowLeft,
-  UserPlus,
-  UserX,
-  Search,
-  RefreshCw,
-  AlertTriangle,
-  Users
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-
-
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertTriangle,
+  RefreshCw,
+  Search,
+  Store,
+  UserPlus,
+  Users,
+  UserX
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,18 +33,27 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
 import {
-  useVendorUsers,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+import { UserStatusBadge } from "@/components/users/UserStatusBadge";
+import {
   useCreateVendorUser,
-  useDeactivateVendorUser,
   useDeactivateVendorAll,
+  useDeactivateVendorUser,
+  useVendorUsers,
 } from "@/hooks/useAuthorization";
 import { usePermission } from "@/hooks/usePermission";
-import { UserStatusBadge } from "@/components/users/UserStatusBadge";
 import { VendorUserDto } from "@/lib/types/authorization.types";
-import { toast } from "sonner";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 export default function VendorUsersPage() {
   const router = useRouter();
@@ -55,6 +62,7 @@ export default function VendorUsersPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [vendorToDeactivate, setVendorToDeactivate] = React.useState<{ vendorId: string; vendorName: string } | null>(null);
+  const [userToDeactivate, setUserToDeactivate] = React.useState<VendorUserDto | null>(null);
 
   // Form State
   const [username, setUsername] = React.useState("");
@@ -136,10 +144,16 @@ export default function VendorUsersPage() {
     }
   };
 
-  const handleDeactivateSingle = async (user: VendorUserDto) => {
+  const handleDeactivateSingle = (user: VendorUserDto) => {
+    setUserToDeactivate(user);
+  };
+
+  const handleConfirmDeactivateSingle = async () => {
+    if (!userToDeactivate) return;
     try {
-      await deactivateUserMutation.mutateAsync(user.userId);
-      toast.success(`Vendor user [${user.username}] deactivated.`);
+      await deactivateUserMutation.mutateAsync(userToDeactivate.userId);
+      toast.success(`Vendor user [${userToDeactivate.username}] deactivated.`);
+      setUserToDeactivate(null);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || "Failed to deactivate");
     }
@@ -160,6 +174,13 @@ export default function VendorUsersPage() {
 
   return (
     <div className="p-6 space-y-6 w-full">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", href: "/app/administration/users" },
+          { label: "Vendor Users", isCurrent: true },
+        ]}
+      />
       {/* Unified Single-Row Action Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full border-b border-border/80 pb-4">
         {/* Left: Navigation Tabs */}
@@ -172,10 +193,10 @@ export default function VendorUsersPage() {
             <Users className="size-4" />
             <span>People</span>
           </button>
-          
+
           <button
             type="button"
-            className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-background text-foreground shadow-xs"
+            className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-card dark:bg-background text-foreground shadow-xs"
           >
             <Store className="size-4" />
             <span>Vendor users</span>
@@ -183,93 +204,98 @@ export default function VendorUsersPage() {
         </div>
 
         {/* Right: Search & Actions */}
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:ml-auto">
-          <div className="relative w-full sm:w-[240px] xl:w-[280px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <div className="flex flex-wrap items-end gap-2 w-full lg:w-auto lg:ml-auto">
+          <div className="w-full sm:w-[240px] xl:w-[280px]">
             <Input
+              label="Search Vendor Users"
               placeholder="Search vendor user, email, vendor ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 h-9 text-xs bg-background shadow-2xs border-border/80 w-full"
+              startIcon={<Search className="size-4" />}
             />
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="h-9 w-9 p-0 shrink-0 text-muted-foreground"
-            title="Refresh"
-          >
-            <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin" : ""}`} />
-          </Button>
+          <div className="flex items-center gap-2 pb-1">
+            <Button
+              variant="ghost"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="p-0 shrink-0 text-muted-foreground"
+              aria-label="Refresh vendor users"
+              tooltip="Refresh vendor users"
+            >
+              <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
+            </Button>
 
-          <div className="h-5 w-px bg-border/60 mx-1 hidden sm:block" />
+            <div className="h-5 w-px bg-border/60 mx-1 hidden sm:block" />
 
-          <Button
-            size="sm"
-            onClick={() => setIsCreateOpen(true)}
-            className="gap-1.5 text-xs h-9 shadow-xs shrink-0"
-          >
-            <UserPlus className="size-4" />
-            <span className="hidden sm:inline">New Vendor User</span>
-          </Button>
+            <Button
+              onClick={() => setIsCreateOpen(true)}
+              className="gap-1.5 shadow-xs shrink-0"
+            >
+              <UserPlus className="size-4" />
+              <span className="hidden sm:inline">New Vendor User</span>
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Vendor Users Table */}
-      <Card className="border-border/60 shadow-xs overflow-hidden">
+      <div className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 text-muted-foreground border-b text-xs font-medium uppercase tracking-wider">
-              <tr>
-                <th className="px-4 py-3">Vendor User</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Vendor ID Reference</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Joined</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60 bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-border/80 bg-muted/40 hover:bg-muted/40 sticky top-0 z-10">
+                <TableHead className="py-3.5 pl-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor User</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Email</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Vendor ID Reference</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Status</TableHead>
+                <TableHead className="py-3.5 px-4 font-semibold uppercase tracking-wider text-xs text-muted-foreground">Joined</TableHead>
+                <TableHead className="py-3.5 pr-6 font-semibold uppercase tracking-wider text-xs text-muted-foreground text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-muted-foreground text-sm">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-14 text-center text-muted-foreground text-sm">
                     Loading vendor users...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-muted-foreground">
-                    <Store className="size-8 text-muted-foreground/40 mx-auto mb-2" />
-                    <p className="font-medium text-foreground">No vendor users found</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Click &quot;New Vendor User&quot; to register an external supplier representative.
-                    </p>
-                  </td>
-                </tr>
+                <TableRow>
+                  <TableCell colSpan={6} className="py-14 text-center text-muted-foreground">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <div className="h-12 w-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground">
+                        <Store className="h-6 w-6" />
+                      </div>
+                      <p className="font-semibold text-foreground text-sm">No vendor users found</p>
+                      <p className="text-xs text-muted-foreground max-w-sm">
+                        Click &quot;New Vendor User&quot; to register an external supplier representative.
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredUsers.map((user) => (
-                  <tr key={user.userId} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3.5">
+                  <TableRow key={user.userId} className="hover:bg-muted/30 transition-colors border-b border-border/60">
+                    <TableCell className="pl-6 py-3.5">
                       <div>
-                        <span className="font-semibold text-foreground">
+                        <span className="font-semibold text-foreground text-sm">
                           {user.profile?.displayName || user.username}
                         </span>
                         <div className="text-xs text-muted-foreground">
                           @{user.username}
                         </div>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
                       {user.email}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5">
+                    <TableCell className="px-4 py-3.5">
                       <div className="flex items-center gap-1.5">
-                        <code className="text-xs px-2 py-0.5 bg-muted rounded text-foreground">
+                        <code className="text-xs px-2 py-0.5 bg-muted rounded text-foreground font-mono">
                           {user.vendorId}
                         </code>
                         <Button
@@ -281,23 +307,23 @@ export default function VendorUsersPage() {
                               vendorName: `Vendor (${user.vendorId.substring(0, 8)}...)`,
                             })
                           }
-                          className="h-6 px-1.5 text-[11px] text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                          className="h-6 px-1.5 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
                           title="Deactivate all accounts for this vendor"
                         >
                           Deactivate All
                         </Button>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5">
+                    <TableCell className="px-4 py-3.5">
                       <UserStatusBadge user={user} />
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
                       {user.createdAt ? format(new Date(user.createdAt), "dd MMM yyyy") : "—"}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3.5 text-right">
+                    <TableCell className="pr-6 py-3.5 text-right">
                       {user.isActive && (
                         <Button
                           variant="ghost"
@@ -309,14 +335,21 @@ export default function VendorUsersPage() {
                           <UserX className="size-4" />
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </Card>
+
+        {/* Footer */}
+        <div className="px-6 py-3 border-t border-border/70 bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground shrink-0">
+          <span>
+            Showing <strong className="text-foreground font-semibold">{filteredUsers.length}</strong> vendor users
+          </span>
+        </div>
+      </div>
 
       {/* Create Vendor User Dialog */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -448,6 +481,33 @@ export default function VendorUsersPage() {
               className="bg-rose-600 hover:bg-rose-700 text-white"
             >
               Cascade Deactivate
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Single Vendor User Deactivation Confirmation */}
+      <AlertDialog
+        open={Boolean(userToDeactivate)}
+        onOpenChange={(o) => !o && setUserToDeactivate(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-rose-600">
+              <AlertTriangle className="size-5 text-rose-600" />
+              Turn off access for this vendor user?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to deactivate <strong>{userToDeactivate?.username}</strong> ({userToDeactivate?.vendorName})? They will immediately lose access to the vendor portal.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDeactivateSingle}
+              className="bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Turn Off Access
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

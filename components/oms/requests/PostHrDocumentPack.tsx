@@ -3,29 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Clock,
-  Download,
-  Eye,
-  FileText,
-  Link as LinkIcon,
-  Lock,
-  RotateCw,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  Calendar,
-  Building2,
-  Layers,
-  FileCheck2,
-  X,
-  ExternalLink,
-  Printer,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Download, Eye, FileText, Link as LinkIcon, Lock, RotateCw, ShieldCheck, Calendar, Layers, FileCheck2 } from "lucide-react";
 import { usePageBar } from "@/components/ui/layouts/page-bar-context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -143,7 +121,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
           <div className="flex items-center justify-between min-w-[700px] px-4">
             {/* Step 1 */}
             <div className="flex flex-col items-center gap-2 relative group cursor-pointer">
-              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm">
+              <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm">
                 <Check className="w-4 h-4 stroke-[2.5]" />
               </div>
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
@@ -155,7 +133,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
 
             {/* Step 2 */}
             <div className="flex flex-col items-center gap-2 relative group cursor-pointer">
-              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm">
+              <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-semibold text-xs shadow-sm">
                 <Check className="w-4 h-4 stroke-[2.5]" />
               </div>
               <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
@@ -167,7 +145,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
 
             {/* Step 3 Active */}
             <div className="flex flex-col items-center gap-2 relative">
-              <div className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white dark:text-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-md ring-4 ring-slate-100 dark:ring-slate-800">
+              <div className="w-8 h-8 rounded-md bg-slate-900 dark:bg-white dark:text-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-md ring-4 ring-slate-100 dark:ring-slate-800">
                 3
               </div>
               <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -179,7 +157,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
 
             {/* Step 4 */}
             <div className="flex flex-col items-center gap-2 relative text-slate-400">
-              <div className="w-8 h-8 rounded-full border-2 border-slate-300 dark:border-slate-700 text-slate-400 flex items-center justify-center font-medium text-xs bg-white dark:bg-slate-900">
+              <div className="w-8 h-8 rounded-md border-2 border-slate-300 dark:border-slate-700 text-slate-400 flex items-center justify-center font-medium text-xs bg-white dark:bg-slate-900">
                 4
               </div>
               <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
@@ -191,7 +169,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
 
             {/* Step 5 */}
             <div className="flex flex-col items-center gap-2 relative text-slate-400">
-              <div className="w-8 h-8 rounded-full border-2 border-slate-300 dark:border-slate-700 text-slate-400 flex items-center justify-center font-medium text-xs bg-white dark:bg-slate-900">
+              <div className="w-8 h-8 rounded-md border-2 border-slate-300 dark:border-slate-700 text-slate-400 flex items-center justify-center font-medium text-xs bg-white dark:bg-slate-900">
                 5
               </div>
               <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
@@ -219,7 +197,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                     <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
                       <FileText className="w-5 h-5" />
                     </div>
-                    <span className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center shadow">
+                    <span className="absolute -top-1 -left-1 w-5 h-5 rounded-md bg-primary text-primary-foreground text-[15px] font-bold flex items-center justify-center shadow">
                       1
                     </span>
                   </div>
@@ -228,7 +206,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                       <h3 className="font-semibold text-slate-900 dark:text-white text-base">
                         HR Approval Certificate
                       </h3>
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                      <span className="px-2.5 py-0.5 rounded-sm text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                         Generated
                       </span>
                     </div>
@@ -245,7 +223,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                    className="rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
                     onClick={() =>
                       setPreviewDoc({
                         title: "HR Approval Certificate",
@@ -260,7 +238,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                    className="rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
                     onClick={() => handleDownload("HR Approval Certificate")}
                   >
                     <Download className="w-3.5 h-3.5 mr-1.5" />
@@ -278,7 +256,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                     <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
                       <FileCheck2 className="w-5 h-5" />
                     </div>
-                    <span className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center shadow">
+                    <span className="absolute -top-1 -left-1 w-5 h-5 rounded-md bg-primary text-primary-foreground text-[15px] font-bold flex items-center justify-center shadow">
                       2
                     </span>
                   </div>
@@ -287,7 +265,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                       <h3 className="font-semibold text-slate-900 dark:text-white text-base">
                         OEMS Hiring Request Document
                       </h3>
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                      <span className="px-2.5 py-0.5 rounded-sm text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                         Generated
                       </span>
                     </div>
@@ -314,7 +292,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                         <h4 className="font-semibold text-xs text-slate-900 dark:text-white">
                           Secure requisition route
                         </h4>
-                        <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
+                        <div className="flex items-center gap-2 mt-1 text-[15px] text-slate-500 dark:text-slate-400 flex-wrap">
                           <span className="flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             Signed link
@@ -339,7 +317,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                    className="rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
                     onClick={() =>
                       setPreviewDoc({
                         title: "OEMS Hiring Request Document",
@@ -354,7 +332,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                    className="rounded-lg text-xs font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
                     onClick={() =>
                       handleDownload("OEMS Hiring Request Document")
                     }
@@ -501,7 +479,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
 
               {/* Action Button */}
               <Button
-                className="w-full mt-3 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-10 rounded-lg shadow-xs"
+                className="w-full mt-3 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs rounded-lg shadow-xs"
                 disabled={isPreparingPR}
                 onClick={handlePreparePR}
               >
@@ -588,14 +566,14 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                 </div>
               </div>
 
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-3 font-normal">
+              <p className="text-[15px] text-slate-400 dark:text-slate-500 mt-3 font-normal">
                 Regeneration allowed only after approved change.
               </p>
 
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full mt-3 h-8 text-xs font-medium border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                className="w-full mt-3 text-xs font-medium border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
                 onClick={() => setShowAuditModal(false)}
               >
                 <FileText className="w-3.5 h-3.5 mr-1.5" />
@@ -618,7 +596,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 px-3 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
+              className="px-3 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
               onClick={() => router.push("/app/requests")}
             >
               <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
@@ -627,7 +605,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 px-3 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
+              className="px-3 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
               onClick={handleRegenerate}
             >
               <RotateCw className="w-3.5 h-3.5 mr-1.5" />
@@ -635,7 +613,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
             </Button>
             <Button
               size="sm"
-              className="h-9 px-4 text-xs font-semibold rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
+              className="px-4 text-xs font-semibold rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
               disabled={isPreparingPR}
               onClick={handlePreparePR}
             >
@@ -670,7 +648,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                     DUBAI INTEGRATED ECONOMIC ZONES AUTHORITY
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[15px] text-slate-500 mt-0.5">
                     Official HR Approval & Requisition Record
                   </p>
                 </div>
@@ -724,24 +702,24 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
               {/* Sign-off Stamps */}
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div className="border border-primary/30 bg-primary/5 dark:border-primary/40 p-3 rounded-lg">
-                  <span className="text-[11px] text-primary font-semibold block">
+                  <span className="text-[15px] text-primary font-semibold block">
                     ✓ HR APPROVED
                   </span>
-                  <span className="text-[11px] text-slate-500 block mt-1">
+                  <span className="text-[15px] text-slate-500 block mt-1">
                     Approver: Fatima Al Hashimi
                   </span>
-                  <span className="text-[11px] text-slate-400 block">
+                  <span className="text-[15px] text-slate-400 block">
                     Timestamp: 05 Aug 2026 16:10
                   </span>
                 </div>
                 <div className="border border-primary/30 bg-primary/5 dark:border-primary/40 p-3 rounded-lg">
-                  <span className="text-[11px] text-primary font-semibold block">
+                  <span className="text-[15px] text-primary font-semibold block">
                     ✓ BUDGET VERIFIED
                   </span>
-                  <span className="text-[11px] text-slate-500 block mt-1">
+                  <span className="text-[15px] text-slate-500 block mt-1">
                     Source: DIEZ Budget Control System
                   </span>
-                  <span className="text-[11px] text-slate-400 block">
+                  <span className="text-[15px] text-slate-400 block">
                     Hash: 8f92a10b4e571c...
                   </span>
                 </div>
@@ -793,7 +771,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <p className="text-slate-500">
                     Fatima Al Hashimi signed HR Approval Certificate for {request.requestId}
                   </p>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[15px] text-slate-400">
                     05 Aug 2026 16:10:04 GST
                   </span>
                 </div>
@@ -808,7 +786,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <p className="text-slate-500">
                     Compiled HR Approval Certificate & OEMS Hiring Request Document v1.0
                   </p>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[15px] text-slate-400">
                     05 Aug 2026 16:10:12 GST
                   </span>
                 </div>
@@ -823,7 +801,7 @@ export function PostHrDocumentPack({ requestId }: PostHrDocumentPackProps) {
                   <p className="text-slate-500">
                     Signed upload token initialized (Expiry: 30 days)
                   </p>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[15px] text-slate-400">
                     05 Aug 2026 16:10:15 GST
                   </span>
                 </div>

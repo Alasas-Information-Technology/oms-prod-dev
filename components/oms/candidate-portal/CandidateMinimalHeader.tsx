@@ -45,7 +45,7 @@ export function CandidateMinimalHeader({
     >
       {/* Visual Accent: Persistent 2px Teal Branding Line */}
       <div
-        className="h-[2px] w-full bg-[var(--brand-teal,#0D9488)] shrink-0"
+        className="h-[2px] w-full bg-[var(--secondary,#4AB7B6)] shrink-0"
         aria-hidden="true"
       />
 
@@ -80,10 +80,10 @@ export function CandidateMinimalHeader({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                className="gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                 aria-label="Open onboarding assistance and help"
               >
-                <HelpCircle className="size-3.5 text-[var(--brand-teal,#0D9488)]" />
+                <HelpCircle className="size-3.5 text-[var(--secondary,#4AB7B6)]" />
                 <span>Help</span>
               </Button>
             </DialogTrigger>
@@ -91,7 +91,7 @@ export function CandidateMinimalHeader({
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-                  <UserCheck className="size-4 text-[var(--brand-teal,#0D9488)]" />
+                  <UserCheck className="size-4 text-[var(--secondary,#4AB7B6)]" />
                   Onboarding Support & Assistance
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
@@ -103,7 +103,7 @@ export function CandidateMinimalHeader({
               {/* Coordinator Card */}
               <div className="p-4 rounded-lg bg-muted/40 border border-border/60 space-y-3 mt-2">
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground block">
+                  <span className="text-[15px] uppercase tracking-wider font-semibold text-muted-foreground block">
                     Your Onboarding Coordinator
                   </span>
                   <span className="text-sm font-semibold text-foreground block mt-0.5">
@@ -117,28 +117,28 @@ export function CandidateMinimalHeader({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border/50 text-xs">
                   <a
                     href={`mailto:${coordinator?.email || "layla.hassan@example.com"}`}
-                    className="flex items-center gap-2 p-2 rounded-md bg-background border border-border/60 hover:border-[var(--brand-teal,#0D9488)]/50 hover:bg-[var(--brand-teal,#0D9488)]/5 transition-colors text-foreground"
+                    className="flex items-center gap-2 p-2 rounded-md bg-card dark:bg-background border border-border/60 hover:border-[var(--secondary,#4AB7B6)]/50 hover:bg-[var(--secondary,#4AB7B6)]/5 transition-colors text-foreground"
                   >
-                    <Mail className="size-3.5 text-[var(--brand-teal,#0D9488)] shrink-0" />
+                    <Mail className="size-3.5 text-[var(--secondary,#4AB7B6)] shrink-0" />
                     <span className="truncate">{coordinator?.email || "layla.hassan@example.com"}</span>
                   </a>
 
                   <a
                     href={`tel:${coordinator?.phone || "+97141234567"}`}
-                    className="flex items-center gap-2 p-2 rounded-md bg-background border border-border/60 hover:border-[var(--brand-teal,#0D9488)]/50 hover:bg-[var(--brand-teal,#0D9488)]/5 transition-colors text-foreground"
+                    className="flex items-center gap-2 p-2 rounded-md bg-card dark:bg-background border border-border/60 hover:border-[var(--secondary,#4AB7B6)]/50 hover:bg-[var(--secondary,#4AB7B6)]/5 transition-colors text-foreground"
                   >
-                    <Phone className="size-3.5 text-[var(--brand-teal,#0D9488)] shrink-0" />
+                    <Phone className="size-3.5 text-[var(--secondary,#4AB7B6)] shrink-0" />
                     <span>{coordinator?.phone || "+971 4 123 4567"}</span>
                   </a>
                 </div>
 
-                <div className="flex items-center gap-2 text-[11px] text-muted-foreground pt-1">
+                <div className="flex items-center gap-2 text-[15px] text-muted-foreground pt-1">
                   <Clock className="size-3 text-muted-foreground shrink-0" />
                   <span>Sunday – Thursday, 8:00 AM – 4:00 PM GST</span>
                 </div>
               </div>
 
-              <div className="text-[11px] text-muted-foreground text-center">
+              <div className="text-[15px] text-muted-foreground text-center">
                 All document uploads and confirmations on this portal are recorded in real time.
               </div>
             </DialogContent>

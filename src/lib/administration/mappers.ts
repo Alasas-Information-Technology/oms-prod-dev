@@ -11,7 +11,7 @@ import {
   UserStatus,
 } from "@/lib/types/authorization.types";
 import { Person } from "@/src/lib/demo-data/entities";
-import { listPersons, getPerson } from "@/src/lib/demo-data";
+import { listPersons } from "@/src/lib/demo-data";
 
 /**
  * Maps a canonical Person from the demo-data cast into UserSummaryDto
@@ -108,7 +108,11 @@ export function getCastUsersResponse(query?: {
   search?: string;
   departmentId?: string;
   userType?: string;
+  vendorId?: string;
   status?: string;
+  role?: string;
+  hasNoRole?: boolean;
+  isLocked?: boolean;
   page?: number;
   pageSize?: number;
 }) {
@@ -119,6 +123,38 @@ export function getCastUsersResponse(query?: {
     if (query?.userType) {
       if (query.userType === "INTERNAL" && p.userType !== "INTERNAL") return false;
       if (query.userType === "VENDOR" && p.userType !== "VENDOR") return false;
+    }
+
+    // Status filter
+    if (query?.status && query.status !== "ALL") {
+      const pStatus = (p as any).status || "ACTIVE";
+      if (pStatus !== query.status) return false;
+    }
+
+    // Locked filter
+    if (query?.isLocked) {
+      if ((p as any).status !== "LOCKED") return false;
+    }
+
+    // Role filter
+    if (query?.role && query.role !== "ALL") {
+      const pRoles = (p as any).roles || [];
+      if (p.role !== query.role && !pRoles.includes(query.role)) return false;
+    }
+
+    // Has no role filter
+    if (query?.hasNoRole) {
+      const pRoles = (p as any).roles || [];
+      const hasAnyRole = Boolean(p.role || pRoles.length > 0);
+      if (hasAnyRole) return false;
+    }
+
+    // Vendor filter
+    if (query?.vendorId) {
+      const vId = (p as any).vendorId || "ven-falcon";
+      if (!vId.toLowerCase().includes(query.vendorId.toLowerCase())) {
+        return false;
+      }
     }
 
     // Department filter

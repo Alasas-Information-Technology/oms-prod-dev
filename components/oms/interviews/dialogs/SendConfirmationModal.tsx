@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   Send,
   AlertTriangle,
@@ -13,13 +12,13 @@ import {
   AlertCircle,
 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   InterviewProposedSlot,
@@ -119,34 +118,34 @@ export function SendConfirmationModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSending && onClose()}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 gap-5">
-        <DialogHeader className="gap-1 border-b border-border pb-3">
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isSending && onClose()}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 gap-5">
+        <AlertDialogHeader className="gap-1 border-b border-border pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Send className="size-4 text-primary" />
-              <DialogTitle className="text-base font-semibold text-foreground">
+              <AlertDialogTitle className="text-base font-semibold text-foreground">
                 Confirm Interview Invitation
-              </DialogTitle>
+              </AlertDialogTitle>
             </div>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted border border-border text-foreground">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border text-foreground">
               {candidateRef}
             </span>
           </div>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <AlertDialogDescription className="text-xs text-muted-foreground">
             Review the proposed interview details for {position} before sending via the vendor relay.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         {/* 1. Restatement of proposal details per Task 3 */}
         <div className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-2.5 p-3 rounded-lg bg-muted/30 border border-border">
             <div>
-              <span className="text-[11px] text-muted-foreground block">Candidate</span>
+              <span className="text-[15px] text-muted-foreground block">Candidate</span>
               <span className="font-semibold text-foreground">{candidateRef}</span>
             </div>
             <div>
-              <span className="text-[11px] text-muted-foreground block">Method</span>
+              <span className="text-[15px] text-muted-foreground block">Method</span>
               <span className="font-semibold text-foreground flex items-center gap-1">
                 {method === "ONLINE" ? (
                   <Video className="size-3 text-primary" />
@@ -158,14 +157,14 @@ export function SendConfirmationModal({
               </span>
             </div>
             <div>
-              <span className="text-[11px] text-muted-foreground block">Duration</span>
+              <span className="text-[15px] text-muted-foreground block">Duration</span>
               <span className="font-semibold text-foreground flex items-center gap-1">
                 <Clock className="size-3 text-primary" />
                 {durationMinutes} minutes
               </span>
             </div>
             <div>
-              <span className="text-[11px] text-muted-foreground block">Reply deadline</span>
+              <span className="text-[15px] text-muted-foreground block">Reply deadline</span>
               <span className="font-semibold text-foreground flex items-center gap-1">
                 <Calendar className="size-3 text-primary" />
                 {formatReplyByDateDisplay(replyByDate)}
@@ -197,7 +196,7 @@ export function SendConfirmationModal({
                 return (
                   <div
                     key={slot.start || index}
-                    className="p-2 rounded-md border border-border bg-card flex items-center justify-between text-[11px]"
+                    className="p-2 rounded-md border border-border bg-card flex items-center justify-between text-[15px]"
                   >
                     <div>
                       <strong className="text-foreground font-sans mr-2">{dateLabel}</strong>
@@ -214,7 +213,7 @@ export function SendConfirmationModal({
 
           {/* Warn but do not block when fewer than 2 slots are proposed (Task 3) */}
           {slots.length < 2 && (
-            <div className="p-2.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2">
+            <div className="p-2.5 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[15px] flex items-start gap-2">
               <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
               <span>
                 You have proposed only {slots.length} slot. We recommend proposing 3–5 slots so the candidate has real choice.
@@ -224,7 +223,7 @@ export function SendConfirmationModal({
 
           {/* Plain-language Error Callout (Task 4) */}
           {sendError && (
-            <div className="p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-[11px] flex items-start gap-2">
+            <div className="p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-[15px] flex items-start gap-2">
               <AlertCircle className="size-4 text-destructive mt-0.5 shrink-0" />
               <div className="space-y-1">
                 <p className="font-semibold">Unable to send slots</p>
@@ -234,7 +233,7 @@ export function SendConfirmationModal({
           )}
 
           {/* Reassurance note on relay */}
-          <div className="flex items-center gap-2 p-2.5 rounded-lg border border-primary/20 bg-primary/5 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-2 p-2.5 rounded-lg border border-primary/20 bg-primary/5 text-[15px] text-muted-foreground">
             <ShieldCheck className="size-4 text-primary shrink-0" />
             <span>
               Sent via automated vendor relay. Your identity and the vendor&apos;s identity remain masked.
@@ -242,8 +241,8 @@ export function SendConfirmationModal({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
+        <AlertDialogFooter className="gap-2 sm:gap-0">
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             size="sm"
@@ -274,8 +273,8 @@ export function SendConfirmationModal({
               </>
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

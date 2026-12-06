@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { ReapprovalRoute } from "@/components/oms/clarification/ReapprovalRoute";
 import { FundStateBadge } from "@/components/budget/FundStateBadge";
@@ -77,7 +76,7 @@ export function WhoApprovesPanel({
                 <div
                   key={step.stage}
                   data-slot={`stage-consequence-${step.stage.toLowerCase()}`}
-                  className="text-[11px] leading-relaxed"
+                  className="text-[15px] leading-relaxed"
                 >
                   <span className="font-semibold text-foreground">
                     {step.role || step.user.name}:
@@ -103,7 +102,7 @@ export function WhoApprovesPanel({
           <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <FundStateBadge state="LOCKED" size="sm" />
         </div>
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-[15px] text-muted-foreground leading-relaxed">
           On final approval, funds transition from Reserved to Locked &amp; Allocated after atomic availability verification.
         </p>
       </div>

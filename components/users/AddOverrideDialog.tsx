@@ -92,32 +92,30 @@ export function AddOverrideDialog({
               <button
                 type="button"
                 onClick={() => setIsGranted(true)}
-                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${
-                  isGranted
+                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${isGranted
                     ? "bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20"
                     : "bg-card border-border hover:bg-muted/50"
-                }`}
+                  }`}
               >
                 <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
                 <div>
                   <p className="font-semibold text-xs">Grant Access</p>
-                  <p className="text-[11px] text-muted-foreground">Add specific capability</p>
+                  <p className="text-[15px] text-muted-foreground">Add specific capability</p>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsGranted(false)}
-                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${
-                  !isGranted
+                className={`p-3 rounded-md border flex items-center gap-2.5 transition-all text-left ${!isGranted
                     ? "bg-rose-500/10 border-rose-500 text-rose-700 dark:text-rose-300 ring-2 ring-rose-500/20"
                     : "bg-card border-border hover:bg-muted/50"
-                }`}
+                  }`}
               >
                 <XCircle className="size-4 text-rose-500 shrink-0" />
                 <div>
                   <p className="font-semibold text-xs">Revoke Access</p>
-                  <p className="text-[11px] text-muted-foreground">Block capability explicitly</p>
+                  <p className="text-[15px] text-muted-foreground">Block capability explicitly</p>
                 </div>
               </button>
             </div>
@@ -130,7 +128,7 @@ export function AddOverrideDialog({
               id="perm-select"
               value={selectedPermId}
               onChange={(e) => setSelectedPermId(e.target.value)}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 px-3 rounded-md border border-input bg-card dark:bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {COMMON_PERMISSIONS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -144,7 +142,7 @@ export function AddOverrideDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="reason">Business Justification / Reason *</Label>
-              <span className="text-[11px] text-rose-500 font-semibold">Mandatory</span>
+              <span className="text-[15px] text-rose-500 font-semibold">Mandatory</span>
             </div>
             <Textarea
               id="reason"

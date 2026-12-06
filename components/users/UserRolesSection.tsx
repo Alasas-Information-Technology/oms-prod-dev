@@ -49,18 +49,16 @@ export interface UserRolesSectionProps {
 }
 
 const INTERNAL_ROLES = [
-  { code: "HOD", roleId: "3053433E-F36B-1410-85ED-009A959FB305" },
-  { code: "LINE_MANAGER", roleId: "3053433E-F36B-1410-85ED-009A959FB307" },
-  { code: "REQUESTOR", roleId: "3053433E-F36B-1410-85ED-009A959FB308" },
-  { code: "HR", roleId: "3053433E-F36B-1410-85ED-009A959FB309" },
-  { code: "FINANCE", roleId: "3053433E-F36B-1410-85ED-009A959FB304" },
-  { code: "PROCUREMENT", roleId: "3053433E-F36B-1410-85ED-009A959FB303" },
-  { code: "INTERVIEWER", roleId: "3053433E-F36B-1410-85ED-009A959FB310" },
-  { code: "MAIN_INTERVIEWER", roleId: "3053433E-F36B-1410-85ED-009A959FB311" },
-  { code: "WORK_COMPLETION_ASSIGNEE", roleId: "3053433E-F36B-1410-85ED-009A959FB312" },
-  { code: "AUDITOR", roleId: "3053433E-F36B-1410-85ED-009A959FB306" },
-  { code: "ORG_ADMIN", roleId: "3053433E-F36B-1410-85ED-009A959FB302" },
-  { code: "SYSTEM_ADMIN", roleId: "3053433E-F36B-1410-85ED-009A959FB301" },
+  { code: "HOD", roleId: "D8C2BD36-6047-4E77-8290-055BE5D4C8FC" },
+  { code: "LINE_MANAGER", roleId: "C87B6EBB-2854-4AB1-B628-A76CC29B6E84" },
+  { code: "REQUESTOR", roleId: "1DA27C56-E9B7-4094-8C13-758F81C6F2B5" },
+  { code: "HR", roleId: "6B2E9347-3D18-4F74-B46B-A0AF4D442F02" },
+  { code: "FINANCE", roleId: "F9FD28DA-1C14-4699-B5FA-0DA983A9A3A2" },
+  { code: "PROCUREMENT", roleId: "68AA9343-481C-4ACD-A153-C5805606802C" },
+  { code: "SECTION_HEAD", roleId: "414060B9-A81D-4403-8E3F-BC4649A0C28D" },
+  { code: "MAIN_INTERVIEWER", roleId: "8A1F8B3F-0E7B-46EC-8694-2B3B184C3D3A" },
+  { code: "PANEL_INTERVIEWER", roleId: "F046F5A7-1ED5-4343-8007-5FC3D50BEFA6" },
+  { code: "SYSTEM_ADMIN", roleId: "2B850D65-CBC0-4071-9B90-694042F7338F" },
 ];
 
 export function UserRolesSection({
@@ -100,7 +98,7 @@ export function UserRolesSection({
   return (
     <div id="roles-section" className={cn("space-y-6", className)}>
       {!canAssignRoles && (
-        <div className="p-4 rounded-md border bg-muted/40 text-[13px] text-muted-foreground flex items-center gap-2">
+        <div className="p-4 rounded-md border bg-muted/40 text-[15px] text-muted-foreground flex items-center gap-2">
           <Lock className="size-4 text-muted-foreground shrink-0" />
           <span>Role assignments are managed by administrators with role assignment authority.</span>
         </div>
@@ -181,7 +179,7 @@ export function UserRolesSection({
                         variant="link"
                         size="sm"
                         onClick={() => setExpandedDatesRole(isDateExpanded ? null : code)}
-                        className="text-[12px] h-8 text-muted-foreground"
+                        className="text-[15px] h-8 text-muted-foreground"
                       >
                         Set dates
                       </Button>
@@ -201,30 +199,24 @@ export function UserRolesSection({
                   <div className="px-6 py-4 border-t border-border/50 bg-muted/20">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label htmlFor={`start-${code}`} className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Starts</Label>
-                        <div className="relative">
-                          <Calendar className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                          <Input
-                            id={`start-${code}`}
-                            type="date"
-                            value={staged?.effectiveFrom || ""}
-                            onChange={(e) => onUpdateRoleDates(code, roleId, e.target.value, staged?.effectiveTo)}
-                            className="pl-9 h-9 text-xs"
-                          />
-                        </div>
+                        <Label htmlFor={`start-${code}`} className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">Starts</Label>
+                        <Input
+                          id={`start-${code}`}
+                          type="date"
+                          value={staged?.effectiveFrom || ""}
+                          onChange={(e) => onUpdateRoleDates(code, roleId, e.target.value, staged?.effectiveTo)}
+                          startIcon={<Calendar className="size-4" />}
+                        />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor={`end-${code}`} className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Ends</Label>
-                        <div className="relative">
-                          <Calendar className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                          <Input
-                            id={`end-${code}`}
-                            type="date"
-                            value={staged?.effectiveTo || ""}
-                            onChange={(e) => onUpdateRoleDates(code, roleId, staged?.effectiveFrom, e.target.value)}
-                            className="pl-9 h-9 text-xs"
-                          />
-                        </div>
+                        <Label htmlFor={`end-${code}`} className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider">Ends</Label>
+                        <Input
+                          id={`end-${code}`}
+                          type="date"
+                          value={staged?.effectiveTo || ""}
+                          onChange={(e) => onUpdateRoleDates(code, roleId, staged?.effectiveFrom, e.target.value)}
+                          startIcon={<Calendar className="size-4" />}
+                        />
                       </div>
                     </div>
                   </div>

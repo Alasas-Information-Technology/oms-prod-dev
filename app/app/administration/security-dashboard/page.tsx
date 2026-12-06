@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { format } from "date-fns";
 import { SimpleKpiCard } from "@/components/budget";
@@ -9,7 +8,7 @@ import { DataTable, RowAction } from "@/components/shared/DataTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { GlassBackground } from "@/components/ui/GlassBackground";
-import { RefreshCcw, Shield, Radio, Activity } from "lucide-react";
+import { RefreshCcw } from "lucide-react";
 import { Icon } from "@iconify/react";
 import { useConfirm } from "@/hooks/use-confirm";
 import { sessionsApi } from "@/lib/api/sessions";
@@ -43,6 +42,7 @@ import {
   LockedAccountsDto,
   SessionsCreatedPerDayDto
 } from "@/lib/types/security.types";
+import { IdentityHealthPanel } from "@/components/identity/IdentityHealthPanel";
 
 export default function SecurityDashboard() {
   const [data, setData] = useState<RawDashboardResponse | null>(null);
@@ -201,7 +201,7 @@ export default function SecurityDashboard() {
       label: "Terminate",
       icon: <Icon icon="mdi:trash-can-outline" width={14} height={14} />,
       variant: "destructive",
-      onClick: (row) => {
+      onClick: (row, anchor) => {
         confirm(
           {
             title: "Terminate Session",
@@ -211,7 +211,7 @@ export default function SecurityDashboard() {
             variant: "destructive",
           },
           () => handleTerminateSession(row.LoginSessionID)
-        )();
+        )(anchor);
       },
     },
   ];
@@ -242,14 +242,14 @@ export default function SecurityDashboard() {
           {/* Telemetry Status Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 p-3 px-4 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs">
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-muted/70 text-xs">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-sm bg-muted/70 text-xs">
                 <span className="flex h-2 w-2 relative">
                   {streamConnected && (
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   )}
                   <span className={`relative inline-flex rounded-full h-2 w-2 ${streamConnected ? "bg-emerald-500" : "bg-amber-500"}`} />
                 </span>
-                <span className="text-[11px] font-semibold text-foreground uppercase tracking-wider">
+                <span className="text-[15px] font-semibold text-foreground uppercase tracking-wider">
                   {streamConnected ? "Realtime SSE Active" : "Auto-Sync Active"}
                 </span>
               </div>
@@ -391,6 +391,9 @@ export default function SecurityDashboard() {
                 <TabsTrigger value="sessions">
                   Active Sessions ({sessions.length})
                 </TabsTrigger>
+                <TabsTrigger value="identityHealth">
+                  Identity Health
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="failedLogins" className="flex-1 mt-0">
@@ -441,6 +444,10 @@ export default function SecurityDashboard() {
                     pageSizeOptions={[20, 50, 80]}
                   />
                 </div>
+              </TabsContent>
+
+              <TabsContent value="identityHealth" className="flex-1 mt-0">
+                <IdentityHealthPanel />
               </TabsContent>
             </Tabs>
           </div>

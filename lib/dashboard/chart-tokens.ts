@@ -6,13 +6,13 @@
  */
 
 export const executivePalette = [
-  "#1B2B5C", // Rasikh Primary
-  "#6063A2", // Rasikh Indigo Accent
-  "#23879C", // Rasikh Teal
+  "#262C50", // Rasikh Primary
+  "#7474C1", // Rasikh Indigo Accent
+  "#4AB7B6", // Rasikh Teal
   "#3A8F6B", // Rasikh Success
   "#B4791F", // Rasikh Warning
   "#B0432C", // Rasikh Danger
-  "#CBA876", // Rasikh Gold
+  "#7474C1", // Rasikh Gold
   "#8E3B68", // Candidate Plum
 ];
 
@@ -48,7 +48,7 @@ export const semanticColors = {
   success: "var(--success-border, #3A8F6B)",
   failure: "var(--danger-border, #B0432C)",
   warning: "var(--warning-border, #B4791F)",
-  info: "var(--info-border, #23879C)",
+  info: "var(--info-border, #4AB7B6)",
   neutral: "var(--muted-foreground, #7C7362)",
 };
 

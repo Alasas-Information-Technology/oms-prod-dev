@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { UpcomingMilestonesWidget } from "./UpcomingMilestonesWidget";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { UpcomingMilestonesData } from "@/types/dashboard";

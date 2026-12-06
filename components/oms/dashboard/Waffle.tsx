@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { cn } from "@/lib/utils";
 
 export interface WaffleProps {
@@ -42,7 +41,7 @@ export function Waffle({ percent, label, valueFormatter, className }: WaffleProp
             {displayValue}
           </span>
           {label && (
-            <span className="text-[12px] font-medium text-muted-foreground uppercase tracking-wider mt-1">
+            <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider mt-1">
               {label}
             </span>
           )}

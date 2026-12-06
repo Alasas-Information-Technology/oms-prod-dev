@@ -11,7 +11,8 @@ import { useTheme } from "next-themes"
 
 import { cn } from "@/lib/utils"
 
-interface MagicCardBaseProps {
+interface MagicCardBaseProps
+  extends Omit<React.ComponentPropsWithoutRef<typeof motion.div>, "children"> {
   children?: React.ReactNode
   className?: string
   gradientSize?: number
@@ -64,6 +65,11 @@ export function MagicCard(props: MagicCardProps) {
     gradientFrom = "#9E7AFF",
     gradientTo = "#FE8BBB",
     mode = "gradient",
+    style,
+    onPointerMove,
+    onPointerLeave,
+    onPointerEnter,
+    ...rest
   } = props
 
   const glowFrom = isOrbMode(props) ? (props.glowFrom ?? "#ee4f27") : "#ee4f27"
@@ -162,12 +168,22 @@ export function MagicCard(props: MagicCardProps) {
         "group relative isolate overflow-hidden rounded-[inherit] border border-transparent",
         className
       )}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={() => reset("leave")}
-      onPointerEnter={() => reset("enter")}
+      onPointerMove={(e) => {
+        handlePointerMove(e)
+        onPointerMove?.(e)
+      }}
+      onPointerLeave={(e) => {
+        reset("leave")
+        onPointerLeave?.(e)
+      }}
+      onPointerEnter={(e) => {
+        reset("enter")
+        onPointerEnter?.(e)
+      }}
       style={{
+        ...(typeof style === "object" ? style : {}),
         background: useMotionTemplate`
-          linear-gradient(var(--color-background) 0 0) padding-box,
+          linear-gradient(var(--color-card) 0 0) padding-box,
           radial-gradient(${gradientSize}px circle at ${mouseX}px ${mouseY}px,
             ${gradientFrom},
             ${gradientTo},
@@ -175,8 +191,9 @@ export function MagicCard(props: MagicCardProps) {
           ) border-box
         `,
       }}
+      {...rest}
     >
-      <div className="bg-background absolute inset-px z-20 rounded-[inherit]" />
+      <div className="bg-card absolute inset-px z-20 rounded-[inherit]" />
 
       {mode === "gradient" && (
         <motion.div
@@ -216,7 +233,7 @@ export function MagicCard(props: MagicCardProps) {
           }}
         />
       )}
-      <div className="relative z-40">{children}</div>
+      <div className="relative z-40 h-full w-full">{children}</div>
     </motion.div>
   )
 }

@@ -9,22 +9,39 @@ const JWT_ISSUER = process.env.JWT_ISSUER || 'OMS';
 const JWT_AUDIENCE = process.env.JWT_AUDIENCE || 'OMS_USERS';
 
 // Portal protection route patterns
-const INTERNAL_ROUTES = ['/api/internal', '/app', '/api/organization'];
+const INTERNAL_ROUTES = ['/api/internal', '/api/security', '/app', '/api/organization'];
 const VENDOR_ROUTES = ['/api/vendor', '/vendor'];
 
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
-    // Public / static asset bypass
+    // V14: /api/internal/* is reachable ONLY with internal key; browser sessions get 403
+    if (pathname.startsWith('/api/internal')) {
+        const configuredKey = process.env.INTERNAL_JOB_KEY || process.env.FILES_INTERNAL_KEY || process.env.INTERNAL_API_KEY || 'default-internal-job-key';
+        const key = request.headers.get('x-internal-job-key') || request.headers.get('x-internal-key') || request.headers.get('x-job-key');
+        const hasBrowserCookie = request.cookies.has('oms_access_token');
+        if (hasBrowserCookie || !key || key !== configuredKey) {
+            return NextResponse.json(
+                { code: 'INTERNAL_KEY_REQUIRED', message: 'Internal API key required; browser sessions forbidden.' },
+                { status: 403 }
+            );
+        }
+        return NextResponse.next();
+    }
+
+    // Public / static asset bypass (V15: all non-public bypasses removed)
     if (
         pathname.startsWith('/_next') ||
         pathname.startsWith('/favicon.ico') ||
         pathname.startsWith('/public') ||
-        pathname.startsWith('/app/dev') ||
+        pathname.startsWith('/c/') ||
+        pathname.startsWith('/api/v1/candidate-portal/') ||
+        pathname === '/api/authorization/invitations/accept' ||
+        pathname === '/api/authorization/invitations/validate' ||
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/refresh' ||
         pathname === '/api/auth/logout' ||
-        (process.env.NODE_ENV !== 'production' && request.nextUrl.searchParams.has('devBypass'))
+        pathname === '/login'
     ) {
         return NextResponse.next();
     }

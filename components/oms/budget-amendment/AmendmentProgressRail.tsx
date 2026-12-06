@@ -76,7 +76,7 @@ export function AmendmentProgressRail({
   return (
     <div
       className={cn(
-        "w-full px-4 sm:px-6 py-2 bg-background border-b border-border/60 transition-colors",
+        "w-full px-4 sm:px-6 py-2 bg-card dark:bg-background border-b border-border/60 transition-colors",
         className
       )}
     >
@@ -107,7 +107,7 @@ export function AmendmentProgressRail({
                   return (
                     <div
                       key={stepNum}
-                      className="h-1 rounded-full bg-primary transition-all"
+                      className="h-1 rounded-sm bg-primary transition-all"
                       title={`Step ${stepNum}: Completed`}
                     />
                   );
@@ -117,7 +117,7 @@ export function AmendmentProgressRail({
                   return (
                     <div
                       key={stepNum}
-                      className="relative h-1 rounded-full bg-primary overflow-hidden transition-all"
+                      className="relative h-1 rounded-sm bg-primary overflow-hidden transition-all"
                       title={`Step ${stepNum}: Current (${stepLabel})`}
                     >
                       {/* Shimmer sweep on load */}
@@ -132,7 +132,7 @@ export function AmendmentProgressRail({
                 return (
                   <div
                     key={stepNum}
-                    className="h-1 rounded-full bg-foreground/12 dark:bg-foreground/12 transition-all"
+                    className="h-1 rounded-sm bg-foreground/12 dark:bg-foreground/12 transition-all"
                     title={`Step ${stepNum}: Pending`}
                   />
                 );
@@ -140,7 +140,7 @@ export function AmendmentProgressRail({
             </div>
 
             {/* Label right-aligned: 11px muted */}
-            <div className="flex items-center gap-1.5 shrink-0 ml-auto text-[11px] text-muted-foreground group-hover:text-foreground transition-colors font-medium">
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto text-[15px] text-muted-foreground group-hover:text-foreground transition-colors font-medium">
               <span>
                 {`${stepLabel} · ${currentStep} of ${totalSteps}`}
               </span>
@@ -161,7 +161,7 @@ export function AmendmentProgressRail({
             <h4 className="text-xs font-semibold text-foreground">
               Amendment Lifecycle
             </h4>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               Step {currentStep} of {totalSteps} · Current stage: {stepLabel}
             </p>
           </div>
@@ -183,7 +183,7 @@ export function AmendmentProgressRail({
                 >
                   <div
                     className={cn(
-                      "size-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5",
+                      "size-5 rounded-md flex items-center justify-center text-[15px] font-bold shrink-0 mt-0.5",
                       isCompleted && "bg-primary text-primary-foreground",
                       isCurrent && "bg-primary text-primary-foreground ring-2 ring-primary/20",
                       !isCompleted && !isCurrent && "bg-muted text-muted-foreground"
@@ -200,19 +200,19 @@ export function AmendmentProgressRail({
                           isCurrent
                             ? "text-foreground"
                             : isCompleted
-                            ? "text-foreground"
-                            : "text-muted-foreground"
+                              ? "text-foreground"
+                              : "text-muted-foreground"
                         )}
                       >
                         {step.label}
                       </span>
                       {isCurrent && (
-                        <span className="text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.2 rounded bg-primary/15 text-primary">
+                        <span className="text-[15px] uppercase tracking-wider font-bold px-1.5 py-0.2 rounded bg-primary/15 text-primary">
                           Active
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-muted-foreground/90 leading-tight">
+                    <p className="text-[15px] text-muted-foreground/90 leading-tight">
                       {step.description}
                     </p>
                   </div>

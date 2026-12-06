@@ -1,192 +1,278 @@
 "use client";
 
-import { KpiBarBehindNumber } from "@/components/oms/dashboard/charts/KpiBarBehindNumber";
-import { Sparkline } from "@/components/oms/dashboard/charts/Sparkline";
-import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/components/ui/utils";
-import { formatCompactNumberParts } from "@/lib/utils";
+import * as React from "react";
+import Link from "next/link";
+import { DirhamSymbol } from "dirham/react";
 import { Icon } from "@iconify/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
-import * as React from "react";
+import { MagicCard } from "@/components/ui/magic-card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Sparkline } from "@/components/oms/dashboard/charts/Sparkline";
+import { KpiBarBehindNumber } from "@/components/oms/dashboard/charts/KpiBarBehindNumber";
+import { cn, formatCompactNumberParts } from "@/lib/utils";
+import { getComplementaryColor } from "@/lib/utils/colors";
 
 export type ZeroMeaning = "GOOD" | "NEEDS_ACTION" | "NO_DATA";
 
 export type GenericKpiCardProps = {
-  icon?: string;
+  icon?:
+    | string
+    | React.ComponentType<{ className?: string }>
+    | React.ReactNode;
   value: number | string | bigint;
   title: string;
   description?: string;
   color?: string;
   bg?: string;
   className?: string;
-  /** Whether the value represents a monetary currency amount (default: false) */
   isCurrency?: boolean;
-  /** Optional custom prefix (e.g. "AED", "$", "+") */
   prefix?: string;
-  /** Optional custom suffix (e.g. "%", "users") */
   suffix?: string;
-  /** Optional link navigation target */
   href?: string;
-  /** Optional external loading state */
   isLoading?: boolean;
-  /** Whether to show the icon (default: true) */
   showIcon?: boolean;
-
-  /** Optional sparkline / period trend data array */
   sparkline?: number[];
-  /** Custom sparkline color override */
   sparklineColor?: string;
-  /** Visual treatment: "bars" (bar-behind-number per U2, default) or "sparkline" (line) */
   visualTreatment?: "bars" | "sparkline";
-
-  /** Comparison and Delta */
   delta?: {
     value: number;
     direction: "up" | "down";
     increaseIsGood: boolean;
     label?: string;
   };
-
-  /** Zero states */
   zeroMeaning?: ZeroMeaning;
   zeroLabel?: string;
-
-  /** When true, renders text and icons in white (ideal for dark, gradient, or image backgrounds) */
   whiteText?: boolean;
-  /** Alias for whiteText */
   lightText?: boolean;
+  compact?: boolean;
+
+  // Optional KPI filter interaction.
+  isActive?: boolean;
+  onClick?: () => void;
+
+  // Optional icon colors, matching RequestsKpiCard.
+  iconColor?: string;
+  iconBg?: string;
 };
 
-// Preset palette mapping for varying sparkline & badge colors based on domain/title
-function getKpiTheme(title: string, colorProp?: string, bgProp?: string) {
-  const t = title.toLowerCase();
+const COLORS = {
+  blue: {
+    hex: "#2b7fff",
+    iconColor: "text-blue-500 dark:text-blue-400",
+    iconBg: "bg-blue-500/20",
+  },
+  pink: {
+    hex: "#fb64b6",
+    iconColor: "text-pink-600 dark:text-pink-400",
+    iconBg: "bg-pink-500/20",
+  },
+  amber: {
+    hex: "#ffb900",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    iconBg: "bg-amber-500/20",
+  },
+  emerald: {
+    hex: "#00d492",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    iconBg: "bg-emerald-500/20",
+  },
+  red: {
+    hex: "#f43f5e",
+    iconColor: "text-rose-600 dark:text-rose-400",
+    iconBg: "bg-rose-500/20",
+  },
+  purple: {
+    hex: "#a855f7",
+    iconColor: "text-purple-600 dark:text-purple-400",
+    iconBg: "bg-purple-500/20",
+  },
+  indigo: {
+    hex: "#6366f1",
+    iconColor: "text-indigo-600 dark:text-indigo-400",
+    iconBg: "bg-indigo-500/20",
+  },
+  teal: {
+    hex: "#14b8a6",
+    iconColor: "text-teal-600 dark:text-teal-400",
+    iconBg: "bg-teal-500/20",
+  },
+};
 
-  // If explicit Tailwind color and bg are provided (e.g. from security dashboard), map to hex
-  if (colorProp?.includes("red") || colorProp?.includes("rose")) {
-    return {
-      textColor: colorProp || "text-rose-600 dark:text-rose-400",
-      bgColor: bgProp || "bg-rose-500/10 dark:bg-rose-500/15",
-      borderColor: "border-rose-500/20",
-      sparklineHex: "var(--danger-border, #B0432C)",
-    };
-  }
-  if (colorProp?.includes("orange") || colorProp?.includes("amber")) {
-    return {
-      textColor: colorProp || "text-amber-600 dark:text-amber-400",
-      bgColor: bgProp || "bg-amber-500/10 dark:bg-amber-500/15",
-      borderColor: "border-amber-500/20",
-      sparklineHex: "var(--warning-border, #B4791F)",
-    };
-  }
-  if (colorProp?.includes("blue") || colorProp?.includes("sky")) {
-    return {
-      textColor: colorProp || "text-blue-600 dark:text-blue-400",
-      bgColor: bgProp || "bg-blue-500/10 dark:bg-blue-500/15",
-      borderColor: "border-blue-500/20",
-      sparklineHex: "var(--accent-interactive, var(--primary))",
-    };
-  }
-  if (colorProp?.includes("green") || colorProp?.includes("emerald")) {
-    return {
-      textColor: colorProp || "text-emerald-600 dark:text-emerald-400",
-      bgColor: bgProp || "bg-emerald-500/10 dark:bg-emerald-500/15",
-      borderColor: "border-emerald-500/20",
-      sparklineHex: "var(--success-border, #3A8F6B)",
-    };
-  }
-  if (colorProp?.includes("purple") || colorProp?.includes("violet")) {
-    return {
-      textColor: colorProp || "text-purple-600 dark:text-purple-400",
-      bgColor: bgProp || "bg-purple-500/10 dark:bg-purple-500/15",
-      borderColor: "border-purple-500/20",
-      sparklineHex: "var(--accent-interactive, var(--primary))",
-    };
-  }
+type PaletteName = keyof typeof COLORS;
 
-  // Automatic smart thematic mapping based on KPI title
-  if (t.includes("security") || t.includes("failed") || t.includes("threat") || t.includes("incident") || t.includes("exception")) {
-    return {
-      textColor: "text-rose-600 dark:text-rose-400",
-      bgColor: "bg-rose-500/10 dark:bg-rose-500/15",
-      borderColor: "border-rose-500/20",
-      sparklineHex: "var(--danger-border, #B0432C)",
-    };
-  }
-  if (t.includes("action") || t.includes("approval") || t.includes("task") || t.includes("session")) {
-    return {
-      textColor: "text-blue-600 dark:text-blue-400",
-      bgColor: "bg-blue-500/10 dark:bg-blue-500/15",
-      borderColor: "border-blue-500/20",
-      sparklineHex: "var(--accent-interactive, var(--primary))",
-    };
-  }
-  if (t.includes("onboarding") || t.includes("active") || t.includes("complete") || t.includes("verified")) {
-    return {
-      textColor: "text-emerald-600 dark:text-emerald-400",
-      bgColor: "bg-emerald-500/10 dark:bg-emerald-500/15",
-      borderColor: "border-emerald-500/20",
-      sparklineHex: "var(--success-border, #3A8F6B)",
-    };
-  }
-  if (t.includes("expir") || t.includes("watch") || t.includes("warn") || t.includes("lock") || t.includes("pending")) {
-    return {
-      textColor: "text-amber-600 dark:text-amber-400",
-      bgColor: "bg-amber-500/10 dark:bg-amber-500/15",
-      borderColor: "border-amber-500/20",
-      sparklineHex: "var(--warning-border, #B4791F)",
-    };
-  }
-  if (t.includes("candidate") || t.includes("interview") || t.includes("talent")) {
-    return {
-      textColor: "text-indigo-600 dark:text-indigo-400",
-      bgColor: "bg-indigo-500/10 dark:bg-indigo-500/15",
-      borderColor: "border-indigo-500/20",
-      sparklineHex: "var(--accent-interactive, var(--primary))",
-    };
-  }
-  if (t.includes("vendor") || t.includes("submission") || t.includes("contract")) {
-    return {
-      textColor: "text-teal-600 dark:text-teal-400",
-      bgColor: "bg-teal-500/10 dark:bg-teal-500/15",
-      borderColor: "border-teal-500/20",
-      sparklineHex: "var(--info-border, var(--rasikh-teal, #23879C))",
-    };
-  }
-  if (t.includes("elevated") || t.includes("account") || t.includes("privilege") || t.includes("integrity")) {
-    return {
-      textColor: "text-purple-600 dark:text-purple-400",
-      bgColor: "bg-purple-500/10 dark:bg-purple-500/15",
-      borderColor: "border-purple-500/20",
-      sparklineHex: "var(--accent-interactive, var(--primary))",
-    };
-  }
-  if (t.includes("integration") || t.includes("job") || t.includes("pipeline")) {
-    return {
-      textColor: "text-cyan-600 dark:text-cyan-400",
-      bgColor: "bg-cyan-500/10 dark:bg-cyan-500/15",
-      borderColor: "border-cyan-500/20",
-      sparklineHex: "var(--info-border, var(--rasikh-teal, #23879C))",
-    };
+function resolvePalette(
+  title: string,
+  color?: string,
+  bg?: string
+) {
+  const explicit = `${color ?? ""} ${bg ?? ""}`.toLowerCase();
+  const text = title.toLowerCase();
+
+  let palette: PaletteName = "teal";
+
+  if (explicit.trim()) {
+    if (/red|rose/.test(explicit)) palette = "red";
+    else if (/pink|fuchsia/.test(explicit)) palette = "pink";
+    else if (/orange|amber|yellow/.test(explicit)) palette = "amber";
+    else if (/indigo/.test(explicit)) palette = "indigo";
+    else if (/purple|violet/.test(explicit)) palette = "purple";
+    else if (/green|emerald/.test(explicit)) palette = "emerald";
+    else if (/teal|cyan/.test(explicit)) palette = "teal";
+    else if (/blue|sky/.test(explicit)) palette = "blue";
+  } else if (
+    /pending|locked|commit|warning|expiry|expired/.test(text)
+  ) {
+    palette = "amber";
+  } else if (
+    /active|available|consumed|complete|verified/.test(text)
+  ) {
+    palette = "emerald";
+  } else if (
+    /failed|security|threat|incident|exception/.test(text)
+  ) {
+    palette = "red";
+  } else if (
+    /budget|allocation|approval|task/.test(text)
+  ) {
+    palette = "blue";
+  } else if (
+    /resource|candidate|department|interview/.test(text)
+  ) {
+    palette = "indigo";
   }
 
-  // Default Primary Theme
+  const preset = COLORS[palette];
+
+  // Custom hex colors continue working.
+  const accent =
+    color && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)
+      ? color
+      : preset.hex;
+
   return {
-    textColor: "text-brand-teal dark:text-brand-teal", // or specific classes if needed, but let's stick to teal
-    bgColor: "bg-brand-teal/10 dark:bg-brand-teal/15",
-    borderColor: "border-brand-teal/20",
-    sparklineHex: "var(--chart-1, var(--rasikh-teal, #23879C))",
+    accent,
+    iconColor: preset.iconColor,
+    iconBg: preset.iconBg,
   };
 }
 
-function Shimmer({ className }: { className?: string }) {
+function renderKpiIcon(
+  icon: GenericKpiCardProps["icon"]
+): React.ReactNode {
+  if (!icon) return null;
+
+  if (typeof icon === "string") {
+    return (
+      <Icon
+        icon={icon}
+        className="size-4.5 shrink-0"
+      />
+    );
+  }
+
+  if (React.isValidElement(icon)) return icon;
+
+  if (
+    typeof icon === "function" ||
+    (typeof icon === "object" && icon !== null)
+  ) {
+    const IconComponent = icon as React.ComponentType<{
+      className?: string;
+    }>;
+
+    return <IconComponent className="size-4.5" />;
+  }
+
+  return null;
+}
+
+// Preserves the existing number and currency parsing.
+function parseKpiValue(
+  value: number | string | bigint,
+  isCurrency: boolean,
+  prefix?: string
+) {
+  let effectivePrefix = prefix;
+  let integer = "0";
+  let fraction = "";
+  let isZero = false;
+
+  if (typeof value === "string") {
+    let str = value.trim();
+
+    const currencyMatch = str.match(
+      /^([A-Za-z]{3}|\$|€|£)\s*/
+    );
+
+    if (currencyMatch) {
+      if (!effectivePrefix) {
+        effectivePrefix = currencyMatch[1];
+      }
+      str = str.slice(currencyMatch[0].length);
+    } else if (!effectivePrefix && isCurrency) {
+      effectivePrefix = "AED";
+    }
+
+    const dotIndex = str.lastIndexOf(".");
+
+    if (
+      dotIndex !== -1 &&
+      dotIndex >= str.length - 4
+    ) {
+      integer = str.slice(0, dotIndex);
+      fraction = str.slice(dotIndex);
+    } else {
+      const number = Number(str.replace(/,/g, ""));
+
+      if (!Number.isNaN(number)) {
+        const parts = formatCompactNumberParts(number);
+        integer = parts.integer;
+        fraction = parts.fraction;
+        isZero = number === 0;
+      } else {
+        integer = str;
+      }
+    }
+
+    const numericValue = Number(str.replace(/,/g, ""));
+    if (!Number.isNaN(numericValue) && numericValue === 0) {
+      isZero = true;
+    }
+  } else {
+    const number = Number(value);
+
+    if (!effectivePrefix && isCurrency) {
+      effectivePrefix = "AED";
+    }
+
+    const parts = formatCompactNumberParts(value);
+    integer = parts.integer;
+    fraction = parts.fraction;
+
+    isZero = !Number.isFinite(number) || number === 0;
+  }
+
+  return { effectivePrefix, integer, fraction, isZero };
+}
+
+function Shimmer({
+  className,
+}: {
+  className?: string;
+}) {
   return (
     <div
-      className={cn("rounded-md animate-shine motion-reduce:animate-none", className)}
+      className={cn(
+        "animate-shine rounded-md motion-reduce:animate-none",
+        className
+      )}
       style={{
         backgroundImage:
-          "linear-gradient(90deg, var(--muted) 25%, color-mix(in oklch, var(--foreground) 8%, var(--muted)) 50%, var(--muted) 75%)",
+          "linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%)",
         backgroundSize: "200% 100%",
       }}
     />
@@ -215,38 +301,73 @@ export function SimpleKpiCard({
   zeroLabel,
   whiteText = false,
   lightText = false,
+  compact = false,
+  isActive = false,
+  onClick,
+  iconColor,
+  iconBg,
 }: GenericKpiCardProps) {
-  // Support explicit prop or automatic detection via className
   const isWhite = Boolean(
     whiteText ||
     lightText ||
     className?.includes("text-white")
   );
 
-  // Compute theme colors matching security dashboard aesthetic
-  const theme = React.useMemo(() => getKpiTheme(title, color, bg), [title, color, bg]);
+  const palette = resolvePalette(title, color, bg);
+  const activeIconColor = iconColor || palette.iconColor;
+  const activeIconBg = iconBg || palette.iconBg;
+  const safeHex = palette.accent;
+  const complementary =
+    safeHex.startsWith("#") && (safeHex.length === 4 || safeHex.length === 7)
+      ? getComplementaryColor(safeHex)
+      : "#4AB7B6";
 
-  // Prefix and numeral weight contrast
-  const effectivePrefix = prefix !== undefined ? prefix : isCurrency ? "AED" : "";
-  const numValue = Number(value);
-  const { integer, fraction } = formatCompactNumberParts(numValue);
+  const { effectivePrefix, integer, fraction, isZero } =
+    React.useMemo(
+      () => parseKpiValue(value, isCurrency, prefix),
+      [value, isCurrency, prefix]
+    );
 
-  const isZero = numValue === 0 || value === "0" || value === 0 || value === null || value === undefined;
-  const hasSparkline = sparkline && sparkline.length > 0;
-  const activeSparklineColor = sparklineColor || (isWhite ? "#ffffff" : theme.sparklineHex);
+  const hasSparkline = Boolean(
+    sparkline && sparkline.length > 0
+  );
 
-  const content = (
-    <Card
+  const activeSparklineColor =
+    sparklineColor ||
+    (isWhite ? "#ffffff" : palette.accent);
+
+  function handleKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>
+  ) {
+    if (!onClick || href) return;
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onClick();
+    }
+  }
+
+  const cardBody = (
+    <MagicCard
       aria-busy={isLoading}
+      aria-pressed={onClick ? isActive : undefined}
+      role={onClick && !href ? "button" : undefined}
+      tabIndex={onClick && !href ? 0 : undefined}
+      onKeyDown={onClick && !href ? handleKeyDown : undefined}
+      onClick={onClick}
+      gradientColor={`${safeHex}35`}
+      gradientFrom={`${complementary}90`}
+      gradientTo={`${safeHex}90`}
       className={cn(
-        "relative rounded-lg p-5 flex flex-col justify-between overflow-hidden select-none",
-        "bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-sm border border-[var(--glass-border-light)] dark:border-[var(--glass-border-dark)]",
-        isWhite
-          ? "border-white/15 shadow-md before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent"
-          : "before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-foreground/[0.08] before:to-transparent",
+        "group relative rounded-lg border border-border/80 bg-card flex flex-col justify-between overflow-hidden select-text transition-all duration-200 ease-out",
+        compact
+          ? "p-3.5 min-h-[96px]"
+          : "p-4.5 " + (hasSparkline ? "min-h-[140px]" : "min-h-[105px]"),
+        "hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",
+        isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background border-primary",
+        isWhite && "text-white",
         className?.includes("bg-[url") && "bg-cover bg-center",
-        href && "hover:border-primary/40 dark:hover:border-primary/40 cursor-pointer group",
-        hasSparkline ? "h-[152px]" : "h-[124px]",
+        (href || onClick) && "cursor-pointer select-none",
         className
       )}
     >
@@ -254,139 +375,137 @@ export function SimpleKpiCard({
         <div className="flex flex-col justify-between h-full w-full">
           <div className="flex items-start justify-between">
             <Shimmer className={cn("h-3.5 w-24 mt-1", isWhite && "bg-white/20")} />
-            {showIcon && <Shimmer className={cn("size-8 rounded-lg", isWhite && "bg-white/20")} />}
+            {showIcon && <Shimmer className={cn("size-8 rounded-md", isWhite && "bg-white/20")} />}
           </div>
           <Shimmer className={cn("h-8 w-28 my-auto", isWhite && "bg-white/20")} />
           <Shimmer className={cn("h-3 w-32 mb-1", isWhite && "bg-white/20")} />
           {hasSparkline && <Shimmer className={cn("h-6 w-full mt-1.5", isWhite && "bg-white/20")} />}
         </div>
       ) : (
-        <div className="flex flex-col justify-between h-full w-full">
-          {/* Top Row: Title and Security-Styled Icon Tile */}
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col justify-between h-full w-full relative z-10">
+          {/* Top Row: Title and Standardized Tinted Icon Badge */}
+          <div className="flex items-start justify-between gap-2 w-full">
             <span
               className={cn(
-                "text-xs font-semibold truncate leading-snug",
+                "text-[11px] font-semibold tracking-wider uppercase truncate leading-snug",
                 isWhite ? "text-white/90" : "text-muted-foreground"
               )}
             >
               {title}
             </span>
+
+            {/* Standardized Requisition-Style Tinted Icon Tile */}
             {showIcon && icon && (
-              <Icon
-                icon={icon}
+              <div
                 className={cn(
-                  "size-4 shrink-0",
-                  isWhite ? "text-white/85" : "text-muted-foreground/70"
+                  "relative flex items-center justify-center shrink-0 transition-transform duration-200 ease-out size-8 rounded-md shadow-2xs border border-border/60",
+                  activeIconBg,
+                  "group-hover:scale-105"
                 )}
-              />
+              >
+                <div className={cn("size-4.5 flex items-center justify-center", activeIconColor)}>
+                  {renderKpiIcon(icon)}
+                </div>
+              </div>
             )}
           </div>
 
-          {/* Middle Row: Main Numeral */}
-          <div className="flex items-baseline gap-1 flex-1 mt-1 mb-0.5">
+          {/* Middle Row: Main Numeral matching Requisition 3xl/4xl Standard */}
+          <div className={cn("flex items-baseline gap-1.5 flex-1", compact ? "mt-1 mb-0" : "mt-2 mb-1")}>
             {effectivePrefix && (
               <span
                 className={cn(
-                  "text-xs font-bold leading-none",
-                  isWhite ? "text-white/80" : "text-muted-foreground"
+                  "inline-flex items-center justify-center text-[10px] sm:text-[11px] font-medium tracking-wide px-1.5 py-0.5 rounded-sm self-center leading-none",
+                  "bg-muted/70 border border-border/80 text-muted-foreground shadow-2xs",
+                  isWhite && "bg-white/20 border-white/30 text-white shadow-none"
                 )}
               >
-                {effectivePrefix}
+                {effectivePrefix.toUpperCase() === "AED" ? (
+                  <DirhamSymbol size={13} weight="semibold" className="inline-block" />
+                ) : (
+                  effectivePrefix
+                )}
               </span>
             )}
-            <span className="tabular-nums leading-none flex items-baseline">
+
+            <h2
+              className={cn(
+                compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl",
+                "font-medium tracking-tight leading-none",
+                isWhite ? "text-white" : "text-foreground"
+              )}
+            >
+              {integer}
+            </h2>
+
+            {fraction && (
               <span
                 className={cn(
-                  "text-2xl sm:text-[28px] font-extrabold tracking-tight",
-                  isWhite ? "text-white" : "text-foreground"
+                  compact ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl",
+                  "font-normal tracking-tight text-muted-foreground/70 leading-none",
+                  isWhite && "text-white/70"
                 )}
               >
-                {integer}
+                {fraction}
               </span>
-              {fraction && (
-                <span
-                  className={cn(
-                    "text-2xl sm:text-[28px] font-normal tracking-tight",
-                    isWhite ? "text-white/80" : "text-muted-foreground"
-                  )}
-                >
-                  {fraction}
-                </span>
-              )}
-              {suffix && (
-                <span
-                  className={cn(
-                    "text-2xl sm:text-[28px] font-normal tracking-tight pl-1",
-                    isWhite ? "text-white/80" : "text-muted-foreground"
-                  )}
-                >
-                  {suffix}
-                </span>
-              )}
-            </span>
+            )}
+
+            {suffix && (
+              <span
+                className={cn(
+                  "text-xl sm:text-2xl font-normal tracking-tight pl-1 text-muted-foreground/70 leading-none",
+                  isWhite && "text-white/70"
+                )}
+              >
+                {suffix}
+              </span>
+            )}
           </div>
 
           {/* Bottom Row: Delta, Zero State, or Description */}
-          <div className="flex items-center justify-between mt-auto">
+          <div className="flex items-center justify-between mt-auto pt-1">
             {isZero && zeroMeaning ? (
-              <div className="flex items-center gap-1.5 text-xs font-medium leading-none">
-                {zeroMeaning === "GOOD" && (
-                  <CheckCircle2
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      isWhite ? "text-emerald-300" : "text-emerald-600 dark:text-emerald-400"
-                    )}
-                  />
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-b-2 leading-none shadow-[0_1px_2px_rgba(0,0,0,0.04),inset_0_1px_0_#ffffff]",
+                  zeroMeaning === "GOOD"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 border-b-emerald-300"
+                    : zeroMeaning === "NEEDS_ACTION"
+                      ? "bg-amber-50 text-amber-700 border-amber-200 border-b-amber-300"
+                      : "bg-slate-50 text-slate-600 border-slate-200 border-b-slate-300"
                 )}
-                {zeroMeaning === "NEEDS_ACTION" && (
-                  <AlertCircle
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      isWhite ? "text-amber-300" : "text-amber-600 dark:text-amber-400"
-                    )}
-                  />
-                )}
-                <span
-                  className={cn(
-                    "truncate",
-                    zeroMeaning === "NEEDS_ACTION"
-                      ? isWhite
-                        ? "text-amber-200 font-semibold"
-                        : "text-amber-600 dark:text-amber-400 font-semibold"
-                      : isWhite
-                        ? "text-white/80"
-                        : "text-muted-foreground"
-                  )}
-                >
+              >
+                {zeroMeaning === "GOOD" && <CheckCircle2 className="size-3.5 shrink-0" />}
+                {zeroMeaning === "NEEDS_ACTION" && <AlertCircle className="size-3.5 shrink-0" />}
+                <span className="truncate">
                   {zeroLabel || (zeroMeaning === "NO_DATA" ? "Nothing recorded yet" : "No items")}
                 </span>
               </div>
             ) : delta ? (
-              <div
-                className={cn(
-                  "flex items-center gap-1 text-xs font-medium leading-none",
-                  isWhite ? "text-white/80" : "text-muted-foreground"
-                )}
-              >
-                <span className="truncate">
+              <div className="flex items-center gap-1.5 text-xs font-medium leading-none">
+                <span
+                  className={cn(
+                    "truncate text-xs font-medium",
+                    isWhite ? "text-white/80" : "text-slate-500"
+                  )}
+                >
                   {delta.label || "vs last month"}
                 </span>
                 <span
                   className={cn(
-                    "inline-flex items-center tabular-nums font-semibold shrink-0",
+                    "inline-flex items-center gap-0.5 tabular-nums font-bold px-1.5 py-0.5 rounded-md border border-b-2 text-[11px] shadow-[0_1px_2px_rgba(0,0,0,0.04),inset_0_1px_0_#ffffff]",
                     (delta.direction === "up" && delta.increaseIsGood) ||
                       (delta.direction === "down" && !delta.increaseIsGood)
                       ? isWhite
-                        ? "text-emerald-300"
-                        : "text-emerald-600 dark:text-emerald-400"
+                        ? "bg-white/20 border-white/30 text-emerald-200"
+                        : "bg-emerald-50 border-emerald-200 border-b-emerald-300 text-emerald-700"
                       : isWhite
-                        ? "text-rose-300"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "bg-white/20 border-white/30 text-rose-200"
+                        : "bg-rose-50 border-rose-200 border-b-rose-300 text-rose-700"
                   )}
                 >
-                  {delta.direction === "up" ? "↗" : "↘"}
-                  {Math.abs(delta.value)}%
+                  <span>{delta.direction === "up" ? "↗" : "↘"}</span>
+                  <span>{Math.abs(delta.value)}%</span>
                 </span>
               </div>
             ) : description ? (
@@ -394,10 +513,14 @@ export function SimpleKpiCard({
                 <TooltipTrigger asChild>
                   <p
                     className={cn(
-                      "text-xs font-medium truncate cursor-help leading-none",
-                      isWhite ? "text-white/80" : "text-muted-foreground"
+                      "text-xs font-medium truncate cursor-help leading-none flex items-center gap-1.5",
+                      isWhite ? "text-white/80" : "text-slate-500"
                     )}
                   >
+                    <span
+                      className="size-1.5 rounded-full shrink-0 shadow-xs"
+                      style={{ background: palette.accent }}
+                    />
                     {description}
                   </p>
                 </TooltipTrigger>
@@ -410,12 +533,12 @@ export function SimpleKpiCard({
             )}
           </div>
 
-          {/* Visual Trend: Bar-behind-number (U2 default) or Sparkline */}
-          {hasSparkline && (
+          {/* Visual Trend: Bar-behind-number or Sparkline */}
+          {sparkline && sparkline.length > 0 && (
             <div
               className={cn(
-                "mt-1.5 pt-1.5 -mx-2 -mb-2 border-t overflow-visible",
-                isWhite ? "border-white/15" : "border-border/40"
+                "mt-2 pt-2 -mx-2 -mb-2 border-t overflow-visible",
+                isWhite ? "border-white/15" : "border-slate-100"
               )}
             >
               {visualTreatment === "sparkline" ? (
@@ -436,16 +559,20 @@ export function SimpleKpiCard({
           )}
         </div>
       )}
-    </Card>
+    </MagicCard>
   );
 
+  // Preserve existing link navigation.
   if (href) {
     return (
-      <Link href={href} className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg">
-        {content}
+      <Link
+        href={href}
+        className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg"
+      >
+        {cardBody}
       </Link>
     );
   }
 
-  return content;
+  return cardBody;
 }

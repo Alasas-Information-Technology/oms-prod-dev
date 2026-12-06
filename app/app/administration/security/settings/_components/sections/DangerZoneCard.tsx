@@ -106,7 +106,7 @@ export function DangerZoneCard({ summary }: Props) {
             </div>
             <Badge
               variant="outline"
-              className="text-[10px] font-semibold bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30"
+              className="text-[15px] font-semibold bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30"
             >
               Strict Isolation
             </Badge>
@@ -121,7 +121,7 @@ export function DangerZoneCard({ summary }: Props) {
                 <LogOut className="size-3.5 text-red-600" />
                 <span>Global Emergency Session Revocation</span>
               </span>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[15px] text-muted-foreground leading-relaxed">
                 Immediately invalidates all active user and service sessions across the entire DIEZ
                 network, forcing all users to re-authenticate with primary credentials.
               </p>
@@ -149,7 +149,7 @@ export function DangerZoneCard({ summary }: Props) {
                 <FileJson className="size-3.5 text-primary" />
                 <span>Generate Cryptographic Audit Snapshot</span>
               </span>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[15px] text-muted-foreground leading-relaxed">
                 Export current live security telemetry, active policy matrices, and threat counters to
                 a timestamped JSON artifact for internal governance review.
               </p>
@@ -160,7 +160,7 @@ export function DangerZoneCard({ summary }: Props) {
               variant="outline"
               size="sm"
               onClick={handleGenerateSnapshot}
-              className="rounded-md text-xs h-9 font-semibold shrink-0 cursor-pointer"
+              className="rounded-md text-xs font-semibold shrink-0 cursor-pointer"
             >
               <Download className="size-3.5 mr-1.5 text-muted-foreground" />
               <span>Export Snapshot</span>
@@ -212,7 +212,7 @@ export function DangerZoneCard({ summary }: Props) {
               size="sm"
               disabled={confirmText !== "TERMINATE-ALL" || isRevoking}
               onClick={handleForceLogoutAll}
-              className="rounded-md text-xs h-9 font-semibold"
+              className="rounded-md text-xs font-semibold"
             >
               {isRevoking ? "Revoking Sessions..." : "Authorize Mass Revocation"}
             </Button>

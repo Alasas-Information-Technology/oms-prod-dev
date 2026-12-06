@@ -1,5 +1,11 @@
-import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { ApprovalInboxPage } from "@/components/approval/ApprovalInboxPage";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ApprovalsPage() {
-  redirect("/app/requests?tab=needs-my-action");
+  return (
+    <Suspense fallback={<Skeleton className="h-[800px] w-full rounded-lg" />}>
+      <ApprovalInboxPage />
+    </Suspense>
+  );
 }

@@ -19,7 +19,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { NewRequestDraft } from "./request.types";
+export interface NewRequestDraft {
+  position: string;
+  department: string;
+  resources: number;
+  budget?: number;
+  justification?: string;
+}
 
 interface NewRequisitionDialogProps {
   open: boolean;
@@ -157,8 +163,9 @@ export function NewRequisitionDialog({
 
             <Input
               id="new-request-budget"
-              type="number"
-              min="0"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               value={form.budget}
               onChange={(event) =>
                 update(

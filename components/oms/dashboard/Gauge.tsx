@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 
 export interface GaugeProps {
@@ -112,7 +112,7 @@ export function Gauge({
         <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center translate-y-2">
           <span className="text-3xl font-bold tracking-tight text-foreground">{displayValue}</span>
           {label && (
-            <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mt-1">{label}</span>
+            <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider mt-1">{label}</span>
           )}
         </div>
       </div>

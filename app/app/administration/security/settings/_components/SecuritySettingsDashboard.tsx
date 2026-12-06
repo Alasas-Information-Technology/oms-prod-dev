@@ -2,10 +2,13 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
   ShieldCheck,
+  Timer,
+  RefreshCw,
   KeyRound,
   Laptop,
   ShieldAlert,
@@ -26,8 +29,8 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { PageBarActions, usePageBar } from "@/components/ui/layouts/page-bar-context";
+import { SettingsHeading, SettingsSummary, settingsColumnsClass, settingsToolbarClass, settingsWorkspaceClass } from "@/components/oms/settings/SettingsWorkspace";
+import { usePageBar } from "@/components/ui/layouts/page-bar-context";
 
 import { AuthenticationPoliciesCard } from "./sections/AuthenticationPoliciesCard";
 import { ConcurrentSessionPolicyCard } from "./sections/ConcurrentSessionPolicyCard";
@@ -39,8 +42,9 @@ import { DangerZoneCard } from "./sections/DangerZoneCard";
 import { SecurityMonitoringCard } from "./sections/SecurityMonitoringCard";
 
 export function SecuritySettingsDashboard() {
+  const client = useQueryClient();
   const { setCustomCrumbs } = usePageBar();
-  const { settings, isLoading: isSettingsLoading, isSaving, updateSettings } = useSecuritySettings();
+  const { settings, isLoading: isSettingsLoading, isSaving, error, updateSettings, refetch } = useSecuritySettings();
   const { summary, isLoading: isSummaryLoading } = useSecurityMonitoring();
   const [activeTab, setActiveTab] = React.useState("authentication");
 
@@ -104,6 +108,7 @@ export function SecuritySettingsDashboard() {
       await updateSettings(values as UpdateSecuritySettingsInput);
       toast.success("Security administration policies successfully updated.");
       form.reset(values);
+      void client.invalidateQueries({ queryKey: ["security-policy-audit"] });
     } catch (error) {
       toast.error("Failed to update security administration policies.");
     }
@@ -112,171 +117,79 @@ export function SecuritySettingsDashboard() {
   const hasUnsavedChanges = form.formState.isDirty;
   const dirtyFieldsCount = Object.keys(form.formState.dirtyFields).length;
 
-  if (isSettingsLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-28 w-full rounded-md" />
-        <Skeleton className="h-10 w-full rounded-md" />
-        <div className="grid gap-6 md:grid-cols-2">
-          <Skeleton className="h-80 rounded-md" />
-          <Skeleton className="h-80 rounded-md" />
-        </div>
-      </div>
-    );
-  }
+  const policyTabs = [
+    { value: "authentication", label: "Authentication", icon: KeyRound },
+    { value: "sessions", label: "Sessions", icon: Laptop },
+    { value: "protection", label: "Threat protection", icon: ShieldAlert },
+    { value: "audit", label: "Audit & retention", icon: History },
+    { value: "monitoring", label: "Monitoring & emergency actions", icon: Activity },
+  ];
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {/* ── Page Bar Portal Actions ── */}
-        <PageBarActions>
-          <div className="flex items-center gap-2">
-            {hasUnsavedChanges && (
-              <Badge
-                variant="outline"
-                className="h-7 px-2.5 rounded-lg text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 animate-pulse hidden sm:inline-flex"
-              >
-                {dirtyFieldsCount} unsaved {dirtyFieldsCount === 1 ? "change" : "changes"}
-              </Badge>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => form.reset()}
-              disabled={!hasUnsavedChanges || isSaving}
-              className="h-9 px-3 gap-1.5 text-xs font-semibold rounded-md bg-background/80 hover:bg-background border-border/70 shadow-2xs transition-all disabled:opacity-40 cursor-pointer"
-            >
-              <RotateCcw className="size-3.5 text-muted-foreground" />
-              <span>Discard</span>
-            </Button>
-
-            <Button
-              type="submit"
-              variant="default"
-              size="sm"
-              disabled={isSaving || !hasUnsavedChanges}
-              className="h-9 px-3.5 gap-1.5 text-xs font-semibold rounded-md shadow-xs transition-all cursor-pointer disabled:opacity-40"
-            >
-              <CheckCircle2 className="size-3.5" />
-              <span>{isSaving ? "Saving..." : "Save Policies"}</span>
-            </Button>
-          </div>
-        </PageBarActions>
-
-        {/* ── Executive Hero Banner ── */}
-        <div className="rounded-lg border border-primary/10 bg-linear-to-r from-primary/10 via-primary/5 to-background p-6 relative overflow-hidden shadow-sm">
-          <div className="absolute top-0 right-0 w-1/3 h-full bg-linear-to-l from-primary/10 to-transparent pointer-events-none" />
-          
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="size-12 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-md">
-                <ShieldCheck className="size-6" />
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2.5">
-                  <h1 className="text-xl md:text-2xl font-bold font-display text-foreground tracking-tight">
-                    Security Administration & Access Governance
-                  </h1>
-                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] font-semibold">
-                    SOC Enforced
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground max-w-3xl leading-relaxed">
-                  Configure organization-wide token lifecycles, multi-device limits, brute-force
-                  lockout heuristics, zero-trust token replay defenses, and audit log retention.
-                </p>
-              </div>
-            </div>
-
-            {/* Quick Status Badges */}
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="text-right hidden lg:block bg-background/50 p-2.5 rounded-lg border border-border/50 backdrop-blur-md">
-                <span className="text-[11px] font-bold text-foreground block">
-                  UAE Cyber Compliance
-                </span>
-                <span className="text-[10px] text-muted-foreground">
-                  ISO 27001 / NESA Aligned
-                </span>
-              </div>
-            </div>
-          </div>
+    <div className={settingsWorkspaceClass}>
+      <SettingsHeading title="Security settings" description="Manage sign-in, session limits, threat protection, and audit retention." />
+      {isSettingsLoading ? (
+        <div className={settingsColumnsClass} role="status">
+          <span className="sr-only">Loading security settings</span>
+          <Skeleton className="h-56 rounded-xl" />
         </div>
+      ) : (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className={settingsColumnsClass}>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 gap-4">
+                  <TabsList aria-label="Security settings sections" className="flex-wrap gap-x-4 gap-y-0 sm:gap-x-6">
+                    {policyTabs.map(({ value, label, icon: Icon }) => (
+                      <TabsTrigger value={value} key={value} className="min-h-10 gap-2 px-1">
+                        <Icon aria-hidden="true" className="size-4" />{label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                  <div className={settingsToolbarClass}>
+                    <span role="status" className="mr-auto min-w-0 px-1 text-xs text-muted-foreground max-sm:basis-full">
+                      {isSaving ? "Saving policies…" : hasUnsavedChanges ? `${dirtyFieldsCount} unsaved ${dirtyFieldsCount === 1 ? "change" : "changes"}` : settings ? "No unsaved changes" : "Policy status unavailable"}
+                    </span>
+                    {!settings && <Button type="button" variant="ghost" size="sm" onClick={() => void refetch()}><RefreshCw aria-hidden="true" />Retry</Button>}
+                    <Button type="button" variant="ghost" size="sm" onClick={() => form.reset()} disabled={!hasUnsavedChanges || isSaving}>
+                      <RotateCcw aria-hidden="true" />Discard
+                    </Button>
+                    <Button type="submit" size="sm" className="bg-foreground text-background hover:bg-foreground/90" disabled={!settings || isSaving || !hasUnsavedChanges}>
+                      <CheckCircle2 aria-hidden="true" />Save policies
+                    </Button>
+                  </div>
+                  {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error}</p>}
+                  <TabsContent value="authentication" className="min-w-0 space-y-4">
+                    {settings && <AuthenticationPoliciesCard />}
+                  </TabsContent>
 
-        {/* ── Tabbed Navigation ── */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="w-full justify-start overflow-x-auto overflow-y-hidden flex-nowrap">
-            <TabsTrigger
-              value="authentication"
-              className="flex items-center gap-2"
-            >
-              <KeyRound className="size-3.5 text-primary" />
-              <span>Authentication & Tokens</span>
-            </TabsTrigger>
+                  <TabsContent value="sessions" className="min-w-0 space-y-4">
+                    {settings && <ConcurrentSessionPolicyCard summary={summary} />}
+                  </TabsContent>
 
-            <TabsTrigger
-              value="sessions"
-              className="flex items-center gap-2"
-            >
-              <Laptop className="size-3.5 text-blue-500" />
-              <span>Session Controls</span>
-            </TabsTrigger>
+                  <TabsContent value="protection" className="min-w-0 space-y-4">
+                    {settings && <><ReplayDetectionCard /><RateLimitingCard /></>}
+                  </TabsContent>
 
-            <TabsTrigger
-              value="protection"
-              className="flex items-center gap-2"
-            >
-              <ShieldAlert className="size-3.5 text-red-500" />
-              <span>Threat Defense & Rate Limits</span>
-            </TabsTrigger>
+                  <TabsContent value="audit" className="min-w-0 space-y-4">
+                    {settings && <RetentionPolicyCard />}
+                    <AuditTrailGrid />
+                  </TabsContent>
 
-            <TabsTrigger
-              value="audit"
-              className="flex items-center gap-2"
-            >
-              <History className="size-3.5 text-purple-500" />
-              <span>Audit & Retention</span>
-            </TabsTrigger>
-
-            <TabsTrigger
-              value="monitoring"
-              className="flex items-center gap-2"
-            >
-              <Activity className="size-3.5 text-emerald-500" />
-              <span>System Health & Danger Vault</span>
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Tab 1: Authentication */}
-          <TabsContent value="authentication" className="space-y-6 outline-none">
-            <AuthenticationPoliciesCard />
-          </TabsContent>
-
-          {/* Tab 2: Sessions */}
-          <TabsContent value="sessions" className="space-y-6 outline-none">
-            <ConcurrentSessionPolicyCard summary={summary} />
-          </TabsContent>
-
-          {/* Tab 3: Threat Protection */}
-          <TabsContent value="protection" className="space-y-6 outline-none">
-            <ReplayDetectionCard />
-            <RateLimitingCard />
-          </TabsContent>
-
-          {/* Tab 4: Audit & Retention */}
-          <TabsContent value="audit" className="space-y-6 outline-none">
-            <RetentionPolicyCard />
-            <AuditTrailGrid />
-          </TabsContent>
-
-          {/* Tab 5: Monitoring & Danger Vault */}
-          <TabsContent value="monitoring" className="space-y-6 outline-none">
-            <SecurityMonitoringCard summary={summary} isLoading={isSummaryLoading} />
-            <DangerZoneCard summary={summary} />
-          </TabsContent>
-        </Tabs>
-      </form>
-    </Form>
+                  <TabsContent value="monitoring" className="min-w-0 space-y-4">
+                    <SecurityMonitoringCard summary={summary} isLoading={isSummaryLoading} />
+                    <DangerZoneCard summary={summary} />
+                  </TabsContent>
+                </Tabs>
+                <SettingsSummary title="Saved policy overview" rows={[
+                  { label: "Access token lifetime", value: settings ? `${settings.accessTokenLifetime} min` : "—", icon: <Timer /> },
+                  { label: "Concurrent sessions", value: settings ? settings.allowMultipleSessions ? settings.maxConcurrentSessions : 1 : "—", icon: <Laptop /> },
+                  { label: "Replay detection", value: settings ? settings.enableReplayDetection ? "On" : "Off" : "—", icon: <ShieldCheck /> },
+                  { label: "Security event retention", value: settings ? `${settings.securityEventsRetention} days` : "—", icon: <History /> },
+                ]} />
+            </div>
+          </form>
+        </Form>
+      )}
+    </div>
   );
 }

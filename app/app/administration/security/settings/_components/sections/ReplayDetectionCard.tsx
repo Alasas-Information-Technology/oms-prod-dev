@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useFormContext } from "react-hook-form";
 import {
   ShieldAlert,
@@ -36,11 +35,11 @@ export function ReplayDetectionCard() {
   const isDetectionEnabled = form.watch("enableReplayDetection");
 
   return (
-    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+    <Card className="rounded-xl border border-border bg-card shadow-none">
       <CardHeader className="pb-4 border-b border-border/50">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
+            <div className="size-8 shrink-0 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
               <ShieldAlert className="size-4" />
             </div>
             <div>
@@ -55,7 +54,7 @@ export function ReplayDetectionCard() {
           <Badge
             variant="outline"
             className={cn(
-              "text-[10px] font-semibold",
+              "text-[15px] font-semibold",
               isDetectionEnabled
                 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
                 : "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/30"
@@ -78,7 +77,7 @@ export function ReplayDetectionCard() {
                   <Zap className="size-4 text-amber-500" />
                   <span>Enable Zero-Trust Replay Detection</span>
                 </FormLabel>
-                <FormDescription className="text-[11px] leading-relaxed">
+                <FormDescription className="text-[15px] leading-relaxed">
                   Immediately flags attempts to redeem already-rotated refresh tokens, indicating a stolen token in transit.
                 </FormDescription>
               </div>
@@ -116,7 +115,7 @@ export function ReplayDetectionCard() {
                         <RotateCcw className="size-3.5 text-red-500" />
                         <span>Revoke Compromised Session Immediately</span>
                       </FormLabel>
-                      <FormDescription className="text-[11px] leading-relaxed text-muted-foreground">
+                      <FormDescription className="text-[15px] leading-relaxed text-muted-foreground">
                         Invalidates the associated token lineage and rejects further requests from this session ID.
                       </FormDescription>
                     </div>
@@ -142,7 +141,7 @@ export function ReplayDetectionCard() {
                         <FileText className="size-3.5 text-blue-500" />
                         <span>Dispatch Critical Security Audit Event</span>
                       </FormLabel>
-                      <FormDescription className="text-[11px] leading-relaxed text-muted-foreground">
+                      <FormDescription className="text-[15px] leading-relaxed text-muted-foreground">
                         Records an immutable `REFRESH_TOKEN_REPLAY` incident in the SOC event feed.
                       </FormDescription>
                     </div>
@@ -168,7 +167,7 @@ export function ReplayDetectionCard() {
                         <UserX className="size-3.5 text-orange-500" />
                         <span>Force Complete User Sign-Out Across All Devices</span>
                       </FormLabel>
-                      <FormDescription className="text-[11px] leading-relaxed text-muted-foreground">
+                      <FormDescription className="text-[15px] leading-relaxed text-muted-foreground">
                         Terminates every session for the affected user, requiring full multi-factor re-authentication.
                       </FormDescription>
                     </div>

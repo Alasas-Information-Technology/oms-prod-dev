@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
@@ -75,7 +75,7 @@ export function VendorPerformanceWidget({
       minHeight={215}
       headerActions={
         topVendors.length > 0 ? (
-          <span className="text-[11px] text-muted-foreground tabular-nums bg-muted/40 px-2 py-0.5 rounded border border-border/30">
+          <span className="text-[15px] text-muted-foreground tabular-nums bg-muted/40 px-2 py-0.5 rounded border border-border/30">
             Top {topVendors.length} active
           </span>
         ) : undefined
@@ -118,24 +118,24 @@ export function VendorPerformanceWidget({
                   >
                     {v.name}
                   </Link>
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-[15px] text-muted-foreground tabular-nums">
                     {v.avgTimeToSubmitDays}d avg turnaround · {v.activePlacements} active
                   </span>
                 </div>
 
                 {/* Horizontal Bars for Submission & Acceptance Rate */}
-                <div className="grid grid-cols-2 gap-3 text-[11px] pt-0.5">
+                <div className="grid grid-cols-2 gap-3 text-[15px] pt-0.5">
                   {/* Submission Rate Bar */}
                   <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-[15px]">
                       <span className="text-muted-foreground text-[10.5px]">Submission rate</span>
                       <span className="text-xs font-semibold tabular-nums text-foreground">
                         {v.submissionRatePercent.toFixed(1)}%
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-sm overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--accent-interactive,var(--primary))] transition-all duration-300"
+                        className="h-full rounded-md bg-[var(--accent-interactive,var(--primary))] transition-all duration-300"
                         style={{
                           width: `${Math.min(100, Math.max(2, v.submissionRatePercent))}%`,
                         }}
@@ -145,15 +145,15 @@ export function VendorPerformanceWidget({
 
                   {/* Acceptance Rate Bar (Single hue at descending opacity) */}
                   <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-[15px]">
                       <span className="text-muted-foreground text-[10.5px]">Acceptance rate</span>
                       <span className="text-xs font-semibold tabular-nums text-foreground">
                         {v.acceptanceRatePercent.toFixed(1)}%
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-muted/60 dark:bg-slate-800/80 rounded-sm overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[var(--accent-interactive,var(--primary))] opacity-75 transition-all duration-300"
+                        className="h-full rounded-md bg-[var(--accent-interactive,var(--primary))] opacity-75 transition-all duration-300"
                         style={{
                           width: `${Math.min(100, Math.max(2, v.acceptanceRatePercent))}%`,
                         }}

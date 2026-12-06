@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { format, isValid } from "date-fns";
-import { Clock, AlertTriangle, ExternalLink, ArrowRight } from "lucide-react";
+import { Clock, AlertTriangle, ExternalLink } from "lucide-react";
 import {
   AmendmentDeadline,
   AmendmentTriggeredBy,
@@ -103,7 +103,7 @@ export function AmendmentContextBar({
   return (
     <div
       className={cn(
-        "w-full px-4 sm:px-6 py-2 bg-muted/20 border-b border-border text-[13px] text-muted-foreground transition-colors",
+        "w-full px-4 sm:px-6 py-2 bg-muted/20 border-b border-border text-[15px] text-muted-foreground transition-colors",
         deadline.severity === "CRITICAL" && "bg-destructive/5 border-destructive/20",
         deadline.severity === "WARNING" && "bg-amber-500/5 border-amber-500/20",
         className

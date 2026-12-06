@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import { Receipt, CheckCircle2, Download, ExternalLink, ShieldCheck } from "lucide-react";
+import { Receipt, CheckCircle2, Download, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatAuditTimestamp } from "@/src/lib/vendor-documents/formatters";
@@ -37,7 +36,7 @@ export function SubmissionReceiptCard({
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="size-9 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="size-9 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
             <CheckCircle2 className="size-5" />
           </div>
           <div className="space-y-0.5">
@@ -72,7 +71,7 @@ export function SubmissionReceiptCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-1 text-[11px] text-emerald-800/70 dark:text-emerald-300/70">
+        <div className="flex items-center gap-1 text-[15px] text-emerald-800/70 dark:text-emerald-300/70">
           <ShieldCheck className="size-3" />
           <span>Audit timestamp: {formattedTime}</span>
         </div>

@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useFormContext } from "react-hook-form";
 import {
   KeyRound,
@@ -40,11 +39,11 @@ export function AuthenticationPoliciesCard() {
   return (
     <div className="space-y-6">
       {/* ── 1. Token Lifecycles Card ── */}
-      <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+      <Card className="rounded-xl border border-border bg-card shadow-none">
         <CardHeader className="pb-4 border-b border-border/50">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <div className="size-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                 <KeyRound className="size-4" />
               </div>
               <div>
@@ -56,7 +55,7 @@ export function AuthenticationPoliciesCard() {
                 </CardDescription>
               </div>
             </div>
-            <Badge variant="outline" className="text-[10px] font-semibold bg-primary/5 text-primary border-primary/20">
+            <Badge variant="outline" className="text-xs font-medium bg-muted text-foreground border-border">
               JWT HMAC-SHA256
             </Badge>
           </div>
@@ -165,7 +164,7 @@ export function AuthenticationPoliciesCard() {
                     <Fingerprint className="size-4 text-indigo-500" />
                     <span>Enforce Device & Client Fingerprinting</span>
                   </FormLabel>
-                  <FormDescription className="text-[11px] leading-relaxed">
+                  <FormDescription className="text-[15px] leading-relaxed">
                     Binds session tokens to client user-agent and TLS signature. Rejects token requests from hijacked environments.
                   </FormDescription>
                 </div>
@@ -187,7 +186,7 @@ export function AuthenticationPoliciesCard() {
                     <Users className="size-4 text-emerald-500" />
                     <span>Allow Simultaneous Multi-Device Sign-in</span>
                   </FormLabel>
-                  <FormDescription className="text-[11px] leading-relaxed">
+                  <FormDescription className="text-[15px] leading-relaxed">
                     Permits concurrent authenticated logins across desktop, tablet, and mobile clients within policy limits.
                   </FormDescription>
                 </div>
@@ -201,11 +200,11 @@ export function AuthenticationPoliciesCard() {
       </Card>
 
       {/* ── 2. Account Lockout Defenses Card ── */}
-      <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+      <Card className="rounded-xl border border-border bg-card shadow-none">
         <CardHeader className="pb-4 border-b border-border/50">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <div className="size-8 shrink-0 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                 <Lock className="size-4" />
               </div>
               <div>
@@ -217,7 +216,7 @@ export function AuthenticationPoliciesCard() {
                 </CardDescription>
               </div>
             </div>
-            <Badge variant="outline" className="text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
+            <Badge variant="outline" className="text-[15px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
               Active Defense
             </Badge>
           </div>
@@ -242,7 +241,7 @@ export function AuthenticationPoliciesCard() {
                       className="text-sm h-9 rounded-md sm:max-w-[240px] border-border shadow-xs"
                     />
                   </FormControl>
-                  <FormDescription className="text-[11px]">
+                  <FormDescription className="text-[15px]">
                     Failure threshold before temporary lockout.
                   </FormDescription>
                   <FormMessage />
@@ -268,7 +267,7 @@ export function AuthenticationPoliciesCard() {
                       className="text-sm h-9 rounded-md sm:max-w-[240px] border-border shadow-xs"
                     />
                   </FormControl>
-                  <FormDescription className="text-[11px]">
+                  <FormDescription className="text-[15px]">
                     Cool-off period before retry is unlocked.
                   </FormDescription>
                   <FormMessage />
@@ -282,7 +281,7 @@ export function AuthenticationPoliciesCard() {
             <ShieldAlert className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <span className="font-semibold block">Live Enforcement Simulation:</span>
-              <p className="leading-relaxed text-amber-800 dark:text-amber-300 text-[11px]">
+              <p className="leading-relaxed text-amber-800 dark:text-amber-300 text-[15px]">
                 Upon recording <strong>{attempts} consecutive failed login attempts</strong>, the target
                 account will be locked for <strong>{duration} minutes</strong>. Administrators can
                 manually unlock accounts in the User Administration console.

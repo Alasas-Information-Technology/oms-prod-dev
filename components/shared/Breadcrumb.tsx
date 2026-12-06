@@ -84,12 +84,12 @@ export function Breadcrumb({
           const isEllipsis = crumb.isEllipsis;
 
           return (
-            <React.Fragment key={crumb.href || crumb.label + index}>
+            <React.Fragment key={`${crumb.href || crumb.label}-${index}`}>
               {/* Separator */}
               {index > 0 && (
                 <li
                   aria-hidden="true"
-                  className="mx-2.5 text-foreground/60 dark:text-foreground/70 select-none text-sm font-semibold shrink-0"
+                  className="mx-1.5 sm:mx-2 text-muted-foreground/40 dark:text-muted-foreground/50 select-none text-xs font-semibold shrink-0"
                 >
                   /
                 </li>
@@ -131,7 +131,7 @@ export function Breadcrumb({
                     <TooltipProvider delayDuration={300}>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="text-[15px] font-medium text-foreground truncate block">
+                          <span className="text-xs sm:text-sm font-semibold text-foreground truncate block">
                             {crumb.label}
                           </span>
                         </TooltipTrigger>
@@ -141,7 +141,7 @@ export function Breadcrumb({
                       </Tooltip>
                     </TooltipProvider>
                   ) : (
-                    <span className="text-[15px] font-medium text-foreground truncate block">
+                    <span className="text-xs sm:text-sm font-semibold text-foreground truncate block">
                       {crumb.label}
                     </span>
                   )}

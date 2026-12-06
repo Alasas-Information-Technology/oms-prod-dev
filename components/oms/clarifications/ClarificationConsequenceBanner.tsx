@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ClarificationDetail } from "@/types/clarification";
 import { ConsequenceBanner } from "@/components/oms/clarification/ConsequenceBanner";
 

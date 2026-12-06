@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { CheckCircle2, AlertTriangle, XCircle, Clock, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -87,7 +86,7 @@ export function StatusTooltipIcon({
           className={cn(
             "inline-flex items-center justify-center gap-1.5 transition-colors cursor-help select-none",
             label
-              ? "px-2 py-0.5 rounded-full text-[11px] font-medium"
+              ? "px-2 py-0.5 rounded-sm text-[15px] font-medium"
               : "w-6 h-6 rounded-md",
             getContainerBg(),
             showBorder && "border",
@@ -99,12 +98,12 @@ export function StatusTooltipIcon({
         </div>
       </TooltipTrigger>
       <TooltipContent side="top" align="center" className="max-w-xs space-y-1 p-2.5 shadow-md">
-        <div className="flex items-center gap-1.5 font-semibold text-[12px] leading-tight">
+        <div className="flex items-center gap-1.5 font-semibold text-[15px] leading-tight">
           {renderIcon()}
           <span>{defaultTitle}</span>
         </div>
         {tooltipDescription && (
-          <p className="text-[11px] text-primary-foreground/80 leading-normal">
+          <p className="text-[15px] text-primary-foreground/80 leading-normal">
             {tooltipDescription}
           </p>
         )}

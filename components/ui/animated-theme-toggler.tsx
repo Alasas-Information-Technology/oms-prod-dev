@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { Icon, loadIcons } from "@iconify/react"
+import { Icon, loadIcons, type IconifyIcon } from "@iconify/react"
 
 import { cn } from "@/lib/utils"
 import { useTheme } from "next-themes"
@@ -19,6 +19,7 @@ export type TransitionVariant =
 
 interface AnimatedThemeTogglerProps extends React.ComponentPropsWithoutRef<"button"> {
   duration?: number
+  icons?: { light: IconifyIcon; dark: IconifyIcon }
   variant?: TransitionVariant
   /** When true, the transition expands from the viewport center instead of the button center. */
   fromCenter?: boolean
@@ -138,6 +139,7 @@ export const AnimatedThemeToggler = ({
   duration = 500,
   variant,
   fromCenter = false,
+  icons,
   ...props
 }: AnimatedThemeTogglerProps) => {
   const { setTheme, resolvedTheme } = useTheme()
@@ -149,8 +151,8 @@ export const AnimatedThemeToggler = ({
 
   // Preload animated icons into memory immediately on mount to prevent any animation latency
   useEffect(() => {
-    loadIcons(THEME_ICONS as unknown as string[])
-  }, [])
+    if (!icons) loadIcons(THEME_ICONS as unknown as string[])
+  }, [icons])
 
   useEffect(() => {
     const updateTheme = () => {
@@ -252,7 +254,7 @@ export const AnimatedThemeToggler = ({
       ref={buttonRef}
       onClick={toggleTheme}
       className={cn(
-        "h-8 w-8 p-0 text-primary/80! dark:text-foreground/80! hover:text-brand-teal! dark:hover:text-foreground! rounded-lg cursor-pointer hover:bg-white/10 dark:hover:bg-white/5 transition-colors",
+        "w-9 h-9 p-0 text-foreground/80 hover:text-foreground hover:bg-muted/60 rounded-md cursor-pointer transition-colors",
         className
       )}
       {...props}
@@ -260,7 +262,8 @@ export const AnimatedThemeToggler = ({
       {mounted && (
         <Icon
           key={isDark ? "theme-dark" : "theme-light"}
-          icon={iconName}
+          icon={icons ? (isDark ? icons.dark : icons.light) : iconName}
+          aria-hidden="true"
           className="h-[18px] w-[18px]"
         />
       )}

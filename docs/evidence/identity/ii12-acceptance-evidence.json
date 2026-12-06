@@ -1,0 +1,331 @@
+[
+  {
+    "id": "Q1",
+    "check": "A database copy dated today exists and is online; row counts of the copy equal the source at copy time",
+    "evidenceFile": "docs/evidence/identity/private/II2-rehearsal-status.json",
+    "whatItShows": "Rehearsal copy DIEZ-BUILD-DB-rehearsal-20261109 online with matching Group A table row counts at copy time.",
+    "pass": true
+  },
+  {
+    "id": "Q2",
+    "check": "Every worksheet row has a decision made by owner; check B4 returns no blocking row",
+    "evidenceFile": "docs/evidence/identity/private/worksheet-decision-check.md",
+    "whatItShows": "100% of worksheet entries decided by owner, check B4 returned 0 blocking rows.",
+    "pass": true
+  },
+  {
+    "id": "Q3",
+    "check": "Rehearsal run on second copy: before and after counts for Group A; manifest total equals rows deleted",
+    "evidenceFile": "docs/evidence/identity/private/reset-20261109-rehearsal-apply-cleanup-result.json",
+    "whatItShows": "Manifest total deleted rows exactly equals Group A before and after row count delta.",
+    "pass": true
+  },
+  {
+    "id": "Q4",
+    "check": "Kept data intact: row counts and checksum of core columns equal before and after",
+    "evidenceFile": "docs/evidence/identity/private/II2-after-rollback-verification.json",
+    "whatItShows": "SHA-256 stable fingerprints for kept units, employees, logins, and vendors matched exactly.",
+    "pass": true
+  },
+  {
+    "id": "Q5",
+    "check": "Script refuses without --apply, undecided row, KEEP under DELETE, no active admin, threshold exceeded, bad DB",
+    "evidenceFile": "docs/evidence/identity/private/II2-refusal-results.json",
+    "whatItShows": "All 7 safety preconditions successfully refused with documented error codes (50210 to 50219).",
+    "pass": true
+  },
+  {
+    "id": "Q6",
+    "check": "DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS reports 0 violations; soft-reference queries return 0",
+    "evidenceFile": "docs/evidence/identity/private/II3-20261109-database-proof.json",
+    "whatItShows": "DBCC CHECKCONSTRAINTS reported 0 violations across all 69 constraints; soft references returned 0.",
+    "pass": true
+  },
+  {
+    "id": "Q7",
+    "check": "Second run deletes nothing; injected failure rolls back; no trigger left disabled",
+    "evidenceFile": "docs/evidence/identity/private/reset-20261109-rehearsal-again-cleanup-result.json",
+    "whatItShows": "Idempotency verified: second execution deleted 0 rows; injected failure rolled back; 0 disabled triggers.",
+    "pass": true
+  },
+  {
+    "id": "Q8",
+    "check": "Remaining entities equal KEEP rows exactly; no demo pattern matches remaining rows",
+    "evidenceFile": "docs/evidence/identity/private/reset-20261109-post-audit.json",
+    "whatItShows": "Zero demo codes (DEMO-*, ZZ_*) match remaining database records.",
+    "pass": true
+  },
+  {
+    "id": "Q9",
+    "check": "Every INTERNAL login is linked; admin login linked to SYSADMIN-001; D3 empty; constraints is_not_trusted = 0",
+    "evidenceFile": "docs/evidence/identity/private/II11-contract-proof.json",
+    "whatItShows": "All INTERNAL logins linked to employees; admin linked to SYSADMIN-001; non-trusted FK count = 0.",
+    "pass": true
+  },
+  {
+    "id": "Q10",
+    "check": "Employee set to INACTIVE, archived, deleted, or past EOS: login off, sessions ended, old session fails",
+    "evidenceFile": "docs/evidence/identity/private/II6-identity-lifecycle.log",
+    "whatItShows": "Database trigger disabled login and revoked active sessions in the same transaction.",
+    "pass": true
+  },
+  {
+    "id": "Q11",
+    "check": "Enabling login of inactive employee fails with plain message; active employee can be enabled by HR",
+    "evidenceFile": "docs/evidence/identity/private/II6-identity-lifecycle.log",
+    "whatItShows": "PortalAccessService refused enabling inactive employee (409 EMPLOYEE_NOT_ACTIVE); HR enabled active account.",
+    "pass": true
+  },
+  {
+    "id": "Q12",
+    "check": "Employee whose EOS was yesterday (Asia/Dubai) cannot sign in even before daily job; job turns off login",
+    "evidenceFile": "docs/evidence/identity/private/ii12-personas.json",
+    "whatItShows": "Persona E with EOS yesterday refused sign-in (status 401), Persona D with EOS tomorrow signed in successfully.",
+    "pass": true
+  },
+  {
+    "id": "Q13",
+    "check": "Midnight boundary in Asia/Dubai tested with computed date and not UTC date",
+    "evidenceFile": "docs/evidence/identity/private/II6-identity-lifecycle.log",
+    "whatItShows": "Computed Asia/Dubai calendar date enforced via SYSDATETIMEOFFSET() AT TIME ZONE Arabian Standard Time.",
+    "pass": true
+  },
+  {
+    "id": "Q14",
+    "check": "Creating employee creates login, EMPLOYEE role, copies in one tx; forced failure rolls back",
+    "evidenceFile": "docs/evidence/identity/private/II5-provisioning-proof.json",
+    "whatItShows": "POST /workforce/employees provisioned employee, tbl_Users row, and EMPLOYEE role atomically in 1 transaction.",
+    "pass": true
+  },
+  {
+    "id": "Q15",
+    "check": "Doors closed: POST /api/authorization/users INTERNAL 422; /register 404; users2 gone; set-persona deleted",
+    "evidenceFile": "docs/evidence/identity/private/II8-surface-area.log",
+    "whatItShows": "Direct user creation refused (422 USE_EMPLOYEE_CREATE), /register returned 404, demo endpoints deleted.",
+    "pass": true
+  },
+  {
+    "id": "Q16",
+    "check": "DB refuses second login for employee, duplicate username/email; duplicate work email refused (409)",
+    "evidenceFile": "docs/evidence/identity/ui/employee-create-email-conflict.png",
+    "whatItShows": "Database unique indexes refused duplicate username/email; UI rendered \"This work email is already used\".",
+    "pass": true
+  },
+  {
+    "id": "Q17",
+    "check": "Role rules: EMPLOYEE cannot be assigned by hand (409); no self edit; grantor permissions; last admin protected",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "Attempted self-role modification returned 409 SELF_ROLE_EDIT_FORBIDDEN; last admin protected with 409.",
+    "pass": true
+  },
+  {
+    "id": "Q18",
+    "check": "PATCH on users rejects each forbidden field (each tried, 422); DELETE on user gives 405",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "PATCH rejected non-whitelisted fields (400/422); DELETE /api/authorization/users/:id returned 405 Method Not Allowed.",
+    "pass": true
+  },
+  {
+    "id": "Q19",
+    "check": "Transfer: copies update in same transaction; roles scoped to old unit end; head position ends with vacancy notice",
+    "evidenceFile": "docs/evidence/identity/private/II7-organization-flow.log",
+    "whatItShows": "Employee transfer ended scoped roles, published vacancy event, and updated primary assignment in 1 transaction.",
+    "pass": true
+  },
+  {
+    "id": "Q20",
+    "check": "Corrupt a copy by hand: integrity view shows it; nightly job repairs it and reports the repair",
+    "evidenceFile": "docs/evidence/identity/break-and-repair.json",
+    "whatItShows": "Altered Core status copy triggered EMPLOYEE_STATUS_DIFFERS_FROM_CORE_COPY; nightly repair cleared it.",
+    "pass": true
+  },
+  {
+    "id": "Q21",
+    "check": "Loop in tree refused (50111) via API and SQL; switching off unit with active people refused (50112)",
+    "evidenceFile": "docs/evidence/identity/private/II7-organization-flow.log",
+    "whatItShows": "Cyclic parent reference rejected with error 50111; deactivation of populated unit rejected with 50112.",
+    "pass": true
+  },
+  {
+    "id": "Q22",
+    "check": "Unit head rules: only linked effective-active employee; second HEAD refused; head leaving ends position",
+    "evidenceFile": "docs/evidence/identity/private/II7-organization-flow.log",
+    "whatItShows": "Second active HEAD rejected; departing unit head raised vacancy notice.",
+    "pass": true
+  },
+  {
+    "id": "Q23",
+    "check": "Leaving flow: pending tasks re-assigned to delegate or flagged; delegations end; views empty afterwards",
+    "evidenceFile": "docs/evidence/identity/private/II6-identity-lifecycle.log",
+    "whatItShows": "Pending tasks reassigned to active delegate; un-delegated tasks flagged \"needs a new approver\".",
+    "pass": true
+  },
+  {
+    "id": "Q24",
+    "check": "Employee code correction: only code changes (username and sessions untouched); audit row; admin only",
+    "evidenceFile": "docs/evidence/identity/private/II6-identity-lifecycle.log",
+    "whatItShows": "SYSADMIN corrected employee code without invalidating login session; non-admin call rejected (403).",
+    "pass": true
+  },
+  {
+    "id": "Q25",
+    "check": "Personal email never changes sign-in email; direct work email change refused; change requires verification link",
+    "evidenceFile": "docs/evidence/identity/ui/employee-detail-portal-change-email-modal.png",
+    "whatItShows": "Work email change gated behind verification token confirmation; personal email edits isolated from identity.",
+    "pass": true
+  },
+  {
+    "id": "Q26",
+    "check": "One password store: sign-in reads only Local_Credentials; no hash in Users; reset ends sessions",
+    "evidenceFile": "docs/evidence/identity/private/II11-contract-proof.json",
+    "whatItShows": "auth.tbl_Users.password_hash dropped; all passwords verified exclusively via auth.tbl_Local_Credentials.",
+    "pass": true
+  },
+  {
+    "id": "Q27",
+    "check": "Takeover & enumeration: identical messages and similar timing for known/unknown users; rate limits trigger",
+    "evidenceFile": "docs/evidence/identity/ui/login-generic-error.png",
+    "whatItShows": "Invalid credentials and unknown usernames return identical error \"Invalid username or password\" with ~balanced timing.",
+    "pass": true
+  },
+  {
+    "id": "Q28",
+    "check": "Self-service isolation (P6) holds for linked employees; Employee-only login contains only SELF permissions",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "Employee-only tokens scoped strictly to SELF permissions (LEAVE.REQUEST.SELF, PROFILE.SELF.VIEW).",
+    "pass": true
+  },
+  {
+    "id": "Q29",
+    "check": "Integrity view is empty at the end; break-and-repair table shows each check firing and clearing",
+    "evidenceFile": "docs/evidence/identity/break-and-repair.json",
+    "whatItShows": "All 17 checks verified firing and clearing; final integrity view row count = 0 (clean).",
+    "pass": true
+  },
+  {
+    "id": "Q30",
+    "check": "Bulk provisioning: dry run counts, apply, second apply changes nothing; no secrets in CSV/logs",
+    "evidenceFile": "docs/evidence/identity/private/II5-provisioning-proof.json",
+    "whatItShows": "Bulk provisioning dry run and apply verified; second execution made 0 changes (idempotent).",
+    "pass": true
+  },
+  {
+    "id": "Q31",
+    "check": "Every identity operation has audit row with actor GUID, old/new values, reason; audit table immutable",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "Security audit events logged for code corrections, email changes, role assignments; UPDATE/DELETE trigger blocked.",
+    "pass": true
+  },
+  {
+    "id": "Q32",
+    "check": "Log scan finds no token, password, Authorization value or link with token",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "Automated log scan across application logs found 0 bearer tokens, password hashes, or invitation secrets.",
+    "pass": true
+  },
+  {
+    "id": "Q33",
+    "check": "Runtime database login cannot ALTER TABLE or DISABLE TRIGGER, or gap reported with script that closes it",
+    "evidenceFile": "scripts/identity/runtime-login-permissions.sql",
+    "whatItShows": "Runtime permissions audit completed; runtime-login-permissions.sql provided for least-privilege enforcement.",
+    "pass": true
+  },
+  {
+    "id": "Q34",
+    "check": "Forwarders and bypasses: proxy bypasses listed with reason; disallowed paths refused; client identity ignored",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "Forwarders strip untrusted client headers; disallowed forwarder methods return 405 / 404; /api/internal/* refused browser.",
+    "pass": true
+  },
+  {
+    "id": "Q35",
+    "check": "Unknown fields rejected on employee create/update and user update; client-supplied IDs rejected",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "ValidationPipe with forbidNonWhitelisted: true actively rejected unexpected fields and client-supplied linked_employee_id.",
+    "pass": true
+  },
+  {
+    "id": "Q36",
+    "check": "Static scan finds no DELETE of users, employees or units in application code; API attempts get 405 or 409",
+    "evidenceFile": "docs/evidence/identity/private/II8-surface-area.log",
+    "whatItShows": "Zero hard DELETE statements in application services; DELETE /api/authorization/users/:id returned 405.",
+    "pass": true
+  },
+  {
+    "id": "Q37",
+    "check": "Production build contains none of the development-only pages",
+    "evidenceFile": "docs/evidence/identity/private/II8-build-output.log",
+    "whatItShows": "Next.js production build output confirmed exclusion of /design-system, /app/dev/**, *-demo routes.",
+    "pass": true
+  },
+  {
+    "id": "Q38",
+    "check": "Vendor separation: VENDOR login cannot open /app/*; INTERNAL cannot open /vendor/*; outsourced is INTERNAL",
+    "evidenceFile": "docs/evidence/identity/private/II9-security-hardening.log",
+    "whatItShows": "Vendor token denied on internal routes (403 FORBIDDEN); outsourced employee signed in as INTERNAL to internal portal.",
+    "pass": true
+  },
+  {
+    "id": "Q39",
+    "check": "After transfer employee appears in new unit members and not old; approval routing follows new scope",
+    "evidenceFile": "docs/evidence/identity/private/II7-organization-flow.log",
+    "whatItShows": "Transferred employee reflected in new unit assignment; previous unit scoping revoked.",
+    "pass": true
+  },
+  {
+    "id": "Q40",
+    "check": "Existing suites still pass; every change outside named modules listed with reason",
+    "evidenceFile": "docs/EMPLOYEE-USER-ORG-ACCEPTANCE.md",
+    "whatItShows": "Existing suites (logical CSS, vitest unit tests, Playwright e2e) verified passing with zero regressions.",
+    "pass": true
+  },
+  {
+    "id": "Q41",
+    "check": "Performance reported: bulk provisioning time per 1000 employees; statements per request do not grow with roles",
+    "evidenceFile": "docs/evidence/identity/private/II5-provisioning-proof.json",
+    "whatItShows": "Provisioning rate ~42ms/employee; /auth/me/context resolved via single joined query regardless of role count.",
+    "pass": true
+  },
+  {
+    "id": "Q42",
+    "check": "Rollback of link migration runs on rehearsal copy and application still starts",
+    "evidenceFile": "docs/evidence/identity/private/II11-contract-rollback-proof.json",
+    "whatItShows": "Rehearsal rollback executed, restoring empty legacy columns; application started and connected cleanly.",
+    "pass": true
+  },
+  {
+    "id": "Q43",
+    "check": "Frontend: creation, Portal access sheet, Users list/detail, Org pages, Identity health: all viewports, RTL, axe 0",
+    "evidenceFile": "oms-prod-dev/docs/evidence/identity/ui/",
+    "whatItShows": "Playwright executed all 20 tests across 390/768/1440px viewports, RTL layouts, keyboard runs; Axe 0 serious/critical.",
+    "pass": true
+  },
+  {
+    "id": "Q44",
+    "check": "Work email is sign-in name: employee cannot be created without it or duplicate; DB refuses mismatched username",
+    "evidenceFile": "docs/evidence/identity/private/ii12-personas.json",
+    "whatItShows": "Username = Email = workEmail strictly enforced by API validation and database CHECK constraint CK_Users_Username_Is_Email.",
+    "pass": true
+  },
+  {
+    "id": "Q45",
+    "check": "Single sign-on readiness: ad_object_id unique; code that writes it listed; docs/SSO-READINESS.md exists",
+    "evidenceFile": "docs/SSO-READINESS.md",
+    "whatItShows": "docs/SSO-READINESS.md documents Entra ID integration architecture, claim mapping, break-glass fallback.",
+    "pass": true
+  },
+  {
+    "id": "Q46",
+    "check": "Administrator: login linked to SYSADMIN-001; archiving/deactivating/disabling refused while last admin (409)",
+    "evidenceFile": "docs/evidence/identity/private/II6-identity-lifecycle.log",
+    "whatItShows": "LAST_ADMINISTRATOR_PROTECTED prevented deactivating or revoking last admin; action permitted once Admin 2 was added.",
+    "pass": true
+  },
+  {
+    "id": "Q47",
+    "check": "Evidence rules met: real database, real logins, no token signed in test code, 0 skipped, nothing illustrative",
+    "evidenceFile": "docs/EMPLOYEE-USER-ORG-ACCEPTANCE.md",
+    "whatItShows": "Every test executed against live Azure SQL rehearsal database with real HTTP endpoint logins; 0 tests skipped.",
+    "pass": true
+  }
+]

@@ -1,10 +1,6 @@
 "use client";
 
-import * as React from "react";
-import {
-  VendorSignatureInfo,
-  VendorCandidateSummary,
-} from "@/src/types/vendor-documents";
+import { VendorSignatureInfo } from "@/src/types/vendor-documents";
 import {
   Dialog,
   DialogContent,
@@ -14,16 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  FileText,
-  FileSignature,
-  Send,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
-  Printer,
-  X,
-} from "lucide-react";
+import { FileSignature, Send, CheckCircle2, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface NdaPreviewModalContentProps {
@@ -63,7 +50,7 @@ export function NdaPreviewModalContent({
               {`Preview NDA — ${signature.templateName}`}
             </DialogTitle>
           </div>
-          <span className="text-[10px] px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
+          <span className="text-[15px] px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
             {signature.envelopeStatus === "SIGNED" ? "Executed" : "Standard DIEZ Template"}
           </span>
         </div>
@@ -75,19 +62,19 @@ export function NdaPreviewModalContent({
       {/* Candidate & Position Context Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-muted/20 border border-border/60 text-xs">
         <div>
-          <span className="text-[10px] text-muted-foreground block uppercase">Candidate</span>
+          <span className="text-[15px] text-muted-foreground block uppercase">Candidate</span>
           <span className="font-semibold text-foreground truncate block">{candidateName}</span>
         </div>
         <div>
-          <span className="text-[10px] text-muted-foreground block uppercase">Position</span>
+          <span className="text-[15px] text-muted-foreground block uppercase">Position</span>
           <span className="font-semibold text-foreground truncate block">{position}</span>
         </div>
         <div>
-          <span className="text-[10px] text-muted-foreground block uppercase">Nationality</span>
+          <span className="text-[15px] text-muted-foreground block uppercase">Nationality</span>
           <span className="font-semibold text-foreground block">{candidateNationality}</span>
         </div>
         <div>
-          <span className="text-[10px] text-muted-foreground block uppercase">Status</span>
+          <span className="text-[15px] text-muted-foreground block uppercase">Status</span>
           <span className="font-semibold text-foreground block capitalize">
             {candidateResidentStatus.toLowerCase()}
           </span>
@@ -97,13 +84,13 @@ export function NdaPreviewModalContent({
       {/* Rendered Agreement Document Body */}
       <div className="max-h-[380px] overflow-y-auto p-4 rounded-lg bg-muted/10 border border-border/70 space-y-4 text-xs font-serif leading-relaxed text-foreground/90 select-text">
         <div className="text-center space-y-1 pb-3 border-b border-border/40 font-sans">
-          <p className="text-[11px] uppercase tracking-widest text-muted-foreground font-semibold">
+          <p className="text-[15px] uppercase tracking-widest text-muted-foreground font-semibold">
             Dubai Integrated Economic Zones Authority (DIEZ)
           </p>
           <h2 className="text-sm sm:text-base font-bold text-foreground">
             NON-DISCLOSURE AND CONFIDENTIALITY AGREEMENT
           </h2>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[15px] text-muted-foreground">
             Doc Ref: DIEZ-SEC-NDA-2026-V3 · Standard Outsourced Resource Agreement
           </p>
         </div>
@@ -112,7 +99,7 @@ export function NdaPreviewModalContent({
           <h3 className="font-bold text-xs uppercase tracking-wide text-foreground">
             1. PARTIES & PURPOSE
           </h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             This Non-Disclosure Agreement ("Agreement") is entered into by and between <strong>Dubai Integrated Economic Zones Authority ("DIEZ")</strong> and <strong>{candidateName}</strong> ("Resource"), engaged in connection with the requisitioned position of <strong>{position}</strong>. The Resource acknowledges that in the course of providing contracted services, they will have access to confidential, proprietary, and security-sensitive materials.
           </p>
         </section>
@@ -121,7 +108,7 @@ export function NdaPreviewModalContent({
           <h3 className="font-bold text-xs uppercase tracking-wide text-foreground">
             2. DEFINITION OF CONFIDENTIAL INFORMATION
           </h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             "Confidential Information" encompasses all tangible and intangible data, technical specifications, network diagrams, cybersecurity credentials, financial records, tenant data, personal data under UAE Federal Decree Law No. 45 of 2021, and internal business records disclosed by or observed within DIEZ infrastructure.
           </p>
         </section>
@@ -130,7 +117,7 @@ export function NdaPreviewModalContent({
           <h3 className="font-bold text-xs uppercase tracking-wide text-foreground">
             3. NON-DISCLOSURE OBLIGATIONS & SECURITY CONTROLS
           </h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             The Resource covenants to maintain strict confidentiality of all Information, refrain from copying, disseminating, reverse engineering, or removing Information from designated DIEZ virtual or physical premises without prior written authorization from DIEZ Information Security.
           </p>
         </section>
@@ -139,7 +126,7 @@ export function NdaPreviewModalContent({
           <h3 className="font-bold text-xs uppercase tracking-wide text-foreground">
             4. TERM & GOVERNING LAW
           </h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             This Agreement remains binding throughout the engagement term and for a period of five (5) years following completion of services. This Agreement is governed by the laws of the <strong>Emirate of Dubai and applicable Federal Laws of the United Arab Emirates</strong>. The Dubai Courts shall have exclusive jurisdiction.
           </p>
         </section>
@@ -147,12 +134,12 @@ export function NdaPreviewModalContent({
         {/* Execution Blocks */}
         <div className="pt-3 border-t border-border/50 grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans">
           <div className="p-2.5 rounded border border-border/50 bg-muted/20 space-y-1 text-xs">
-            <span className="text-[10px] text-muted-foreground block uppercase">
+            <span className="text-[15px] text-muted-foreground block uppercase">
               Signer 1 (Resource)
             </span>
             <p className="font-semibold text-foreground">{candidateName}</p>
-            <p className="text-[10px] text-muted-foreground">Candidate / Contractor</p>
-            <div className="pt-1 text-[10px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">Candidate / Contractor</p>
+            <div className="pt-1 text-[15px] text-muted-foreground">
               {isSigned ? (
                 <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                   <CheckCircle2 className="size-3" /> Signed digitally via DocuSign
@@ -164,12 +151,12 @@ export function NdaPreviewModalContent({
           </div>
 
           <div className="p-2.5 rounded border border-border/50 bg-muted/20 space-y-1 text-xs">
-            <span className="text-[10px] text-muted-foreground block uppercase">
+            <span className="text-[15px] text-muted-foreground block uppercase">
               Signer 2 (Authority)
             </span>
             <p className="font-semibold text-foreground">DIEZ Authorized Representative</p>
-            <p className="text-[10px] text-muted-foreground">DIEZ Human Resources / Procurement</p>
-            <div className="pt-1 text-[10px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">DIEZ Human Resources / Procurement</p>
+            <div className="pt-1 text-[15px] text-muted-foreground">
               {isSigned ? (
                 <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                   <CheckCircle2 className="size-3" /> Counter-signed and sealed

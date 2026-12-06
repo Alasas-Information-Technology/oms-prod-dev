@@ -20,11 +20,7 @@ import {
   VendorDocumentSubmitResponse,
   VendorDocumentsApiError,
 } from "@/src/types/vendor-documents";
-import {
-  MOCK_VENDOR_DOCUMENTS_FIXTURES,
-  FIXTURE_VENDOR_DOCUMENTS_REFERENCE,
-  getVendorDocumentsFixture,
-} from "./fixtures";
+import { MOCK_VENDOR_DOCUMENTS_FIXTURES, getVendorDocumentsFixture } from "./fixtures";
 import { useDebounce } from "@/hooks/useDebounce";
 
 /**

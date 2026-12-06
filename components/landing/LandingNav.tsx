@@ -72,7 +72,7 @@ export function LandingNav() {
           </nav>
 
           <div className="hidden lg:flex items-center gap-4">
-            <Button asChild className="rounded-full h-11 px-8 shadow-md shadow-primary/20 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+            <Button asChild className="rounded-md px-8 shadow-md shadow-primary/20 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
               <Link href="/login">Access Portal</Link>
             </Button>
           </div>
@@ -109,7 +109,7 @@ export function LandingNav() {
                   {link.name}
                 </Link>
               ))}
-              <Button asChild className="rounded-full w-full h-12 mt-4 shadow-md">
+              <Button asChild className="rounded-md w-full mt-4 shadow-md">
                 <Link href="/login">Access Portal</Link>
               </Button>
             </div>

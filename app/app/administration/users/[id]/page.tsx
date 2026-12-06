@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { PageBarActions, usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
+import { PageBarActions, PageBarBreadcrumbs, usePageBarDispatch } from "@/components/ui/layouts/page-bar-context";
 import { AddOverrideDialog } from "@/components/users/AddOverrideDialog";
 import { CreateDelegationDialog } from "@/components/users/CreateDelegationDialog";
 import { EditUserDialog } from "@/components/users/EditUserDialog";
@@ -101,7 +101,6 @@ function UserDetailPageContent() {
   const [isAddOverrideOpen, setIsAddOverrideOpen] = React.useState(false);
   const [isCreateDelegationOpen, setIsCreateDelegationOpen] = React.useState(false);
   const [isForceChangePasswordOpen, setIsForceChangePasswordOpen] = React.useState(false);
-  const [copiedField, setCopiedField] = React.useState<string | null>(null);
 
   // Immediate Action Dialogs (Moved into UserProfileCard, only keeping unused state references to not break existing callbacks for now, will clean up)
   const [showDeactivateConfirm, setShowDeactivateConfirm] = React.useState(false);
@@ -137,7 +136,7 @@ function UserDetailPageContent() {
 
   const { data: effectivePerms, isLoading: isPermsLoading, refetch: refetchPerms } =
     useEffectivePermissions(userId);
-  const { data: delegationsData, refetch: refetchDelegations } = useUserDelegations(userId);
+  const { data: delegationsData } = useUserDelegations(userId);
   const delegations: IDelegationDto[] = Array.isArray(delegationsData)
     ? delegationsData
     : Array.isArray((delegationsData as any)?.data)
@@ -300,18 +299,6 @@ function UserDetailPageContent() {
     if (Array.isArray((effectivePerms as any).data)) return (effectivePerms as any).data.length;
     return 0;
   }, [effectivePerms]);
-
-  const invitationSentDate = React.useMemo(() => {
-    if (!user?.createdAt) return null;
-    try {
-      const parsed = new Date(user.createdAt);
-      return !isNaN(parsed.getTime())
-        ? formatDistanceToNow(parsed, { addSuffix: true })
-        : null;
-    } catch {
-      return null;
-    }
-  }, [user?.createdAt]);
 
   // Mutations
   const deactivateMutation = useDeactivateUser();
@@ -531,21 +518,6 @@ function UserDetailPageContent() {
   };
 
   // Immediate Action Handlers (Overview Tab)
-  const handleToggleActive = async (checked: boolean) => {
-    if (!checked) {
-      setShowDeactivateConfirm(true);
-    } else {
-      try {
-        await reactivateMutation.mutateAsync(userId);
-        toast.success(`Access turned on for ${displayName}.`);
-        refetchUser();
-      } catch (err: any) {
-        const errorCode = err?.response?.data?.code || err?.code;
-        toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
-      }
-    }
-  };
-
   const handleConfirmDeactivate = async () => {
     try {
       setShowDeactivateConfirm(false);
@@ -562,17 +534,6 @@ function UserDetailPageContent() {
     try {
       await unlockMutation.mutateAsync(userId);
       toast.success(`Account unlocked for ${displayName}.`);
-      refetchUser();
-    } catch (err: any) {
-      const errorCode = err?.response?.data?.code || err?.code;
-      toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
-    }
-  };
-
-  const handleResendInvite = async () => {
-    try {
-      await inviteMutation.mutateAsync({ id: userId, resend: true });
-      toast.success(`Onboarding invitation re-sent to ${user?.email}.`);
       refetchUser();
     } catch (err: any) {
       const errorCode = err?.response?.data?.code || err?.code;
@@ -598,15 +559,6 @@ function UserDetailPageContent() {
     } catch (err: any) {
       const errorCode = err?.response?.data?.code || err?.code;
       toast.error(getPlainErrorMessage(errorCode, err?.response?.data?.message || err?.message));
-    }
-  };
-
-  const copyToClipboard = (text: string, fieldName: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedField(fieldName);
-      toast.success(`Copied ${fieldName} to clipboard`);
-      setTimeout(() => setCopiedField(null), 2000);
     }
   };
 
@@ -637,7 +589,7 @@ function UserDetailPageContent() {
             The requested account could not be found or is no longer available in the organizational directory.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm" className="gap-2 text-xs rounded-md h-9">
+        <Button asChild variant="outline" size="sm" className="gap-2 text-xs rounded-md">
           <Link href="/app/administration/users">
             <ArrowLeft className="size-3.5" />
             Back to people list
@@ -647,37 +599,44 @@ function UserDetailPageContent() {
     );
   }
 
-  const initials =
-    (user.profile?.firstName?.[0] || "") + (user.profile?.lastName?.[0] || "") ||
-    user.username.substring(0, 2).toUpperCase();
-
   const userStatus = computeUserStatus(user);
-  const isLocked = userStatus === "LOCKED";
-  const isInvited = userStatus === "INVITED";
-  const isActive = Boolean(user.isActive);
 
   const activeRoleList = serverRoles.filter((r) => r.isActive !== false);
   const primaryRoleCode = activeRoleList[0]?.roleCode || user.roles?.[0];
   const activeRolesCount = activeRoleList.length;
 
   const activeScopeList = serverScopes.filter((s) => s.isActive !== false);
-  const primaryScope = activeScopeList[0];
   const activeScopesCount = activeScopeList.length;
 
   const activeDelegationsList = delegations.filter((d: IDelegationDto) => d.isActive);
   const delegationsCount = activeDelegationsList.length;
 
   const canManageActive = can("USER.DEACTIVATE") || can("USER.REACTIVATE");
-  const canUnlock = can("USER.UNLOCK");
-  const canInvite = can("USER.INVITE");
-  const canResetPassword = can("USER.RESET_PASSWORD");
-  const canRevokeSessions = can("USER.UPDATE") || can("USER.DEACTIVATE");
 
   return (
     <div className="p-6 space-y-6 animate-in fade-in-50 duration-200">
+      <PageBarBreadcrumbs
+        crumbs={[
+          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Users", href: "/app/administration/users" },
+          { label: displayName || "User Profile", isCurrent: true },
+        ]}
+      />
       {/* Action Injection into Shell Page Bar */}
       <PageBarActions>
         <div className="flex items-center gap-2">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs rounded-md gap-1.5 cursor-pointer font-medium hover:bg-muted"
+          >
+            <Link href={`/app/administration/users?selected=${userId}`}>
+              <ArrowLeft className="size-3.5 text-muted-foreground" />
+              Back to users
+            </Link>
+          </Button>
+
           {/* Staged Tab Dirty Actions */}
           {isCurrentTabDirty && (
             <div className="flex items-center gap-2 animate-in fade-in-50">
@@ -687,7 +646,7 @@ function UserDetailPageContent() {
                 size="sm"
                 onClick={handleDiscardCurrentTab}
                 disabled={isSaving}
-                className="h-9 text-xs rounded-md cursor-pointer"
+                className="text-xs rounded-md cursor-pointer"
               >
                 Cancel
               </Button>
@@ -696,7 +655,7 @@ function UserDetailPageContent() {
                 size="sm"
                 onClick={handleSaveCurrentTab}
                 disabled={isSaving}
-                className="h-9 text-xs rounded-md shadow-xs gap-1.5 font-semibold cursor-pointer"
+                className="text-xs rounded-md shadow-xs gap-1.5 font-semibold cursor-pointer"
               >
                 <Save className="size-3.5" />
                 {isSaving ? "Saving..." : "Save changes"}
@@ -755,7 +714,7 @@ function UserDetailPageContent() {
                   headerAction={
                     <button
                       type="button"
-                      className="text-primary hover:underline text-[13px] font-medium flex items-center gap-1"
+                      className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1"
                       onClick={() => handleTabChange("activity")}
                     >
                       See all <ChevronRight className="size-3" />
@@ -788,6 +747,54 @@ function UserDetailPageContent() {
                         </span>
                         <span className="font-medium">Failed sign-in attempt</span>
                       </div>
+                    </UserPanelRow>
+                  )}
+                </UserPanelCard>
+
+                {/* Linked Employee Card */}
+                <UserPanelCard
+                  title="Linked Employee"
+                  headerAction={
+                    (user.linkedEmployeeId || user.employeeId) ? (
+                      <Link
+                        href={`/app/employees/${encodeURIComponent(user.linkedEmployeeId || user.employeeId || "")}`}
+                        className="text-primary hover:underline text-[15px] font-medium flex items-center gap-1 cursor-pointer"
+                        data-testid="view-linked-employee-link"
+                      >
+                        View employee profile <ChevronRight className="size-3" />
+                      </Link>
+                    ) : null
+                  }
+                >
+                  {(user.linkedEmployeeId || user.employeeId) ? (
+                    <>
+                      <UserPanelRow>
+                        <span className="text-muted-foreground w-1/3">Employee Code</span>
+                        <span className="w-2/3 text-foreground font-medium font-mono" data-testid="detail-linked-employee-code">
+                          {user.linkedEmployeeCode || user.employeeId || "—"}
+                        </span>
+                      </UserPanelRow>
+                      <UserPanelRow>
+                        <span className="text-muted-foreground w-1/3">Employee Name</span>
+                        <span className="w-2/3 text-foreground font-medium" data-testid="detail-linked-employee-name">
+                          {user.linkedEmployeeName || displayName}
+                        </span>
+                      </UserPanelRow>
+                      {user.identityExceptionReason && (
+                        <UserPanelRow>
+                          <span className="text-muted-foreground w-1/3">Identity Exception</span>
+                          <span className="w-2/3 text-rose-700 font-medium">
+                            {user.identityExceptionReason}
+                          </span>
+                        </UserPanelRow>
+                      )}
+                    </>
+                  ) : (
+                    <UserPanelRow>
+                      <span className="text-muted-foreground w-1/3">Status</span>
+                      <span className="w-2/3 text-amber-700 font-medium">
+                        No employee is linked to this account.
+                      </span>
                     </UserPanelRow>
                   )}
                 </UserPanelCard>
@@ -836,20 +843,9 @@ function UserDetailPageContent() {
                   )}
                 </UserPanelCard>
 
-                {/* Details */}
+                {/* Details (Read-only) */}
                 <UserPanelCard
                   title="Details"
-                  headerAction={
-                    can("USER.UPDATE") ? (
-                      <button
-                        type="button"
-                        className="text-primary hover:underline text-[13px] font-medium flex items-center gap-1 cursor-pointer"
-                        onClick={() => setIsEditOpen(true)}
-                      >
-                        <Edit className="size-3" /> Edit
-                      </button>
-                    ) : null
-                  }
                 >
                   <UserPanelRow>
                     <span className="text-muted-foreground w-1/3">Full Name</span>

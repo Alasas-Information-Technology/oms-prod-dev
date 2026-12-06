@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Lock, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePermission } from "@/hooks/usePermission";
@@ -48,7 +47,7 @@ export function PeriodClosedNotice({
           variant="outline"
           size="sm"
           onClick={onRequestReopen}
-          className="rounded-md text-xs h-8 gap-1.5 font-semibold shrink-0 cursor-pointer"
+          className="rounded-md text-xs gap-1.5 font-semibold shrink-0 cursor-pointer"
         >
           <RotateCcw className="size-3.5" />
           <span>Request Reopening</span>

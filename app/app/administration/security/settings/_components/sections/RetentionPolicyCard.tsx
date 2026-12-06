@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useFormContext } from "react-hook-form";
 import {
   FileText,
@@ -40,11 +39,11 @@ export function RetentionPolicyCard() {
   ];
 
   return (
-    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+    <Card className="rounded-xl border border-border bg-card shadow-none">
       <CardHeader className="pb-4 border-b border-border/50">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+            <div className="size-8 shrink-0 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
               <Database className="size-4" />
             </div>
             <div>
@@ -56,7 +55,7 @@ export function RetentionPolicyCard() {
               </CardDescription>
             </div>
           </div>
-          <Badge variant="outline" className="text-[10px] font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30">
+          <Badge variant="outline" className="text-[15px] font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30">
             UAE Data Compliance
           </Badge>
         </div>
@@ -75,7 +74,7 @@ export function RetentionPolicyCard() {
                     <FileText className="size-3.5 text-purple-500" />
                     <span>Security Events Retention (Days)</span>
                   </FormLabel>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     ~{(field.value / 365).toFixed(1)} yrs
                   </span>
                 </div>
@@ -105,7 +104,7 @@ export function RetentionPolicyCard() {
                     ))}
                   </div>
                 </div>
-                <FormDescription className="text-[11px]">
+                <FormDescription className="text-[15px]">
                   Retention for SOC incidents, token replays, and lockouts (1 – 3650 days).
                 </FormDescription>
                 <FormMessage />
@@ -124,7 +123,7 @@ export function RetentionPolicyCard() {
                     <Clock className="size-3.5 text-blue-500" />
                     <span>Login History Retention (Days)</span>
                   </FormLabel>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     ~{(field.value / 365).toFixed(1)} yrs
                   </span>
                 </div>
@@ -154,7 +153,7 @@ export function RetentionPolicyCard() {
                     ))}
                   </div>
                 </div>
-                <FormDescription className="text-[11px]">
+                <FormDescription className="text-[15px]">
                   Historical records of successful user authentications.
                 </FormDescription>
                 <FormMessage />
@@ -173,7 +172,7 @@ export function RetentionPolicyCard() {
                     <Clock className="size-3.5 text-zinc-500" />
                     <span>Logout History Retention (Days)</span>
                   </FormLabel>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     ~{(field.value / 365).toFixed(1)} yrs
                   </span>
                 </div>
@@ -203,7 +202,7 @@ export function RetentionPolicyCard() {
                     ))}
                   </div>
                 </div>
-                <FormDescription className="text-[11px]">
+                <FormDescription className="text-[15px]">
                   Archived session closure and revocation events.
                 </FormDescription>
                 <FormMessage />
@@ -222,7 +221,7 @@ export function RetentionPolicyCard() {
                     <Calendar className="size-3.5 text-red-500" />
                     <span>Failed Login Retention (Days)</span>
                   </FormLabel>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     ~{(field.value / 365).toFixed(1)} yrs
                   </span>
                 </div>
@@ -252,7 +251,7 @@ export function RetentionPolicyCard() {
                     ))}
                   </div>
                 </div>
-                <FormDescription className="text-[11px]">
+                <FormDescription className="text-[15px]">
                   Suspicious attempt history used for security anomaly models.
                 </FormDescription>
                 <FormMessage />

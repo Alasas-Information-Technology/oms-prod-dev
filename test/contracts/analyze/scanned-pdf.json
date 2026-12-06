@@ -1,0 +1,89 @@
+{
+  "fixture": "scanned.pdf",
+  "typeCode": "PASSPORT",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "faf664bb-004e-4bd8-ab1e-3c00a0eb76c2",
+  "capturedAt": "2026-11-05T05:04:10.732Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": true,
+      "documentTypeSuggestion": {
+        "code": "PASSPORT",
+        "confidence": 0.98
+      },
+      "fields": {
+        "documentNumber": {
+          "value": "P12345678",
+          "source": "MRZ",
+          "verified": true,
+          "confidence": 1
+        },
+        "issueDate": {
+          "value": "2020-01-15",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.88
+        },
+        "expiryDate": {
+          "value": "2030-01-14",
+          "source": "MRZ",
+          "verified": true,
+          "confidence": 1
+        }
+      },
+      "holder": {
+        "name": "DOE, JOHN",
+        "firstName": "JOHN",
+        "lastName": "DOE",
+        "dateOfBirth": "1985-01-01",
+        "nationality": "GBR",
+        "gender": "M"
+      },
+      "warnings": [
+        {
+          "code": "MRZ_COMPOSITE_FAILED",
+          "message": "MRZ composite checksum failed validation (expected 6, found <)"
+        }
+      ],
+      "regions": [
+        {
+          "field": "mrz",
+          "page": 1,
+          "x": 0.05,
+          "y": 0.75,
+          "w": 0.9,
+          "h": 0.2
+        },
+        {
+          "field": "issueDate",
+          "page": 1,
+          "x": 0.1,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "expiryDate",
+          "page": 1,
+          "x": 0.5,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        }
+      ],
+      "durationMs": 3409,
+      "stagingId": "faf664bb-004e-4bd8-ab1e-3c00a0eb76c2"
+    },
+    "meta": {
+      "correlationId": "df940d2f-9f91-4c64-87c2-9b719a0bca35",
+      "timestamp": "2026-11-05T05:04:10.728Z",
+      "durationMs": 2,
+      "path": "/api/v1/workforce/employee-files/staging/faf664bb-004e-4bd8-ab1e-3c00a0eb76c2/analyze"
+    }
+  }
+}

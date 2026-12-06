@@ -1,0 +1,71 @@
+{
+  "fixture": "emirates_id_back.png",
+  "typeCode": "EMIRATES_ID",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "f1ddb748-04f4-445a-be9b-15bdfd8037b0",
+  "capturedAt": "2026-11-05T05:03:58.338Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": true,
+      "documentTypeSuggestion": {
+        "code": "EMIRATES_ID",
+        "confidence": 0.98
+      },
+      "fields": {
+        "documentNumber": {
+          "value": "784198512",
+          "source": "MRZ",
+          "verified": true,
+          "confidence": 1
+        },
+        "issueDate": null,
+        "expiryDate": {
+          "value": "2026-05-09",
+          "source": "MRZ",
+          "verified": true,
+          "confidence": 1
+        }
+      },
+      "holder": {
+        "name": "AL MANSOORI, AHMED",
+        "firstName": "AHMED",
+        "lastName": "AL MANSOORI",
+        "dateOfBirth": "1985-01-01",
+        "nationality": "ARE",
+        "gender": "M"
+      },
+      "warnings": [],
+      "regions": [
+        {
+          "field": "mrz",
+          "page": 1,
+          "x": 0.05,
+          "y": 0.65,
+          "w": 0.9,
+          "h": 0.3
+        },
+        {
+          "field": "mrz",
+          "page": 1,
+          "x": 0.05,
+          "y": 0.65,
+          "w": 0.9,
+          "h": 0.3
+        }
+      ],
+      "durationMs": 1837,
+      "stagingId": "f1ddb748-04f4-445a-be9b-15bdfd8037b0"
+    },
+    "meta": {
+      "correlationId": "3458e74b-c424-4df2-b328-eca65444bc08",
+      "timestamp": "2026-11-05T05:03:58.334Z",
+      "durationMs": 2,
+      "path": "/api/v1/workforce/employee-files/staging/f1ddb748-04f4-445a-be9b-15bdfd8037b0/analyze"
+    }
+  }
+}

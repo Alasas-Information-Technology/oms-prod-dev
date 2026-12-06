@@ -115,7 +115,7 @@ export function CreateDelegationDialog({
               id="delegate-select"
               value={toUserId}
               onChange={(e) => setToUserId(e.target.value)}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 px-3 rounded-md border border-input bg-card dark:bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               required
             >
               <option value="">Choose an active internal employee...</option>
@@ -157,7 +157,7 @@ export function CreateDelegationDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="del-reason">Delegation Reason *</Label>
-              <span className="text-[11px] text-rose-500 font-semibold">Mandatory</span>
+              <span className="text-[15px] text-rose-500 font-semibold">Mandatory</span>
             </div>
             <Textarea
               id="del-reason"

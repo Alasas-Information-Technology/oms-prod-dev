@@ -86,7 +86,7 @@ export function InterviewEvaluationContextBar({
   return (
     <div
       className={cn(
-        "w-full px-6 py-2 bg-muted/20 border-b border-border text-[13px] text-muted-foreground transition-colors",
+        "w-full px-6 py-2 bg-muted/20 border-b border-border text-[15px] text-muted-foreground transition-colors",
         className
       )}
     >

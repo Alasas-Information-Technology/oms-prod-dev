@@ -1,15 +1,14 @@
 "use client";
 
-import * as React from "react";
 import { toast } from "sonner";
 import { Archive, RotateCcw, Loader2 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useActivateOrgUnit, useDeactivateOrgUnit } from "@/hooks/useOrganization";
 import { OrgUnitDetailDto, OrgUnitSummaryDto } from "@/lib/types/organization.types";
@@ -64,10 +63,10 @@ export function ArchiveUnitDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 rounded-md">
-        <DialogHeader className="space-y-1">
-          <DialogTitle className="text-lg font-bold flex items-center gap-2">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-md p-6 rounded-md">
+        <AlertDialogHeader className="space-y-1">
+          <AlertDialogTitle className="text-lg font-bold flex items-center gap-2">
             {isCurrentlyActive ? (
               <>
                 <Archive className="h-5 w-5 text-amber-600" />
@@ -79,13 +78,13 @@ export function ArchiveUnitDialog({
                 Restore {unit.name}
               </>
             )}
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             {isCurrentlyActive
               ? `Hide this ${typeName.toLowerCase()} from everyday use. Its history and past budgets stay.`
               : `Restore this ${typeName.toLowerCase()} to active status in the organization.`}
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="space-y-3 py-2">
           {isCurrentlyActive && (
@@ -101,7 +100,7 @@ export function ArchiveUnitDialog({
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
-          <Button
+          <Button data-confirm-cancel=""
             type="button"
             variant="ghost"
             size="sm"
@@ -118,13 +117,13 @@ export function ArchiveUnitDialog({
             size="sm"
             onClick={handleToggleArchive}
             disabled={isPending}
-            className="gap-1.5 text-xs h-8 font-semibold rounded-lg"
+            className="gap-1.5 text-xs font-semibold rounded-lg"
           >
             {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isCurrentlyActive ? `Archive ${typeName}` : `Restore ${typeName}`}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

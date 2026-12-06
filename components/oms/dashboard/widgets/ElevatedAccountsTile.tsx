@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { ElevatedAccountsData } from "@/types/dashboard";

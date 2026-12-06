@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X, Users, Link2 } from "lucide-react";
+import { X, Link2 } from "lucide-react";
 import { InterviewProposedSlot, SlotCollision } from "@/src/types/interview-planning";
 import { getCandidateColor } from "@/src/lib/interview-planning/candidate-colors";
 import {
@@ -91,7 +91,7 @@ export const ProposedSlotCard = React.memo(function ProposedSlotCard({
         <div className="flex items-center gap-1 min-w-0">
           <span
             className={cn(
-              "px-1 py-0.2 rounded font-bold text-[9px] tracking-tight shrink-0 shadow-2xs",
+              "px-1 py-0.2 rounded font-bold text-[15px] tracking-tight shrink-0 shadow-2xs",
               color.classes.avatar
             )}
           >
@@ -125,7 +125,7 @@ export const ProposedSlotCard = React.memo(function ProposedSlotCard({
       )}
 
       {/* Bottom Footer: Duration & Collision Indicator */}
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-auto pt-0.5">
+      <div className="flex items-center justify-between text-[15px] text-muted-foreground mt-auto pt-0.5">
         <span className="tabular-nums text-[9.5px]">
           {slot.durationMinutes}m
         </span>
@@ -141,7 +141,7 @@ export const ProposedSlotCard = React.memo(function ProposedSlotCard({
               </TooltipTrigger>
               <TooltipContent side="top" className="text-xs max-w-xs z-50">
                 <p className="font-semibold">Shared Slot Offer</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-[15px] text-muted-foreground mt-0.5">
                   Also offered to {collision.alsoOfferedTo.join(", ")}. Whoever confirms first takes it; the other offer is withdrawn automatically.
                 </p>
               </TooltipContent>

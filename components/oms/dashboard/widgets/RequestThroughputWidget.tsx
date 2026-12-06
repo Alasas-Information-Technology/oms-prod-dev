@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import {
   AreaChart,
   Area,
@@ -71,7 +71,7 @@ export function RequestThroughputWidget({
 
   // T8 Header Legend
   const headerLegend = (
-    <div className="flex items-center gap-3 text-[11px] text-muted-foreground select-none">
+    <div className="flex items-center gap-3 text-[15px] text-muted-foreground select-none">
       <div className="flex items-center gap-1.5">
         <span
           className="w-2 h-2 rounded-full shrink-0"
@@ -82,7 +82,7 @@ export function RequestThroughputWidget({
       <div className="flex items-center gap-1.5">
         <span
           className="w-2 h-2 rounded-full shrink-0"
-          style={{ backgroundColor: "var(--success-border, #3A8F6B)" }}
+          style={{ backgroundColor: "var(--success, #2E7D32)" }}
         />
         <span className="font-medium text-foreground/80">Completed</span>
       </div>
@@ -113,7 +113,7 @@ export function RequestThroughputWidget({
             />
             <HatchPatternDefs
               id={completedHatchId}
-              color="var(--success-border, #3A8F6B)"
+              color="var(--success, #2E7D32)"
               strokeWidth={1}
               opacity={0.20}
             />

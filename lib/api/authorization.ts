@@ -119,6 +119,11 @@ export const usersApi = {
       search: query?.search,
       departmentId: query?.departmentId,
       userType: query?.userType as string,
+      vendorId: query?.vendorId,
+      status: query?.status,
+      role: query?.role,
+      hasNoRole: query?.hasNoRole,
+      isLocked: query?.isLocked,
       page: query?.page,
       pageSize: query?.pageSize,
     });

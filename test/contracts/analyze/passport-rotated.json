@@ -1,0 +1,69 @@
+{
+  "fixture": "passport_rotated_90.png",
+  "typeCode": "PASSPORT",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "215e853a-c938-4fe5-ba95-9affabaf78c6",
+  "capturedAt": "2026-11-05T05:03:49.362Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": true,
+      "documentTypeSuggestion": {
+        "code": "OTHER",
+        "confidence": 0.6
+      },
+      "fields": {
+        "documentNumber": null,
+        "issueDate": {
+          "value": "2020-01-15",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.88
+        },
+        "expiryDate": {
+          "value": "2020-01-15",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.88
+        }
+      },
+      "holder": {},
+      "warnings": [
+        {
+          "code": "DOCUMENT_DATES_INVALID",
+          "message": "Expiry date must be after issue date"
+        }
+      ],
+      "regions": [
+        {
+          "field": "issueDate",
+          "page": 1,
+          "x": 0.1,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "expiryDate",
+          "page": 1,
+          "x": 0.5,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        }
+      ],
+      "durationMs": 1914,
+      "stagingId": "215e853a-c938-4fe5-ba95-9affabaf78c6"
+    },
+    "meta": {
+      "correlationId": "d6736491-d413-4ce4-be02-027ae196c8d2",
+      "timestamp": "2026-11-05T05:03:49.350Z",
+      "durationMs": 52,
+      "path": "/api/v1/workforce/employee-files/staging/215e853a-c938-4fe5-ba95-9affabaf78c6/analyze"
+    }
+  }
+}

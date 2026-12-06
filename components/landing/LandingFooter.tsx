@@ -38,10 +38,17 @@ export function LandingFooter() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-widest text-white/40 mb-6">Platform</h4>
             <ul className="flex flex-col gap-4">
-              {['Dashboard', 'Requisitions', 'Approvals', 'Procurement', 'Vendors', 'Analytics'].map((item) => (
-                <li key={item}>
-                  <Link href="#" className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
-                    {item}
+              {[
+                { label: 'Dashboard', href: '/app/dashboard' },
+                { label: 'Requisitions', href: '/app/requests' },
+                { label: 'Approvals', href: '/app/approvals' },
+                { label: 'Procurement', href: '/app/sourcing' },
+                { label: 'Vendors', href: '/vendor' },
+                { label: 'Analytics', href: '/app/reports' }
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
+                    {item.label}
                   </Link>
                 </li>
               ))}
@@ -52,10 +59,16 @@ export function LandingFooter() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-widest text-white/40 mb-6">Resources</h4>
             <ul className="flex flex-col gap-4">
-              {['FLEXIS Framework', 'Implementation Guide', 'API Documentation', 'Security Whitepaper', 'Case Studies'].map((item) => (
-                <li key={item}>
-                  <Link href="#" className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
-                    {item}
+              {[
+                { label: 'FLEXIS Framework', href: '/#flexis' },
+                { label: 'Platform Overview', href: '/#platform' },
+                { label: 'Capabilities', href: '/#capabilities' },
+                { label: 'Security & Compliance', href: '/#security' },
+                { label: 'Technology Stack', href: '/#technology' }
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
+                    {item.label}
                   </Link>
                 </li>
               ))}
@@ -65,14 +78,25 @@ export function LandingFooter() {
           {/* Contact */}
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-widest text-white/40 mb-6">Contact</h4>
-            <ul className="flex flex-col gap-4">
-              {['Support Center', 'Sales Inquiry', 'Partner Network', 'Global Offices'].map((item) => (
-                <li key={item}>
-                  <Link href="#" className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
-                    {item}
-                  </Link>
-                </li>
-              ))}
+            <ul className="flex flex-col gap-4 text-sm text-white/60">
+              <li>
+                <a href="mailto:info@diez.ae" className="hover:text-white transition-colors duration-200">
+                  info@diez.ae
+                </a>
+              </li>
+              <li>
+                <a href="mailto:support@diez.ae" className="hover:text-white transition-colors duration-200">
+                  support@diez.ae
+                </a>
+              </li>
+              <li>
+                <a href="tel:+97142936000" className="hover:text-white transition-colors duration-200">
+                  +971 4 293 6000
+                </a>
+              </li>
+              <li className="text-xs text-white/40 pt-1">
+                Dubai Airport Freezone (DAFZ), Dubai, UAE
+              </li>
             </ul>
           </div>
 
@@ -80,10 +104,15 @@ export function LandingFooter() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-widest text-white/40 mb-6">Legal</h4>
             <ul className="flex flex-col gap-4">
-              {['Privacy Policy', 'Terms of Service', 'Security & Compliance', 'Cookie Policy'].map((item) => (
-                <li key={item}>
-                  <Link href="#" className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
-                    {item}
+              {[
+                { label: 'Privacy Policy', href: '/#security' },
+                { label: 'Terms of Service', href: '/#security' },
+                { label: 'Security & Compliance', href: '/#security' },
+                { label: 'Vendor Guidelines', href: '/vendor/help' }
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="text-white/60 hover:text-white transition-colors duration-200 text-sm">
+                    {item.label}
                   </Link>
                 </li>
               ))}

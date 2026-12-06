@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { WidgetShell } from "../WidgetShell";
@@ -53,7 +53,7 @@ export function WorkforceByDepartmentChart({
 
   // T8 Header Legend
   const headerLegend = (
-    <div className="flex items-center gap-3 text-[11px] text-muted-foreground select-none">
+    <div className="flex items-center gap-3 text-[15px] text-muted-foreground select-none">
       <div className="flex items-center gap-1.5">
         <span className="w-2.5 h-2.5 rounded-xs bg-primary shrink-0" />
         <span>Onshore</span>
@@ -76,7 +76,7 @@ export function WorkforceByDepartmentChart({
       render: (val, row) => (
         <div className="flex flex-col">
           <span className="font-medium text-foreground">{row.name}</span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[15px] text-muted-foreground">
             {row.onboarding || 0} onboarding · {row.endingWithin90Days || 0} ending
           </span>
         </div>
@@ -156,9 +156,9 @@ export function WorkforceByDepartmentChart({
                     <span className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
                       {dept.name}
                     </span>
-                    <div className="flex items-center gap-1.5 text-[11px] tabular-nums shrink-0 ml-2">
+                    <div className="flex items-center gap-1.5 text-[15px] tabular-nums shrink-0 ml-2">
                       <span className="font-semibold text-foreground">{activeCount}</span>
-                      <span className="text-muted-foreground text-[10px]">
+                      <span className="text-muted-foreground text-[15px]">
                         ({dept.onshore} on · {dept.offshore} off)
                       </span>
                     </div>
@@ -187,7 +187,7 @@ export function WorkforceByDepartmentChart({
                   </div>
 
                   {/* Secondary Contextual Line per Row */}
-                  <div className="flex items-center text-[10px] text-muted-foreground">
+                  <div className="flex items-center text-[15px] text-muted-foreground">
                     <span>
                       {dept.onboarding || 0} onboarding · {dept.endingWithin90Days || 0} ending within 90 days
                     </span>

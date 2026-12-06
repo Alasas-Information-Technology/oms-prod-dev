@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { BudgetExposureData } from "@/types/dashboard";
@@ -138,7 +138,7 @@ export function BudgetExposureChart({
       onRetry={onRetry}
       minHeight={215}
       headerActions={
-        <span className="text-[12px] font-normal text-muted-foreground font-sans">
+        <span className="text-[15px] font-normal text-muted-foreground font-sans">
           {periodLabel}
         </span>
       }

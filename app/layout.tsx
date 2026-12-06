@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Urbanist, Google_Sans_Flex } from "next/font/google";
+import { Urbanist, Google_Sans_Flex, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Providers } from "@/components/providers";
@@ -7,13 +7,20 @@ import { Providers } from "@/components/providers";
 const fontDisplay = Urbanist({
   subsets: ["latin"],
   variable: "--font-display",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["600", "700"],
 });
 
 const fontUI = Google_Sans_Flex({
   subsets: ["latin"],
   variable: "--font-ui",
   axes: ["wdth", "ROND", "GRAD"],
+  adjustFontFallback: false,
+});
+
+const fontArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-arabic",
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -36,11 +43,12 @@ export default function RootLayout({
         "min-h-full antialiased",
         fontDisplay.variable,
         fontUI.variable,
+        fontArabic.variable,
         "font-sans"
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-background text-foreground">
+      <body className="min-h-full bg-card dark:bg-background text-foreground">
         <Providers>
           {children}
         </Providers>

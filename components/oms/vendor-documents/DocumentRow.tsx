@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { VendorDocument } from "@/src/types/vendor-documents";
 import { DocumentStatusBadge } from "./DocumentStatusBadge";
 import { formatJoiningDate } from "@/src/lib/vendor-documents/formatters";
@@ -89,7 +88,7 @@ export function DocumentRow({
             {doc.label}
           </h4>
           {doc.isOptional && (
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground uppercase font-semibold">
+            <span className="text-[15px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground uppercase font-semibold">
               OPTIONAL
             </span>
           )}
@@ -121,7 +120,7 @@ export function DocumentRow({
           {doc.file && doc.file.sizeBytes > 0 && (
             <>
               <span>·</span>
-              <span className="text-[11px] tabular-nums">
+              <span className="text-[15px] tabular-nums">
                 {formatFileSize(doc.file.sizeBytes)}
               </span>
             </>
@@ -143,12 +142,12 @@ export function DocumentRow({
             <Calendar className="size-3.5 shrink-0" />
             <span>Expires {formatJoiningDate(doc.expiresOn)}</span>
             {isCriticalExpiry && (
-              <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-danger-surface text-danger-text border border-danger-border ml-0.5">
+              <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm text-[15px] font-semibold bg-danger-surface text-danger-text border border-danger-border ml-0.5">
                 · {doc.expiringWithinDays !== null && doc.expiringWithinDays <= 0 ? "expired" : "critical"}
               </span>
             )}
             {isWarningExpiry && (
-              <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-warning-surface text-warning-text border border-warning-border ml-0.5">
+              <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm text-[15px] font-semibold bg-warning-surface text-warning-text border border-warning-border ml-0.5">
                 · soon
               </span>
             )}
@@ -158,7 +157,7 @@ export function DocumentRow({
 
       {/* Security & Validation Chips */}
       {doc.file && (
-        <div className="flex items-center flex-wrap gap-3 text-[11px] pt-0.5">
+        <div className="flex items-center flex-wrap gap-3 text-[15px] pt-0.5">
           {doc.malwareScanPassed === true && (
             <span className="inline-flex items-center gap-1 text-success-text font-medium">
               <ShieldCheck className="size-3.5 stroke-[2.5]" />
@@ -188,7 +187,7 @@ export function DocumentRow({
             <ShieldAlert className="size-4 shrink-0" />
             <span>Malware Scan Failed — Submission Blocked</span>
           </div>
-          <p className="text-[11px] text-danger-text/90 leading-normal pl-5.5">
+          <p className="text-[15px] text-danger-text/90 leading-normal pl-5.5">
             {doc.rejectionReason ||
               `File "${doc.file?.name || "attachment"}" failed cybersecurity malware scanning and has been quarantined. You must replace this file before submitting to DIEZ.`}
           </p>
@@ -202,7 +201,7 @@ export function DocumentRow({
             <AlertCircle className="size-4 shrink-0" />
             <span>Document Declined by DIEZ Review</span>
           </div>
-          <p className="text-[11px] text-danger-text/90 leading-normal pl-5.5">
+          <p className="text-[15px] text-danger-text/90 leading-normal pl-5.5">
             {doc.rejectionReason ||
               "Document was rejected during DIEZ compliance review. Please replace with an updated scan."}
           </p>
@@ -244,7 +243,7 @@ export function DocumentRow({
               Replace
             </Button>
           ) : doc.requiresSignature ? (
-            <span className="text-[11px] text-muted-foreground italic">
+            <span className="text-[15px] text-muted-foreground italic">
               Awaiting candidate e-signature
             </span>
           ) : (

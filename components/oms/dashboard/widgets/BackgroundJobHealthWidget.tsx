@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -125,7 +125,7 @@ export function BackgroundJobHealthWidget({
                     <div className="flex flex-col min-w-0">
                       <span
                         className={cn(
-                          "text-[12px] font-medium truncate",
+                          "text-[15px] font-medium truncate",
                           isMissed || isFailed ? "text-danger-text font-semibold" : "text-foreground"
                         )}
                       >
@@ -141,15 +141,15 @@ export function BackgroundJobHealthWidget({
                   <div className="flex items-center gap-2 shrink-0">
                     {/* CRITICAL Correctness Feature: Preserved Missed Windows Prominence */}
                     {isMissed ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--danger-surface)] text-danger-text border border-danger-border animate-pulse">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[15px] font-bold bg-[var(--danger-surface)] text-danger-text border border-danger-border animate-pulse">
                         Missed {job.missedWindows} run{job.missedWindows > 1 ? "s" : ""}
                       </span>
                     ) : (
                       <div className="text-right hidden sm:block">
-                        <span className="text-[11px] font-medium text-foreground tabular-nums">
+                        <span className="text-[15px] font-medium text-foreground tabular-nums">
                           {formatDuration(job.durationMs)}
                         </span>
-                        <span className="text-[10px] text-muted-foreground ml-1">
+                        <span className="text-[15px] text-muted-foreground ml-1">
                           · {job.itemsProcessed} items
                         </span>
                       </div>
@@ -184,7 +184,7 @@ export function BackgroundJobHealthWidget({
           <div className="pt-1 text-center">
             <Link
               href="/app/administration/jobs"
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               View all {sortedJobs.length} background jobs →
             </Link>

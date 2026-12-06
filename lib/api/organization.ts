@@ -25,13 +25,62 @@ import {
 // Organization Units API
 // =============================================================================
 
+
+function extractItems(resData: any): any[] {
+  if (!resData) return [];
+  if (Array.isArray(resData)) return resData;
+  if (Array.isArray(resData.data)) return resData.data;
+  if (resData.data && Array.isArray(resData.data.data)) return resData.data.data;
+  if (Array.isArray(resData.items)) return resData.items;
+  return [];
+}
+
+function mapUnit(u: any) {
+  if (!u) return u;
+  return {
+    ...u,
+    orgUnitId: String(u.orgUnitId),
+    parentOrgUnitId: u.parentId ? String(u.parentId) : null,
+    code: u.orgCode || u.code,
+    name: u.orgName || u.name,
+    orgUnitTypeId: u.orgUnitType?.unitTypeId || u.unitTypeId,
+    type: u.orgUnitType ? {
+      orgUnitTypeId: u.orgUnitType.unitTypeId,
+      code: u.orgUnitType.orgUnitCode,
+      name: u.orgUnitType.orgUnitName,
+      canonicalLevel: u.orgUnitType.level,
+    } : undefined,
+    children: Array.isArray(u.children) ? u.children.map(mapUnit) : [],
+  };
+}
+
 export const orgUnitsApi = {
   /**
    * Retrieves paginated, scope-filtered organization units list.
    */
-  getUnits: async (query?: OrgUnitListQueryDto): Promise<PaginatedResponse<OrgUnitSummaryDto>> => {
-    const response = await api.get('/organization/units', { params: query });
-    return response.data;
+  getUnits: async (query?: OrgUnitListQueryDto, signal?: AbortSignal): Promise<PaginatedResponse<OrgUnitSummaryDto>> => {
+    const response = await api.get('/organization/units', { params: query, signal });
+    const raw = response.data;
+    const items = extractItems(raw);
+    const meta = typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    return {
+      ...meta,
+      data: items.map(mapUnit),
+      total: meta.total ?? items.length,
+      page: meta.page ?? 1,
+      pageSize: meta.pageSize ?? items.length,
+      totalPages: meta.totalPages ?? 1,
+    };
+  },
+
+  /**
+   * Preview employee transfer effects (copies, ending roles, head positions, tasks to review).
+   */
+  getTransferPreview: async (employeeId: string, targetUnitId: string) => {
+    const response = await api.get('/organization/units/transfer-preview', {
+      params: { employeeId, targetUnitId },
+    });
+    return response.data?.data || response.data;
   },
 
   /**
@@ -39,7 +88,7 @@ export const orgUnitsApi = {
    */
   getTree: async (): Promise<OrgUnitTreeNodeDto[]> => {
     const response = await api.get('/organization/units/tree');
-    return response.data;
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -47,7 +96,9 @@ export const orgUnitsApi = {
    */
   getUnitById: async (id: string): Promise<OrgUnitDetailDto> => {
     const response = await api.get(`/organization/units/${id}`);
-    return response.data;
+    const raw = response.data;
+    const item = raw && typeof raw === 'object' && 'data' in raw && !Array.isArray(raw.data) ? raw.data : raw;
+    return mapUnit(item);
   },
 
   /**
@@ -55,7 +106,7 @@ export const orgUnitsApi = {
    */
   getChildren: async (id: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/units/${id}/children`);
-    return response.data;
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -63,7 +114,7 @@ export const orgUnitsApi = {
    */
   getMembers: async (id: string): Promise<OrgUnitMemberDto[]> => {
     const response = await api.get(`/organization/units/${id}/members`);
-    return response.data;
+    return extractItems(response.data);
   },
 
   /**
@@ -71,7 +122,7 @@ export const orgUnitsApi = {
    */
   getAncestors: async (id: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/units/${id}/ancestors`);
-    return response.data;
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -79,7 +130,7 @@ export const orgUnitsApi = {
    */
   getDescendants: async (id: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/units/${id}/descendants`);
-    return response.data;
+    return extractItems(response.data).map(mapUnit);
   },
 
   /**
@@ -100,7 +151,16 @@ export const orgUnitsApi = {
    * Creates a new organization unit.
    */
   createUnit: async (dto: CreateOrgUnitDto): Promise<OrgUnitDetailDto> => {
-    const response = await api.post('/organization/units', dto);
+    // Map frontend DTO to backend DTO
+    const backendDto = {
+      unitTypeId: dto.orgUnitTypeId,
+      parentId: dto.parentOrgUnitId || null,
+      orgCode: dto.code,
+      orgName: dto.name,
+      costCenterCode: dto.costCenterCode,
+      isActive: true,
+    };
+    const response = await api.post('/organization/units', backendDto);
     return response.data;
   },
 
@@ -108,16 +168,25 @@ export const orgUnitsApi = {
    * Updates attributes of an organization unit (never reparents).
    */
   updateUnit: async (id: string, dto: UpdateOrgUnitDto): Promise<OrgUnitDetailDto> => {
-    const response = await api.patch(`/organization/units/${id}`, dto);
-    return response.data;
+    const backendDto = {
+      orgName: dto.name,
+      orgCode: dto.code,
+      costCenterCode: dto.costCenterCode,
+    };
+    const response = await api.patch(`/organization/units/${id}`, backendDto);
+    return mapUnit(response.data);
   },
 
   /**
    * Reparents an organization unit and its entire subtree.
    */
   moveUnit: async (id: string, dto: MoveOrgUnitDto): Promise<OrgUnitDetailDto> => {
-    const response = await api.post(`/organization/units/${id}/move`, dto);
-    return response.data;
+    const backendDto = {
+      newParentId: dto.newParentOrgUnitId || null,
+      reason: dto.reason,
+    };
+    const response = await api.post(`/organization/units/${id}/move`, backendDto);
+    return mapUnit(response.data);
   },
 
   /**
@@ -185,7 +254,19 @@ export const orgUnitTypesApi = {
    */
   getTypes: async (): Promise<OrgUnitTypeDto[]> => {
     const response = await api.get('/organization/unit-types');
-    return response.data;
+    return extractItems(response.data).map((t: any) => ({
+      orgUnitTypeId: t.unitTypeId || t.orgUnitTypeId,
+      code: t.orgUnitCode || t.code,
+      name: t.orgUnitName || t.name,
+      canonicalLevel: t.level || t.canonicalLevel,
+      scopeLevelCode: t.orgUnitCode || t.scopeLevelCode,
+      allowsBudget: !!t.allowsBudget,
+      allowsRequisition: !!t.allowsRequisition,
+      allowsManager: true,
+      isRootType: t.level === 1 || t.canonicalLevel === 1,
+      sortOrder: t.level || t.canonicalLevel,
+      isActive: !!t.isActive,
+    }));
   },
 
   /**
@@ -193,7 +274,12 @@ export const orgUnitTypesApi = {
    */
   getAllowedParents: async (typeId: number): Promise<AllowedParentTypeDto[]> => {
     const response = await api.get(`/organization/unit-types/${typeId}/allowed-parents`);
-    return response.data;
+    return extractItems(response.data).map((t: any) => ({
+      orgUnitTypeId: t.unitTypeId || t.orgUnitTypeId,
+      code: t.orgUnitCode || t.code,
+      name: t.orgUnitName || t.name,
+      canonicalLevel: t.level || t.canonicalLevel,
+    }));
   },
 };
 
@@ -246,7 +332,7 @@ export const orgManagersApi = {
    */
   getUserManagedUnits: async (userId: string): Promise<OrgUnitSummaryDto[]> => {
     const response = await api.get(`/organization/users/${userId}/managed-units`);
-    return response.data;
+    return (response.data || []).map(mapUnit);
   },
 };
 
@@ -279,3 +365,6 @@ export const orgResolutionApi = {
     return response.data;
   },
 };
+
+export const organizationApi = orgUnitsApi;
+

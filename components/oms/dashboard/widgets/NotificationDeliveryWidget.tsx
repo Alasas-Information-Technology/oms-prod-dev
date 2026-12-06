@@ -3,7 +3,6 @@
 // TODO(notifications): wire to the real delivery service
 // Note: Domain 3 invitations and SLA reminder alerts depend on this service.
 
-import React from "react";
 import { AlertCircle, Clock, Mail, RefreshCw, Send } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
@@ -110,7 +109,7 @@ export function NotificationDeliveryWidget({
                         <span className="text-base font-bold tabular-nums text-foreground">
                           {m.value}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">{m.subtext}</span>
+                        <span className="text-[15px] text-muted-foreground">{m.subtext}</span>
                       </div>
 
                       {/* Horizontal Bar */}
@@ -128,7 +127,7 @@ export function NotificationDeliveryWidget({
           <div className="space-y-1.5 p-3 rounded-md bg-[var(--danger-surface)] border border-[var(--danger-border)]/30">
             <div className="text-xs font-semibold text-danger-text flex items-center justify-between">
               <span>Failures Breakdown</span>
-              <span className="text-[11px] font-normal">{failureEntries.length} affected categories</span>
+              <span className="text-[15px] font-normal">{failureEntries.length} affected categories</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               {failureEntries.map(([type, count]) => (
@@ -136,7 +135,7 @@ export function NotificationDeliveryWidget({
                   key={type}
                   className="flex items-center justify-between px-2.5 py-1.5 rounded bg-background/80 border border-[var(--danger-border)]/30 text-xs"
                 >
-                  <span className="text-muted-foreground text-[11px]">{type}</span>
+                  <span className="text-muted-foreground text-[15px]">{type}</span>
                   <span className="font-semibold text-danger-text tabular-nums">
                     {count} failed
                   </span>
@@ -150,7 +149,7 @@ export function NotificationDeliveryWidget({
               <Clock className="w-3.5 h-3.5 text-muted-foreground" />
               Oldest queued message age: <strong className="text-foreground">{oldestQueuedAgeMinutes} minutes</strong>
             </span>
-            <span className="text-[11px]">SLA Threshold: 15m</span>
+            <span className="text-[15px]">SLA Threshold: 15m</span>
           </div>
         )}
       </div>

@@ -1,0 +1,109 @@
+{
+  "fixture": "emirates_id_front.png",
+  "typeCode": "EMIRATES_ID",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/workforce/employee-files/staging/{stagingId}/analyze"
+  },
+  "stagingId": "2fe7c048-15b3-44bf-8a2e-a405e44bc7b4",
+  "capturedAt": "2026-11-05T05:03:53.429Z",
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "readable": true,
+      "documentTypeSuggestion": {
+        "code": "EMIRATES_ID",
+        "confidence": 0.98
+      },
+      "fields": {
+        "documentNumber": {
+          "value": "784-1985-1234567-1",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.95
+        },
+        "issueDate": {
+          "value": "2021-05-10",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.9
+        },
+        "expiryDate": {
+          "value": "2026-05-09",
+          "source": "OCR",
+          "verified": false,
+          "confidence": 0.9
+        }
+      },
+      "holder": {
+        "name": "AHMED AL MANSOORI",
+        "nationality": "ARE"
+      },
+      "warnings": [
+        {
+          "code": "DUPLICATE_DOCUMENT_NUMBER",
+          "message": "Document number is already registered to employee DF-EMP-TWOSIDED ()"
+        }
+      ],
+      "regions": [
+        {
+          "field": "documentNumber",
+          "page": 1,
+          "x": 0.2,
+          "y": 0.28,
+          "w": 0.6,
+          "h": 0.08
+        },
+        {
+          "field": "issueDate",
+          "page": 1,
+          "x": 0.15,
+          "y": 0.72,
+          "w": 0.35,
+          "h": 0.06
+        },
+        {
+          "field": "expiryDate",
+          "page": 1,
+          "x": 0.55,
+          "y": 0.72,
+          "w": 0.35,
+          "h": 0.06
+        },
+        {
+          "field": "issueDate",
+          "page": 1,
+          "x": 0.1,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "expiryDate",
+          "page": 1,
+          "x": 0.5,
+          "y": 0.4,
+          "w": 0.4,
+          "h": 0.05
+        },
+        {
+          "field": "documentNumber",
+          "page": 1,
+          "x": 0.3,
+          "y": 0.2,
+          "w": 0.4,
+          "h": 0.05
+        }
+      ],
+      "durationMs": 1107,
+      "stagingId": "2fe7c048-15b3-44bf-8a2e-a405e44bc7b4"
+    },
+    "meta": {
+      "correlationId": "9ac6838a-b2f3-4ac6-9fa3-431524750738",
+      "timestamp": "2026-11-05T05:03:53.420Z",
+      "durationMs": 1,
+      "path": "/api/v1/workforce/employee-files/staging/2fe7c048-15b3-44bf-8a2e-a405e44bc7b4/analyze"
+    }
+  }
+}

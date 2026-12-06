@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import {
   BarChart,
   Bar,
@@ -96,7 +96,7 @@ export function BarChartCard({
 
       {/* T8: Legend inline above plot area */}
       {showHeaderLegend && (
-        <div className="flex items-center justify-end gap-4 text-[12px] text-muted-foreground pb-1">
+        <div className="flex items-center justify-end gap-4 text-[15px] text-muted-foreground pb-1">
           {series.map((s, idx) => {
             const color = s.color || scale[idx] || "var(--primary)";
             return (
@@ -250,7 +250,7 @@ export function BarChartCard({
                       position="right"
                       formatter={(val: any) => (xAxisFormatter ? xAxisFormatter(val) : val)}
                       fill="var(--muted-foreground)"
-                      fontSize={12}
+                      fontSize={15}
                       offset={8}
                     />
                   )}

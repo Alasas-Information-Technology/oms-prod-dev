@@ -1,4 +1,3 @@
-import React from "react";
 import { cn } from "@/lib/utils";
 
 export interface ChartTooltipProps {
@@ -30,7 +29,7 @@ export function ChartTooltip({
   return (
     <div
       className={cn(
-        "rounded-[8px] bg-popover/95 border border-border/70 p-[10px_12px] shadow-[0_4px_16px_rgba(0,0,0,0.16)] backdrop-blur-md min-w-[120px] select-none",
+        "rounded-lg bg-popover/95 border border-border/70 p-[10px_12px] shadow-lg backdrop-blur-md min-w-[120px] select-none",
         className
       )}
     >
@@ -51,11 +50,11 @@ export function ChartTooltip({
                   style={{ backgroundColor: color }}
                   className="w-[2px] h-[12px] rounded-[1px] shrink-0 inline-block"
                 />
-                <span className="text-[12px] font-medium text-muted-foreground truncate max-w-[120px]">
+                <span className="text-[15px] font-medium text-muted-foreground truncate max-w-[120px]">
                   {item.name}
                 </span>
               </div>
-              <span className="text-[13px] font-semibold text-foreground tabular-nums leading-none">
+              <span className="text-[15px] font-semibold text-foreground tabular-nums leading-none">
                 {formatted}
               </span>
             </div>
@@ -65,7 +64,7 @@ export function ChartTooltip({
 
       {/* 2. Date / Label Last (Separated by 8px) */}
       {dateOrLabel && (
-        <div className="mt-2 pt-1.5 border-t border-border/40 text-[11px] font-medium text-muted-foreground/80">
+        <div className="mt-2 pt-1.5 border-t border-border/40 text-[15px] font-medium text-muted-foreground/80">
           {dateOrLabel}
         </div>
       )}

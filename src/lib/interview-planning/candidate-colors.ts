@@ -117,7 +117,7 @@ export const CANDIDATE_PALETTE: readonly CandidateColorDefinition[] = [
     hue: "bronze",
     name: "Bronze",
     light: {
-      border: "#A65A2E",
+      border: "#ED6C02",
       surface: "#F1ECEA",
       avatarBg: "#F5DAC9",
       avatarText: "#592E15",
@@ -131,12 +131,12 @@ export const CANDIDATE_PALETTE: readonly CandidateColorDefinition[] = [
       text: "#EBB288",
     },
     classes: {
-      borderLeft: "border-l-4 border-l-[#A65A2E] dark:border-l-[#D3894F]",
-      surface: "bg-[#A65A2E]/[0.08] dark:bg-[#D3894F]/[0.12]",
+      borderLeft: "border-l-4 border-l-[#ED6C02] dark:border-l-[#D3894F]",
+      surface: "bg-[#ED6C02]/[0.08] dark:bg-[#D3894F]/[0.12]",
       avatar: "bg-[#F5DAC9] text-[#592E15] dark:bg-[#592E15] dark:text-[#F7E2D4]",
       text: "text-[#783E1D] dark:text-[#EBB288]",
-      card: "border-l-4 border-l-[#A65A2E] dark:border-l-[#D3894F] bg-[#A65A2E]/[0.08] dark:bg-[#D3894F]/[0.12]",
-      chip: "border-l-2 border-l-[#A65A2E] dark:border-l-[#D3894F] bg-[#A65A2E]/[0.08] dark:bg-[#D3894F]/[0.12] text-[#783E1D] dark:text-[#EBB288]",
+      card: "border-l-4 border-l-[#ED6C02] dark:border-l-[#D3894F] bg-[#ED6C02]/[0.08] dark:bg-[#D3894F]/[0.12]",
+      chip: "border-l-2 border-l-[#ED6C02] dark:border-l-[#D3894F] bg-[#ED6C02]/[0.08] dark:bg-[#D3894F]/[0.12] text-[#783E1D] dark:text-[#EBB288]",
     },
   },
   {

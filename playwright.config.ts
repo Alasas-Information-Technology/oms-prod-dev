@@ -1,0 +1,86 @@
+import { defineConfig, devices } from '@playwright/test';
+import path from 'path';
+import { existsSync } from 'node:fs';
+import { loadEnvFile } from 'node:process';
+
+const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
+const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
+const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
+const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
+const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
+const envFile = path.resolve(__dirname, '.env');
+if ((approvalConfigurationRun || vendorPortalRun || requestFlowJdRun) && existsSync(envFile)) loadEnvFile(envFile);
+if (kscrFixtureRun && !process.env.E2E_BACKEND_DIR?.trim()) {
+  throw new Error('Set E2E_BACKEND_DIR to the oms-backend checkout before running the KSCR fixture tests.');
+}
+
+const apiPort = Number(process.env.E2E_API_PORT || 4000);
+const webPort = Number(process.env.E2E_WEB_PORT || 3000);
+const backendDir = path.resolve(__dirname, process.env.E2E_BACKEND_DIR || '../oms-backend');
+const captureDir = process.env.E2E_CAPTURE_DIR
+  ? path.resolve(process.env.E2E_CAPTURE_DIR)
+  : path.resolve(backendDir, '.test-output/advice-captures');
+
+process.env.E2E_CAPTURE_DIR = captureDir;
+
+const localApiOrigin = `http://127.0.0.1:${apiPort}`;
+const apiOrigin = approvalConfigurationRun || vendorAccountRun
+  ? (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? localApiOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '')
+  : localApiOrigin;
+const webOrigin = `http://127.0.0.1:${webPort}`;
+
+export default defineConfig({
+  testDir: './e2e',
+  timeout: vendorAccountRun ? 60000 : 90000,
+  expect: {
+    timeout: 15000,
+  },
+  fullyParallel: false,
+  workers: 1,
+  reporter: [['list']],
+  globalSetup: kscrFixtureRun
+    ? './e2e/kscr-fixture.setup.ts'
+    : requestFlowJdRun
+    ? undefined
+    : vendorAccountRun
+      ? './e2e/vendor-account.setup.ts'
+      : approvalConfigurationRun
+        ? './e2e/approval-configuration.setup.ts'
+        : vendorPortalRun
+          ? './e2e/vendor-portal.setup.ts'
+          : './e2e/global-setup.ts',
+  globalTeardown: requestFlowJdRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
+  use: {
+    baseURL: webOrigin,
+    trace: 'off',
+    video: 'off',
+    screenshot: 'off',
+    headless: true,
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
+  ],
+  webServer: [
+    ...(!approvalConfigurationRun && !vendorAccountRun && !requestFlowJdRun ? [{
+      command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
+      url: `${apiOrigin}/api/v1/health`,
+      reuseExistingServer: true,
+      timeout: 240000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    } as const] : []),
+    {
+      command: `NEXT_DIST_DIR=.next-test BACKEND_BASE_URL=${apiOrigin} E2E_CAPTURE_DIR="${captureDir}" npm run dev -- --port ${webPort} --hostname 127.0.0.1`,
+      url: webOrigin,
+      reuseExistingServer: true,
+      timeout: 180000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
+});

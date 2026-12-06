@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { RequestsByLifecycleStageData } from "@/types/dashboard";
@@ -124,7 +124,7 @@ export function RequestsByLifecycleStageChart({
       minHeight={215}
       headerActions={
         /* Compact period switcher so title never truncates */
-        <div className="flex items-center p-0.5 rounded-md bg-muted/60 border border-border/50 text-[11px] font-medium select-none">
+        <div className="flex items-center p-0.5 rounded-md bg-muted/60 border border-border/50 text-[15px] font-medium select-none">
           {(["30d", "90d", "FY"] as const).map((p) => (
             <button
               key={p}
@@ -133,7 +133,7 @@ export function RequestsByLifecycleStageChart({
               className={cn(
                 "px-2 py-0.5 rounded transition-all duration-150 leading-tight cursor-pointer",
                 period === p
-                  ? "bg-background text-foreground font-semibold shadow-2xs"
+                  ? "bg-card dark:bg-background text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >

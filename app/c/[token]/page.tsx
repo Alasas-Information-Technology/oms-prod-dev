@@ -1,4 +1,3 @@
-import * as React from "react";
 import type { Metadata } from "next";
 import { getCandidatePortalData } from "@/src/lib/demo-data/queries";
 import { CandidatePortalWorkspace } from "@/components/oms/candidate-portal/CandidatePortalWorkspace";

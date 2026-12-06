@@ -1,4 +1,3 @@
-import * as React from "react";
 
 /**
  * Reusable SVG Hatch Patterns for Interview Availability Shading:

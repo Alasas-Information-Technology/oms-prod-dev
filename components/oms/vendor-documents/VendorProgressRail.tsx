@@ -76,7 +76,7 @@ export function VendorProgressRail({
   return (
     <div
       className={cn(
-        "w-full px-4 sm:px-6 py-2 bg-background border-b border-border/60 transition-colors",
+        "w-full px-4 sm:px-6 py-2 bg-card dark:bg-background border-b border-border/60 transition-colors",
         className
       )}
     >
@@ -107,7 +107,7 @@ export function VendorProgressRail({
                   <div
                     key={stageNum}
                     className={cn(
-                      "h-1 rounded-full transition-all duration-300 relative overflow-hidden",
+                      "h-1 rounded-sm transition-all duration-300 relative overflow-hidden",
                       isCompleted && "bg-primary",
                       isCurrent && "bg-primary shadow-xs",
                       !isCompleted && !isCurrent && "bg-foreground/12 dark:bg-foreground/15"
@@ -128,7 +128,7 @@ export function VendorProgressRail({
             </div>
 
             {/* Stage Label: 11px muted font */}
-            <div className="shrink-0 flex items-center gap-1.5 text-[11px] text-muted-foreground group-hover:text-foreground transition-colors tabular-nums">
+            <div className="shrink-0 flex items-center gap-1.5 text-[15px] text-muted-foreground group-hover:text-foreground transition-colors tabular-nums">
               <span className="font-sans font-medium text-foreground/85">
                 {stageLabel}
               </span>
@@ -151,7 +151,7 @@ export function VendorProgressRail({
               <span className="font-semibold text-foreground text-xs uppercase tracking-wider">
                 Onboarding Lifecycle
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[15px] text-muted-foreground">
                 Stage {currentStage} of {totalStages}
               </span>
             </div>
@@ -174,10 +174,10 @@ export function VendorProgressRail({
                     {/* Step Icon */}
                     <div
                       className={cn(
-                        "size-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 transition-colors",
+                        "size-5 rounded-md flex items-center justify-center text-[15px] font-bold shrink-0 mt-0.5 transition-colors",
                         isCompleted && "bg-primary text-primary-foreground",
                         isCurrent &&
-                          "bg-primary text-primary-foreground ring-4 ring-primary/20 animate-pulse",
+                        "bg-primary text-primary-foreground ring-4 ring-primary/20 animate-pulse",
                         isPending && "bg-muted text-muted-foreground border border-border"
                       )}
                     >
@@ -203,7 +203,7 @@ export function VendorProgressRail({
                         </p>
                         <span
                           className={cn(
-                            "text-[10px] px-1.5 py-0.2 rounded-full uppercase tracking-wider",
+                            "text-[15px] px-1.5 py-0.2 rounded-sm uppercase tracking-wider",
                             isCompleted && "bg-muted text-muted-foreground",
                             isCurrent && "bg-primary/15 text-primary font-semibold",
                             isPending && "text-muted-foreground/60"
@@ -212,11 +212,11 @@ export function VendorProgressRail({
                           {isCompleted
                             ? "Done"
                             : isCurrent
-                            ? "Current"
-                            : "Upcoming"}
+                              ? "Current"
+                              : "Upcoming"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground leading-normal">
+                      <p className="text-[15px] text-muted-foreground leading-normal">
                         {stage.description}
                       </p>
                     </div>

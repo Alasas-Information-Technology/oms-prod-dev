@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { InterviewScheduleData } from "@/types/dashboard";
@@ -28,7 +27,7 @@ export function InterviewScheduleWidget({
       minHeight={215}
       headerActions={
         interviews.length > 0 ? (
-          <span className="text-[11px] text-muted-foreground tabular-nums bg-muted/40 px-2 py-0.5 rounded border border-border/30">
+          <span className="text-[15px] text-muted-foreground tabular-nums bg-muted/40 px-2 py-0.5 rounded border border-border/30">
             {interviews.length} upcoming
           </span>
         ) : undefined
@@ -60,7 +59,7 @@ export function InterviewScheduleWidget({
                   <TooltipContent side="top">
                     <p className="text-xs font-semibold">{interview.medium === "ONLINE" ? "Online Video Call" : "In-Person Interview"}</p>
                     {interview.locationOrLink && (
-                      <p className="text-[11px] text-primary-foreground/80 mt-0.5">{interview.locationOrLink}</p>
+                      <p className="text-[15px] text-primary-foreground/80 mt-0.5">{interview.locationOrLink}</p>
                     )}
                   </TooltipContent>
                 </Tooltip>

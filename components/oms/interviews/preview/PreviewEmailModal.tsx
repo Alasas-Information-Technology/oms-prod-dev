@@ -82,7 +82,7 @@ export function PreviewEmailModal({
                 Candidate Email Preview
               </DialogTitle>
             </div>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted border border-border text-foreground">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border text-foreground">
               {candidateRef}
             </span>
           </div>
@@ -98,7 +98,7 @@ export function PreviewEmailModal({
             <p className="font-semibold text-primary">
               Blind Review Boundary Enforced
             </p>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">
+            <p className="text-muted-foreground text-[15px] leading-relaxed">
               Sent through the vendor relay. The vendor&apos;s identity stays hidden from you,
               and your contact details stay hidden from them. Contains <strong>no interviewer names</strong>, <strong>no department</strong>, <strong>no request reference</strong>, and <strong>no vendor identity</strong>.
             </p>
@@ -130,7 +130,7 @@ export function PreviewEmailModal({
           </div>
 
           {/* Email Body */}
-          <div className="p-6 bg-background space-y-5 text-sm leading-relaxed text-foreground">
+          <div className="p-6 bg-card dark:bg-background space-y-5 text-sm leading-relaxed text-foreground">
             {/* Branding Header */}
             <div className="border-b border-border/80 pb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export function PreviewEmailModal({
                   Talent Acquisition
                 </span>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[15px] text-muted-foreground">
                 Ref: {candidateRef}
               </span>
             </div>
@@ -161,7 +161,7 @@ export function PreviewEmailModal({
             {/* Key Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-lg bg-muted/30 border border-border text-xs">
               <div className="space-y-0.5">
-                <span className="text-[11px] text-muted-foreground block flex items-center gap-1">
+                <span className="text-[15px] text-muted-foreground block flex items-center gap-1">
                   {method === "ONLINE" ? (
                     <Video className="size-3 text-primary" />
                   ) : (
@@ -172,13 +172,13 @@ export function PreviewEmailModal({
                 <span className="font-semibold text-foreground">
                   {method === "ONLINE" ? "Online" : "In person"}
                 </span>
-                <span className="text-[10px] text-muted-foreground block truncate">
+                <span className="text-[15px] text-muted-foreground block truncate">
                   {platformOrLocation || "Details provided upon confirmation"}
                 </span>
               </div>
 
               <div className="space-y-0.5">
-                <span className="text-[11px] text-muted-foreground block flex items-center gap-1">
+                <span className="text-[15px] text-muted-foreground block flex items-center gap-1">
                   <Clock className="size-3 text-primary" />
                   Duration
                 </span>
@@ -188,7 +188,7 @@ export function PreviewEmailModal({
               </div>
 
               <div className="space-y-0.5">
-                <span className="text-[11px] text-muted-foreground block flex items-center gap-1">
+                <span className="text-[15px] text-muted-foreground block flex items-center gap-1">
                   <Calendar className="size-3 text-primary" />
                   Reply Deadline
                 </span>
@@ -219,10 +219,10 @@ export function PreviewEmailModal({
                     );
                     const offshoreRange = isOffshore
                       ? formatSlotTimeRange(
-                          slot.start,
-                          slot.durationMinutes,
-                          candidateTimezone
-                        )
+                        slot.start,
+                        slot.durationMinutes,
+                        candidateTimezone
+                      )
                       : null;
 
                     return (
@@ -246,7 +246,7 @@ export function PreviewEmailModal({
                         </div>
 
                         <div className="shrink-0">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary px-2.5 py-1 rounded-md border border-primary/30 bg-primary/5">
+                          <span className="inline-flex items-center gap-1 text-[15px] font-medium text-primary px-2.5 py-1 rounded-md border border-primary/30 bg-primary/5">
                             Select Slot
                             <ExternalLink className="size-3" />
                           </span>
@@ -266,7 +266,7 @@ export function PreviewEmailModal({
             )}
 
             {/* Relay Footer Notice */}
-            <div className="pt-4 border-t border-border/70 text-[11px] text-muted-foreground/80 space-y-1">
+            <div className="pt-4 border-t border-border/70 text-[15px] text-muted-foreground/80 space-y-1">
               <p>
                 Sent via DIEZ Automated Interview Relay under the blind evaluation framework.
               </p>
@@ -288,7 +288,7 @@ export function PreviewEmailModal({
             variant="outline"
             size="sm"
             onClick={onClose}
-            className="h-8.5 px-4 text-xs font-medium cursor-pointer"
+            className=".5 px-4 text-xs font-medium cursor-pointer"
           >
             Close preview
           </Button>

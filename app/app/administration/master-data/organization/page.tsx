@@ -1,22 +1,11 @@
 "use client";
 
-import {
-  Building2,
-  ChevronsUpDown,
-  Download,
-  LayoutGrid,
-  ListTree,
-  Loader2,
-  Network,
-  Plus,
-  X,
-} from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Building2, ChevronsDown, Download, Layers, List, Network, Plus, RefreshCw } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -40,12 +29,11 @@ import { OrgChartCanvas } from "@/components/organization/OrgChartCanvas";
 import { OrgGroupedView } from "@/components/organization/OrgGroupedView";
 import { OrgTree } from "@/components/organization/OrgTree";
 import { OrgUnitDetailView } from "@/components/organization/OrgUnitDetailView";
-import { PageBarActions } from "@/components/ui/layouts/page-bar-context";
+import { cn } from "@/lib/utils";
 
 import {
   useAssignManager,
   useCreateOrgUnit,
-  useOrgUnits,
 } from "@/hooks/useOrganization";
 import { usePermission } from "@/hooks/usePermission";
 import { orgUnitsApi } from "@/lib/api/organization";
@@ -57,7 +45,21 @@ import {
   OrgUnitSummaryDto,
 } from "@/lib/types/organization.types";
 
+const toolbarButton = "h-9 gap-1.5 rounded-lg px-2 text-xs font-semibold motion-safe:transition-[transform,background-color,box-shadow,color] motion-safe:duration-150 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 motion-safe:active:scale-95 sm:px-3";
+
 const STORAGE_KEY_VIEW_MODE = "oms_org_view_mode_v2";
+
+const organizationViews = [
+  { value: "chart", label: "Chart", icon: Network },
+  { value: "list", label: "List", icon: List },
+  { value: "grouped", label: "Grouped", icon: Layers },
+] as const;
+
+type ViewMode = (typeof organizationViews)[number]["value"];
+
+function isViewMode(value: string | null): value is ViewMode {
+  return organizationViews.some((view) => view.value === value);
+}
 
 export default function OrganizationPage() {
   return (
@@ -68,42 +70,20 @@ export default function OrganizationPage() {
 }
 
 function OrganizationPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { can } = usePermission();
 
   // Read URL params
   const urlView = searchParams.get("view");
-  const urlType = searchParams.get("type") ? Number(searchParams.get("type")) : null;
+  const urlType = searchParams.get("type");
   const deepLinkUnitId = searchParams.get("unit") || searchParams.get("node");
 
-  // View Mode: "chart" (default) | "list" | "grouped" (Part 3.1)
-  const [viewMode, setViewMode] = React.useState<"chart" | "list" | "grouped">(() => {
-    if (urlView === "chart" || urlView === "list" || urlView === "grouped") {
-      return urlView;
-    }
-    if (typeof window !== "undefined") {
-      try {
-        const saved = sessionStorage.getItem(STORAGE_KEY_VIEW_MODE);
-        if (saved === "chart" || saved === "list" || saved === "grouped") return saved;
-      } catch {
-        // Fallback
-      }
-    }
-    return "chart";
-  });
+  const [viewMode, setViewMode] = React.useState<ViewMode>(isViewMode(urlView) ? urlView : "chart");
+  const [isViewReady, setIsViewReady] = React.useState(false);
 
   const [selectedUnitId, setSelectedUnitId] = React.useState<string | null>(deepLinkUnitId || null);
   const [detailPanelUnitId, setDetailPanelUnitId] = React.useState<string | null>(deepLinkUnitId || null);
-  const [isDetailOpen, setIsDetailOpen] = React.useState(Boolean(deepLinkUnitId));
-
-  // Global Header Search
-  const [globalSearch, setGlobalSearch] = React.useState("");
-  const [isSearchDropdownOpen, setIsSearchDropdownOpen] = React.useState(false);
-  const searchContainerRef = React.useRef<HTMLDivElement>(null);
-
-  const [isMobile, setIsMobile] = React.useState<boolean>(false);
-  const [dismissedMobileNotice, setDismissedMobileNotice] = React.useState<boolean>(false);
+  const [isDetailOpen, setIsDetailOpen] = React.useState(Boolean(deepLinkUnitId) && urlView !== "list");
 
   // Dialog states
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
@@ -115,84 +95,34 @@ function OrganizationPageContent() {
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [deleteTargetUnit, setDeleteTargetUnit] = React.useState<OrgUnitDetailDto | OrgUnitSummaryDto | null>(null);
   const [isExporting, setIsExporting] = React.useState(false);
-  const [treeExpandAll, setTreeExpandAll] = React.useState<boolean | undefined>(undefined);
-
-  // Mobile viewport detection & auto-list fallback (Prompt V9 / Part 6)
-  React.useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth < 768;
-      setIsMobile(mobile);
-      if (mobile && !sessionStorage.getItem(STORAGE_KEY_VIEW_MODE) && !urlView) {
-        setViewMode("list");
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [urlView]);
-
-  // Load units
-  const { data: allUnitsData, isLoading: isLoadingAllUnits, refetch: refetchUnits } = useOrgUnits({
-    page: 1,
-    pageSize: 100,
-    isActive: true,
-  });
+  const [treeExpandAll, setTreeExpandAll] = React.useState(true);
 
   const createMutation = useCreateOrgUnit();
   const assignManagerMutation = useAssignManager();
 
-  // Persist view mode in session storage
   React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        sessionStorage.setItem(STORAGE_KEY_VIEW_MODE, viewMode);
-      } catch {
-        // Ignore
-      }
-    }
-  }, [viewMode]);
-
-  // Sync with URL param changes
-  React.useEffect(() => {
-    if (urlView === "chart" || urlView === "list" || urlView === "grouped") {
+    if (isViewMode(urlView)) {
       setViewMode(urlView);
+    } else {
+      let savedView: string | null = null;
+      try {
+        savedView = sessionStorage.getItem(STORAGE_KEY_VIEW_MODE);
+      } catch {
+        // Use the default when storage is unavailable.
+      }
+      setViewMode(isViewMode(savedView) ? savedView : window.matchMedia("(max-width: 767px)").matches ? "list" : "chart");
     }
+    setIsViewReady(true);
   }, [urlView]);
 
-  // Click outside to close search dropdown
   React.useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
-        setIsSearchDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Global search matches
-  const searchResults = React.useMemo(() => {
-    const q = globalSearch.trim().toLowerCase();
-    if (!q || !allUnitsData?.data) return [];
-    return allUnitsData.data
-      .filter((u) => {
-        const nameMatch = u.name?.toLowerCase().includes(q);
-        const nameArMatch = u.nameAr?.toLowerCase().includes(q);
-        const codeMatch = u.code?.toLowerCase().includes(q);
-        const headMatch = (u.head?.displayName || u.head?.userDisplayName || "").toLowerCase().includes(q);
-        return nameMatch || nameArMatch || codeMatch || headMatch;
-      })
-      .slice(0, 8);
-  }, [allUnitsData, globalSearch]);
-
-  // Handle Search Result Click (Part 3.1: Jumps canvas & opens panel in Chart view)
-  const handleSelectSearchResult = (unit: OrgUnitSummaryDto) => {
-    setSelectedUnitId(unit.orgUnitId);
-    setDetailPanelUnitId(unit.orgUnitId);
-    setIsDetailOpen(true);
-    setIsSearchDropdownOpen(false);
-    setGlobalSearch("");
-  };
+    if (!isViewReady) return;
+    try {
+      sessionStorage.setItem(STORAGE_KEY_VIEW_MODE, viewMode);
+    } catch {
+      // View changes still work when storage is unavailable.
+    }
+  }, [viewMode, isViewReady]);
 
   // Open details helper
   const handleOpenDetails = React.useCallback((unit: OrgUnitSummaryDto | OrgUnitEntity) => {
@@ -223,7 +153,6 @@ function OrganizationPageContent() {
       }
 
       setIsCreateOpen(false);
-      refetchUnits();
 
       const parentName = createParentUnit?.name || "Organization";
       toast.success(`${created.name} added under ${parentName}.`);
@@ -269,240 +198,172 @@ function OrganizationPageContent() {
     }
   };
 
+  const canCreate = can(ORG_PERMISSIONS.CREATE);
+  const openCreate = (parent: OrgUnitSummaryDto | OrgUnitEntity | null) => {
+    setCreateParentUnit(parent);
+    setIsCreateOpen(true);
+  };
+  const ExportIcon = isExporting ? RefreshCw : Download;
+  const organizationControls = (
+    <div role="group" aria-label="Organization controls" className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-card p-1.5 shadow-sm">
+      <div role="group" aria-label="Organization view" className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5">
+        {organizationViews.map(({ value, label, icon: ViewIcon }) => (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            aria-pressed={viewMode === value}
+            title={label}
+            onClick={() => setViewMode(value)}
+            className={cn(toolbarButton, "aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs")}
+          >
+            <ViewIcon aria-hidden="true" className="size-4" />
+            <span className="hidden sm:inline">{label}</span>
+          </Button>
+        ))}
+      </div>
+      {can(ORG_PERMISSIONS.EXPORT) && (
+        <Button type="button" variant="ghost" size="sm" onClick={handleExport} disabled={isExporting}
+          aria-label={isExporting ? "Exporting organization" : "Export organization"} title="Export organization" className={toolbarButton}>
+          <ExportIcon aria-hidden="true"
+            className={cn("size-4", isExporting && "motion-safe:animate-spin")} />
+          <span className="hidden sm:inline">{isExporting ? "Exporting…" : "Export"}</span>
+        </Button>
+      )}
+      {canCreate && (
+        <Button type="button" size="sm" onClick={() => openCreate(null)} className={toolbarButton}>
+          <Plus aria-hidden="true" className="size-4" />
+          Add unit
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <>
-
-      <PageBarActions>
-        <div className="flex items-center gap-2">
-          {/* Segmented 3-View Control: [ Chart | List | Grouped ] (36px tall, Part 4) */}
-          <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border/60 h-9">
-            <Button
-              type="button"
-              variant={viewMode === "chart" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("chart")}
-              className="h-7.5 px-2.5 text-xs font-semibold gap-1.5 rounded-md transition-all cursor-pointer"
-            >
-              <Network className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Chart</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant={viewMode === "list" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("list")}
-              className="h-7.5 px-2.5 text-xs font-semibold gap-1.5 rounded-md transition-all cursor-pointer"
-            >
-              <ListTree className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">List</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant={viewMode === "grouped" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("grouped")}
-              className="h-7.5 px-2.5 text-xs font-semibold gap-1.5 rounded-md transition-all cursor-pointer"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Grouped</span>
-            </Button>
-          </div>
-
-          {/* 16px Gap before Export (Part 4) */}
-          <div className="w-2 hidden sm:block" />
-
-          {/* Export Action (Ghost/Outline, 36px tall, Part 4) */}
-          {can(ORG_PERMISSIONS.EXPORT) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleExport}
-              disabled={isExporting}
-              className="gap-1.5 text-xs h-9 px-3 rounded-lg border-border/80 cursor-pointer"
-            >
-              {isExporting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden sm:inline">Export</span>
-            </Button>
-          )}
-
-          {/* Primary Action (⊕ Add) (Filled, 36px tall, Part 4) */}
-          {can(ORG_PERMISSIONS.CREATE) && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setCreateParentUnit(null);
-                setIsCreateOpen(true);
-              }}
-              className="gap-1.5 text-xs h-9 px-3.5 font-semibold rounded-lg cursor-pointer ml-1"
-            >
-              <Plus className="h-4 w-4" />
-              Add
-            </Button>
-          )}
-        </div>
-      </PageBarActions>
-
-
-      {viewMode === "chart" && (
-        <div className="h-[calc(100vh-108px)] w-full overflow-hidden relative">
-          <OrgChartCanvas
-            selectedUnitId={selectedUnitId}
-            onSelectUnit={(unit) => setSelectedUnitId(unit.orgUnitId)}
-            onOpenDetails={handleOpenDetails}
-            onAddUnit={() => {
-              setCreateParentUnit(null);
-              setIsCreateOpen(true);
-            }}
-            onSwitchToList={() => setViewMode("list")}
-            deepLinkUnitId={deepLinkUnitId}
-            isLocked={isCreateOpen || isMoveOpen || isArchiveOpen || isDeleteOpen || isDetailOpen}
-            className="h-full w-full rounded-none border-none shadow-none"
-          />
-        </div>
-      )}
-
-      {/* Container for Non-Canvas Views (List & Grouped: 24px padding per Part 7) */}
-      {viewMode !== "chart" && (
-        <div className="p-6 space-y-6">
-          {/* Mobile list view recommendation banner (Prompt V9) */}
-          {isMobile && !dismissedMobileNotice && (
-            <div className="bg-muted/40 border border-border/70 rounded-md px-3.5 py-2.5 text-xs flex items-center justify-between text-muted-foreground gap-3">
-              <span>Showing list view on smaller screens for easier navigation.</span>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setViewMode("chart")}
-                  className="h-6 text-xs text-primary hover:text-primary px-2"
-                >
-                  View chart anyway
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setDismissedMobileNotice(true)}
-                  className="text-muted-foreground hover:text-foreground p-1 rounded cursor-pointer"
-                  aria-label="Dismiss notice"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* View 2: List View (Indented Tree + Split Pane Details) (Part 3.5)          */}
-          {/* ========================================================================= */}
-          {viewMode === "list" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5 space-y-3">
-                <Card className="border border-border shadow-2xs">
-                  <CardHeader className="pb-3 border-b border-border/50">
-                    <div className="flex items-center justify-between gap-3">
-                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                        <ListTree className="h-4 w-4 text-primary" />
-                        Organization List
-                      </CardTitle>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs px-2 gap-1 rounded-lg"
-                        onClick={() => setTreeExpandAll((prev) => (prev === true ? false : true))}
-                      >
-                        <ChevronsUpDown className="h-3 w-3 text-muted-foreground" />
-                        {treeExpandAll ? "Collapse All" : "Expand All"}
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-2">
-                    <div className="h-[680px]">
-                      <OrgTree
-                        selectedId={selectedUnitId}
-                        forceExpandAll={treeExpandAll}
-                        onSelectUnit={(unit) => {
-                          setSelectedUnitId(unit.orgUnitId);
-                          setDetailPanelUnitId(unit.orgUnitId);
-                        }}
-                        onAddChild={(parent) => {
-                          setCreateParentUnit(parent);
-                          setIsCreateOpen(true);
-                        }}
-                        onMoveUnit={(unit) => {
-                          setMoveTargetUnit(unit as OrgUnitDetailDto);
-                          setIsMoveOpen(true);
-                        }}
-                        onDeleteUnit={(unit) => {
-                          setDeleteTargetUnit(unit as OrgUnitDetailDto);
-                          setIsDeleteOpen(true);
-                        }}
-                        className="h-full border-none rounded-none shadow-none"
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className="lg:col-span-7">
-                {selectedUnitId ? (
-                  <Card className="border border-border shadow-2xs p-0 min-h-[740px]">
-                    <OrgUnitDetailView
-                      unitId={selectedUnitId}
-                      onNavigateUnit={(targetId) => setSelectedUnitId(targetId || null)}
-                    />
-                  </Card>
-                ) : (
-                  <Card className="border border-border shadow-2xs p-12 text-center flex flex-col items-center justify-center min-h-[600px] space-y-3">
-                    <Building2 className="h-12 w-12 text-muted-foreground/30" />
-                    <div>
-                      <h3 className="text-base font-bold text-foreground">Select a Department or Team</h3>
-                      <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                        Click any node in the list to inspect structured metadata, direct teams, leadership timeline, and change history.
-                      </p>
-                    </div>
-                  </Card>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* View 3: Grouped View (Flat Categorized Directory with Full Paths) (Part 3.6) */}
-          {/* ========================================================================= */}
-          {viewMode === "grouped" && (
-            <OrgGroupedView
+      <div className={cn("relative", viewMode === "chart" ? "h-full" : "flex min-h-full flex-col")}>
+        {viewMode === "chart" && (
+          <div className="absolute inset-0 overflow-hidden">
+            <OrgChartCanvas
               selectedUnitId={selectedUnitId}
               onSelectUnit={(unit) => setSelectedUnitId(unit.orgUnitId)}
               onOpenDetails={handleOpenDetails}
-              onMoveUnit={(unit) => {
-                setMoveTargetUnit(unit as OrgUnitDetailDto);
-                setIsMoveOpen(true);
-              }}
-              onArchiveUnit={(unit) => {
-                setArchiveTargetUnit(unit as OrgUnitDetailDto);
-                setIsArchiveOpen(true);
-              }}
-              onDeleteUnit={(unit) => {
-                setDeleteTargetUnit(unit as OrgUnitDetailDto);
-                setIsDeleteOpen(true);
-              }}
-              onAddUnit={() => {
-                setCreateParentUnit(null);
-                setIsCreateOpen(true);
-              }}
-              initialTypeFilter={urlType}
-              searchQuery={globalSearch}
+              onAddUnit={canCreate ? () => openCreate(null) : undefined}
+              onAddChild={canCreate ? openCreate : undefined}
+              onClearSelection={() => setSelectedUnitId(null)}
+              onSwitchToList={() => setViewMode("list")}
+              deepLinkUnitId={deepLinkUnitId}
+              isLocked={isCreateOpen || isMoveOpen || isArchiveOpen || isDeleteOpen || isDetailOpen}
+              className="h-full min-h-0 w-full rounded-none border-none shadow-none"
             />
-          )}
+          </div>
+        )}
+
+        {viewMode !== "chart" && (
+          <div className="flex w-full min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+            <header className="flex items-center gap-3">
+              <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary sm:size-12">
+                <Building2 aria-hidden="true" className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Organization</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {viewMode === "list" ? "Browse the reporting hierarchy and view unit details." : "Browse units by type, leadership, and status."}
+                </p>
+              </div>
+            </header>
+            {viewMode === "list" && (
+              <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)]">
+                <section aria-label="Organization hierarchy" className="min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/30 px-4 py-2">
+                    <h2 className="text-sm font-semibold">Unit hierarchy</h2>
+                    <Button type="button" variant="outline" size="sm"
+                      className={toolbarButton}
+                      onClick={() => setTreeExpandAll((prev) => !prev)}>
+                      <ChevronsDown aria-hidden="true" className={cn("size-4 motion-safe:transition-transform", treeExpandAll && "rotate-180")} />
+                      {treeExpandAll ? "Collapse all" : "Expand all"}
+                    </Button>
+                  </div>
+                  <div className="h-[clamp(24rem,65dvh,48rem)]">
+                    <OrgTree
+                      selectedId={selectedUnitId}
+                      forceExpandAll={treeExpandAll}
+                      onSelectUnit={(unit) => {
+                        setSelectedUnitId(unit.orgUnitId);
+                        setDetailPanelUnitId(unit.orgUnitId);
+                      }}
+                      onAddChild={(parent) => {
+                        setCreateParentUnit(parent);
+                        setIsCreateOpen(true);
+                      }}
+                      onMoveUnit={(unit) => {
+                        setMoveTargetUnit(unit as OrgUnitDetailDto);
+                        setIsMoveOpen(true);
+                      }}
+                      onToggleActiveUnit={(unit) => {
+                      setArchiveTargetUnit(unit);
+                      setIsArchiveOpen(true);
+                    }}
+                    onDeleteUnit={(unit) => {
+                        setDeleteTargetUnit(unit as OrgUnitDetailDto);
+                        setIsDeleteOpen(true);
+                      }}
+                      className="h-full border-none rounded-none shadow-none"
+                    />
+                  </div>
+                </section>
+
+                <section aria-label="Unit details" className="min-w-0">
+                  {selectedUnitId ? (
+                    <div className="rounded-xl border border-border/70 shadow-xs bg-card overflow-hidden">
+                      <OrgUnitDetailView
+                        unitId={selectedUnitId}
+                        className="border-none shadow-none rounded-none"
+                        onNavigateUnit={(targetId) => setSelectedUnitId(targetId || null)}
+                      />
+                    </div>
+                  ) : (
+                    <div className="grid min-h-64 place-content-center justify-items-center gap-2 rounded-xl border border-border/60 bg-card px-6 py-12 text-center">
+                      <Network aria-hidden="true" className="mb-1 size-8 text-primary" />
+                      <h2 className="text-base font-semibold">Select an organization unit</h2>
+                      <p className="text-sm text-muted-foreground">Choose a unit to view its details, leadership, and activity.</p>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {viewMode === "grouped" && (
+              <OrgGroupedView
+                selectedUnitId={selectedUnitId}
+                onOpenDetails={handleOpenDetails}
+                onMoveUnit={(unit) => {
+                  setMoveTargetUnit(unit as OrgUnitDetailDto);
+                  setIsMoveOpen(true);
+                }}
+                onArchiveUnit={(unit) => {
+                  setArchiveTargetUnit(unit as OrgUnitDetailDto);
+                  setIsArchiveOpen(true);
+                }}
+                onDeleteUnit={(unit) => {
+                  setDeleteTargetUnit(unit as OrgUnitDetailDto);
+                  setIsDeleteOpen(true);
+                }}
+                initialTypeFilter={urlType}
+              />
+            )}
+          </div>
+        )}
+
+        <div className={cn(
+          "pointer-events-none z-30 flex shrink-0 justify-center px-3 pb-4",
+          viewMode === "chart" ? "absolute inset-x-0 bottom-0" : "sticky bottom-0",
+        )}>
+          {organizationControls}
         </div>
-      )}
+      </div>
 
       {/* ========================================================================= */}
       {/* Slide-Over Drawer for Details (Mounted on Chart / Grouped views) (Part 3.4) */}
@@ -510,23 +371,25 @@ function OrganizationPageContent() {
       <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-2xl p-1 flex flex-col border-l-0 bg-transparent! overflow-hidden"
+          className="w-full gap-0 overflow-y-auto overscroll-contain border-0 bg-background p-0 dark:bg-background sm:inset-y-3 sm:right-3 sm:h-auto sm:max-w-[min(740px,calc(100%_-_1.5rem))] sm:rounded-2xl sm:border sm:border-border/70 sm:shadow-xl dark:sm:border-border/70 [&>button:last-child]:top-4 [&>button:last-child]:right-3 sm:[&>button:last-child]:top-5 sm:[&>button:last-child]:right-6 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-ring motion-reduce:animate-none"
         >
+          <SheetHeader className="sr-only">
+            <SheetTitle>Organization unit details</SheetTitle>
+            <SheetDescription>Review unit information, leadership, and activity.</SheetDescription>
+          </SheetHeader>
           {detailPanelUnitId && (
-            <div className="flex-1 min-h-0 rounded-sm overflow-hidden shadow-2xl">
-              <OrgUnitDetailView
-                unitId={detailPanelUnitId}
-                onNavigateUnit={(targetId) => {
-                  if (targetId) {
-                    setSelectedUnitId(targetId);
-                    setDetailPanelUnitId(targetId);
-                  } else {
-                    setIsDetailOpen(false);
-                  }
-                }}
-                onClose={() => setIsDetailOpen(false)}
-              />
-            </div>
+            <OrgUnitDetailView
+              unitId={detailPanelUnitId}
+              presentation="drawer"
+              onNavigateUnit={(targetId) => {
+                if (targetId) {
+                  setSelectedUnitId(targetId);
+                  setDetailPanelUnitId(targetId);
+                } else {
+                  setIsDetailOpen(false);
+                }
+              }}
+            />
           )}
         </SheetContent>
       </Sheet>
@@ -555,21 +418,18 @@ function OrganizationPageContent() {
         open={isMoveOpen}
         onOpenChange={setIsMoveOpen}
         unit={moveTargetUnit}
-        onSuccess={() => refetchUnits()}
       />
 
       <ArchiveUnitDialog
         open={isArchiveOpen}
         onOpenChange={setIsArchiveOpen}
         unit={archiveTargetUnit}
-        onSuccess={() => refetchUnits()}
       />
 
       <DeleteUnitDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         unit={deleteTargetUnit}
-        onSuccess={() => refetchUnits()}
       />
     </>
   );

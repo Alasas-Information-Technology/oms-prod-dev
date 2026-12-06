@@ -1,16 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Layers,
-  ArrowRight,
-  RotateCcw,
-  CheckCircle2,
-  ChevronUp,
-  ChevronDown,
-  X,
-  Send,
-} from "lucide-react";
+import { Layers, ArrowRight, RotateCcw, CheckCircle2, ChevronUp, ChevronDown } from "lucide-react";
 import {
   InterviewCandidate,
   InterviewProposedSlot,
@@ -265,7 +256,7 @@ export function InterviewPlanTray({
             <button
               type="button"
               onClick={handleUndo}
-              className="text-[11px] font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors"
+              className="text-[15px] font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors"
               title="Undo last change (⌘Z)"
             >
               <RotateCcw className="size-3" />
@@ -276,7 +267,7 @@ export function InterviewPlanTray({
           <Badge
             variant="outline"
             className={cn(
-              "text-[10px] font-semibold",
+              "text-[15px] font-semibold",
               allCandidatesReady
                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300"
                 : "bg-muted/60 text-muted-foreground"
@@ -322,12 +313,12 @@ export function InterviewPlanTray({
           onClick={onReviewAndSend}
           disabled={!allCandidatesReady || isReadOnly}
           className={cn(
-            "w-full h-10 text-xs font-semibold gap-2 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
+            "w-full text-xs font-semibold gap-2 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
             allCandidatesReady
-              ? "bg-[var(--rasikh-gold)] text-[#111827] dark:text-[#0F1115] hover:bg-[var(--rasikh-gold)]/90 border border-[var(--rasikh-gold)]/50 shadow-sm"
+              ? "bg-primary text-white hover:bg-primary-dark shadow-sm"
               : "opacity-60",
             shouldAnimateLift &&
-              "translate-y-[-2px] shadow-[0_4px_16px_rgba(203,168,118,0.4)] dark:shadow-[0_4px_16px_rgba(224,199,154,0.35)] duration-200"
+              "translate-y-[-2px] shadow-md duration-200"
           )}
           style={{
             transform: shouldAnimateLift ? "translateY(-2px)" : undefined,
@@ -335,7 +326,7 @@ export function InterviewPlanTray({
         >
           {allCandidatesReady ? (
             <>
-              <CheckCircle2 className="size-4 text-[#111827] dark:text-[#0F1115]" />
+              <CheckCircle2 className="size-4 text-white" />
               <span>Review &amp; send interview plan</span>
               <ArrowRight className="size-3.5 ml-0.5" />
             </>
@@ -385,7 +376,7 @@ export function InterviewPlanTray({
             <Badge
               variant="outline"
               className={cn(
-                "text-[10px] font-semibold",
+                "text-[15px] font-semibold",
                 allCandidatesReady
                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                   : "bg-muted"

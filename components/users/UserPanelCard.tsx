@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 
 export interface UserPanelCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -47,7 +47,7 @@ export function UserPanelRow({ className, children, ...props }: UserPanelRowProp
   return (
     <div
       className={cn(
-        "min-h-14 py-3 px-6 flex items-center justify-between text-[13px]",
+        "min-h-14 py-3 px-6 flex items-center justify-between text-[15px]",
         className
       )}
       {...props}

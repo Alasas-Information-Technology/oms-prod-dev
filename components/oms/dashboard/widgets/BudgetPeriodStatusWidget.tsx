@@ -1,11 +1,9 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { BudgetPeriodStatusData } from "@/types/dashboard";
-import { CheckCircle2, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function BudgetPeriodStatusWidget({
@@ -115,7 +113,7 @@ export function BudgetPeriodStatusWidget({
 
         {/* Last amended footer */}
         {lastAmendedAt && (
-          <div className="pt-2 border-t border-border/40 flex justify-between items-center text-[11px] text-muted-foreground">
+          <div className="pt-2 border-t border-border/40 flex justify-between items-center text-[15px] text-muted-foreground">
             <span>Last amended</span>
             <span className="font-medium text-foreground">{lastAmendedAt}</span>
           </div>

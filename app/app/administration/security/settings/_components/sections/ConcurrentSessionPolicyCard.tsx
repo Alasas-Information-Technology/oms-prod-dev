@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { useFormContext } from "react-hook-form";
 import Link from "next/link";
 import {
@@ -42,11 +41,11 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
   const autoRevoke = form.watch("autoRevokeOldestSession");
 
   return (
-    <Card className="rounded-lg border border-foreground/15 bg-card shadow-sm overflow-hidden">
+    <Card className="rounded-xl border border-border bg-card shadow-none">
       <CardHeader className="pb-4 border-b border-border/50">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="size-8 shrink-0 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Laptop className="size-4" />
             </div>
             <div>
@@ -58,7 +57,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               </CardDescription>
             </div>
           </div>
-          <Badge variant="outline" className="text-[10px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30">
+          <Badge variant="outline" className="text-[15px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30">
             Session Policy
           </Badge>
         </div>
@@ -75,7 +74,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               <span className="text-xs font-semibold text-foreground block">
                 Live Active User Sessions
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[15px] text-muted-foreground">
                 Currently authenticated across DIEZ OMS services
               </span>
             </div>
@@ -89,7 +88,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               asChild
               variant="ghost"
               size="sm"
-              className="h-8 px-2.5 text-xs text-primary gap-1"
+              className="px-2.5 text-xs text-primary gap-1"
             >
               <Link href="/app/administration/security-dashboard">
                 <span>View All</span>
@@ -182,7 +181,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
                     <span className="text-xs font-semibold text-foreground block">
                       Auto-Revoke Oldest Session
                     </span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                    <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                       New login succeeds seamlessly by terminating the least recently active session.
                     </p>
                   </div>
@@ -215,7 +214,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
                     <span className="text-xs font-semibold text-foreground block">
                       Deny New Sign-In Attempt
                     </span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                    <p className="text-[15px] text-muted-foreground mt-0.5 leading-relaxed">
                       Rejects new login until the user explicitly signs out from an existing device.
                     </p>
                   </div>

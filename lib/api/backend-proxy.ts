@@ -1,145 +1,282 @@
-import { NextRequest, NextResponse } from "next/server";
 
-const BACKEND_BASE_URL = (process.env.BACKEND_BASE_URL || "http://localhost:4000").replace(/\/+$/, "");
+import {
+  NextRequest,
+  NextResponse,
+} from "next/server";
+
+const BACKEND_BASE_URL = (
+  process.env.BACKEND_BASE_URL ??
+  "http://127.0.0.1:4000"
+).replace(/\/+$/, "").replace("://localhost:", "://127.0.0.1:");
 
 /**
- * Builds standard forwardable headers from incoming Next.js request.
+ * Only use the token issued by the real
+ * OMS login / refresh flow.
+ *
+ * Do not mint JWTs from client headers.
  */
-export function buildBackendHeaders(request: NextRequest): Headers {
-    const headers = new Headers();
+export function buildBackendHeaders(
+  request: NextRequest
+): Headers {
+  const headers = new Headers();
 
-    const token =
-        request.cookies.get("oms_access_token")?.value ||
-        request.headers.get("authorization")?.replace("Bearer ", "");
+  const accessToken =
+    request.cookies.get("oms_access_token")?.value;
 
-    if (token) {
-        headers.set("Authorization", `Bearer ${token}`);
-    } else if (request.headers.get("authorization")) {
-        headers.set("Authorization", request.headers.get("authorization")!);
+  const authorization =
+    request.headers.get("authorization");
+
+  if (accessToken) {
+    headers.set(
+      "Authorization",
+      `Bearer ${accessToken}`
+    );
+  } else if (
+    authorization?.startsWith("Bearer ")
+  ) {
+    headers.set(
+      "Authorization",
+      authorization
+    );
+  }
+
+  const allowedHeaders = [
+    "content-type",
+    "accept",
+    "accept-language",
+    "idempotency-key",
+    "x-correlation-id",
+    "user-agent",
+  ];
+
+  for (const name of allowedHeaders) {
+    const value =
+      request.headers.get(name);
+
+    if (value) {
+      headers.set(name, value);
     }
+  }
 
-    const forwardHeaders = [
-        "cookie",
-        "x-user-id",
-        "x-email",
-        "x-roles",
-        "x-permissions",
-        "x-scopes",
-        "x-login-session-id",
-        "x-correlation-id",
-        "x-forwarded-for",
-        "user-agent",
-        "content-type",
-    ];
-
-    for (const headerName of forwardHeaders) {
-        const val = request.headers.get(headerName);
-        if (val) {
-            headers.set(headerName, val);
-        }
-    }
-
-    return headers;
+  return headers;
 }
 
-/**
- * Proxies a Next.js API request to the NestJS backend and returns the unwrapped data payload.
- */
+export interface ForwarderConfig {
+  allowedMethods: string[];
+  allowedPathPrefixes?: string[];
+}
+
+export function validateForwarder(
+  method: string,
+  path: string[] | undefined,
+  config: ForwarderConfig
+): { ok: boolean; status?: number; message?: string } {
+  if (!config.allowedMethods.includes(method.toUpperCase())) {
+    return { ok: false, status: 405, message: `Method ${method} not allowed for this forwarder.` };
+  }
+  if (config.allowedPathPrefixes && config.allowedPathPrefixes.length > 0) {
+    const prefix = path && path.length > 0 ? path[0]?.toLowerCase() : "";
+    if (prefix && !config.allowedPathPrefixes.includes(prefix)) {
+      return { ok: false, status: 404, message: `Route /${(path || []).join('/')} not found in forwarder allow-list.` };
+    }
+  }
+  return { ok: true };
+}
+
 export async function proxyToBackend(
-    request: NextRequest,
-    backendPath: string,
-    options?: { unwrapEnvelope?: boolean }
+  request: NextRequest,
+  backendPath: string,
+  options?: {
+    unwrapEnvelope?: boolean;
+    preserveStatus?: boolean;
+  }
 ): Promise<NextResponse> {
-    const unwrapEnvelope = options?.unwrapEnvelope ?? true;
-    const queryString = request.nextUrl.search;
-    const targetUrl = `${BACKEND_BASE_URL}${backendPath}${queryString}`;
-    const headers = buildBackendHeaders(request);
+  console.log("🚀 ~ proxyToBackend ~ backendPath:", backendPath)
 
-    try {
-        const fetchOptions: RequestInit = {
-            method: request.method,
-            headers,
-            cache: "no-store",
-        };
 
-        if (request.method !== "GET" && request.method !== "HEAD") {
-            try {
-                fetchOptions.body = await request.text();
-            } catch {
-                // Ignore if body is empty or unavailable
+  const query =
+    new URLSearchParams(
+      request.nextUrl.searchParams
+    );
+
+  query.delete("devBypass");
+
+  const target =
+    `${BACKEND_BASE_URL}${backendPath}` +
+    (query.size ? `?${query.toString()}` : "");
+
+  const headers =
+    buildBackendHeaders(request);
+
+  const isMultipart = headers.get("content-type")?.startsWith("multipart/form-data");
+
+  try {
+    const response = await fetch(
+      target,
+      {
+        method: request.method,
+        headers,
+        cache: "no-store",
+        ...(
+          request.method !== "GET" &&
+            request.method !== "HEAD"
+            ? {
+              body:
+                isMultipart ? await request.arrayBuffer() : await request.text(),
             }
-        }
+            : {}
+        ),
+      }
+    );
 
-        const backendResponse = await fetch(targetUrl, fetchOptions);
-
-        // If backend returned non-OK status, forward the error
-        if (!backendResponse.ok) {
-            try {
-                const errorData = await backendResponse.json();
-                return NextResponse.json(
-                    errorData?.error || errorData || { message: "Backend error" },
-                    { status: backendResponse.status }
-                );
-            } catch {
-                const errorText = await backendResponse.text();
-                return new NextResponse(errorText || "Backend error", {
-                    status: backendResponse.status,
-                });
-            }
-        }
-
-        const data = await backendResponse.json();
-
-        // If data is enveloped ({ success: true, data: ..., meta: ... }), unwrap data for frontend
-        if (unwrapEnvelope && data && typeof data === "object" && data.success === true && "data" in data) {
-            return NextResponse.json(data.data);
-        }
-
-        return NextResponse.json(data);
-    } catch (error: any) {
-        console.error(`[backend-proxy] Error proxying to ${targetUrl}:`, error);
-        return NextResponse.json(
-            { message: "Failed to communicate with backend service", error: error?.message },
-            { status: 502 }
-        );
+    if (response.status === 204) {
+      return new NextResponse(null, {
+        status: 204,
+      });
     }
+
+    const contentType =
+      response.headers.get("content-type") ?? "";
+
+    // Preserve files and other binary responses.
+    if (
+      !contentType.includes("application/json") &&
+      !contentType.includes("+json")
+    ) {
+      const outputHeaders = new Headers();
+
+      if (contentType) {
+        outputHeaders.set(
+          "Content-Type",
+          contentType
+        );
+      }
+
+      const disposition =
+        response.headers.get(
+          "content-disposition"
+        );
+
+      if (disposition) {
+        outputHeaders.set(
+          "Content-Disposition",
+          disposition
+        );
+      }
+
+      return new NextResponse(
+        await response.arrayBuffer(),
+        {
+          status: response.status,
+          headers: outputHeaders,
+        }
+      );
+    }
+
+    const payload: unknown =
+      await response.json();
+
+    const object =
+      payload &&
+        typeof payload === "object"
+        ? payload as Record<string, unknown>
+        : null;
+
+    if (!response.ok) {
+      return NextResponse.json(
+        object?.error ??
+        payload ??
+        { message: "Backend error" },
+        { status: response.status }
+      );
+    }
+
+    const contentLang = response.headers.get("content-language");
+    const jsonInit = {
+      headers: contentLang ? { "Content-Language": contentLang } : undefined,
+      status: options?.preserveStatus ? response.status : undefined,
+    };
+
+    const unwrap =
+      options?.unwrapEnvelope !== false;
+
+    if (
+      unwrap &&
+      object?.success === true &&
+      "data" in object
+    ) {
+      return NextResponse.json(
+        object.data,
+        jsonInit,
+      );
+    }
+
+    return NextResponse.json(
+      payload,
+      jsonInit,
+    );
+  } catch {
+    return NextResponse.json(
+      {
+        message:
+          "Failed to communicate with OMS backend.",
+      },
+      { status: 502 }
+    );
+  }
 }
 
-/**
- * Proxies an SSE stream to the NestJS backend.
- */
 export async function proxySSEToBackend(
-    request: NextRequest,
-    backendPath: string
+  request: NextRequest,
+  backendPath: string
 ): Promise<Response> {
-    const queryString = request.nextUrl.search;
-    const targetUrl = `${BACKEND_BASE_URL}${backendPath}${queryString}`;
-    const headers = buildBackendHeaders(request);
+  const target =
+    `${BACKEND_BASE_URL}${backendPath}` +
+    request.nextUrl.search;
 
-    try {
-        const backendResponse = await fetch(targetUrl, {
-            method: "GET",
-            headers,
-            cache: "no-store",
-        });
+  try {
+    const backendResponse = await fetch(
+      target,
+      {
+        method: "GET",
+        headers:
+          buildBackendHeaders(request),
+        cache: "no-store",
+      }
+    );
 
-        if (!backendResponse.ok || !backendResponse.body) {
-            return new Response(
-                backendResponse.statusText || "Failed to establish SSE stream",
-                { status: backendResponse.status || 502 }
-            );
+    if (
+      !backendResponse.ok ||
+      !backendResponse.body
+    ) {
+      return new Response(
+        "Cannot establish event stream",
+        {
+          status:
+            backendResponse.status || 502,
         }
-
-        return new Response(backendResponse.body, {
-            headers: {
-                "Content-Type": "text/event-stream",
-                "Cache-Control": "no-cache, no-transform",
-                Connection: "keep-alive",
-                "X-Accel-Buffering": "no",
-            },
-        });
-    } catch (error: any) {
-        console.error(`[backend-proxy] SSE proxy error for ${targetUrl}:`, error);
-        return new Response("Failed to connect to backend event stream", { status: 502 });
+      );
     }
+
+    return new Response(
+      backendResponse.body,
+      {
+        headers: {
+          "Content-Type":
+            "text/event-stream",
+          "Cache-Control":
+            "no-cache, no-transform",
+          Connection:
+            "keep-alive",
+          "X-Accel-Buffering":
+            "no",
+        },
+      }
+    );
+  } catch {
+    return new Response(
+      "Cannot connect to backend events",
+      { status: 502 }
+    );
+  }
 }

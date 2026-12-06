@@ -1,0 +1,165 @@
+.editor {
+  min-width: 0;
+}
+
+.editor :global(.font-mono) {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.options {
+  display: grid;
+  gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.options[data-treatment="rows"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .25rem;
+}
+
+.options[data-treatment="compact"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.questionIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .5rem;
+  background: var(--secondary-tint);
+  color: var(--foreground);
+}
+
+.advisor {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin-block: .75rem;
+  padding: .875rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--muted);
+}
+
+.advisor .questionIcon {
+  background: color-mix(in srgb, var(--primary) 22%, var(--card));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .optionMotion,
+  .editor :global(button[data-testid^="funding-type-card-"]),
+  .editor :global(button[data-testid^="edit-"]) {
+    transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  }
+
+  .optionMotion:active,
+  .editor :global(button[data-testid^="funding-type-card-"]:enabled:active),
+  .editor :global(button[data-testid^="edit-"]:enabled:active) {
+    transform: scale(.985);
+  }
+}
+
+.editor :global(button[data-testid^="edit-"]:focus-visible),
+.editor :global(button[data-testid^="brain-index-item-"]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .editor :global([data-slot="card"]) {
+    padding-inline: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor :global(button[data-testid^="funding-type-card-"]),
+  .editor :global(button[data-testid^="edit-"]) {
+    transition: none;
+  }
+}
+
+.catalogTools {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.catalogMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  font-size: .8125rem;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.catalogMeta strong { color: var(--foreground); }
+
+.options[data-catalog-list] {
+  max-block-size: 20rem;
+  max-block-size: min(20rem, 45dvh);
+  overflow-y: auto;
+  padding: .375rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+}
+
+.catalogEmpty {
+  padding: .875rem;
+  border: 1px solid var(--border);
+  border-radius: .625rem;
+  color: var(--muted-foreground);
+  font-size: .875rem;
+}
+
+/* Motion stays inside the editor; the floating action toolbar is independent. */
+@media (prefers-reduced-motion: no-preference) {
+  .editor {
+    animation: editorArrive 260ms cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .editor :global(input),
+  .editor :global(textarea),
+  .editor :global(button),
+  .editor :global([role="radio"]) {
+    transition: background-color 160ms ease, border-color 160ms ease,
+      box-shadow 180ms ease, transform 140ms ease;
+  }
+
+  .editor :global(button:enabled:active),
+  .editor :global([role="radio"]:active) {
+    transform: scale(.985);
+  }
+
+  .editor :global([role="alert"]),
+  .editor :global([data-testid="unbudgeted-reason-container"]) {
+    animation: detailArrive 220ms cubic-bezier(.16, 1, .3, 1);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .optionMotion:hover { transform: translateY(-2px); }
+  .optionMotion:active { transform: scale(.985); }
+}
+
+@keyframes editorArrive {
+  from { transform: translateY(6px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes detailArrive {
+  from { transform: translateY(4px); clip-path: inset(0 0 12% 0); }
+  to { transform: translateY(0); clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor *, .editor *::before, .editor *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

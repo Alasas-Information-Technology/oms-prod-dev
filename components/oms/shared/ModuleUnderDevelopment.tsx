@@ -85,7 +85,7 @@ export function ModuleUnderDevelopment({
                   {category}
                 </span>
                 <span className="size-1 rounded-full bg-muted-foreground/40" />
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-sm bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                   <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
                   In Active Development
                 </span>
@@ -112,7 +112,7 @@ export function ModuleUnderDevelopment({
               size="sm"
               onClick={handleNotify}
               disabled={subscribed}
-              className="gap-2 h-9 text-xs rounded-lg shadow-xs"
+              className="gap-2 text-xs rounded-lg shadow-xs"
             >
               {subscribed ? (
                 <>
@@ -157,7 +157,7 @@ export function ModuleUnderDevelopment({
                 </p>
               </div>
 
-              <div className="pt-2 flex items-center gap-1.5 text-[11px] font-semibold text-primary">
+              <div className="pt-2 flex items-center gap-1.5 text-[15px] font-semibold text-primary">
                 <span>In Scope</span>
                 <CheckCircle2 className="size-3" />
               </div>
@@ -180,35 +180,32 @@ export function ModuleUnderDevelopment({
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap justify-center">
           <Button
             variant="outline"
-            size="sm"
             onClick={() => router.back()}
-            className="h-9 px-3.5 text-xs rounded-lg shadow-2xs gap-1.5 cursor-pointer"
+            className="gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeft className="size-4" />
             <span>Go Back</span>
           </Button>
 
           <Button
             asChild
             variant="outline"
-            size="sm"
-            className="h-9 px-3.5 text-xs rounded-lg shadow-2xs gap-1.5"
+            className="gap-1.5"
           >
             <Link href="/app/requests">
-              <FileText className="size-3.5" />
+              <FileText className="size-4" />
               <span>OMS Requests</span>
             </Link>
           </Button>
 
           <Button
             asChild
-            size="sm"
-            className="h-9 px-4 text-xs rounded-lg shadow-xs gap-1.5 font-semibold"
+            className="gap-1.5 font-semibold"
           >
             <Link href="/app">
-              <LayoutDashboard className="size-3.5" />
+              <LayoutDashboard className="size-4" />
               <span>Dashboard</span>
-              <ArrowUpRight className="size-3" />
+              <ArrowUpRight className="size-4" />
             </Link>
           </Button>
         </div>

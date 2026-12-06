@@ -87,7 +87,7 @@ export function SessionsTab({
                             <span className="text-sm font-medium text-foreground capitalize">
                                 {String(row.deviceType ?? "").toLowerCase()}
                             </span>
-                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getBrowserBadge(String(row.browserName ?? ""))}`}>
+                            <span className={`text-[15px] font-semibold px-1.5 py-0.5 rounded border ${getBrowserBadge(String(row.browserName ?? ""))}`}>
                                 {String(row.browserName ?? "").toUpperCase()}
                             </span>
                         </div>
@@ -144,7 +144,7 @@ export function SessionsTab({
             sortable: false,
             render: (value) =>
                 value ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-accent border border-primary/20 px-2.5 py-1 rounded-full whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-accent border border-primary/20 px-2.5 py-1 rounded-sm whitespace-nowrap">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                         Active
                     </span>
@@ -163,11 +163,10 @@ export function SessionsTab({
             label: "Terminate",
             icon: <Icon icon="mdi:trash-can-outline" width={14} height={14} />,
             variant: "destructive",
-            onClick: (row) => {
+            onClick: (row, anchor) => {
                 // Skip current session
                 if (row.isCurrentSession) return;
 
-                // confirm() returns a () => void — call it immediately to open the dialog
                 confirm(
                     {
                         title: "Terminate Session",
@@ -177,7 +176,7 @@ export function SessionsTab({
                         variant: "destructive",
                     },
                     () => onTerminate(String(row.loginSessionId)),
-                )(); // <-- immediately invoke the returned () => void
+                )(anchor);
             },
         },
     ];
@@ -197,29 +196,6 @@ export function SessionsTab({
                 </button>
             </div>
         );
-    }
-
-    // Build per-row actions so the confirm closure captures the correct row
-    function buildRowActions(row: SessionRow): RowAction<SessionRow>[] {
-        if (row.isCurrentSession) return [];
-
-        return [
-            {
-                label: "Terminate",
-                icon: <Icon icon="mdi:trash-can-outline" className="w-3.5 h-3.5" />,
-                variant: "destructive",
-                onClick: confirm(
-                    {
-                        title: "Terminate Session",
-                        description: `Sign out ${String(row.deviceType ?? "").toLowerCase()} · ${String(row.browserName ?? "").toUpperCase()} (${String(row.loginSessionId ?? "")})? This cannot be undone.`,
-                        confirmLabel: "Terminate",
-                        cancelLabel: "Cancel",
-                        variant: "destructive",
-                    },
-                    () => onTerminate(String(row.loginSessionId)),
-                ),
-            },
-        ];
     }
 
     const currentCount = sessions.filter(

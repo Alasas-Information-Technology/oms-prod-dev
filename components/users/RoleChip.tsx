@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import {
   Tooltip,
@@ -39,7 +38,7 @@ export function RoleChip({
             className={cn(
               "inline-flex items-center gap-1 rounded-md font-medium cursor-help transition-colors border",
               "bg-secondary/60 text-secondary-foreground border-border hover:bg-secondary hover:border-border/80",
-              size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
+              size === "sm" ? "px-2 py-0.5 text-[15px]" : "px-2.5 py-1 text-xs",
               className
             )}
           >

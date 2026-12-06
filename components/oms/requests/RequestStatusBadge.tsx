@@ -1,35 +1,48 @@
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/utils";
-
 import { RequestActualStatus } from "./request.types";
 
-const STATUS_STYLES: Record<RequestActualStatus, string> = {
-  Draft:
-    "border-border/60 bg-muted/60 text-muted-foreground dark:border-white/[0.08] dark:bg-muted/40 dark:text-muted-foreground",
+interface StatusStyle {
+  pill: string;
+  dot: string;
+}
 
-  "Department Approval":
-    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400",
-
-  "More Information Required":
-    "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-400",
-
-  "HR Approved":
-    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400",
-
-  Procurement:
-    "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-400",
-
-  "Candidate Review":
-    "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-400",
-
-  Onboarding:
-    "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-violet-400",
-
-  "Active Engagement":
-    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400",
-
-  Closed:
-    "border-border/60 bg-muted/60 text-muted-foreground dark:border-white/[0.08] dark:bg-muted/40 dark:text-muted-foreground",
+const STATUS_STYLES: Record<RequestActualStatus, StatusStyle> = {
+  Draft: {
+    pill: "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    dot: "bg-slate-400",
+  },
+  "Department Approval": {
+    pill: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800",
+    dot: "bg-amber-500",
+  },
+  "More Information Required": {
+    pill: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800",
+    dot: "bg-amber-500",
+  },
+  "HR Approved": {
+    pill: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800",
+    dot: "bg-emerald-500",
+  },
+  Procurement: {
+    pill: "bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800",
+    dot: "bg-indigo-500",
+  },
+  "Candidate Review": {
+    pill: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800",
+    dot: "bg-blue-500",
+  },
+  Onboarding: {
+    pill: "bg-purple-50 text-purple-700 ring-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:ring-purple-800",
+    dot: "bg-purple-500",
+  },
+  "Active Engagement": {
+    pill: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800",
+    dot: "bg-emerald-500",
+  },
+  Closed: {
+    pill: "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    dot: "bg-slate-400",
+  },
 };
 
 interface RequestStatusBadgeProps {
@@ -41,16 +54,18 @@ export function RequestStatusBadge({
   status,
   className,
 }: RequestStatusBadgeProps) {
+  const style = STATUS_STYLES[status] || STATUS_STYLES.Draft;
+
   return (
-    <Badge
-      variant="outline"
+    <span
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md px-2.5 py-0.5 text-[11px] font-semibold shrink-0",
-        STATUS_STYLES[status],
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+        style.pill,
         className
       )}
     >
+      <span className={cn("size-1.5 rounded-full shrink-0", style.dot)} />
       {status}
-    </Badge>
+    </span>
   );
 }

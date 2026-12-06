@@ -52,14 +52,14 @@ function MetricCard({
           <span className="text-base font-bold tabular-nums text-foreground">
             {formatted}
           </span>
-          <span className="text-[10px] text-muted-foreground">{subtext}</span>
+          <span className="text-[15px] text-muted-foreground">{subtext}</span>
         </div>
 
         {/* Horizontal Bar */}
         {hasBar ? (
           <Progress value={barWidth} className="h-1.5" />
         ) : (
-          <div className="w-full h-1.5 bg-muted/40 rounded-full overflow-hidden" />
+          <div className="w-full h-1.5 bg-muted/40 rounded-sm overflow-hidden" />
         )}
       </div>
     </div>
@@ -196,7 +196,7 @@ export function DocumentPipelineWidget({
             <CheckCircle2 className="w-3.5 h-3.5 text-success-text" />
             Pipeline status: ClamAV virus scanning active on ingestion
           </span>
-          <span className="text-[11px]">Retention policy: 7 years</span>
+          <span className="text-[15px]">Retention policy: 7 years</span>
         </div>
       </div>
     </WidgetShell>

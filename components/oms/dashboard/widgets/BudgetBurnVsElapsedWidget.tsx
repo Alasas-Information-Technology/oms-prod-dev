@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { WidgetProps } from "@/lib/dashboard/registry";
 import { BudgetBurnVsElapsedData } from "@/types/dashboard";
@@ -91,7 +90,7 @@ export function BudgetBurnVsElapsedWidget({
             {caption}
           </span>
           {consumedFormatted && totalFormatted && (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-[15px] text-muted-foreground tabular-nums">
               {consumedFormatted} / {totalFormatted}
             </span>
           )}

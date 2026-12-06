@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { ArrowRight, Sliders, SlidersHorizontal } from "lucide-react";
 import { WidgetShell } from "../WidgetShell";
@@ -69,7 +68,7 @@ export function ConfigurationDriftWidget({
           <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground text-xs">
             <SlidersHorizontal className="w-6 h-6 mb-2 opacity-50 text-success-text" />
             <span className="font-medium text-foreground">All settings are at their defaults.</span>
-            <span className="text-[11px] mt-0.5">No configuration drift detected.</span>
+            <span className="text-[15px] mt-0.5">No configuration drift detected.</span>
           </div>
         ) : (
           changes.map((item, idx) => (
@@ -86,10 +85,10 @@ export function ConfigurationDriftWidget({
                 </div>
 
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[13px] font-medium text-foreground group-hover:text-primary transition-colors truncate leading-tight">
+                  <span className="text-[15px] font-medium text-foreground group-hover:text-primary transition-colors truncate leading-tight">
                     {item.setting}
                   </span>
-                  <span className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                  <span className="text-[15px] text-muted-foreground truncate leading-tight mt-0.5">
                     Modified by {item.changedBy.name} · {formatRelativeTime(item.changedAt)}
                   </span>
                 </div>

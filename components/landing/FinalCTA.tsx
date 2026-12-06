@@ -43,16 +43,16 @@ export function FinalCTA() {
           transition={{ duration: 0.5, delay: 0.3, ease: "easeOut" }}
           className="flex flex-col sm:flex-row items-center gap-4 mt-8 sm:mt-12 w-full sm:w-auto"
         >
-          <Button asChild size="lg" className="rounded-full h-13 sm:h-14 px-8 text-base font-semibold shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 transition-all duration-300 w-full sm:w-auto hover:-translate-y-0.5 group">
+          <Button asChild size="lg" className="rounded-md h-13 sm: px-8 text-base font-semibold shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 transition-all duration-300 w-full sm:w-auto hover:-translate-y-0.5 group">
             <Link href="/login">
               Get Started
               <ArrowRight className="ml-2 size-5 group-hover:translate-x-1 transition-transform ease-out" />
             </Link>
           </Button>
-          <Button asChild size="lg" variant="outline" className="rounded-full h-13 sm:h-14 px-8 text-base font-semibold bg-white/50 dark:bg-card/50 backdrop-blur-sm border-border/80 hover:bg-white dark:hover:bg-card hover:shadow-md transition-all duration-300 w-full sm:w-auto">
-            <Link href="#">
+          <Button asChild size="lg" variant="outline" className="rounded-md h-13 sm: px-8 text-base font-semibold bg-white/50 dark:bg-card/50 backdrop-blur-sm border-border/80 hover:bg-white dark:hover:bg-card hover:shadow-md transition-all duration-300 w-full sm:w-auto">
+            <a href="mailto:info@diez.ae">
               Contact Us
-            </Link>
+            </a>
           </Button>
         </motion.div>
         

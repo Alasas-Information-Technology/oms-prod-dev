@@ -123,7 +123,7 @@ export function BudgetLinesTable({
                   "size-4 rounded-full border flex items-center justify-center transition-all",
                   isSelected
                     ? "border-primary bg-primary text-primary-foreground shadow-2xs"
-                    : "border-muted-foreground/40 bg-background hover:border-primary/60"
+                    : "border-muted-foreground/40 bg-card dark:bg-background hover:border-primary/60"
                 )}
                 aria-hidden="true"
               >
@@ -169,10 +169,10 @@ export function BudgetLinesTable({
               <span className="text-xs font-semibold text-foreground truncate" title={line.name}>
                 {line.name}
               </span>
-              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground flex-wrap">
+              <div className="flex items-center gap-2 mt-0.5 text-[15px] text-muted-foreground flex-wrap">
                 <span className="truncate">{line.departmentName}</span>
                 {line.activeRequisitionsCount > 0 && (
-                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border/60">
+                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-sm text-[15px] font-medium bg-muted text-muted-foreground border border-border/60">
                     {line.activeRequisitionsCount} active
                   </span>
                 )}
@@ -290,7 +290,7 @@ export function BudgetLinesTable({
               <Badge
                 variant="outline"
                 className={cn(
-                  "font-medium text-[10px] px-2 py-0.5 inline-flex items-center gap-1 shadow-2xs",
+                  "font-medium text-[15px] px-2 py-0.5 inline-flex items-center gap-1 shadow-2xs",
                   statusCfg.badgeClass
                 )}
               >
@@ -341,7 +341,7 @@ export function BudgetLinesTable({
         </div>
 
         {/* ── Main DataTable ── */}
-        <div 
+        <div
           className="rounded-md border border-border/40 bg-card overflow-hidden h-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-shadow"
           tabIndex={0}
           onKeyDown={handleKeyDown}
@@ -385,7 +385,7 @@ export function BudgetLinesTable({
                   variant="default"
                   size="sm"
                   onClick={onOpenUploadDialog}
-                  className="rounded-md text-xs h-9 gap-2 mt-2 font-semibold shadow-xs cursor-pointer"
+                  className="rounded-md text-xs gap-2 mt-2 font-semibold shadow-xs cursor-pointer"
                 >
                   <Upload className="size-3.5" />
                   <span>Upload Budget CSV</span>

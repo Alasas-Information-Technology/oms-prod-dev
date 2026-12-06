@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,7 +17,7 @@ export default function NotFound() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden selection:bg-primary/20">
+    <div className="min-h-screen w-full bg-card dark:bg-background flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden selection:bg-primary/20">
       {/* Subtle Digital Background Grids & Ambient Glow */}
       <div
         className="absolute inset-0 pointer-events-none opacity-[0.35] dark:opacity-[0.1]"
@@ -32,7 +31,7 @@ export default function NotFound() {
 
       <div className="relative z-10 max-w-2xl w-full text-center flex flex-col items-center space-y-8 animate-in fade-in-50 zoom-in-95 duration-300">
         {/* Brand & Status Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border/70 bg-card shadow-xs text-xs font-bold uppercase tracking-wider text-primary">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm border border-border/70 bg-card shadow-xs text-xs font-bold uppercase tracking-wider text-primary">
           <Compass className="size-3.5 animate-spin-slow text-primary" />
           <span>DIEZ OMS · Error 404</span>
         </div>
@@ -65,7 +64,7 @@ export default function NotFound() {
           <Button
             asChild
             size="lg"
-            className="w-full sm:w-auto h-11 px-6 text-sm rounded-lg shadow-md gap-2 font-semibold"
+            className="w-full sm:w-auto px-6 text-sm rounded-lg shadow-md gap-2 font-semibold"
           >
             <Link href="/app">
               <LayoutDashboard className="size-4" />
@@ -77,7 +76,7 @@ export default function NotFound() {
             asChild
             variant="outline"
             size="lg"
-            className="w-full sm:w-auto h-11 px-6 text-sm rounded-lg border-border/80 shadow-2xs gap-2"
+            className="w-full sm:w-auto px-6 text-sm rounded-lg border-border/80 shadow-2xs gap-2"
           >
             <Link href="/app/requests">
               <FileText className="size-4" />

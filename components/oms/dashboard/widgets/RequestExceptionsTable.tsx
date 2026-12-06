@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { useRouter } from "next/navigation";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
@@ -130,7 +129,7 @@ export function RequestExceptionsTable({
                 trailingSubtitle={
                   <span
                     className={cn(
-                      "text-[11px]",
+                      "text-[15px]",
                       item.severity === "HIGH"
                         ? "text-danger-text font-semibold"
                         : item.severity === "MEDIUM"

@@ -1,20 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  FileText,
-  Clock,
-  CheckCircle2,
-  HelpCircle,
-  Paperclip,
-  Check,
-  ChevronRight,
-  Info,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   PageBarBreadcrumbs,
@@ -303,7 +291,7 @@ export function BudgetAmendmentWorkspace({
 
   if (isLoading || !data) {
     return (
-      <div className="flex flex-col min-h-screen bg-background text-foreground animate-pulse p-6 space-y-6 max-w-7xl mx-auto">
+      <div className="flex flex-col min-h-screen bg-card dark:bg-background text-foreground animate-pulse p-6 space-y-6 max-w-7xl mx-auto">
         <div className="h-6 w-80 bg-muted rounded" />
         <div className="h-1 bg-muted rounded" />
         <div className="h-10 bg-muted/60 rounded" />
@@ -317,7 +305,7 @@ export function BudgetAmendmentWorkspace({
   }
 
   return (
-    <div className={cn("flex flex-col min-h-full flex-1 bg-background text-foreground", className)}>
+    <div className={cn("flex flex-col min-h-full flex-1 bg-card dark:bg-background text-foreground", className)}>
       {/* ── TASK 1: Page Bar Breadcrumbs ── */}
       <PageBarBreadcrumbs crumbs={breadcrumbs} />
 
@@ -327,7 +315,7 @@ export function BudgetAmendmentWorkspace({
           activeFixtureKey={activeFixtureKey}
           onFixtureChange={handleFixtureChange}
           onCancel={() => setCancelDialogOpen(true)}
-          onSaveDraft={() => {}}
+          onSaveDraft={() => { }}
           onSubmit={handleOpenSubmitDialog}
           submitDisabled={isSubmitBlocked}
           cancelConsequence={data.cancelConsequence}
@@ -344,7 +332,7 @@ export function BudgetAmendmentWorkspace({
             activeFixtureKey={activeFixtureKey}
             onFixtureChange={handleFixtureChange}
             onCancel={() => setCancelDialogOpen(true)}
-            onSaveDraft={() => {}}
+            onSaveDraft={() => { }}
             onSubmit={handleOpenSubmitDialog}
             submitDisabled={isSubmitBlocked}
             cancelConsequence={data.cancelConsequence}
@@ -372,7 +360,7 @@ export function BudgetAmendmentWorkspace({
               The underlying request and Candidate {data.candidateRef}&apos;s slot will close automatically if this amendment is not submitted and approved.
             </span>
           </div>
-          <span className="hidden md:inline-flex text-[11px] uppercase tracking-wider bg-destructive/15 text-destructive px-2 py-0.5 rounded font-bold">
+          <span className="hidden md:inline-flex text-[15px] uppercase tracking-wider bg-destructive/15 text-destructive px-2 py-0.5 rounded font-bold">
             Auto-close imminent
           </span>
         </div>

@@ -6,18 +6,7 @@ import {
   EnvelopeStatus,
 } from "@/src/types/vendor-documents";
 import { Button } from "@/components/ui/button";
-import {
-  FileSignature,
-  FileText,
-  Send,
-  Eye,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  ShieldCheck,
-  UserCheck,
-  User,
-} from "lucide-react";
+import { FileSignature, Send, Eye, CheckCircle2, Clock, AlertCircle, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SignaturePanelProps {
@@ -117,13 +106,13 @@ export function SignaturePanel({
       {/* Panel Header: Template Name */}
       <div className="space-y-1 border-b border-border/50 pb-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+          <span className="text-[15px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
             <FileSignature className="size-3.5 text-teal-600 dark:text-teal-400" />
             E-Signature
           </span>
           <span
             className={cn(
-              "text-[10px] px-2 py-0.5 rounded-full border flex items-center gap-1 font-medium",
+              "text-[15px] px-2 py-0.5 rounded-sm border flex items-center gap-1 font-medium",
               badgeClass
             )}
           >
@@ -134,14 +123,14 @@ export function SignaturePanel({
         <h3 className="text-xs sm:text-sm font-semibold text-foreground tracking-tight">
           {signature.templateName}
         </h3>
-        <p className="text-[11px] text-muted-foreground leading-normal">
+        <p className="text-[15px] text-muted-foreground leading-normal">
           Non-disclosure & confidentiality agreement for DIEZ authorized access
         </p>
       </div>
 
       {/* Signer Sequence per §4.3 */}
       <div className="space-y-2">
-        <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+        <span className="text-[15px] font-medium text-muted-foreground uppercase tracking-wider">
           Signer Order
         </span>
         <div className="space-y-2">
@@ -155,26 +144,26 @@ export function SignaturePanel({
                 className="flex items-center justify-between p-2.5 rounded-lg bg-muted/20 border border-border/40 text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="size-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold text-foreground shrink-0">
+                  <span className="size-5 rounded-md bg-muted flex items-center justify-center text-[15px] font-semibold text-foreground shrink-0">
                     {signer.order}
                   </span>
                   <div className="min-w-0">
                     <p className="font-medium text-foreground truncate">
                       {signer.name || (signer.role === "Candidate" && candidateName ? candidateName : "Signer")}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[15px] text-muted-foreground">
                       {signer.role}
                     </p>
                   </div>
                 </div>
 
                 {isSigned ? (
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1 shrink-0">
+                  <span className="text-[15px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1 shrink-0">
                     <CheckCircle2 className="size-3" />
                     Signed
                   </span>
                 ) : (
-                  <span className="text-[10px] text-muted-foreground shrink-0">
+                  <span className="text-[15px] text-muted-foreground shrink-0">
                     Pending
                   </span>
                 )}
@@ -187,13 +176,13 @@ export function SignaturePanel({
       {/* Envelope Status Strip (Plain Language, No Webhook Leak) */}
       <div className="p-3 rounded-lg bg-muted/15 border border-border/50 text-xs space-y-1">
         <div className="flex items-center justify-between text-muted-foreground">
-          <span className="text-[11px]">Envelope status</span>
-          <span className="text-[11px] font-semibold text-foreground">
+          <span className="text-[15px]">Envelope status</span>
+          <span className="text-[15px] font-semibold text-foreground">
             {statusLabel}
           </span>
         </div>
         {isSigned && (
-          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 pt-1 border-t border-border/30">
+          <p className="text-[15px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 pt-1 border-t border-border/30">
             <ShieldCheck className="size-3 shrink-0" />
             Tamper-evident audit certificate sealed by DIEZ Compliance.
           </p>
@@ -209,7 +198,7 @@ export function SignaturePanel({
             variant="outline"
             size="sm"
             onClick={onPreviewNda}
-            className="w-full h-8.5 text-xs font-medium text-foreground border-border hover:bg-muted cursor-pointer"
+            className="w-full .5 text-xs font-medium text-foreground border-border hover:bg-muted cursor-pointer"
           >
             <Eye className="size-3.5 mr-1.5 text-muted-foreground" />
             Preview NDA
@@ -223,7 +212,7 @@ export function SignaturePanel({
               size="sm"
               onClick={onSendForSignature}
               disabled={isSending}
-              className="w-full h-8.5 text-xs font-semibold border-teal-600/40 text-teal-700 dark:text-teal-300 hover:bg-teal-500/10 hover:border-teal-600/60 cursor-pointer shadow-none transition-colors"
+              className="w-full .5 text-xs font-semibold border-teal-600/40 text-teal-700 dark:text-teal-300 hover:bg-teal-500/10 hover:border-teal-600/60 cursor-pointer shadow-none transition-colors"
             >
               {isSending ? (
                 <>

@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   useDeleteOrgUnit,
@@ -144,17 +144,17 @@ export function DeleteUnitDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-6 rounded-md">
-        <DialogHeader className="space-y-1">
-          <DialogTitle className="text-lg font-bold flex items-center gap-2 text-destructive">
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-md p-6 rounded-md">
+        <AlertDialogHeader className="space-y-1">
+          <AlertDialogTitle className="text-lg font-bold flex items-center gap-2 text-destructive">
             <Trash2 className="h-5 w-5" />
             Remove {unit.name}
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs">
             Delete this {typeName.toLowerCase()}. Only possible if nothing is using it.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <div className="space-y-4 py-2">
           {/* ================================================================= */}
@@ -191,7 +191,7 @@ export function DeleteUnitDialog({
                       onOpenChange(false);
                       onOpenMove();
                     }}
-                    className="gap-1.5 text-xs h-7 bg-background text-foreground"
+                    className="gap-1.5 text-xs h-7 bg-card dark:bg-background text-foreground"
                   >
                     <ArrowRightLeft className="h-3 w-3" />
                     Move {typeName.toLowerCase()}
@@ -206,7 +206,7 @@ export function DeleteUnitDialog({
                       onOpenChange(false);
                       onNavigateToTab("children");
                     }}
-                    className="text-xs h-7 bg-background text-foreground"
+                    className="text-xs h-7 bg-card dark:bg-background text-foreground"
                   >
                     View {childTypeWord}
                   </Button>
@@ -233,7 +233,7 @@ export function DeleteUnitDialog({
                     onOpenChange(false);
                     onNavigateToTab("people");
                   }}
-                  className="text-xs h-7 bg-background text-foreground"
+                  className="text-xs h-7 bg-card dark:bg-background text-foreground"
                 >
                   View people
                 </Button>
@@ -254,7 +254,7 @@ export function DeleteUnitDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleArchiveInstead}
-                  className="gap-1.5 text-xs h-7 bg-background text-foreground"
+                  className="gap-1.5 text-xs bg-card dark:bg-background text-foreground"
                 >
                   <Archive className="h-3 w-3 text-amber-600" />
                   Archive instead
@@ -265,7 +265,7 @@ export function DeleteUnitDialog({
 
           {/* Safe Confirmation Note (When not blocked) */}
           {!isBlocked && (
-            <div className="p-4 rounded-md bg-muted/40 border border-border text-xs space-y-1.5">
+            <div className="p-4 rounded-md bg-muted/40 border border-border text-[15px] space-y-1.5">
               <p className="font-semibold text-foreground">Are you sure?</p>
               <p className="text-muted-foreground leading-relaxed">
                 This will permanently delete <strong className="text-foreground">{unit.name}</strong> ({unit.code}). This action cannot be undone.
@@ -274,15 +274,15 @@ export function DeleteUnitDialog({
           )}
         </div>
 
-        {/* Dialog Actions */}
+        {/* AlertDialog Actions */}
         <div className="flex items-center justify-between pt-3 border-t border-border/60">
-          <Button
+          <Button data-confirm-cancel=""
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
             disabled={deleteMutation.isPending}
-            className="text-xs h-8 text-muted-foreground"
+            className="text-[15px] text-muted-foreground"
           >
             Cancel
           </Button>
@@ -294,9 +294,9 @@ export function DeleteUnitDialog({
               size="sm"
               onClick={handleArchiveInstead}
               disabled={archiveMutation.isPending}
-              className="gap-1.5 text-xs h-8 font-semibold rounded-lg text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/10"
+              className="gap-1.5 text-[15px] font-semibold rounded-md text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/10"
             >
-              {archiveMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Archive className="h-3 w-3" />}
+              {archiveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
               Archive instead
             </Button>
           ) : (
@@ -306,14 +306,14 @@ export function DeleteUnitDialog({
               size="sm"
               onClick={handleRemove}
               disabled={deleteMutation.isPending}
-              className="gap-1.5 text-xs h-8 font-semibold rounded-lg"
+              className="gap-1.5 text-[15px] font-semibold rounded-md"
             >
-              {deleteMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+              {deleteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               Remove {typeName}
             </Button>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Clock, Plus, Sparkles } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import {
   InterviewCandidate,
   InterviewProposedSlot,
@@ -151,7 +151,7 @@ export function CandidatePlanCard({
           {/* Avatar Background with initials / index */}
           <div
             className={cn(
-              "size-6 rounded-full font-bold flex items-center justify-center text-[10px] shadow-2xs shrink-0",
+              "size-6 rounded-md font-bold flex items-center justify-center text-[15px] shadow-2xs shrink-0",
               color.classes.avatar,
               isSelected && "ring-2 ring-primary ring-offset-1 dark:ring-offset-background"
             )}
@@ -165,7 +165,7 @@ export function CandidatePlanCard({
 
           <Badge
             variant="outline"
-            className="text-[10px] px-1.5 py-0 h-4.5 font-semibold bg-card/60 text-muted-foreground border-border/80"
+            className="text-[15px] px-1.5 py-0 h-4.5 font-semibold bg-card/60 text-muted-foreground border-border/80"
           >
             {candidate.priority}
           </Badge>
@@ -173,7 +173,7 @@ export function CandidatePlanCard({
           {isSelected && (
             <Badge
               variant="default"
-              className="text-[10px] px-1.5 py-0 h-4.5 font-bold bg-primary text-primary-foreground shadow-2xs gap-1 shrink-0 animate-in fade-in duration-200"
+              className="text-[15px] px-1.5 py-0 h-4.5 font-bold bg-primary text-primary-foreground shadow-2xs gap-1 shrink-0 animate-in fade-in duration-200"
             >
               <span className="size-1.5 rounded-full bg-primary-foreground animate-pulse" />
               Active
@@ -186,13 +186,13 @@ export function CandidatePlanCard({
           {isReady ? (
             <Badge
               variant="outline"
-              className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 text-[10px] font-semibold gap-1 shadow-2xs"
+              className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 text-[15px] font-semibold gap-1 shadow-2xs"
             >
               <Check className="size-3 stroke-[3]" />
               {slots.length} of {targetSlotsCount} · ready
             </Badge>
           ) : (
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="text-[15px] font-medium text-muted-foreground">
               {slots.length} of {targetSlotsCount}
             </span>
           )}
@@ -210,7 +210,7 @@ export function CandidatePlanCard({
             )}
           >
             <Clock className="size-4 text-muted-foreground/60 mx-auto" />
-            <p className="text-[11px] font-medium text-muted-foreground">
+            <p className="text-[15px] font-medium text-muted-foreground">
               Drop a time here, or add one from the suggestions.
             </p>
           </div>

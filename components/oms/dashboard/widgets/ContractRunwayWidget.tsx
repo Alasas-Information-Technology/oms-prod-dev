@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { WidgetShell } from "../WidgetShell";
 import { StatusTooltipIcon } from "../StatusTooltipIcon";
 import { WidgetProps } from "@/lib/dashboard/registry";
@@ -74,7 +73,7 @@ export function ContractRunwayWidget({
                   key={bucket.range}
                   className="p-2.5 rounded-sm bg-muted/30 border hover:bg-accent border-foreground/10 dark:border-foreground/4 transition-colors flex flex-col justify-between"
                 >
-                  <span className="text-[11px] font-medium text-muted-foreground truncate mb-1">
+                  <span className="text-[15px] font-medium text-muted-foreground truncate mb-1">
                     {bucket.label}
                   </span>
                   <div className="flex items-baseline justify-between gap-1">
@@ -97,7 +96,7 @@ export function ContractRunwayWidget({
 
                   {/* Bucket-style visual bar per C2 */}
                   <div
-                    className="w-full bg-muted/60 dark:bg-slate-800/80 rounded-full h-1.5 mt-2 overflow-hidden"
+                    className="w-full bg-muted/60 dark:bg-slate-800/80 rounded-sm h-1.5 mt-2 overflow-hidden"
                     role="progressbar"
                     aria-valuenow={bucket.count}
                     aria-valuemin={0}
@@ -105,7 +104,7 @@ export function ContractRunwayWidget({
                     aria-label={`${bucket.label}: ${bucket.count} contracts (${sharePercent}%)`}
                   >
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full rounded-md transition-all duration-300"
                       style={{
                         width: `${barPercent}%`,
                         backgroundColor: barColor,

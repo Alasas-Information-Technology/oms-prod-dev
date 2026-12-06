@@ -1,20 +1,16 @@
 "use client";
 
 import * as React from "react";
-import {
-  Building2,
-  Briefcase,
-  Layers,
-  Landmark,
-  Boxes,
-  LucideIcon,
-} from "lucide-react";
+import { Building2, Layers, Landmark, Boxes, Crown, Award, LucideIcon } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 
 export type OrgTypeKey =
-  | "ORGANIZATION"
-  | "ORG"
-  | "HOLDING"
+  | "CHAIR"
+  | "CHAIRMAN"
+  | "EXEC_CHAIR"
+  | "EXECUTIVE_CHAIRMAN"
+  | "BU_SECTOR"
+  | "SECTOR"
   | "BUSINESS_UNIT"
   | "BU"
   | "DEPARTMENT"
@@ -22,6 +18,8 @@ export type OrgTypeKey =
   | "DEPT"
   | "SECTION"
   | "SEC"
+  | "ORGANIZATION"
+  | "ORG"
   | number
   | string;
 
@@ -32,51 +30,106 @@ export interface OrgTypeIconProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
 }
 
-interface TypeConfig {
+export interface TypeConfig {
   icon: LucideIcon;
   label: string;
   badgeClass: string;
+  dotClass: string;
+  borderAccent: string;
 }
 
 export function getOrgTypeConfig(type?: OrgTypeKey): TypeConfig {
   const normalized = String(type || "DEPARTMENT").toUpperCase().trim();
 
-  if (normalized === "1" || normalized === "ORGANIZATION" || normalized === "ORG" || normalized === "HOLDING") {
+  // 1. Chairman (Level 1) - Royal Indigo
+  if (
+    normalized === "CHAIR" ||
+    normalized === "CHAIRMAN" ||
+    normalized === "F5C44821-2A37-5073-A8E8-A06E268380FA"
+  ) {
     return {
-      icon: Landmark,
-      label: "Organization",
-      badgeClass: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20",
+      icon: Crown,
+      label: "Chairman",
+      badgeClass: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+      dotClass: "bg-indigo-500",
+      borderAccent: "border-l-indigo-500",
     };
   }
 
-  if (normalized === "2" || normalized === "BUSINESS_UNIT" || normalized === "BU") {
+  // 2. Executive Chairman (Level 2) - Royal Purple / Violet
+  if (
+    normalized === "EXEC_CHAIR" ||
+    normalized === "EXECUTIVE_CHAIRMAN" ||
+    normalized === "F1B1AD96-5B83-5407-8045-5DDA8549E91D"
+  ) {
     return {
-      icon: Briefcase,
-      label: "Business Unit",
-      badgeClass: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20",
+      icon: Award,
+      label: "Executive Chairman",
+      badgeClass: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
+      dotClass: "bg-purple-500",
+      borderAccent: "border-l-purple-500",
     };
   }
 
-  if (normalized === "3" || normalized === "DEPARTMENT" || normalized === "DEP" || normalized === "DEPT") {
+  // 3. BU / Sector (Level 3) - Ocean / Sky Blue
+  if (
+    normalized === "BU_SECTOR" ||
+    normalized === "SECTOR" ||
+    normalized === "BU / SECTOR" ||
+    normalized === "679A53B9-9B66-5600-AAC7-403C512EC480" ||
+    normalized === "2" ||
+    normalized === "BUSINESS_UNIT" ||
+    normalized === "BU"
+  ) {
+    return {
+      icon: Layers,
+      label: "BU / Sector",
+      badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+      dotClass: "bg-sky-500",
+      borderAccent: "border-l-sky-500",
+    };
+  }
+
+  // 4. Department (Level 4) - Brand Teal Accent
+  if (
+    normalized === "DEPARTMENT" ||
+    normalized === "DEP" ||
+    normalized === "DEPT" ||
+    normalized === "A3E08E1C-8CD6-5010-B540-73CE06A726C1" ||
+    normalized === "3"
+  ) {
     return {
       icon: Building2,
       label: "Department",
-      badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
+      badgeClass: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+      dotClass: "bg-teal-500",
+      borderAccent: "border-l-teal-500",
     };
   }
 
-  if (normalized === "4" || normalized === "SECTION" || normalized === "SEC") {
+  // 5. Section (Level 5) - Warm Amber
+  if (
+    normalized === "SECTION" ||
+    normalized === "SEC" ||
+    normalized === "9FAC1779-8A0B-5CD5-BE18-E4F982C1FD1C" ||
+    normalized === "4"
+  ) {
     return {
-      icon: Layers,
+      icon: Boxes,
       label: "Section",
-      badgeClass: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20",
+      badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+      dotClass: "bg-amber-500",
+      borderAccent: "border-l-amber-500",
     };
   }
 
+  // Fallback Organization / Generic Unit - Slate Neutral
   return {
-    icon: Boxes,
-    label: "Unit",
-    badgeClass: "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20",
+    icon: Landmark,
+    label: "Organization Unit",
+    badgeClass: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30",
+    dotClass: "bg-slate-500",
+    borderAccent: "border-l-slate-400",
   };
 }
 

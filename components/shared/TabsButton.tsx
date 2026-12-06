@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/components/ui/utils";
 
@@ -58,7 +57,7 @@ export function TabsButton<T extends string = string>({
                 <span
                   className={cn(
                     "inline-flex items-center justify-center min-w-[1.25rem] h-4.5 px-1.5",
-                    "rounded-full text-[10px] font-bold tabular-nums transition-colors",
+                    "rounded-md text-[15px] font-bold tabular-nums transition-colors",
                     isActive
                       ? "bg-primary/15 text-primary"
                       : "bg-muted-foreground/15 text-muted-foreground"

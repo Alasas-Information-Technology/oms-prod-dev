@@ -1,28 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { AlertTriangle, Clock, FileCheck, ShieldAlert, UserCheck, XCircle } from "lucide-react";
 import {
-  AlertTriangle,
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Coins,
-  FileCheck,
-  FolderOpen,
-  Info,
-  ShieldAlert,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/budget/Amount";
 import { formatAmount } from "@/lib/money";
@@ -62,7 +49,7 @@ export interface AmendmentSubmitDialogProps
 }
 
 /**
- * Inner body of the Submit Confirmation Dialog.
+ * Inner body of the Submit Confirmation AlertDialog.
  * Exported separately so it can be rendered and verified in tests without Radix Portal SSR suppression.
  */
 export function AmendmentSubmitDialogContent({
@@ -115,20 +102,20 @@ export function AmendmentSubmitDialogContent({
 
   return (
     <div data-slot="amendment-submit-content" className="space-y-5">
-      <DialogHeader className="gap-1.5 text-left">
+      <AlertDialogHeader className="gap-1.5 text-left">
         <div className="flex items-center gap-2">
           <span className="p-1.5 rounded-md bg-primary/10 text-primary">
             <FileCheck className="size-4" aria-hidden="true" />
           </span>
-          <DialogTitle className="text-lg font-bold text-foreground">
+          <AlertDialogTitle className="text-lg font-bold text-foreground">
             Confirm Amendment Submission
-          </DialogTitle>
+          </AlertDialogTitle>
         </div>
-        <DialogDescription className="text-xs text-muted-foreground">
+        <AlertDialogDescription className="text-xs text-muted-foreground">
           Review the financial and approval parameters before submitting Candidate{" "}
           <span className="font-semibold text-foreground">{candidateRef}</span> ({position}).
-        </DialogDescription>
-      </DialogHeader>
+        </AlertDialogDescription>
+      </AlertDialogHeader>
 
       {/* ── Error Callouts (TASK 3) ── */}
       {submitError && (
@@ -147,7 +134,7 @@ export function AmendmentSubmitDialogContent({
               <p className="text-[11.5px] leading-relaxed text-destructive/90">
                 The selected budget line does not have enough remaining funds to satisfy this amendment.
               </p>
-              <div className="mt-2 rounded bg-background/80 p-2.5 border border-destructive/20 text-[11px] space-y-1 font-sans">
+              <div className="mt-2 rounded bg-background/80 p-2.5 border border-destructive/20 text-[15px] space-y-1 font-sans">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground font-medium">Line:</span>
                   <span className="font-semibold text-foreground">
@@ -171,7 +158,7 @@ export function AmendmentSubmitDialogContent({
                   </span>
                 </div>
               </div>
-              <p className="text-[11px] text-muted-foreground pt-1 italic">
+              <p className="text-[15px] text-muted-foreground pt-1 italic">
                 Auto-resubmit is blocked. Please close this dialog and adjust your allocation or switch funding routes.
               </p>
             </div>
@@ -189,7 +176,7 @@ export function AmendmentSubmitDialogContent({
                 </strong>{" "}
                 has been closed by Finance and cannot receive new allocations.
               </p>
-              <p className="text-[11px] font-medium text-destructive/90 pt-0.5">
+              <p className="text-[15px] font-medium text-destructive/90 pt-0.5">
                 Please close this confirmation dialog and reselect an active, open budget line.
               </p>
             </div>
@@ -207,18 +194,18 @@ export function AmendmentSubmitDialogContent({
                 </strong>
                 {submitError.details?.decidedAt
                   ? ` on ${new Date(
-                      submitError.details.decidedAt as string
-                    ).toLocaleDateString("en-US", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}`
+                    submitError.details.decidedAt as string
+                  ).toLocaleDateString("en-US", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}`
                   : ""}
                 .
               </p>
-              <p className="text-[11px] text-muted-foreground pt-0.5">
+              <p className="text-[15px] text-muted-foreground pt-0.5">
                 No further submissions are permitted for this amendment record.
               </p>
             </div>
@@ -230,7 +217,7 @@ export function AmendmentSubmitDialogContent({
                 <span>Submission Failed</span>
               </div>
               <p className="text-[11.5px]">{submitError.message}</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground">
                 You can retry submission using the same idempotency key.
               </p>
             </div>
@@ -246,7 +233,7 @@ export function AmendmentSubmitDialogContent({
           className="flex items-center justify-between pb-3 border-b border-border/60"
         >
           <div className="space-y-0.5">
-            <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+            <span className="text-[15px] uppercase tracking-wider font-semibold text-muted-foreground">
               Shortfall Amount Covered
             </span>
             <p className="text-xs text-muted-foreground">
@@ -272,7 +259,7 @@ export function AmendmentSubmitDialogContent({
         >
           <span className="text-muted-foreground font-medium">Funding Route</span>
           <div className="inline-flex items-center gap-1.5">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+            <span className="px-2 py-0.5 rounded text-[15px] font-semibold bg-primary/10 text-primary border border-primary/20">
               {routeLabel}
             </span>
           </div>
@@ -282,7 +269,7 @@ export function AmendmentSubmitDialogContent({
         <div data-slot="restate-lines" className="py-2 border-b border-border/60 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground font-medium">Drawdown Lines</span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[15px] text-muted-foreground">
               {fundingRoute === "UNBUDGETED"
                 ? "HR / Finance Review"
                 : `${allocations.length} line${allocations.length === 1 ? "" : "s"} selected`}
@@ -290,7 +277,7 @@ export function AmendmentSubmitDialogContent({
           </div>
 
           {fundingRoute === "UNBUDGETED" ? (
-            <div className="rounded bg-background p-2.5 border border-border text-[11.5px] text-muted-foreground italic leading-relaxed">
+            <div className="rounded bg-card dark:bg-background p-2.5 border border-border text-[11.5px] text-muted-foreground italic leading-relaxed">
               HR reviews this first. If they approve, Finance selects or creates the funding line. Only then does this continue to procurement. (No lines pre-selected).
             </div>
           ) : allocations.length === 0 ? (
@@ -305,7 +292,7 @@ export function AmendmentSubmitDialogContent({
                 return (
                   <div
                     key={alloc.lineId}
-                    className="flex items-center justify-between rounded bg-background px-3 py-2 border border-border/60"
+                    className="flex items-center justify-between rounded bg-card dark:bg-background px-3 py-2 border border-border/60"
                   >
                     <div className="min-w-0 pr-3">
                       <p className="font-medium text-foreground truncate text-xs">
@@ -334,7 +321,7 @@ export function AmendmentSubmitDialogContent({
         >
           <div className="space-y-0.5">
             <span className="text-muted-foreground font-medium">Next Approver</span>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               First stage in reapproval chain
             </p>
           </div>
@@ -365,8 +352,8 @@ export function AmendmentSubmitDialogContent({
                 deadline.severity === "CRITICAL"
                   ? "text-destructive"
                   : deadline.severity === "WARNING"
-                  ? "text-amber-800 dark:text-amber-300"
-                  : "text-foreground"
+                    ? "text-amber-800 dark:text-amber-300"
+                    : "text-foreground"
               )}
             >
               {`${deadline.daysRemaining} days remaining`}
@@ -376,16 +363,16 @@ export function AmendmentSubmitDialogContent({
       </div>
 
       {/* Quiet Idempotency key indicator */}
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground/70">
+      <div className="flex items-center justify-between text-[15px] text-muted-foreground/70">
         <span>Idempotency token:</span>
         <span className="truncate max-w-[200px]" title={idempotencyKey}>
           {idempotencyKey ? `${idempotencyKey.slice(0, 18)}...` : "None"}
         </span>
       </div>
 
-      {/* ── Dialog Footer ── */}
-      <DialogFooter className="gap-2 sm:gap-0 mt-2">
-        <Button
+      {/* ── AlertDialog Footer ── */}
+      <AlertDialogFooter className="gap-2 sm:gap-0 mt-2">
+        <Button data-confirm-cancel=""
           variant="ghost"
           size="sm"
           onClick={() => {
@@ -414,17 +401,17 @@ export function AmendmentSubmitDialogContent({
             {isSubmitting
               ? "Submitting amendment..."
               : submitError
-              ? "Retry submission"
-              : "Confirm & submit"}
+                ? "Retry submission"
+                : "Confirm & submit"}
           </Button>
         )}
-      </DialogFooter>
+      </AlertDialogFooter>
     </div>
   );
 }
 
 /**
- * Submit Confirmation Dialog per BUDGET-AMENDMENT-UI.md Part 4 & BA6:
+ * Submit Confirmation AlertDialog per BUDGET-AMENDMENT-UI.md Part 4 & BA6:
  *
  * TASK 2 — Submit confirmation:
  *  - Shortfall amount (reusing Amount with T2 contrast)
@@ -445,16 +432,16 @@ export function AmendmentSubmitDialog({
   ...contentProps
 }: AmendmentSubmitDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent
         data-slot="amendment-submit-dialog"
-        className="max-w-xl p-6 sm:p-7 gap-5 max-h-[90vh] overflow-y-auto"
+        className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-xl p-6 sm:p-7 gap-5 max-h-[90vh] overflow-y-auto"
       >
         <AmendmentSubmitDialogContent
           {...contentProps}
           onClose={() => onOpenChange(false)}
         />
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

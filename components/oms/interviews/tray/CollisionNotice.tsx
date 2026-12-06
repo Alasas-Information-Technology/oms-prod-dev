@@ -1,8 +1,7 @@
 "use client";
 
-import * as React from "react";
-import { Link2, AlertCircle } from "lucide-react";
-import { formatTime, getSlotDateLabel, REQUISITION_TIMEZONE } from "../calendar/calendar-utils";
+import { Link2 } from "lucide-react";
+import { formatTime, REQUISITION_TIMEZONE } from "../calendar/calendar-utils";
 
 export interface CollisionNoticeItem {
   slotStart: string;
@@ -36,7 +35,7 @@ export function CollisionNotice({ collisions, className }: CollisionNoticeProps)
               <span className="font-semibold block text-foreground">
                 Shared time offer ({item.candidates.join(" & ")})
               </span>
-              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              <p className="text-[15px] text-amber-800 dark:text-amber-300">
                 <strong className="font-semibold">{timePhrase}</strong> is in both plans. Whoever confirms first takes it; the other offer is withdrawn automatically.
               </p>
             </div>

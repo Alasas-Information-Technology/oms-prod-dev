@@ -1,16 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Layers,
-  Wallet,
-  GitBranch,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  Building2,
-  ArrowRight,
-} from "lucide-react";
+import { Layers, Wallet, GitBranch, CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Amount } from "@/components/budget/Amount";
 import { MoneyInput } from "./MoneyInput";
 import {
@@ -169,7 +160,7 @@ export function FundingRoutePanel({
                 </div>
               </div>
 
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[15px] text-muted-foreground leading-relaxed">
                 {route.consequence}
               </p>
             </div>
@@ -187,7 +178,7 @@ export function FundingRoutePanel({
             </h3>
             <span
               data-slot="open-lines-count"
-              className="text-[11px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50"
+              className="text-[15px] font-medium text-muted-foreground bg-muted/50 px-2 py-0.5 rounded border border-border/50"
             >
               {`${availableLines.length} open ${availableLines.length === 1 ? "line" : "lines"} available to ${departmentName}.`}
             </span>
@@ -213,12 +204,12 @@ export function FundingRoutePanel({
                       <span className="font-semibold text-foreground text-xs truncate">
                         {line.name}
                       </span>
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                      <span className="text-[15px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
                         {line.code}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-1 text-[15px] text-muted-foreground">
                       <span>Available:</span>
                       <Amount
                         variant="display"
@@ -307,12 +298,12 @@ export function FundingRoutePanel({
               </p>
             </div>
 
-            <p className="text-[11px] text-muted-foreground pl-6 leading-relaxed">
+            <p className="text-[15px] text-muted-foreground pl-6 leading-relaxed">
               Selecting Unbudgeted requests additional corporate funding beyond your department&apos;s allocated fiscal ceiling. An HR &rarr; Finance endorsement stage has been automatically added to the approval workflow.
             </p>
           </div>
 
-          <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 pl-1">
+          <div className="text-[15px] text-muted-foreground flex items-center gap-1.5 pl-1">
             <Info className="size-3.5 shrink-0" aria-hidden="true" />
             <span>
               Zero department budget lines will be debited. No line allocations are submitted.

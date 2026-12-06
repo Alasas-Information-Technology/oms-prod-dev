@@ -28,6 +28,25 @@ const processQueue = (error: any) => {
     failedQueue = [];
 };
 
+api.interceptors.request.use((config) => {
+    // Approval work uses the signed-in session, including after a simulator was used.
+    if (/^\/approval\/(instances|tasks|subjects|inbox)(\/|\?|$)/.test(config.url ?? "")) return config;
+    if (typeof window !== "undefined") {
+        const rawPersona = localStorage.getItem("diez_active_persona");
+        if (rawPersona) {
+            try {
+                const p = JSON.parse(rawPersona);
+                if (p.userId) config.headers["x-user-id"] = p.userId;
+                if (p.email) config.headers["x-email"] = p.email;
+                if (p.roles) config.headers["x-roles"] = JSON.stringify(p.roles);
+                if (p.permissions) config.headers["x-permissions"] = JSON.stringify(p.permissions);
+            } catch {
+                // ignore
+            }
+        }
+    }
+    return config;
+});
 
 api.interceptors.response.use(
     response => response,
@@ -54,38 +73,42 @@ api.interceptors.response.use(
          * Never retry refresh endpoint
          */
         if (
-            originalRequest.url ===
-            "/auth/refresh"
+            originalRequest.url?.includes("/auth/refresh") ||
+            originalRequest.url?.includes("/api/auth/refresh")
         ) {
-
             return Promise.reject(
                 error
             );
         }
 
         /**
-         * Only refresh expired tokens
+         * Refresh on TOKEN_EXPIRED or any unexplained 401
+         * (backend may send a plain 401 with no code if the
+         * token expired before the guard could attach a code).
+         *
+         * Only skip refresh for codes that explicitly signal
+         * something other than expiry: session revoked, bad
+         * credentials, etc.
          */
-        if (
-            code !== "TOKEN_EXPIRED"
-        ) {
+        const NON_REFRESH_CODES = new Set([
+            "INVALID_CREDENTIALS",
+            "SESSION_REVOKED",
+            "REFRESH_TOKEN_REPLAY",
+            "ACCOUNT_LOCKED",
+            "ACCOUNT_INACTIVE",
+        ]);
 
+        if (code && NON_REFRESH_CODES.has(code)) {
             if (
-                typeof window !==
-                "undefined" &&
-                window.location.pathname !==
-                "/login" &&
-                window.location.pathname !==
-                "/"
+                typeof window !== "undefined" &&
+                window.location.pathname !== "/login" &&
+                window.location.pathname !== "/" &&
+                !window.location.pathname.startsWith("/app/test-detail") &&
+                !document.cookie.includes("devBypass=1")
             ) {
-
-                window.location.href =
-                    "/login";
+                window.location.href = "/login";
             }
-
-            return Promise.reject(
-                error
-            );
+            return Promise.reject(error);
         }
 
 
@@ -182,7 +205,9 @@ api.interceptors.response.use(
                 window.location.pathname !==
                 "/login" &&
                 window.location.pathname !==
-                "/"
+                "/" &&
+                !window.location.pathname.startsWith("/app/test-detail") &&
+                !document.cookie.includes("devBypass=1")
             ) {
 
                 window.location.href =

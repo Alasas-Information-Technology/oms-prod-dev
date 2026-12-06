@@ -7,7 +7,12 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "resize-none border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/20 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-card/30 flex field-sizing-content min-h-[80px] w-full rounded-sm border bg-background px-3 py-2 text-sm transition-[color,box-shadow,border-color] duration-200 ease-out outline-none focus-visible:ring-[3px] hover:border-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-[110px] w-full rounded-md bg-surface-2 px-4 py-3 text-base text-foreground transition-all duration-150 ease-out outline-none",
+        "border border-border/80 dark:border-[color:var(--field-border)] dark:hover:border-muted-foreground dark:focus-visible:border-ring shadow-2xs placeholder:text-muted-foreground/70 dark:placeholder:text-muted-foreground",
+        "hover:border-border hover:bg-surface-2/80",
+        "focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 dark:focus-visible:ring-ring/70 focus-visible:border-primary focus-visible:bg-surface dark:focus-visible:bg-card",
+        "aria-invalid:border-destructive dark:aria-invalid:border-destructive dark:aria-invalid:hover:border-destructive dark:aria-invalid:focus-visible:border-destructive aria-invalid:text-destructive aria-invalid:focus-visible:ring-destructive/20",
+        "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-muted/40",
         className,
       )}
       {...props}
