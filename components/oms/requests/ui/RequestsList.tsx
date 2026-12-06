@@ -446,6 +446,11 @@ export function RequestsList({
                   {record.fitPct}% fit
                 </span>
               ) : null}
+              {record.adviceDecisionText ? (
+                <span data-testid="advice-decision-text" className="text-[10px] text-muted-foreground">
+                  {record.adviceDecisionText}
+                </span>
+              ) : null}
             </div>
           );
         },

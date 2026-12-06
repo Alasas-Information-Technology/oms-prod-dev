@@ -106,6 +106,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const [mix, setMix] = useState<AdviceMix | null>(null);
   const [mixPending, setMixPending] = useState(false);
   const [mixError, setMixError] = useState('');
+  const [rowErrors, setRowErrors] = useState<Partial<Record<MixParamCode, string>>>({});
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
   const submitKey = useRef<{ body: string; key: string } | null>(null);
@@ -223,6 +224,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     if (!advice || mixPending) return;
     setMixPending(true);
     setMixError('');
+    setRowErrors({});
     try {
       const saved = await saveAdviceMix(id, {
         adviceId: advice.adviceId,
@@ -245,6 +247,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     if (!advice || mixPending) return;
     setMixPending(true);
     setMixError('');
+    setRowErrors({});
     try {
       const saved = await saveAdviceMix(id, { adviceId: advice.adviceId, pickAll });
       setMix(saved);
@@ -266,6 +269,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     setPending(true);
     setMessage('');
     setErrorCode(null);
+    setRowErrors({});
 
     const decision: RouteSubmission['decision'] = adoptedDecision ?? (
       !advice
@@ -283,6 +287,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
       routeCode: code,
       decision,
       reason: decision === 'KEEP_ASKED' || decision === 'CHOOSE_OTHER' ? note.trim() || null : null,
+      note: note.trim() || null,
     };
 
     const body = JSON.stringify(input);
@@ -296,6 +301,20 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     } catch (error) {
       const details = readApiError(error);
       setErrorCode(details.code);
+      if (details.code === 'MIX_FINAL_INVALID') {
+        const detailCode = typeof details.details?.code === 'string' ? details.details.code : null;
+        const row: MixParamCode | null =
+          detailCode === 'ROUTE_DISABLED'
+            ? 'ROUTE'
+            : detailCode === 'DURATION_NOT_A_STOP'
+              ? 'DURATION'
+              : detailCode === 'PEOPLE_OUT_OF_RANGE'
+                ? 'PEOPLE'
+                : null;
+        if (row) {
+          setRowErrors({ [row]: details.message ?? 'This value cannot be submitted.' });
+        }
+      }
       if (details.code === 'ADVICE_STALE' || details.code === 'DRAFT_VERSION_CONFLICT' || details.code === 'REVISION_VERSION_CONFLICT') {
         onRefresh();
         return;
@@ -628,6 +647,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
           pending={pending || mixPending}
           error={mixError}
           note={note}
+          rowErrors={rowErrors}
           onNoteChange={setNote}
           onPick={(param, pick, otherRouteCode) => void pickMix(param, pick, otherRouteCode)}
           onPickAll={(pickAll) => void pickAllMix(pickAll)}

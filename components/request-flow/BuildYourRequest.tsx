@@ -24,6 +24,8 @@ interface BuildYourRequestProps {
   pending: boolean;
   error: string;
   note: string;
+  /** S1.6: a final value the server refused, shown next to its own row. */
+  rowErrors?: Partial<Record<MixParamCode, string>>;
   onNoteChange: (value: string) => void;
   onPick: (param: MixParamCode, pick: MixPick, otherRouteCode?: string | null) => void;
   onPickAll: (pickAll: 'FLEXIS' | 'YOURS') => void;
@@ -164,6 +166,7 @@ export function BuildYourRequest({
   pending,
   error,
   note,
+  rowErrors,
   onNoteChange,
   onPick,
   onPickAll,
@@ -261,6 +264,11 @@ export function BuildYourRequest({
                   ) : (
                     <PickRadios row={row} pending={pending} onPick={onPick} />
                   )}
+                  {rowErrors?.[row.param] && (
+                    <p role="alert" data-testid={`mix-row-error-${row.param}`} className="mt-1 max-w-xs text-xs font-medium text-destructive">
+                      {rowErrors[row.param]}
+                    </p>
+                  )}
                 </td>
               </tr>
             ))}
@@ -288,6 +296,11 @@ export function BuildYourRequest({
               <RoutePick row={row} routes={routes} pending={pending} onPick={onPick} />
             ) : (
               <PickRadios row={row} pending={pending} onPick={onPick} />
+            )}
+            {rowErrors?.[row.param] && (
+              <p role="alert" data-testid={`mix-row-error-${row.param}`} className="text-xs font-medium text-destructive">
+                {rowErrors[row.param]}
+              </p>
             )}
           </div>
         ))}

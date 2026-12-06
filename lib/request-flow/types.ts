@@ -402,6 +402,8 @@ export interface RequestPage {
   budget?: SavedBudgetDetail | null;
   status: string;
   statusLabel: string;
+  adviceMix?: RequestAdviceMix | null;
+  adviceDecisionText?: string | null;
   canEdit: boolean;
   canWithdraw: boolean;
   nextAction: string;
@@ -710,6 +712,25 @@ export interface AdviceMix {
   summary: AdviceMixSummary | null;
 }
 
+/** One row of the approver's three columns (revision 6, section 4). */
+export interface RequestAdviceMixRow {
+  label: string;
+  requesterText: string;
+  adviceText: string | null;
+  finalText: string;
+  sourceText: string;
+  overruled: boolean;
+}
+
+export interface RequestAdviceMix {
+  rows: RequestAdviceMixRow[];
+  decisionText: string;
+  takenText: string | null;
+  note: string | null;
+  fitText: string | null;
+  reasons: string[];
+}
+
 export interface AdviceMixSaveInput {
   adviceId: string;
   rows?: Array<{ param: MixParamCode; pick: MixPick; otherRouteCode?: string | null }>;
@@ -722,6 +743,8 @@ export interface RouteSubmission {
   decision: AdviceDecision;
   routeCode: string;
   reason: string | null;
+  /** S1.9: the approvers' note, saved with the route choice. */
+  note?: string | null;
 }
 
 export interface RouteSubmissionResult {

@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Amount } from '@/components/oms/budget/Amount';
 import { EssentialsStrip } from '@/components/oms/requests/ui/EssentialsStrip';
+import { FlexisAdviceSection } from './FlexisAdviceSection';
 import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
@@ -510,6 +511,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
               ]}
             />
           </section>
+          {page.adviceMix && (
+            <FlexisAdviceSection mix={page.adviceMix} defaultOpen={page.status !== 'DRAFT'} />
+          )}
           <section
             data-testid="request-brief-card"
             className="order-3 min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5"
