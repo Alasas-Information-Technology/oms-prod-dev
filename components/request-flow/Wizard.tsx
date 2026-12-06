@@ -474,8 +474,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
     if (step !== 3) return [];
     const step3Problems: { key: string; message: string }[] = [];
 
-    // Part A: Grades
-    if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
+    // Part A: Grades (only when the draft does not get its grade from a job profile)
+    const isGradeFromProfile = Boolean(budgetOptions?.gradeFromProfile || savedBudget?.gradeFromProfile);
+    if (!isGradeFromProfile && budgetOptions?.grades && budgetOptions.grades.length > 0) {
       const grades = currentGrades;
       const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
       if (grades.length === 0) {
