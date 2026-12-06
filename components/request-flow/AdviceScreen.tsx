@@ -14,21 +14,27 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
+  getAdviceMix,
   previewRoute,
   readApiError,
   requestAdvice,
   resubmitRoute,
+  saveAdviceMix,
   submitRoute,
 } from '@/lib/request-flow/api';
 import type {
   AdviceAsked,
   AdviceDecision,
+  AdviceMix,
+  MixParamCode,
+  MixPick,
   RequestCatalog,
   RequestPage,
   RouteAdvice,
   RoutePreview,
   RouteSubmission,
 } from '@/lib/request-flow/types';
+import { BuildYourRequest } from './BuildYourRequest';
 import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import styles from './ReviewAdvice.module.css';
@@ -97,6 +103,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const [previews, setPreviews] = useState<Record<string, RoutePreview | null>>({});
   const [message, setMessage] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [mix, setMix] = useState<AdviceMix | null>(null);
+  const [mixPending, setMixPending] = useState(false);
+  const [mixError, setMixError] = useState('');
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
   const submitKey = useRef<{ body: string; key: string } | null>(null);
@@ -189,6 +198,67 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     }
     return () => controller.abort();
   }, [askedCode, recommendedCode, id, selected]);
+
+  // Revision 6 X4: the mix is saved on the server and read back; the screen
+  // never treats its own state as the source of truth.
+  const mixAdviceId = advice?.adviceId ?? null;
+  useEffect(() => {
+    if (!mixAdviceId) return;
+    const controller = new AbortController();
+    void getAdviceMix(id, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setMix(result);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        const details = readApiError(error);
+        if (details.code === 'ADVICE_STALE') {
+          setMixError('Your answers changed. Get new advice.');
+        }
+      });
+    return () => controller.abort();
+  }, [id, mixAdviceId]);
+
+  async function pickMix(param: MixParamCode, pick: MixPick, otherRouteCode?: string | null) {
+    if (!advice || mixPending) return;
+    setMixPending(true);
+    setMixError('');
+    try {
+      const saved = await saveAdviceMix(id, {
+        adviceId: advice.adviceId,
+        rows: [{ param, pick, otherRouteCode: otherRouteCode ?? null }],
+      });
+      setMix(saved);
+    } catch (error) {
+      const details = readApiError(error);
+      if (details.code === 'ADVICE_STALE') {
+        setMixError('Your answers changed. Get new advice.');
+        return;
+      }
+      setMixError(details.message ?? 'Could not save your choice. Try again.');
+    } finally {
+      setMixPending(false);
+    }
+  }
+
+  async function pickAllMix(pickAll: 'FLEXIS' | 'YOURS') {
+    if (!advice || mixPending) return;
+    setMixPending(true);
+    setMixError('');
+    try {
+      const saved = await saveAdviceMix(id, { adviceId: advice.adviceId, pickAll });
+      setMix(saved);
+    } catch (error) {
+      const details = readApiError(error);
+      if (details.code === 'ADVICE_STALE') {
+        setMixError('Your answers changed. Get new advice.');
+        return;
+      }
+      setMixError(details.message ?? 'Could not save your choice. Try again.');
+    } finally {
+      setMixPending(false);
+    }
+  }
 
   async function submit(code: string) {
     if (submitting.current || !previews[code]?.resolvable) return;
@@ -547,6 +617,29 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
           </ol>
         </details>
       )}
+      {advice && !advice.stale && (
+        <BuildYourRequest
+          mix={mix}
+          routes={routes.map((item) => ({
+            code: item.routeCode,
+            name: item.routeName,
+            disabled: isRouteDisabled(item.routeCode),
+          }))}
+          pending={pending || mixPending}
+          error={mixError}
+          note={note}
+          onNoteChange={setNote}
+          onPick={(param, pick, otherRouteCode) => void pickMix(param, pick, otherRouteCode)}
+          onPickAll={(pickAll) => void pickAllMix(pickAll)}
+          onGetNewAdvice={() => {
+            setMixError('');
+            setPreviews({});
+            setScreen('analysing');
+            setAttempt((value) => value + 1);
+          }}
+        />
+      )}
+
       {route && lines.length > 0 && (
         <p className="flex items-center gap-2 rounded-lg bg-muted p-3 text-sm" data-testid={isB17Mismatch ? 'budget-lines-warning' : 'budget-lines-match'}>
           {isB17Mismatch ? <AlertTriangle aria-hidden="true" /> : <Check aria-hidden="true" />}

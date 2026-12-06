@@ -27,6 +27,8 @@ import type {
   WizardJobDescription,
   RequestJobFamiliesResponse,
   RequestJobProfilesResponse,
+  AdviceMix,
+  AdviceMixSaveInput,
   HrJobDescriptionItem,
   MissingJobDescriptionItem,
   JobDescriptionHistoryItem,
@@ -355,6 +357,28 @@ export async function requestAdvice(id: string, signal: AbortSignal): Promise<Ro
     `/requisition/requests/${id}/advice`,
     undefined,
     { signal, timeout: 0, headers: { 'Idempotency-Key': safeUUID() } },
+  );
+  return unwrap(res.data);
+}
+
+export async function getAdviceMix(
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdviceMix> {
+  const res = await api.get<ApiPayload<AdviceMix>>(
+    `/requisition/requests/${id}/advice/mix`,
+    { signal },
+  );
+  return unwrap(res.data);
+}
+
+export async function saveAdviceMix(
+  id: string,
+  input: AdviceMixSaveInput,
+): Promise<AdviceMix> {
+  const res = await api.put<ApiPayload<AdviceMix>>(
+    `/requisition/requests/${id}/advice/mix`,
+    input,
   );
   return unwrap(res.data);
 }

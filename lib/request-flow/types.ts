@@ -653,6 +653,69 @@ export interface RoutePreview {
 
 export type AdviceDecision = 'FOLLOW_ADVICE' | 'KEEP_ASKED' | 'CHOOSE_OTHER' | 'NO_ADVICE';
 
+export type MixParamCode =
+  | 'ROUTE'
+  | 'SPEED'
+  | 'HOURS'
+  | 'SITUATION'
+  | 'DURATION'
+  | 'PEOPLE'
+  | 'COST_BASIS';
+
+export type MixPick = 'YOURS' | 'FLEXIS' | 'OTHER';
+
+/** One row of "Build your request" (revision 6 X1). */
+export interface AdviceMixRow {
+  param: MixParamCode;
+  label: string;
+  yourText: string;
+  adviceText: string | null;
+  reason: string | null;
+  choosable: boolean;
+  pick: MixPick | null;
+  finalText: string;
+  otherRouteCode: string | null;
+  source: 'REQUESTER' | 'FLEXIS' | 'SAME' | 'OTHER';
+  yourValue: string | null;
+  adviceValue: string | null;
+  finalValue: string;
+}
+
+/** The live summary under the table (X5), all amounts in fils from the server. */
+export interface AdviceMixSummary {
+  finalRouteCode: string;
+  finalRouteFitPct: number | null;
+  costBeforeMinor: number | null;
+  costAfterMinor: number | null;
+  budgetEffect: 'COVERED' | 'SHORTFALL' | 'AUTO_REFILL';
+  budgetEffectText: string;
+  shortfallMinor: number;
+  approvalSteps: Array<{
+    stage?: number;
+    stepKey?: string;
+    name: string;
+    state?: string;
+    approverName: string | null;
+  }>;
+  noteShown: boolean;
+  adviceDecision: 'FOLLOWED' | 'MIXED' | 'OVERRIDDEN';
+}
+
+export interface AdviceMix {
+  adviceId: string;
+  stale?: boolean;
+  rows: AdviceMixRow[];
+  adviceDecision: 'FOLLOWED' | 'MIXED' | 'OVERRIDDEN' | null;
+  noteShown: boolean;
+  summary: AdviceMixSummary | null;
+}
+
+export interface AdviceMixSaveInput {
+  adviceId: string;
+  rows?: Array<{ param: MixParamCode; pick: MixPick; otherRouteCode?: string | null }>;
+  pickAll?: 'FLEXIS' | 'YOURS';
+}
+
 export interface RouteSubmission {
   expectedVersion: number;
   adviceId: string | null;
