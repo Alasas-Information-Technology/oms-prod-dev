@@ -677,7 +677,7 @@ export function RequisitionSummaryPane({
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
                 <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Designations
+                  Roles
                 </span>
                 <span className="text-xs text-muted-foreground">Click to inspect details</span>
               </div>

@@ -1143,7 +1143,7 @@ export function Step2LinesWorkspace({
                   <thead>
                     <tr className="border-b border-border/70 bg-muted/30 text-muted-foreground font-bold text-xs uppercase tracking-wider">
                       <th className="py-4 px-4 w-12 text-center">#</th>
-                      <th className="py-4 px-5">Designation &amp; Category</th>
+                      <th className="py-4 px-5">Job level &amp; Category</th>
                       <th className="py-4 px-4">Working model</th>
                       <th className="py-4 px-4 text-center">Resources</th>
                       <th className="py-4 px-5">Salary range</th>

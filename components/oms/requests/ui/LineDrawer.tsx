@@ -146,12 +146,12 @@ export function LineDrawer({ isOpen, onClose, line, onSaveLine, requestTitle = "
             onValueChange={setActiveSection}
             className="space-y-4"
           >
-            {/* 0. Designation */}
+            {/* 0. Job level */}
             <AccordionItem value="designation" className="bg-surface rounded-lg border px-4 py-2">
-              <AccordionTrigger className="text-base font-bold">Designation</AccordionTrigger>
+              <AccordionTrigger className="text-base font-bold">Job level</AccordionTrigger>
               <AccordionContent className="pt-2 pb-4 space-y-3">
                 <Input 
-                  placeholder="Search designations..." 
+                  placeholder="Search job levels..." 
                   value={draft.designation?.name || ""}
                   onChange={(e) => updateDraft("designation", { id: "custom", code: "CST", name: e.target.value })}
                   className="w-full h-11"
