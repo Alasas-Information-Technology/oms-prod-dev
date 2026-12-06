@@ -3,9 +3,10 @@ import { expect, test } from '@playwright/test';
 import {
   backend,
   continueStep,
-  loginToken,
   waitForSaved,
 } from './request-flow-helpers';
+import { runSqlQuery } from './db-helper';
+import * as crypto from 'crypto';
 
 const DESKTOP = { width: 1440, height: 960 };
 const MOBILE = { width: 390, height: 844 };
@@ -260,6 +261,127 @@ test.describe('JU2: Job profiles downstream, retired pages, a11y (R5-F1, R5-F2, 
           jobFamilyIds: profileDetailBefore.families.map((f) => f.jobFamilyId),
         },
       }).catch(() => {});
+    }
+  });
+
+  test('R5-F4: Brain locks Level and Location from job profile, Change job profile opens Step 1, switching profile updates them', async ({
+    browser,
+  }) => {
+    const famId = 'ZZ_E2E_JU3_FAM';
+    const prof1Id = crypto.randomUUID().toUpperCase();
+    const prof2Id = crypto.randomUUID().toUpperCase();
+    let createdReqId: string | null = null;
+
+    const cats = runSqlQuery<Array<{ id: string; code: string }>>(
+      `SELECT TOP 2 category_id AS id, cat_code AS code FROM masters.tbl_Grade_Category WHERE is_deleted = 0 AND LOWER(CAST(is_active AS NVARCHAR(10))) = 'true' ORDER BY cat_code ASC`,
+    );
+    const deps = runSqlQuery<Array<{ id: string; name: string }>>(
+      `SELECT TOP 2 deployment_id AS id, deployment_name AS name FROM masters.tbl_Deployment_Model WHERE is_deleted = 0 AND LOWER(CAST(is_active AS NVARCHAR(10))) = 'true' ORDER BY deployment_name ASC`,
+    );
+    const [desig] = runSqlQuery<Array<{ id: string }>>(
+      `SELECT TOP 1 designation_id AS id FROM masters.tbl_Designation WHERE is_deleted = 0 AND LOWER(CAST(is_active AS NVARCHAR(10))) = 'true'`,
+    );
+    const [grade] = runSqlQuery<Array<{ id: string }>>(
+      `SELECT TOP 1 grade_id AS id FROM masters.tbl_Grades WHERE (is_delete = 0 OR is_delete IS NULL) AND LOWER(CAST(is_active AS NVARCHAR(10))) = 'true' AND min_salary IS NOT NULL AND max_salary IS NOT NULL`,
+    );
+    const [unit] = runSqlQuery<Array<{ id: string }>>(
+      `SELECT TOP 1 org_unit_id AS id FROM masters.tbl_Org_Unit WHERE is_active = 1 AND parent_id IS NOT NULL`,
+    );
+
+    const cat1 = cats[0];
+    const cat2 = cats[1] ?? cats[0];
+    const dep1 = deps[0];
+    const dep2 = deps[1] ?? deps[0];
+
+    runSqlQuery(`DELETE FROM grade.tbl_Grade_Family WHERE job_family_id = @0`, [famId]);
+    runSqlQuery(`DELETE FROM grade.tbl_Grade_Benifit WHERE profile_code LIKE 'ZZ_E2E_JU3_%'`);
+    runSqlQuery(`DELETE FROM masters.tbl_Job_Family WHERE job_family_id = @0`, [famId]);
+
+    runSqlQuery(
+      `INSERT INTO masters.tbl_Job_Family (job_family_id, family_code, family_name, org_unit_id, job_description, jd_version_no, is_active)
+       VALUES (@0, @0, 'ZZ_E2E JU3 Family', @1, N'ZZ_E2E JU3 standard JD.', 1, 1)`,
+      [famId, unit.id],
+    );
+    runSqlQuery(
+      `INSERT INTO grade.tbl_Grade_Benifit (salary_grade_id, grade_id, designation_id, category_id, deployment_id, profile_code, profile_name, is_active, is_deleted, created_by, created_date)
+       VALUES
+         (@0, @2, @3, @4, @6, 'ZZ_E2E_JU3_P1', 'ZZ_E2E JU3 Profile One', 'True', 0, 'ZZ_E2E', SYSUTCDATETIME()),
+         (@1, @2, @3, @5, @7, 'ZZ_E2E_JU3_P2', 'ZZ_E2E JU3 Profile Two', 'True', 0, 'ZZ_E2E', SYSUTCDATETIME())`,
+      [prof1Id, prof2Id, grade.id, desig.id, cat1.id, cat2.id, dep1.id, dep2.id],
+    );
+    runSqlQuery(
+      `INSERT INTO grade.tbl_Grade_Family (salary_grade_id, job_family_id) VALUES (@0, @2), (@1, @2)`,
+      [prof1Id, prof2Id, famId],
+    );
+
+    const context = await browser.newContext({ viewport: DESKTOP, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+
+    try {
+      const uiLogin = await page.request.post('/api/auth/login', {
+        data: {
+          username: process.env.E2E_PERSONA_USER,
+          password: process.env.E2E_PERSONA_PASSWORD,
+          confirmRevokeOldest: true,
+        },
+      });
+      expect(uiLogin.ok()).toBeTruthy();
+      const cookies = await context.cookies();
+      const token = cookies.find((c) => c.name === 'oms_access_token')?.value ?? '';
+      const draft = await api<{ id: string }>('POST', '/requisition/requests', token, {});
+      createdReqId = draft.id;
+
+      await page.goto(`/app/requests/${createdReqId}/edit`, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('job-family-section')).toBeVisible({ timeout: 20000 });
+      const jfSelect = page.getByTestId('job-family-select');
+      if (await jfSelect.isVisible()) {
+        await jfSelect.click();
+        await page.getByRole('option', { name: /ZZ_E2E JU3 Family/i }).first().click();
+      }
+      await page.getByTestId('job-profile-card-ZZ_E2E_JU3_P1').click();
+      await page.getByRole('radio', { name: /Limited Term/i }).click();
+      await waitForSaved(page);
+      await continueStep(page);
+
+      // Brain: Level and Location are locked, read-only, tagged "From the job profile", no radiogroup for them
+      await expect(page.getByTestId('locked-answer-level')).toContainText(cat1.code);
+      await expect(page.getByTestId('locked-answer-location')).toContainText(dep1.name);
+      await expect(page.getByTestId('from-profile-badge-level')).toHaveText('From the job profile');
+      await expect(page.getByTestId('from-profile-badge-location')).toHaveText('From the job profile');
+      await expect(page.getByTestId('radiogroup-level')).toHaveCount(0);
+      await expect(page.getByTestId('radiogroup-location')).toHaveCount(0);
+
+      // Fill only the remaining Brain answers (workType, speed, hours, situation, duration) -> Continue is enabled
+      for (const key of ['workType', 'speed', 'hours', 'situation']) {
+        const group = page.getByTestId(`radiogroup-${key}`);
+        if ((await group.count()) > 0) {
+          await group.locator('[role="radio"]').first().click();
+        }
+      }
+      const durToggle = page.getByTestId('duration-type-it-toggle');
+      if (await durToggle.isVisible()) {
+        await durToggle.click();
+        await page.getByTestId('duration-type-it-input').fill('2');
+        await page.getByTestId('duration-type-it-apply').click();
+      }
+      await expect(page.getByTestId('wizard-continue-button')).toBeEnabled();
+
+      // "Change job profile" opens Step 1; switching profile updates Level & Location
+      await page.getByTestId('change-profile-link-level').click();
+      await expect(page.getByTestId('job-profile-card-ZZ_E2E_JU3_P2')).toBeVisible();
+      await page.getByTestId('job-profile-card-ZZ_E2E_JU3_P2').click();
+      await waitForSaved(page);
+      await continueStep(page);
+      await expect(page.getByTestId('locked-answer-level')).toContainText(cat2.code);
+      await expect(page.getByTestId('locked-answer-location')).toContainText(dep2.name);
+
+      await context.close().catch(() => {});
+      await backend(`/requisition/requests/${createdReqId}`, token, { method: 'DELETE' }).catch(() => {});
+    } finally {
+      await context.close().catch(() => {});
+      runSqlQuery(`DELETE FROM grade.tbl_Grade_Family WHERE job_family_id = @0`, [famId]);
+      runSqlQuery(`DELETE FROM grade.tbl_Grade_Benifit WHERE salary_grade_id IN (@0, @1)`, [prof1Id, prof2Id]);
+      runSqlQuery(`DELETE FROM masters.tbl_Job_Family WHERE job_family_id = @0`, [famId]);
     }
   });
 });
