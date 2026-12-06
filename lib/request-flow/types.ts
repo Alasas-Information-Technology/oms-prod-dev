@@ -68,7 +68,7 @@ export interface RequestCatalog {
   routes: ContractRoute[];
   levels: LevelOption[];
   locations: LocationOption[];
-  functionalAreas: AreaOption[];
+  functionalAreas?: AreaOption[];
   areas?: AreaOption[];
   workTypes: MasterOption[];
   speeds: MasterOption[];
@@ -179,6 +179,7 @@ export interface BudgetOptionsResult {
   fullCostMonths: number | null;
   reserveMonths: number | null;
   resources: number;
+  gradeFromProfile?: boolean;
   grades: BudgetOptionGrade[];
   fiscalYear: string;
   lines: BudgetOptionLine[];
@@ -273,6 +274,7 @@ export interface SavedBudgetGradeDetail {
 export interface SavedBudgetDetail {
   fundingType: FundingType | null;
   additionalBudgetReason: string | null;
+  gradeFromProfile?: boolean;
   cost: import('./budget-cost').BudgetCostResult;
   lines: SavedBudgetLineDetail[];
   grades?: SavedBudgetGradeDetail[];
@@ -290,8 +292,67 @@ export interface JobDescriptionStandard {
   requirements: string;
 }
 
+export interface RequestJobFamilyItem {
+  jobFamilyId: string;
+  familyCode: string;
+  familyName: string;
+  ownerUnitName: string | null;
+  hasJobDescription: boolean;
+}
+
+export interface RequestJobFamiliesResponse {
+  scope: 'MY_UNITS' | 'ALL';
+  items: RequestJobFamilyItem[];
+  noneText: string | null;
+}
+
+export interface RequestJobProfileItem {
+  salaryGradeId: string;
+  profileCode: string | null;
+  profileName: string | null;
+  jobLevel: {
+    designationId: string;
+    name: string;
+  };
+  grade: {
+    gradeId: string;
+    gradeCode: string;
+  };
+  salaryMin: number;
+  salaryMax: number;
+  salaryText: string;
+  category: {
+    categoryId: string;
+    code: string;
+  };
+  deployment: {
+    deploymentId: string;
+    name: string;
+  };
+}
+
+export interface RequestJobProfilesResponse {
+  items: RequestJobProfileItem[];
+  noneText: string | null;
+}
+
+export interface JobProfileSummary {
+  salaryGradeId: string;
+  profileCode: string | null;
+  profileName: string | null;
+}
+
 export interface WizardJobDescription {
-  standard: JobDescriptionStandard | null;
+  standard: {
+    jobFamilyId?: string;
+    jdId?: string;
+    versionNo: number;
+    text?: string;
+    title?: string;
+    summary?: string;
+    responsibilities?: string;
+    requirements?: string;
+  } | null;
   missingText: string | null;
   additionalMinChars: number;
   additionalText?: string;
@@ -309,8 +370,18 @@ export interface RequestPage {
   resumeStep?: number;
   role: RequestRole | null;
   roleName?: string | null;
+  roleText?: string | null;
   jobFamilyId?: string | null;
   functionalAreaSource?: 'AUTO' | 'MANUAL' | null;
+  jobFamilySource?: 'AUTO' | 'MANUAL' | null;
+  salaryGradeId?: string | null;
+  jobProfile?: JobProfileSummary | null;
+  jobProfileSource?: 'AUTO' | 'MANUAL' | null;
+  oldDraftProfilePrompt?: string | null;
+  scoringReadiness?: {
+    ready: boolean;
+    message: string | null;
+  } | null;
   jd?: WizardJobDescription | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
@@ -450,6 +521,7 @@ export interface AutosaveDraftInput {
   wizardStep: number;
   designationId?: string | null;
   jobFamilyId?: string | null;
+  salaryGradeId?: string | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
   durationUnit?: 'WEEK' | 'MONTH' | null;
@@ -465,6 +537,11 @@ export interface AutosaveDraftResult {
   version: number;
   wizardStep: number;
   savedAt: string;
+  jobFamilyId?: string | null;
+  jobFamilySource?: 'AUTO' | 'MANUAL' | null;
+  salaryGradeId?: string | null;
+  jobProfileSource?: 'AUTO' | 'MANUAL' | null;
+  profile?: RequestJobProfileItem | null;
   budgetCleared?: boolean;
   jdNote?: string | null;
 }

@@ -11,6 +11,8 @@ import {
   extractSuggestions,
   getBudget,
   getBudgetOptions,
+  getRequestJobFamilies,
+  getRequestJobProfiles,
   getRequestPage,
   getWizardJobDescription,
   readApiError,
@@ -26,6 +28,8 @@ import type {
   DesignationSummary,
   DurationStop,
   ExtractSuggestion,
+  RequestJobFamilyItem,
+  RequestJobProfileItem,
   RequestPage,
   RouteAdvice,
   SavedBudgetDetail,
@@ -96,6 +100,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
   );
   const [jobFamilyId, setJobFamilyId] = useState<string | null>(null);
   const [functionalAreaSource, setFunctionalAreaSource] = useState<'AUTO' | 'MANUAL' | null>(null);
+  const [jobFamilies, setJobFamilies] = useState<RequestJobFamilyItem[]>([]);
+  const [jobFamiliesLoading, setJobFamiliesLoading] = useState(false);
+  const [jobFamiliesNoneText, setJobFamiliesNoneText] = useState<string | null>(null);
+  const [jobProfiles, setJobProfiles] = useState<RequestJobProfileItem[]>([]);
+  const [jobProfilesLoading, setJobProfilesLoading] = useState(false);
+  const [jobProfilesNoneText, setJobProfilesNoneText] = useState<string | null>(null);
+  const [salaryGradeId, setSalaryGradeId] = useState<string | null>(null);
+  const [jobProfileSource, setJobProfileSource] = useState<'AUTO' | 'MANUAL' | null>(null);
+  const [oldDraftProfilePrompt, setOldDraftProfilePrompt] = useState<string | null>(null);
+  const salaryGradeIdRef = useRef<string | null>(null);
   const [jd, setJd] = useState<WizardJobDescription | null>(null);
   const [jdLoading, setJdLoading] = useState(false);
   const [jdError, setJdError] = useState<string | null>(null);
@@ -196,7 +210,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setStep(initialStep);
     setDesignation(designationRef.current);
     setJobFamilyId(effectiveFamily);
-    setFunctionalAreaSource(page.functionalAreaSource ?? null);
+    setFunctionalAreaSource(page.jobFamilySource ?? page.functionalAreaSource ?? null);
+    salaryGradeIdRef.current = page.salaryGradeId ?? null;
+    setSalaryGradeId(page.salaryGradeId ?? null);
+    setJobProfileSource(page.jobProfileSource ?? null);
+    setOldDraftProfilePrompt(page.oldDraftProfilePrompt ?? null);
     setJd(page.jd ?? null);
     setJdAdditionalText(jdAdditionalRef.current);
     setClearedRouteNotice(page.clearedRouteNotice ?? null);
@@ -246,11 +264,23 @@ export function Wizard({ initialDraftId }: WizardProps) {
       if (!id) return;
       saveSucceeded.current = false;
       setSaveState('SAVING');
+      const answersPayload = draftAnswerInput(answersRef.current);
+      const hasProfile = Boolean(salaryGradeIdRef.current);
+      if (hasProfile) {
+        delete answersPayload.categoryId;
+        delete answersPayload.deploymentId;
+      }
+      const budgetPayload = budgetInputRef.current
+        ? hasProfile
+          ? { ...budgetInputRef.current, grades: undefined }
+          : budgetInputRef.current
+        : null;
       const payload: AutosaveDraftInput = {
         version: versionRef.current,
         wizardStep: stepValue,
-        designationId: designationRef.current?.id ?? null,
+        ...(hasProfile ? {} : { designationId: designationRef.current?.id ?? null }),
         jobFamilyId: jobFamilyRef.current,
+        salaryGradeId: salaryGradeIdRef.current,
         jdAdditionalText: jdAdditionalRef.current,
         durationValue: durationValueRef.current,
         durationUnit: durationUnitRef.current,
@@ -261,14 +291,30 @@ export function Wizard({ initialDraftId }: WizardProps) {
         ),
         preferredRouteCode: routeRef.current,
         routeInMind: routeRef.current,
-        answers: draftAnswerInput(answersRef.current),
-        budget: budgetInputRef.current,
+        answers: answersPayload,
+        budget: budgetPayload,
       };
       try {
         const result = isRevisionRef.current
           ? await autosaveRevision(id, payload)
           : await autosaveDraft(id, payload);
         versionRef.current = result.version;
+        if (result.salaryGradeId !== undefined) {
+          salaryGradeIdRef.current = result.salaryGradeId;
+          setSalaryGradeId(result.salaryGradeId);
+        }
+        if (result.jobProfileSource !== undefined) {
+          setJobProfileSource(result.jobProfileSource);
+        }
+        if (result.profile) {
+          designationRef.current = {
+            id: result.profile.jobLevel.designationId,
+            code: '',
+            name: result.profile.jobLevel.name,
+            summary: null,
+          };
+          setDesignation(designationRef.current);
+        }
         if (result.jdNote) {
           setJdNote(result.jdNote);
         }
@@ -502,9 +548,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const r4Problems = useMemo(() => {
     const extra: Array<{ key: string; message: string }> = [];
     if (step === 1) {
-      if (!designation) extra.push({ key: 'designation', message: 'Choose a designation.' });
-      if (!jobFamilyId) extra.push({ key: 'functionalArea', message: 'Choose the functional area for this role.' });
-      if (designation && jobFamilyId && jd && !jd.standard && jd.additionalMinChars > 0) {
+      if (!jobFamilyId) {
+        extra.push({
+          key: 'jobFamilyId',
+          message: jobFamiliesNoneText || 'Choose the job family for this role.',
+        });
+      } else if (!salaryGradeId) {
+        extra.push({
+          key: 'salaryGradeId',
+          message: jobProfilesNoneText || 'Choose the job profile for this role.',
+        });
+      }
+      if (jobFamilyId && jd && !jd.standard && jd.additionalMinChars > 0) {
         if (jdAdditionalText.trim().length < jd.additionalMinChars) {
           extra.push({
             key: 'jdAdditionalText',
@@ -525,7 +580,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       }
     }
     return extra;
-  }, [step, designation, jobFamilyId, jd, jdAdditionalText, preferredRouteCode, catalog?.disabledRoutes, durationValue, durationUnit]);
+  }, [step, jobFamilyId, jobFamiliesNoneText, salaryGradeId, jobProfilesNoneText, jd, jdAdditionalText, preferredRouteCode, catalog?.disabledRoutes, durationValue, durationUnit]);
 
   const allProblems = useMemo(() => {
     const filteredProblems = step === 2 ? problems.filter((p) => p.key !== 'duration') : problems;
@@ -731,9 +786,32 @@ export function Wizard({ initialDraftId }: WizardProps) {
     jobFamilyRef.current = nextFamilyId || null;
     setJobFamilyId(nextFamilyId || null);
     setFunctionalAreaSource('MANUAL');
-    if (prevFamily && prevFamily !== nextFamilyId && jdAdditionalRef.current.trim().length > 0) {
-      setJdNote('Check your additional text still fits the new role.');
+    if (prevFamily !== nextFamilyId) {
+      salaryGradeIdRef.current = null;
+      setSalaryGradeId(null);
+      setJobProfileSource(null);
+      designationRef.current = null;
+      setDesignation(null);
+      setJd(null);
+      if (prevFamily && jdAdditionalRef.current.trim().length > 0) {
+        setJdNote('Check your additional text still fits the new role.');
+      }
     }
+    scheduleSave();
+  }
+
+  function handlePickJobProfile(prof: RequestJobProfileItem) {
+    salaryGradeIdRef.current = prof.salaryGradeId;
+    setSalaryGradeId(prof.salaryGradeId);
+    setJobProfileSource('MANUAL');
+    setOldDraftProfilePrompt(null);
+    designationRef.current = {
+      id: prof.jobLevel.designationId,
+      code: '',
+      name: prof.jobLevel.name,
+      summary: null,
+    };
+    setDesignation(designationRef.current);
     scheduleSave();
   }
 
@@ -753,7 +831,55 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }
 
   useEffect(() => {
-    if (!draftId || !designation?.id || !jobFamilyId) {
+    if (!draftId) return;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setJobFamiliesLoading(true);
+      return getRequestJobFamilies(draftId);
+    })
+      .then((res) => {
+        if (!cancelled) {
+          setJobFamilies(res.items);
+          setJobFamiliesNoneText(res.noneText);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setJobFamilies([]);
+      })
+      .finally(() => {
+        if (!cancelled) setJobFamiliesLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [draftId]);
+
+  useEffect(() => {
+    if (!draftId || !jobFamilyId) {
+      setJobProfiles([]);
+      setJobProfilesNoneText(null);
+      return;
+    }
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) setJobProfilesLoading(true);
+      return getRequestJobProfiles(draftId, jobFamilyId);
+    })
+      .then((res) => {
+        if (!cancelled) {
+          setJobProfiles(res.items);
+          setJobProfilesNoneText(res.noneText);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setJobProfiles([]);
+      })
+      .finally(() => {
+        if (!cancelled) setJobProfilesLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [draftId, jobFamilyId]);
+
+  useEffect(() => {
+    if (!draftId || !jobFamilyId) {
       return;
     }
     let cancelled = false;
@@ -762,7 +888,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         setJdLoading(true);
         setJdError(null);
       }
-      return getWizardJobDescription(draftId, designation.id, jobFamilyId);
+      return getWizardJobDescription(draftId, jobFamilyId);
     })
       .then((res) => {
         if (!cancelled) setJd(res);
@@ -777,7 +903,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         if (!cancelled) setJdLoading(false);
       });
     return () => { cancelled = true; };
-  }, [draftId, designation?.id, jobFamilyId, jdRetryTick]);
+  }, [draftId, jobFamilyId, jdRetryTick]);
 
   function handleNeedChange(value: string) {
     needRef.current = value;
@@ -1008,6 +1134,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 designation={designation}
                 jobFamilyId={jobFamilyId}
                 functionalAreaSource={functionalAreaSource}
+                jobFamilies={jobFamilies}
+                jobFamiliesLoading={jobFamiliesLoading}
+                jobFamiliesNoneText={jobFamiliesNoneText}
+                jobProfiles={jobProfiles}
+                jobProfilesLoading={jobProfilesLoading}
+                jobProfilesNoneText={jobProfilesNoneText}
+                salaryGradeId={salaryGradeId}
+                jobProfileSource={jobProfileSource}
+                oldDraftProfilePrompt={oldDraftProfilePrompt}
                 jd={jd}
                 jdLoading={jdLoading}
                 jdError={jdError}
@@ -1025,6 +1160,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 answers={answers}
                 advisorName={catalog.advisorName}
                 onPickDesignation={handlePickDesignation}
+                onPickJobProfile={handlePickJobProfile}
                 onJobFamilyChange={handleJobFamilyChange}
                 onJdAdditionalChange={handleJdAdditionalChange}
                 onNeedChange={handleNeedChange}

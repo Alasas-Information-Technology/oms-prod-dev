@@ -25,6 +25,8 @@ import type {
   BudgetOptionsResult,
   SavedBudgetDetail,
   WizardJobDescription,
+  RequestJobFamiliesResponse,
+  RequestJobProfilesResponse,
   HrJobDescriptionItem,
   MissingJobDescriptionItem,
   JobDescriptionHistoryItem,
@@ -91,14 +93,33 @@ export function readApiError(error: unknown): ApiErrorDetails {
   };
 }
 
+export async function getRequestJobFamilies(
+  id: string,
+): Promise<RequestJobFamiliesResponse> {
+  const res = await api.get<ApiPayload<RequestJobFamiliesResponse>>(
+    `/requisition/requests/${id}/job-families`,
+  );
+  return unwrap(res.data);
+}
+
+export async function getRequestJobProfiles(
+  id: string,
+  jobFamilyId: string,
+): Promise<RequestJobProfilesResponse> {
+  const res = await api.get<ApiPayload<RequestJobProfilesResponse>>(
+    `/requisition/requests/${id}/job-profiles`,
+    { params: { jobFamilyId } },
+  );
+  return unwrap(res.data);
+}
+
 export async function getWizardJobDescription(
   id: string,
-  designationId: string,
   jobFamilyId: string,
 ): Promise<WizardJobDescription> {
   const res = await api.get<ApiPayload<WizardJobDescription>>(
     `/requisition/requests/${id}/job-description`,
-    { params: { designationId, jobFamilyId } },
+    { params: { jobFamilyId } },
   );
   return unwrap(res.data);
 }

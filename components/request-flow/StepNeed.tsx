@@ -11,6 +11,8 @@ import type {
   DesignationSummary,
   ExtractSuggestion,
   RequestCatalog,
+  RequestJobFamilyItem,
+  RequestJobProfileItem,
   RequestLimits,
   WizardJobDescription,
 } from '@/lib/request-flow/types';
@@ -35,6 +37,15 @@ interface StepNeedProps {
   designation: DesignationSummary | null;
   jobFamilyId: string | null;
   functionalAreaSource: 'AUTO' | 'MANUAL' | null;
+  jobFamilies?: RequestJobFamilyItem[];
+  jobFamiliesLoading?: boolean;
+  jobFamiliesNoneText?: string | null;
+  jobProfiles?: RequestJobProfileItem[];
+  jobProfilesLoading?: boolean;
+  jobProfilesNoneText?: string | null;
+  salaryGradeId?: string | null;
+  jobProfileSource?: 'AUTO' | 'MANUAL' | null;
+  oldDraftProfilePrompt?: string | null;
   jd: WizardJobDescription | null;
   jdLoading?: boolean;
   jdError?: string | null;
@@ -52,6 +63,7 @@ interface StepNeedProps {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   advisorName: string;
   onPickDesignation: (designation: DesignationSummary) => void;
+  onPickJobProfile?: (profile: RequestJobProfileItem) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
   onNeedChange: (value: string) => void;
@@ -169,6 +181,15 @@ export function StepNeed({
   designation,
   jobFamilyId,
   functionalAreaSource,
+  jobFamilies = [],
+  jobFamiliesLoading = false,
+  jobFamiliesNoneText = null,
+  jobProfiles = [],
+  jobProfilesLoading = false,
+  jobProfilesNoneText = null,
+  salaryGradeId = null,
+  jobProfileSource = null,
+  oldDraftProfilePrompt = null,
   jd,
   jdLoading,
   jdError,
@@ -186,6 +207,7 @@ export function StepNeed({
   answers,
   advisorName,
   onPickDesignation,
+  onPickJobProfile,
   onJobFamilyChange,
   onJdAdditionalChange,
   onNeedChange,
@@ -194,6 +216,7 @@ export function StepNeed({
   onAcceptSuggestion,
 }: StepNeedProps) {
   const [jdExpanded, setJdExpanded] = useState(false);
+  const [profileSearch, setProfileSearch] = useState('');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [editingRole, setEditingRole] = useState(false);
@@ -304,188 +327,165 @@ export function StepNeed({
             <span>{step1Error}</span>
           </p>
         )}
-        {/* ── Role or Task + Functional Area (beside on desktop, stacked on mobile) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-        <div className="space-y-2">
+        {/* ── 1. Job Family Section (P1 to P6) ─────────────────────── */}
+        <div className="space-y-2" data-testid="job-family-section">
           <Label
-            htmlFor="role-search-input"
+            htmlFor="job-family-select"
             className="text-sm font-semibold text-foreground flex items-center gap-1"
           >
-            <span>Designation or Equivalent</span>
+            <span>Job family</span>
             <span className="text-destructive">*</span>
           </Label>
-
-          {designation && !editingRole ? (
-            <div className="flex flex-wrap items-center gap-2" data-testid="designation-chip">
-              <Badge
-                variant="default"
-                tone="accent"
-                className="min-h-[40px] rounded-full px-4 text-sm font-medium gap-2 border-primary/40 bg-primary/10 text-foreground shadow-2xs"
-              >
-                <Check className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span data-testid="designation-chip-name">{designation.name}</span>
-              </Badge>
-              <Button
-                type="button"
-                variant="link"
-                effect="underline"
-                size="sm"
-                data-testid="designation-change-button"
-                onClick={() => {
-                  setEditingRole(true);
-                  setOpen(true);
-                  setQuery('');
-                  setTimeout(() => inputRef.current?.focus(), 0);
-                }}
-              >
-                Change
-              </Button>
-            </div>
+          {jobFamiliesLoading ? (
+            <p className="text-xs text-muted-foreground" role="status">Loading job families…</p>
+          ) : jobFamilies.length === 0 && jobFamiliesNoneText ? (
+            <p
+              role="status"
+              data-testid="job-family-none"
+              className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+            >
+              {jobFamiliesNoneText}
+            </p>
           ) : (
-            <div className="relative">
-              <Input
-                ref={inputRef}
-                id="role-search-input"
-                data-testid="role-search-input"
-                type="text"
-                role="combobox"
-                aria-expanded={open}
-                aria-controls="role-listbox"
-                aria-autocomplete="list"
-                aria-activedescendant={
-                  open && activeIndex >= 0 && results[activeIndex]
-                    ? `role-option-${results[activeIndex].id}`
-                    : undefined
-                }
-                autoComplete="off"
-                value={query}
-                onChange={(event) => {
-                  const val = event.target.value;
-                  setQuery(val);
-                  setOpen(true);
-                  if (val.trim().length === 0) {
-                    setResults([]);
-                    setSearched(false);
-                    setSearchError(null);
-                  }
-                }}
-                onFocus={() => setOpen(true)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Search a role by name"
-                startIcon={<Search className="h-4 w-4" />}
-                inputSize="md"
-                className="h-[44px] bg-card text-foreground"
-              />
-
-              {open && query.trim().length > 0 ? (
-                <Card
-                  padding="none"
-                  surface="glass"
-                  className="absolute z-20 mt-1 w-full overflow-hidden border border-border/80 shadow-xl"
+            <>
+              <Select value={jobFamilyId ?? ''} onValueChange={onJobFamilyChange}>
+                <SelectTrigger
+                  id="job-family-select"
+                  data-testid="job-family-select"
+                  className="min-h-[44px] w-full bg-card"
                 >
-                  {loading ? (
-                    <p className="px-4 py-3 text-sm text-muted-foreground" role="status">
-                      Searching roles…
-                    </p>
-                  ) : searchError ? (
-                    <p className="px-4 py-3 text-sm text-destructive" role="alert">
-                      {searchError}
-                    </p>
-                  ) : results.length === 0 && searched ? (
-                    <p className="px-4 py-3 text-sm text-muted-foreground" data-testid="role-empty">
-                      No role matches. Ask HR to add it.
-                    </p>
-                  ) : (
-                    <ul
-                      id="role-listbox"
-                      role="listbox"
-                      aria-label="Roles"
-                      className="max-h-72 overflow-y-auto divide-y divide-border/30"
-                    >
-                      {results.map((option, index) => (
-                        <li
-                          key={option.id}
-                          id={`role-option-${option.id}`}
-                          role="option"
-                          aria-selected={index === activeIndex}
-                          data-testid="role-option"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => pick(option)}
-                          onMouseEnter={() => setActiveIndex(index)}
-                          className={cn(
-                            "cursor-pointer px-4 py-3 text-sm transition-colors",
-                            index === activeIndex ? "bg-primary/10 text-primary" : "hover:bg-muted/50 text-foreground"
-                          )}
-                        >
-                          <span className="block font-medium">{option.name}</span>
-                          {option.summary ? (
-                            <span className="mt-0.5 block text-xs text-muted-foreground">
-                              {option.summary}
-                            </span>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Card>
-              ) : null}
-
-              {editingRole ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  data-testid="designation-cancel-button"
-                  onClick={() => {
-                    setEditingRole(false);
-                    setOpen(false);
-                  }}
-                  className="mt-2 h-auto p-0 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-transparent"
-                >
-                  <X className="h-4 w-4 mr-1" aria-hidden="true" />
-                  <span>Keep the current role</span>
-                </Button>
-              ) : null}
-            </div>
+                  <SelectValue placeholder="Choose the job family for this role." />
+                </SelectTrigger>
+                <SelectContent>
+                  {jobFamilies.map((fam) => (
+                    <SelectItem key={fam.jobFamilyId} value={fam.jobFamilyId} className="min-h-[44px]">
+                      <span>{fam.familyName}</span>
+                      {fam.ownerUnitName ? (
+                        <span className="ml-2 text-xs text-muted-foreground">· {fam.ownerUnitName}</span>
+                      ) : null}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground" data-testid="job-family-hint">
+                {functionalAreaSource === 'AUTO'
+                  ? 'Filled in from your section. You can change it.'
+                  : !jobFamilyId
+                    ? 'Choose the job family for this role.'
+                    : 'Selected for this request.'}
+              </p>
+            </>
           )}
         </div>
 
-        {/* ── Functional Area Section ──────────────────────────────── */}
-        <div className="space-y-2">
-          <Label
-            htmlFor="functional-area-select"
-            className="text-sm font-semibold text-foreground flex items-center gap-1"
-          >
-            <span>Functional area</span>
-            <span className="text-destructive">*</span>
-          </Label>
-          <Select value={jobFamilyId ?? ''} onValueChange={onJobFamilyChange}>
-            <SelectTrigger
-              id="functional-area-select"
-              data-testid="functional-area-select"
-              className="min-h-[44px] w-full bg-card"
-            >
-              <SelectValue placeholder="Choose the functional area for this role." />
-            </SelectTrigger>
-            <SelectContent>
-              {(catalog.functionalAreas ?? catalog.areas ?? []).map((area) => (
-                <SelectItem key={area.id} value={area.id} className="min-h-[44px]">
-                  {area.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground" data-testid="functional-area-hint">
-            {functionalAreaSource === 'AUTO'
-              ? 'Filled in from your section. You can change it.'
-              : !jobFamilyId
-                ? 'Choose the functional area for this role.'
-                : 'Selected for this request.'}
-          </p>
-        </div>
-        </div>
+        {/* ── 2. Job Profile Section (Q1 to Q6, O1) ────────────────── */}
+        {jobFamilyId && (
+          <div className="space-y-3" data-testid="job-profile-section">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
+                <span>Job profile</span>
+                <span className="text-destructive">*</span>
+              </Label>
+              {salaryGradeId && jobProfileSource === 'AUTO' && (
+                <Badge variant="secondary" data-testid="job-profile-auto-badge">
+                  Selected automatically
+                </Badge>
+              )}
+            </div>
+            {oldDraftProfilePrompt && !salaryGradeId && (
+              <p role="status" data-testid="old-draft-profile-prompt" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+                {oldDraftProfilePrompt}
+              </p>
+            )}
+            {jobProfilesLoading ? (
+              <p className="text-xs text-muted-foreground" role="status">Loading job profiles…</p>
+            ) : jobProfiles.length === 0 && jobProfilesNoneText ? (
+              <p
+                role="status"
+                data-testid="job-profile-none"
+                className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+              >
+                {jobProfilesNoneText}
+              </p>
+            ) : (
+              <>
+                {jobProfiles.length > 8 && (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      type="text"
+                      value={profileSearch}
+                      onChange={(e) => setProfileSearch(e.target.value)}
+                      placeholder="Search by profile name, code, job level or grade"
+                      data-testid="job-profile-search"
+                      className="min-h-[44px] pl-9 bg-card"
+                    />
+                  </div>
+                )}
+                <div
+                  role="radiogroup"
+                  aria-label="Job profile"
+                  data-testid="job-profile-list"
+                  className="grid grid-cols-1 md:grid-cols-2 gap-3"
+                >
+                  {jobProfiles
+                    .filter((p) => {
+                      const q = profileSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        (p.profileName ?? '').toLowerCase().includes(q) ||
+                        (p.profileCode ?? '').toLowerCase().includes(q) ||
+                        p.jobLevel.name.toLowerCase().includes(q) ||
+                        p.grade.gradeCode.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((prof) => {
+                      const selected =
+                        salaryGradeId?.toLowerCase() === prof.salaryGradeId.toLowerCase();
+                      return (
+                        <button
+                          key={prof.salaryGradeId}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          data-testid={`job-profile-card-${prof.profileCode || prof.salaryGradeId}`}
+                          onClick={() => onPickJobProfile?.(prof)}
+                          className={cn(
+                            'text-left rounded-xl border p-4 transition-colors min-h-[44px] cursor-pointer space-y-1.5',
+                            selected
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                              : 'border-border bg-card hover:bg-muted/40',
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-sm text-foreground">
+                              {prof.profileName || prof.jobLevel.name}
+                            </span>
+                            {prof.profileCode && (
+                              <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground">
+                                {prof.profileCode}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Job level: <span className="text-foreground font-medium">{prof.jobLevel.name}</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Grade <span className="text-foreground font-medium">{prof.grade.gradeCode}</span> · {prof.salaryText}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {prof.category.code} · {prof.deployment.name}
+                          </p>
+                        </button>
+                      );
+                    })}
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
-        {/* ── Job Description Section (J3, J4, J5, J6) ─────────────── */}
+        {/* ── 3. Job Description Section (Spec 4) ─────────────────── */}
         <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
           <div className="space-y-2">
             <h2 className="text-sm font-semibold text-foreground">Job description</h2>
@@ -503,43 +503,41 @@ export function StepNeed({
             ) : jd?.standard ? (
               <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-foreground">{jd.standard.title}</span>
+                  <span className="text-sm font-semibold text-foreground">Standard job description</span>
                   <span className="text-xs text-muted-foreground">Standard · v{jd.standard.versionNo}</span>
                 </div>
-                <div className="space-y-2 text-xs text-foreground">
-                  <div>
-                    <p className="font-semibold text-muted-foreground">Summary</p>
-                    <p className="mt-0.5 leading-relaxed">{jd.standard.summary}</p>
-                  </div>
-                  {(jdExpanded || (jd.standard.responsibilities.length + jd.standard.requirements.length) < 350) && (
+                {(() => {
+                  const fullText =
+                    jd.standard.text ??
+                    [jd.standard.summary, jd.standard.responsibilities, jd.standard.requirements]
+                      .filter(Boolean)
+                      .join('\n\n');
+                  const isLong = fullText.length >= 350;
+                  const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 350)}…` : fullText;
+                  return (
                     <>
-                      <div>
-                        <p className="font-semibold text-muted-foreground">Main responsibilities</p>
-                        <p className="mt-0.5 whitespace-pre-line leading-relaxed">{jd.standard.responsibilities}</p>
-                      </div>
-                      <div>
-                        <p className="font-semibold text-muted-foreground">Requirements</p>
-                        <p className="mt-0.5 whitespace-pre-line leading-relaxed">{jd.standard.requirements}</p>
-                      </div>
+                      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">
+                        {shownText}
+                      </p>
+                      {isLong && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="min-h-11 px-0 text-xs"
+                          data-testid="jd-show-toggle"
+                          onClick={() => setJdExpanded((v) => !v)}
+                        >
+                          {jdExpanded ? (
+                            <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
+                          ) : (
+                            <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
+                          )}
+                        </Button>
+                      )}
                     </>
-                  )}
-                </div>
-                {(jd.standard.responsibilities.length + jd.standard.requirements.length) >= 350 && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="min-h-11 px-0 text-xs"
-                    data-testid="jd-show-toggle"
-                    onClick={() => setJdExpanded((v) => !v)}
-                  >
-                    {jdExpanded ? (
-                      <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
-                    ) : (
-                      <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
-                    )}
-                  </Button>
-                )}
+                  );
+                })()}
               </div>
             ) : jd?.missingText ? (
               <p
@@ -551,7 +549,7 @@ export function StepNeed({
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Pick a designation and functional area to view the standard job description.
+                Pick a job family to view the standard job description.
               </p>
             )}
           </div>

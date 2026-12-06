@@ -539,11 +539,17 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             )}
             <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs border-t border-border pt-3">
               <div>
-                <dt className="text-muted-foreground">Functional area</dt>
+                <dt className="text-muted-foreground">Job family</dt>
                 <dd className="font-semibold text-foreground">
                   {page.answers?.area?.name ?? 'Not specified'}
                 </dd>
               </div>
+              {page.role?.name && (
+                <div>
+                  <dt className="text-muted-foreground">Job level</dt>
+                  <dd className="font-semibold text-foreground">{page.role.name}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-muted-foreground">Duration</dt>
                 <dd className="font-semibold text-foreground">
@@ -553,6 +559,11 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 </dd>
               </div>
             </dl>
+            {page.scoringReadiness && !page.scoringReadiness.ready && page.scoringReadiness.message && (
+              <p role="status" data-testid="scoring-readiness-note" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                {page.scoringReadiness.message}
+              </p>
+            )}
             <details data-testid="request-other-answers" className="mt-3 border-t border-border pt-2">
               <summary className="cursor-pointer py-2 text-sm font-medium">Work and route details</summary>
               <dl className="mt-2 grid grid-cols-2 gap-4 text-sm">

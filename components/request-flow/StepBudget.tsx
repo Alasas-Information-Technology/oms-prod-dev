@@ -273,13 +273,52 @@ export function StepBudget({
           <Card className="space-y-5 p-4 sm:p-6">
             <div>
               <h2 className="text-lg font-bold text-foreground">A. Grades & Cost Range</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Pick one or more grades and enter the number of positions for each. Total positions must equal{' '}
-                <strong className="text-foreground">{resources}</strong>.
-              </p>
+              {!(options?.gradeFromProfile || savedBudget?.gradeFromProfile) && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Pick one or more grades and enter the number of positions for each. Total positions must equal{' '}
+                  <strong className="text-foreground">{resources}</strong>.
+                </p>
+              )}
             </div>
 
-            {optionsLoading ? <BudgetDataLoading label="grades" /> : optionsError ? null : noGradesAvailable ? (
+            {optionsLoading ? <BudgetDataLoading label="grades" /> : optionsError ? null : (options?.gradeFromProfile || savedBudget?.gradeFromProfile) && (options?.grades?.[0] || savedBudget?.grades?.[0]) ? (
+              (() => {
+                const profileGrade = options?.grades?.[0] ?? savedBudget?.grades?.[0]!;
+                const gradeCost = costCalculation.grades.find((g) => g.gradeId === profileGrade.gradeId) ?? costCalculation.grades[0];
+                const minSal = 'minSalaryMinor' in profileGrade ? profileGrade.minSalaryMinor : profileGrade.salaryMinMinor;
+                const maxSal = 'maxSalaryMinor' in profileGrade ? profileGrade.maxSalaryMinor : profileGrade.salaryMaxMinor;
+                return (
+                  <div
+                    data-testid="grade-from-profile-card"
+                    className="rounded-xl border border-border bg-muted/30 p-4 space-y-2 text-sm"
+                  >
+                    <p className="font-semibold text-foreground">
+                      Grade {profileGrade.code}, from the job profile
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <span className="text-muted-foreground block">Monthly salary range</span>
+                        <span className="font-medium text-foreground">
+                          {formatFilsToAed(minSal)} – {formatFilsToAed(maxSal)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Positions</span>
+                        <span className="font-medium text-foreground">{resources}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Line cost ({planningMonths} mo)</span>
+                        <span className="font-semibold text-foreground">
+                          {gradeCost
+                            ? `${formatFilsToAed(gradeCost.minCostMinor)} – ${formatFilsToAed(gradeCost.maxCostMinor)}`
+                            : formatFilsToAed(requestedAmountMinor)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()
+            ) : noGradesAvailable ? (
               <div
                 data-testid="no-grades-warning"
                 className="p-4 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-sm flex items-start gap-3"
