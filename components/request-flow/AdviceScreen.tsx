@@ -1,13 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowRight,
   Check,
-  ChevronDown,
   Edit2,
   User,
 } from 'lucide-react';
@@ -17,15 +15,12 @@ import {
   getAdviceMix,
   previewRoute,
   readApiError,
-  validateDraft,
   requestAdvice,
   resubmitRoute,
   saveAdviceMix,
   submitRoute,
 } from '@/lib/request-flow/api';
 import type {
-  AdviceAsked,
-  AdviceDecision,
   AdviceMix,
   MixParamCode,
   MixPick,
@@ -35,16 +30,11 @@ import type {
   RoutePreview,
   RouteSubmission,
 } from '@/lib/request-flow/types';
-import { BuildYourRequest } from './BuildYourRequest';
+import { FlexisResultChoices } from './FlexisResultChoices';
 import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
-import styles from './ReviewAdvice.module.css';
 import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
-
-function fitText(fit: number | null | undefined): string {
-  return typeof fit === 'number' ? `${fit}%` : 'Not scored';
-}
 
 function FourFacts({
   startText,
@@ -78,10 +68,8 @@ function FourFacts({
   );
 }
 
-export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain, scoringPanel, scoringPending }: {
+export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
   draft: RequestPage;
-  scoringPanel?: ReactNode;
-  scoringPending?: boolean;
   catalog: RequestCatalog;
   initialAdvice?: RouteAdvice | null;
   onAdvice: (result: RouteAdvice) => void;
@@ -93,8 +81,6 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const id = draft.id;
   const isSentBack = draft.status === 'SENT_BACK';
   const effectiveAdvice = initialAdvice ?? draft.advice;
-  const [adoptedRoute, setAdoptedRoute] = useState<string | null>(null);
-  const [adoptedDecision, setAdoptedDecision] = useState<AdviceDecision | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [advice, setAdvice] = useState<RouteAdvice | undefined>(effectiveAdvice ?? undefined);
   const [screen, setScreen] = useState<RouteScreen>(effectiveAdvice ? 'advice' : 'analysing');
@@ -176,24 +162,15 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     return () => clearInterval(timer);
   }, [deadline]);
 
-  // Load preview for selected route
-  const recommendedCode = advice?.recommendedRoute;
-  const askedCode = advice?.askedRoute ?? draft?.preferredRouteCode ?? null;
+  const finalRoute = mix?.summary?.finalRouteCode ?? selected;
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || advice) return;
     const controller = new AbortController();
-    const codes = new Set([selected, ...(askedCode ? [askedCode] : []), ...(recommendedCode ? [recommendedCode] : [])]);
-    for (const code of codes) {
-      void previewRoute(id, code, controller.signal)
-        .then((result) => {
-          if (!controller.signal.aborted) setPreviews((cur) => ({ ...cur, [code]: result }));
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setPreviews((cur) => ({ ...cur, [code]: null }));
-        });
-    }
+    void previewRoute(id, selected, controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setPreviews((previous) => ({ ...previous, [selected]: result })); })
+      .catch(() => { if (!controller.signal.aborted) setPreviews((previous) => ({ ...previous, [selected]: null })); });
     return () => controller.abort();
-  }, [askedCode, recommendedCode, id, selected]);
+  }, [id, selected, advice]);
 
   // Revision 6 X4: the mix is saved on the server and read back; the screen
   // never treats its own state as the source of truth.
@@ -208,9 +185,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
       .catch((error) => {
         if (controller.signal.aborted) return;
         const details = readApiError(error);
-        if (details.code === 'ADVICE_STALE') {
-          setMixError('Your answers changed. Get new advice.');
-        }
+        setMixError(details.message ?? 'Could not load FLEXIS choices. Try again.');
       });
     return () => controller.abort();
   }, [id, mixAdviceId]);
@@ -223,7 +198,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     try {
       const saved = await saveAdviceMix(id, {
         adviceId: advice.adviceId,
-        rows: [{ param, pick, otherRouteCode: otherRouteCode ?? null }],
+        ...(param === 'WEIGHTS' ? { paramCode: param, pick } : { rows: [{ param, pick, otherRouteCode: otherRouteCode ?? null }] }),
       });
       setMix(saved);
     } catch (error) {
@@ -244,7 +219,16 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     setMixError('');
     setRowErrors({});
     try {
-      const saved = await saveAdviceMix(id, { adviceId: advice.adviceId, pickAll });
+      const route = mix?.rows.find((row) => row.param === 'ROUTE');
+      const hasYours = Boolean(route?.yours ?? route?.yourValue);
+      const otherRows = mix?.rows.filter((row) => row.param !== 'ROUTE' && row.choosable) ?? [];
+      if (pickAll === 'YOURS' && !hasYours && otherRows.length === 0) return;
+      const saved = await saveAdviceMix(id, {
+        adviceId: advice.adviceId,
+        ...(pickAll === 'YOURS' && !hasYours
+          ? { rows: otherRows.map((row) => ({ param: row.param, pick: 'YOURS' as const })) }
+          : { pickAll }),
+      });
       setMix(saved);
     } catch (error) {
       const details = readApiError(error);
@@ -259,14 +243,14 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   }
 
   async function submit(code: string) {
-    if (submitting.current || scoringPending || !previews[code]?.resolvable) return;
+    if (submitting.current || mixPending || !code || (advice ? !mix?.summary || mix.stale : !previews[code]?.resolvable)) return;
     submitting.current = true;
     setPending(true);
     setMessage('');
     setErrorCode(null);
     setRowErrors({});
 
-    const decision: RouteSubmission['decision'] = adoptedDecision ?? (
+    const decision: RouteSubmission['decision'] = (
       !advice
         ? 'NO_ADVICE'
         : code === advice.recommendedRoute
@@ -289,11 +273,6 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     if (submitKey.current?.body !== body) submitKey.current = { body, key: crypto.randomUUID() };
 
     try {
-      const validation = await validateDraft(id);
-      if (!validation.ok) {
-        setMessage(validation.items.map((item) => item.message).join(' '));
-        return;
-      }
       const result = isSentBack
         ? await resubmitRoute(id, input, submitKey.current.key)
         : await submitRoute(id, input, submitKey.current.key);
@@ -328,21 +307,10 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
       } else {
         setMessage(details.message ?? 'Could not submit your request. Try again.');
       }
+    } finally {
       submitting.current = false;
       setPending(false);
     }
-  }
-
-  function choose(code: string) {
-    setAdoptedRoute(null);
-    setAdoptedDecision(null);
-    setSelected(code);
-  }
-
-  function adopt(code: string, decision: AdviceDecision = 'FOLLOW_ADVICE') {
-    if (code !== selected) choose(code);
-    setAdoptedRoute(code);
-    setAdoptedDecision(decision);
   }
 
   const routes = catalog?.routes ?? [];
@@ -353,22 +321,8 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   );
   const isRouteDisabled = (code?: string | null) =>
     Boolean(code && disabledSet.has(code.toUpperCase()));
-  const route = routes.find((r) => r.routeCode === selected);
-  const recommended = selected === advice?.recommendedRoute;
-  const askedRouteObj = askedCode ? routes.find((r) => r.routeCode === askedCode) : null;
-  const asked: AdviceAsked | null = advice?.asked ?? (askedRouteObj
-    ? {
-      code: askedRouteObj.routeCode,
-      name: askedRouteObj.routeName,
-      fitPct: null,
-      startText: askedRouteObj.startText ?? null,
-      commitmentText: askedRouteObj.commitmentText ?? null,
-      costModel: askedRouteObj.costModel ?? null,
-    }
-    : null);
-  const isSameRoute = Boolean(asked && advice && asked.code === advice.recommendedRoute);
-  const preview = previews[selected];
-
+  const route = routes.find((item) => item.routeCode === finalRoute);
+  const preview = previews[finalRoute];
 
   // B17 Check: Compare picked lines' expenseType with chosen route's fundingClass
   const lines = draft?.budget?.lines || [];
@@ -439,7 +393,6 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
               disabled={remaining > 0 || pending}
               onClick={() => {
                 setMessage('');
-                setAdoptedRoute(null);
                 setErrorCode(null);
                 setSelected('');
                 setPreviews({});
@@ -465,7 +418,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                     aria-pressed={selected === item.routeCode}
                     disabled={pending}
                     onClick={() => {
-                      if (selected !== item.routeCode) choose(item.routeCode);
+                      setSelected(item.routeCode);
                     }}
                     className="min-h-[44px] font-semibold"
                   >
@@ -487,178 +440,13 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
         </Card>
       )}
 
-      {scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
-
-      {/* ============================================================ */}
-      {/* 6. ACTION BAR (Spec 15.7) */}
-      {/* ============================================================ */}
-      <footer
-        data-testid="advice-action-bar"
-        className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6"
-      >
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="edit-request-button"
-          disabled={pending}
-          onClick={() => onEdit(1)}
-          className="min-h-[44px]"
-        >
-          <Edit2 className="w-4 h-4 mr-2" />
-          <span>Edit request</span>
-        </Button>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {asked && !isRouteDisabled(asked.code) && (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="keep-asked-button"
-              disabled={pending || Boolean(previews[asked.code] && !previews[asked.code]?.resolvable)}
-              aria-pressed={adoptedDecision === 'KEEP_ASKED'}
-              onClick={() => adopt(asked.code, 'KEEP_ASKED')}
-              className={`${styles.decision} min-h-11 max-w-full whitespace-normal`}
-            >
-              {isSameRoute ? `Keep selected (${asked.name})` : `Keep ${asked.name}`}
-              <Check className={styles.decisionCheck} aria-hidden="true" />
-            </Button>
-          )}
-
-          {advice && (
-            <Button
-              type="button"
-              data-testid="go-with-route-button"
-              disabled={pending || !previews[advice.recommendedRoute]?.resolvable}
-              aria-pressed={adoptedDecision === 'FOLLOW_ADVICE'}
-              onClick={() => adopt(advice.recommendedRoute, 'FOLLOW_ADVICE')}
-              className={`${styles.decision} min-h-11 max-w-full whitespace-normal gap-2 font-semibold text-foreground dark:text-primary-foreground`}
-            >
-              Proceed with recommendation{adoptedDecision === 'FOLLOW_ADVICE' ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
-            </Button>
-          )}
-          {route && !recommended && selected !== asked?.code && (
-            <Button
-              type="button"
-              disabled={pending || !preview?.resolvable}
-              aria-pressed={adoptedDecision === 'CHOOSE_OTHER'}
-              onClick={() => adopt(selected, 'CHOOSE_OTHER')}
-              className={`${styles.decision} min-h-11 max-w-full whitespace-normal text-foreground dark:text-primary-foreground`}
-            >
-              Use {route.routeName}<Check className={styles.decisionCheck} aria-hidden="true" />
-            </Button>
-          )}
-          {adoptedRoute === selected && preview?.resolvable && (
-            <Button
-              type="button"
-              disabled={pending || scoringPending}
-              onClick={() => void submit(selected)}
-              className="min-h-11 text-foreground dark:text-primary-foreground"
-            >
-              {isSentBack ? 'Resubmit requisition' : 'Submit requisition'}
-            </Button>
-          )}
-        </div>
-      </footer>
-      <p role="status" className="text-sm font-semibold">
-        {adoptedRoute &&
-          (isSameRoute
-            ? adoptedDecision === 'KEEP_ASKED'
-              ? `${route?.routeName ?? adoptedRoute} (keeping your parameters) selected for submission.`
-              : `${route?.routeName ?? adoptedRoute} (with FLEXIS recommendation) selected for submission.`
-            : `${route?.routeName ?? adoptedRoute} selected for submission.`)}
-      </p>
-
-      {advice && (
-        <details className="rounded-xl border border-border bg-card p-4">
-          <summary className={`${styles.disclosure} font-semibold`}>
-            Compare all routes<ChevronDown aria-hidden="true" />
-          </summary>
-          <ol data-testid="routes-ranking-list" className="mt-3 space-y-2">
-            {[...advice.ranking]
-              .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
-              .map((item) => {
-                const isSelected = selected === item.code;
-                const itemDisabled = Boolean(item.disabled) || isRouteDisabled(item.code);
-                return (
-                  <li key={item.code}>
-                    <button
-                      type="button"
-                      data-testid={`ranking-route-card-${item.code}`}
-                      aria-pressed={isSelected}
-                      aria-disabled={itemDisabled || undefined}
-                      disabled={pending || itemDisabled}
-                      onClick={() => {
-                        if (!itemDisabled && selected !== item.code) choose(item.code);
-                      }}
-                      className={`${styles.routeChoice} w-full p-4 rounded-xl border text-left min-h-[44px] flex flex-col gap-2 ${
-                        itemDisabled
-                          ? 'border-border/60 bg-muted/40 opacity-60 cursor-not-allowed'
-                          : isSelected
-                            ? 'border-foreground bg-secondary-tint'
-                            : 'border-border bg-card hover:bg-muted/40'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="tabular-nums text-muted-foreground">{item.rank ?? '-'}.</span>
-                          <span>{item.name}</span>
-                          {itemDisabled ? (
-                            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium text-[10px]">
-                              Not available here
-                            </span>
-                          ) : item.code === advice.recommendedRoute && (
-                            <span className="px-2 py-0.5 rounded-full bg-primary/20 text-foreground font-bold text-[10px]">
-                              Recommended
-                            </span>
-                          )}
-                        </span>
-                        <span className="tabular-nums font-bold text-foreground">
-                          {fitText(item.fitPct)}
-                        </span>
-                      </div>
-
-                      {item.fitPct !== null && (
-                        <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-primary h-full rounded-full"
-                            style={{ width: `${Math.max(0, Math.min(100, item.fitPct))}%` }}
-                          />
-                        </div>
-                      )}
-
-                      {item.reason && (
-                        <p className="text-[11px] text-muted-foreground italic mt-0.5">
-                          {item.reason}
-                        </p>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-          </ol>
-        </details>
-      )}
       {advice && !advice.stale && (
-        <BuildYourRequest
-          mix={mix}
-          routes={routes.map((item) => ({
-            code: item.routeCode,
-            name: item.routeName,
-            disabled: isRouteDisabled(item.routeCode),
-          }))}
-          pending={pending || mixPending}
-          error={mixError}
-          note={note}
-          rowErrors={rowErrors}
-          onNoteChange={setNote}
-          onPick={(param, pick, otherRouteCode) => void pickMix(param, pick, otherRouteCode)}
-          onPickAll={(pickAll) => void pickAllMix(pickAll)}
-          onGetNewAdvice={() => {
-            setMixError('');
-            setPreviews({});
-            setScreen('analysing');
-            setAttempt((value) => value + 1);
-          }}
+        <FlexisResultChoices
+          advice={advice} mix={mix} pending={pending || mixPending} error={mixError}
+          rowErrors={rowErrors} note={note} onNote={setNote}
+          onPick={(param, pick, code) => void pickMix(param, pick, code)}
+          onPickAll={(pick) => void pickAllMix(pick)}
+          onRefresh={onRefresh} isDisabled={isRouteDisabled}
         />
       )}
 
@@ -669,29 +457,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
         </p>
       )}
 
-      {/* Note for approvers if non-recommended route selected */}
-      {advice && !recommended && (
-        <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 p-4">
-          <label htmlFor="approver-note" className="block text-xs font-bold text-amber-900 dark:text-amber-200">
-            Justification note for approvers (required when choosing a non-advised route):
-          </label>
-          <textarea
-            id="approver-note"
-            data-testid="approver-note-input"
-            className="w-full min-h-[80px] rounded-lg border border-border bg-background p-3 text-xs focus-visible:ring-2 focus-visible:ring-ring"
-            placeholder="Explain why you are choosing this route instead of the recommended route..."
-            value={note}
-            maxLength={500}
-            disabled={pending}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </section>
-      )}
-
-      {/* ============================================================ */}
-      {/* 5. "WHO WILL APPROVE" ROW OF STAGES (Spec 15.7) */}
-      {/* ============================================================ */}
-      {route && (
+      {!advice && route && (
         <section
           data-testid="who-will-approve-section"
           className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs"
@@ -786,6 +552,13 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
       )}
 
 
+      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
+        <Button type="button" className="min-h-11" disabled={pending || mixPending || (advice ? !mix?.summary || mix.stale : !preview?.resolvable)}
+          onClick={() => void submit(finalRoute)}>
+          {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
+        </Button>
+      </footer>
     </div>
   );
 }

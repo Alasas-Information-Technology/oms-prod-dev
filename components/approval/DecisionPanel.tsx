@@ -1,6 +1,7 @@
 "use client";
 
 import { ProfileChanges } from "@/components/request-flow/ProfilePreset";
+import { FlexisAdviceSection } from "@/components/request-flow/FlexisAdviceSection";
 import { ScoringWeights } from "@/components/request-flow/ScoringWeights";
 import React, { useState, useEffect } from "react";
 import { CheckCircle2, XCircle, Undo2, MessageSquare, AlertTriangle, Loader2, Search, Banknote } from "lucide-react";
@@ -18,9 +19,9 @@ import {
 } from "@/components/ui/dialog";
 import { MyTaskInfo, DecisionAction, ApprovalSummary } from "@/lib/approval/types";
 import { submitDecision, submitBulkDecision, TaskConflictError } from "@/lib/approval/api";
-import { getFinanceOptions, readApiError, submitFinanceApproval } from "@/lib/request-flow/api";
+import { getFinanceOptions, getRequestPage, readApiError, submitFinanceApproval } from "@/lib/request-flow/api";
 import { formatFilsToAed, parseAedToFils } from "@/lib/request-flow/budget-cost";
-import type { FinanceOptionsResult, FinanceRequesterLine, JobProfileSummary, LineScoring } from "@/lib/request-flow/types";
+import type { FinanceOptionsResult, FinanceRequesterLine, JobProfileSummary, LineScoring, RequestAdviceMix, RequestPage } from "@/lib/request-flow/types";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,9 @@ interface DecisionAttributes {
   jobProfile?: JobProfileSummary;
   briefText?: string;
   needText?: string;
+  jdAdditionalText?: string;
+  jdAdditionalTextLabel?: string;
+  adviceMix?: RequestAdviceMix | null;
   additionalBudgetReason?: string;
   fundingType?: string;
   requestedAmountMinor?: number;
@@ -135,6 +139,23 @@ export function DecisionPanel({
     (typeof window !== "undefined"
       ? window.location.pathname.match(/\/requests\/([^/]+)/)?.[1]
       : undefined);
+
+  const [requestDetails, setRequestDetails] = useState<RequestPage | null>(null);
+  const hasRequestContext = Boolean(attrs?.scoring);
+  const hasLineText = attrs?.jdAdditionalText !== undefined;
+  useEffect(() => {
+    if (!hasRequestContext || hasLineText || !targetRequisitionId) return;
+    let active = true;
+    void getRequestPage(targetRequisitionId).then((page) => {
+      if (active) setRequestDetails(page);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [hasRequestContext, hasLineText, targetRequisitionId]);
+  const requestContext = requestDetails?.id === targetRequisitionId ? requestDetails : null;
+  const mergedText = attrs?.jdAdditionalText ?? requestContext?.jdAdditionalText ?? requestContext?.jd?.additionalText ?? attrs?.needText;
+  const mergedTextLabel = attrs?.jdAdditionalTextLabel ?? requestContext?.jdAdditionalTextLabel ??
+    requestContext?.jd?.additionalTextLabel ?? "The need and additions to the job description";
+  const adviceMix = attrs?.adviceMix ?? requestContext?.adviceMix;
 
   // Finance Panel state
   const [financeOptions, setFinanceOptions] = useState<FinanceOptionsResult | null>(null);
@@ -433,6 +454,13 @@ export function DecisionPanel({
           </div>
         )}
 
+        {mergedText && (
+          <div className="space-y-1 text-sm">
+            <h3 className="font-medium">{mergedTextLabel}</h3>
+            <p className="whitespace-pre-wrap break-words">{mergedText}</p>
+          </div>
+        )}
+        {adviceMix && <FlexisAdviceSection mix={adviceMix} defaultOpen />}
         {attrs?.scoring && (
           <div className="min-w-0 space-y-2">
             {attrs.roleText && <p className="text-sm font-medium">{attrs.roleText}</p>}
@@ -465,12 +493,6 @@ export function DecisionPanel({
               >
                 {attrs.briefText || "No brief text provided."}
               </p>
-              {attrs.needText && (
-                <div className="text-muted-foreground italic border-l-2 border-primary/40 pl-3">
-                  <span className="not-italic font-medium text-[11px] block text-foreground">Manager&apos;s Need:</span>
-                  <span data-testid="decision-need-text">&ldquo;{attrs.needText}&rdquo;</span>
-                </div>
-              )}
             </div>}
 
             {/* FINANCE PANEL: rendered only for the FINANCE task of this flow (Spec 16.4) */}

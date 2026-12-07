@@ -125,8 +125,14 @@ export async function getWizardJobDescription(
 }
 
 export async function getCatalog(): Promise<RequestCatalog> {
-  const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/request-catalog');
-  return unwrap(res.data);
+  try {
+    const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/catalog');
+    return unwrap(res.data);
+  } catch (error) {
+    if (readApiError(error).status !== 404) throw error;
+    const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/request-catalog');
+    return unwrap(res.data);
+  }
 }
 
 export async function searchDesignations(query: string): Promise<DesignationSummary[]> {
@@ -211,11 +217,11 @@ export async function validateDraft(id: string): Promise<ValidationResult> {
 export async function extractSuggestions(
   id: string,
   designationId: string,
-  needText: string,
+  jdAdditionalText: string,
 ): Promise<ExtractResult> {
   const res = await api.post<ApiPayload<ExtractResult>>(
     `/requisition/requests/${id}/extract`,
-    { designationId, needText },
+    { designationId, jdAdditionalText },
   );
   return unwrap(res.data);
 }

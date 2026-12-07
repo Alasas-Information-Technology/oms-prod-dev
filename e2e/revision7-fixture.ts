@@ -10,15 +10,19 @@ export interface ScoringFixture {
   draftId: string;
   requestId: string;
   approvalHref: string;
+  legacyPeriodDraftId?: string;
+  missingDescriptionDraftId?: string;
 }
 
-export async function openScoringFixture(request: APIRequestContext) {
+export async function openScoringFixture(request: APIRequestContext, revision: 7 | 8 = 7) {
   const origin = (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? "http://127.0.0.1:4000")
     .replace(/\/$/, "").replace(/\/api\/v1$/, "");
-  const { E2E_ADMIN_USER, E2E_ADMIN_PASSWORD, E2E_R7_FIXTURE_PATH } = process.env;
+  const { E2E_ADMIN_USER, E2E_ADMIN_PASSWORD } = process.env;
+  const fixturePath = revision === 8 ? process.env.E2E_R8_FIXTURE_PATH : process.env.E2E_R7_FIXTURE_PATH;
+  const prefix = `ZZ_E2E_R${revision}`;
   if (!E2E_ADMIN_USER || !E2E_ADMIN_PASSWORD) throw new Error("Missing E2E admin credentials.");
-  if (!E2E_R7_FIXTURE_PATH?.startsWith("/") || E2E_R7_FIXTURE_PATH.startsWith("//")) {
-    throw new Error("An API route for provisioning and deleting isolated Revision 7 fixtures is required.");
+  if (!fixturePath?.startsWith("/") || fixturePath.startsWith("//")) {
+    throw new Error("An API route for provisioning and deleting isolated revision fixtures is required.");
   }
 
   const login = await request.post(`${origin}/api/v1/auth/login`, {
@@ -29,8 +33,8 @@ export async function openScoringFixture(request: APIRequestContext) {
   const token: string = data.accessToken;
   if (!token) throw new Error("Authentication returned no access token.");
   const headers = { Authorization: `Bearer ${token}` };
-  const url = origin + E2E_R7_FIXTURE_PATH;
-  const created = await request.post(url, { headers, data: { prefix: "ZZ_E2E_R7" } });
+  const url = origin + fixturePath;
+  const created = await request.post(url, { headers, data: { prefix, revision } });
   if (!created.ok()) throw new Error(`Fixture setup failed (HTTP ${created.status()}).`);
   const body = await created.json();
   const fixture: ScoringFixture = body.data ?? body;
@@ -38,8 +42,8 @@ export async function openScoringFixture(request: APIRequestContext) {
     const deleted = await request.delete(`${url}/${encodeURIComponent(fixture.id)}`, { headers });
     if (!deleted.ok()) throw new Error(`Fixture cleanup failed (HTTP ${deleted.status()}).`);
   };
-  if (!fixture.id || ![fixture.familyCode, fixture.profileName, fixture.secondProfileName].every((value) => value?.startsWith("ZZ_E2E_R7"))) {
-    throw new Error("Fixture provisioner did not return isolated ZZ_E2E_R7 records.");
+  if (!fixture.id || ![fixture.familyCode, fixture.profileName, fixture.secondProfileName].every((value) => value?.startsWith(prefix))) {
+    throw new Error("Fixture provisioner did not return isolated test records.");
   }
   if (!fixture.approvalHref?.startsWith("/app/")) {
     await cleanup();

@@ -83,7 +83,6 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
           additionalMinChars: 0,
         }}
         jdAdditionalText=""
-        needText=""
         resources={1}
         preferredRouteCode={null}
         suggestions={{}}
@@ -95,7 +94,6 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
         onPickJobProfile={onPickProfile}
         onJobFamilyChange={vi.fn()}
         onJdAdditionalChange={vi.fn()}
-        onNeedChange={vi.fn()}
         onResourcesChange={vi.fn()}
         onPreferredRouteChange={vi.fn()}
         onAcceptSuggestion={vi.fn()}

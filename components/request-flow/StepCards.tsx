@@ -42,6 +42,10 @@ interface StepCardsProps extends ProfilePresetProps {
   durationValue: number | null;
   durationUnit: 'WEEK' | 'MONTH' | null;
   durationResetNotice?: string | null;
+  durationIssue?: string;
+  durationSuggestion?: (DurationStop & { note?: string | null }) | null;
+  scoringPanel?: React.ReactNode;
+  validationIssues?: { question: string; message: string }[];
   onSelect: (key: AnswerKey, value: string, label: string) => void;
   onDurationChange: (stop: DurationStop) => void;
 }
@@ -54,6 +58,10 @@ export function StepCards({
   durationValue,
   durationUnit,
   durationResetNotice,
+  durationIssue,
+  durationSuggestion,
+  scoringPanel,
+  validationIssues = [],
   profile,
   onReset,
   resetting,
@@ -116,10 +124,16 @@ export function StepCards({
                     {durationResetNotice}
                   </p>
                 )}
+                {durationIssue && <p role="status" className="text-sm text-destructive">{durationIssue}</p>}
+                {durationSuggestion && durationValue == null && (
+                  <button type="button" className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+                    onClick={() => { const stop = catalog.durationStops?.find((item) => item.unit === 'MONTH' && item.value === durationSuggestion.value); if (stop) onDurationChange(stop); }}>
+                    Use suggested {durationSuggestion.label}{durationSuggestion.note ? ` · ${durationSuggestion.note}` : ''}
+                  </button>
+                )}
                 <DurationSlider
                   stops={catalog.durationStops ?? []}
                   value={durationValue}
-                  unit={durationUnit}
                   onChange={onDurationChange}
                 />
               </section>
@@ -209,6 +223,10 @@ export function StepCards({
             </section>
           );
         })}
+        {scoringPanel}
+        {validationIssues.length > 0 && <ul role="status" className="space-y-1 text-sm text-destructive">
+          {validationIssues.map((issue, index) => <li key={`${issue.question}-${index}`}>{issue.message}</li>)}
+        </ul>}
       </div>
     </Card>
   );

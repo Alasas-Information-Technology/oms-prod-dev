@@ -382,6 +382,7 @@ export interface WizardJobDescription {
   missingText: string | null;
   additionalMinChars: number;
   additionalText?: string;
+  additionalTextLabel?: string;
   standardText?: string | null;
   jdId?: string | null;
   versionNo?: number | null;
@@ -412,6 +413,7 @@ export interface RequestPage {
   } | null;
   jd?: WizardJobDescription | null;
   jdAdditionalText?: string | null;
+  jdAdditionalTextLabel?: string;
   durationValue?: number | null;
   durationUnit?: 'WEEK' | 'MONTH' | null;
   durationMonths?: number | null;
@@ -562,7 +564,6 @@ export interface AutosaveDraftInput {
   jdAdditionalText?: string | null;
   durationValue?: number | null;
   durationUnit?: 'WEEK' | 'MONTH' | null;
-  needText?: string | null;
   resources?: number;
   preferredRouteCode?: string | null;
   routeInMind?: string | null;
@@ -606,7 +607,7 @@ export interface ExtractSuggestion {
 
 export interface ExtractResult {
   suggestions: ExtractSuggestion[];
-  durationSuggestion?: DurationStop | null;
+  durationSuggestion?: (DurationStop & { note?: string | null }) | null;
   resources: number | null;
 }
 
@@ -700,7 +701,8 @@ export type MixParamCode =
   | 'SITUATION'
   | 'DURATION'
   | 'PEOPLE'
-  | 'COST_BASIS';
+  | 'COST_BASIS'
+  | 'WEIGHTS';
 
 export type MixPick = 'YOURS' | 'FLEXIS' | 'OTHER';
 
@@ -708,6 +710,14 @@ export type MixPick = 'YOURS' | 'FLEXIS' | 'OTHER';
 export interface AdviceMixRow {
   param: MixParamCode;
   label: string;
+  yours?: string | null;
+  flexis?: string | null;
+  lines?: {
+    lineId: string;
+    roleText: string;
+    yours: { pillarCode: string; pillarName: string; weightPct: number; source: LineScoring['pillars'][number]['source'] }[];
+    flexis: { pillarCode: string; pillarName: string; weightPct: number; reason: string | null }[];
+  }[];
   yourText: string;
   adviceText: string | null;
   reason: string | null;
@@ -771,6 +781,8 @@ export interface RequestAdviceMix {
 
 export interface AdviceMixSaveInput {
   adviceId: string;
+  paramCode?: MixParamCode;
+  pick?: MixPick;
   rows?: Array<{ param: MixParamCode; pick: MixPick; otherRouteCode?: string | null }>;
   pickAll?: 'FLEXIS' | 'YOURS';
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronUp, Clock, HelpCircle, MessageCircle, Search, Sparkles } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, Clock, MessageCircle, Search, Sparkles } from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
 import type {
   AnswerKey,
@@ -54,7 +54,7 @@ interface StepNeedProps extends ProfilePresetProps {
   jdNote?: string | null;
   clearedRouteNotice?: string | null;
   step1Error?: string | null;
-  needText: string;
+
   resources: number;
   preferredRouteCode: string | null;
   suggestions: Partial<Record<AnswerKey, ExtractSuggestion>>;
@@ -66,7 +66,7 @@ interface StepNeedProps extends ProfilePresetProps {
   onPickJobProfile?: (profile: RequestJobProfileItem, trigger: HTMLButtonElement) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
-  onNeedChange: (value: string) => void;
+
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
   onAcceptSuggestion: (key: AnswerKey, suggestion: ExtractSuggestion) => void;
@@ -126,7 +126,6 @@ export function StepNeed({
   jdNote,
   clearedRouteNotice,
   step1Error,
-  needText,
   resources,
   preferredRouteCode,
   suggestedCount,
@@ -136,7 +135,6 @@ export function StepNeed({
   onPickJobProfile,
   onJobFamilyChange,
   onJdAdditionalChange,
-  onNeedChange,
   onResourcesChange,
   onPreferredRouteChange,
 }: StepNeedProps) {
@@ -526,7 +524,7 @@ export function StepNeed({
 
           <div className="space-y-2">
             <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-              <span>Anything to add for this request</span>
+              <span>Describe the need and anything to add to the job description</span>
               {jd && !jd.standard && jd.additionalMinChars > 0 ? (
                 <span className="text-destructive">*</span>
               ) : (
@@ -543,52 +541,24 @@ export function StepNeed({
               data-testid="jd-additional-input"
               value={jdAdditionalText}
               maxLength={4000}
-              rows={3}
+              rows={4}
+              required={Boolean(jd && !jd.standard && jd.additionalMinChars > 0)}
+              minLength={jd && !jd.standard ? jd.additionalMinChars : undefined}
+              aria-describedby="jd-additional-hint jd-additional-counter"
               onChange={(e) => onJdAdditionalChange(e.target.value)}
-              placeholder="Add what is specific to this request: project, tools, shift, site."
               className="resize-y bg-card text-sm"
             />
             <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-              <span>
-                Add what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
+              <span id="jd-additional-hint">
+                What is this role needed for, and what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
                 {jd && !jd.standard && jd.additionalMinChars > 0
                   ? ` Minimum ${jd.additionalMinChars} characters required.`
                   : ''}
               </span>
-              <span className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
+              <span id="jd-additional-counter" className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
                 {jdAdditionalText.length} / 4000
               </span>
             </div>
-          </div>
-        </div>
-
-        {/* ── The Need Description Section ─────────────────────────── */}
-        <div className="space-y-2">
-          <Label
-            htmlFor="need-text-input"
-            className="text-sm font-semibold text-foreground flex items-center gap-1.5"
-          >
-            <span>The need</span>
-            <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
-          </Label>
-          <Textarea
-            id="need-text-input"
-            data-testid="need-text-input"
-            value={needText}
-            maxLength={limits.maxNeedLength}
-            rows={4}
-            onChange={(event) => onNeedChange(event.target.value)}
-            placeholder="What needs to be delivered, and by when?"
-            className="resize-none bg-card text-sm"
-          />
-          <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-            <span className="flex items-center gap-1">
-              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Do not type names, personal data or confidential codes.</span>
-            </span>
-            <span data-testid="need-text-counter" className="shrink-0 tabular-nums">
-              {needText.length} / {limits.maxNeedLength}
-            </span>
           </div>
         </div>
 
