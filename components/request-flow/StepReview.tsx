@@ -1,5 +1,7 @@
 "use client";
 
+import { ProfilePreset } from './ProfilePreset';
+import type { JobProfileSummary } from '@/lib/request-flow/types';
 import React from 'react';
 import styles from './ReviewAdvice.module.css';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Edit2, Trash2 } from 'lucide-react';
@@ -16,10 +18,8 @@ import type {
 } from '@/lib/request-flow/types';
 import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
-import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import AiOrb from '../ui/ai-orb';
 import { cn } from '@/lib/utils';
-import { Badge } from '../ui/badge';
 
 interface StepReviewProps {
   catalog: RequestCatalog;
@@ -28,7 +28,7 @@ interface StepReviewProps {
   roleText?: string | null;
   roleName?: string | null;
   jobFamilyId?: string | null;
-  hasJobProfile?: boolean;
+  profile?: JobProfileSummary | null;
   jd?: import('@/lib/request-flow/types').WizardJobDescription | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
@@ -37,6 +37,7 @@ interface StepReviewProps {
   preferredRouteCode?: string | null;
   needText?: string | null;
   advicePanel?: React.ReactNode;
+  scoringPanel?: React.ReactNode;
   budget?: SavedBudgetDetail | null;
   requisitionNo: string;
   advice: RouteAdvice | null;
@@ -174,7 +175,7 @@ export function StepReview({
   role,
   roleName,
   jobFamilyId,
-  hasJobProfile = false,
+  profile,
   jd,
   jdAdditionalText,
   durationValue,
@@ -183,6 +184,7 @@ export function StepReview({
   preferredRouteCode,
   needText,
   advicePanel,
+  scoringPanel,
   budget,
   requisitionNo,
   advice,
@@ -247,10 +249,10 @@ export function StepReview({
     const val = answerValue(catalog, key, answers[key]);
     return [
       ANSWER_LABELS[key],
-      hasJobProfile && (key === 'level' || key === 'location') ? (
+      profile && (key === 'level' || key === 'location') ? (
         <span className="inline-flex flex-wrap items-center gap-1.5">
           <span>{val}</span>
-          <Badge variant="secondary">From the job profile</Badge>
+          <ProfilePreset profile={profile} field={key === 'level' ? 'LEVEL' : 'LOCATION'} />
         </span>
       ) : (
         val
@@ -412,6 +414,7 @@ export function StepReview({
           <ul className={`${styles.reasons} list-disc space-y-2 pl-5 text-sm`}>{advice.recommended.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
         </aside>}
         {advicePanel}
+        {scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
         <details className="rounded-xl border border-border bg-card">
           <summary className={`${styles.disclosure} p-4 font-semibold`}>
             Budget details<ChevronDown aria-hidden="true" />

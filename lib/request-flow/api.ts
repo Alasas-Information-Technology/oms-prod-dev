@@ -16,6 +16,8 @@ import type {
   OpenRequisitionItem,
   RequestCatalog,
   RequestPage,
+  LineScoring,
+  PresetField,
   RouteAdvice,
   RoutePreview,
   RouteSubmission,
@@ -29,10 +31,6 @@ import type {
   RequestJobProfilesResponse,
   AdviceMix,
   AdviceMixSaveInput,
-  HrJobDescriptionItem,
-  MissingJobDescriptionItem,
-  JobDescriptionHistoryItem,
-  FunctionalAreaTreeNode,
 } from './types';
 
 type ApiPayload<T> = T | { success: boolean; data: T };
@@ -82,14 +80,14 @@ export function readApiError(error: unknown): ApiErrorDetails {
   const status = error.response?.status ?? null;
   const body: unknown = error.response?.data;
   const errorBody = isRecord(body) && isRecord(body.error) ? body.error : null;
-  const details = errorBody && isRecord(errorBody.details) ? errorBody.details : null;
+  const details = errorBody && isRecord(errorBody.details) ? errorBody.details : isRecord(body) && isRecord(body.details) ? body.details : null;
   const retryRaw = details?.retryAfterSeconds ?? (isRecord(body) ? body.retryAfterSeconds : null);
   const retry = Number(retryRaw);
 
   return {
     status,
-    code: errorBody ? nonEmptyString(errorBody.code) : null,
-    message: errorBody ? nonEmptyString(errorBody.message) : null,
+    code: (errorBody ? nonEmptyString(errorBody.code) : null) ?? (isRecord(body) ? nonEmptyString(body.code) : null),
+    message: (errorBody ? nonEmptyString(errorBody.message) : null) ?? (isRecord(body) ? nonEmptyString(body.message) : null),
     details,
     retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : 0,
   };
@@ -158,6 +156,20 @@ export async function autosaveDraft(
 export async function getRequestPage(id: string): Promise<RequestPage> {
   const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`);
   return unwrap(res.data);
+}
+
+export async function saveLineWeights(id: string, lineId: string, weights: { pillarCode: string; weightPct: number }[]) {
+  const response = await api.put<ApiPayload<LineScoring>>(`/requisition/requests/${id}/lines/${lineId}/weights`, { weights });
+  return unwrap(response.data);
+}
+
+export async function applyLineWeights(id: string, lineId: string, from: 'FAMILY' | 'FLEXIS') {
+  const response = await api.post<ApiPayload<LineScoring>>(`/requisition/requests/${id}/lines/${lineId}/weights/apply`, { from });
+  return unwrap(response.data);
+}
+
+export async function resetProfileField(id: string, lineId: string, field: PresetField) {
+  await api.post(`/requisition/requests/${id}/lines/${lineId}/profile/reset`, { fields: [field] });
 }
 
 export async function getBudget(id: string): Promise<SavedBudgetDetail> {

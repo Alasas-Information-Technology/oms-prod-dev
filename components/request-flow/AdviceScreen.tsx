@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -17,6 +17,7 @@ import {
   getAdviceMix,
   previewRoute,
   readApiError,
+  validateDraft,
   requestAdvice,
   resubmitRoute,
   saveAdviceMix,
@@ -77,8 +78,10 @@ function FourFacts({
   );
 }
 
-export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
+export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain, scoringPanel, scoringPending }: {
   draft: RequestPage;
+  scoringPanel?: ReactNode;
+  scoringPending?: boolean;
   catalog: RequestCatalog;
   initialAdvice?: RouteAdvice | null;
   onAdvice: (result: RouteAdvice) => void;
@@ -89,7 +92,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const router = useRouter();
   const id = draft.id;
   const isSentBack = draft.status === 'SENT_BACK';
-  const effectiveAdvice = initialAdvice || (draft as any)?.advice;
+  const effectiveAdvice = initialAdvice ?? draft.advice;
   const [adoptedRoute, setAdoptedRoute] = useState<string | null>(null);
   const [adoptedDecision, setAdoptedDecision] = useState<AdviceDecision | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -110,14 +113,6 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
   const submitKey = useRef<{ body: string; key: string } | null>(null);
-
-  useEffect(() => {
-    if (effectiveAdvice) {
-      setAdvice(effectiveAdvice);
-      setSelected(effectiveAdvice.recommendedRoute);
-      setScreen('advice');
-    }
-  }, [effectiveAdvice]);
 
   useEffect(() => {
     if ((attempt === 0 && effectiveAdvice) || screen !== 'analysing') {
@@ -163,7 +158,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
         }
       } catch (error) {
         if (controller.signal.aborted) return;
-        console.error('[AdviceScreen analysis error]:', error);
+
         setMessage(readApiError(error).message ?? 'Could not load request. Return to Review and try again.');
         setScreen('error');
       }
@@ -171,7 +166,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
 
     void analyse();
     return () => controller.abort();
-  }, [attempt, id, initialAdvice, onAdvice, onRefresh]);
+  }, [attempt, id, effectiveAdvice, screen, onAdvice, onRefresh]);
 
   useEffect(() => {
     if (!deadline) return;
@@ -264,7 +259,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   }
 
   async function submit(code: string) {
-    if (submitting.current || !previews[code]?.resolvable) return;
+    if (submitting.current || scoringPending || !previews[code]?.resolvable) return;
     submitting.current = true;
     setPending(true);
     setMessage('');
@@ -294,6 +289,11 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     if (submitKey.current?.body !== body) submitKey.current = { body, key: crypto.randomUUID() };
 
     try {
+      const validation = await validateDraft(id);
+      if (!validation.ok) {
+        setMessage(validation.items.map((item) => item.message).join(' '));
+        return;
+      }
       const result = isSentBack
         ? await resubmitRoute(id, input, submitKey.current.key)
         : await submitRoute(id, input, submitKey.current.key);
@@ -487,6 +487,8 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
         </Card>
       )}
 
+      {scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
+
       {/* ============================================================ */}
       {/* 6. ACTION BAR (Spec 15.7) */}
       {/* ============================================================ */}
@@ -548,7 +550,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
           {adoptedRoute === selected && preview?.resolvable && (
             <Button
               type="button"
-              disabled={pending}
+              disabled={pending || scoringPending}
               onClick={() => void submit(selected)}
               className="min-h-11 text-foreground dark:text-primary-foreground"
             >

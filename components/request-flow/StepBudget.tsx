@@ -26,7 +26,9 @@ import type {
 } from '@/lib/request-flow/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-interface StepBudgetProps {
+import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
+
+interface StepBudgetProps extends ProfilePresetProps {
   editDesign?: boolean;
   resources: number;
   roleName?: string;
@@ -66,6 +68,9 @@ export function StepBudget({
   editDesign,
   resources,
   roleName = 'Role',
+  profile,
+  onReset,
+  resetting,
   levelName = 'Level',
   locationName = 'Location',
   options,
@@ -87,7 +92,8 @@ export function StepBudget({
   const fundingTouched = Boolean(draftBudget && draftBudget.fundingType !== undefined);
   const linesTouched = Boolean(draftBudget && (draftBudget.selectedBudgetLineId !== undefined || draftBudget.lines !== undefined));
 
-  const isGradeFromProfile = Boolean(options?.gradeFromProfile || savedBudget?.gradeFromProfile);
+  const profileGradeId = options?.grades.find((grade) => grade.isProfileGrade)?.gradeId;
+  const presetGrades = useMemo(() => profileGradeId && !profile?.changed?.includes('GRADE') ? [{ gradeId: profileGradeId, resources }] : undefined, [profileGradeId, profile, resources]);
   const grades =
     draftBudget?.grades ??
     savedBudget?.grades ??
@@ -95,7 +101,7 @@ export function StepBudget({
       ? savedBudget.cost.grades
           .filter((g) => Boolean(g.gradeId))
           .map((g) => ({ gradeId: g.gradeId!, resources: g.resources }))
-      : undefined);
+      : presetGrades);
   const selectedGrades = useMemo(
     () => Object.fromEntries((grades ?? []).map(({ gradeId, resources }) => [gradeId, resources])),
     [grades],
@@ -120,28 +126,8 @@ export function StepBudget({
         maxSalaryMinor: optGrade?.maxSalaryMinor ?? savedGrade?.salaryMaxMinor ?? 0,
       };
     });
-    if (gradesInput.length === 0 && isGradeFromProfile) {
-      if (savedBudget?.cost?.grades?.length) {
-        return savedBudget.cost;
-      }
-      const optGrade = options?.grades?.[0];
-      if (optGrade) {
-        return budgetCost(
-          [
-            {
-              gradeId: optGrade.gradeId,
-              resources,
-              minSalaryMinor: optGrade.minSalaryMinor,
-              maxSalaryMinor: optGrade.maxSalaryMinor,
-            },
-          ],
-          planningMonths,
-          options?.reserveMonths ?? 0,
-        );
-      }
-    }
     return budgetCost(gradesInput, planningMonths, options?.reserveMonths ?? 0);
-  }, [selectedGrades, options, savedBudget, isGradeFromProfile, resources, planningMonths]);
+  }, [selectedGrades, options, savedBudget, planningMonths]);
 
   const requestedAmountMinor =
     !gradesTouched && savedBudget?.cost?.requestedAmountMinor != null
@@ -160,7 +146,7 @@ export function StepBudget({
   const showFundingCoverage = fundingType === 'BUDGETED' || fundingType === 'UNALLOCATED';
 
   // Calculate covered amount from allocated lines or selected line
-  const coveredMinor = useMemo(() => {
+  const coveredMinor = (() => {
     if (fundingType === 'UNBUDGETED') return 0;
     if (savedBudget?.lines && savedBudget.lines.length > 0) {
       return savedBudget.lines.reduce((sum, l) => sum + (l.allocatedMinor || 0), 0);
@@ -172,7 +158,7 @@ export function StepBudget({
       }
     }
     return 0;
-  }, [fundingType, savedBudget?.lines, selectedLineId, options?.lines, requestedAmountMinor]);
+  })();
 
   const shortfallMinor = Math.max(0, requestedAmountMinor - coveredMinor);
   const hasLineSelected = Boolean(selectedLineId) || Boolean(savedBudget?.lines?.length);
@@ -191,6 +177,7 @@ export function StepBudget({
     nextFunding: FundingType | null,
     nextReason: string,
     nextLineId: string,
+    editGrades = false,
   ) => {
     const gradesPayload = Object.entries(nextGrades)
       .filter(([, count]) => count > 0)
@@ -201,7 +188,7 @@ export function StepBudget({
     onBudgetChange({
       fundingType: nextFunding,
       additionalBudgetReason: isShort ? nextReason : null,
-      ...(isGradeFromProfile ? {} : { grades: gradesPayload }),
+      ...(editGrades || gradesTouched ? { grades: gradesPayload } : {}),
       selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
     });
   };
@@ -218,7 +205,7 @@ export function StepBudget({
       next[gradeId] = remaining;
     }
 
-    emitChange(next, fundingType, reason, selectedLineId);
+    emitChange(next, fundingType, reason, selectedLineId, true);
   };
 
   const handleGradeCountChange = (gradeId: string, countStr: string) => {
@@ -226,7 +213,7 @@ export function StepBudget({
     const validCount = isNaN(count) || count < 1 ? 1 : count;
     const next = { ...selectedGrades, [gradeId]: validCount };
 
-    emitChange(next, fundingType, reason, selectedLineId);
+    emitChange(next, fundingType, reason, selectedLineId, true);
   };
 
   // Funding type handler
@@ -302,52 +289,13 @@ export function StepBudget({
           <Card className="space-y-5 p-4 sm:p-6">
             <div>
               <h2 className="text-lg font-bold text-foreground">A. Grades & Cost Range</h2>
-              {!(options?.gradeFromProfile || savedBudget?.gradeFromProfile) && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  Pick one or more grades and enter the number of positions for each. Total positions must equal{' '}
-                  <strong className="text-foreground">{resources}</strong>.
-                </p>
-              )}
+              <p className="mt-1 text-sm text-muted-foreground">
+                Pick grades and enter positions. The total must equal <strong>{resources}</strong>.
+              </p>
+              <ProfilePreset profile={profile} onReset={onReset} resetting={resetting} field="GRADE" />
             </div>
 
-            {optionsLoading ? <BudgetDataLoading label="grades" /> : optionsError ? null : (options?.gradeFromProfile || savedBudget?.gradeFromProfile) && (options?.grades?.[0] || savedBudget?.grades?.[0]) ? (
-              (() => {
-                const profileGrade = options?.grades?.[0] ?? savedBudget?.grades?.[0]!;
-                const gradeCost = costCalculation.grades.find((g) => g.gradeId === profileGrade.gradeId) ?? costCalculation.grades[0];
-                const minSal = 'minSalaryMinor' in profileGrade ? profileGrade.minSalaryMinor : profileGrade.salaryMinMinor;
-                const maxSal = 'maxSalaryMinor' in profileGrade ? profileGrade.maxSalaryMinor : profileGrade.salaryMaxMinor;
-                return (
-                  <div
-                    data-testid="grade-from-profile-card"
-                    className="rounded-xl border border-border bg-muted/30 p-4 space-y-2 text-sm"
-                  >
-                    <p className="font-semibold text-foreground">
-                      Grade {profileGrade.code}, from the job profile
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <div>
-                        <span className="text-muted-foreground block">Monthly salary range</span>
-                        <span className="font-medium text-foreground">
-                          {formatFilsToAed(minSal)} – {formatFilsToAed(maxSal)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground block">Positions</span>
-                        <span className="font-medium text-foreground">{resources}</span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground block">Line cost ({planningMonths} mo)</span>
-                        <span className="font-semibold text-foreground">
-                          {gradeCost
-                            ? `${formatFilsToAed(gradeCost.minCostMinor)} – ${formatFilsToAed(gradeCost.maxCostMinor)}`
-                            : formatFilsToAed(requestedAmountMinor)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()
-            ) : noGradesAvailable ? (
+            {optionsLoading ? <BudgetDataLoading label="grades" /> : optionsError ? null : noGradesAvailable ? (
               <div
                 data-testid="no-grades-warning"
                 className="p-4 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-sm flex items-start gap-3"
@@ -403,6 +351,7 @@ export function StepBudget({
                             <td className="p-3">
                               <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                                 <span>{grade.code}</span>
+                                {grade.isProfileGrade && <span className="text-xs text-muted-foreground">Profile grade</span>}
                                 {isGradeAuto && (
                                   <Badge variant="secondary" data-testid={`auto-tag-grade-${grade.code}`}>
                                     Selected automatically

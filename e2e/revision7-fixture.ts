@@ -38,9 +38,12 @@ export async function openScoringFixture(request: APIRequestContext) {
     const deleted = await request.delete(`${url}/${encodeURIComponent(fixture.id)}`, { headers });
     if (!deleted.ok()) throw new Error(`Fixture cleanup failed (HTTP ${deleted.status()}).`);
   };
-  if (![fixture.familyCode, fixture.profileName, fixture.secondProfileName].every((value) => value?.startsWith("ZZ_E2E_R7"))) {
-    if (fixture.id) await cleanup();
+  if (!fixture.id || ![fixture.familyCode, fixture.profileName, fixture.secondProfileName].every((value) => value?.startsWith("ZZ_E2E_R7"))) {
     throw new Error("Fixture provisioner did not return isolated ZZ_E2E_R7 records.");
+  }
+  if (!fixture.approvalHref?.startsWith("/app/")) {
+    await cleanup();
+    throw new Error("The fixture needs an internal approval link.");
   }
   return {
     fixture,

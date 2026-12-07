@@ -1,5 +1,7 @@
 'use client';
 
+import { ScoringWeights } from './ScoringWeights';
+import { ProfileChanges } from './ProfilePreset';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -425,6 +427,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           requisitionId: id,
           budgetLines: lines,
           requesterLines,
+          scoring: page.scoring,
+          jobProfile: page.jobProfile,
+          roleText: page.roleText ?? page.roleName,
           ...subjectApproval.summary?.attributes,
           budgetShortfallMinor:
             page.budget?.shortfallMinor ?? subjectApproval.summary?.attributes?.budgetShortfallMinor,
@@ -458,6 +463,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             />
           </span>
         </div>
+        {!page.lines?.length && page.jobProfile?.changed?.length ? (
+          <div className="basis-full"><ProfileChanges profile={page.jobProfile} /></div>
+        ) : null}
         {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
           <Button
             variant="outline"
@@ -581,6 +589,15 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             </details>
           </section>
           {financeDecision && decisionPanel}
+          <div className="order-4 min-w-0 space-y-3 empty:hidden">
+            {page.lines?.length ? page.lines.map((line) => line.scoring ? (
+              <div key={line.lineId} className="space-y-2">
+                {line.roleName && <p className="text-sm font-medium">{line.roleName}</p>}
+                <ProfileChanges profile={line.jobProfile} />
+                <ScoringWeights scoring={line.scoring} />
+              </div>
+            ) : null) : page.scoring ? <ScoringWeights scoring={page.scoring} /> : null}
+          </div>
           {/* B. BUDGET CARD (Spec 15.7: Lines with owner, requested amount, reserved/released, decision, grades table) */}
           <section
             data-testid="request-budget-card"

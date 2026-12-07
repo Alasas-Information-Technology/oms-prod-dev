@@ -149,6 +149,7 @@ export interface RequestRole {
 export type FundingType = 'BUDGETED' | 'UNALLOCATED' | 'UNBUDGETED';
 
 export interface BudgetOptionGrade {
+  isProfileGrade?: boolean;
   gradeId: string;
   salaryGradeId: string;
   code: string;
@@ -336,7 +337,32 @@ export interface RequestJobProfilesResponse {
   noneText: string | null;
 }
 
+export type PresetField = 'JOB_LEVEL' | 'LEVEL' | 'LOCATION' | 'GRADE';
+
+export interface LineScoring {
+  jobFamilyId: string | null;
+  state: 'OK' | 'TOTAL_NOT_100' | 'FAMILY_NOT_SET' | 'FAMILY_CHANGED';
+  totalPct: number;
+  overallPassMark: number | null;
+  weightingProfile: string | null;
+  flexis: { available: boolean; stale: boolean; noAdviceText: string | null };
+  pillars: {
+    pillarCode: string;
+    pillarName: string;
+    familyWeight: number;
+    flexisWeight: number | null;
+    flexisReason: string | null;
+    weightPct: number;
+    source: 'FAMILY' | 'FLEXIS' | 'REQUESTER';
+    min: number;
+    max: number;
+    step: number;
+    minPassingScore: number | null;
+  }[];
+}
+
 export interface JobProfileSummary {
+  changed?: PresetField[];
   salaryGradeId: string;
   profileCode: string | null;
   profileName: string | null;
@@ -364,6 +390,8 @@ export interface WizardJobDescription {
 export interface RequestPage {
   id: string;
   lineId?: string | null;
+  scoring?: LineScoring | null;
+  lines?: { lineId: string; roleName?: string | null; scoring?: LineScoring | null; jobProfile?: JobProfileSummary | null }[];
   requisitionNo: string;
   version: number;
   wizardStep: number;
@@ -402,6 +430,7 @@ export interface RequestPage {
   budget?: SavedBudgetDetail | null;
   status: string;
   statusLabel: string;
+  advice?: RouteAdvice | null;
   adviceMix?: RequestAdviceMix | null;
   adviceDecisionText?: string | null;
   canEdit: boolean;
@@ -489,7 +518,13 @@ export interface SubjectApprovalInstance {
     amountMinor?: number;
     currency?: string;
     chips?: string[];
-    attributes?: Record<string, any>;
+    attributes?: Record<string, unknown> & {
+      route?: { name?: string; startsIn?: string; commitment?: string; costModel?: string; fundingClass?: string };
+      budgetShortfallMinor?: number;
+      additionalBudgetReason?: string | null;
+      scoring?: LineScoring | null;
+      jobProfile?: JobProfileSummary | null;
+    };
   };
   level: {
     current: number;
@@ -544,6 +579,8 @@ export interface AutosaveDraftResult {
   salaryGradeId?: string | null;
   jobProfileSource?: 'AUTO' | 'MANUAL' | null;
   profile?: RequestJobProfileItem | null;
+  jobProfile?: JobProfileSummary | null;
+  scoring?: LineScoring | null;
   budgetCleared?: boolean;
   jdNote?: string | null;
 }
@@ -618,6 +655,7 @@ export interface AdviceRankingItem extends RouteFit {
 }
 
 export interface RouteAdvice {
+  weights?: { pillarCode: string; weightPct: number; reason: string | null }[] | null;
   adviceId: string;
   runNo: number;
   cached: boolean;

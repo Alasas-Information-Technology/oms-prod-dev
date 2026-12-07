@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { openScoringFixture } from "./revision7-fixture";
 
 test.describe.configure({ timeout: 60_000 });
@@ -7,8 +7,14 @@ test.skip(!process.env.E2E_R7_FIXTURE_PATH, "The running API needs a ZZ_E2E fixt
 
 let setup: Awaited<ReturnType<typeof openScoringFixture>>;
 
-test.beforeAll(async ({ request }) => { setup = await openScoringFixture(request); });
-test.afterAll(async () => { await setup?.cleanup(); });
+let fixtureRequest: APIRequestContext;
+test.beforeAll(async ({ playwright }) => {
+  fixtureRequest = await playwright.request.newContext();
+  setup = await openScoringFixture(fixtureRequest);
+});
+test.afterAll(async () => {
+  try { await setup?.cleanup(); } finally { await fixtureRequest?.dispose(); }
+});
 
 test("R7-F1 · HR saves family scoring and sees the change in history", async ({ page, context, baseURL }) => {
   await setup.signIn(context, baseURL!);

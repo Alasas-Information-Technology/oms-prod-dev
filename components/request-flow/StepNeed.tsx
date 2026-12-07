@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Briefcase, Building2, Calendar, Check, ChevronDown, ChevronUp, Clock, Coins, HelpCircle, MessageCircle, Search, Sparkles, X, Zap } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, Clock, HelpCircle, MessageCircle, Search, Sparkles } from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
-import { ANSWER_LABELS } from '@/lib/request-flow/answers';
 import type {
   AnswerKey,
   ChosenAnswer,
@@ -16,9 +15,9 @@ import type {
   RequestLimits,
   WizardJobDescription,
 } from '@/lib/request-flow/types';
+import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
 import styles from './RequestEditor.module.css';
 import { CardRadioGroup } from './CardRadioGroup';
-import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
@@ -30,7 +29,7 @@ import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
 import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
-interface StepNeedProps {
+interface StepNeedProps extends ProfilePresetProps {
   editDesign?: boolean;
   catalog: RequestCatalog;
   limits: RequestLimits;
@@ -39,6 +38,7 @@ interface StepNeedProps {
   functionalAreaSource: 'AUTO' | 'MANUAL' | null;
   jobFamilies?: RequestJobFamilyItem[];
   jobFamiliesLoading?: boolean;
+  familyWeightNotice?: string | null;
   jobFamiliesNoneText?: string | null;
   jobProfiles?: RequestJobProfileItem[];
   jobProfilesLoading?: boolean;
@@ -63,7 +63,7 @@ interface StepNeedProps {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   advisorName: string;
   onPickDesignation: (designation: DesignationSummary) => void;
-  onPickJobProfile?: (profile: RequestJobProfileItem) => void;
+  onPickJobProfile?: (profile: RequestJobProfileItem, trigger: HTMLButtonElement) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
   onNeedChange: (value: string) => void;
@@ -98,91 +98,19 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
   return options;
 }
 
-interface QuestionMeta {
-  step: number;
-  stepLabel: string;
-  fieldLabel: string;
-  explanation: string;
-}
-
-const QUESTION_META: Record<string, QuestionMeta> = {
-  workType: {
-    step: 2,
-    stepLabel: 'Step 2',
-    fieldLabel: 'Type of work',
-    explanation: 'Pre-fills whether work is Statement of Work (SOW), time & materials, or staff augmentation.',
-  },
-  speed: {
-    step: 4,
-    stepLabel: 'Step 4',
-    fieldLabel: 'Timeline & Urgency',
-    explanation: 'Pre-fills how quickly you need resources onboarded (immediate start, standard, or flexible).',
-  },
-  hours: {
-    step: 5,
-    stepLabel: 'Step 5',
-    fieldLabel: 'Working hours',
-    explanation: 'Pre-fills position work schedule (standard business hours, shifts, or flexible coverage).',
-  },
-  situation: {
-    step: 6,
-    stepLabel: 'Step 6',
-    fieldLabel: 'Work arrangement',
-    explanation: 'Pre-fills workplace placement (on-site, hybrid, remote, or surge/peak demand).',
-  },
-  duration: {
-    step: 6,
-    stepLabel: 'Step 6',
-    fieldLabel: 'Contract duration',
-    explanation: 'Pre-fills estimated engagement length (e.g. 1–3 months, 6+ months, or ongoing).',
-  },
-  costBasis: {
-    step: 7,
-    stepLabel: 'Step 7',
-    fieldLabel: 'Pricing structure',
-    explanation: 'Pre-fills budget model (fixed-fee deliverable, monthly retainer, or hourly rate).',
-  },
-};
-
-function getQuestionMeta(key: string): QuestionMeta {
-  if (QUESTION_META[key]) return QUESTION_META[key];
-  const label = ANSWER_LABELS[key as AnswerKey] ?? key;
-  return {
-    step: 2,
-    stepLabel: 'Wizard',
-    fieldLabel: label,
-    explanation: `Pre-fills the "${label}" answer for upcoming requisition steps.`,
-  };
-}
-
-function getQuestionIcon(key: string) {
-  switch (key) {
-    case 'workType':
-      return <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'speed':
-      return <Zap className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'hours':
-      return <Clock className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'situation':
-      return <Building2 className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'duration':
-      return <Calendar className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'costBasis':
-      return <Coins className="size-3.5 shrink-0" aria-hidden="true" />;
-    default:
-      return <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />;
-  }
-}
-
 export function StepNeed({
   editDesign,
   catalog,
   limits,
   designation,
+  profile,
+  onReset,
+  resetting,
   jobFamilyId,
   functionalAreaSource,
   jobFamilies = [],
   jobFamiliesLoading = false,
+  familyWeightNotice,
   jobFamiliesNoneText = null,
   jobProfiles = [],
   jobProfilesLoading = false,
@@ -201,10 +129,8 @@ export function StepNeed({
   needText,
   resources,
   preferredRouteCode,
-  suggestions,
   suggestedCount,
   countTouched,
-  answers,
   advisorName,
   onPickDesignation,
   onPickJobProfile,
@@ -213,13 +139,11 @@ export function StepNeed({
   onNeedChange,
   onResourcesChange,
   onPreferredRouteChange,
-  onAcceptSuggestion,
 }: StepNeedProps) {
   const [jdExpanded, setJdExpanded] = useState(false);
   const [profileSearch, setProfileSearch] = useState('');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState(false);
   const [results, setResults] = useState<DesignationSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -260,7 +184,6 @@ export function StepNeed({
   function pick(designationOption: DesignationSummary) {
     onPickDesignation(designationOption);
     setOpen(false);
-    setEditingRole(false);
     setQuery('');
     setResults([]);
     setSearched(false);
@@ -305,8 +228,6 @@ export function StepNeed({
     const defaultMilestones = [1, 2, 3, 5, 10];
     return defaultMilestones.filter((n) => n <= limits.maxResources);
   }, [limits.maxResources]);
-
-  const suggestionEntries = Object.entries(suggestions) as Array<[AnswerKey, ExtractSuggestion]>;
 
   return (
     <Card>
@@ -377,6 +298,8 @@ export function StepNeed({
             </>
           )}
         </div>
+
+        {familyWeightNotice && <p role="status" className="text-sm text-muted-foreground">{familyWeightNotice}</p>}
 
         {/* ── 2. Job Profile Section (Q1 to Q6, O1) ────────────────── */}
         {jobFamilyId && (
@@ -449,7 +372,7 @@ export function StepNeed({
                           role="radio"
                           aria-checked={selected}
                           data-testid={`job-profile-card-${prof.profileCode || prof.salaryGradeId}`}
-                          onClick={() => onPickJobProfile?.(prof)}
+                          onClick={(event) => onPickJobProfile?.(prof, event.currentTarget)}
                           className={cn(
                             'text-left rounded-xl border p-4 transition-colors min-h-[44px] cursor-pointer space-y-1.5',
                             selected
@@ -482,6 +405,53 @@ export function StepNeed({
                 </div>
               </>
             )}
+          </div>
+        )}
+
+        {salaryGradeId && (
+          <div className="space-y-2">
+            <Label htmlFor="job-level-search">Job level</Label>
+            <Input
+              id="job-level-search"
+              data-testid="role-search-input"
+              ref={inputRef}
+              role="combobox"
+              aria-expanded={open && query.trim().length > 0}
+              aria-controls="job-level-options"
+              aria-activedescendant={open && activeIndex >= 0 && results[activeIndex] ? `job-level-${results[activeIndex].id}` : undefined}
+              autoComplete="off"
+              value={query || (!open ? designation?.name ?? '' : '')}
+              placeholder={designation?.name || 'Search job levels'}
+              onFocus={() => setOpen(true)}
+              onBlur={(event) => {
+                if (event.relatedTarget?.getAttribute('role') === 'option') return;
+                setOpen(false);
+                setQuery('');
+              }}
+              onChange={(event) => { setQuery(event.target.value); setResults([]); setActiveIndex(-1); setSearched(false); setOpen(true); }}
+              onKeyDown={handleSearchKeyDown}
+            />
+            <div id="job-level-options" role="listbox" aria-label="Job levels" hidden={!open || !query.trim()} className="max-h-60 overflow-y-auto rounded-lg border bg-card">
+              {results.map((item, index) => (
+                <button
+                  key={item.id}
+                  id={`job-level-${item.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={activeIndex === index}
+                  data-testid="role-option"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => pick(item)}
+                  className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-muted aria-selected:bg-muted"
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+            {open && loading && <p role="status" className="text-sm">Searching…</p>}
+            {open && searchError && <p role="alert" className="text-sm text-destructive">{searchError}</p>}
+            {open && searched && !loading && results.length === 0 && <p role="status" className="text-sm">No matching job levels.</p>}
+            <ProfilePreset profile={profile} onReset={onReset} resetting={resetting} field="JOB_LEVEL" />
           </div>
         )}
 
