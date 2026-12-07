@@ -17,13 +17,14 @@ export interface KscrJobFamilyItem {
   } | null;
   hasJobDescription: boolean;
   profileCount: number;
+  scoringState: KscrScoringState;
 }
 
 export interface KscrJobFamilyDetail extends KscrJobFamilyItem {
   jobDescription: string | null;
 }
 
-export type KscrWeightsState = "NOT_SET" | "INCOMPLETE" | "OK";
+export type KscrScoringState = "NOT_SET" | "MISSING_PILLAR" | "TOTAL_NOT_100" | "OK";
 
 export interface KscrJobProfileFamilyRef {
   jobFamilyId: string;
@@ -39,13 +40,11 @@ export interface KscrJobProfileItem {
   categoryCode: string | null;
   deploymentName: string | null;
   families: KscrJobProfileFamilyRef[];
-  weightsState: KscrWeightsState;
 }
 
 export interface KscrPillarWeight {
   pillarCode: string;
   pillarName: string;
-  scoringMode: string;
   weightPct: number | null;
   minPassingScore: number | null;
 }
@@ -53,23 +52,6 @@ export interface KscrPillarWeight {
 export interface KscrJobProfileDetail extends KscrJobProfileItem {
   minSalary: number | null;
   maxSalary: number | null;
-  weights: KscrPillarWeight[];
-  weightTotal: number;
-}
-
-export interface KscrWeightChange {
-  pillarCode: string;
-  field: "weight_pct" | "min_passing_score";
-  oldValue: string | null;
-  newValue: string | null;
-}
-
-export interface KscrWeightHistoryBatch {
-  batchId: string;
-  changedAt: string;
-  changedBy: string;
-  reason: string;
-  changes: KscrWeightChange[];
 }
 
 export interface SaveJobFamilyOwnershipPayload {
@@ -82,11 +64,30 @@ export interface UpdateJobProfilePayload {
   profileName?: string | null;
 }
 
-export interface SaveJobProfileWeightsPayload {
+export interface SaveJobFamilyWeightsPayload {
   weights: Array<{
     pillarCode: string;
     weightPct: number;
     minPassingScore: number | null;
   }>;
+  overallPassMark: number | null;
+  weightingProfile: string | null;
   reason: string;
+}
+
+export interface KscrJobFamilyWeights {
+  jobFamilyId: string;
+  checkState: KscrScoringState;
+  weightingProfile: string | null;
+  overallPassMark: number | null;
+  pillars: KscrPillarWeight[];
+  history: {
+    changedAt: string;
+    changedBy: { displayName: string };
+    pillarCode: string | null;
+    field: string;
+    oldValue: string | null;
+    newValue: string | null;
+    reason: string;
+  }[];
 }

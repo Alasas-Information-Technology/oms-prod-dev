@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -38,62 +39,14 @@ import {
   KscrApiError,
   listJobFamilies,
   listJobProfiles,
-  listJobProfileWeightHistory,
   saveJobProfileFamilies,
-  saveJobProfileWeights,
   updateJobProfile,
 } from "@/lib/kscr/api";
 import type {
   KscrJobFamilyItem,
   KscrJobProfileDetail,
   KscrJobProfileItem,
-  KscrWeightChange,
-  KscrWeightHistoryBatch,
-  KscrWeightsState,
 } from "@/lib/kscr/types";
-
-interface EditablePillarWeight {
-  pillarCode: string;
-  pillarName: string;
-  scoringMode: string;
-  weightPct: string;
-  minPassingScore: string;
-}
-
-function weightsBadgeProps(state: KscrWeightsState): {
-  label: string;
-  variant: "default" | "secondary" | "outline";
-} {
-  if (state === "OK") return { label: "Complete", variant: "default" };
-  if (state === "INCOMPLETE") return { label: "Incomplete", variant: "secondary" };
-  return { label: "Not set", variant: "outline" };
-}
-
-function formatScoringMode(mode: string): string {
-  return mode.toUpperCase() === "RATED" ? "Rated" : "Rule-based";
-}
-
-function formatTotalNumber(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
-function formatHistoryValue(val: string | null): string {
-  if (val == null || val === "") return "—";
-  const num = Number(val);
-  return Number.isFinite(num) ? formatTotalNumber(num) : val;
-}
-
-function formatHistoryChange(change: KscrWeightChange): string {
-  const fieldLabel = change.field === "weight_pct" ? "weight" : "pass mark";
-  return `${change.pillarCode} ${fieldLabel} ${formatHistoryValue(change.oldValue)} → ${formatHistoryValue(change.newValue)}`;
-}
-
-function formatHistoryDate(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleString();
-}
 
 export default function KscrJobProfilesPage() {
   const [profiles, setProfiles] = useState<KscrJobProfileItem[]>([]);
@@ -117,12 +70,6 @@ export default function KscrJobProfilesPage() {
   // Tab 2: Families
   const [selectedFamilyIds, setSelectedFamilyIds] = useState<string[]>([]);
   const [savingFamilies, setSavingFamilies] = useState(false);
-
-  // Tab 3: Weights + History
-  const [weightRows, setWeightRows] = useState<EditablePillarWeight[]>([]);
-  const [weightReason, setWeightReason] = useState("");
-  const [savingWeights, setSavingWeights] = useState(false);
-  const [history, setHistory] = useState<KscrWeightHistoryBatch[]>([]);
 
   const loadFamilies = useCallback(async () => {
     try {
@@ -150,27 +97,19 @@ export default function KscrJobProfilesPage() {
   }, [familyFilter, searchQuery]);
 
   useEffect(() => {
-    void loadFamilies();
+    const timer = window.setTimeout(loadFamilies, 0);
+    return () => window.clearTimeout(timer);
   }, [loadFamilies]);
 
   useEffect(() => {
-    void loadProfiles();
+    const timer = window.setTimeout(loadProfiles, 0);
+    return () => window.clearTimeout(timer);
   }, [loadProfiles]);
 
   const applyDetail = useCallback((detail: KscrJobProfileDetail) => {
     setProfileCode(detail.profileCode ?? "");
     setProfileName(detail.profileName ?? "");
     setSelectedFamilyIds(detail.families.map((f) => f.jobFamilyId));
-    setWeightRows(
-      detail.weights.map((w) => ({
-        pillarCode: w.pillarCode,
-        pillarName: w.pillarName,
-        scoringMode: w.scoringMode,
-        weightPct: w.weightPct == null ? "0" : String(w.weightPct),
-        minPassingScore: w.minPassingScore == null ? "" : String(w.minPassingScore),
-      })),
-    );
-    setWeightReason("");
   }, []);
 
   const openProfileSheet = useCallback(
@@ -180,12 +119,7 @@ export default function KscrJobProfilesPage() {
       setDetailError(null);
       setDetailLoading(true);
       try {
-        const [detail, weightHistory] = await Promise.all([
-          getJobProfile(profile.salaryGradeId),
-          listJobProfileWeightHistory(profile.salaryGradeId),
-        ]);
-        applyDetail(detail);
-        setHistory(weightHistory);
+        applyDetail(await getJobProfile(profile.salaryGradeId));
       } catch (err) {
         setDetailError(
           err instanceof Error ? err.message : "Couldn't load job profile details.",
@@ -201,16 +135,6 @@ export default function KscrJobProfilesPage() {
     () => families.filter((f) => f.isActive),
     [families],
   );
-
-  const weightTotal = useMemo(() => {
-    return weightRows.reduce((sum, row) => {
-      const num = Number(row.weightPct);
-      return sum + (Number.isFinite(num) ? num : 0);
-    }, 0);
-  }, [weightRows]);
-
-  const canSaveWeights =
-    Math.abs(weightTotal - 100) < 0.001 && weightReason.trim().length >= 3 && !savingWeights;
 
   const handleSaveProfile = async () => {
     if (!selectedProfile) return;
@@ -266,53 +190,13 @@ export default function KscrJobProfilesPage() {
     }
   };
 
-  const handleWeightChange = (
-    pillarCode: string,
-    field: "weightPct" | "minPassingScore",
-    value: string,
-  ) => {
-    setWeightRows((prev) =>
-      prev.map((row) => (row.pillarCode === pillarCode ? { ...row, [field]: value } : row)),
-    );
-  };
-
-  const handleSaveWeights = async () => {
-    if (!selectedProfile || !canSaveWeights) return;
-    setSavingWeights(true);
-    setDetailError(null);
-    try {
-      const updated = await saveJobProfileWeights(selectedProfile.salaryGradeId, {
-        weights: weightRows.map((r) => ({
-          pillarCode: r.pillarCode,
-          weightPct: Number(r.weightPct || 0),
-          minPassingScore:
-            r.minPassingScore.trim() === "" ? null : Number(r.minPassingScore),
-        })),
-        reason: weightReason.trim(),
-      });
-      applyDetail(updated);
-      const latestHistory = await listJobProfileWeightHistory(selectedProfile.salaryGradeId);
-      setHistory(latestHistory);
-      toast.success("Pillar weights saved");
-      await loadProfiles();
-    } catch (err) {
-      setDetailError(
-        err instanceof KscrApiError || err instanceof Error
-          ? err.message
-          : "Couldn't save pillar weights.",
-      );
-    } finally {
-      setSavingWeights(false);
-    }
-  };
-
   return (
     <div className="container mx-auto max-w-6xl space-y-6 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Job profiles</h1>
           <p className="text-sm text-muted-foreground">
-            Manage profile codes, linked job families, and KSCR pillar weights.
+            Manage profile codes and linked job families.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void loadProfiles()} disabled={loading}>
@@ -392,13 +276,11 @@ export default function KscrJobProfilesPage() {
                     <TableHead>Category</TableHead>
                     <TableHead>Deployment</TableHead>
                     <TableHead>Families</TableHead>
-                    <TableHead>Weights</TableHead>
                     <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {profiles.map((profile) => {
-                    const badge = weightsBadgeProps(profile.weightsState);
                     return (
                       <TableRow
                         key={profile.salaryGradeId}
@@ -426,9 +308,6 @@ export default function KscrJobProfilesPage() {
                               ))}
                             </div>
                           )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={badge.variant}>{badge.label}</Badge>
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
@@ -485,13 +364,24 @@ export default function KscrJobProfilesPage() {
               )}
 
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="profile">Profile</TabsTrigger>
                   <TabsTrigger value="families">Families</TabsTrigger>
-                  <TabsTrigger value="weights">Weights</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="profile" className="space-y-4 pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Scoring weights are set on the job family.
+                    {(selectedProfile?.families.length ?? 0) > 0 && (
+                      <span className="flex flex-wrap gap-x-3">
+                        {selectedProfile?.families.map((family) => (
+                          <Link key={family.jobFamilyId} href={`/app/settings/job-families?family=${encodeURIComponent(family.jobFamilyId)}`} className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4">
+                            {family.familyCode}
+                          </Link>
+                        ))}
+                      </span>
+                    )}
+                  </p>
                   <div className="space-y-2">
                     <Label htmlFor="profile-code-input">Profile code</Label>
                     <Input
@@ -560,124 +450,6 @@ export default function KscrJobProfilesPage() {
                   </div>
                 </TabsContent>
 
-                <TabsContent value="weights" className="space-y-5 pt-4">
-                  <div className="space-y-3">
-                    {weightRows.map((row) => (
-                      <div
-                        key={row.pillarCode}
-                        data-testid={`weight-row-${row.pillarCode}`}
-                        className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-12 sm:items-center"
-                      >
-                        <div className="sm:col-span-5">
-                          <div className="font-medium text-sm">{row.pillarName}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {formatScoringMode(row.scoringMode)}
-                          </div>
-                        </div>
-                        <div className="space-y-1 sm:col-span-3">
-                          <Label
-                            htmlFor={`weight-${row.pillarCode}`}
-                            className="text-xs text-muted-foreground"
-                          >
-                            Weight (%)
-                          </Label>
-                          <Input
-                            id={`weight-${row.pillarCode}`}
-                            type="number"
-                            step="0.1"
-                            min="0"
-                            max="100"
-                            value={row.weightPct}
-                            onChange={(e) =>
-                              handleWeightChange(row.pillarCode, "weightPct", e.target.value)
-                            }
-                          />
-                        </div>
-                        <div className="space-y-1 sm:col-span-4">
-                          <Label
-                            htmlFor={`pass-mark-${row.pillarCode}`}
-                            className="text-xs text-muted-foreground"
-                          >
-                            Pass mark
-                          </Label>
-                          <Input
-                            id={`pass-mark-${row.pillarCode}`}
-                            type="number"
-                            step="0.1"
-                            min="0"
-                            max="100"
-                            value={row.minPassingScore}
-                            onChange={(e) =>
-                              handleWeightChange(row.pillarCode, "minPassingScore", e.target.value)
-                            }
-                            placeholder="Optional"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2">
-                    <span className="text-sm font-medium">Total weight</span>
-                    <span
-                      data-testid="weights-running-total"
-                      className={`text-sm font-semibold tabular-nums ${
-                        Math.abs(weightTotal - 100) < 0.001
-                          ? "text-foreground"
-                          : "text-destructive"
-                      }`}
-                    >
-                      {formatTotalNumber(weightTotal)} of 100
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="weights-reason-input">Reason for change</Label>
-                    <Input
-                      id="weights-reason-input"
-                      value={weightReason}
-                      onChange={(e) => setWeightReason(e.target.value)}
-                      placeholder="At least 3 characters..."
-                    />
-                  </div>
-
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      data-testid="weights-save-button"
-                      onClick={() => void handleSaveWeights()}
-                      disabled={!canSaveWeights}
-                    >
-                      {savingWeights ? "Saving..." : "Save"}
-                    </Button>
-                  </div>
-
-                  <div className="space-y-3 border-t pt-4">
-                    <h3 className="text-sm font-semibold">Weight history</h3>
-                    {history.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No weight changes recorded yet.</p>
-                    ) : (
-                      <div className="space-y-3" data-testid="weights-history-list">
-                        {history.map((batch) => (
-                          <div key={batch.batchId} className="rounded-md border p-3 text-sm space-y-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                              <span className="font-medium text-foreground">{batch.changedBy}</span>
-                              <span>{formatHistoryDate(batch.changedAt)}</span>
-                            </div>
-                            <p className="text-xs text-muted-foreground">{batch.reason}</p>
-                            <ul className="space-y-0.5 pt-1 text-xs">
-                              {batch.changes.map((change, idx) => (
-                                <li key={`${batch.batchId}-${idx}`} className="font-mono">
-                                  {formatHistoryChange(change)}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </TabsContent>
               </Tabs>
             </div>
           )}
