@@ -3,6 +3,13 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Never treat generated build output as source: compiled CSS in these folders
+   would be re-read as class names (e.g. HTML-escaped utilities) and fail to
+   resolve their asset URLs. */
+@source not "../.next";
+@source not "../.next-test";
+@source not "../.next-build";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -841,4 +848,9 @@ section[data-band-height="list"]>div {
 
 .app-toaster [data-sonner-toast][data-type="info"] [data-icon] {
   color: var(--info);
+}
+
+/* Security dashboard KPI tile backdrop */
+.kpi-success-tile {
+  background-image: url('/images/kpi-success.svg');
 }

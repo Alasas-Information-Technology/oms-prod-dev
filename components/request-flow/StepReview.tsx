@@ -19,6 +19,7 @@ import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import AiOrb from '../ui/ai-orb';
 import { cn } from '@/lib/utils';
+import { Badge } from '../ui/badge';
 
 interface StepReviewProps {
   catalog: RequestCatalog;
@@ -27,6 +28,7 @@ interface StepReviewProps {
   roleText?: string | null;
   roleName?: string | null;
   jobFamilyId?: string | null;
+  hasJobProfile?: boolean;
   jd?: import('@/lib/request-flow/types').WizardJobDescription | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
@@ -172,6 +174,7 @@ export function StepReview({
   role,
   roleName,
   jobFamilyId,
+  hasJobProfile = false,
   jd,
   jdAdditionalText,
   durationValue,
@@ -241,9 +244,17 @@ export function StepReview({
         : answerValue(catalog, key, answers[key]);
       return [ANSWER_LABELS[key], durText, getAdvisedBrainValue(key, catalog, answers, advice)];
     }
+    const val = answerValue(catalog, key, answers[key]);
     return [
       ANSWER_LABELS[key],
-      answerValue(catalog, key, answers[key]),
+      hasJobProfile && (key === 'level' || key === 'location') ? (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span>{val}</span>
+          <Badge variant="secondary">From the job profile</Badge>
+        </span>
+      ) : (
+        val
+      ),
       getAdvisedBrainValue(key, catalog, answers, advice),
     ];
   });

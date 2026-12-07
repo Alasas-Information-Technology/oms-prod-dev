@@ -474,8 +474,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
     if (step !== 3) return [];
     const step3Problems: { key: string; message: string }[] = [];
 
-    // Part A: Grades
-    if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
+    // Part A: Grades (only when the draft does not get its grade from a job profile)
+    const isGradeFromProfile = Boolean(budgetOptions?.gradeFromProfile || savedBudget?.gradeFromProfile);
+    if (!isGradeFromProfile && budgetOptions?.grades && budgetOptions.grades.length > 0) {
       const grades = currentGrades;
       const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
       if (grades.length === 0) {
@@ -583,9 +584,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [step, jobFamilyId, jobFamiliesNoneText, salaryGradeId, jobProfilesNoneText, jd, jdAdditionalText, preferredRouteCode, catalog?.disabledRoutes, durationValue, durationUnit]);
 
   const allProblems = useMemo(() => {
-    const filteredProblems = step === 2 ? problems.filter((p) => p.key !== 'duration') : problems;
+    const filteredProblems =
+      step === 2
+        ? problems.filter(
+            (p) =>
+              p.key !== 'duration' &&
+              (!salaryGradeId || (p.key !== 'level' && p.key !== 'location')),
+          )
+        : problems;
     return [...filteredProblems, ...r4Problems, ...budgetProblems];
-  }, [step, problems, r4Problems, budgetProblems]);
+  }, [step, problems, r4Problems, budgetProblems, salaryGradeId]);
 
   const currentStepValid = allProblems.length === 0;
 
@@ -600,7 +608,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         limits: catalog.limits,
         catalog,
         answers,
-      });
+      }).filter((p) => !(number === 2 && salaryGradeId && (p.key === 'level' || p.key === 'location')));
       if (number === 3) {
         let bValid = true;
         if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
@@ -1179,6 +1187,20 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 durationValue={durationValue}
                 durationUnit={durationUnit}
                 durationResetNotice={durationResetNotice}
+                lockedProfileAnswers={
+                  salaryGradeId
+                    ? (() => {
+                        const prof = jobProfiles.find(
+                          (p) => p.salaryGradeId.toLowerCase() === salaryGradeId.toLowerCase(),
+                        );
+                        return {
+                          categoryCode: prof?.category?.code || answers.level?.label || 'From profile',
+                          deploymentName: prof?.deployment?.name || answers.location?.label || 'From profile',
+                        };
+                      })()
+                    : null
+                }
+                onChangeJobProfile={() => setStep(1)}
                 onSelect={handleSelectAnswer}
                 onDurationChange={handleDurationChange}
               />
@@ -1218,6 +1240,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   role={designation}
                   roleName={designation?.name}
                   jobFamilyId={jobFamilyId}
+                  hasJobProfile={Boolean(salaryGradeId)}
                   jd={jd}
                   jdAdditionalText={jdAdditionalText}
                   durationValue={durationValue}
