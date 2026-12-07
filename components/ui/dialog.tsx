@@ -49,24 +49,25 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  showCloseButton = true,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-card dark:bg-popover text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-6 rounded-xl border border-border/80 dark:border-[color:var(--overlay-border)] p-6 sm:p-7 shadow-2xl duration-200 motion-reduce:animate-none sm:max-w-xl",
+          "touch-sheet bg-card dark:bg-popover text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-6 overflow-y-auto rounded-xl border border-border/80 dark:border-[color:var(--overlay-border)] p-6 sm:p-7 shadow-2xl duration-200 motion-reduce:animate-none sm:max-w-xl",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-all hover:opacity-100 hover:bg-muted/70 hover:text-foreground outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none [&_svg]:size-4">
+        {showCloseButton && <DialogPrimitive.Close data-slot="dialog-content-close" className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-all hover:opacity-100 hover:bg-muted/70 hover:text-foreground outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none [&_svg]:size-4">
           <XIcon />
           <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
+        </DialogPrimitive.Close>}
       </DialogPrimitive.Content>
     </DialogPortal>
   );

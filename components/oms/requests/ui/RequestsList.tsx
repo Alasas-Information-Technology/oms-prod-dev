@@ -14,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useIsMobile } from "@/components/ui/use-mobile";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   requestsApi,
@@ -34,12 +36,13 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { RequestsKpiCards } from "./RequestsKpiCards";
+import { RequestsKpiCards, type LensType } from "./RequestsKpiCards";
 import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
 import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
 
@@ -48,8 +51,6 @@ export interface RequestsListProps {
   personaId?: string;
   initialFilter?: "all" | "mine";
 }
-
-type LensType = "requisitions" | "budget" | "resources" | "salary";
 
 const TABS = [
   { label: "Approved", value: "approved" },
@@ -79,42 +80,23 @@ const ROUTE_OPTIONS = [
   { value: "AI", label: "Route AI · AI digital worker" },
 ] as const;
 
-function getStatusStyle(record: RequisitionListItemDto) {
-  if (record.isDraft || record.status?.code === "DRAFT") {
-    return {
-      chipLabel: "Draft",
-      pillStyle: "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
-      dotStyle: "bg-slate-400",
-    };
-  }
-  const chipLabel = record.status?.label || "In Process";
-  const tabCode = record.status?.tab || "IN_PROCESS";
-  if (tabCode === "APPROVED" || record.status?.code === "LIVE") {
-    return {
-      chipLabel,
-      pillStyle: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800",
-      dotStyle: "bg-emerald-500",
-    };
-  }
-  if (tabCode === "REJECTED" || record.status?.code === "DECLINED") {
-    return {
-      chipLabel,
-      pillStyle: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800",
-      dotStyle: "bg-rose-500",
-    };
-  }
-  if (tabCode === "REQUIRE_ACTION" || record.status?.code === "SENT_BACK") {
-    return {
-      chipLabel,
-      pillStyle: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800",
-      dotStyle: "bg-amber-500",
-    };
-  }
-  return {
-    chipLabel,
-    pillStyle: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800",
-    dotStyle: "bg-blue-500",
-  };
+const STATUS_STYLES = {
+  draft: ["bg-slate-400", "bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"],
+  approved: ["bg-emerald-500", "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800"],
+  rejected: ["bg-rose-500", "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800"],
+  requireAction: ["bg-amber-500", "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800"],
+  inProcess: ["bg-blue-500", "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800"],
+} as const;
+
+function getStatusStyle({ status, isDraft }: RequisitionListItemDto) {
+  if (isDraft || status?.code === "DRAFT") return { chipLabel: "Draft", style: STATUS_STYLES.draft };
+
+  const { code, tab } = status ?? {};
+  const chipLabel = status?.label || "In Process";
+  if (tab === "APPROVED" || code === "LIVE") return { chipLabel, style: STATUS_STYLES.approved };
+  if (tab === "REJECTED" || code === "DECLINED") return { chipLabel, style: STATUS_STYLES.rejected };
+  if (tab === "REQUIRE_ACTION" || code === "SENT_BACK") return { chipLabel, style: STATUS_STYLES.requireAction };
+  return { chipLabel, style: STATUS_STYLES.inProcess };
 }
 
 export function RequestsList({
@@ -125,6 +107,8 @@ export function RequestsList({
   const router = useRouter();
   const searchParams = useSearchParams();
   const scopeHeadingId = useId();
+  const resultsId = useId();
+  const isMobile = useIsMobile();
 
   const rawTab = searchParams.get("tab");
   const resolvedInitialTab: TabType = (rawTab && TAB_MAP[rawTab]) || "inProcess";
@@ -149,7 +133,7 @@ export function RequestsList({
   const [routeFilter, setRouteFilter] = useState<string>(initialRoute);
   const [lens, setLens] = useState<LensType | null>(initialLens);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(Boolean(initialSelectedId));
+  const summaryTrigger = useRef<HTMLElement | null>(null);
   const [draftManagementOpen, setDraftManagementOpen] = useState(false);
 
   useEffect(() => {
@@ -158,8 +142,6 @@ export function RequestsList({
     }, 250);
     return () => clearTimeout(timer);
   }, [search]);
-
-  const isMineOnly = activeScope === "mine";
 
   const isScopeFilterEnabled =
     ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole) ||
@@ -196,16 +178,12 @@ export function RequestsList({
   const kpis = listQuery.data?.kpis;
 
   const effectiveSelectedId =
-    isSummaryOpen && items.length > 0
-      ? selectedId && items.some((r) => r.id === selectedId)
-        ? selectedId
-        : items[0].id
-      : null;
+    selectedId && (items.some((row) => row.id === selectedId) ? selectedId : items[0]?.id ?? null);
 
   const summaryQuery = useQuery({
     queryKey: ["requisition-summary-api", effectiveSelectedId],
     queryFn: () => requestsApi.summary(effectiveSelectedId!),
-    enabled: Boolean(effectiveSelectedId && isSummaryOpen),
+    enabled: Boolean(effectiveSelectedId),
     staleTime: 30000,
   });
 
@@ -291,12 +269,12 @@ export function RequestsList({
     if (sectionId !== "all") params.set("sec", sectionId);
     if (routeFilter !== "all") params.set("route", routeFilter);
     if (lens) params.set("lens", lens);
-    if (effectiveSelectedId && isSummaryOpen) params.set("selected", effectiveSelectedId);
+    if (effectiveSelectedId) params.set("selected", effectiveSelectedId);
 
     const query = params.toString();
     const newUrl = query ? `?${query}` : window.location.pathname;
     window.history.replaceState(null, "", newUrl);
-  }, [queryScope, activeScope, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId, isSummaryOpen]);
+  }, [queryScope, activeScope, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId]);
 
   const handleRowSelect = useCallback(
     (row: RequisitionListItemDto) => {
@@ -304,8 +282,8 @@ export function RequestsList({
         router.push(`/app/requests/${encodeURIComponent(row.id)}/edit`);
         return;
       }
+      summaryTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setSelectedId(row.id);
-      setIsSummaryOpen(true);
     },
     [router]
   );
@@ -345,19 +323,19 @@ export function RequestsList({
           const deptName = record.department?.name || "Digital Security";
 
           return (
-            <div className="flex items-center gap-2.5 min-w-[170px]">
+            <span className="flex items-center gap-2.5 md:min-w-[170px]">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e5ecff] text-[11px] font-bold text-[#38518b] dark:bg-blue-950/60 dark:text-blue-300">
-                <FileText className="size-4" />
+                <FileText aria-hidden="true" className="size-4" />
               </span>
-              <div className="min-w-0 max-w-[240px]">
-                <p className="truncate text-xs font-semibold text-[#252d55] dark:text-slate-100" title={title}>
+              <span className="min-w-0 md:max-w-[240px]">
+                <span className="block break-words text-[15px] leading-snug font-semibold text-[#252d55] md:truncate md:text-xs dark:text-slate-100" title={title}>
                   {title}
-                </p>
-                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                </span>
+                <span className="block mt-0.5 break-words text-xs text-muted-foreground md:mt-0 md:truncate md:text-[11px] md:text-slate-500 dark:md:text-slate-400">
                   {deptName}
-                </p>
-              </div>
-            </div>
+                </span>
+              </span>
+            </span>
           );
         },
       },
@@ -435,7 +413,7 @@ export function RequestsList({
         header: "Status",
         width: "16%",
         render: (_, record) => {
-          const { chipLabel, pillStyle, dotStyle } = getStatusStyle(record);
+          const { chipLabel, style: [dotStyle, pillStyle] } = getStatusStyle(record);
           const isOverruled = record.adviceDecision === "OVERRIDDEN" || record.adviceDecision === "OVERRULED";
 
           return (
@@ -466,6 +444,11 @@ export function RequestsList({
                   title={`${record.fitPct}% fit`}
                 >
                   {record.fitPct}% fit
+                </span>
+              ) : null}
+              {record.adviceDecisionText ? (
+                <span data-testid="advice-decision-text" className="text-[10px] text-muted-foreground">
+                  {record.adviceDecisionText}
                 </span>
               ) : null}
             </div>
@@ -501,36 +484,122 @@ export function RequestsList({
   );
 
   const closeSummary = useCallback(() => {
-    setIsSummaryOpen(false);
     setSelectedId(null);
   }, []);
 
-  const summaryPaneContent = (
-    <RequisitionSummaryPane
-      summaryData={summaryQuery.data}
-      isLoading={summaryQuery.isLoading}
-      personaRole={personaRole}
-      personaId={personaId}
-      className="h-full min-h-0 rounded-none border-0"
-      onClose={closeSummary}
-    />
+  const scopeControls = scopeFields.map(({ label, value, fixed, options, onChange }) => {
+    const disabled = !isScopeFilterEnabled || fixed;
+    const fieldId = `${scopeHeadingId}-${label}`;
+    return (
+      <div key={label} className="grid gap-1.5">
+        <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
+          {label}
+        </label>
+        <Select
+          value={disabled ? "your-scope" : value}
+          onValueChange={onChange}
+          disabled={disabled}
+        >
+          <SelectTrigger id={fieldId} size="lg" className="min-w-0 bg-card text-sm max-md:min-h-11">
+            <SelectValue placeholder="All" />
+          </SelectTrigger>
+          <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+            {disabled && <SelectItem value="your-scope" disabled>Your scope</SelectItem>}
+            <SelectItem value="all">All</SelectItem>
+            {options.map(({ id, name }) => (
+              <SelectItem key={id} value={id}>{name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
+  });
+
+  const routeControl = (
+    <Select value={routeFilter} onValueChange={setRouteFilter}>
+      <SelectTrigger
+        size="sm"
+        className="h-11 w-full min-w-0 shrink bg-card md:h-10 md:w-44"
+        aria-label="Route filter"
+        data-testid="route-filter-select"
+      >
+        <SelectValue placeholder="All routes" />
+      </SelectTrigger>
+      <SelectContent className="max-w-[calc(100vw-1.5rem)]">
+        {ROUTE_OPTIONS.map(({ value, label }) => (
+          <SelectItem key={value} value={value}>{label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const searchControls = (
+    <div className="flex min-w-0 items-center gap-2 @[48rem]:ml-auto @[48rem]:w-56 @[48rem]:shrink-0">
+      <Input
+        aria-label="Search Requests"
+        type="search"
+        inputSize="md"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search requests..."
+        className="pr-11 max-md:min-h-11 max-md:text-base [&::-webkit-search-cancel-button]:hidden"
+        startIcon={<Search aria-hidden="true" />}
+        endIcon={search && (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Clear search"
+            onClick={() => setSearch("")}
+            className="-mr-3 size-11 p-0"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        )}
+      />
+      {isMobile && (
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button type="button" variant="outline" className={cn("h-11 shrink-0 gap-1.5 px-2.5", hasToolbarFilters && "border-primary/50 bg-primary/5")}>
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              Filters{hasToolbarFilters && <span className="sr-only"> applied</span>}
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" aria-describedby={undefined} className="gap-4 overflow-y-auto p-4 [--touch-sheet-padding-bottom:1rem]!">
+            <SheetTitle className="pr-12 text-lg">Requisition filters</SheetTitle>
+            <div className="grid gap-3">
+              {scopeControls}
+              <div className="grid gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">Route</span>
+                {routeControl}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="h-11 flex-1" disabled={!hasToolbarFilters} onClick={resetToolbarFilters}>Reset filters</Button>
+              <SheetClose asChild><Button type="button" className="h-11 flex-1">Done</Button></SheetClose>
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </div>
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-      <header className="flex items-end justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
+      <header className="flex items-center justify-between gap-2 md:items-end md:gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Track open roles, approvals, and budget requests.</p>
+          <p className="mt-1 hidden text-sm text-muted-foreground md:block">Track open roles, approvals, and budget requests.</p>
         </div>
+
+
         <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => setDraftManagementOpen(true)}
             aria-label="Drafts"
             title="Drafts"
-            className="min-w-11 shrink-0 px-2.5 sm:px-3"
+            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-3 rounded-full md:rounded-md"
           >
             <FileStack aria-hidden="true" className="size-4 text-primary" />
             <span className="hidden sm:inline">Drafts</span>
@@ -540,17 +609,17 @@ export function RequestsList({
             type="button"
             aria-label="Add New Requisition"
             title="Add New Requisition"
-            className="min-w-11 shrink-0 px-2.5 sm:px-4"
+            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-4 rounded-full md:rounded-md"
             onClick={() => router.push("/app/requests/new")}
           >
             <Plus aria-hidden="true" className="size-4" />
             <span className="hidden lg:inline">Add New Requisition</span>
-            <span className="hidden sm:inline lg:hidden">New</span>
+            <span className="lg:hidden">Add New</span>
           </Button>
         </div>
       </header>
 
-      <div role="group" aria-label="Requisition toolbar" className="flex min-w-0 items-center gap-2">
+      <div role="group" aria-label="Requisition toolbar" className="hidden min-w-0 items-center gap-2 md:flex">
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -564,11 +633,10 @@ export function RequestsList({
               )}
             >
               <Network aria-hidden="true" className="size-4 text-primary" />
-              <span className="truncate sm:hidden">Scope</span>
-              <span className="hidden truncate sm:block">
+              <span className="truncate">
                 {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
               </span>
-              <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground sm:block" />
+              <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -580,51 +648,11 @@ export function RequestsList({
             <h2 id={scopeHeadingId} className="text-sm font-semibold">
               Organization scope
             </h2>
-            {scopeFields.map(({ label, value, fixed, options, onChange }) => {
-              const disabled = !isScopeFilterEnabled || fixed;
-              const fieldId = `${scopeHeadingId}-${label}`;
-              return (
-                <div key={label} className="grid gap-1.5">
-                  <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
-                    {label}
-                  </label>
-                  <Select
-                    value={disabled ? "your-scope" : value}
-                    onValueChange={onChange}
-                    disabled={disabled}
-                  >
-                    <SelectTrigger id={fieldId} size="lg" className="min-w-0 bg-card text-sm">
-                      <SelectValue placeholder="All" />
-                    </SelectTrigger>
-                    <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-                      {disabled && <SelectItem value="your-scope" disabled>Your scope</SelectItem>}
-                      <SelectItem value="all">All</SelectItem>
-                      {options.map(({ id, name }) => (
-                        <SelectItem key={id} value={id}>{name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              );
-            })}
+            {scopeControls}
           </PopoverContent>
         </Popover>
 
-        <Select value={routeFilter} onValueChange={setRouteFilter}>
-          <SelectTrigger
-            size="sm"
-            className="h-10 w-28 min-w-0 shrink bg-card sm:w-44"
-            aria-label="Route filter"
-            data-testid="route-filter-select"
-          >
-            <SelectValue placeholder="All routes" />
-          </SelectTrigger>
-          <SelectContent className="max-w-[calc(100vw-1.5rem)]">
-            {ROUTE_OPTIONS.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>{label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {!isMobile && routeControl}
 
         {hasToolbarFilters && (
           <Button
@@ -644,13 +672,13 @@ export function RequestsList({
       <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
 
       <section
-        aria-labelledby="request-pipeline"
-        className="@container min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card"
+        aria-label="Request pipeline"
+        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-card"
       >
-        <div className="flex min-w-0 flex-col gap-3 border-b border-border/80 p-3 @[48rem]:flex-row @[48rem]:items-center">
+        <div className="flex min-w-0 flex-col gap-2 max-md:mb-3 md:gap-3 md:border-b md:border-border/80 md:p-3 @[48rem]:flex-row @[48rem]:items-center">
+          {isMobile && searchControls}
           <Tabs
             activationMode="manual"
-            className=""
             value={tab}
             onValueChange={(value) => {
               const nextTab = TABS.find((item) => item.value === value);
@@ -663,14 +691,17 @@ export function RequestsList({
             <TabsList
               aria-label="Requisition status"
               variant="pill"
-              className="rounded"
+              className="rounded max-md:grid max-md:h-auto max-md:w-full max-md:grid-cols-4 max-md:gap-0 max-md:border-0 max-md:border-b max-md:bg-transparent max-md:p-0"
             >
               {TABS.map(({ label, value }) => (
                 <TabsTrigger
                   key={value}
                   value={value}
+                  id={`${resultsId}-${value}`}
+                  aria-controls={resultsId}
+                  className="max-md:min-h-11 max-md:min-w-0 max-md:flex-col max-md:rounded-none! max-md:border-0! max-md:bg-transparent! max-md:px-0! max-md:after:block! max-md:focus-visible:ring-inset max-md:data-[state=active]:shadow-none!"
                 >
-                  {label}
+                  {isMobile && value === "requireAction" ? "Needs action" : label}
                   <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
                     ({tabCounts?.[value] ?? 0})
                   </span>
@@ -678,71 +709,45 @@ export function RequestsList({
               ))}
             </TabsList>
           </Tabs>
-          <div className="flex flex-1" />
-          <div className="min-w-0 @[48rem]:w-56 @[48rem]:shrink-0">
-            <Input
-              aria-label="Search Requests"
-              type="search"
-              inputSize="md"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search requests..."
-              className="pr-11 [&::-webkit-search-cancel-button]:hidden"
-              startIcon={<Search aria-hidden="true" />}
-              endIcon={search && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  aria-label="Clear search"
-                  onClick={() => setSearch("")}
-                  className="-mr-3 size-11 p-0"
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              )}
-            />
-          </div>
+          {!isMobile && searchControls}
         </div>
-        {listQuery.isError ? (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-6 text-center sm:p-12 flex flex-col items-center justify-center gap-3">
-            <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
-              <AlertCircle className="size-6" />
+        <div id={resultsId} role="tabpanel" aria-labelledby={`${resultsId}-${tab}`} tabIndex={0}>
+          {listQuery.isError ? (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-6 text-center sm:p-12 flex flex-col items-center justify-center gap-3">
+              <div className="size-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
+                <AlertCircle className="size-6" />
+              </div>
+              <h3 className="text-base font-semibold text-foreground">
+                Failed to load requisitions
+              </h3>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                {listQuery.error instanceof Error
+                  ? listQuery.error.message
+                  : "An unexpected error occurred while communicating with the requisition service."}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => listQuery.refetch()}
+                className="mt-2 text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="size-3.5" />
+                <span>Retry</span>
+              </Button>
             </div>
-            <h3 className="text-base font-semibold text-foreground">
-              Failed to load requisitions
-            </h3>
-            <p className="text-xs text-muted-foreground max-w-sm">
-              {listQuery.error instanceof Error
-                ? listQuery.error.message
-                : "An unexpected error occurred while communicating with the requisition service."}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => listQuery.refetch()}
-              className="mt-2 text-xs flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className="size-3.5" />
-              <span>Retry</span>
-            </Button>
-          </div>
-        ) : items.length === 0 && !listQuery.isLoading ? (
-          <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:p-12">
-            <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-              <FilterX className="size-6" />
-            </div>
-            <h3 className="text-base font-semibold text-[#252d55] dark:text-slate-100">
-              No requisitions match
-            </h3>
-            <p className="text-xs text-slate-500 max-w-sm">
-              No hiring requests match your current scope, search, or status filter.
-            </p>
-            {(debouncedSearch ||
-              orgId !== "all" ||
-              deptId !== "all" ||
-              sectionId !== "all" ||
-              lens) && (
+          ) : items.length === 0 && !listQuery.isLoading ? (
+            <div className="flex min-h-56 flex-col items-center justify-center gap-3 p-6 text-center sm:p-12">
+              <div className="size-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                <FilterX className="size-6" />
+              </div>
+              <h3 className="text-base font-semibold text-[#252d55] dark:text-slate-100">
+                No requisitions match
+              </h3>
+              <p className="text-xs text-slate-500 max-w-sm">
+                No hiring requests match your current scope, search, or status filter.
+              </p>
+              {(debouncedSearch || hasToolbarFilters || lens) && (
                 <Button
                   type="button"
                   variant="outline"
@@ -753,45 +758,79 @@ export function RequestsList({
                   Clear filters
                 </Button>
               )}
-          </div>
-        ) : (
-          <DataTable<RequisitionListItemDto>
-            key={`${tab}-${lens}`}
-            columns={columns}
-            data={items}
-            keyField="id"
-            loading={listQuery.isLoading}
-            pageSize={10}
-            pageSizeOptions={[10, 20, 50]}
-            selectedRowKey={effectiveSelectedId}
-            onRowClick={handleRowSelect}
-            rowActions={[
-              {
-                label: (record: RequisitionListItemDto) =>
-                  record.isDraft ? "Continue draft" : "Open full request",
-                icon: <ChevronRight className="size-4" />,
-                onClick: (record) => {
-                  if (record.isDraft || record.allowedActions?.includes("EDIT_DRAFT")) {
-                    router.push(`/app/requests/${encodeURIComponent(record.id)}/edit`);
-                  } else {
-                    router.push(`/app/requests/${record.id}`);
-                  }
+            </div>
+          ) : (
+            <DataTable<RequisitionListItemDto>
+              key={`${tab}-${lens}`}
+              columns={columns}
+              data={items}
+              keyField="id"
+              loading={listQuery.isLoading}
+              pageSize={10}
+              pageSizeOptions={[10, 20, 50]}
+              selectedRowKey={effectiveSelectedId}
+              onRowClick={handleRowSelect}
+              renderCard={isMobile ? (record, cell) => (
+                <article className="rounded-2xl border border-border/80 bg-card px-3.5 pb-1.5 pt-2 shadow-2xs">
+                  <div className="flex items-start gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleRowSelect(record)}
+                      className="min-w-0 flex-1 space-y-1 rounded-lg py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors active:bg-muted"
+                    >
+                      <span className="block pl-10">{cell("requestNo")}</span>
+                      {cell("request")}
+                    </button>
+                    <div className="[&>div]:pr-0 [&_button]:size-11 [&_button]:border-0 [&_button]:bg-transparent [&_button]:shadow-none">
+                      {cell("actions")}
+                    </div>
+                  </div>
+                  <dl className="my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-border/60 pt-2.5">
+                    <div className="min-w-0">
+                      <dt className="sr-only">Route and funding</dt>
+                      <dd className="flex flex-wrap items-start gap-1 [&_[data-testid=route-chip]]:whitespace-normal [&_[data-testid=route-chip]]:break-words">{cell("route")}{cell("funding")}</dd>
+                      <dt className="sr-only">Positions</dt>
+                      <dd>{cell("positions")}</dd>
+                    </div>
+                    <div className="text-right">
+                      <dt className="text-xs text-muted-foreground">Amount</dt>
+                      <dd>{cell("amount")}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border/60 [&>div:last-child]:ml-auto [&_button]:min-h-11 [&_a]:min-h-11">
+                    {cell("status")}
+                    {cell("action")}
+                  </div>
+                </article>
+              ) : undefined}
+              rowActions={[
+                {
+                  label: (record: RequisitionListItemDto) =>
+                    record.isDraft ? "Continue draft" : "Open full request",
+                  icon: <ChevronRight className="size-4" />,
+                  onClick: (record) => {
+                    if (record.isDraft || record.allowedActions?.includes("EDIT_DRAFT")) {
+                      router.push(`/app/requests/${encodeURIComponent(record.id)}/edit`);
+                    } else {
+                      router.push(`/app/requests/${record.id}`);
+                    }
+                  },
                 },
-              },
-              {
-                label: () => "Copy request ID",
-                onClick: (record: RequisitionListItemDto) => {
-                  if (navigator.clipboard) {
-                    navigator.clipboard.writeText(record.requestNo);
-                    toast.success("Copied request ID");
-                  }
+                {
+                  label: () => "Copy request ID",
+                  onClick: (record: RequisitionListItemDto) => {
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(record.requestNo);
+                      toast.success("Copied request ID");
+                    }
+                  },
                 },
-              },
-            ]}
-            emptyMessage="No requisitions match"
-            className="border-none! shadow-none! rounded-none! space-y-0 [&>div]:rounded-none! [&>div]:border-none! [&>div]:shadow-none!"
-          />
-        )}
+              ]}
+              emptyMessage="No requisitions match"
+              className="border-none! shadow-none! rounded-none! space-y-0 [&>div]:rounded-none! [&>div]:border-none! [&>div]:shadow-none!"
+            />
+          )}
+        </div>
       </section>
 
       <Dialog
@@ -803,8 +842,14 @@ export function RequestsList({
         <DialogPortal>
           <DialogOverlay />
           <DialogPanel
+            onCloseAutoFocus={(event) => {
+              if (!summaryTrigger.current?.isConnected) return;
+              event.preventDefault();
+              summaryTrigger.current.focus();
+              summaryTrigger.current = null;
+            }}
             aria-describedby={undefined}
-            className="fixed inset-y-0 right-0 z-50 h-dvh w-full max-w-[27rem] overflow-hidden border-border bg-card shadow-2xl duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none sm:border-l"
+            className="touch-sheet touch-sheet-tall fixed inset-y-0 right-0 z-50 h-dvh w-full max-w-[27rem] overflow-hidden border-border bg-card shadow-2xl duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none sm:border-l"
           >
             <DialogTitle className="sr-only">Requisition summary</DialogTitle>
             {!summaryQuery.data && (
@@ -818,7 +863,14 @@ export function RequestsList({
                 <X aria-hidden="true" />
               </Button>
             )}
-            {summaryPaneContent}
+            <RequisitionSummaryPane
+              summaryData={summaryQuery.data}
+              isLoading={summaryQuery.isLoading}
+              personaRole={personaRole}
+              personaId={personaId}
+              className="h-full min-h-0 rounded-none border-0"
+              onClose={closeSummary}
+            />
           </DialogPanel>
         </DialogPortal>
       </Dialog>

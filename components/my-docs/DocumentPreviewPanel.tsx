@@ -36,7 +36,7 @@ type Props = {
   onClose: () => void;
   onReplace: (id: string) => void;
   onDownload: (document: MyDocument) => void;
-  onRemove: (document: MyDocument) => void;
+  onRemove: (document: MyDocument, anchor?: HTMLElement) => void;
 };
 
 function DetailRow({
@@ -342,7 +342,7 @@ export function DocumentPreviewPanel({
       {hasFile && (
         <button
           type="button"
-          onClick={() => onRemove(document)}
+          onClick={(event) => onRemove(document, event.currentTarget)}
           className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50"
         >
           <Trash2 className="size-4" />

@@ -19,6 +19,7 @@ import { FlagBadge } from "@/components/oms/requests/ui/FlagBadge";
 import { CardRadioGroup, type CardOption } from './CardRadioGroup';
 import styles from './RequestEditor.module.css';
 import { Card, CardHeader } from '../ui/card';
+import { Badge } from '../ui/badge';
 
 const questionIcons = {
   workType: BriefcaseBusiness,
@@ -40,6 +41,8 @@ interface StepCardsProps {
   durationValue: number | null;
   durationUnit: 'WEEK' | 'MONTH' | null;
   durationResetNotice?: string | null;
+  lockedProfileAnswers?: { categoryCode: string; deploymentName: string } | null;
+  onChangeJobProfile?: () => void;
   onSelect: (key: AnswerKey, value: string, label: string) => void;
   onDurationChange: (stop: DurationStop) => void;
 }
@@ -52,6 +55,8 @@ export function StepCards({
   durationValue,
   durationUnit,
   durationResetNotice,
+  lockedProfileAnswers,
+  onChangeJobProfile,
   onSelect,
   onDurationChange,
 }: StepCardsProps) {
@@ -150,6 +155,15 @@ export function StepCards({
             });
           }
 
+          const isLockedByProfile =
+            Boolean(lockedProfileAnswers) && (key === 'level' || key === 'location');
+          const lockedValue =
+            key === 'level'
+              ? lockedProfileAnswers?.categoryCode
+              : key === 'location'
+                ? lockedProfileAnswers?.deploymentName
+                : null;
+
           return (
             <section
               key={key}
@@ -161,7 +175,11 @@ export function StepCards({
                 <h2 className={`${editDesign ? "flex flex-wrap items-center gap-2 " : ""}text-base font-bold text-foreground sm:text-lg`}>
                   {editDesign && <span className={styles.questionIcon}><QuestionIcon size={17} aria-hidden="true" /></span>}
                   {ANSWER_LABELS[key]}{' '}
-                  {isOptional ? (
+                  {isLockedByProfile ? (
+                    <Badge variant="secondary" data-testid={`from-profile-badge-${key}`}>
+                      From the job profile
+                    </Badge>
+                  ) : isOptional ? (
                     <span className="text-xs font-normal uppercase text-muted-foreground">
                       (Optional)
                     </span>
@@ -169,35 +187,56 @@ export function StepCards({
                     <span className="text-destructive">*</span>
                   )}
                 </h2>
+                {isLockedByProfile && onChangeJobProfile && (
+                  <button
+                    type="button"
+                    onClick={onChangeJobProfile}
+                    data-testid={`change-profile-link-${key}`}
+                    className="text-xs font-medium text-primary hover:underline cursor-pointer min-h-[32px]"
+                  >
+                    Change job profile
+                  </button>
+                )}
               </div>
 
-              <CardRadioGroup
-                browseCatalog={editDesign && (key === "level" || key === "workType" || key === "location")}
-                treatment={editDesign
-                  ? key === 'level' || key === 'situation' ? 'rows'
-                    : key === 'speed' || key === 'hours' || key === 'duration' ? 'compact'
-                      : 'tiles'
-                  : undefined}
-                ariaLabel={ANSWER_LABELS[key]}
-                options={options}
-                selected={selectedValue}
-                onSelect={(value) => {
-                  const option = options.find((item) => item.value === value);
-                  onSelect(key, value, option?.label ?? value);
-                }}
-                idPrefix={`answer-${key}`}
-                testId={`radiogroup-${key}`}
-              />
-
-              {chosen && !optionExists(catalog, key, chosen.value) ? (
-                <p
-                  className="flex items-center gap-1.5 text-xs text-destructive"
-                  data-testid={`unavailable-note-${key}`}
+              {isLockedByProfile ? (
+                <div
+                  data-testid={`locked-answer-${key}`}
+                  className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm font-medium text-foreground"
                 >
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>This answer is no longer in the catalog. Choose another to continue.</span>
-                </p>
-              ) : null}
+                  {lockedValue || 'From the job profile'}
+                </div>
+              ) : (
+                <>
+                  <CardRadioGroup
+                    browseCatalog={editDesign && (key === "level" || key === "workType" || key === "location")}
+                    treatment={editDesign
+                      ? key === 'level' || key === 'situation' ? 'rows'
+                        : key === 'speed' || key === 'hours' || key === 'duration' ? 'compact'
+                          : 'tiles'
+                      : undefined}
+                    ariaLabel={ANSWER_LABELS[key]}
+                    options={options}
+                    selected={selectedValue}
+                    onSelect={(value) => {
+                      const option = options.find((item) => item.value === value);
+                      onSelect(key, value, option?.label ?? value);
+                    }}
+                    idPrefix={`answer-${key}`}
+                    testId={`radiogroup-${key}`}
+                  />
+
+                  {chosen && !optionExists(catalog, key, chosen.value) ? (
+                    <p
+                      className="flex items-center gap-1.5 text-xs text-destructive"
+                      data-testid={`unavailable-note-${key}`}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>This answer is no longer in the catalog. Choose another to continue.</span>
+                    </p>
+                  ) : null}
+                </>
+              )}
             </section>
           );
         })}

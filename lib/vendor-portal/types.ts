@@ -49,6 +49,7 @@ export interface OpenTenderCard {
   invitationId: string;
   requestNo: string;
   designation: string;
+  roleText?: string | null;
   deadlineText: string;
   timeText: string;
   tone: VendorTone;

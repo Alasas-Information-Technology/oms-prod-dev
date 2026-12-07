@@ -321,6 +321,7 @@ export interface RequestLineCommercials {
 export interface RequisitionLine {
   lineId?: string;
   lineNo: string | number; // "L1" or 1
+  roleText?: string | null;
   assignment: RequestLineAssignment;
   commercials: RequestLineCommercials;
   justification: string;

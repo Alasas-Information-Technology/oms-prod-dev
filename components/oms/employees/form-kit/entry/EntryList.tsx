@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { Plus, Clock } from "lucide-react";
@@ -113,15 +114,17 @@ export function EntryList({
     setHasUnsaved(true);
   };
 
-  const handleCancelAdd = () => {
+  const confirm = useConfirm();
+  function cancelEdit(discard: () => void, anchor: HTMLElement | null) {
     if (hasUnsaved) {
-      if (!confirm("Discard this unsaved entry?")) {
-        return;
-      }
-    }
+      confirm({ title: "Discard changes to this entry?", description: "Your unsaved changes will be lost.", confirmLabel: "Discard", variant: "destructive" }, discard)(anchor);
+    } else discard();
+  }
+
+  const handleCancelAdd = (anchor: HTMLElement | null) => cancelEdit(() => {
     setIsAdding(false);
     setHasUnsaved(false);
-  };
+  }, anchor);
 
   const handleEdit = (rowId: string) => {
     if (locked) return;
@@ -140,15 +143,10 @@ export function EntryList({
     setHasUnsaved(false);
   };
 
-  const handleCancelEdit = () => {
-    if (hasUnsaved) {
-      if (!confirm("Discard changes to this entry?")) {
-        return;
-      }
-    }
+  const handleCancelEdit = (anchor: HTMLElement | null) => cancelEdit(() => {
     setEditingId(null);
     setHasUnsaved(false);
-  };
+  }, anchor);
 
   const handleDuplicate = (rowId: string) => {
     if (locked) return;

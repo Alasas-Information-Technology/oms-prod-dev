@@ -161,6 +161,7 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
           className={cn("flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-primary md:h-10 md:w-44 md:justify-start md:border md:border-border md:bg-muted/35 md:px-3 lg:w-64", className)}
         >
           <Icon icon={icons.search} className="size-[18px] shrink-0" aria-hidden="true" />
+          <span className="text-sm md:hidden">Search</span>
           <span className="hidden flex-1 truncate text-left text-sm md:block">Search workspace</span>
           <kbd className={cn(keyClass, "hidden shrink-0 lg:inline")} aria-hidden="true">Ctrl / ⌘ K</kbd>
         </button>

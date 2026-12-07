@@ -110,7 +110,7 @@ test("F-8: compare and restore a historical version into a draft, then discard",
     await restore.getByRole("button", { name: "Restore into a draft", exact: true }).click();
     await expect(page.getByText("Editing a draft", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Discard draft", exact: true }).click();
-    await page.getByRole("dialog", { name: "Discard the draft?" }).getByRole("button", { name: "Discard draft", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Discard the draft?" }).getByRole("button", { name: "Discard draft", exact: true }).click();
     await expect(page.getByRole("button", { name: "Edit route", exact: true })).toBeVisible();
   } finally { await discard(); }
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -448,14 +449,14 @@ export function PortalAccessPanel({
       </div>
 
       {/* Disable Modal Dialog */}
-      <Dialog open={disableOpen} onOpenChange={setDisableOpen}>
-        <DialogContent data-testid="disable-login-dialog">
-          <DialogHeader>
-            <DialogTitle>Disable Portal Access</DialogTitle>
-            <DialogDescription>
+      <AlertDialog open={disableOpen} onOpenChange={setDisableOpen}>
+        <AlertDialogContent data-testid="disable-login-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disable Portal Access</AlertDialogTitle>
+            <AlertDialogDescription>
               Disabling portal access will immediately terminate all active sessions and prevent the employee from signing in. An audited reason is required.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
           <form onSubmit={handleDisableSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="disable-reason-input" className="text-xs font-semibold text-slate-700">
@@ -472,8 +473,8 @@ export function PortalAccessPanel({
                 className="w-full text-xs rounded-md border border-slate-300 p-2 focus:ring-2 focus:ring-rose-500 outline-none"
               />
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setDisableOpen(false)}>
+            <AlertDialogFooter>
+              <Button data-confirm-cancel="" type="button" variant="outline" size="sm" onClick={() => setDisableOpen(false)}>
                 Cancel
               </Button>
               <Button
@@ -485,10 +486,10 @@ export function PortalAccessPanel({
               >
                 {busy ? "Disabling…" : "Confirm Disable"}
               </Button>
-            </DialogFooter>
+            </AlertDialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Change Work Email Dialog */}
       <Dialog open={changeEmailOpen} onOpenChange={setChangeEmailOpen}>

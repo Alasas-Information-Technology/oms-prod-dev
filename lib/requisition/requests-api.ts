@@ -41,6 +41,8 @@ export interface RequisitionListItemDto {
   fundingClass?: string | null;
   fundingType?: string | null;
   adviceDecision?: string | null;
+  /** Revision 6, V3: the decision in words, from the server. */
+  adviceDecisionText?: string | null;
   fitPct?: number | null;
 }
 

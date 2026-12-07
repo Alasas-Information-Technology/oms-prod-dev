@@ -171,6 +171,7 @@ export function FiscalYearTab({
 
   // Delete State
   const [deletingFiscalYear, setDeletingFiscalYear] = React.useState<IFiscalYear | null>(null);
+  const [deleteAnchor, setDeleteAnchor] = React.useState<HTMLElement>();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
@@ -448,8 +449,9 @@ export function FiscalYearTab({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
+                          onClick={(event) => {
                             setDeletingFiscalYear(item);
+                            setDeleteAnchor(event.currentTarget);
                             setIsDeleteDialogOpen(true);
                           }}
                           className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
@@ -546,6 +548,7 @@ export function FiscalYearTab({
 
       {/* Delete Confirmation Alert Dialog */}
       <AlertDialog
+        anchor={deleteAnchor}
         open={isDeleteDialogOpen}
         onOpenChange={(open) => {
           setIsDeleteDialogOpen(open);

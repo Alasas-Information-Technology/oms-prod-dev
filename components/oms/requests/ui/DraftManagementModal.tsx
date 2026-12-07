@@ -1,16 +1,11 @@
 "use client";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { AlertTriangle, Building2, Calendar, Check, Clock, Copy, ExternalLink, FileStack, FileText, RefreshCw, Search, Sparkles, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -101,6 +96,7 @@ export function DraftManagementModal({
   const [sortBy, setSortBy] = useState<DraftSortType>("recent");
 
   // Discard dialog state
+  const [discardAnchor, setDiscardAnchor] = useState<HTMLElement>();
   const [draftToDiscard, setDraftToDiscard] = useState<Request | null>(null);
   const [isDiscarding, setIsDiscarding] = useState(false);
 
@@ -294,7 +290,7 @@ export function DraftManagementModal({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCleanEmptyModalOpen(true)}
+                  onClick={(event) => { setDiscardAnchor(event.currentTarget); setCleanEmptyModalOpen(true); }}
                   className="hidden sm:inline-flex text-xs h-8 text-muted-foreground hover:text-destructive hover:border-destructive/40 border-border/70 cursor-pointer"
                 >
                   <Trash2 className="size-3.5 mr-1.5" />
@@ -621,7 +617,7 @@ export function DraftManagementModal({
                                   type="button"
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => setDraftToDiscard(d)}
+                                  onClick={(event) => { setDiscardAnchor(event.currentTarget); setDraftToDiscard(d); }}
                                   className="h-8 px-2 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                                 >
                                   <Trash2 className="size-3.5" />
@@ -685,22 +681,22 @@ export function DraftManagementModal({
       </Dialog>
 
       {/* Safety Confirmation Dialog for Discarding a Single Draft */}
-      <Dialog
+      <AlertDialog anchor={discardAnchor}
         open={Boolean(draftToDiscard)}
         onOpenChange={(isOpen) => !isOpen && setDraftToDiscard(null)}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
             <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-2">
               <AlertTriangle className="size-5" />
             </div>
-            <DialogTitle>Discard draft {draftToDiscard?.code || draftToDiscard?.number}?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Discard draft {draftToDiscard?.code || draftToDiscard?.number}?</AlertDialogTitle>
+            <AlertDialogDescription>
               All configured roles, lines, and justification text in this draft will be permanently deleted. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0 mt-3">
-            <Button
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0 mt-3">
+            <AlertDialogCancel asChild><Button
               type="button"
               variant="outline"
               disabled={isDiscarding}
@@ -708,7 +704,7 @@ export function DraftManagementModal({
               className="min-h-[40px] text-xs font-semibold cursor-pointer"
             >
               Cancel
-            </Button>
+            </Button></AlertDialogCancel>
             <Button
               type="button"
               variant="destructive"
@@ -718,24 +714,25 @@ export function DraftManagementModal({
             >
               {isDiscarding ? "Discarding..." : "Discard draft"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Safety Confirmation Dialog for Cleaning All Empty Drafts */}
-      <Dialog open={cleanEmptyModalOpen} onOpenChange={setCleanEmptyModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+      <AlertDialog anchor={discardAnchor} open={cleanEmptyModalOpen} onOpenChange={setCleanEmptyModalOpen}>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
             <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mb-2">
               <Trash2 className="size-5" />
             </div>
-            <DialogTitle>Clean up {emptyDraftsCount} empty drafts?</DialogTitle>
-            <DialogDescription>
+            <AlertDialogTitle>Clean up {emptyDraftsCount} empty drafts?</AlertDialogTitle>
+            <AlertDialogDescription>
               This will remove all blank drafts that have no justification text and no configured roles. Non-empty drafts will not be affected.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0 mt-3">
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0 mt-3">
             <Button
+              data-confirm-cancel=""
               type="button"
               variant="outline"
               disabled={isCleaningEmpty}
@@ -753,9 +750,9 @@ export function DraftManagementModal({
             >
               {isCleaningEmpty ? "Cleaning..." : "Remove empty drafts"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

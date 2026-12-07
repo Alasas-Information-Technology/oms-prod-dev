@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { X, AlertTriangle, AlertCircle, Layers, Check, Plus } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { X, AlertCircle, Layers, Check, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { useConfirm } from "@/hooks/use-confirm";
 import { Button } from "@/components/ui/button";
 import type { Line } from "@/lib/requisition/types";
 
@@ -25,15 +26,14 @@ export function LineEditorModalShell({
   triggerRef,
   children,
 }: LineEditorModalShellProps) {
-  const [showDiscardBar, setShowDiscardBar] = useState(false);
+  const confirm = useConfirm();
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Reset discard bar when modal opens
+  // Focus the close control when the editor opens
   useEffect(() => {
     if (open) {
       const timer = setTimeout(() => {
-        setShowDiscardBar(false);
         closeButtonRef.current?.focus();
       }, 50);
       return () => clearTimeout(timer);
@@ -48,23 +48,30 @@ export function LineEditorModalShell({
     }, 50);
   }, [onClose, triggerRef]);
 
-  // Attempt to close (guarded by unsaved changes)
-  const attemptClose = React.useCallback(() => {
-    if (hasUnsavedChanges) {
-      setShowDiscardBar(true);
-    } else {
+  const attemptClose = React.useCallback((anchor: HTMLElement | null) => {
+    if (!hasUnsavedChanges) {
       handleDismiss();
+      return;
     }
-  }, [hasUnsavedChanges, handleDismiss]);
+
+    confirm({
+      title: "Discard unsaved changes?",
+      description: "Your unsaved changes to this line will be lost.",
+      confirmLabel: "Discard",
+      cancelLabel: "Keep editing",
+      variant: "destructive",
+    }, handleDismiss)(anchor);
+  }, [confirm, handleDismiss, hasUnsavedChanges]);
 
   // Esc Key and Scrim Handling
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('[role="alertdialog"]'))) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        attemptClose();
+        attemptClose(null);
       }
 
       // Simple focus trap
@@ -139,6 +146,7 @@ export function LineEditorModalShell({
 
   return (
     <AnimatePresence>
+      {open && <div key="line-editor-scrim" className="touch-sheet-scrim fixed inset-0 z-50 bg-black/40" aria-hidden="true" onClick={() => attemptClose(null)} />}
       {open && (
         <motion.div
           key="line-editor-modal"
@@ -149,7 +157,7 @@ export function LineEditorModalShell({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.985, y: 16 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 flex flex-col bg-card dark:bg-background text-foreground"
+          className="touch-sheet touch-sheet-tall fixed inset-0 z-50 flex flex-col bg-card dark:bg-background text-foreground"
         >
           {/* Subtle Top Multi-Color Brand Trim */}
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-secondary via-accent to-primary z-20 pointer-events-none" />
@@ -157,7 +165,7 @@ export function LineEditorModalShell({
           {/* Scrim (kept for test compatibility) */}
           <div
             data-testid="modal-scrim"
-            onClick={attemptClose}
+            onClick={() => attemptClose(null)}
             className="sr-only"
             aria-hidden="true"
           />
@@ -167,46 +175,6 @@ export function LineEditorModalShell({
             ref={modalRef}
             className="relative z-10 flex flex-col w-full h-full bg-card dark:bg-background text-foreground overflow-hidden"
           >
-            {/* Inline Discard Bar (Esc / Cancel guard) */}
-            <AnimatePresence>
-              {showDiscardBar && (
-                <motion.div
-                  key="inline-discard-bar"
-                  data-testid="inline-discard-bar"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="bg-amber-500/10 border-b border-amber-500/30 px-6 sm:px-10 py-3 text-xs sm:text-sm text-foreground shrink-0 overflow-hidden"
-                >
-                  <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <AlertTriangle className="size-4.5 text-amber-500 shrink-0" />
-                      <span className="font-semibold">Discard unsaved changes?</span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={handleDismiss}
-                        className="h-8 px-3.5 text-xs font-semibold rounded-lg cursor-pointer transition-transform active:scale-95"
-                      >
-                        Discard
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setShowDiscardBar(false)}
-                        className="h-8 px-3.5 text-xs font-semibold rounded-lg cursor-pointer transition-transform active:scale-95"
-                      >
-                        Keep editing
-                      </Button>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
             {/* Modal Header */}
             <motion.header
               initial={{ opacity: 0, y: -6 }}
@@ -247,7 +215,7 @@ export function LineEditorModalShell({
                     ref={closeButtonRef}
                     variant="ghost"
                     size="icon"
-                    onClick={attemptClose}
+                    onClick={(event) => attemptClose(event.currentTarget)}
                     className="size-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-all duration-200 hover:rotate-90 hover:scale-110 active:scale-90"
                     aria-label="Close line editor"
                   >
@@ -287,17 +255,17 @@ export function LineEditorModalShell({
               transition={{ duration: 0.2, delay: 0.04, ease: "easeOut" }}
               className="px-6 sm:px-10 py-4.5 border-t border-border/70 bg-card/95 backdrop-blur shrink-0 shadow-2xs"
             >
-              <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
+              <div className="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={attemptClose}
+                  onClick={(event) => attemptClose(event.currentTarget)}
                   className="min-h-[46px] px-5 text-sm font-semibold rounded-xl cursor-pointer transition-all active:scale-95 hover:bg-muted"
                 >
                   Cancel
                 </Button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"

@@ -179,13 +179,13 @@ export function DocumentTypesWorkspace() {
   return (
     <div className={settingsWorkspaceClass} data-testid="document-types-workspace">
       <SettingsHeading
-        title="Document types registry"
+        title="Workforce Document types"
         description="Manage employee document categories, onboarding rules, date extraction, and expiry alerts."
         action={<Button className="bg-foreground text-background hover:bg-foreground/90" onClick={handleOpenAdd} data-testid="add-document-type-btn"><Plus aria-hidden="true" />Add document type</Button>}
       />
 
       <div className={settingsColumnsClass}>
-        <section aria-label="Document type registry" className="min-w-0 space-y-4">
+        <section aria-label="Employee Document type" className="min-w-0 space-y-4">
           <div role="group" aria-label="Document type filters" className={settingsToolbarClass}>
             <div className="relative min-w-0 basis-full sm:basis-48 sm:grow">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -223,7 +223,7 @@ export function DocumentTypesWorkspace() {
                   const category = CATEGORY_LABELS[type.category] ?? CATEGORY_LABELS.OTHER;
                   const onboarding = type.requirementLevel !== "MANDATORY" ? "Optional"
                     : type.requirementCode === "IDENTITY_CARD" ? "Identity card required"
-                    : type.requirementCode === "PASSPORT" ? "Passport required" : "Mandatory";
+                      : type.requirementCode === "PASSPORT" ? "Passport required" : "Mandatory";
                   const appliesTo = type.appliesTo === "FAMILY" ? "Family only"
                     : type.appliesTo === "BOTH" ? "Employees and family" : "Employees only";
                   const extractor = type.extractorCode === "UAE_EID" ? "Emirates ID (AI)"

@@ -995,60 +995,19 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
     groupLabel: "Settings",
     isPermitted: (ctx) =>
       isSuperAdmin(ctx) ||
-      userHasRole(ctx.roles, [
-        "SYSTEM_ADMIN",
-        "ADMIN",
-        "SUPER_ADMIN",
-        "HR_SPECIALIST",
-        "HR_MANAGER",
-        "FINANCE_MANAGER",
-        "EXECUTIVE",
-        "MANAGER",
-      ]) ||
-      userHasPermission(
-        ctx.permissions,
-        "APPROVAL_DESIGN_VIEW"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "APPROVAL_DESIGN_MANAGE"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "REQUISITION.VIEW"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "SECURITY.VIEW"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "EMPLOYEE_DOCUMENT_TYPE_MANAGE"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "EMPLOYEE_FILES_ADMIN"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "SOURCING_SETTINGS_MANAGE"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "SOURCING_VIEW_ALL"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "JOB_DESCRIPTION_MANAGE"
-      ) ||
-      userHasPermission(
-        ctx.permissions,
-        "FUNCTIONAL_AREA_MANAGE"
-      ),
+      userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER", "EXECUTIVE", "MANAGER"]) ||
+      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
+      userHasPermission(ctx.permissions, "APPROVAL_DESIGN_MANAGE") ||
+      userHasPermission(ctx.permissions, "REQUISITION.VIEW") ||
+      userHasPermission(ctx.permissions, "SECURITY.VIEW") ||
+      userHasPermission(ctx.permissions, "EMPLOYEE_DOCUMENT_TYPE_MANAGE") ||
+      userHasPermission(ctx.permissions, "EMPLOYEE_FILES_ADMIN") ||
+      userHasPermission(ctx.permissions, "SOURCING_SETTINGS_MANAGE") ||
+      userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL") ||
+      userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REQUIREMENTS_MANAGE") ||
+      userHasPermission(ctx.permissions, "JOB_DESCRIPTION_MANAGE") ||
+      userHasPermission(ctx.permissions, "FUNCTIONAL_AREA_MANAGE") ||
+      userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),
     items: [
       {
         id: "nav-settings-group",
@@ -1203,15 +1162,20 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         icon: Settings,
         items: [
           {
-            id: "sub-functional-areas-settings",
-            title: "Functional areas",
-            url: "/app/settings/functional-areas",
+            id: "sub-kscr-job-families",
+            title: "Job families",
+            url: "/app/settings/job-families",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
-              userHasPermission(
-                ctx.permissions,
-                "FUNCTIONAL_AREA_MANAGE"
-              ),
+              userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),
+          },
+          {
+            id: "sub-kscr-job-profiles",
+            title: "Job profiles",
+            url: "/app/settings/job-profiles",
+            isPermitted: (ctx) =>
+              isSuperAdmin(ctx) ||
+              userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),
           },
         ],
       },

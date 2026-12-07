@@ -3,14 +3,7 @@
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, ToasterProps, toast as sonnerToast } from "sonner";
 
-/**
- * Skeuomorphic Accessible Toaster (Spec Section 5 & 8)
- *
- * Rules:
- * 1. Minimum auto-dismiss time is 8 seconds (8000ms).
- *    Never auto-dismiss in under 8 seconds so slower readers have sufficient time.
- * 2. Visual styling uses squared edges (--radius-md: 4px) and high-contrast text.
- */
+/** The shared notification surface mounted by the root application providers. */
 const Toaster = ({ duration, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 
@@ -20,11 +13,14 @@ const Toaster = ({ duration, ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      className="toaster group font-sans"
+      className="app-toaster group font-sans"
+      containerAriaLabel="Notifications"
+      closeButton
       duration={resolvedDuration}
       toastOptions={{
         duration: resolvedDuration,
-        className: "font-sans text-[16px] rounded-md shadow-md border",
+        className: "font-sans",
+        closeButtonAriaLabel: "Dismiss notification",
       }}
       style={
         {

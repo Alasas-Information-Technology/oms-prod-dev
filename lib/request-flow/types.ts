@@ -68,7 +68,7 @@ export interface RequestCatalog {
   routes: ContractRoute[];
   levels: LevelOption[];
   locations: LocationOption[];
-  functionalAreas: AreaOption[];
+  functionalAreas?: AreaOption[];
   areas?: AreaOption[];
   workTypes: MasterOption[];
   speeds: MasterOption[];
@@ -179,6 +179,7 @@ export interface BudgetOptionsResult {
   fullCostMonths: number | null;
   reserveMonths: number | null;
   resources: number;
+  gradeFromProfile?: boolean;
   grades: BudgetOptionGrade[];
   fiscalYear: string;
   lines: BudgetOptionLine[];
@@ -273,6 +274,7 @@ export interface SavedBudgetGradeDetail {
 export interface SavedBudgetDetail {
   fundingType: FundingType | null;
   additionalBudgetReason: string | null;
+  gradeFromProfile?: boolean;
   cost: import('./budget-cost').BudgetCostResult;
   lines: SavedBudgetLineDetail[];
   grades?: SavedBudgetGradeDetail[];
@@ -290,8 +292,67 @@ export interface JobDescriptionStandard {
   requirements: string;
 }
 
+export interface RequestJobFamilyItem {
+  jobFamilyId: string;
+  familyCode: string;
+  familyName: string;
+  ownerUnitName: string | null;
+  hasJobDescription: boolean;
+}
+
+export interface RequestJobFamiliesResponse {
+  scope: 'MY_UNITS' | 'ALL';
+  items: RequestJobFamilyItem[];
+  noneText: string | null;
+}
+
+export interface RequestJobProfileItem {
+  salaryGradeId: string;
+  profileCode: string | null;
+  profileName: string | null;
+  jobLevel: {
+    designationId: string;
+    name: string;
+  };
+  grade: {
+    gradeId: string;
+    gradeCode: string;
+  };
+  salaryMin: number;
+  salaryMax: number;
+  salaryText: string;
+  category: {
+    categoryId: string;
+    code: string;
+  };
+  deployment: {
+    deploymentId: string;
+    name: string;
+  };
+}
+
+export interface RequestJobProfilesResponse {
+  items: RequestJobProfileItem[];
+  noneText: string | null;
+}
+
+export interface JobProfileSummary {
+  salaryGradeId: string;
+  profileCode: string | null;
+  profileName: string | null;
+}
+
 export interface WizardJobDescription {
-  standard: JobDescriptionStandard | null;
+  standard: {
+    jobFamilyId?: string;
+    jdId?: string;
+    versionNo: number;
+    text?: string;
+    title?: string;
+    summary?: string;
+    responsibilities?: string;
+    requirements?: string;
+  } | null;
   missingText: string | null;
   additionalMinChars: number;
   additionalText?: string;
@@ -309,8 +370,18 @@ export interface RequestPage {
   resumeStep?: number;
   role: RequestRole | null;
   roleName?: string | null;
+  roleText?: string | null;
   jobFamilyId?: string | null;
   functionalAreaSource?: 'AUTO' | 'MANUAL' | null;
+  jobFamilySource?: 'AUTO' | 'MANUAL' | null;
+  salaryGradeId?: string | null;
+  jobProfile?: JobProfileSummary | null;
+  jobProfileSource?: 'AUTO' | 'MANUAL' | null;
+  oldDraftProfilePrompt?: string | null;
+  scoringReadiness?: {
+    ready: boolean;
+    message: string | null;
+  } | null;
   jd?: WizardJobDescription | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
@@ -331,6 +402,8 @@ export interface RequestPage {
   budget?: SavedBudgetDetail | null;
   status: string;
   statusLabel: string;
+  adviceMix?: RequestAdviceMix | null;
+  adviceDecisionText?: string | null;
   canEdit: boolean;
   canWithdraw: boolean;
   nextAction: string;
@@ -450,6 +523,7 @@ export interface AutosaveDraftInput {
   wizardStep: number;
   designationId?: string | null;
   jobFamilyId?: string | null;
+  salaryGradeId?: string | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
   durationUnit?: 'WEEK' | 'MONTH' | null;
@@ -465,6 +539,11 @@ export interface AutosaveDraftResult {
   version: number;
   wizardStep: number;
   savedAt: string;
+  jobFamilyId?: string | null;
+  jobFamilySource?: 'AUTO' | 'MANUAL' | null;
+  salaryGradeId?: string | null;
+  jobProfileSource?: 'AUTO' | 'MANUAL' | null;
+  profile?: RequestJobProfileItem | null;
   budgetCleared?: boolean;
   jdNote?: string | null;
 }
@@ -576,12 +655,96 @@ export interface RoutePreview {
 
 export type AdviceDecision = 'FOLLOW_ADVICE' | 'KEEP_ASKED' | 'CHOOSE_OTHER' | 'NO_ADVICE';
 
+export type MixParamCode =
+  | 'ROUTE'
+  | 'SPEED'
+  | 'HOURS'
+  | 'SITUATION'
+  | 'DURATION'
+  | 'PEOPLE'
+  | 'COST_BASIS';
+
+export type MixPick = 'YOURS' | 'FLEXIS' | 'OTHER';
+
+/** One row of "Build your request" (revision 6 X1). */
+export interface AdviceMixRow {
+  param: MixParamCode;
+  label: string;
+  yourText: string;
+  adviceText: string | null;
+  reason: string | null;
+  choosable: boolean;
+  pick: MixPick | null;
+  finalText: string;
+  otherRouteCode: string | null;
+  source: 'REQUESTER' | 'FLEXIS' | 'SAME' | 'OTHER';
+  yourValue: string | null;
+  adviceValue: string | null;
+  finalValue: string;
+}
+
+/** The live summary under the table (X5), all amounts in fils from the server. */
+export interface AdviceMixSummary {
+  finalRouteCode: string;
+  finalRouteFitPct: number | null;
+  costBeforeMinor: number | null;
+  costAfterMinor: number | null;
+  budgetEffect: 'COVERED' | 'SHORTFALL' | 'AUTO_REFILL';
+  budgetEffectText: string;
+  shortfallMinor: number;
+  approvalSteps: Array<{
+    stage?: number;
+    stepKey?: string;
+    name: string;
+    state?: string;
+    approverName: string | null;
+  }>;
+  noteShown: boolean;
+  adviceDecision: 'FOLLOWED' | 'MIXED' | 'OVERRIDDEN';
+}
+
+export interface AdviceMix {
+  adviceId: string;
+  stale?: boolean;
+  rows: AdviceMixRow[];
+  adviceDecision: 'FOLLOWED' | 'MIXED' | 'OVERRIDDEN' | null;
+  noteShown: boolean;
+  summary: AdviceMixSummary | null;
+}
+
+/** One row of the approver's three columns (revision 6, section 4). */
+export interface RequestAdviceMixRow {
+  label: string;
+  requesterText: string;
+  adviceText: string | null;
+  finalText: string;
+  sourceText: string;
+  overruled: boolean;
+}
+
+export interface RequestAdviceMix {
+  rows: RequestAdviceMixRow[];
+  decisionText: string;
+  takenText: string | null;
+  note: string | null;
+  fitText: string | null;
+  reasons: string[];
+}
+
+export interface AdviceMixSaveInput {
+  adviceId: string;
+  rows?: Array<{ param: MixParamCode; pick: MixPick; otherRouteCode?: string | null }>;
+  pickAll?: 'FLEXIS' | 'YOURS';
+}
+
 export interface RouteSubmission {
   expectedVersion: number;
   adviceId: string | null;
   decision: AdviceDecision;
   routeCode: string;
   reason: string | null;
+  /** S1.9: the approvers' note, saved with the route choice. */
+  note?: string | null;
 }
 
 export interface RouteSubmissionResult {

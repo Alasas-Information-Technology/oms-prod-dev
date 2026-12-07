@@ -8,9 +8,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/sonner";
 import { RequisitionDraftsDialog } from "./RequisitionDraftsDialog";
 
 // The dialog tests exercise loading behavior independently of the canvas animation.
+vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@/components/ui/ai-orb", () => ({ default: () => null }));
 
 const api = vi.hoisted(() => ({
@@ -135,12 +137,14 @@ describe("RequisitionDraftsDialog", () => {
     fireEvent.click(await screen.findByLabelText("Select REQ-RECENT"));
     fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
     expect(props.onOpenChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
 
     completeDeletion();
-    await screen.findByText("1 draft deleted");
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("1 draft deleted"));
     await waitFor(() => expect(props.onDraftsChange).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(props.onOpenChange).toHaveBeenCalledWith(false);
@@ -152,7 +156,7 @@ describe("RequisitionDraftsDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
 
-    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Delete selected" }),

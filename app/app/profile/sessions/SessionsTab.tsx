@@ -163,11 +163,10 @@ export function SessionsTab({
             label: "Terminate",
             icon: <Icon icon="mdi:trash-can-outline" width={14} height={14} />,
             variant: "destructive",
-            onClick: (row) => {
+            onClick: (row, anchor) => {
                 // Skip current session
                 if (row.isCurrentSession) return;
 
-                // confirm() returns a () => void — call it immediately to open the dialog
                 confirm(
                     {
                         title: "Terminate Session",
@@ -177,7 +176,7 @@ export function SessionsTab({
                         variant: "destructive",
                     },
                     () => onTerminate(String(row.loginSessionId)),
-                )(); // <-- immediately invoke the returned () => void
+                )(anchor);
             },
         },
     ];

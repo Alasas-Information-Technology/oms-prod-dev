@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type Settings = Definition["settings"];
 export function ApprovalRules({ settings, catalog, update, issues }: {
   settings: Settings; catalog: Catalog; update?: (patch: Partial<Settings>) => void; issues: Issue[];
 }) {
+  const confirm = useConfirm();
   const [material, setMaterial] = useState<string[]>();
   const [open, setOpen] = useState(false);
   const fields = catalog.fields.filter(({ material }) => material);
@@ -34,9 +36,11 @@ export function ApprovalRules({ settings, catalog, update, issues }: {
     { key: "skipSelf", label: "Skip the requester" },
     { key: "skipDuplicates", label: "Skip people already asked" },
   ] as const;
-  const close = () => {
-    if (material && JSON.stringify(material) !== JSON.stringify(settings.materialFields) && !window.confirm("Discard changes to important fields?")) return;
-    setOpen(false);
+  const close = (anchor?: HTMLElement | null) => {
+    const discard = () => setOpen(false);
+    if (material && JSON.stringify(material) !== JSON.stringify(settings.materialFields)) {
+      confirm({ title: "Discard changes to important fields?", description: "Your unsaved selections will be lost.", confirmLabel: "Discard", variant: "destructive" }, discard)(anchor);
+    } else discard();
   };
   return <section aria-label="Rules" className="rounded-xl border border-border bg-card p-4 sm:p-5">
     <h2 className="text-lg font-semibold">Rules</h2>
@@ -59,7 +63,7 @@ export function ApprovalRules({ settings, catalog, update, issues }: {
               <Checkbox checked={material?.includes(path) ?? false} onCheckedChange={(checked) =>
                 setMaterial((current) => checked ? [...(current ?? []), path] : current?.filter((item) => item !== path))} />{label}
             </label>)}</div>
-            <DialogFooter><Button variant="outline" className={controlSize} onClick={close}>Cancel</Button>
+            <DialogFooter><Button variant="outline" className={controlSize} onClick={(event) => close(event.currentTarget)}>Cancel</Button>
               <Button className={controlSize} onClick={() => { if (material) update({ materialFields: material }); setOpen(false); }}>Save</Button></DialogFooter>
           </DialogContent>
         </Dialog>}

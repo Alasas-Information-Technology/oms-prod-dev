@@ -20,13 +20,13 @@ import {
   RejectionReason,
 } from "@/src/types/interview-evaluation";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { formatAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -168,15 +168,15 @@ export function EvaluationSubmitConfirmationContent({
 
   return (
     <>
-      <DialogHeader className="space-y-1">
-        <DialogTitle className="text-base font-bold flex items-center gap-2">
+      <AlertDialogHeader className="space-y-1">
+        <AlertDialogTitle className="text-base font-bold flex items-center gap-2">
           <Lock className="size-4 text-primary" />
           <span>Confirm evaluation submission</span>
-        </DialogTitle>
-        <DialogDescription className="text-xs text-muted-foreground">
+        </AlertDialogTitle>
+        <AlertDialogDescription className="text-xs text-muted-foreground">
           Please review the evaluation summary before recording the final submission.
-        </DialogDescription>
-      </DialogHeader>
+        </AlertDialogDescription>
+      </AlertDialogHeader>
 
         {/* ── Summary Card ── */}
         <div className="space-y-3 p-4 rounded-lg bg-muted/40 border border-border/80 text-xs">
@@ -311,8 +311,8 @@ export function EvaluationSubmitConfirmationContent({
         )}
 
         {/* ── Footer Actions ── */}
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
+        <AlertDialogFooter className="gap-2 sm:gap-0">
+          <Button data-confirm-cancel=""
             type="button"
             variant="ghost"
             size="sm"
@@ -340,7 +340,7 @@ export function EvaluationSubmitConfirmationContent({
               <span>Confirm & Submit</span>
             )}
           </Button>
-        </DialogFooter>
+        </AlertDialogFooter>
     </>
   );
 }
@@ -359,14 +359,14 @@ export function EvaluationSubmitConfirmationModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !rest.isSubmitting && !open && onClose()}>
-      <DialogContent className="max-w-lg p-6 sm:p-7 gap-5">
+    <AlertDialog open={isOpen} onOpenChange={(open) => !rest.isSubmitting && !open && onClose()}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-lg p-6 sm:p-7 gap-5">
         <EvaluationSubmitConfirmationContent
           {...rest}
           onClose={onClose}
           onSubmit={handleSubmitClick}
         />
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

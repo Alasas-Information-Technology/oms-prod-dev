@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { Edit, Copy, Trash2 } from "lucide-react";
@@ -23,6 +24,13 @@ export function EntryCard({
   summaryFields = [],
   statusChips = [],
 }: EntryCardProps) {
+  const confirm = useConfirm();
+  const confirmRemove = confirm({
+    title: "Remove this entry?",
+    description: "This entry will be removed from the form.",
+    confirmLabel: "Remove entry",
+    variant: "destructive",
+  }, onRemove);
   const [showActions, setShowActions] = React.useState(false);
 
   // Build summary line from key fields
@@ -51,9 +59,7 @@ export function EntryCard({
       onKeyDown={(e) => {
         if (e.key === "Delete" && !disabled) {
           e.preventDefault();
-          if (confirm("Remove this entry?")) {
-            onRemove();
-          }
+          confirmRemove(e.currentTarget);
         }
         if (e.key === "Enter" && e.ctrlKey && !disabled) {
           e.preventDefault();
@@ -114,11 +120,7 @@ export function EntryCard({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (confirm("Remove this entry?")) {
-                    onRemove();
-                  }
-                }}
+                onClick={confirmRemove}
                 className="p-1.5 rounded-md hover:bg-rose-50 text-slate-600 hover:text-rose-700 transition-colors"
                 title="Remove"
                 aria-label="Remove entry"

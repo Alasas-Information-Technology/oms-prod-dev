@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
@@ -17,14 +18,7 @@ import { isDateInFuture, requestReadiness } from "@/lib/requisition/services";
 import { getBudgetLines, enrichRequestLines } from "@/lib/requisition/adapters";
 import type { Request, BudgetLineOption } from "@/lib/requisition/types";
 import { useRequisitionDevRole } from "@/components/oms/requests/foundation/requisition-dev-role.context";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
@@ -748,16 +742,16 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
       </NewRequisitionShell>
 
       {/* Cancel Confirmation Modal: Keep as draft / Discard / Keep editing (§7) */}
-      <Dialog open={cancelModalOpen} onOpenChange={setCancelModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Keep as draft?</DialogTitle>
-            <DialogDescription>
+      <AlertDialog open={cancelModalOpen} onOpenChange={setCancelModalOpen}>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Keep as draft?</AlertDialogTitle>
+            <AlertDialogDescription>
               You have unsaved changes in this requisition. What would you like to do?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-end">
-            <Button
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:justify-end">
+            <Button data-confirm-cancel=""
               type="button"
               variant="outline"
               onClick={() => setCancelModalOpen(false)}
@@ -780,9 +774,9 @@ function RequestBuilderInner({ initialRequest }: RequestBuilderProps) {
             >
               Keep as draft
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Draft Management Module Modal */}
       <DraftManagementModal

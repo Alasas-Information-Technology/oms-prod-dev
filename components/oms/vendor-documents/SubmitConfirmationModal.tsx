@@ -2,13 +2,13 @@
 
 import { EnvelopeStatus } from "@/src/types/vendor-documents";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Send, FileCheck2, FileSignature, Receipt, Clock, User } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,17 +48,17 @@ export function SubmitConfirmationModalContent({
 
   return (
     <>
-      <DialogHeader className="space-y-1 text-left border-b border-border/50 pb-3">
+      <AlertDialogHeader className="space-y-1 text-left border-b border-border/50 pb-3">
         <div className="flex items-center gap-2">
           <Send className="size-4.5 text-teal-600 dark:text-teal-400" />
-          <DialogTitle className="text-base sm:text-lg font-semibold text-foreground">
+          <AlertDialogTitle className="text-base sm:text-lg font-semibold text-foreground">
             Confirm Submission to DIEZ
-          </DialogTitle>
+          </AlertDialogTitle>
         </div>
-        <DialogDescription className="text-xs text-muted-foreground">
+        <AlertDialogDescription className="text-xs text-muted-foreground">
           Please review the compliance summary before transmitting documents for DIEZ security and HR clearance.
-        </DialogDescription>
-      </DialogHeader>
+        </AlertDialogDescription>
+      </AlertDialogHeader>
 
       <div className="space-y-4 py-2 text-xs">
         {/* Restate Candidate per §5 Task 2 */}
@@ -146,8 +146,8 @@ export function SubmitConfirmationModalContent({
         </div>
       </div>
 
-      <DialogFooter className="flex items-center justify-between sm:justify-end gap-2 pt-2 border-t border-border/40">
-        <Button
+      <AlertDialogFooter className="flex items-center justify-between sm:justify-end gap-2 pt-2 border-t border-border/40">
+        <Button data-confirm-cancel=""
           type="button"
           variant="ghost"
           size="sm"
@@ -178,7 +178,7 @@ export function SubmitConfirmationModalContent({
             </>
           )}
         </Button>
-      </DialogFooter>
+      </AlertDialogFooter>
     </>
   );
 }
@@ -218,8 +218,8 @@ export function SubmitConfirmationModal({
   isSubmitting,
 }: SubmitConfirmationModalProps) {
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
-      <DialogContent className="sm:max-w-md bg-card border-border shadow-2xl">
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] sm:max-w-md bg-card border-border shadow-2xl">
         <SubmitConfirmationModalContent
           candidateName={candidateName}
           candidateRef={candidateRef}
@@ -233,7 +233,7 @@ export function SubmitConfirmationModal({
           onConfirmSubmit={onConfirmSubmit}
           isSubmitting={isSubmitting}
         />
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

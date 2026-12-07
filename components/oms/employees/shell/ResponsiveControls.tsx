@@ -200,7 +200,7 @@ export function MobileRailControl({
           aria-labelledby="mobile-steps-heading"
           className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in"
         >
-          <div className="w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-200">
+          <div className="touch-sheet w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-200">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3
@@ -320,7 +320,7 @@ export function MobileSummarySheet({
       aria-labelledby="summary-sheet-heading"
       className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-in fade-in"
     >
-      <div className="w-full max-h-[85vh] rounded-t-3xl border-t border-slate-200 bg-white p-5 shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-200">
+      <div className="touch-sheet w-full max-h-[85vh] rounded-t-3xl border-t border-slate-200 bg-white p-5 shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-200">
         {/* Sheet Top Grab Handle & Header */}
         <div className="w-12 h-1.5 rounded-full bg-slate-300 mx-auto mb-3" />
 

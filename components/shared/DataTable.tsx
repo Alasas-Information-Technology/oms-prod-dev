@@ -49,7 +49,7 @@ export interface ColumnDef<T = any> {
 export interface RowAction<T = any> {
   label: string | ((row: T) => string);
   icon?: ReactNode;
-  onClick: (row: T) => void;
+  onClick: (row: T, anchor?: HTMLElement) => void;
   variant?: "default" | "destructive";
   separator?: boolean;
 }
@@ -69,6 +69,7 @@ export interface DataTableProps<T = any> {
   onRowClick?: (row: T) => void;
   selectedRowKey?: string | null;
   isRowActive?: (row: T) => boolean;
+  renderCard?: (row: T, cell: (key: string) => ReactNode) => ReactNode;
 
   // Server-side / Manual Pagination Support
   manualPagination?: boolean;
@@ -105,6 +106,7 @@ export function DataTable<T = any>({
   onRowClick,
   selectedRowKey,
   isRowActive,
+  renderCard,
   manualPagination = false,
   pageCount,
   totalCount,
@@ -216,7 +218,7 @@ export function DataTable<T = any>({
           <div className={cn("flex justify-end pr-6")}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-muted shadow-2xs transition-colors cursor-pointer">
+                <Button aria-label="Row actions" variant="ghost" size="icon" className="size-7 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-surface-2 text-slate-600 dark:text-slate-300 hover:border-blue-200 hover:bg-blue-50 dark:hover:bg-muted shadow-2xs transition-colors cursor-pointer">
                   <MoreHorizontal size={14} />
                 </Button>
               </DropdownMenuTrigger>
@@ -225,7 +227,10 @@ export function DataTable<T = any>({
                   <div key={typeof action.label === "string" ? action.label : i}>
                     {action.separator && i > 0 && <DropdownMenuSeparator />}
                     <DropdownMenuItem
-                      onClick={() => action.onClick(row.original)}
+                      onClick={(event) => {
+                        const triggerId = event.currentTarget.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+                        action.onClick(row.original, triggerId ? document.getElementById(triggerId) ?? undefined : undefined);
+                      }}
                       className={cn(
                         "gap-2 text-sm cursor-pointer",
                         action.variant === "destructive" && "text-destructive focus:text-destructive"
@@ -358,7 +363,20 @@ export function DataTable<T = any>({
             : "rounded-2xl border border-slate-200 bg-white shadow-[0_4px_0_rgba(30,41,75,.035),0_12px_24px_rgba(30,41,75,.06)] dark:border-border dark:bg-card"
         )}
       >
-        <Table className="w-full border-collapse text-left">
+        {renderCard ? loading ? (
+          <p role="status" className="py-10 text-center text-sm text-muted-foreground">Loading records…</p>
+        ) : (
+          <ul className="space-y-2.5" aria-label="Records">
+            {table.getRowModel().rows.map((row) => (
+              <li key={row.id}>
+                {renderCard(row.original, (key) => {
+                  const cell = row.getVisibleCells().find(({ column }) => column.id === key);
+                  return cell && flexRender(cell.column.columnDef.cell, cell.getContext());
+                })}
+              </li>
+            ))}
+          </ul>
+        ) : <Table className="w-full border-collapse text-left">
           <TableHeader className="bg-[#e9effb] dark:bg-muted/45 border-b border-slate-200 dark:border-border sticky top-0 z-10">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="border-b border-slate-200 dark:border-border hover:bg-transparent">
@@ -489,14 +507,15 @@ export function DataTable<T = any>({
               </TableRow>
             )}
           </TableBody>
-        </Table>
+        </Table>}
 
         {/* Footer row with record count & pagination */}
         {!hidePagination && (
           <div
             className={cn(
               "px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-border flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400",
-              embedded ? "bg-transparent mt-auto" : "bg-white dark:bg-card"
+              renderCard ? "mt-3 px-0 [&_button]:size-11 [&_select]:h-11" :
+                embedded ? "bg-transparent mt-auto" : "bg-white dark:bg-card"
             )}
           >
             <div className="flex flex-wrap items-center gap-3">

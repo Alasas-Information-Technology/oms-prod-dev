@@ -144,6 +144,7 @@ export function BudgetPeriodTab({
 
   // Delete State
   const [deletingPeriod, setDeletingPeriod] = React.useState<IBudgetPeriod | null>(null);
+  const [deleteAnchor, setDeleteAnchor] = React.useState<HTMLElement>();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
@@ -495,8 +496,9 @@ export function BudgetPeriodTab({
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
+                            onClick={(event) => {
                               setDeletingPeriod(item);
+                              setDeleteAnchor(event.currentTarget);
                               setIsDeleteDialogOpen(true);
                             }}
                             className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
@@ -592,7 +594,7 @@ export function BudgetPeriodTab({
       />
 
       {/* Delete Confirmation Alert Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <AlertDialog anchor={deleteAnchor} open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Budget Period</AlertDialogTitle>

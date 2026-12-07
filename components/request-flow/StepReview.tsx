@@ -19,13 +19,16 @@ import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import AiOrb from '../ui/ai-orb';
 import { cn } from '@/lib/utils';
+import { Badge } from '../ui/badge';
 
 interface StepReviewProps {
   catalog: RequestCatalog;
   answers: Record<AnswerKey, ChosenAnswer | null>;
   role?: DesignationSummary | null;
+  roleText?: string | null;
   roleName?: string | null;
   jobFamilyId?: string | null;
+  hasJobProfile?: boolean;
   jd?: import('@/lib/request-flow/types').WizardJobDescription | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
@@ -171,6 +174,7 @@ export function StepReview({
   role,
   roleName,
   jobFamilyId,
+  hasJobProfile = false,
   jd,
   jdAdditionalText,
   durationValue,
@@ -240,9 +244,17 @@ export function StepReview({
         : answerValue(catalog, key, answers[key]);
       return [ANSWER_LABELS[key], durText, getAdvisedBrainValue(key, catalog, answers, advice)];
     }
+    const val = answerValue(catalog, key, answers[key]);
     return [
       ANSWER_LABELS[key],
-      answerValue(catalog, key, answers[key]),
+      hasJobProfile && (key === 'level' || key === 'location') ? (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span>{val}</span>
+          <Badge variant="secondary">From the job profile</Badge>
+        </span>
+      ) : (
+        val
+      ),
       getAdvisedBrainValue(key, catalog, answers, advice),
     ];
   });
@@ -307,7 +319,7 @@ export function StepReview({
           </header>
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
             {[
-              ['Functional area', functionalAreaName],
+              ['Job family', functionalAreaName],
               ['Positions', resources],
               ['Selected route', selectedRouteName],
               ['Time to start (from route)', timeToStart],
@@ -329,12 +341,16 @@ export function StepReview({
               <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1.5 text-xs" data-testid="review-jd-standard">
                 <p className="font-semibold text-muted-foreground">Standard</p>
                 {jd.standard ? (
-                  <>
-                    <p className="font-semibold text-foreground">{jd.standard.title}</p>
-                    <p className="text-foreground">{jd.standard.summary}</p>
-                    <p className="whitespace-pre-line text-foreground">{jd.standard.responsibilities}</p>
-                    <p className="whitespace-pre-line text-foreground">{jd.standard.requirements}</p>
-                  </>
+                  jd.standard.text ? (
+                    <p className="whitespace-pre-line text-foreground">{jd.standard.text}</p>
+                  ) : (
+                    <>
+                      <p className="font-semibold text-foreground">{jd.standard.title}</p>
+                      <p className="text-foreground">{jd.standard.summary}</p>
+                      <p className="whitespace-pre-line text-foreground">{jd.standard.responsibilities}</p>
+                      <p className="whitespace-pre-line text-foreground">{jd.standard.requirements}</p>
+                    </>
+                  )
                 ) : (
                   <p className="whitespace-pre-line text-foreground">{jd.standardText}</p>
                 )}

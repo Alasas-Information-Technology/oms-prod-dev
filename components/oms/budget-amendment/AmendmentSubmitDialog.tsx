@@ -3,13 +3,13 @@
 import * as React from "react";
 import { AlertTriangle, Clock, FileCheck, ShieldAlert, UserCheck, XCircle } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/budget/Amount";
 import { formatAmount } from "@/lib/money";
@@ -49,7 +49,7 @@ export interface AmendmentSubmitDialogProps
 }
 
 /**
- * Inner body of the Submit Confirmation Dialog.
+ * Inner body of the Submit Confirmation AlertDialog.
  * Exported separately so it can be rendered and verified in tests without Radix Portal SSR suppression.
  */
 export function AmendmentSubmitDialogContent({
@@ -102,20 +102,20 @@ export function AmendmentSubmitDialogContent({
 
   return (
     <div data-slot="amendment-submit-content" className="space-y-5">
-      <DialogHeader className="gap-1.5 text-left">
+      <AlertDialogHeader className="gap-1.5 text-left">
         <div className="flex items-center gap-2">
           <span className="p-1.5 rounded-md bg-primary/10 text-primary">
             <FileCheck className="size-4" aria-hidden="true" />
           </span>
-          <DialogTitle className="text-lg font-bold text-foreground">
+          <AlertDialogTitle className="text-lg font-bold text-foreground">
             Confirm Amendment Submission
-          </DialogTitle>
+          </AlertDialogTitle>
         </div>
-        <DialogDescription className="text-xs text-muted-foreground">
+        <AlertDialogDescription className="text-xs text-muted-foreground">
           Review the financial and approval parameters before submitting Candidate{" "}
           <span className="font-semibold text-foreground">{candidateRef}</span> ({position}).
-        </DialogDescription>
-      </DialogHeader>
+        </AlertDialogDescription>
+      </AlertDialogHeader>
 
       {/* ── Error Callouts (TASK 3) ── */}
       {submitError && (
@@ -370,9 +370,9 @@ export function AmendmentSubmitDialogContent({
         </span>
       </div>
 
-      {/* ── Dialog Footer ── */}
-      <DialogFooter className="gap-2 sm:gap-0 mt-2">
-        <Button
+      {/* ── AlertDialog Footer ── */}
+      <AlertDialogFooter className="gap-2 sm:gap-0 mt-2">
+        <Button data-confirm-cancel=""
           variant="ghost"
           size="sm"
           onClick={() => {
@@ -405,13 +405,13 @@ export function AmendmentSubmitDialogContent({
                 : "Confirm & submit"}
           </Button>
         )}
-      </DialogFooter>
+      </AlertDialogFooter>
     </div>
   );
 }
 
 /**
- * Submit Confirmation Dialog per BUDGET-AMENDMENT-UI.md Part 4 & BA6:
+ * Submit Confirmation AlertDialog per BUDGET-AMENDMENT-UI.md Part 4 & BA6:
  *
  * TASK 2 — Submit confirmation:
  *  - Shortfall amount (reusing Amount with T2 contrast)
@@ -432,16 +432,16 @@ export function AmendmentSubmitDialog({
   ...contentProps
 }: AmendmentSubmitDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent
         data-slot="amendment-submit-dialog"
-        className="max-w-xl p-6 sm:p-7 gap-5 max-h-[90vh] overflow-y-auto"
+        className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-xl p-6 sm:p-7 gap-5 max-h-[90vh] overflow-y-auto"
       >
         <AmendmentSubmitDialogContent
           {...contentProps}
           onClose={() => onOpenChange(false)}
         />
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

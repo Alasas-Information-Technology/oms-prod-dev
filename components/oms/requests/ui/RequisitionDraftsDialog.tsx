@@ -1,12 +1,13 @@
 "use client";
 
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAlert } from "@/hooks/use-alert";
+import { toast } from "@/components/ui/sonner";
 import {
   ArrowRight,
   CircleAlert,
-  CircleCheck,
   FileText,
   Search,
   Trash2,
@@ -103,7 +104,6 @@ function DraftList({
   const { alert, showAlert, dismissAlert } = useAlert();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
-  const cancelDeleteButtonRef = useRef<HTMLButtonElement>(null);
   const deleteSelectedButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -171,10 +171,6 @@ function DraftList({
         visibleSelectedCount > 0 && !allVisibleSelected;
   }, [visibleSelectedCount, allVisibleSelected]);
 
-  useEffect(() => {
-    if (isConfirmingDelete) cancelDeleteButtonRef.current?.focus();
-  }, [isConfirmingDelete]);
-
   function updateSelection(draftIds: string[], checked: boolean) {
     setSelectedDraftIds((previousSelectedIds) => {
       const nextSelectedIds = new Set(previousSelectedIds);
@@ -190,11 +186,6 @@ function DraftList({
     setSearchQuery("");
     setDesignationFilter("all");
     setActivityFilter("all");
-  }
-
-  function cancelDeleteConfirmation() {
-    setIsConfirmingDelete(false);
-    requestAnimationFrame(() => deleteSelectedButtonRef.current?.focus());
   }
 
   async function deleteSelected() {
@@ -227,7 +218,7 @@ function DraftList({
         description: `${failedDraftIds.size} ${failedDraftIds.size === 1 ? "draft remains" : "drafts remain"} selected. You can retry deletion.`,
       });
     } else {
-      showAlert({ tone: "success", title: deletedLabel });
+      toast.success(deletedLabel);
     }
 
     setIsDeleting(false);
@@ -377,9 +368,6 @@ function DraftList({
       className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[58rem] sm:p-0 rounded-2xl focus:outline-none [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100 motion-reduce:animate-none"
       onEscapeKeyDown={(event) => {
         if (isDeleting || isConfirmingDelete) event.preventDefault();
-        if (isConfirmingDelete && !isDeleting) {
-          cancelDeleteConfirmation();
-        }
       }}
       onInteractOutside={(event) => {
         if (isDeleting || isConfirmingDelete) event.preventDefault();
@@ -492,14 +480,10 @@ function DraftList({
       <footer className="shrink-0 border-t-2 border-border bg-muted px-4 py-3 sm:px-6">
         {alert && (
           <Alert
-            role={alert.tone === "error" ? "alert" : "status"}
-            className={`mb-3 pr-14 ${alert.tone === "error" ? "border-danger/40 bg-danger/10" : "border-success/40 bg-success/10"}`}
+            role="alert"
+            className="mb-3 border-danger/40 bg-danger/10 pr-14"
           >
-            {alert.tone === "error" ? (
-              <CircleAlert className="text-danger" aria-hidden="true" />
-            ) : (
-              <CircleCheck className="text-success" aria-hidden="true" />
-            )}
+            <CircleAlert className="text-danger" aria-hidden="true" />
             <AlertTitle>{alert.title}</AlertTitle>
             {alert.description && (
               <AlertDescription>{alert.description}</AlertDescription>
@@ -515,59 +499,54 @@ function DraftList({
             </Button>
           </Alert>
         )}
-        {isConfirmingDelete ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm">
-              Permanently delete {selectedDraftIds.size}{" "}
-              {selectedDraftIds.size === 1 ? "draft" : "drafts"}?
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
+            {selectionSummary}
+          </p>
+          {selectedDraftIds.size > 0 && (
             <div className="flex flex-wrap gap-2">
               <Button
-                ref={cancelDeleteButtonRef}
-                variant="outline"
-                disabled={isDeleting}
-                onClick={cancelDeleteConfirmation}
+                variant="ghost"
+                onClick={() => setSelectedDraftIds(new Set())}
               >
-                Cancel
+                Clear selection
               </Button>
               <Button
+                ref={deleteSelectedButtonRef}
                 variant="destructive"
                 disabled={isDeleting}
-                onClick={() => void deleteSelected()}
+                onClick={() => {
+                  dismissAlert();
+                  setIsConfirmingDelete(true);
+                }}
               >
-                {isDeleting ? "Deleting…" : "Confirm deletion"}
+                <Trash2 aria-hidden="true" /> Delete selected
               </Button>
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p aria-live="polite" className="text-sm text-muted-foreground">
-              {selectionSummary}
-            </p>
-            {selectedDraftIds.size > 0 && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => setSelectedDraftIds(new Set())}
-                >
-                  Clear selection
-                </Button>
-                <Button
-                  ref={deleteSelectedButtonRef}
-                  variant="destructive"
-                  disabled={!selectedDraftIds.size}
-                  onClick={() => {
-                    dismissAlert();
-                    setIsConfirmingDelete(true);
-                  }}
-                >
-                  <Trash2 aria-hidden="true" /> Delete selected
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </footer>
+      <AlertDialog
+        anchor={deleteSelectedButtonRef.current}
+        tone="destructive"
+        open={isConfirmingDelete}
+        onOpenChange={(open) => { if (!isDeleting) setIsConfirmingDelete(open); }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete selected drafts?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Permanently delete {selectedDraftIds.size} {selectedDraftIds.size === 1 ? "draft" : "drafts"} and their contents.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <Button variant="destructive" disabled={isDeleting} onClick={() => void deleteSelected()}>
+              {isDeleting ? "Deleting…" : "Confirm deletion"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DialogContent>
   );
 }

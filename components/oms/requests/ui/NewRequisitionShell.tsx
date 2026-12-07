@@ -1,14 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useConfirm } from "@/hooks/use-confirm";
 import {
   Popover,
   PopoverContent,
@@ -123,10 +116,9 @@ export function NewRequisitionShell({
   linesCount,
   children,
 }: NewRequisitionShellProps) {
-  const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const confirm = useConfirm();
   const [draftsPopoverOpen, setDraftsPopoverOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [confirmDiscardActive, setConfirmDiscardActive] = useState(false);
   const [deletedDraftIds, setDeletedDraftIds] = useState<string[]>([]);
 
   const visibleOtherDrafts = otherDrafts.filter((d) => !deletedDraftIds.includes(d.id));
@@ -145,13 +137,7 @@ export function NewRequisitionShell({
     }
   };
 
-  const handleConfirmDiscard = () => {
-    setDiscardModalOpen(false);
-    onDiscardDraft?.();
-  };
-
-  const handleDeleteOtherDraft = async (d: Request, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDeleteOtherDraft = async (d: Request) => {
     try {
       const uId = d.requestorId || "usr-omar";
       await localDraftRepository.discard(d.id, uId);
@@ -163,7 +149,6 @@ export function NewRequisitionShell({
   };
 
   const handleDiscardActiveDraft = async () => {
-    setConfirmDiscardActive(false);
     setDraftsPopoverOpen(false);
     await onDiscardDraft?.();
   };
@@ -616,7 +601,15 @@ export function NewRequisitionShell({
                                   type="button"
                                   size="icon"
                                   variant="ghost"
-                                  onClick={(e) => handleDeleteOtherDraft(d, e)}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    confirm({
+                                      title: `Discard draft ${d.code || d.number}?`,
+                                      description: "The saved draft and its contents will be permanently deleted.",
+                                      confirmLabel: "Discard draft",
+                                      variant: "destructive",
+                                    }, () => handleDeleteOtherDraft(d))(event);
+                                  }}
                                   className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                                   title={`Delete draft ${d.code || d.number}`}
                                 >
@@ -653,52 +646,27 @@ export function NewRequisitionShell({
                     </div>
                   )}
 
-                  {/* Discard Active Draft Action with Working Inline Confirmation */}
                   {onDiscardDraft && (
-                    confirmDiscardActive ? (
-                      <div className="p-3.5 bg-destructive/10 border-t border-destructive/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-destructive">
-                          <AlertTriangle className="size-4 shrink-0" />
-                          <span>Permanently delete active draft?</span>
-                        </div>
-                        <div className="flex items-center gap-2 justify-end shrink-0">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setConfirmDiscardActive(false)}
-                            className="h-8 px-3 text-xs text-muted-foreground hover:text-foreground cursor-pointer rounded-lg"
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={handleDiscardActiveDraft}
-                            className="h-8 px-3.5 text-xs font-bold cursor-pointer rounded-lg shadow-sm"
-                          >
-                            Yes, discard
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="p-3 bg-muted/10 border-t border-border/60 flex items-center justify-between">
-                        <span className="text-xs text-muted-foreground">
-                          Permanently delete active draft:
-                        </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setConfirmDiscardActive(true)}
-                          className="h-8 px-3 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive font-semibold cursor-pointer flex items-center gap-1.5 rounded-lg"
-                        >
-                          <Trash2 className="size-3.5 text-destructive" />
-                          <span>Discard draft</span>
-                        </Button>
-                      </div>
-                    )
+                    <div className="p-3 bg-muted/10 border-t border-border/60 flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">
+                        Permanently delete active draft:
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={confirm({
+                          title: "Discard the active draft?",
+                          description: "All changes in this requisition draft will be permanently deleted.",
+                          confirmLabel: "Yes, discard",
+                          variant: "destructive",
+                        }, handleDiscardActiveDraft)}
+                        className="h-8 px-3 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive font-semibold cursor-pointer flex items-center gap-1.5 rounded-lg"
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                        <span>Discard draft</span>
+                      </Button>
+                    </div>
                   )}
                 </PopoverContent>
               </Popover>
@@ -801,33 +769,7 @@ export function NewRequisitionShell({
         </div>
       </footer>
 
-      {/* Discard Confirmation Dialog */}
-      <Dialog open={discardModalOpen} onOpenChange={setDiscardModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Discard draft?</DialogTitle>
-            <DialogDescription>
-              All changes in this requisition draft will be permanently deleted. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => setDiscardModalOpen(false)}
-              className="min-h-[44px]"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmDiscard}
-              className="min-h-[44px]"
-            >
-              Discard draft
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }

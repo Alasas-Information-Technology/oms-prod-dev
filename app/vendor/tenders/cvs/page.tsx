@@ -157,7 +157,7 @@ export default function VendorMyCvsPage() {
                     <bdi>{item.fullName}</bdi>
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    <bdi>{item.designation}</bdi>
+                    <bdi>{item.roleText || item.designation}</bdi>
                   </p>
                 </div>
                 <span className="text-xs font-medium text-muted-foreground">

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdaptiveDialog } from "@/components/ui/adaptive-dialog";
 import * as React from "react";
 import { cn } from "@/components/ui/utils";
 import { ChevronDown } from "lucide-react";
@@ -97,10 +98,7 @@ export function MonthYearField({
 
       {/* Month/Year selector */}
       {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Month/Year selector"
+        <AdaptiveDialog open={open} onClose={() => setOpen(false)} label="Month/Year selector"
           className={cn(
             "absolute top-full w-full max-w-sm rounded-md border border-slate-300 bg-white shadow-lg z-10 mt-1 max-h-80 overflow-y-auto",
             "focus:outline-none",
@@ -200,7 +198,7 @@ export function MonthYearField({
               </button>
             </div>
           </div>
-        </div>
+        </AdaptiveDialog>
       )}
     </div>
   );

@@ -12,13 +12,13 @@ import {
   AlertCircle,
 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   InterviewProposedSlot,
@@ -118,24 +118,24 @@ export function SendConfirmationModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && !isSending && onClose()}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 gap-5">
-        <DialogHeader className="gap-1 border-b border-border pb-3">
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isSending && onClose()}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 gap-5">
+        <AlertDialogHeader className="gap-1 border-b border-border pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Send className="size-4 text-primary" />
-              <DialogTitle className="text-base font-semibold text-foreground">
+              <AlertDialogTitle className="text-base font-semibold text-foreground">
                 Confirm Interview Invitation
-              </DialogTitle>
+              </AlertDialogTitle>
             </div>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-sm bg-muted border border-border text-foreground">
               {candidateRef}
             </span>
           </div>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <AlertDialogDescription className="text-xs text-muted-foreground">
             Review the proposed interview details for {position} before sending via the vendor relay.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         {/* 1. Restatement of proposal details per Task 3 */}
         <div className="space-y-3 text-xs">
@@ -241,8 +241,8 @@ export function SendConfirmationModal({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
+        <AlertDialogFooter className="gap-2 sm:gap-0">
+          <Button data-confirm-cancel=""
             type="button"
             variant="outline"
             size="sm"
@@ -273,8 +273,8 @@ export function SendConfirmationModal({
               </>
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

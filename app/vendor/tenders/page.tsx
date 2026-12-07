@@ -195,7 +195,7 @@ export default function VendorTendersPage() {
                     </span>
                   </div>
                   <h2 className="text-base font-semibold text-[var(--text-primary)] lg:text-lg">
-                    <bdi>{item.designation}</bdi>
+                    <bdi>{item.roleText || item.designation}</bdi>
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
                     {item.positions} {item.positions === 1 ? "position" : "positions"}

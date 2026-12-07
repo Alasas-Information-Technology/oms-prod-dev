@@ -2,13 +2,13 @@
 
 import React, { useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Trash2, AlertCircle } from "lucide-react";
 import type { EmployeeDocumentItem } from "@/lib/employee-documents/types";
 import { endEmployeeDocument } from "@/lib/employee-documents/api";
@@ -76,20 +76,20 @@ export const RemoveDocumentModal: React.FC<RemoveDocumentModalProps> = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-        <DialogHeader className="space-y-2">
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] sm:max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <AlertDialogHeader className="space-y-2">
           <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-1">
             <Trash2 className="w-6 h-6" />
           </div>
-          <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          <AlertDialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
             Remove {document.displayName}?
-          </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 leading-relaxed">
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs text-slate-500 leading-relaxed">
             Are you sure you want to remove this document from the employee's active records?
             The file and version history remain preserved in archive storage for audit compliance.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         {errorMessage && (
           <div
@@ -104,8 +104,8 @@ export const RemoveDocumentModal: React.FC<RemoveDocumentModalProps> = ({
           </div>
         )}
 
-        <DialogFooter className="pt-4 flex items-center justify-end gap-2.5">
-          <button
+        <AlertDialogFooter className="pt-4 flex items-center justify-end gap-2.5">
+          <button data-confirm-cancel=""
             type="button"
             onClick={onClose}
             className="min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -120,9 +120,9 @@ export const RemoveDocumentModal: React.FC<RemoveDocumentModalProps> = ({
           >
             {isSubmitting ? "Removing..." : "Remove document"}
           </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };
 

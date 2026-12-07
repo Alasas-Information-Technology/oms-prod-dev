@@ -427,7 +427,7 @@ export function ReqSwitch({ checked, onChange, label = "Yes", offLabel = "No" }:
 export function ReqDialogPreview() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-card dark:bg-background w-full max-w-md rounded-lg shadow-lg border p-6">
+      <div className="touch-sheet overflow-y-auto bg-card dark:bg-background w-full max-w-md rounded-lg shadow-lg border p-6">
         <h2 className="text-lg font-semibold text-foreground mb-2">Send this request for approval?</h2>
         <p className="text-sm text-muted-foreground mb-6">
           This will send Line 1 to Sarah Ahmed (Line Manager) for review. You can withdraw the line later if you need to make changes before HR approves it.

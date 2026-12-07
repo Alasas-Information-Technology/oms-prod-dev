@@ -477,8 +477,8 @@ export function LineEditorProgressiveForm({
     },
     {
       id: 4,
-      name: "Designation",
-      shortName: "Designation",
+      name: "Job level",
+      shortName: "Job level",
       value: line.designationName,
       isComplete: Boolean(line.designationId),
       isLocked: isSection4Locked,

@@ -4,13 +4,13 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { AlertCircle, Ban } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cancelCase } from "@/lib/sourcing/api";
@@ -66,19 +66,19 @@ export function CancelCaseDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-full sm:max-w-lg p-6 gap-6" aria-describedby="cancel-case-desc">
-        <DialogHeader className="gap-2">
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] w-full sm:max-w-lg p-6 gap-6" aria-describedby="cancel-case-desc">
+        <AlertDialogHeader className="gap-2">
           <div className="size-10 rounded-full bg-[var(--danger)]/10 text-[var(--danger)] flex items-center justify-center">
             <Ban className="size-5" />
           </div>
-          <DialogTitle className="text-lg font-semibold text-[var(--text-primary)]">
+          <AlertDialogTitle className="text-lg font-semibold text-[var(--text-primary)]">
             Cancel sourcing case {requestNo}?
-          </DialogTitle>
-          <DialogDescription id="cancel-case-desc" className="text-sm text-[var(--text-secondary)]">
+          </AlertDialogTitle>
+          <AlertDialogDescription id="cancel-case-desc" className="text-sm text-[var(--text-secondary)]">
             Cancelling this case will immediately withdraw all open vendor invitations and notify invited agencies. This action cannot be undone.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
         <form onSubmit={handleCancelSubmit} className="space-y-4">
           {errorMessage && (
@@ -110,8 +110,8 @@ export function CancelCaseDialog({
             />
           </div>
 
-          <DialogFooter className="pt-2 gap-2 sm:gap-0">
-            <Button
+          <AlertDialogFooter className="pt-2 gap-2 sm:gap-0">
+            <Button data-confirm-cancel=""
               type="button"
               variant="outline"
               onClick={() => handleOpenChange(false)}
@@ -126,9 +126,9 @@ export function CancelCaseDialog({
             >
               {submitting ? "Cancelling..." : "Confirm cancellation"}
             </Button>
-          </DialogFooter>
+          </AlertDialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

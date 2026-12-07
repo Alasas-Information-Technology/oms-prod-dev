@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/hooks/use-confirm";
 import { useState } from "react";
 import { isAxiosError } from "axios";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ export function ReviewApprovalDraft({ changes, issues, tested, liveVersion, base
   onReviewLive: (version: number) => Promise<boolean>; onStartNew: (version: number) => Promise<boolean>;
   onFocusReturn: () => void;
 }) {
+  const confirm = useConfirm();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof approvalError>>();
@@ -53,17 +55,19 @@ export function ReviewApprovalDraft({ changes, issues, tested, liveVersion, base
   const liveConflict = failure?.status === 409 && failure.code === "LIVE_CHANGED" ? failure.details?.liveVersionNo : undefined;
   const draftChanged = failure?.status === 409 && failure.code === "DRAFT_CHANGED";
   const noChanges = failure?.status === 422 && failure.code === "NO_CHANGES";
-  const close = () => {
-    if (!busy && (!note.trim() || window.confirm("Discard the change note?"))) onClose();
-  };
+  function discardNote(action: () => void, anchor?: HTMLElement | null) {
+    if (busy) return;
+    if (!note.trim()) action();
+    else confirm({ title: "Discard the change note?", description: "The note you entered will be lost.", confirmLabel: "Discard", variant: "destructive" }, action)(anchor);
+  }
   async function recover(action: () => Promise<boolean>) {
     setBusy(true);
     try { if (await action()) onClose(); }
     finally { setBusy(false); }
   }
   const title = version == null ? "Review and publish" : `Publish version ${version}`;
-  return <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogContent className={`${wideDialog} max-sm:!inset-0 max-sm:!h-dvh max-sm:!w-full max-sm:!max-h-none max-sm:!max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none content-start`}
+  return <Dialog open onOpenChange={(open) => { if (!open) discardNote(onClose); }}>
+    <DialogContent className={`${wideDialog} content-start`}
       onCloseAutoFocus={(event) => { event.preventDefault(); onFocusReturn(); }}>
       <DialogHeader className="pr-12 text-left">
         <DialogTitle>{title}</DialogTitle><DialogDescription className="sr-only">Review and publish</DialogDescription>
@@ -81,7 +85,7 @@ export function ReviewApprovalDraft({ changes, issues, tested, liveVersion, base
           <h3 className="font-semibold">Problems to fix first</h3>
           <ul>{reported.map((issue, index) => <li key={index} className="text-sm">
             {issue.stepKey ? <Button type="button" variant="link" className={`${controlSize} h-auto whitespace-normal px-0 text-left`}
-              onClick={() => { if (!note.trim() || window.confirm("Discard the change note?")) onIssue(issue.stepKey!); }}>{issue.message}</Button> : issue.message}
+              onClick={(event) => discardNote(() => onIssue(issue.stepKey!), event.currentTarget)}>{issue.message}</Button> : issue.message}
           </li>)}</ul>
         </section>}
         {failure && !draftChanged && liveConflict == null && <p role="alert" className="text-sm text-destructive">
@@ -94,7 +98,12 @@ export function ReviewApprovalDraft({ changes, issues, tested, liveVersion, base
           <p>Version {liveConflict} was published by someone else while you were editing. {basedOn != null && `Your draft was based on version ${basedOn}.`}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" className={controlSize} disabled={busy} onClick={() => void recover(() => onReviewLive(liveConflict))}>Review their changes</Button>
-            <Button type="button" className={controlSize} disabled={busy} onClick={() => void recover(() => onStartNew(liveConflict))}>Start a new draft from version {liveConflict}</Button>
+            <Button type="button" className={controlSize} disabled={busy} onClick={confirm({
+              title: `Replace your draft with version ${liveConflict}?`,
+              description: "Your current draft changes will be lost.",
+              confirmLabel: "Replace draft",
+              variant: "destructive",
+            }, () => recover(() => onStartNew(liveConflict)))}>Start a new draft from version {liveConflict}</Button>
           </div>
         </section>}
         <section className="space-y-2">
@@ -118,7 +127,7 @@ export function ReviewApprovalDraft({ changes, issues, tested, liveVersion, base
           <p id="approval-publish-count" className="text-right text-xs text-muted-foreground tabular-nums">{note.length} / 300</p>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" className={controlSize} disabled={busy} onClick={close}>Back to the draft</Button>
+          <Button type="button" variant="outline" className={controlSize} disabled={busy} onClick={(event) => discardNote(onClose, event.currentTarget)}>Back to the draft</Button>
           <Button type="submit" className={controlSize} disabled={busy || version == null || !changes?.items.length
             || reported.length > 0 || note.trim().length < 3 || draftChanged || liveConflict != null || noChanges}>{title}</Button>
         </DialogFooter>

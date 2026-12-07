@@ -165,7 +165,7 @@ test.describe('RU4 HR settings placement, real data, and error states', () => {
 
     // Clean up: deactivate ZZ_E2E JD
     await updatedRow.getByRole('button', { name: 'Deactivate' }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('alertdialog', { name: 'Deactivate job description' });
     await dialog.getByLabel('Reason').fill('ZZ_E2E cleanup');
     await dialog.getByRole('button', { name: 'Deactivate' }).click();
     await expect(updatedRow).toContainText('Inactive', { timeout: 30000 });

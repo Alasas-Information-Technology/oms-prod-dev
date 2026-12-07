@@ -25,6 +25,10 @@ import type {
   BudgetOptionsResult,
   SavedBudgetDetail,
   WizardJobDescription,
+  RequestJobFamiliesResponse,
+  RequestJobProfilesResponse,
+  AdviceMix,
+  AdviceMixSaveInput,
   HrJobDescriptionItem,
   MissingJobDescriptionItem,
   JobDescriptionHistoryItem,
@@ -91,127 +95,33 @@ export function readApiError(error: unknown): ApiErrorDetails {
   };
 }
 
+export async function getRequestJobFamilies(
+  id: string,
+): Promise<RequestJobFamiliesResponse> {
+  const res = await api.get<ApiPayload<RequestJobFamiliesResponse>>(
+    `/requisition/requests/${id}/job-families`,
+  );
+  return unwrap(res.data);
+}
+
+export async function getRequestJobProfiles(
+  id: string,
+  jobFamilyId: string,
+): Promise<RequestJobProfilesResponse> {
+  const res = await api.get<ApiPayload<RequestJobProfilesResponse>>(
+    `/requisition/requests/${id}/job-profiles`,
+    { params: { jobFamilyId } },
+  );
+  return unwrap(res.data);
+}
+
 export async function getWizardJobDescription(
   id: string,
-  designationId: string,
   jobFamilyId: string,
 ): Promise<WizardJobDescription> {
   const res = await api.get<ApiPayload<WizardJobDescription>>(
     `/requisition/requests/${id}/job-description`,
-    { params: { designationId, jobFamilyId } },
-  );
-  return unwrap(res.data);
-}
-
-export async function listJobDescriptions(params: {
-  jobFamilyId?: string;
-  q?: string;
-  missing?: boolean;
-  page?: number;
-}): Promise<{
-  items: Array<HrJobDescriptionItem | MissingJobDescriptionItem>;
-  total: number;
-  page: number;
-  pageSize: number;
-  missing: boolean;
-}> {
-  const res = await api.get<
-    ApiPayload<{
-      items: Array<HrJobDescriptionItem | MissingJobDescriptionItem>;
-      total: number;
-      page: number;
-      pageSize: number;
-      missing: boolean;
-    }>
-  >('/requisition/job-descriptions', {
-    params: {
-      jobFamilyId: params.jobFamilyId || undefined,
-      q: params.q || undefined,
-      missing: params.missing ? 'true' : undefined,
-      page: params.page || 1,
-    },
-    headers: {
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
-      Pragma: 'no-cache',
-    },
-  });
-  return unwrap(res.data);
-}
-
-export async function createJobDescription(input: {
-  jobFamilyId: string;
-  designationId: string;
-  title: string;
-  summary: string;
-  responsibilities: string;
-  requirements: string;
-  reason: string;
-}): Promise<HrJobDescriptionItem> {
-  const res = await api.post<ApiPayload<HrJobDescriptionItem>>(
-    '/requisition/job-descriptions',
-    input,
-  );
-  return unwrap(res.data);
-}
-
-export async function updateJobDescription(
-  id: string,
-  input: {
-    title: string;
-    summary: string;
-    responsibilities: string;
-    requirements: string;
-    reason: string;
-    rowVersion: string;
-  },
-): Promise<HrJobDescriptionItem> {
-  const res = await api.put<ApiPayload<HrJobDescriptionItem>>(
-    `/requisition/job-descriptions/${id}`,
-    input,
-  );
-  return unwrap(res.data);
-}
-
-export async function deactivateJobDescription(
-  id: string,
-  reason: string,
-): Promise<HrJobDescriptionItem> {
-  const res = await api.post<ApiPayload<HrJobDescriptionItem>>(
-    `/requisition/job-descriptions/${id}/deactivate`,
-    { reason },
-  );
-  return unwrap(res.data);
-}
-
-export async function getJobDescriptionHistory(
-  id: string,
-): Promise<{ jdId: string; items: JobDescriptionHistoryItem[] }> {
-  const res = await api.get<ApiPayload<{ jdId: string; items: JobDescriptionHistoryItem[] }>>(
-    `/requisition/job-descriptions/${id}/history`,
-  );
-  return unwrap(res.data);
-}
-
-export async function getFunctionalAreaUnits(): Promise<{ units: FunctionalAreaTreeNode[] }> {
-  const res = await api.get<ApiPayload<{ units: FunctionalAreaTreeNode[] }>>(
-    '/requisition/functional-areas/units',
-    {
-      headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        Pragma: 'no-cache',
-      },
-    },
-  );
-  return unwrap(res.data);
-}
-
-export async function setUnitFunctionalArea(
-  orgUnitId: string,
-  jobFamilyId: string | null,
-): Promise<{ orgUnitId: string; jobFamilyId: string | null }> {
-  const res = await api.put<ApiPayload<{ orgUnitId: string; jobFamilyId: string | null }>>(
-    `/requisition/functional-areas/units/${orgUnitId}`,
-    { jobFamilyId },
+    { params: { jobFamilyId } },
   );
   return unwrap(res.data);
 }
@@ -447,6 +357,28 @@ export async function requestAdvice(id: string, signal: AbortSignal): Promise<Ro
     `/requisition/requests/${id}/advice`,
     undefined,
     { signal, timeout: 0, headers: { 'Idempotency-Key': safeUUID() } },
+  );
+  return unwrap(res.data);
+}
+
+export async function getAdviceMix(
+  id: string,
+  signal?: AbortSignal,
+): Promise<AdviceMix> {
+  const res = await api.get<ApiPayload<AdviceMix>>(
+    `/requisition/requests/${id}/advice/mix`,
+    { signal },
+  );
+  return unwrap(res.data);
+}
+
+export async function saveAdviceMix(
+  id: string,
+  input: AdviceMixSaveInput,
+): Promise<AdviceMix> {
+  const res = await api.put<ApiPayload<AdviceMix>>(
+    `/requisition/requests/${id}/advice/mix`,
+    input,
   );
   return unwrap(res.data);
 }

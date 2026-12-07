@@ -26,10 +26,10 @@ describe("OrgUnitPicker Keyboard Behavior", () => {
   });
 
   it("should show org unit path when selected", () => {
-    const { container } = renderComponent();
-    // The selected org unit should show a path
-    const display = container.textContent;
-    expect(display).toContain(">");
+    const { getByRole } = renderComponent({ value: "4" });
+    expect(getByRole("button", { name: "DIEZ Authority > Digital Services > Recruitment" })).toHaveTextContent(
+      "DIEZ Authority > Digital Services > Recruitment"
+    );
   });
 
   it("should be disabled and have proper aria-disabled", () => {

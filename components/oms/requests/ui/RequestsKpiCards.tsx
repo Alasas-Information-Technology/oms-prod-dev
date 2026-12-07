@@ -198,7 +198,7 @@ export function RequestsKpiCards({
 
   return (
     <section aria-label="Key Performance Indicators" className={className}>
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4 max-md:auto-cols-[minmax(9.5rem,43%)] max-md:grid-flow-col max-md:grid-cols-none max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pb-1 max-md:[&>*]:snap-start">
         {cards.map((card) => {
           const isLensActive = lens === card.id;
           return (
