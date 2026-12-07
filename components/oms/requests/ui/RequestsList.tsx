@@ -584,92 +584,99 @@ export function RequestsList({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
+    <div className="w-full mx-auto flex max-w-420 bg-background min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
       <header className="flex items-center justify-between gap-2 md:items-end md:gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
-          <p className="mt-1 hidden text-sm text-muted-foreground md:block">Track open roles, approvals, and budget requests.</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-2xl">
+            Requisitions
+          </h1>
+          <p className="mt-1 hidden text-sm text-muted-foreground md:block">
+            Track open roles, approvals, and budget requests.
+          </p>
         </div>
-
-
         <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setDraftManagementOpen(true)}
-            aria-label="Drafts"
-            title="Drafts"
-            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-3 rounded-full md:rounded-md"
-          >
-            <FileStack aria-hidden="true" className="size-4 text-primary" />
-            <span className="hidden sm:inline">Drafts</span>
-          </Button>
+          <div role="group" aria-label="Requisition toolbar" className="hidden min-w-0 items-center gap-2 md:flex">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label="Organization scope"
+                  title={selectedScope || "Organization scope"}
+                  className={cn(
+                    "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
+                    hasSelectedScope && "border-primary/50 bg-primary/5"
+                  )}
+                >
+                  <Network aria-hidden="true" className="size-4 text-primary" />
+                  <span className="truncate">
+                    {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
+                  </span>
+                  <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={8}
+                aria-labelledby={scopeHeadingId}
+                className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
+              >
+                <h2 id={scopeHeadingId} className="text-sm font-semibold">
+                  Organization scope
+                </h2>
+                {scopeControls}
+              </PopoverContent>
+            </Popover>
 
-          <Button
-            type="button"
-            aria-label="Add New Requisition"
-            title="Add New Requisition"
-            className="min-w-11 shrink-0 px-2.5 max-md:min-h-11 sm:px-4 rounded-full md:rounded-md"
-            onClick={() => router.push("/app/requests/new")}
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            <span className="hidden lg:inline">Add New Requisition</span>
-            <span className="lg:hidden">Add New</span>
-          </Button>
+            {!isMobile && routeControl}
+
+            {hasToolbarFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={resetToolbarFilters}
+                aria-label="Reset scope"
+                title="Reset scope and route"
+                className="size-11 shrink-0 p-0 text-muted-foreground"
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+              </Button>
+            )}
+          </div>
+
         </div>
       </header>
 
-      <div role="group" aria-label="Requisition toolbar" className="hidden min-w-0 items-center gap-2 md:flex">
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label="Organization scope"
-              title={selectedScope || "Organization scope"}
-              className={cn(
-                "h-10 min-w-[4.5rem] justify-start gap-1.5 px-2 sm:min-w-[7rem] sm:max-w-xs sm:px-3",
-                hasSelectedScope && "border-primary/50 bg-primary/5"
-              )}
-            >
-              <Network aria-hidden="true" className="size-4 text-primary" />
-              <span className="truncate">
-                {selectedScope || (editableScopeFields.length ? "Scope" : "Your scope")}
-              </span>
-              <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={8}
-            aria-labelledby={scopeHeadingId}
-            className="grid max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto"
-          >
-            <h2 id={scopeHeadingId} className="text-sm font-semibold">
-              Organization scope
-            </h2>
-            {scopeControls}
-          </PopoverContent>
-        </Popover>
-
-        {!isMobile && routeControl}
-
-        {hasToolbarFilters && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={resetToolbarFilters}
-            aria-label="Reset scope"
-            title="Reset scope and route"
-            className="size-11 shrink-0 p-0 text-muted-foreground"
-          >
-            <RotateCcw aria-hidden="true" className="size-4" />
-          </Button>
-        )}
-
+      <div className="w-full bg-secondary rounded-2xl flex flex-col items-end lg:flex-row justify-between lg:items-stretch">
+        <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} className="w-full" />
+       <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark rounded-bl-2xl lg:rounded-bl-0 lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
+         <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setDraftManagementOpen(true)}
+          aria-label="Drafts"
+          title="Drafts"
+          className="min-w-11 text-white bg-transparent border border-accent-light shrink-0 px-2.5 max-md:min-h-8 sm:px-3 rounded-md"
+        >
+          <FileStack aria-hidden="true" className="size-4 text-primary" />
+          <span className="inline">Drafts</span>
+        </Button>
+        <Button
+          type="button"
+          aria-label="Add New Requisition"
+          title="Add New Requisition"
+          className="min-w-11 shrink-0 px-2.5 max-md:min-h-8 sm:px-4 rounded-md"
+          onClick={() => router.push("/app/requests/new")}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          <span className="hidden lg:inline">Add Requisition</span>
+          <span className="lg:hidden">Add New</span>
+        </Button>
+       </div>
       </div>
 
-      <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
 
       <section
         aria-label="Request pipeline"
