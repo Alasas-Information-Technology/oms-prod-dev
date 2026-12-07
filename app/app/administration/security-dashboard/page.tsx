@@ -281,8 +281,7 @@ export default function SecurityDashboard() {
               icon="mdi:shield-account"
               description="Currently active"
               color="text-blue-600"
-              className=" text-white! bg-[url('/images/kpi-success.svg')]"
-
+              className="text-white! kpi-success-tile"
             />
             <SimpleKpiCard
               title="Failed Logins"
