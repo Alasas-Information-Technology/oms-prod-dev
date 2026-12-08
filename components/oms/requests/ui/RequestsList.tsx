@@ -688,6 +688,7 @@ export function RequestsList({
           <Tabs
             activationMode="manual"
             value={tab}
+            className="w-full @[48rem]:w-auto"
             onValueChange={(value) => {
               const nextTab = TABS.find((item) => item.value === value);
               if (!nextTab) return;
@@ -698,8 +699,8 @@ export function RequestsList({
           >
             <TabsList
               aria-label="Requisition status"
-              variant="pill"
-              className="rounded max-md:grid max-md:h-auto max-md:w-full max-md:grid-cols-4 max-md:gap-0 max-md:border-0 max-md:border-b max-md:bg-transparent max-md:p-0"
+              variant="line"
+              className="w-full justify-start gap-4 border-b border-border/80 bg-transparent p-0 shadow-none md:w-auto md:gap-6 md:border-b-0 max-md:grid max-md:grid-cols-4 max-md:gap-0"
             >
               {TABS.map(({ label, value }) => (
                 <TabsTrigger
@@ -707,10 +708,10 @@ export function RequestsList({
                   value={value}
                   id={`${resultsId}-${value}`}
                   aria-controls={resultsId}
-                  className="max-md:min-h-11 max-md:min-w-0 max-md:flex-col max-md:rounded-none! max-md:border-0! max-md:bg-transparent! max-md:px-0! max-md:after:block! max-md:focus-visible:ring-inset max-md:data-[state=active]:shadow-none!"
+                  className="group relative flex-row gap-1.5 rounded-none border-0 bg-transparent px-1 pb-2.5 pt-2 text-xs sm:text-sm font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:opacity-100 after:transition-transform after:duration-300 after:ease-out data-[state=active]:after:scale-x-100 motion-reduce:after:transition-none max-md:min-h-11 max-md:min-w-0 max-md:flex-col max-md:gap-0.5 max-md:px-0 max-md:py-1.5 max-md:focus-visible:ring-inset"
                 >
-                  {isMobile && value === "requireAction" ? "Needs action" : label}
-                  <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+                  <span>{isMobile && value === "requireAction" ? "Needs action" : label}</span>
+                  <span className="rounded-xl bg-accent/10 px-1.5 py-0.5 shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground transition-colors group-data-[state=active]:bg-primary/15 group-data-[state=active]:font-semibold group-data-[state=active]:text-primary">
                     ({tabCounts?.[value] ?? 0})
                   </span>
                 </TabsTrigger>
