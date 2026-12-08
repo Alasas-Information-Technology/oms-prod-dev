@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Icon as Iconify, type IconifyIcon } from "@iconify/react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAlert } from "@/hooks/use-alert";
@@ -357,6 +358,7 @@ function DraftList({
   }
 
   return (
+
     <DialogContent
       aria-busy={isDeleting}
       onOpenAutoFocus={(event) => {
@@ -365,7 +367,9 @@ function DraftList({
           searchInputRef.current.focus({ preventScroll: true });
         }
       }}
-      className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[58rem] sm:p-0 rounded-2xl focus:outline-none [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100 motion-reduce:animate-none"
+      className="flex min-h-[50vh] max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0  sm:p-0 rounded-2xl focus:outline-none [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100 motion-reduce:animate-none
+      from-primary/90 via-primary/60 to-secondary max-w-180!
+      "
       onEscapeKeyDown={(event) => {
         if (isDeleting || isConfirmingDelete) event.preventDefault();
       }}
@@ -373,31 +377,32 @@ function DraftList({
         if (isDeleting || isConfirmingDelete) event.preventDefault();
       }}
     >
-      <header className="shrink-0 border-b border-border flex items-center gap-3 bg-card px-5 py-5 pr-16 text-foreground sm:px-7 sm:pr-16">
-        <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
-          Requisition drafts
-        </DialogTitle>
-        <DialogDescription className="sr-only">
-          Find, resume, or delete saved requisition drafts.
-        </DialogDescription>
+      <header className="shrink-0 border-b border-border flex flex-col items-start bg-card px-4 py-3 pr-16 text-foreground  rounded-t-1">
+        <div className="flex gap-2">
+          <span className="flex items-center justify-center size-8.5 bg-primary/30 rounded-lg">
+             <Iconify icon="solar:pen-new-square-linear" className="size-3 lg:size-4 text-secondary " />
+          </span>
+          <div>
+            <DialogTitle className="font-semibold tracking-tight text-foreground">
+              Requisition drafts
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Find, resume, or delete saved requisition drafts.
+            </DialogDescription>
+          </div>
+        </div>
       </header>
 
-      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto sm:grid-cols-[13rem_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)] sm:overflow-hidden">
-        <aside
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface">
+        <div
           aria-label="Draft filters"
-          className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 border-b border-border bg-muted p-4 sm:overflow-x-hidden sm:overflow-y-auto sm:border-r-2 sm:border-b-0 sm:p-5"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-card px-4 pt-1 sm:px-5"
         >
           <div
             role="group"
-            aria-labelledby="draft-activity-label"
-            className="flex flex-wrap gap-1 sm:grid"
+            aria-label="Activity"
+            className="flex min-w-0 items-center gap-4 overflow-x-auto scrollbar-none sm:gap-6"
           >
-            <p
-              id="draft-activity-label"
-              className="w-full px-3 pb-1 text-xs font-semibold text-muted-foreground"
-            >
-              Activity
-            </p>
             {[
               ["all", "All drafts"],
               ["recent", "Updated in last 7 days"],
@@ -408,23 +413,21 @@ function DraftList({
                 type="button"
                 aria-pressed={activityFilter === value}
                 onClick={() => setActivityFilter(value)}
-                className="min-h-11 rounded-lg px-3 text-left text-sm transition-colors hover:bg-card aria-pressed:bg-secondary-tint aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-foreground motion-reduce:transition-none"
+                className="relative text-xs inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap border-0 bg-transparent px-1 pb-2.5 pt-2 sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:font-semibold aria-pressed:text-foreground focus-visible:outline-2 focus-visible:outline-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-primary after:opacity-100 after:transition-transform after:duration-300 after:ease-out aria-pressed:after:scale-x-100 motion-reduce:transition-none motion-reduce:after:transition-none"
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="grid gap-1.5">
-            <label htmlFor="draft-designation" className="text-xs font-medium">
-              Designation
-            </label>
+          <div className="ml-auto shrink-0 pb-1.5">
             <Select
               value={designationFilter}
               onValueChange={setDesignationFilter}
             >
               <SelectTrigger
                 id="draft-designation"
-                className="min-h-11 min-w-0 w-full"
+                aria-label="Designation"
+                className="h-8 min-h-8 w-auto min-w-[10.5rem] text-sm"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -435,26 +438,35 @@ function DraftList({
               </SelectContent>
             </Select>
           </div>
-        </aside>
+        </div>
 
         <section
           aria-label="Saved drafts"
-          className="min-w-0 sm:flex sm:min-h-0 sm:flex-col"
+          className="flex min-h-0 flex-1 flex-col"
         >
           <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border p-4 sm:px-5">
-            <div className="relative min-w-0">
+            <div className="min-w-0">
               <Input
                 ref={searchInputRef}
                 aria-label="Search drafts"
-                placeholder="Search code or designation"
                 type="search"
+                inputSize="md"
+                placeholder="Search code or designation"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                className="min-h-11 min-w-0 w-full border-muted-foreground/65 pl-9 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:ring-foreground/25"
-              />
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
+                className="pr-11 max-md:min-h-11 max-md:text-base [&::-webkit-search-cancel-button]:hidden"
+                startIcon={<Search aria-hidden="true" />}
+                endIcon={searchQuery && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery("")}
+                    className="-mr-3 size-11 p-0"
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                )}
               />
             </div>
             <Select
@@ -463,7 +475,8 @@ function DraftList({
             >
               <SelectTrigger
                 aria-label="Sort drafts"
-                className="min-h-11 w-auto"
+                size="sm"
+                className="h-[38px] w-auto max-md:min-h-11"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -473,7 +486,7 @@ function DraftList({
               </SelectContent>
             </Select>
           </div>
-          <div className="min-h-0 sm:overflow-y-auto">{renderDraftList()}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto">{renderDraftList()}</div>
         </section>
       </div>
 

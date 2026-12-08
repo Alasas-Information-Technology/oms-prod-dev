@@ -681,7 +681,7 @@ export function RequestsList({
 
       <section
         aria-label="Request pipeline"
-        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-card"
+        className="@container min-w-0 md:overflow-hidden md:rounded-2xl md:border md:border-border/80 md:bg-background border-red-600"
       >
         <div className="flex min-w-0 flex-col gap-2 max-md:mb-3 md:gap-3 md:border-b md:border-border/80 md:p-3 @[48rem]:flex-row @[48rem]:items-center">
           {isMobile && searchControls}
