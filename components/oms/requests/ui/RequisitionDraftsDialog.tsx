@@ -367,7 +367,7 @@ function DraftList({
           searchInputRef.current.focus({ preventScroll: true });
         }
       }}
-      className="flex min-h-[50vh] max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0  sm:p-0 rounded-2xl focus:outline-none [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100 motion-reduce:animate-none
+      className="flex min-h-[50vh] max-h-[80vh] flex-col gap-0 overflow-hidden p-0  sm:p-0 rounded-2xl focus:outline-none [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100 motion-reduce:animate-none
       from-primary/90 via-primary/60 to-secondary max-w-180!
       "
       onEscapeKeyDown={(event) => {
