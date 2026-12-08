@@ -66,22 +66,22 @@ export function RequestsKpiCard({
   const complementary = getComplementaryColor(color);
 
   return (
-    <div className="w-full md:flex-1 border-secondary-light border-r max-sm:even:border-r-0 sm:last:border-r-0 border-b nth-3:border-b-0 nth-4:border-b-0 sm:border-b-0">
+    <div className="w-full md:flex-1 border-secondary-light dark:border-border/80 border-r max-sm:even:border-r-0 sm:last:border-r-0 border-b nth-3:border-b-0 nth-4:border-b-0 sm:border-b-0">
       {/* Top Row: Title on Left, Tinted Icon Badge on Top-Right */}
       <div className="flex items-start md:flex-col lg:flex-row md:items-stretch lg:items-center justify-between px-6 py-4 gap-2 lg:rounded-tl-2xl lg:rounded-bl-2xl m-0">
         <div className="flex flex-col gap-1.5 md:order-2 lg:order-1">
-          <span className="text-accent-tint block text-[8px] sm:text-[10px] lg:text-[11px] font-light uppercase tracking-wider  leading-snug">
+          <span className="text-accent-tint dark:text-muted-foreground block text-[8px] sm:text-[10px] lg:text-[11px] font-light uppercase tracking-wider leading-snug">
             {title}
           </span>
           {/* Middle Row: Large Value */}
-          <span className="block text-xl sm:text-2xl md:text-3xl font-medium tracking-tight text-surface leading-none">
+          <span className="block text-xl sm:text-2xl md:text-3xl font-medium tracking-tight text-surface dark:text-foreground leading-none">
             {isMoney ? (
               <DirhamPrice amount={count as number} className="text-2xl xl:text-3xl" notation="compact" />
             ) : (
               <span className="flex gap-1 items-baseline text-2xl xl:text-3xl font-medium">
                 {count}
                 {caption && (
-                  <div className="truncate text-xs text-muted-foreground mt-auto">
+                  <div className="truncate text-xs text-slate-300/80 dark:text-muted-foreground mt-auto">
                     {caption}
                   </div>
                 )}
@@ -93,7 +93,7 @@ export function RequestsKpiCard({
         </div>
         <span
           className={cn(
-            "size-8 lg:size-10 hidden xl:flex rounded-md  items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs bg-secondary-light/40 md:order-1 lg:order-2",
+            "size-8 lg:size-10 hidden xl:flex rounded-md items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-2xs bg-secondary-light/40 dark:bg-primary/10 dark:ring-1 dark:ring-primary/20 md:order-1 lg:order-2",
 
           )}
         >

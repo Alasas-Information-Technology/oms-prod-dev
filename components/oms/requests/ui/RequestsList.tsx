@@ -649,16 +649,17 @@ export function RequestsList({
         </div>
       </header>
 
-      <div className="w-full bg-secondary rounded-2xl flex flex-col items-end lg:flex-row justify-between lg:items-stretch">
+{/* header card */}
+      <div className="w-full overflow-hidden bg-secondary dark:bg-card dark:border dark:border-border/80 rounded-2xl flex flex-col items-end lg:flex-row justify-between lg:items-stretch">
         <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} className="w-full" />
-        <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark rounded-bl-2xl lg:rounded-bl-none lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
+        <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark dark:bg-surface-2 dark:border-t dark:lg:border-t-0 dark:lg:border-l dark:border-border/80 rounded-bl-2xl lg:rounded-bl-none lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
           <Button
             type="button"
             variant="ghost"
             onClick={() => setDraftManagementOpen(true)}
             aria-label="Drafts"
             title="Drafts"
-            className="min-w-11 text-white bg-transparent border border-accent-light shrink-0 px-2.5 max-md:min-h-8 sm:px-3 rounded-md"
+            className="min-w-11 text-white hover:bg-white/10 hover:text-white dark:text-foreground dark:bg-card/60 dark:border-border dark:hover:bg-muted bg-transparent border border-accent-light/60 shrink-0 px-2.5 max-md:min-h-8 sm:px-3 rounded-md"
           >
             <FileStack aria-hidden="true" className="size-4 text-primary" />
             <span className="inline">Drafts</span>
@@ -670,13 +671,13 @@ export function RequestsList({
             className="min-w-11 shrink-0 px-2.5 max-md:min-h-8 sm:px-4 rounded-md"
             onClick={() => router.push("/app/requests/new")}
           >
-            <Plus aria-hidden="true" className="size-4" />
-            <span className="hidden lg:inline">Add Requisition</span>
-            <span className="lg:hidden">Add New</span>
+            <Plus aria-hidden="true" className="size-4 text-secondary dark:text-secondary!" />
+            <span className="hidden lg:inline text-secondary dark:text-secondary!">Add Requisition</span>
+            <span className="lg:hidden text-secondary dark:text-secondary!">Add New</span>
           </Button>
         </div>
       </div>
-
+{/* header card end */}
 
       <section
         aria-label="Request pipeline"
@@ -807,8 +808,8 @@ export function RequestsList({
                     </div>
                     <div>
                       <dt className="sr-only">Route and funding</dt>
-                      <dd 
-                      className="flex flex-wrap items-end justify-end gap-1 
+                      <dd
+                        className="flex flex-wrap items-end justify-end gap-1 
                       [&_[data-testid=route-chip]]:whitespace-normal[&_[data-testid=route-chip]]:break-words"
                       >
                         {cell("route")}{cell("funding")}
