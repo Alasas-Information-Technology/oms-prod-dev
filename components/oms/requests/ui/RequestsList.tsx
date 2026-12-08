@@ -651,30 +651,30 @@ export function RequestsList({
 
       <div className="w-full bg-secondary rounded-2xl flex flex-col items-end lg:flex-row justify-between lg:items-stretch">
         <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} className="w-full" />
-       <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark rounded-bl-2xl lg:rounded-bl-0 lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
-         <Button
-          type="button"
-          variant="ghost"
-          onClick={() => setDraftManagementOpen(true)}
-          aria-label="Drafts"
-          title="Drafts"
-          className="min-w-11 text-white bg-transparent border border-accent-light shrink-0 px-2.5 max-md:min-h-8 sm:px-3 rounded-md"
-        >
-          <FileStack aria-hidden="true" className="size-4 text-primary" />
-          <span className="inline">Drafts</span>
-        </Button>
-        <Button
-          type="button"
-          aria-label="Add New Requisition"
-          title="Add New Requisition"
-          className="min-w-11 shrink-0 px-2.5 max-md:min-h-8 sm:px-4 rounded-md"
-          onClick={() => router.push("/app/requests/new")}
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          <span className="hidden lg:inline">Add Requisition</span>
-          <span className="lg:hidden">Add New</span>
-        </Button>
-       </div>
+        <div className="w-full lg:w-min flex gap-2 justify-end items-center bg-secondary-dark rounded-bl-2xl lg:rounded-bl-none lg:rounded-tr-2xl rounded-br-2xl md:px-6 p-4">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setDraftManagementOpen(true)}
+            aria-label="Drafts"
+            title="Drafts"
+            className="min-w-11 text-white bg-transparent border border-accent-light shrink-0 px-2.5 max-md:min-h-8 sm:px-3 rounded-md"
+          >
+            <FileStack aria-hidden="true" className="size-4 text-primary" />
+            <span className="inline">Drafts</span>
+          </Button>
+          <Button
+            type="button"
+            aria-label="Add New Requisition"
+            title="Add New Requisition"
+            className="min-w-11 shrink-0 px-2.5 max-md:min-h-8 sm:px-4 rounded-md"
+            onClick={() => router.push("/app/requests/new")}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            <span className="hidden lg:inline">Add Requisition</span>
+            <span className="lg:hidden">Add New</span>
+          </Button>
+        </div>
       </div>
 
 
@@ -778,37 +778,54 @@ export function RequestsList({
               selectedRowKey={effectiveSelectedId}
               onRowClick={handleRowSelect}
               renderCard={isMobile ? (record, cell) => (
-                <article className="rounded-2xl border border-border/80 bg-card px-3.5 pb-1.5 pt-2 shadow-2xs">
+                // table data card
+                <article className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card px-3.5 pb-1.5 pt-2 shadow-2xs">
+                  <div className="w-full flex justify-between">
+                    <span className="block">{cell("requestNo")}</span>
+                    <div className="flex flex-wrap">
+                      {cell("status")}
+                      {/* {cell("action")} */}
+                    </div>
+                  </div>
                   <div className="flex items-start gap-1">
                     <button
                       type="button"
                       onClick={() => handleRowSelect(record)}
                       className="min-w-0 flex-1 space-y-1 rounded-lg py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors active:bg-muted"
                     >
-                      <span className="block pl-10">{cell("requestNo")}</span>
                       {cell("request")}
                     </button>
-                    <div className="[&>div]:pr-0 [&_button]:size-11 [&_button]:border-0 [&_button]:bg-transparent [&_button]:shadow-none">
+                  </div>
+                  <div className="grid grid-cols-3 gap-x-1 border-t border-border/60 pt-4">
+                    <div>
+                      <dt className="text-sm text-muted-foreground">Positions</dt>
+                      <dd>{cell("positions")}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-muted-foreground">Amount</dt>
+                      <dd>{cell("amount")}</dd>
+                    </div>
+                    <div>
+                      <dt className="sr-only">Route and funding</dt>
+                      <dd 
+                      className="flex flex-wrap items-end justify-end gap-1 
+                      [&_[data-testid=route-chip]]:whitespace-normal[&_[data-testid=route-chip]]:break-words"
+                      >
+                        {cell("route")}{cell("funding")}
+
+                      </dd>
+                    </div>
+                  </div>
+                  <div className="flex w-full items-center justify-end gap-2">
+                    <div className="w-full text-center [&_button]:min-h-11 [&_a]:min-h-10">
+                      {cell("action")}
+                    </div>
+                    <div className="[&>div]:pr-0 [&_button]:size-10">
                       {cell("actions")}
                     </div>
                   </div>
-                  <dl className="my-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-border/60 pt-2.5">
-                    <div className="min-w-0">
-                      <dt className="sr-only">Route and funding</dt>
-                      <dd className="flex flex-wrap items-start gap-1 [&_[data-testid=route-chip]]:whitespace-normal [&_[data-testid=route-chip]]:break-words">{cell("route")}{cell("funding")}</dd>
-                      <dt className="sr-only">Positions</dt>
-                      <dd>{cell("positions")}</dd>
-                    </div>
-                    <div className="text-right">
-                      <dt className="text-xs text-muted-foreground">Amount</dt>
-                      <dd>{cell("amount")}</dd>
-                    </div>
-                  </dl>
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border/60 [&>div:last-child]:ml-auto [&_button]:min-h-11 [&_a]:min-h-11">
-                    {cell("status")}
-                    {cell("action")}
-                  </div>
                 </article>
+                // table data card end
               ) : undefined}
               rowActions={[
                 {

@@ -66,9 +66,9 @@ export function RequestsKpiCard({
   const complementary = getComplementaryColor(color);
 
   return (
-    <div className="w-full md:flex-1 last:border-r-0">
+    <div className="w-full md:flex-1 border-secondary-light border-r max-sm:even:border-r-0 sm:last:border-r-0 border-b nth-3:border-b-0 nth-4:border-b-0 sm:border-b-0">
       {/* Top Row: Title on Left, Tinted Icon Badge on Top-Right */}
-      <div className="flex  items-start md:flex-col lg:flex-row md:items-stretch lg:items-center justify-between px-6 py-4 gap-2 md:border-r lg:rounded-tl-2xl lg:rounded-bl-2xl border-b md:border-b-0 border-r sm:border-r-0 border-secondary-light  m-0">
+      <div className="flex items-start md:flex-col lg:flex-row md:items-stretch lg:items-center justify-between px-6 py-4 gap-2 lg:rounded-tl-2xl lg:rounded-bl-2xl m-0">
         <div className="flex flex-col gap-1.5 md:order-2 lg:order-1">
           <span className="text-accent-tint block text-[8px] sm:text-[10px] lg:text-[11px] font-light uppercase tracking-wider  leading-snug">
             {title}
@@ -190,7 +190,7 @@ export function RequestsKpiCards({
 
   return (
     <section aria-label="Key Performance Indicators" className={className}>
-      <div className="w-full  grid grid-cols-2 sm:grid-cols-4!  max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain max-md:pb-1">
+      <div className="w-full  grid grid-cols-2 sm:grid-cols-4!  max-md:snap-x max-md:overflow-x-auto max-md:overscroll-x-contain">
         {cards.map((card) => {
           const isLensActive = lens === card.id;
           return (
