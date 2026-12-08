@@ -1,5 +1,6 @@
 "use client";
 
+import { personDisplayName } from '@/lib/request-flow/approval-steps';
 import { ProfilePreset } from './ProfilePreset';
 import type { JobProfileSummary } from '@/lib/request-flow/types';
 import React from 'react';
@@ -56,104 +57,7 @@ function answerValue(catalog: RequestCatalog, key: AnswerKey, chosen: ChosenAnsw
   return option?.label ?? `${chosen.label} (no longer available)`;
 }
 
-function getAdvisedBrainValue(
-  key: AnswerKey,
-  catalog: RequestCatalog,
-  answers: Record<AnswerKey, ChosenAnswer | null>,
-  advice: RouteAdvice | null,
-): React.ReactNode {
-  if (!advice) return null;
-
-  const rec = advice.recommended;
-  const code = (rec.code || '').toUpperCase();
-  const userChosen = answers[key];
-  const userText = answerValue(catalog, key, userChosen);
-  const hasUserAnswer = userChosen != null && userText !== 'Not answered';
-
-  switch (key) {
-    case 'speed':
-      return rec.startText ? (
-        <span className="font-semibold text-foreground">{rec.startText}</span>
-      ) : (
-        'Standard route timeline'
-      );
-
-    case 'duration':
-      return rec.commitmentText ? (
-        <span className="font-semibold text-foreground">{rec.commitmentText}</span>
-      ) : (
-        'Standard engagement'
-      );
-
-    case 'workType':
-      return rec.costModel ? (
-        <span>
-          <span className="font-semibold text-foreground">{rec.name}</span>{' '}
-          <span className="text-xs text-muted-foreground">({rec.costModel})</span>
-        </span>
-      ) : (
-        <span className="font-semibold text-foreground">{rec.name}</span>
-      );
-
-    case 'situation':
-      if (code === 'L') return 'Project / Defined term';
-      if (code === 'F') return 'Permanent core capacity';
-      if (code === 'E' || code === 'X') return 'Specialized / Seasonal surge';
-      if (code === 'I') return 'Interim vacancy cover';
-      if (code === 'S' || code === 'D') return 'Managed service / Milestone';
-      if (code === 'AI') return 'Process automation';
-      return hasUserAnswer ? `${userText} (aligned with ${rec.name})` : 'Aligned with route';
-
-    case 'hours':
-      if (code === 'AI') return '24/7 continuous operation';
-      if (code === 'S' || code === 'D' || code === 'X') return 'Flexible / deliverable schedule';
-      return hasUserAnswer ? `${userText} (standard)` : 'Full time standard';
-
-    case 'location':
-      return hasUserAnswer ? (
-        <span className="inline-flex items-center gap-1.5 flex-wrap">
-          <span>{userText}</span>
-          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="size-3" aria-hidden="true" />
-            <span>Supported</span>
-          </span>
-        </span>
-      ) : (
-        'As required'
-      );
-
-    case 'level':
-      return hasUserAnswer ? (
-        <span className="inline-flex items-center gap-1.5 flex-wrap">
-          <span>{userText}</span>
-          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="size-3" aria-hidden="true" />
-            <span>Confirmed</span>
-          </span>
-        </span>
-      ) : (
-        'As specified'
-      );
-
-    case 'area':
-      return hasUserAnswer ? (
-        <span className="inline-flex items-center gap-1.5 flex-wrap">
-          <span>{userText}</span>
-          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="size-3" aria-hidden="true" />
-            <span>Confirmed</span>
-          </span>
-        </span>
-      ) : (
-        'As specified'
-      );
-
-    default:
-      return 'Aligned';
-  }
-}
-
-type ComparisonRow = [string, React.ReactNode, React.ReactNode];
+type ComparisonRow = [string, React.ReactNode, React.ReactNode?];
 
 function routeFit(score: number | null | undefined) {
   if (score == null || !Number.isFinite(score)) return 'Not scored';
@@ -242,7 +146,7 @@ export function StepReview({
       const durText = durationValue && durationUnit
         ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'week' : 'weeks') : (durationValue === 1 ? 'month' : 'months')}`
         : answerValue(catalog, key, answers[key]);
-      return [ANSWER_LABELS[key], durText, getAdvisedBrainValue(key, catalog, answers, advice)];
+      return [ANSWER_LABELS[key], durText];
     }
     const val = answerValue(catalog, key, answers[key]);
     return [
@@ -255,7 +159,6 @@ export function StepReview({
       ) : (
         val
       ),
-      getAdvisedBrainValue(key, catalog, answers, advice),
     ];
   });
   const functionalAreaName =
@@ -263,14 +166,14 @@ export function StepReview({
     answers.area?.label ??
     'Not specified';
 
-  function comparison(rows: ComparisonRow[], adviceId?: string) {
+  function comparison(rows: ComparisonRow[], showAdvice = false) {
     return (
-      <table key={adviceId} className={styles.comparison} data-advice={Boolean(advice)} data-result={Boolean(adviceId)}>
+      <table className={styles.comparison} data-advice={showAdvice}>
         <thead>
           <tr>
             <th scope="col">Parameter</th>
             <th scope="col">Your request</th>
-            {advice && <th scope="col">FLEXIS advice</th>}
+            {showAdvice && <th scope="col">FLEXIS advice</th>}
           </tr>
         </thead>
         <tbody>
@@ -278,7 +181,7 @@ export function StepReview({
             <tr key={label}>
               <th scope="row">{label}</th>
               <td>{request || 'Not specified'}</td>
-              {advice && <td>{recommendation || 'Not specified'}</td>}
+              {showAdvice && <td>{recommendation || 'Not specified'}</td>}
             </tr>
           ))}
         </tbody>
@@ -386,16 +289,16 @@ export function StepReview({
               </div>
             )}
           </div>
-          <div className="space-y-2">
+          {!advicePanel && <div className="space-y-2">
             <h3 className="text-sm font-semibold">Brain parameters</h3>
-            {comparison(brainRows, advice?.adviceId)}
-          </div>
+            {comparison(brainRows)}
+          </div>}
           {advice && (
             <details>
               <summary className={`${styles.disclosure} py-2 text-sm font-semibold`}>
                 Route comparison<ChevronDown aria-hidden="true" />
               </summary>
-              {comparison(routeRows)}
+              {comparison(routeRows, true)}
             </details>
           )}
           <div className="flex flex-wrap justify-between gap-2">
@@ -499,7 +402,7 @@ export function StepReview({
                       <div>
                         <div className="font-semibold text-foreground">{line.code}</div>
                         <div className="text-muted-foreground text-[11px]">
-                          {line.name} · {line.ownerName || 'No owner'}
+                          {line.name} · {personDisplayName(line.ownerName) ?? 'No owner'}
                         </div>
                       </div>
                     </li>

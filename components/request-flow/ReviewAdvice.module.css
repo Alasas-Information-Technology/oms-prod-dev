@@ -47,9 +47,7 @@ details[open] > .disclosure > svg { transform: rotate(180deg); }
   .disclosure > svg { transition: transform 160ms ease-out; }
   .routeChoice, .decision { transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease-out; }
   .routeChoice:enabled:active, .decision:enabled:active { transform: scale(.98); }
-  .comparison[data-result="true"] .fill { animation: revealFit 480ms cubic-bezier(.16, 1, .3, 1) both; }
 }
-@keyframes revealFit { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @media (prefers-reduced-motion: reduce) { .routeChoice, .decision { transition: none; } }
 
 .dialog {

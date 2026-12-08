@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Check,
   Edit2,
-  User,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,7 +32,7 @@ import type {
 import { FlexisResultChoices } from './FlexisResultChoices';
 import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
-import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
+import { personDisplayName, STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 
 function FourFacts({
@@ -198,7 +197,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     try {
       const saved = await saveAdviceMix(id, {
         adviceId: advice.adviceId,
-        ...(param === 'WEIGHTS' ? { paramCode: param, pick } : { rows: [{ param, pick, otherRouteCode: otherRouteCode ?? null }] }),
+        paramCode: param,
+        pick,
+        otherRouteCode: otherRouteCode ?? undefined,
       });
       setMix(saved);
     } catch (error) {
@@ -219,14 +220,14 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     setMixError('');
     setRowErrors({});
     try {
-      const route = mix?.rows.find((row) => row.param === 'ROUTE');
-      const hasYours = Boolean(route?.yours ?? route?.yourValue);
-      const otherRows = mix?.rows.filter((row) => row.param !== 'ROUTE' && row.choosable) ?? [];
+      const route = mix?.rows.find((row) => row.paramCode === 'ROUTE');
+      const hasYours = Boolean(route?.yours.value);
+      const otherRows = mix?.rows.filter((row) => row.paramCode !== 'ROUTE' && !row.same && row.flexis) ?? [];
       if (pickAll === 'YOURS' && !hasYours && otherRows.length === 0) return;
       const saved = await saveAdviceMix(id, {
         adviceId: advice.adviceId,
         ...(pickAll === 'YOURS' && !hasYours
-          ? { rows: otherRows.map((row) => ({ param: row.param, pick: 'YOURS' as const })) }
+          ? { rows: otherRows.map((row) => ({ param: row.paramCode, pick: 'YOURS' as const })) }
           : { pickAll }),
       });
       setMix(saved);
@@ -243,7 +244,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   }
 
   async function submit(code: string) {
-    if (submitting.current || mixPending || !code || (advice ? !mix?.summary || mix.stale : !previews[code]?.resolvable)) return;
+    if (submitting.current || mixPending || !code || (advice ? !mix?.summary || mix.stale || mix.summary.gradeFits === false : !previews[code]?.resolvable)) return;
     submitting.current = true;
     setPending(true);
     setMessage('');
@@ -280,6 +281,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     } catch (error) {
       const details = readApiError(error);
       setErrorCode(details.code);
+      if (details.code === 'GRADE_NOT_IN_LEVEL') {
+        setRowErrors({ LEVEL: details.message ?? 'Check the grade for this level.' });
+      }
       if (details.code === 'MIX_FINAL_INVALID') {
         const detailCode = typeof details.details?.code === 'string' ? details.details.code : null;
         const row: MixParamCode | null =
@@ -504,6 +508,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                         {stageSteps.map((st) => {
                           const caption = STEP_CAPTIONS[st.stepKey] || st.name;
                           const isFinance = st.stepKey === 'FINANCE';
+                          const approver = personDisplayName(st.approver?.displayName);
                           return (
                             <div
                               key={st.stepKey}
@@ -519,12 +524,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                                 )}
                               </div>
                               <p className="text-xs text-muted-foreground">{caption}</p>
-                              <div className="flex items-center gap-1.5 text-muted-foreground pt-1 border-t border-border/40">
-                                <User className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">
-                                  {st.approver?.displayName || 'Assigned Approver'}
-                                </span>
-                              </div>
+                              {approver && <p className="break-words border-t border-border/40 pt-1 text-muted-foreground">{approver}</p>}
                             </div>
                           );
                         })}
@@ -554,7 +554,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
 
       <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
         <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
-        <Button type="button" className="min-h-11" disabled={pending || mixPending || (advice ? !mix?.summary || mix.stale : !preview?.resolvable)}
+        <Button type="button" className="min-h-11" disabled={pending || mixPending || (advice ? !mix?.summary || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
           onClick={() => void submit(finalRoute)}>
           {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
         </Button>

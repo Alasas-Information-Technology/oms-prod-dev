@@ -5,7 +5,7 @@ import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
 const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
-const requisitionRevisionRun = process.argv.some((arg) => /revision[78]-[^/]+\.spec\.ts$/.test(arg));
+const requisitionRevisionRun = process.argv.some((arg) => /revision[789]-[^/]+\.spec\.ts$/.test(arg));
 const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));

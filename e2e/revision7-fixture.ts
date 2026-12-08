@@ -14,11 +14,11 @@ export interface ScoringFixture {
   missingDescriptionDraftId?: string;
 }
 
-export async function openScoringFixture(request: APIRequestContext, revision: 7 | 8 = 7) {
+export async function openScoringFixture(request: APIRequestContext, revision: 7 | 8 | 9 = 7) {
   const origin = (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? "http://127.0.0.1:4000")
     .replace(/\/$/, "").replace(/\/api\/v1$/, "");
   const { E2E_ADMIN_USER, E2E_ADMIN_PASSWORD } = process.env;
-  const fixturePath = revision === 8 ? process.env.E2E_R8_FIXTURE_PATH : process.env.E2E_R7_FIXTURE_PATH;
+  const fixturePath = process.env[`E2E_R${revision}_FIXTURE_PATH`];
   const prefix = `ZZ_E2E_R${revision}`;
   if (!E2E_ADMIN_USER || !E2E_ADMIN_PASSWORD) throw new Error("Missing E2E admin credentials.");
   if (!fixturePath?.startsWith("/") || fixturePath.startsWith("//")) {

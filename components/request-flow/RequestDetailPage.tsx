@@ -1,5 +1,6 @@
 'use client';
 
+import { personDisplayName } from '@/lib/request-flow/approval-steps';
 import { ScoringWeights } from './ScoringWeights';
 import { ProfileChanges } from './ProfilePreset';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -366,6 +367,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     route.filter((step) => step.stage === stage)
       .every((step) => ['Approved', 'Completed', 'Not needed'].includes(stepStatus(step))),
   );
+  const ownerName = personDisplayName(page.ownerName);
   const activity = [
     ...(page.activity ?? []).map((item) => ({
       at: item.date,
@@ -378,7 +380,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       .map((event) => ({
         at: event.at,
         title: eventLabels[event.type],
-        actor: event.actor?.name ?? '',
+        actor: personDisplayName(event.actor?.name) ?? '',
         comment: event.comment ?? '',
       })),
   ]
@@ -776,7 +778,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                               <span className="text-[11px] text-muted-foreground block">{line.name}</span>
                             </td>
                             <td className="p-3 font-medium text-foreground">
-                              {line.ownerName || 'Unavailable'}
+                              {personDisplayName(line.ownerName) ?? 'Unavailable'}
                             </td>
                             {isBudgetOwner && (
                               <td className="p-3">
@@ -839,7 +841,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                     className="text-[11px] text-muted-foreground font-medium"
                     data-testid="finance-allocation-stamp"
                   >
-                    {financeLines[0].allocatedByName ? `By ${financeLines[0].allocatedByName}` : 'By Finance'}
+                    {`By ${personDisplayName(financeLines[0].allocatedByName) ?? 'Finance'}`}
                     {financeLines[0].allocatedAt
                       ? ` · ${formatDisplayDate(financeLines[0].allocatedAt)} ${formatDisplayTime(financeLines[0].allocatedAt)}`
                       : ''}
@@ -893,7 +895,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                               <span className="text-[11px] text-muted-foreground block">{line.name}</span>
                             </td>
                             <td className="p-3 font-medium text-foreground">
-                              {line.allocatedByName || line.ownerName || 'Finance'}
+                              {personDisplayName(line.allocatedByName) ?? personDisplayName(line.ownerName) ?? 'Finance'}
                             </td>
                             <td
                               className="p-3 font-mono font-semibold text-foreground"
@@ -1001,7 +1003,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                                 .filter((t) =>
                                   status === 'Reviewing' ? t.status === 'PENDING' : Boolean(t.decidedAt),
                                 )
-                                .map((t) => t.decidedBy?.name || t.assignee?.name)
+                                .map((t) => personDisplayName(t.decidedBy?.name ?? t.assignee?.name))
                                 .filter(Boolean),
                             ),
                           ];
@@ -1054,9 +1056,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 {(isRejected || isSentBack) && outcomeEvent?.comment && (
                   <blockquote>{outcomeEvent.comment}</blockquote>
                 )}
-                {isLive && page.ownerName && (
+                {isLive && ownerName && (
                   <p>
-                    Assigned to {page.ownerName}
+                    Assigned to {ownerName}
                     {page.ownerTeamName && ` · ${page.ownerTeamName}`}
                   </p>
                 )}
