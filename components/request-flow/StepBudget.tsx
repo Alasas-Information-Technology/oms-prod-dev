@@ -229,6 +229,7 @@ export function StepBudget({
 
   return (
     <div className={styles.budget} data-testid="step-budget-container">
+      <h1 data-wizard-step-heading tabIndex={-1} className="sr-only">Budget</h1>
       {autoMeta?.active && (
         <div
           role="status"

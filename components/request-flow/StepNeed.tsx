@@ -227,19 +227,54 @@ export function StepNeed({
     return defaultMilestones.filter((n) => n <= limits.maxResources);
   }, [limits.maxResources]);
 
-  return (
-    <Card>
-      <CardHeader className='mb-4 flex gap-3 items-center'>
-        <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
-          <MessageCircle className='text-primary' />
-        </div>
-        <div className="">
-          <h1 className='text-nold'>Define your Need</h1>
-          <p className='text-muted-foreground'>Define your outsource workforce requirements.</p>
+  const selectedProfile = useMemo(
+    () => jobProfiles.find((p) => p.salaryGradeId.toLowerCase() === salaryGradeId?.toLowerCase()) ?? null,
+    [jobProfiles, salaryGradeId],
+  );
+  const selectedFamily = useMemo(
+    () => jobFamilies.find((f) => f.jobFamilyId === jobFamilyId) ?? null,
+    [jobFamilies, jobFamilyId],
+  );
+  const selectedRoute = useMemo(
+    () => catalog.routes.find((r) => r.routeCode === preferredRouteCode) ?? null,
+    [catalog.routes, preferredRouteCode],
+  );
+  const needComplete = !jd || jd.standard || jd.additionalMinChars === 0 || jdAdditionalText.trim().length >= jd.additionalMinChars;
+  const step1Checks = [
+    { label: 'Job family', done: Boolean(jobFamilyId) },
+    { label: 'Job profile', done: Boolean(salaryGradeId) },
+    { label: 'Role need', done: Boolean(jobFamilyId && needComplete) },
+    { label: 'Preferred route', done: Boolean(preferredRouteCode) },
+  ];
+  const completedCheckCount = step1Checks.filter((c) => c.done).length;
 
+  return (
+    <Card className="p-4 sm:p-6">
+      <CardHeader className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 px-0 pt-0">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+            <MessageCircle className="size-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 data-wizard-step-heading tabIndex={-1} className="text-xl font-semibold tracking-tight text-foreground">
+              Define your Need
+            </h1>
+            <p className="text-sm text-muted-foreground">Define your outsource workforce requirements.</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+          <span className="font-medium text-muted-foreground">Step readiness</span>
+          <span className="font-semibold tabular-nums text-foreground">{completedCheckCount} / {step1Checks.length}</span>
+          <div className="h-2 w-20 overflow-hidden rounded-full bg-border" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-200"
+              style={{ width: `${(completedCheckCount / step1Checks.length) * 100}%` }}
+            />
+          </div>
         </div>
       </CardHeader>
-      <div className="space-y-8" data-testid="step-need-container">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.55fr)] xl:items-start">
+      <div className="min-w-0 space-y-6" data-testid="step-need-container">
         {step1Error && (
           <p role="alert" data-testid="step1-validation-error" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -480,8 +515,8 @@ export function StepNeed({
                     [jd.standard.summary, jd.standard.responsibilities, jd.standard.requirements]
                       .filter(Boolean)
                       .join('\n\n');
-                  const isLong = fullText.length >= 350;
-                  const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 350)}…` : fullText;
+                  const isLong = fullText.length >= 180;
+                  const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 180)}…` : fullText;
                   return (
                     <>
                       <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">
@@ -721,6 +756,78 @@ export function StepNeed({
             </div>
           )}
         </div>
+      </div>
+
+      <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+          <h2 className="text-sm font-semibold text-foreground">Request brief</h2>
+          <span className="rounded-md bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground border border-border">
+            {resources} {resources === 1 ? 'person' : 'people'}
+          </span>
+        </div>
+
+        <dl className="space-y-2.5 text-xs">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground shrink-0">Job family</dt>
+            <dd className="min-w-0 truncate font-medium text-foreground text-right">{selectedFamily?.familyName ?? 'Not selected'}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground shrink-0">Job profile</dt>
+            <dd className="min-w-0 truncate font-medium text-foreground text-right">
+              {selectedProfile ? (selectedProfile.profileName || selectedProfile.jobLevel.name) : 'Not selected'}
+            </dd>
+          </div>
+          {selectedProfile && (
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground shrink-0">Grade & salary</dt>
+              <dd className="min-w-0 truncate font-medium tabular-nums text-foreground text-right">
+                {selectedProfile.grade.gradeCode} · {selectedProfile.salaryText}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground shrink-0">Route in mind</dt>
+            <dd className="min-w-0 truncate font-medium text-foreground text-right">
+              {selectedRoute?.routeName ?? (preferredRouteCode === 'NOT_SURE' ? 'Not sure' : 'Not selected')}
+            </dd>
+          </div>
+        </dl>
+
+        {selectedRoute && (
+          <div className="space-y-2 border-t border-border pt-3 text-xs">
+            <p className="font-semibold text-foreground">{selectedRoute.routeName} profile</p>
+            <dl className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Time to start</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.startText || '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Cost model</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.costModel || '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Commitment</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.commitmentText || '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Class</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.fundingClass}</dd>
+              </div>
+            </dl>
+          </div>
+        )}
+
+        <ul className="space-y-1.5 border-t border-border pt-3 text-xs">
+          {step1Checks.map((check) => (
+            <li key={check.label} className="flex items-center justify-between gap-2">
+              <span className={check.done ? 'text-foreground font-medium' : 'text-muted-foreground'}>{check.label}</span>
+              <span className={check.done ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'}>
+                {check.done ? 'Ready' : 'Pending'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </aside>
       </div>
     </Card >
   );

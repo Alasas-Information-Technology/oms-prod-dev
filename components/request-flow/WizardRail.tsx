@@ -27,6 +27,12 @@ interface WizardRailProps {
   onStepClick: (step: number) => void;
   answers?: Record<AnswerKey, ChosenAnswer | null>;
   onSubrouteClick?: (key: AnswerKey) => void;
+  summary?: {
+    roleName?: string | null;
+    resources?: number;
+    routeName?: string | null;
+    durationLabel?: string | null;
+  };
 }
 
 export function WizardRail({
@@ -35,9 +41,8 @@ export function WizardRail({
   onStepClick,
   answers,
   onSubrouteClick,
+  summary,
 }: WizardRailProps) {
-  const currentStepDef = WIZARD_STEPS.find((s) => s.number === currentStep) || WIZARD_STEPS[0];
-  const progressPct = Math.round(((currentStep - 1) / (WIZARD_STEPS.length - 1)) * 100);
 
   const [activeSubroute, setActiveSubroute] = useState<AnswerKey | null>(null);
   const isManualScrollingRef = useRef(false);
@@ -45,37 +50,52 @@ export function WizardRail({
 
   // Sync active subroute with scroll position when on Brain step
   useEffect(() => {
-    if (currentStep !== 2) {
-      setActiveSubroute(null);
-      return;
-    }
+    if (currentStep !== 2) return;
 
-    setActiveSubroute((prev) => prev || 'workType');
-
-    const handleScroll = () => {
+    let rafId: number | null = null;
+    const measureScroll = () => {
+      rafId = null;
       if (isManualScrollingRef.current) return;
 
-      const questions = BRAIN_QUESTIONS.map((key) => {
-        const el = document.getElementById(`question-group-${key}`);
-        if (!el) return null;
-        const rect = el.getBoundingClientRect();
-        return { key, top: rect.top, bottom: rect.bottom };
-      }).filter(Boolean) as { key: AnswerKey; top: number; bottom: number }[];
+      let nextKey: AnswerKey | null = null;
+      let firstKey: AnswerKey | null = null;
+      let firstTop = 0;
 
-      const current = questions.find((q) => q.top <= 240 && q.bottom > 90);
-      if (current) {
-        setActiveSubroute(current.key);
-      } else if (questions.length > 0 && questions[0].top > 240) {
-        setActiveSubroute(questions[0].key);
+      for (const key of BRAIN_QUESTIONS) {
+        const el = document.getElementById(`question-group-${key}`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (firstKey === null) {
+          firstKey = key;
+          firstTop = rect.top;
+        }
+        if (rect.top <= 240 && rect.bottom > 90) {
+          nextKey = key;
+          break;
+        }
       }
+
+      if (!nextKey && firstKey && firstTop > 240) {
+        nextKey = firstKey;
+      }
+      if (nextKey) {
+        setActiveSubroute((prev) => (prev === nextKey ? prev : nextKey));
+      }
+    };
+
+    const handleScroll = () => {
+      if (isManualScrollingRef.current || rafId !== null) return;
+      rafId = window.requestAnimationFrame(measureScroll);
     };
 
     const container = document.getElementById('main-content');
     container?.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
+    rafId = window.requestAnimationFrame(measureScroll);
 
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      isManualScrollingRef.current = false;
       container?.removeEventListener('scroll', handleScroll);
       window.removeEventListener('scroll', handleScroll);
       if (manualScrollTimerRef.current) clearTimeout(manualScrollTimerRef.current);
@@ -96,49 +116,40 @@ export function WizardRail({
     }
 
     const el = document.getElementById(`question-group-${key}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
   };
 
-  return (
-    <Card className="sticky top-5 p-2! py-4! bg-secondary shadow-lg border-white/5">
-      {/* Mobile progress bar (at 390px and small viewports) */}
-      <div
-        className="lg:hidden w-full bg-card border-b border-border 
-      py-3 px-4 sticky top-0 z-20 space-y-2"
-      >
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-foreground">
-            Step {currentStep} of {WIZARD_STEPS.length}: {currentStepDef.label}
-          </span>
-          <span className="text-muted-foreground font-mono">{progressPct}%</span>
-        </div>
-        <div
-          role="progressbar"
-          aria-valuenow={progressPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`Step ${currentStep} of ${WIZARD_STEPS.length}`}
-          className="w-full h-1.5 bg-muted rounded-full overflow-hidden"
-        >
-          <div
-            className="h-full bg-primary transition-all duration-300 motion-reduce:transition-none"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-      </div>
+  const isReviewDashboard = currentStep === 4;
+  const hasSnapshot = Boolean(summary?.roleName || summary?.routeName || summary?.durationLabel);
 
-      {/* Desktop Left Rail (at 1024px and wider) */}
+  return (
+    <Card
+      className={cn(
+        "w-full gap-0 border-border bg-card p-1 lg:border-white/5 lg:bg-secondary lg:p-2",
+        isReviewDashboard
+          ? "lg:px-3 lg:py-2.5"
+          : "lg:sticky lg:top-5 lg:w-auto lg:py-4",
+      )}
+    >
       <nav
         aria-label="Wizard Steps"
-        className={cn("hidden lg:block w-64 xl:w-72 shrink-0 space-y-2 select-none transition-all", {
-          "w-40 xl:w-64": currentStep === 3,
-          "w-40 xl:w-40": currentStep === 4,
-        })}
+        className={cn(
+          "min-w-0 select-none",
+          isReviewDashboard ? "w-full" : "lg:w-64 lg:space-y-2 xl:w-72",
+        )}
       >
-        <div className="text-xs font-semibold uppercase tracking-wider text-white px-3 mb-4">
-          Request progress
-        </div>
-        <ol className="space-y-1">
+        {!isReviewDashboard && (
+          <h2 className="mb-3 hidden px-3 text-xs font-semibold uppercase tracking-wider text-white/90 lg:block">
+            Request progress
+          </h2>
+        )}
+        <ol
+          className={cn(
+            "grid grid-cols-4 gap-1",
+            isReviewDashboard ? "lg:grid-cols-4 lg:gap-2" : "lg:block lg:space-y-1",
+          )}
+        >
           {WIZARD_STEPS.map((step) => {
             const isCurrent = step.number === currentStep;
             const isCompleted = completedSteps.has(step.number);
@@ -151,31 +162,40 @@ export function WizardRail({
                   onClick={() => isClickable && onStepClick(step.number)}
                   disabled={!isClickable}
                   aria-current={isCurrent ? 'step' : undefined}
-                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring 
-                    ${isCurrent
-                      ? 'text-primary font-semibold hover:bg-white/5'
+                  aria-label={step.label}
+                  className={cn(
+                    "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isCurrent
+                      ? "bg-primary-tint text-foreground font-semibold lg:bg-white/12 lg:text-white lg:ring-1 lg:ring-primary/50 lg:hover:bg-white/15"
                       : isCompleted
-                        ? 'text-white hover:bg-white/10 font-medium'
-                        : 'text-muted/60 cursor-not-allowed'
-                    }`}
+                        ? "text-foreground hover:bg-muted font-medium lg:text-white lg:hover:bg-white/10"
+                        : "text-muted-foreground cursor-not-allowed lg:text-white/60",
+                  )}
                 >
                   <span
-                    className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold shrink-0 transition-colors ${isCurrent
-                      ? 'bg-primary text-white shadow-xs'
-                      : isCompleted
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-muted-foreground text-muted'
-                      }`}
+                    aria-hidden="true"
+                    className={cn(
+                      "hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 transition-colors",
+                      isCurrent
+                        ? "bg-primary text-[#1A1F3D] shadow-xs"
+                        : isCompleted
+                          ? "bg-emerald-500 text-white"
+                          : "bg-white/15 text-white/75",
+                    )}
                   >
                     {isCompleted && !isCurrent ? (
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
                     ) : step?.icon ? (
-                      <step.icon className="size-4" />
+                      <step.icon className="size-3.5" />
                     ) : (
                       step.number
                     )}
                   </span>
-                  <span className="truncate">{step.label}</span>
+                  <span className="lg:hidden">{step.shortName}</span>
+                  <span className="hidden truncate lg:inline">{step.label}</span>
+                  {isReviewDashboard && isCompleted && !isCurrent && (
+                    <span className="ms-auto hidden text-[11px] font-medium text-emerald-300 xl:inline">Done</span>
+                  )}
                 </button>
 
                 {/* Subroutes for Brain step - listed only when Brain Route is active */}
@@ -183,7 +203,7 @@ export function WizardRail({
                   <div
                     data-testid="brain-index"
                     aria-label="Brain questions index"
-                    className="relative ml-7 mt-1.5 mb-2 pl-3.5 border-l-2 border-primary/30 space-y-1 animate-in fade-in slide-in-from-top-1 duration-200"
+                    className="relative ml-7 mt-1.5 mb-2 pl-3.5 border-l-2 border-primary/30 space-y-1 hidden lg:block animate-in fade-in slide-in-from-top-1 duration-200"
                   >
                     {BRAIN_QUESTIONS.map((key, idx) => {
                       const isOptional = false;
@@ -193,7 +213,7 @@ export function WizardRail({
                         answers[key] !== undefined &&
                         answers[key]?.value !== ''
                       );
-                      const isActive = activeSubroute === key;
+                      const isActive = (activeSubroute ?? 'workType') === key;
 
                       return (
                         <button
@@ -205,13 +225,13 @@ export function WizardRail({
                           className={`group w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md text-xs text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary ${isActive
                             ? 'bg-primary/20 text-white font-medium shadow-xs'
                             : isAnswered
-                              ? 'text-white/85 hover:text-white hover:bg-white/10'
-                              : 'text-white/50 hover:text-white/80 hover:bg-white/5'
+                              ? 'text-white/90 hover:text-white hover:bg-white/10'
+                              : 'text-white/70 hover:text-white hover:bg-white/5'
                             }`}
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
-                              className={`font-mono text-[10px] shrink-0 ${isActive ? 'text-primary font-bold' : 'text-white/40'
+                              className={`font-mono text-[10px] shrink-0 ${isActive ? 'text-primary-light font-bold' : 'text-white/60'
                                 }`}
                             >
                               {idx + 1}.
@@ -220,18 +240,18 @@ export function WizardRail({
                               {ANSWER_LABELS[key]}
                             </span>
                             {isOptional && (
-                              <span className="text-[9px] uppercase tracking-wider text-white/40 font-normal shrink-0">
+                              <span className="text-[9px] uppercase tracking-wider text-white/60 font-normal shrink-0">
                                 (opt)
                               </span>
                             )}
                           </div>
                           {isAnswered ? (
-                            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 shrink-0">
+                            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-300 shrink-0">
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                             </span>
                           ) : (
                             <span
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${isActive ? 'bg-primary ring-2 ring-primary/30' : 'bg-white/20'
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${isActive ? 'bg-primary ring-2 ring-primary/30' : 'bg-white/25'
                                 }`}
                             />
                           )}
@@ -244,6 +264,37 @@ export function WizardRail({
             );
           })}
         </ol>
+
+        {!isReviewDashboard && hasSnapshot && (
+          <dl className="mt-4 hidden space-y-2 border-t border-white/10 px-3 pt-3 text-xs text-white/85 lg:block">
+            {summary?.roleName && (
+              <div className="min-w-0">
+                <dt className="text-white/65">Role</dt>
+                <dd className="truncate font-semibold text-white">{summary.roleName}</dd>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              {summary?.resources != null && (
+                <div>
+                  <dt className="text-white/65">Headcount</dt>
+                  <dd className="font-semibold tabular-nums text-white">{summary.resources}</dd>
+                </div>
+              )}
+              {summary?.durationLabel && (
+                <div className="text-right">
+                  <dt className="text-white/65">Period</dt>
+                  <dd className="font-semibold tabular-nums text-white">{summary.durationLabel}</dd>
+                </div>
+              )}
+            </div>
+            {summary?.routeName && (
+              <div className="min-w-0">
+                <dt className="text-white/65">Route</dt>
+                <dd className="truncate font-medium text-white">{summary.routeName}</dd>
+              </div>
+            )}
+          </dl>
+        )}
       </nav>
     </Card>
   );

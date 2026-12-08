@@ -269,7 +269,7 @@ test.describe('Request Page (S6) & Approval Routing Flow', () => {
     // Clicking Edit request opens wizard at Review step
     await editButton.click();
     await expect(page).toHaveURL(new RegExp(`/app/requests/${draft.id}/edit`), { timeout: 60000 });
-    await expect(page.getByTestId('get-advice-button')).toBeVisible({ timeout: 60000 });
+    await expect(page.getByTestId('wizard-continue-button')).toBeVisible({ timeout: 60000 });
   });
 
   test('C9: Reject by budget owner leading to Rejected banner & comment', async ({ context, page }) => {

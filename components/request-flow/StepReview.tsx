@@ -5,8 +5,7 @@ import { ProfilePreset } from './ProfilePreset';
 import type { JobProfileSummary } from '@/lib/request-flow/types';
 import React from 'react';
 import styles from './ReviewAdvice.module.css';
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Edit2, Trash2 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { AlertCircle, CheckCircle2, ChevronDown, Edit2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type {
   AnswerKey,
@@ -19,8 +18,7 @@ import type {
 } from '@/lib/request-flow/types';
 import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
-import AiOrb from '../ui/ai-orb';
-import { cn } from '@/lib/utils';
+import { WIZARD_STEPS } from './WizardRail';
 
 interface StepReviewProps {
   catalog: RequestCatalog;
@@ -43,12 +41,10 @@ interface StepReviewProps {
   advice: RouteAdvice | null;
   items: ValidationItem[];
   loading: boolean;
+  reviewFailure?: string | null;
+  onRetryReview: () => void;
   hasUnavailable: boolean;
   onEditStep: (step: number) => void;
-  onGetAdvice: () => void;
-  onBack?: () => void;
-  onDiscard?: () => void;
-  advicePendingSave: boolean;
 }
 
 function answerValue(catalog: RequestCatalog, key: AnswerKey, chosen: ChosenAnswer | null) {
@@ -92,14 +88,13 @@ export function StepReview({
   advice,
   items,
   loading,
+  reviewFailure,
+  onRetryReview,
   hasUnavailable,
   onEditStep,
-  onGetAdvice,
-  onBack,
-  onDiscard,
-  advicePendingSave,
 }: StepReviewProps) {
-  const valid = items.length === 0 && !hasUnavailable && !loading;
+  const description = jdAdditionalText?.trim() || jd?.additionalText?.trim();
+  const hasDescription = Boolean(jd?.standard || jd?.standardText || description);
   const displayRoleName = roleName || role?.name || 'Not selected';
   const preferredRoute = catalog.routes.find((r) => r.routeCode === preferredRouteCode);
 
@@ -128,6 +123,12 @@ export function StepReview({
     && Number.isFinite(requestedAmountMinor) && requestedAmountMinor > 0
     ? Math.max(0, Math.min(100, fundingCapacity / requestedAmountMinor * 100))
     : null;
+
+  const shortfallMinor = budget?.shortfallMinor
+    ?? (fundingCapacity === null ? 0 : Math.max(0, requestedAmountMinor - fundingCapacity));
+  const fundingState = budget?.fundingType === 'UNBUDGETED' ? 'unbudgeted'
+    : shortfallMinor > 0 ? 'shortfall'
+      : budget?.covered ? 'covered' : undefined;
 
   const asked = advice?.askedRoute === advice?.recommendedRoute ? advice?.recommended : advice?.asked;
   const selectedRouteName = preferredRoute?.routeName ?? asked?.name ?? preferredRouteCode ?? 'No route selected';
@@ -165,6 +166,10 @@ export function StepReview({
     (catalog.functionalAreas ?? catalog.areas ?? []).find((a) => a.id === jobFamilyId)?.name ??
     answers.area?.label ??
     'Not specified';
+  const durationDisplay = durationValue && durationUnit
+    ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'week' : 'weeks') : (durationValue === 1 ? 'month' : 'months')}`
+    : answerValue(catalog, 'duration', answers.duration);
+  const coveragePctDisplay = coverage !== null ? `${Math.floor(coverage)}% covered` : budget?.fundingType === 'UNBUDGETED' ? 'Unbudgeted' : 'Not linked';
 
   function comparison(rows: ComparisonRow[], showAdvice = false) {
     return (
@@ -189,340 +194,308 @@ export function StepReview({
     );
   }
 
-  return (
-    <div className={styles.review} data-testid="step-review-container">
-      <div className={advice ? styles.ledger : "grid min-w-0 gap-4"}>
-        <section data-testid="brief-card" className="rounded-xl border border-border bg-card p-4 sm:p-6 space-y-4">
-          <header className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs text-muted-foreground">{requisitionNo}</p>
-              <h2 id="requisition-review-summary" tabIndex={-1} className="text-2xl font-semibold">{displayRoleName}</h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="ghost" data-testid="edit-brief-link" className="min-h-11" onClick={() => onEditStep(1)}>
-                <Edit2 aria-hidden="true" />Edit need
-              </Button>
-              {!advicePanel && (
-                <Button
-                  type="button"
-                  data-testid="get-advice-button"
-                  className="min-h-11"
-                  onClick={onGetAdvice}
-                  disabled={!valid || advicePendingSave}
-                >
-                  <AiOrb
-                    state={advicePendingSave ? 'thinking' : 'idle'}
-                    colorToken='#ffffff'
-                    size="sm"
-                    decorative
-                  /> Get FLEXIS advice
-                </Button>
-              )}
-            </div>
-          </header>
-          <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
+  const fundingPanel = (
+    <section aria-labelledby="review-funding" data-funding={fundingState} className={`min-w-0 space-y-3 rounded-lg bg-muted/50 px-4 py-3 text-sm ${styles.funding}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="review-funding" className="font-semibold">Budget availability</h2>
+        <Button type="button" variant="link" className={`min-h-11 shrink-0 px-0 ${styles.accentLink}`} onClick={() => onEditStep(3)}>
+          Edit budget
+        </Button>
+      </div>
+      <dl className="flex flex-wrap items-start gap-x-6 gap-y-2">
+        <div>
+          <dt className="text-muted-foreground">Requested amount</dt>
+          <dd data-testid="review-requested-amount" className="text-lg font-semibold tabular-nums">
+            {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
+          </dd>
+        </div>
+        {shortfallMinor > 0 && <div>
+          <dt className="text-muted-foreground">Shortfall</dt>
+          <dd className="text-lg font-semibold text-destructive tabular-nums">{formatFilsToAed(shortfallMinor)}</dd>
+        </div>}
+      </dl>
+      {linesList.length > 0 ? <ul className="divide-y divide-border border-t border-border">
+        {linesList.map((line) => <li key={line.budgetLineId} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+          <span className="min-w-0 break-words">{line.code} · {line.name}</span>
+          <div className="tabular-nums">
+            <p>{formatFilsToAed(line.availableMinor)} available</p>
+            {(line.reservedMinor ?? 0) > 0 && <p className="text-muted-foreground">{formatFilsToAed(line.reservedMinor ?? 0)} reserved</p>}
+          </div>
+        </li>)}
+      </ul> : <p className="text-muted-foreground">{budget?.fundingType === 'UNBUDGETED' ? 'This request is unbudgeted.' : 'No budget line selected'}</p>}
+      {coverage !== null && (
+        <div className={styles.coverage} data-covered={coverage === 100}>
+          <div className={styles.coverageLabel}>
+            <span>Funding coverage</span>
+            <span>{Math.floor(coverage)}% of request covered</span>
+          </div>
+          <div className={styles.track} aria-hidden="true">
+            <div className={styles.fill} style={{ width: `${coverage}%` }} />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+
+  const referenceDisclosures = (
+    <div className="rounded-xl border border-border bg-card divide-y divide-border">
+      <details>
+        <summary className={`${styles.disclosure} px-4 py-2 text-sm font-semibold`}>
+          Original request details<ChevronDown aria-hidden="true" />
+        </summary>
+        <div className="space-y-4 px-4 pb-4">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             {[
               ['Job family', functionalAreaName],
-              ['Positions', resources],
-              ['Selected route', selectedRouteName],
               ['Time to start (from route)', timeToStart],
               ['Budget type', budget?.fundingType?.toLowerCase() ?? 'Not specified'],
-              ['Requested amount', budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'],
             ].map(([label, value]) => (
-              <div key={label}>
+              <div className="min-w-0" key={label}>
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className={cn("font-semibold first-letter:uppercase", {
-                  'text-green-600': label === 'Requested amount',
-                })}>{value}</dd>
+                <dd className="font-semibold first-letter:uppercase [overflow-wrap:anywhere]">{value}</dd>
               </div>
             ))}
           </dl>
-          <div data-testid="brief-text-display" className="space-y-3">
-            {(jd?.standard || jd?.standardText) && (
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1.5 text-xs" data-testid="review-jd-standard">
-                <p className="font-semibold text-muted-foreground">Standard</p>
-                {jd.standard ? (
-                  jd.standard.text ? (
-                    <p className="whitespace-pre-line text-foreground">{jd.standard.text}</p>
-                  ) : (
-                    <>
-                      <p className="font-semibold text-foreground">{jd.standard.title}</p>
-                      <p className="text-foreground">{jd.standard.summary}</p>
-                      <p className="whitespace-pre-line text-foreground">{jd.standard.responsibilities}</p>
-                      <p className="whitespace-pre-line text-foreground">{jd.standard.requirements}</p>
-                    </>
-                  )
-                ) : (
-                  <p className="whitespace-pre-line text-foreground">{jd.standardText}</p>
-                )}
-              </div>
-            )}
-            {(jdAdditionalText?.trim() || jd?.additionalText?.trim()) && (
-              <div className="rounded-lg border border-border/70 bg-muted/20 p-3 space-y-1 text-xs" data-testid="review-jd-additional">
-                <p className="font-semibold text-muted-foreground">{jd?.additionalTextLabel ?? "The need and additions to the job description"}</p>
-                <p className="whitespace-pre-wrap text-foreground">{jdAdditionalText?.trim() || jd?.additionalText?.trim()}</p>
-              </div>
-            )}
-          </div>
-          <div className="rounded-lg bg-muted/50 p-3 text-sm">
-            <h3 className="font-semibold">Budget availability</h3>
-            {linesList.length > 0 ? <ul className="mt-1 space-y-1">
-              {linesList.map((line) => <li key={line.budgetLineId} className="flex flex-wrap justify-between gap-x-4">
-                <span>{line.code} · {line.name}</span>
-                <div className="tabular-nums">
-                  <p>{formatFilsToAed(line.availableMinor)} available</p>
-                  {(line.reservedMinor ?? 0) > 0 && <p>Already reserved {formatFilsToAed(line.reservedMinor ?? 0)}</p>}
-                  {linesList.length === 1 && requestedAmountMinor > line.availableMinor + (line.reservedMinor ?? 0) &&
-                    <p className="text-destructive">Shortfall {formatFilsToAed(requestedAmountMinor - line.availableMinor - (line.reservedMinor ?? 0))}</p>}
-                </div>
-              </li>)}
-            </ul> : <p className="text-muted-foreground">No budget line selected</p>}
-            {coverage !== null && (
-              <div className={styles.coverage} data-covered={coverage === 100}>
-                <div className={styles.coverageLabel}>
-                  <span>Funding coverage</span>
-                  <span>{Math.floor(coverage)}% of request covered</span>
-                </div>
-                <div className={styles.track} aria-hidden="true">
-                  <div className={styles.fill} style={{ width: `${coverage}%` }} />
-                </div>
-              </div>
-            )}
-          </div>
+          {advicePanel && fundingPanel}
           {!advicePanel && <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Brain parameters</h3>
+            <h2 className="font-semibold">Brain parameters</h2>
             {comparison(brainRows)}
           </div>}
-          {advice && (
-            <details>
-              <summary className={`${styles.disclosure} py-2 text-sm font-semibold`}>
-                Route comparison<ChevronDown aria-hidden="true" />
-              </summary>
-              {comparison(routeRows, true)}
-            </details>
-          )}
-          <div className="flex flex-wrap justify-between gap-2">
-            <Button variant="ghost" className="min-h-11" onClick={() => onEditStep(2)}><Edit2 aria-hidden="true" />Edit Brain answers</Button>
-          </div>
-        </section>
-        {advice && !advicePanel && <aside className={`rounded-xl border border-border p-5 space-y-4 ${styles.rail}`} aria-label="FLEXIS summary">
-          <h2 className="text-sm font-semibold">FLEXIS summary</h2>
-          <div><p className="text-sm text-muted-foreground">Recommended route</p><h3 className="text-xl font-semibold">{advice.recommended.name}</h3></div>
-          {advice.recommended.fitPct != null && <p className="font-semibold">{advice.recommended.fitPct}% fit</p>}
-          <p className="text-sm">{advice.headline}</p>
-          <ul className={`${styles.reasons} list-disc space-y-2 pl-5 text-sm`}>{advice.recommended.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
-        </aside>}
-        {advicePanel}
-        {scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
-        <details className="rounded-xl border border-border bg-card">
-          <summary className={`${styles.disclosure} p-4 font-semibold`}>
-            Budget details<ChevronDown aria-hidden="true" />
+          {advice && <details>
+            <summary className={`${styles.disclosure} py-2 text-sm font-semibold`}>
+              Route comparison<ChevronDown aria-hidden="true" />
+            </summary>
+            {comparison(routeRows, true)}
+          </details>}
+          <Button variant="ghost" className="min-h-11" onClick={() => onEditStep(2)}><Edit2 aria-hidden="true" />Edit Brain answers</Button>
+        </div>
+      </details>
+
+      {hasDescription && (
+        <details>
+          <summary className={`${styles.disclosure} px-4 py-2 text-sm font-semibold`}>
+            Job description <ChevronDown aria-hidden="true" />
           </summary>
-          {/* Section 3: Budget */}
-          <section
-            data-testid="section-budget"
-            data-testid-legacy="summary-card-budget"
-            className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs"
-          >
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                Budget
-              </h2>
-              <Button
-                variant="ghost"
-                type="button"
-                data-testid="edit-budget"
-                data-testid-step="3"
-                onClick={() => onEditStep(3)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary/10 transition-colors"
-              >
-                <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Edit</span>
-              </Button>
-            </div>
-
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <dt className="text-muted-foreground">Funding Type</dt>
-                <dd
-                  data-testid="review-funding-type"
-                  className="font-bold text-sm text-foreground mt-0.5"
-                >
-                  {budget?.fundingType === 'BUDGETED'
-                    ? 'Budgeted'
-                    : budget?.fundingType === 'UNALLOCATED'
-                      ? 'Unallocated'
-                      : budget?.fundingType === 'UNBUDGETED'
-                        ? 'Unbudgeted'
-                        : 'Not specified'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Grades</dt>
-                <dd
-                  data-testid="review-grades"
-                  className="font-semibold text-sm text-foreground mt-0.5"
-                >
-                  {gradesFormatted}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Covered Status</dt>
-                <dd
-                  data-testid="review-covered-status"
-                  className={`font-semibold text-sm mt-0.5 ${budget?.fundingType === 'UNBUDGETED'
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : budget?.covered
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-amber-600'
-                    }`}
-                >
-                  {budget?.fundingType === 'UNBUDGETED'
-                    ? 'Unbudgeted request'
-                    : budget?.covered
-                      ? 'Fully covered'
-                      : 'Not covered'}
-                </dd>
-              </div>
-            </dl>
-
-            {/* Budget Lines list */}
-            {linesList.length > 0 && (
-              <div className="pt-2 border-t border-border/60 space-y-2">
-                <div className="text-xs font-semibold text-foreground">Selected budget line</div>
-                <ul
-                  data-testid="review-budget-lines"
-                  className="divide-y divide-border/60 border border-border rounded-lg overflow-hidden text-xs"
-                >
-                  {linesList.map((line) => (
-                    <li
-                      key={line.budgetLineId}
-                      className="p-2.5 flex items-center justify-between gap-2 bg-muted/20"
-                    >
-                      <div>
-                        <div className="font-semibold text-foreground">{line.code}</div>
-                        <div className="text-muted-foreground text-[11px]">
-                          {line.name} · {personDisplayName(line.ownerName) ?? 'No owner'}
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+          <div data-testid="brief-text-display" className="max-w-prose space-y-4 px-4 pb-4 text-sm leading-relaxed">
+            {(jd?.standard || jd?.standardText) && (
+              <div data-testid="review-jd-standard" className="space-y-1">
+                <p className="font-semibold">Standard job description</p>
+                {jd.standard && !jd.standard.text ? (
+                  <>
+                    <p>{jd.standard.title}</p>
+                    <p>{jd.standard.summary}</p>
+                    <p className="whitespace-pre-line [overflow-wrap:anywhere]">{jd.standard.responsibilities}</p>
+                    <p className="whitespace-pre-line [overflow-wrap:anywhere]">{jd.standard.requirements}</p>
+                  </>
+                ) : <p className="whitespace-pre-line [overflow-wrap:anywhere]">{jd.standard?.text || jd.standardText}</p>}
               </div>
             )}
-
-            {/* If UNBUDGETED, display the reason */}
-            {budget?.fundingType === 'UNBUDGETED' && budget.additionalBudgetReason && (
-              <div className="pt-2 border-t border-border/60 space-y-1">
-                <div className="text-xs font-semibold text-foreground">Unbudgeted Reason</div>
-                <p
-                  data-testid="review-unbudgeted-reason"
-                  className="text-xs text-muted-foreground bg-muted/40 p-3 rounded-lg"
-                >
-                  {budget.additionalBudgetReason}
-                </p>
-              </div>
-            )}
-
-            <div className={styles.money}>
-              <span className="font-semibold text-foreground">Calculated request amount</span>
-              <span data-testid="review-requested-amount" className="tabular-nums font-semibold">
-                {formatFilsToAed(requestedAmountMinor)}
-              </span>
-            </div>
-          </section>
-        </details>
-        {!advicePanel && <Card className="space-y-4 p-4">
-          {/* Checklist built from /validate */}
-          <div data-testid="ready-for-advice-checklist" className="space-y-3">
-            {items.length === 0 && !hasUnavailable && !loading ? (
-              <div
-                data-testid="ready-for-advice-valid"
-                className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-2.5"
-              >
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
-                <span className="font-medium">All required answers and budget are complete</span>
-              </div>
-            ) : null}
-
-            {items.length > 0 ? (
-              <div
-                data-testid="missing-items-box"
-                className="space-y-2 rounded-xl border border-danger/30 bg-danger/5 p-3.5"
-              >
-                <div className="flex items-center gap-2 text-xs font-bold text-danger">
-                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Missing Requirements ({items.length})</span>
-                </div>
-                <ul className="space-y-2 text-xs">
-                  {items.map((item, index) => (
-                    <li
-                      key={`${item.question}-${index}`}
-                      data-testid={`missing-item-${item.step}`}
-                      className="flex items-start justify-between gap-2 text-danger"
-                    >
-                      <span className="leading-snug">{item.message}</span>
-                      <Button
-                        variant="ghost"
-                        type="button"
-                        data-testid={`jump-to-step-${item.step}`}
-                        onClick={() => onEditStep(item.step)}
-                        className="font-bold underline shrink-0 hover:text-danger/80 min-h-[32px] inline-flex items-center"
-                      >
-                        Step {item.step}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {hasUnavailable ? (
-              <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
-                <span>An answer is no longer active.</span>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  data-testid="jump-to-unavailable"
-                  onClick={() => onEditStep(2)}
-                  className="font-bold underline shrink-0 hover:text-amber-800 min-h-[32px] inline-flex items-center"
-                >
-                  Fix in Step 2
-                </Button>
-              </div>
-            ) : null}
+            {description && <div data-testid="review-jd-additional" className="space-y-1">
+              <p className="font-semibold">{jd?.additionalTextLabel ?? 'The need and additions to the job description'}</p>
+              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{description}</p>
+            </div>}
           </div>
+        </details>
+      )}
 
-          {/* Secondary actions: Back and Discard */}
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+      <details>
+        <summary className={`${styles.disclosure} px-4 py-2 text-sm font-semibold`}>
+          Budget details<ChevronDown aria-hidden="true" />
+        </summary>
+        {/* Section 3: Budget */}
+        <section
+          data-testid="section-budget"
+          data-testid-legacy="summary-card-budget"
+          className="px-4 pb-4 space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Budget
+            </h2>
             <Button
               variant="ghost"
               type="button"
-              size="sm"
-              data-testid="review-back-button"
-              onClick={() => (onBack ? onBack() : onEditStep(3))}
-              className="min-h-[36px] text-xs text-muted-foreground hover:text-foreground gap-1"
+              data-testid="edit-budget"
+              data-testid-step="3"
+              onClick={() => onEditStep(3)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-primary/10 transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
+              <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Edit</span>
             </Button>
-
-            {onDiscard && (
-              <Button
-                variant="ghost"
-                type="button"
-                size="sm"
-                data-testid="review-discard-button"
-                onClick={onDiscard}
-                className="min-h-[36px] text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Discard draft</span>
-              </Button>
-            )}
           </div>
-        </Card>}
 
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <dt className="text-muted-foreground">Funding Type</dt>
+              <dd
+                data-testid="review-funding-type"
+                className="font-bold text-sm text-foreground mt-0.5"
+              >
+                {budget?.fundingType === 'BUDGETED'
+                  ? 'Budgeted'
+                  : budget?.fundingType === 'UNALLOCATED'
+                    ? 'Unallocated'
+                    : budget?.fundingType === 'UNBUDGETED'
+                      ? 'Unbudgeted'
+                      : 'Not specified'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Grades</dt>
+              <dd
+                data-testid="review-grades"
+                className="font-semibold text-sm text-foreground mt-0.5"
+              >
+                {gradesFormatted}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Covered Status</dt>
+              <dd
+                data-testid="review-covered-status"
+                className={`font-semibold text-sm mt-0.5 ${budget?.fundingType === 'UNBUDGETED'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : budget?.covered
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                  }`}
+              >
+                {budget?.fundingType === 'UNBUDGETED'
+                  ? 'Unbudgeted request'
+                  : budget?.covered
+                    ? 'Fully covered'
+                    : 'Not covered'}
+              </dd>
+            </div>
+          </dl>
+
+          {/* Budget Lines list */}
+          {linesList.length > 0 && (
+            <div className="pt-2 border-t border-border/60 space-y-2">
+              <div className="text-xs font-semibold text-foreground">Selected budget line</div>
+              <ul
+                data-testid="review-budget-lines"
+                className="divide-y divide-border/60 border border-border rounded-lg overflow-hidden text-xs"
+              >
+                {linesList.map((line) => (
+                  <li
+                    key={line.budgetLineId}
+                    className="p-2.5 flex items-center justify-between gap-2 bg-muted/20"
+                  >
+                    <div>
+                      <div className="font-semibold text-foreground">{line.code}</div>
+                      <div className="text-muted-foreground text-[11px]">
+                        {line.name} · {personDisplayName(line.ownerName) ?? 'No owner'}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* If UNBUDGETED, display the reason */}
+          {budget?.fundingType === 'UNBUDGETED' && budget.additionalBudgetReason && (
+            <div className="pt-2 border-t border-border/60 space-y-1">
+              <div className="text-xs font-semibold text-foreground">Unbudgeted Reason</div>
+              <p
+                data-testid="review-unbudgeted-reason"
+                className="text-xs text-muted-foreground bg-muted/40 p-3 rounded-lg"
+              >
+                {budget.additionalBudgetReason}
+              </p>
+            </div>
+          )}
+        </section>
+      </details>
+    </div>
+  );
+
+  return (
+    <div className={styles.review} data-testid="step-review-container">
+      <div className="grid min-w-0 gap-4">
+        <header data-testid="brief-card" className={styles.reviewHeader}>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p className="font-mono text-xs font-medium text-muted-foreground">{requisitionNo}</p>
+              <h1 id="requisition-review-summary" data-wizard-step-heading tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{displayRoleName}</h1>
+            </div>
+            <Button variant="ghost" data-testid="edit-brief-link" className="min-h-11" onClick={() => onEditStep(1)}>
+              <Edit2 aria-hidden="true" />Edit need
+            </Button>
+          </div>
+          <dl className={styles.kpiStrip}>
+            <div className={styles.kpiTile}>
+              <dt className="text-xs text-muted-foreground">Positions & period</dt>
+              <dd className="mt-0.5 text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
+                {resources} {resources === 1 ? 'person' : 'people'} · {durationDisplay}
+              </dd>
+            </div>
+            <div className={styles.kpiTile}>
+              <dt className="text-xs text-muted-foreground">{advicePanel ? 'Requested route' : 'Selected route'}</dt>
+              <dd className="mt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">{selectedRouteName}</dd>
+            </div>
+            <div className={styles.kpiTile}>
+              <dt className="text-xs text-muted-foreground">Estimated cost</dt>
+              <dd className="mt-0.5 text-sm font-semibold tabular-nums">
+                {budget?.cost ? formatFilsToAed(requestedAmountMinor) : 'Not calculated'}
+              </dd>
+            </div>
+            <div className={styles.kpiTile}>
+              <dt className="text-xs text-muted-foreground">Budget coverage</dt>
+              <dd className="mt-0.5 text-sm font-semibold tabular-nums">{coveragePctDisplay}</dd>
+            </div>
+          </dl>
+        </header>
+
+        {advicePanel && referenceDisclosures}
+
+        {!advicePanel && <div className={styles.reviewOverview}>
+          {fundingPanel}
+          <section aria-labelledby="review-readiness" data-testid="ready-for-advice-checklist" className="min-w-0 space-y-2 px-1 py-2 text-sm xl:px-3">
+            <h2 id="review-readiness" className="font-semibold">Review readiness</h2>
+            <p className="text-muted-foreground">Review your FLEXIS results before submitting the request for approval.</p>
+            {loading ? <p role="status" className="text-muted-foreground">Checking the request…</p> : reviewFailure ? (
+              <div className="space-y-1">
+                <p role="alert" className="text-destructive [overflow-wrap:anywhere]">{reviewFailure}</p>
+                <Button type="button" variant="outline" className="min-h-11" onClick={onRetryReview}>Retry review</Button>
+              </div>
+            ) : (
+              <>
+                {items.length === 0 && !hasUnavailable && <p data-testid="ready-for-advice-valid" className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 font-medium ${styles.ready}`}>
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  Ready for FLEXIS advice
+                </p>}
+                {items.length > 0 && <div data-testid="missing-items-box">
+                  <p className="flex items-center gap-2 font-medium text-destructive">
+                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                    Resolve before getting advice
+                  </p>
+                  <ul className="divide-y divide-border">
+                    {items.map((item, index) => (
+                      <li key={`${item.question}-${index}`} data-testid={`missing-item-${item.step}`} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
+                        <span className="min-w-0 break-words">{item.message}</span>
+                        <Button variant="link" type="button" data-testid={`jump-to-step-${item.step}`} onClick={() => onEditStep(item.step)} className={`min-h-11 px-0 ${styles.accentLink}`}>
+                          Edit {WIZARD_STEPS[item.step - 1]?.label.toLowerCase() ?? `step ${item.step}`}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>}
+                {hasUnavailable && <div className="flex flex-wrap items-center gap-x-3">
+                  <p className="text-destructive">An answer is no longer available.</p>
+                  <Button variant="link" type="button" data-testid="jump-to-unavailable" className={`min-h-11 px-0 ${styles.accentLink}`} onClick={() => onEditStep(2)}>Edit Brain answers</Button>
+                </div>}
+              </>
+            )}
+          </section>
+        </div>}
+
+        {advicePanel}
+
+        {!advicePanel && scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
+        {!advicePanel && referenceDisclosures}
       </div>
     </div>
   );

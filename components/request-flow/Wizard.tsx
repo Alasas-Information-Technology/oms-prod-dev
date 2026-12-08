@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
@@ -21,6 +22,7 @@ import {
   resetProfileField,
   runBudgetAuto,
   validateDraft,
+  type ApiErrorDetails,
 } from '@/lib/request-flow/api';
 import type {
   AnswerKey,
@@ -55,17 +57,20 @@ import {
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import styles from './RequestEditor.module.css';
 import { StepNeed } from './StepNeed';
-import { StepCards } from './StepCards';
-import { StepBudget } from './StepBudget';
 import { budgetCost } from '@/lib/request-flow/budget-cost';
-import { AdviceLoadingDialog } from './AdviceLoadingDialog';
-import { AdviceScreen } from './AdviceScreen';
 import { BrainScoringWeights, ScoringWeights } from './ScoringWeights';
 import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
-import { DiscardModal } from './DiscardModal';
 import { WizardToolbar } from './WizardToolbar';
 import SidebarInsetLoader from '../ui/sidebarinsetloader';
+
+const StepCards = dynamic(() => import('./StepCards').then((m) => m.StepCards));
+const StepBudget = dynamic(() => import('./StepBudget').then((m) => m.StepBudget), {
+  loading: () => <SidebarInsetLoader label="Loading budget workspace" placement="below-header" variant="grid" />,
+});
+const AdviceLoadingDialog = dynamic(() => import('./AdviceLoadingDialog').then((m) => m.AdviceLoadingDialog));
+const AdviceScreen = dynamic(() => import('./AdviceScreen').then((m) => m.AdviceScreen));
+const DiscardModal = dynamic(() => import('./DiscardModal').then((m) => m.DiscardModal));
 
 interface WizardProps {
   initialDraftId?: string;
@@ -160,7 +165,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [preparingAdvice, setPreparingAdvice] = useState<'saving' | 'analysing' | null>(null);
   const [adviceError, setAdviceError] = useState<string | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewFailure, setReviewFailure] = useState<string | null>(null);
+  const [initialAdviceFailure, setInitialAdviceFailure] = useState<ApiErrorDetails | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [discardError, setDiscardError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
 
   // Budget state for Step 3
@@ -193,9 +201,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const extractToken = useRef(0);
   const saveSucceeded = useRef(false);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  const reviewToken = useRef(0);
+  const reviewRequest = useRef<AbortController | null>(null);
+  const resumedReviewPage = useRef<RequestPage | null>(null);
+  const adviceRequest = useRef<AbortController | null>(null);
+  const stepContent = useRef<HTMLElement | null>(null);
+  const focusOnStepChange = useRef(false);
+  const discardInFlight = useRef(false);
   const isRevisionRef = useRef(false);
   const enqueueSaveRef = useRef<(stepValue: number) => Promise<void>>(() => Promise.resolve());
+  const initialPagePromiseRef = useRef<{ id: string; promise: Promise<RequestPage> } | null>(null);
+  const loadedFamiliesDraftRef = useRef<string | null>(null);
+  const loadedProfilesKeyRef = useRef<string | null>(null);
+  const jdHydratedKeyRef = useRef<string | null>(null);
+  const jdRetryHandledRef = useRef(0);
 
   const applyAnswers = useCallback((next: AnswersState) => {
     answersRef.current = next;
@@ -239,6 +257,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setJobProfile(page.jobProfile ?? page.lines?.[0]?.jobProfile ?? null);
     applyScoring(page);
     setOldDraftProfilePrompt(page.oldDraftProfilePrompt ?? null);
+    if (page.jd && effectiveFamily) {
+      jdHydratedKeyRef.current = `${page.id}:${effectiveFamily}`;
+    }
     setJd(page.jd ?? null);
     setJdAdditionalText(jdAdditionalRef.current);
     setClearedRouteNotice(page.clearedRouteNotice ?? null);
@@ -267,8 +288,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const enqueueSave = useCallback((stepValue: number): Promise<void> => {
     const task = saveQueue.current.then(async () => {
       const id = draftIdRef.current;
-      if (!id) return;
       saveSucceeded.current = false;
+      if (!id || discardInFlight.current) return;
+      resumedReviewPage.current = null;
       setSaveState('SAVING');
       const answersPayload = draftAnswerInput(answersRef.current);
       const budgetPayload = budgetInputRef.current;
@@ -327,6 +349,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
           setSavedBudget(null);
         }
         saveSucceeded.current = true;
+        if (retryTimer.current) clearTimeout(retryTimer.current);
+        retryTimer.current = null;
         setSaveState('SAVED');
         setSavedAt(clockTime(result.savedAt));
         setConflictNotice(null);
@@ -347,11 +371,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
           return;
         }
         setSaveState('ERROR');
-        if (retryTimer.current) clearTimeout(retryTimer.current);
-        if (!navigatingRef.current) {
+        const retryable = details.status == null || details.status === 429 || details.status >= 500;
+        if (retryable && !retryTimer.current && !navigatingRef.current && !discardInFlight.current) {
           retryTimer.current = setTimeout(() => {
             void enqueueSaveRef.current(stepRef.current);
-          }, RETRY_DELAY);
+          }, Math.max(RETRY_DELAY, details.retryAfterSeconds * 1000));
         }
       }
     });
@@ -364,13 +388,25 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [enqueueSave]);
 
   const scheduleSave = useCallback(() => {
-    if (!readyRef.current || navigatingRef.current) return;
+    if (!readyRef.current || navigatingRef.current || discardInFlight.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+    retryTimer.current = null;
     setSaveState('SAVING');
     saveTimer.current = setTimeout(() => {
+      saveTimer.current = null;
       void enqueueSave(stepRef.current);
     }, SAVE_DELAY);
   }, [enqueueSave]);
+
+  // Start fetching the draft in parallel with the catalog on mount.
+  useEffect(() => {
+    if (!initialDraftId) return;
+    if (initialPagePromiseRef.current?.id === initialDraftId) return;
+    const promise = getRequestPage(initialDraftId);
+    promise.catch(() => undefined);
+    initialPagePromiseRef.current = { id: initialDraftId, promise };
+  }, [initialDraftId]);
 
   useEffect(() => {
     if (!catalog) return;
@@ -380,7 +416,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
     async function openDraft() {
       try {
         if (initialDraftId) {
-          const page = await getRequestPage(initialDraftId);
+          const pendingPage = initialPagePromiseRef.current?.id === initialDraftId
+            ? initialPagePromiseRef.current.promise
+            : getRequestPage(initialDraftId);
+          const page = await pendingPage;
+          if (page.wizardStep === 4 && !page.durationResetNotice) resumedReviewPage.current = page;
           applyPage(page);
         } else {
           const created = await createDraft();
@@ -409,6 +449,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (retryTimer.current) clearTimeout(retryTimer.current);
+      adviceRequest.current?.abort();
     };
   }, []);
 
@@ -479,7 +520,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     : savedBudget?.lines.length === 1 ? savedBudget.lines[0].budgetLineId : null;
   const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
 
-  const budgetProblems = (() => {
+  const budgetProblems = useMemo(() => {
     if (step !== 3) return [];
     const step3Problems: { key: string; message: string }[] = [];
 
@@ -552,7 +593,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
 
     return step3Problems;
-  })();
+  }, [step, budgetOptions, currentGrades, resources, currentFunding, currentReason, currentLineId, savedBudget?.lines]);
 
   const r4Problems = useMemo(() => {
     const extra: Array<{ key: string; message: string }> = [];
@@ -673,48 +714,73 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const loadReview = useCallback(async () => {
     const id = draftIdRef.current;
     if (!id) return;
-    const token = reviewToken.current + 1;
-    reviewToken.current = token;
+    reviewRequest.current?.abort();
+    const controller = new AbortController();
+    reviewRequest.current = controller;
     setReviewLoading(true);
-    if (saveTimer.current) {
-      clearTimeout(saveTimer.current);
-      saveTimer.current = null;
-    }
+    setReviewFailure(null);
+    const resumed = !saveTimer.current && resumedReviewPage.current?.version === versionRef.current
+      ? resumedReviewPage.current
+      : null;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
     try {
-      await enqueueSave(4);
-      if (!saveSucceeded.current) throw new Error('Could not save the draft.');
-      const [page, validation] = await Promise.all([getRequestPage(id), validateDraft(id)]);
-      if (reviewToken.current !== token) return;
+      if (!resumed) {
+        await enqueueSave(4);
+        if (controller.signal.aborted) return;
+        if (!saveSucceeded.current) {
+          setReviewFailure('Your changes could not be saved. Retry the review to save and check them.');
+          return;
+        }
+      }
+      const [page, validation] = await Promise.all([
+        resumed ?? getRequestPage(id, controller.signal),
+        validateDraft(id, controller.signal),
+      ]);
+      if (controller.signal.aborted) return;
       versionRef.current = page.version;
+      savedBudgetRef.current = page.budget ?? null;
       setSavedBudget(page.budget ?? null);
       applyScoring(page);
       setReview({ items: validation.items });
+      if (resumed) {
+        resumedReviewPage.current = null;
+        setSaveState('SAVED');
+      }
     } catch (error) {
-      if (reviewToken.current !== token) return;
-      const details = readApiError(error);
-      setReview({
-        items: [
-          {
-            question: 'request',
-            step: 1,
-            code: 'REVIEW_UNAVAILABLE',
-            message: details.message ?? 'Could not check the request. Try again.',
-          },
-        ],
-      });
+      if (controller.signal.aborted) return;
+      setReviewFailure(readApiError(error).message ?? 'Could not check the request. Try again.');
     } finally {
-      if (reviewToken.current === token) setReviewLoading(false);
+      if (!controller.signal.aborted) setReviewLoading(false);
     }
   }, [applyScoring, enqueueSave]);
 
   useEffect(() => {
-    if (step !== 4) return;
-    if (!readyRef.current) return;
+    if (step !== 4 || !readyRef.current) return;
     void loadReview();
+    return () => reviewRequest.current?.abort();
   }, [step, loadReview, initialLoading]);
 
   useEffect(() => {
-    if (!catalog || !designation || !draftId) return;
+    if (!focusOnStepChange.current) return;
+    focusOnStepChange.current = false;
+    const container = document.getElementById('main-content');
+    container?.scrollTo({ top: 0, behavior: 'instant' });
+    if (step === 2 && focusBrainWeights.current) return;
+    const heading = stepContent.current?.querySelector<HTMLElement>('[data-wizard-step-heading]');
+    (heading ?? stepContent.current)?.focus({ preventScroll: true });
+  }, [step]);
+
+  function retrySave() {
+    if (navigatingRef.current || discardInFlight.current) return;
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+    retryTimer.current = null;
+    if (stepRef.current === 4) void loadReview();
+    else void enqueueSave(stepRef.current);
+  }
+
+  useEffect(() => {
+    if (!catalog || !designation || !draftId || step > 2) return;
     const token = extractToken.current + 1;
     extractToken.current = token;
     const timer = setTimeout(() => {
@@ -746,15 +812,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
         });
     }, 600);
     return () => clearTimeout(timer);
-  }, [catalog, designation, draftId, jdAdditionalText]);
+  }, [catalog, designation, draftId, jdAdditionalText, step]);
 
   function goToStep(nextStep: number) {
-    if (weightsBusy || presetPending) return;
+    if (weightsBusy || presetPending || navigatingRef.current || discardInFlight.current || nextStep === stepRef.current) return;
+    focusOnStepChange.current = true;
+    resumedReviewPage.current = null;
     stepRef.current = nextStep;
     setAdviceSession(null);
     setRouteAdvice(null);
     setStep(nextStep);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     if (readyRef.current && nextStep < 3) void enqueueSave(nextStep);
   }
 
@@ -818,6 +885,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       setScoringLines([]);
       designationRef.current = null;
       setDesignation(null);
+      jdHydratedKeyRef.current = null;
       setJd(null);
       if (prevFamily && jdAdditionalRef.current.trim().length > 0) {
         setJdNote('Check your additional text still fits the new role.');
@@ -880,17 +948,27 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const checkBrain = useCallback(async (id: string, flush = false) => {
     const token = ++brainValidationToken.current;
+    const checkedAnswers = answersRef.current;
+    const checkedDuration = durationValueRef.current;
     setBrainValidating(true);
     try {
       if (flush) {
         await enqueueSave(2);
         if (!saveSucceeded.current) return false;
+      } else {
+        await saveQueue.current;
       }
       const validation = await validateDraft(id);
       if (token !== brainValidationToken.current) return false;
       const issues = validation.items.filter((item) => item.step === 2);
-      setBrainIssues(issues);
-      return issues.length === 0;
+      setBrainIssues(issues.filter(({ question }) => {
+        if (question === 'duration') return durationValueRef.current === checkedDuration;
+        const answerKey = ANSWER_KEYS.find((key) => key === question);
+        return !answerKey || answersRef.current[answerKey] === checkedAnswers[answerKey];
+      }));
+      return issues.length === 0 && (
+        !flush || (answersRef.current === checkedAnswers && durationValueRef.current === checkedDuration)
+      );
     } catch (error) {
       if (token === brainValidationToken.current) setBrainIssues([{
         step: 2, question: 'brain', code: 'BRAIN_UNAVAILABLE', message: readApiError(error).message ?? 'Could not validate Brain. Try again.',
@@ -952,12 +1030,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setDurationUnit(stop.unit);
     setDurationResetNotice(null);
     setBrainIssues((items) => items.filter((item) => item.question !== 'duration'));
-    setDurationResetNotice(null);
     scheduleSave();
   }
 
   useEffect(() => {
-    if (!draftId) return;
+    if (!draftId || initialLoading || step !== 1 || loadedFamiliesDraftRef.current === draftId) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (!cancelled) setJobFamiliesLoading(true);
@@ -965,6 +1042,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     })
       .then((res) => {
         if (!cancelled) {
+          loadedFamiliesDraftRef.current = draftId;
           setJobFamilies(res.items);
           setJobFamiliesNoneText(res.noneText);
         }
@@ -976,10 +1054,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
         if (!cancelled) setJobFamiliesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [draftId]);
+  }, [draftId, initialLoading, step]);
 
   useEffect(() => {
-    if (!draftId || !jobFamilyId) return;
+    if (!draftId || !jobFamilyId || initialLoading || step !== 1) return;
+    const key = `${draftId}:${jobFamilyId}`;
+    if (loadedProfilesKeyRef.current === key) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (!cancelled) setJobProfilesLoading(true);
@@ -987,6 +1067,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     })
       .then((res) => {
         if (!cancelled) {
+          loadedProfilesKeyRef.current = key;
           setJobProfiles(res.items);
           setJobProfilesNoneText(res.noneText);
         }
@@ -998,12 +1079,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
         if (!cancelled) setJobProfilesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [draftId, jobFamilyId]);
+  }, [draftId, jobFamilyId, initialLoading, step]);
 
   useEffect(() => {
     if (!draftId || !jobFamilyId) {
       return;
     }
+    const key = `${draftId}:${jobFamilyId}`;
+    const isRetry = jdRetryTick !== jdRetryHandledRef.current;
+    if (!isRetry && jdHydratedKeyRef.current === key) return;
+    jdRetryHandledRef.current = jdRetryTick;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (!cancelled) {
@@ -1013,7 +1098,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
       return getWizardJobDescription(draftId, jobFamilyId);
     })
       .then((res) => {
-        if (!cancelled) setJd(res);
+        if (!cancelled) {
+          jdHydratedKeyRef.current = key;
+          setJd(res);
+        }
       })
       .catch(() => {
         if (!cancelled) {
@@ -1043,18 +1131,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
     scheduleSave();
   }
 
-  function handleSelectAnswer(key: AnswerKey, value: string, label: string) {
-    const next: AnswersState = { ...answersRef.current };
-    next[key] = value === '' ? null : { value, label, source: 'USER' };
-    applyAnswers(next);
+  function updateAnswer(key: AnswerKey, answer: AnswersState[AnswerKey]) {
+    applyAnswers({ ...answersRef.current, [key]: answer });
+    setBrainIssues((items) => items.filter((item) => item.question !== key));
     scheduleSave();
   }
 
+  function handleSelectAnswer(key: AnswerKey, value: string, label: string) {
+    updateAnswer(key, value === '' ? null : { value, label, source: 'USER' });
+  }
+
   function handleApplySuggestion(key: AnswerKey, value: string, label: string) {
-    const next: AnswersState = { ...answersRef.current };
-    next[key] = { value, label, source: 'EXTRACTED' };
-    applyAnswers(next);
-    scheduleSave();
+    updateAnswer(key, { value, label, source: 'EXTRACTED' });
   }
 
   const handleBudgetChange = useCallback((nextBudget: BudgetAutosaveInput) => {
@@ -1086,25 +1174,54 @@ export function Wizard({ initialDraftId }: WizardProps) {
     const id = draftIdRef.current;
     if (!id) return;
     setReview(null);
+    setReviewFailure(null);
+    reviewRequest.current?.abort();
+    const controller = new AbortController();
+    reviewRequest.current = controller;
     setReviewLoading(true);
-    void Promise.all([reloadLatest(), validateDraft(id)])
-      .then(([, validation]) => setReview({ items: validation.items }))
-      .catch(() => setAdviceError('Could not reload this request. Refresh the page to try again.'))
-      .finally(() => setReviewLoading(false));
-  }, [reloadLatest]);
+    void Promise.all([getRequestPage(id, controller.signal), validateDraft(id, controller.signal)])
+      .then(([page, validation]) => {
+        if (controller.signal.aborted) return;
+        applyPage(page);
+        setReview({ items: validation.items });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setReviewFailure('Could not reload this request. Try again.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setReviewLoading(false);
+      });
+  }, [applyPage]);
 
   const handleAdviceResult = useCallback((result: RouteAdvice) => {
     setRouteAdvice(result);
     if (draftId) void getRequestPage(draftId).then(applyScoring).catch(() => undefined);
   }, [applyScoring, draftId]);
 
-  const adviceDisabled = weightsBusy || !review || review.items.length > 0 || hasUnavailable || reviewLoading || Boolean(preparingAdvice) || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
+  let adviceBlocker = preparingAdvice === 'analysing' ? 'FLEXIS is reviewing the request…' : null;
+  if (preparingAdvice === 'saving' || saveState === 'SAVING' || weightsBusy) {
+    adviceBlocker = 'Saving your changes…';
+  } else if (saveState === 'ERROR') {
+    adviceBlocker = 'Your changes need to be saved before getting advice.';
+  } else if (saveState === 'CONFLICT') {
+    adviceBlocker = 'Review the draft conflict notice before continuing.';
+  } else if (reviewFailure) {
+    adviceBlocker = 'Retry the review before getting advice.';
+  } else if (reviewLoading || !review) {
+    adviceBlocker = 'Checking the request…';
+  } else if (review.items.length) {
+    adviceBlocker = review.items[0].message;
+  } else if (hasUnavailable) {
+    adviceBlocker = 'Replace the unavailable Brain answer before getting advice.';
+  }
+  const adviceDisabled = adviceBlocker !== null;
 
   async function handleGetAdvice() {
     if (adviceSession || adviceDisabled || navigatingRef.current) return;
     setPreparingAdvice('saving');
     navigatingRef.current = true;
     setAdviceError(null);
+    setInitialAdviceFailure(null);
     if (saveTimer.current) {
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
@@ -1124,27 +1241,38 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
       setPreparingAdvice('analysing');
 
-      const abortController = new AbortController();
-      const [adviceResult] = await Promise.all([
-        requestAdvice(id, abortController.signal).catch(() => null),
+      const controller = new AbortController();
+      adviceRequest.current = controller;
+      const [outcome] = await Promise.all([
+        requestAdvice(id, controller.signal).then(
+          (result) => ({ result, failure: null }),
+          (error: unknown) => ({ result: null, failure: readApiError(error) }),
+        ),
         new Promise((resolve) => setTimeout(resolve, 500)),
       ]);
-      const latest = await getRequestPage(id).catch(() => null);
-
-      if (latest) {
-        versionRef.current = latest.version;
-        setSavedBudget(latest.budget ?? null);
-        applyScoring(latest);
+      if (controller.signal.aborted) return;
+      if (outcome.result?.stale) {
+        refreshAdviceReview();
+        return;
       }
+      const latest = await getRequestPage(id, controller.signal);
+      if (controller.signal.aborted) return;
+      const { result: adviceResult, failure } = outcome;
+      setInitialAdviceFailure(failure);
+
+      versionRef.current = latest.version;
+      savedBudgetRef.current = latest.budget ?? null;
+      setSavedBudget(latest.budget ?? null);
+      applyScoring(latest);
 
       if (adviceResult) {
         setRouteAdvice(adviceResult);
       }
-      if (!latest) throw new Error('Could not read the latest draft.');
       setAdviceSession(latest);
     } catch {
-      setAdviceError('Could not open route advice. Try again.');
+      if (!adviceRequest.current?.signal.aborted) setAdviceError('Could not open route advice. Try again.');
     } finally {
+      adviceRequest.current = null;
       setPreparingAdvice(null);
       navigatingRef.current = false;
     }
@@ -1152,14 +1280,24 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   async function handleDiscard() {
     const id = draftIdRef.current;
-    if (!id) return;
+    if (!id || discardInFlight.current) return;
+    discardInFlight.current = true;
+    const hadPendingSave = Boolean(saveTimer.current || retryTimer.current);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+    saveTimer.current = null;
+    retryTimer.current = null;
+    setDiscardError(null);
     setDiscarding(true);
     try {
+      await saveQueue.current;
       await discardDraft(id);
       router.push('/app/requests');
     } catch {
+      discardInFlight.current = false;
+      setDiscardError('Could not discard this draft. Try again or keep the draft.');
       setDiscarding(false);
-      setDiscardOpen(false);
+      if (hadPendingSave) scheduleSave();
     }
   }
 
@@ -1201,9 +1339,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
     );
   }
 
+  const selectedRouteSummary = preferredRouteCode === 'NOT_SURE'
+    ? 'Not sure'
+    : catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName ?? preferredRouteCode;
+  const durationLabelSummary = durationValue && durationUnit
+    ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'wk' : 'wks') : (durationValue === 1 ? 'mo' : 'mos')}`
+    : null;
+
   return (
     <div className="flex min-h-screen flex-col justify-between">
-      <div className="mx-auto w-full space-y-6 px-4 py-6 pb-28">
+      <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 py-4 sm:px-6 sm:py-6 pb-28">
         {conflictNotice ? (
           <div
             data-testid="version-conflict-banner"
@@ -1220,18 +1365,25 @@ export function Wizard({ initialDraftId }: WizardProps) {
           </div>
         ) : null}
 
-        <div className="flex flex-col items-start gap-8 lg:flex-row">
+        <div className={step === 4 ? "flex flex-col gap-5" : "flex flex-col items-start gap-6 lg:flex-row"}>
           <WizardRail
             currentStep={step}
             completedSteps={completedSteps}
             answers={answers}
+            summary={{
+              roleName: designation?.name ?? null,
+              resources,
+              routeName: selectedRouteSummary,
+              durationLabel: durationLabelSummary,
+            }}
             onStepClick={(target) => {
               if (returnToReview) setReturnToReview(false);
               goToStep(target);
             }}
           />
 
-          <main className={`w-full min-w-0 flex-1 space-y-8 ${initialDraftId ? styles.editor : ""}`}>
+          <section ref={stepContent} tabIndex={-1} aria-label={WIZARD_STEPS[step - 1]?.label}
+            className={`w-full min-w-0 flex-1 space-y-6 ${initialDraftId ? styles.editor : ""}`}>
             {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
             {step === 1 ? (
               <StepNeed
@@ -1324,7 +1476,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
                     Your request changed. Review it and get fresh advice.
                   </p>
                 ) : null}
-                {preparingAdvice ? <AdviceLoadingDialog saving={preparingAdvice === 'saving'} /> : null}
+                {preparingAdvice && (
+                  <AdviceLoadingDialog
+                    saving={preparingAdvice === 'saving'}
+                    onStopWaiting={preparingAdvice === 'analysing' ? () => adviceRequest.current?.abort() : undefined}
+                  />
+                )}
                 <StepReview
                   catalog={catalog}
                   answers={answers}
@@ -1346,6 +1503,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                       draft={adviceSession}
                       catalog={catalog}
                       initialAdvice={routeAdvice ?? adviceSession.advice}
+                      initialFailure={initialAdviceFailure}
                       onAdvice={handleAdviceResult}
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
@@ -1354,17 +1512,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   )}
                   budget={savedBudget}
                   items={review?.items ?? []}
-                  loading={reviewLoading || review === null}
+                  loading={reviewLoading || (review === null && !reviewFailure)}
+                  reviewFailure={reviewFailure}
+                  onRetryReview={retrySave}
                   hasUnavailable={hasUnavailable}
                   onEditStep={handleEditStep}
-                  onGetAdvice={handleGetAdvice}
-                  onBack={handleBack}
-                  onDiscard={() => setDiscardOpen(true)}
-                  advicePendingSave={adviceDisabled}
                 />
               </>
             ) : null}
-          </main>
+          </section>
         </div>
       </div>
 
@@ -1384,26 +1540,25 @@ export function Wizard({ initialDraftId }: WizardProps) {
         draftId={draftId}
         requisitionNo={requisitionNo}
         currentStep={step}
-        totalSteps={WIZARD_STEPS.length}
         returnToReview={returnToReview}
         saveStatus={saveState}
         savedAt={savedAt}
+        onRetrySave={retrySave}
         continueDisabled={step === 4 ? adviceDisabled : !currentStepValid || (step === 2 && Boolean(weightsBusy || brainValidating || brainWeightIssue))}
         continueLabel={step === 4 ? 'Get FLEXIS advice' : returnToReview ? 'Update and return to Review' : 'Continue'}
-        validationMessage={!currentStepValid && allProblems.length > 0 ? allProblems[0].message : null}
-        completedSteps={completedSteps}
+        validationMessage={step === 4 ? adviceBlocker : allProblems[0]?.message}
         onBack={handleBack}
         onContinue={step === 4 ? (adviceSession ? undefined : handleGetAdvice) : handleContinue}
-        onDiscard={() => setDiscardOpen(true)}
-        onStepClick={(target) => {
-          if (returnToReview) setReturnToReview(false);
-          goToStep(target);
+        onDiscard={() => {
+          setDiscardError(null);
+          setDiscardOpen(true);
         }}
       />
 
       <DiscardModal
         isOpen={discardOpen}
         isDiscarding={discarding}
+        error={discardError}
         requisitionNo={requisitionNo}
         onConfirm={() => void handleDiscard()}
         onCancel={() => setDiscardOpen(false)}
