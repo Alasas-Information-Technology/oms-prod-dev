@@ -34,7 +34,12 @@ export function WeightReason({ value, reason, label }: { value: number | null; r
   );
 }
 
-export function ScoringWeights({ scoring, role, onEdit }: { scoring: LineScoring; role?: string | null; onEdit?: () => void }) {
+export function ScoringWeights({ scoring, role, onEdit, review = false }: {
+  scoring: LineScoring;
+  role?: string | null;
+  onEdit?: () => void;
+  review?: boolean;
+}) {
   const heading = useId();
   return (
     <section aria-labelledby={heading} className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4" data-testid="scoring-weights">
@@ -46,23 +51,31 @@ export function ScoringWeights({ scoring, role, onEdit }: { scoring: LineScoring
         <div className="overflow-x-auto" role="region" aria-label="Pillar weights" tabIndex={0}>
           <table className="w-full min-w-72 text-left text-sm">
             <thead className="border-b text-muted-foreground">
-              <tr>{["Pillar", "Job family", "FLEXIS", "Requested", "Pass mark"].map((label) => <th key={label} scope="col" className="p-2">{label}</th>)}</tr>
+              <tr>
+                <th scope="col" className="p-2">Pillar</th>
+                <th scope="col" className="p-2">Job family</th>
+                <th scope="col" className={review ? "bg-primary-tint p-2 text-foreground" : "p-2"}>FLEXIS</th>
+                <th scope="col" className="p-2">Requested</th>
+                {!review && <th scope="col" className="p-2">Pass mark</th>}
+              </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {scoring.pillars.map((pillar) => (
                 <tr key={pillar.pillarCode}>
                   <th scope="row" className="p-2 font-medium">{pillar.pillarName}</th>
                   <td className="p-2 tabular-nums">{pillar.familyWeight}</td>
-                  <td className="p-2"><WeightReason label={pillar.pillarName} reason={pillar.flexisReason} value={pillar.flexisWeight} /></td>
+                  <td className={review && pillar.flexisWeight != null ? "bg-primary-tint p-2 font-semibold tabular-nums [&_button]:font-semibold" : "p-2"}>
+                    <WeightReason label={pillar.pillarName} reason={pillar.flexisReason} value={pillar.flexisWeight} />
+                  </td>
                   <td className={`p-2 tabular-nums ${pillar.weightPct !== pillar.familyWeight ? "font-bold" : ""}`}>{pillar.weightPct}</td>
-                  <td className="p-2 tabular-nums">{pillar.minPassingScore ?? "—"}</td>
+                  {!review && <td className="p-2 tabular-nums">{pillar.minPassingScore ?? "—"}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : <p className="text-sm text-muted-foreground">Scoring weights aren’t set up for this job family yet.</p>}
-      <p className="text-sm tabular-nums">Total {scoring.totalPct}%{scoring.overallPassMark != null && ` · Overall pass mark: ${scoring.overallPassMark}`}</p>
+      <p className="text-sm tabular-nums">Total {scoring.totalPct}%{!review && scoring.overallPassMark != null && ` · Overall pass mark: ${scoring.overallPassMark}`}</p>
     </section>
   );
 }

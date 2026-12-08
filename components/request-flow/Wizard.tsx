@@ -936,7 +936,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     />
   ));
   const scoringReview = scoringLines.map((line) => line.scoring && (
-    <ScoringWeights key={line.lineId} role={scoringLines.length > 1 ? line.roleName : null} scoring={line.scoring} onEdit={() => { focusBrainWeights.current = true; handleEditStep(2); }} />
+    <ScoringWeights key={line.lineId} role={scoringLines.length > 1 ? line.roleName : null} scoring={line.scoring} review onEdit={() => { focusBrainWeights.current = true; handleEditStep(2); }} />
   ));
   const brainWeightIssue = brainIssues.find(({ question }) => question === 'scoring');
 

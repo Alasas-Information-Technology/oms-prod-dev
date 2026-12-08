@@ -39,7 +39,7 @@ function WeightDetails({ lines }: { lines: NonNullable<AdviceMixRow['lines']> })
         <table key={line.lineId} className="mb-3 w-full text-left text-sm tabular-nums">
           <caption className="mb-2 text-left font-medium">{line.roleText}</caption>
           <thead className="border-b text-muted-foreground">
-            <tr><th scope="col">Pillar</th><th scope="col">Yours</th><th scope="col">FLEXIS</th></tr>
+            <tr><th scope="col">Pillar</th><th scope="col">Yours</th><th scope="col" className="bg-primary-tint px-2 text-foreground">FLEXIS</th></tr>
           </thead>
           <tbody className="divide-y divide-border">
             {line.yours.map((pillar) => {
@@ -47,7 +47,9 @@ function WeightDetails({ lines }: { lines: NonNullable<AdviceMixRow['lines']> })
               return <tr key={pillar.pillarCode}>
                 <th scope="row" className="break-words py-2 pr-2 font-medium">{pillar.pillarName}</th>
                 <td className="py-2 pr-2">{pillar.weightPct}</td>
-                <td><WeightReason label={pillar.pillarName} reason={proposal?.reason ?? null} value={proposal?.weightPct ?? null} /></td>
+                <td className={proposal ? 'bg-primary-tint px-2 font-semibold [&_button]:font-semibold' : 'px-2'}>
+                  <WeightReason label={pillar.pillarName} reason={proposal?.reason ?? null} value={proposal?.weightPct ?? null} />
+                </td>
               </tr>;
             })}
           </tbody>
