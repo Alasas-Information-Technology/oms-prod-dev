@@ -1,5 +1,7 @@
 "use client";
 
+import { ProfilePreset } from './ProfilePreset';
+import type { JobProfileSummary } from '@/lib/request-flow/types';
 import React from 'react';
 import styles from './ReviewAdvice.module.css';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Edit2, Trash2 } from 'lucide-react';
@@ -16,10 +18,8 @@ import type {
 } from '@/lib/request-flow/types';
 import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/answers';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
-import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import AiOrb from '../ui/ai-orb';
 import { cn } from '@/lib/utils';
-import { Badge } from '../ui/badge';
 
 interface StepReviewProps {
   catalog: RequestCatalog;
@@ -28,15 +28,15 @@ interface StepReviewProps {
   roleText?: string | null;
   roleName?: string | null;
   jobFamilyId?: string | null;
-  hasJobProfile?: boolean;
+  profile?: JobProfileSummary | null;
   jd?: import('@/lib/request-flow/types').WizardJobDescription | null;
   jdAdditionalText?: string | null;
   durationValue?: number | null;
   durationUnit?: 'WEEK' | 'MONTH' | null;
   resources: number;
   preferredRouteCode?: string | null;
-  needText?: string | null;
   advicePanel?: React.ReactNode;
+  scoringPanel?: React.ReactNode;
   budget?: SavedBudgetDetail | null;
   requisitionNo: string;
   advice: RouteAdvice | null;
@@ -174,15 +174,15 @@ export function StepReview({
   role,
   roleName,
   jobFamilyId,
-  hasJobProfile = false,
+  profile,
   jd,
   jdAdditionalText,
   durationValue,
   durationUnit,
   resources = 1,
   preferredRouteCode,
-  needText,
   advicePanel,
+  scoringPanel,
   budget,
   requisitionNo,
   advice,
@@ -247,10 +247,10 @@ export function StepReview({
     const val = answerValue(catalog, key, answers[key]);
     return [
       ANSWER_LABELS[key],
-      hasJobProfile && (key === 'level' || key === 'location') ? (
+      profile && (key === 'level' || key === 'location') ? (
         <span className="inline-flex flex-wrap items-center gap-1.5">
           <span>{val}</span>
-          <Badge variant="secondary">From the job profile</Badge>
+          <ProfilePreset profile={profile} field={key === 'level' ? 'LEVEL' : 'LOCATION'} />
         </span>
       ) : (
         val
@@ -335,8 +335,6 @@ export function StepReview({
             ))}
           </dl>
           <div data-testid="brief-text-display" className="space-y-3">
-            <h3 className="text-sm text-muted-foreground">Description</h3>
-            <p className="whitespace-pre-wrap break-words">{needText?.trim() || 'No description provided'}</p>
             {(jd?.standard || jd?.standardText) && (
               <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1.5 text-xs" data-testid="review-jd-standard">
                 <p className="font-semibold text-muted-foreground">Standard</p>
@@ -358,7 +356,7 @@ export function StepReview({
             )}
             {(jdAdditionalText?.trim() || jd?.additionalText?.trim()) && (
               <div className="rounded-lg border border-border/70 bg-muted/20 p-3 space-y-1 text-xs" data-testid="review-jd-additional">
-                <p className="font-semibold text-muted-foreground">Added for this request</p>
+                <p className="font-semibold text-muted-foreground">{jd?.additionalTextLabel ?? "The need and additions to the job description"}</p>
                 <p className="whitespace-pre-wrap text-foreground">{jdAdditionalText?.trim() || jd?.additionalText?.trim()}</p>
               </div>
             )}
@@ -404,7 +402,7 @@ export function StepReview({
             <Button variant="ghost" className="min-h-11" onClick={() => onEditStep(2)}><Edit2 aria-hidden="true" />Edit Brain answers</Button>
           </div>
         </section>
-        {advice && <aside className={`rounded-xl border border-border p-5 space-y-4 ${styles.rail}`} aria-label="FLEXIS summary">
+        {advice && !advicePanel && <aside className={`rounded-xl border border-border p-5 space-y-4 ${styles.rail}`} aria-label="FLEXIS summary">
           <h2 className="text-sm font-semibold">FLEXIS summary</h2>
           <div><p className="text-sm text-muted-foreground">Recommended route</p><h3 className="text-xl font-semibold">{advice.recommended.name}</h3></div>
           {advice.recommended.fitPct != null && <p className="font-semibold">{advice.recommended.fitPct}% fit</p>}
@@ -412,6 +410,7 @@ export function StepReview({
           <ul className={`${styles.reasons} list-disc space-y-2 pl-5 text-sm`}>{advice.recommended.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
         </aside>}
         {advicePanel}
+        {scoringPanel && <div className="min-w-0 space-y-3">{scoringPanel}</div>}
         <details className="rounded-xl border border-border bg-card">
           <summary className={`${styles.disclosure} p-4 font-semibold`}>
             Budget details<ChevronDown aria-hidden="true" />

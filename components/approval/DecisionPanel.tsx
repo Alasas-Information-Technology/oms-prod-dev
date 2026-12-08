@@ -1,5 +1,8 @@
 "use client";
 
+import { ProfileChanges } from "@/components/request-flow/ProfilePreset";
+import { FlexisAdviceSection } from "@/components/request-flow/FlexisAdviceSection";
+import { ScoringWeights } from "@/components/request-flow/ScoringWeights";
 import React, { useState, useEffect } from "react";
 import { CheckCircle2, XCircle, Undo2, MessageSquare, AlertTriangle, Loader2, Search, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +19,9 @@ import {
 } from "@/components/ui/dialog";
 import { MyTaskInfo, DecisionAction, ApprovalSummary } from "@/lib/approval/types";
 import { submitDecision, submitBulkDecision, TaskConflictError } from "@/lib/approval/api";
-import { getFinanceOptions, submitFinanceApproval } from "@/lib/request-flow/api";
+import { getFinanceOptions, getRequestPage, readApiError, submitFinanceApproval } from "@/lib/request-flow/api";
 import { formatFilsToAed, parseAedToFils } from "@/lib/request-flow/budget-cost";
-import type { FinanceOptionsResult } from "@/lib/request-flow/types";
+import type { FinanceOptionsResult, FinanceRequesterLine, JobProfileSummary, LineScoring, RequestAdviceMix, RequestPage } from "@/lib/request-flow/types";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -30,13 +33,43 @@ export interface MultiLineApprovalItem {
   amountMinor?: number;
 }
 
+type ApprovalBudgetLine = FinanceRequesterLine & {
+  ownerUserId?: string | null;
+  ownerName?: string | null;
+  reservedMinor?: number | null;
+  availableMinor?: number | null;
+  state?: string | null;
+};
+
+interface DecisionAttributes {
+  requisitionId?: string;
+  roleText?: string;
+  scoring?: LineScoring;
+  jobProfile?: JobProfileSummary;
+  briefText?: string;
+  needText?: string;
+  jdAdditionalText?: string;
+  jdAdditionalTextLabel?: string;
+  adviceMix?: RequestAdviceMix | null;
+  additionalBudgetReason?: string;
+  fundingType?: string;
+  requestedAmountMinor?: number;
+  budgetShortfallMinor?: number;
+  diffFunding?: boolean;
+  requesterLines?: FinanceRequesterLine[];
+  budgetLines?: ApprovalBudgetLine[];
+  grades?: { code: string; name: string; resources: number; salaryMinMinor: number; salaryMaxMinor: number }[];
+  route?: { code: string; name: string; fundingClass?: string; costModel?: string; startsIn?: string; commitment?: string };
+  advice?: { recommendedRoute?: string; recommendedFit?: number; chosenRoute?: string; chosenFit?: number; isOverruled?: boolean; managerNote?: string };
+}
+
 interface DecisionPanelProps {
   requisitionId?: string;
   instanceId?: string;
   myTask: MyTaskInfo;
   multiLines?: MultiLineApprovalItem[];
-  summary?: ApprovalSummary;
-  attributes?: Record<string, any>;
+  summary?: ApprovalSummary & { parent?: { id: string } | null };
+  attributes?: Record<string, unknown>;
   currentStepKey?: string;
   stepName?: string;
   currentUserId?: string;
@@ -58,7 +91,6 @@ function formatFils(minor?: number | null, currency = "AED"): string {
 
 export function DecisionPanel({
   requisitionId,
-  instanceId,
   myTask,
   multiLines,
   summary,
@@ -88,14 +120,11 @@ export function DecisionPanel({
   });
 
   useEffect(() => {
-    if (multiLines && multiLines.length > 0) {
-      setSelectedTaskIds(multiLines.map((m) => m.taskId));
-    } else {
-      setSelectedTaskIds([myTask.taskId]);
-    }
+    const timer = window.setTimeout(() => setSelectedTaskIds(multiLines?.length ? multiLines.map((line) => line.taskId) : [myTask.taskId]), 0);
+    return () => window.clearTimeout(timer);
   }, [multiLines, myTask.taskId]);
 
-  const attrs = attributes || summary?.attributes;
+  const attrs = (attributes || summary?.attributes) as DecisionAttributes | undefined;
   const isBudgetOwnerRole =
     currentStepKey === "BUDGET_OWNER" ||
     Boolean(stepName && stepName.toLowerCase().includes("budget owner"));
@@ -106,10 +135,27 @@ export function DecisionPanel({
   const targetRequisitionId =
     requisitionId ||
     attrs?.requisitionId ||
-    (summary as any)?.parent?.id ||
+    summary?.parent?.id ||
     (typeof window !== "undefined"
       ? window.location.pathname.match(/\/requests\/([^/]+)/)?.[1]
       : undefined);
+
+  const [requestDetails, setRequestDetails] = useState<RequestPage | null>(null);
+  const hasRequestContext = Boolean(attrs?.scoring);
+  const hasLineText = attrs?.jdAdditionalText !== undefined;
+  useEffect(() => {
+    if (!hasRequestContext || hasLineText || !targetRequisitionId) return;
+    let active = true;
+    void getRequestPage(targetRequisitionId).then((page) => {
+      if (active) setRequestDetails(page);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [hasRequestContext, hasLineText, targetRequisitionId]);
+  const requestContext = requestDetails?.id === targetRequisitionId ? requestDetails : null;
+  const mergedText = attrs?.jdAdditionalText ?? requestContext?.jdAdditionalText ?? requestContext?.jd?.additionalText ?? attrs?.needText;
+  const mergedTextLabel = attrs?.jdAdditionalTextLabel ?? requestContext?.jdAdditionalTextLabel ??
+    requestContext?.jd?.additionalTextLabel ?? "The need and additions to the job description";
+  const adviceMix = attrs?.adviceMix ?? requestContext?.adviceMix;
 
   // Finance Panel state
   const [financeOptions, setFinanceOptions] = useState<FinanceOptionsResult | null>(null);
@@ -120,19 +166,18 @@ export function DecisionPanel({
 
   useEffect(() => {
     if (!isFinanceRole || !targetRequisitionId) return;
-    setFinanceLoading(true);
-    setFinanceError(null);
-    getFinanceOptions(targetRequisitionId)
-      .then((res) => {
-        setFinanceOptions(res);
-        setFinanceLoading(false);
-      })
-      .catch((err) => {
-        setFinanceError(
-          err?.response?.data?.message || err?.message || "Failed to load finance options",
-        );
-        setFinanceLoading(false);
-      });
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setFinanceLoading(true);
+      setFinanceError(null);
+      void getFinanceOptions(targetRequisitionId)
+        .then((result) => { if (active) setFinanceOptions(result); })
+        .catch((error: unknown) => {
+          if (active) setFinanceError(readApiError(error).message ?? "Failed to load finance options");
+        })
+        .finally(() => { if (active) setFinanceLoading(false); });
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [isFinanceRole, targetRequisitionId]);
 
   const shortfallMinor =
@@ -141,10 +186,10 @@ export function DecisionPanel({
     financeOptions?.reason || attrs?.additionalBudgetReason || "";
   const requesterLines =
     financeOptions?.requesterLines || attrs?.requesterLines || attrs?.budgetLines || [];
-  const offeredLines = financeOptions?.lines || [];
+  const offeredLines = financeOptions?.lines;
 
   const filteredOfferedLines = React.useMemo(() => {
-    if (!lineSearch.trim()) return offeredLines;
+    if (!offeredLines || !lineSearch.trim()) return offeredLines ?? [];
     const q = lineSearch.toLowerCase();
     return offeredLines.filter(
       (l) => l.code.toLowerCase().includes(q) || l.name.toLowerCase().includes(q),
@@ -161,7 +206,7 @@ export function DecisionPanel({
     const entries = Object.entries(assignedLineAmounts).filter(([, amt]) => amt > 0);
     if (entries.length === 0) return false;
     return entries.every(([id, amt]) => {
-      const line = offeredLines.find((l) => l.budgetLineId === id);
+      const line = offeredLines?.find((l) => l.budgetLineId === id);
       return line && amt > 0 && amt <= line.availableMinor;
     });
   }, [totalAssignedFils, shortfallMinor, assignedLineAmounts, offeredLines]);
@@ -201,11 +246,10 @@ export function DecisionPanel({
 
       toast.success("Finance allocation approved.", { id: toastId });
       onDecisionComplete?.();
-    } catch (err: any) {
-      const errorMsg =
-        err?.response?.data?.message || err?.message || "Failed to submit finance approval.";
-      toast.error(errorMsg, { id: toastId });
-      if (err?.status === 409) onConflictReload?.();
+    } catch (error) {
+      const details = readApiError(error);
+      toast.error(details.message ?? "Failed to submit finance approval.", { id: toastId });
+      if (details.status === 409) onConflictReload?.();
     } finally {
       setIsSubmitting(false);
     }
@@ -220,15 +264,15 @@ export function DecisionPanel({
       ),
     );
 
-  const sortedBudgetLines = React.useMemo(() => {
+  const sortedBudgetLines = (() => {
     if (!attrs?.budgetLines || !Array.isArray(attrs.budgetLines)) return [];
     if (!isBudgetOwnerRole || !currentUserId) return attrs.budgetLines;
-    return [...attrs.budgetLines].sort((a: any, b: any) => {
+    return [...attrs.budgetLines].sort((a, b) => {
       if (a.ownerUserId === currentUserId) return -1;
       if (b.ownerUserId === currentUserId) return 1;
       return 0;
     });
-  }, [attrs?.budgetLines, isBudgetOwnerRole, currentUserId]);
+  })();
 
   useEffect(() => {
     if (autoFocusComment) {
@@ -313,13 +357,13 @@ export function DecisionPanel({
       setSelectedAction(null);
       setRejectConfirmOpen(false);
       onDecisionComplete?.();
-    } catch (err: any) {
-      if (err instanceof TaskConflictError || err?.response?.status === 409) {
+    } catch (error) {
+      const details = readApiError(error);
+      if (error instanceof TaskConflictError || details.status === 409) {
         toast.error("Task changed: another approver or event updated this task. Reloading the request…", { id: toastId });
         onConflictReload?.();
       } else {
-        const errorMsg =
-          err?.response?.data?.message || err?.message || "Failed to submit decision.";
+        const errorMsg = details.message ?? (error instanceof Error ? error.message : "Failed to submit decision.");
         toast.error(errorMsg, { id: toastId });
       }
     } finally {
@@ -410,6 +454,21 @@ export function DecisionPanel({
           </div>
         )}
 
+        {mergedText && (
+          <div className="space-y-1 text-sm">
+            <h3 className="font-medium">{mergedTextLabel}</h3>
+            <p className="whitespace-pre-wrap break-words">{mergedText}</p>
+          </div>
+        )}
+        {adviceMix && <FlexisAdviceSection mix={adviceMix} defaultOpen />}
+        {attrs?.scoring && (
+          <div className="min-w-0 space-y-2">
+            {attrs.roleText && <p className="text-sm font-medium">{attrs.roleText}</p>}
+            <ProfileChanges profile={attrs.jobProfile} />
+            <ScoringWeights scoring={attrs.scoring} />
+          </div>
+        )}
+
         {/* Approver Context & Detail Section (FR10 Spec §4, §10, §15.6) */}
         {attrs && (!compact || isFinanceRole) && (
           <div className={cn("space-y-4 text-xs", !financeWorkspace && "rounded-lg border border-border/80 bg-muted/15 p-4")}>
@@ -434,12 +493,6 @@ export function DecisionPanel({
               >
                 {attrs.briefText || "No brief text provided."}
               </p>
-              {attrs.needText && (
-                <div className="text-muted-foreground italic border-l-2 border-primary/40 pl-3">
-                  <span className="not-italic font-medium text-[11px] block text-foreground">Manager&apos;s Need:</span>
-                  <span data-testid="decision-need-text">&ldquo;{attrs.needText}&rdquo;</span>
-                </div>
-              )}
             </div>}
 
             {/* FINANCE PANEL: rendered only for the FINANCE task of this flow (Spec 16.4) */}
@@ -491,7 +544,7 @@ export function DecisionPanel({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60">
-                          {requesterLines.map((l: any) => (
+                          {requesterLines.map((l) => (
                             <tr key={l.budgetLineId} className="hover:bg-muted/20">
                               <td className="py-2 px-3 font-mono font-medium text-foreground">{l.code}</td>
                               <td className="py-2 px-3 text-muted-foreground">{l.name}</td>
@@ -767,7 +820,7 @@ export function DecisionPanel({
                 {attrs.grades && attrs.grades.length > 0 && (
                   <div data-testid="decision-grades-table" className="space-y-1.5 pt-2 border-t border-border/60">
                     <span className="font-semibold text-foreground block">
-                      Designated Grades & Headcount ({attrs.grades.reduce((sum: number, g: any) => sum + (g.resources || 1), 0)} people)
+                      Designated Grades & Headcount ({attrs.grades.reduce((sum, g) => sum + (g.resources || 1), 0)} people)
                     </span>
                     <div className="overflow-x-auto rounded border border-border bg-background">
                       <table className="w-full text-left text-[11px]">
@@ -780,7 +833,7 @@ export function DecisionPanel({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60">
-                          {attrs.grades.map((g: any, idx: number) => (
+                          {attrs.grades.map((g, idx) => (
                             <tr key={idx} className="hover:bg-muted/20">
                               <td className="py-1.5 px-3 font-mono font-medium text-foreground">{g.code}</td>
                               <td className="py-1.5 px-3 text-foreground">{g.name}</td>
@@ -823,7 +876,7 @@ export function DecisionPanel({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60">
-                          {sortedBudgetLines.map((b: any, idx: number) => {
+                          {sortedBudgetLines.map((b, idx) => {
                             const isMyLine =
                               (currentUserId && b.ownerUserId === currentUserId) ||
                               (isBudgetOwnerRole && idx === 0);

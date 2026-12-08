@@ -4,11 +4,9 @@ import type {
   KscrJobProfileDetail,
   KscrJobProfileItem,
   KscrOwnerUnit,
-  KscrPillarWeight,
-  KscrWeightHistoryBatch,
-  KscrWeightsState,
+  KscrJobFamilyWeights,
   SaveJobFamilyOwnershipPayload,
-  SaveJobProfileWeightsPayload,
+  SaveJobFamilyWeightsPayload,
   UpdateJobProfilePayload,
 } from "./types";
 
@@ -218,11 +216,22 @@ export function saveJobProfileFamilies(
   salaryGradeId: string,
   jobFamilyIds: string[],
 ): Promise<KscrJobProfileDetail> {
-  return kscrRequest(
-    `${profilePath(salaryGradeId)}/families`,
-    {
-      method: "PUT",
-      body: JSON.stringify({ jobFamilyIds }),
-    },
-  );
+  return kscrRequest<KscrJobProfileDetail>(`/job-profiles/${salaryGradeId}/families`, {
+    method: "PUT",
+    body: JSON.stringify({ jobFamilyIds }),
+  });
+}
+
+export function getJobFamilyWeights(jobFamilyId: string): Promise<KscrJobFamilyWeights> {
+  return kscrRequest(`/job-families/${encodeURIComponent(jobFamilyId)}/weights`);
+}
+
+export function saveJobFamilyWeights(
+  jobFamilyId: string,
+  payload: SaveJobFamilyWeightsPayload,
+): Promise<KscrJobFamilyWeights> {
+  return kscrRequest(`/job-families/${encodeURIComponent(jobFamilyId)}/weights`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
 }

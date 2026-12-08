@@ -4,8 +4,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { StepNeed } from './StepNeed';
 import { StepBudget } from './StepBudget';
+import { emptyAnswers } from '@/lib/request-flow/answers';
+import type { RequestCatalog } from '@/lib/request-flow/types';
 
-const mockCatalog: any = {
+const mockCatalog: RequestCatalog = {
   routes: [
     {
       routeCode: 'S',
@@ -81,19 +83,17 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
           additionalMinChars: 0,
         }}
         jdAdditionalText=""
-        needText=""
         resources={1}
         preferredRouteCode={null}
         suggestions={{}}
         suggestedCount={null}
         countTouched={false}
-        answers={{} as any}
+        answers={emptyAnswers()}
         advisorName="FLEXIS"
         onPickDesignation={vi.fn()}
         onPickJobProfile={onPickProfile}
         onJobFamilyChange={vi.fn()}
         onJdAdditionalChange={vi.fn()}
-        onNeedChange={vi.fn()}
         onResourcesChange={vi.fn()}
         onPreferredRouteChange={vi.fn()}
         onAcceptSuggestion={vi.fn()}
@@ -119,19 +119,21 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
     expect(onPickProfile).toHaveBeenCalledTimes(1);
   });
 
-  it('R5-F2: StepBudget shows read-only grade from profile when gradeFromProfile is true', () => {
+  it('preselects the profile grade and allows the grade to be edited', () => {
+    const onBudgetChange = vi.fn();
     render(
       <StepBudget
         resources={2}
+        profile={{ salaryGradeId: 'SG1', profileCode: null, profileName: 'Test profile' }}
         options={{
           months: 3,
           fullCostMonths: 3,
           reserveMonths: 3,
           resources: 2,
-          gradeFromProfile: true,
           grades: [
             {
               gradeId: 'G1',
+              isProfileGrade: true,
               salaryGradeId: 'SG1',
               code: 'G6',
               name: 'Grade 6',
@@ -147,7 +149,6 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
         savedBudget={{
           fundingType: 'UNBUDGETED',
           additionalBudgetReason: 'Project expansion',
-          gradeFromProfile: true,
           cost: {
             grades: [
               {
@@ -171,13 +172,15 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
           shortfallMinor: 10800000,
         }}
         draftBudget={null}
-        onBudgetChange={vi.fn()}
+        onBudgetChange={onBudgetChange}
         onRetryOptions={vi.fn()}
       />,
     );
 
-    const card = screen.getByTestId('grade-from-profile-card');
-    expect(card.textContent).toContain('Grade G6, from the job profile');
-    expect(screen.queryByTestId('grades-table')).toBeNull();
+    const grade = screen.getByRole('checkbox', { name: 'Select grade G6' });
+    expect(grade.getAttribute('data-state')).toBe('checked');
+    expect(screen.getByText('From the job profile')).toBeTruthy();
+    fireEvent.click(grade);
+    expect(onBudgetChange).toHaveBeenCalledWith(expect.objectContaining({ grades: [] }));
   });
 });

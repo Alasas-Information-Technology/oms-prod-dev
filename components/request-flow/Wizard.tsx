@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useConfirm } from '@/hooks/use-confirm';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import {
@@ -17,6 +18,7 @@ import {
   getWizardJobDescription,
   readApiError,
   requestAdvice,
+  resetProfileField,
   runBudgetAuto,
   validateDraft,
 } from '@/lib/request-flow/api';
@@ -31,6 +33,9 @@ import type {
   RequestJobFamilyItem,
   RequestJobProfileItem,
   RequestPage,
+  JobProfileSummary,
+  LineScoring,
+  PresetField,
   RouteAdvice,
   SavedBudgetDetail,
   ValidationItem,
@@ -55,6 +60,7 @@ import { StepBudget } from './StepBudget';
 import { budgetCost } from '@/lib/request-flow/budget-cost';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import { AdviceScreen } from './AdviceScreen';
+import { BrainScoringWeights, ScoringWeights } from './ScoringWeights';
 import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import { DiscardModal } from './DiscardModal';
@@ -92,7 +98,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [step, setStep] = useState(1);
   const [returnToReview, setReturnToReview] = useState(false);
   const [designation, setDesignation] = useState<DesignationSummary | null>(null);
-  const [needText, setNeedText] = useState('');
   const [resources, setResources] = useState(1);
   const [countTouched, setCountTouched] = useState(false);
   const [preferredRouteCode, setPreferredRouteCode] = useState<string | null>(
@@ -107,6 +112,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [jobProfilesLoading, setJobProfilesLoading] = useState(false);
   const [jobProfilesNoneText, setJobProfilesNoneText] = useState<string | null>(null);
   const [salaryGradeId, setSalaryGradeId] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const lineIdRef = useRef<string | null>(null);
+  const [jobProfile, setJobProfile] = useState<JobProfileSummary | null>(null);
+  const [scoringLines, setScoringLines] = useState<NonNullable<RequestPage['lines']>>([]);
+  const [weightWork, setWeightWork] = useState<Record<string, boolean>>({});
+  const [presetPending, setPresetPending] = useState(false);
+  const [presetError, setPresetError] = useState<string | null>(null);
+  const [familyWeightNotice, setFamilyWeightNotice] = useState<string | null>(null);
+  const weightsBusy = Object.values(weightWork).some(Boolean);
+  const applyScoring = useCallback((page: RequestPage) => {
+    lineIdRef.current = page.lineId ?? page.lines?.[0]?.lineId ?? null;
+    setScoringLines(page.lines?.length ? page.lines : page.lineId ? [{
+      lineId: page.lineId, roleName: page.roleName ?? page.role?.name, scoring: page.scoring, jobProfile: page.jobProfile,
+    }] : []);
+  }, []);
   const [jobProfileSource, setJobProfileSource] = useState<'AUTO' | 'MANUAL' | null>(null);
   const [oldDraftProfilePrompt, setOldDraftProfilePrompt] = useState<string | null>(null);
   const salaryGradeIdRef = useRef<string | null>(null);
@@ -119,6 +139,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [clearedRouteNotice, setClearedRouteNotice] = useState<string | null>(null);
   const [durationValue, setDurationValue] = useState<number | null>(null);
   const [durationUnit, setDurationUnit] = useState<'WEEK' | 'MONTH' | null>(null);
+  const [durationSuggestion, setDurationSuggestion] = useState<(DurationStop & { note?: string | null }) | null>(null);
+  const [brainIssues, setBrainIssues] = useState<ValidationItem[]>([]);
+  const [brainValidating, setBrainValidating] = useState(false);
+  const brainValidationToken = useRef(0);
+  const focusBrainWeights = useRef(false);
   const [durationResetNotice, setDurationResetNotice] = useState<string | null>(null);
   const [step1Error, setStep1Error] = useState<string | null>(null);
   const [answers, setAnswers] = useState<AnswersState>(emptyAnswers);
@@ -154,8 +179,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const jobFamilyRef = useRef<string | null>(null);
   const jdAdditionalRef = useRef('');
   const durationValueRef = useRef<number | null>(null);
-  const durationUnitRef = useRef<'WEEK' | 'MONTH' | null>(null);
-  const needRef = useRef('');
   const resourcesRef = useRef(1);
   const routeRef = useRef<string | null>(preferredRouteCode);
   const answersRef = useRef<AnswersState>(emptyAnswers());
@@ -185,7 +208,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     draftIdRef.current = page.id;
     versionRef.current = page.version;
-    const initialStep = page.status === 'SENT_BACK' ? 4 : Math.min(4, Math.max(1, page.wizardStep));
+    const savedStep = page.status === 'SENT_BACK' ? 4 : Math.min(4, Math.max(1, page.wizardStep));
+    const initialStep = page.durationResetNotice ? Math.min(2, savedStep) : savedStep;
     stepRef.current = initialStep;
     designationRef.current = page.role
       ? {
@@ -195,7 +219,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
         summary: null,
       }
       : null;
-    needRef.current = page.needText ?? '';
     resourcesRef.current = page.resources;
     const effectiveRoute = page.routeInMind ?? page.preferredRouteCode ?? null;
     routeRef.current = effectiveRoute;
@@ -203,7 +226,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
     jobFamilyRef.current = effectiveFamily;
     jdAdditionalRef.current = page.jdAdditionalText ?? page.jd?.additionalText ?? '';
     durationValueRef.current = page.durationValue ?? null;
-    durationUnitRef.current = page.durationUnit ?? null;
 
     setDraftId(page.id);
     setRequisitionNo(page.requisitionNo);
@@ -214,6 +236,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
     salaryGradeIdRef.current = page.salaryGradeId ?? null;
     setSalaryGradeId(page.salaryGradeId ?? null);
     setJobProfileSource(page.jobProfileSource ?? null);
+    setJobProfile(page.jobProfile ?? page.lines?.[0]?.jobProfile ?? null);
+    applyScoring(page);
     setOldDraftProfilePrompt(page.oldDraftProfilePrompt ?? null);
     setJd(page.jd ?? null);
     setJdAdditionalText(jdAdditionalRef.current);
@@ -221,7 +245,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setDurationValue(page.durationValue ?? null);
     setDurationUnit(page.durationUnit ?? null);
     setDurationResetNotice(page.durationResetNotice ?? null);
-    setNeedText(needRef.current);
     setResources(page.resources);
     setPreferredRouteCode(effectiveRoute);
     setCountTouched(page.resources !== 1);
@@ -230,26 +253,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
     savedBudgetRef.current = page.budget ?? null;
     setSavedBudget(page.budget ?? null);
-    if (page.budget) {
-      const bInput: BudgetAutosaveInput = {
-        fundingType: page.budget.fundingType,
-        additionalBudgetReason: page.budget.additionalBudgetReason,
-        grades: page.budget.cost?.grades
-          ?.filter((g) => Boolean(g.gradeId))
-          .map((g) => ({ gradeId: g.gradeId!, resources: g.resources })),
-        selectedBudgetLineId: page.budget.lines?.length === 1 ? page.budget.lines[0].budgetLineId : undefined,
-        lines: page.budget.lines?.map((l) => ({
-          budgetLineId: l.budgetLineId,
-          amountMinor: l.allocatedMinor,
-        })),
-      };
-      budgetInputRef.current = bInput;
-      setBudgetInput(bInput);
-    } else {
-      budgetInputRef.current = null;
-      setBudgetInput(null);
-    }
-  }, [applyAnswers]);
+    budgetInputRef.current = null;
+    setBudgetInput(null);
+  }, [applyAnswers, applyScoring]);
 
   const reloadLatest = useCallback(async () => {
     const id = draftIdRef.current;
@@ -265,26 +271,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
       saveSucceeded.current = false;
       setSaveState('SAVING');
       const answersPayload = draftAnswerInput(answersRef.current);
-      const hasProfile = Boolean(salaryGradeIdRef.current);
-      if (hasProfile) {
-        delete answersPayload.categoryId;
-        delete answersPayload.deploymentId;
-      }
-      const budgetPayload = budgetInputRef.current
-        ? hasProfile
-          ? { ...budgetInputRef.current, grades: undefined }
-          : budgetInputRef.current
-        : null;
+      const budgetPayload = budgetInputRef.current;
+      const profileIdSent = salaryGradeIdRef.current;
       const payload: AutosaveDraftInput = {
         version: versionRef.current,
         wizardStep: stepValue,
-        ...(hasProfile ? {} : { designationId: designationRef.current?.id ?? null }),
+        designationId: designationRef.current?.id ?? null,
         jobFamilyId: jobFamilyRef.current,
-        salaryGradeId: salaryGradeIdRef.current,
+        salaryGradeId: profileIdSent ?? undefined,
         jdAdditionalText: jdAdditionalRef.current,
         durationValue: durationValueRef.current,
-        durationUnit: durationUnitRef.current,
-        needText: needRef.current.trim().length > 0 ? needRef.current : null,
+        durationUnit: durationValueRef.current != null ? 'MONTH' : null,
         resources: Math.min(
           Math.max(1, resourcesRef.current),
           catalog?.limits.maxResources ?? Math.max(1, resourcesRef.current),
@@ -292,7 +289,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         preferredRouteCode: routeRef.current,
         routeInMind: routeRef.current,
         answers: answersPayload,
-        budget: budgetPayload,
+        budget: budgetPayload ?? undefined,
       };
       try {
         const result = isRevisionRef.current
@@ -306,14 +303,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
         if (result.jobProfileSource !== undefined) {
           setJobProfileSource(result.jobProfileSource);
         }
-        if (result.profile) {
-          designationRef.current = {
-            id: result.profile.jobLevel.designationId,
-            code: '',
-            name: result.profile.jobLevel.name,
-            summary: null,
-          };
+        if (!profileIdSent && result.salaryGradeId && result.profile) {
+          const preset = result.profile;
+          designationRef.current = { id: preset.jobLevel.designationId, code: '', name: preset.jobLevel.name, summary: null };
           setDesignation(designationRef.current);
+          applyAnswers({
+            ...answersRef.current,
+            level: { value: preset.category.categoryId, label: preset.category.code, source: 'USER' },
+            location: { value: preset.deployment.deploymentId, label: preset.deployment.name, source: 'USER' },
+          });
+        }
+        if (result.jobProfile !== undefined) setJobProfile(result.jobProfile);
+        if (result.scoring !== undefined) {
+          setScoringLines((lines) => lines.map((line) => line.lineId === lineIdRef.current ? { ...line, scoring: result.scoring } : line));
         }
         if (result.jdNote) {
           setJdNote(result.jdNote);
@@ -355,7 +357,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     });
     saveQueue.current = task.catch(() => undefined);
     return saveQueue.current;
-  }, [reloadLatest, catalog]);
+  }, [reloadLatest, catalog, applyAnswers]);
 
   useEffect(() => {
     enqueueSaveRef.current = enqueueSave;
@@ -414,9 +416,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
   useEffect(() => {
     if (step !== 3 || !draftId) return;
     let cancelled = false;
-    setBudgetOptionsLoading(true);
-    setBudgetOptionsError(null);
-    void enqueueSave(3)
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setBudgetOptionsLoading(true);
+      setBudgetOptionsError(null);
+      return enqueueSave(3);
+    })
       .then(() => Promise.all([
         getBudgetOptions(draftId),
         getBudget(draftId).catch(() => null),
@@ -453,30 +458,33 @@ export function Wizard({ initialDraftId }: WizardProps) {
     if (!catalog) return [];
     return stepProblems(step, {
       designationId: designation?.id ?? null,
-      needText,
       resources,
       limits: catalog.limits,
       catalog,
       answers,
     });
-  }, [answers, catalog, designation, needText, resources, step]);
+  }, [answers, catalog, designation, resources, step]);
 
   const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
-  const currentGrades = useMemo(() => budgetInput?.grades ?? savedBudget?.cost?.grades
-    ?.filter((grade) => Boolean(grade.gradeId))
-    .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources })) ?? [], [budgetInput?.grades, savedBudget?.cost?.grades]);
+  const currentGrades = useMemo(() => {
+    const grades = budgetInput?.grades ?? savedBudget?.grades ?? savedBudget?.cost?.grades
+      ?.filter((grade) => Boolean(grade.gradeId))
+      .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources }));
+    if (grades) return grades;
+    const profileGrade = budgetOptions?.grades.find((grade) => grade.isProfileGrade);
+    return profileGrade && !jobProfile?.changed?.includes('GRADE') ? [{ gradeId: profileGrade.gradeId, resources }] : [];
+  }, [budgetInput?.grades, savedBudget, budgetOptions, jobProfile, resources]);
   const currentLineId = budgetInput?.selectedBudgetLineId !== undefined
     ? budgetInput.selectedBudgetLineId
     : savedBudget?.lines.length === 1 ? savedBudget.lines[0].budgetLineId : null;
   const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
 
-  const budgetProblems = useMemo(() => {
+  const budgetProblems = (() => {
     if (step !== 3) return [];
     const step3Problems: { key: string; message: string }[] = [];
 
-    // Part A: Grades (only when the draft does not get its grade from a job profile)
-    const isGradeFromProfile = Boolean(budgetOptions?.gradeFromProfile || savedBudget?.gradeFromProfile);
-    if (!isGradeFromProfile && budgetOptions?.grades && budgetOptions.grades.length > 0) {
+    // Part A: Grades
+    if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
       const grades = currentGrades;
       const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
       if (grades.length === 0) {
@@ -544,7 +552,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
 
     return step3Problems;
-  }, [step, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, resources, savedBudget?.lines]);
+  })();
 
   const r4Problems = useMemo(() => {
     const extra: Array<{ key: string; message: string }> = [];
@@ -577,7 +585,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     }
     if (step === 2) {
       if (durationValue == null || !durationUnit) {
-        extra.push({ key: 'duration', message: "Set exactly how long it's needed." });
+        extra.push({ key: 'duration', message: 'Choose an engagement period.' });
       }
     }
     return extra;
@@ -603,8 +611,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     for (let number = 1; number <= 3; number += 1) {
       const found = stepProblems(number, {
         designationId: designation?.id ?? null,
-        needText,
-        resources,
+          resources,
         limits: catalog.limits,
         catalog,
         answers,
@@ -657,7 +664,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       }
     }
     return completed;
-  }, [answers, catalog, designation, needText, resources, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, savedBudget?.lines]);
+  }, [answers, catalog, designation, resources, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, savedBudget?.lines, salaryGradeId]);
 
   function reasonValid(r: string): boolean {
     return r.trim().length >= 20 && r.trim().length <= 1000;
@@ -680,6 +687,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       if (reviewToken.current !== token) return;
       versionRef.current = page.version;
       setSavedBudget(page.budget ?? null);
+      applyScoring(page);
       setReview({ items: validation.items });
     } catch (error) {
       if (reviewToken.current !== token) return;
@@ -697,7 +705,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     } finally {
       if (reviewToken.current === token) setReviewLoading(false);
     }
-  }, [enqueueSave]);
+  }, [applyScoring, enqueueSave]);
 
   useEffect(() => {
     if (step !== 4) return;
@@ -710,16 +718,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
     const token = extractToken.current + 1;
     extractToken.current = token;
     const timer = setTimeout(() => {
-      extractSuggestions(draftId, designation.id, needText)
+      if (!jdAdditionalText.trim()) { setSuggestions({}); setDurationSuggestion(null); return; }
+      extractSuggestions(draftId, designation.id, jdAdditionalText.slice(0, catalog.limits.maxNeedLength))
         .then((result) => {
           if (extractToken.current !== token) return;
           const found: Partial<Record<AnswerKey, ExtractSuggestion>> = {};
           for (const suggestion of result.suggestions) {
             const key = SUGGESTED_QUESTIONS[suggestion.question];
-            if (!key || answersRef.current[key]) continue;
+            if (!key || key === 'duration' || answersRef.current[key]) continue;
             found[key] = suggestion;
           }
           setSuggestions(found);
+          setDurationSuggestion(result.durationSuggestion ?? null);
           if (
             result.resources !== null &&
             result.resources > 0 &&
@@ -732,13 +742,14 @@ export function Wizard({ initialDraftId }: WizardProps) {
           }
         })
         .catch(() => {
-          if (extractToken.current === token) setSuggestions({});
+          if (extractToken.current === token) { setSuggestions({}); setDurationSuggestion(null); }
         });
     }, 600);
     return () => clearTimeout(timer);
-  }, [catalog, designation, draftId, needText]);
+  }, [catalog, designation, draftId, jdAdditionalText]);
 
   function goToStep(nextStep: number) {
+    if (weightsBusy || presetPending) return;
     stepRef.current = nextStep;
     setAdviceSession(null);
     setRouteAdvice(null);
@@ -747,7 +758,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     if (readyRef.current && nextStep < 3) void enqueueSave(nextStep);
   }
 
-  function handleContinue() {
+  async function handleContinue() {
     if (!currentStepValid) {
       if (step === 1 && allProblems[0]) setStep1Error(allProblems[0].message);
       return;
@@ -757,6 +768,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
     }
+    if (step === 2 && draftId && !(await checkBrain(draftId, true))) return;
     if (returnToReview) {
       setReturnToReview(false);
       goToStep(4);
@@ -795,9 +807,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setJobFamilyId(nextFamilyId || null);
     setFunctionalAreaSource('MANUAL');
     if (prevFamily !== nextFamilyId) {
+      const name = jobFamilies.find((family) => family.jobFamilyId === nextFamilyId)?.familyName;
+      setFamilyWeightNotice(prevFamily && name ? `Scoring weights will use the defaults for ${name}.` : null);
+      setJobProfiles([]);
+      setJobProfilesNoneText(null);
       salaryGradeIdRef.current = null;
       setSalaryGradeId(null);
       setJobProfileSource(null);
+      setJobProfile(null);
+      setScoringLines([]);
       designationRef.current = null;
       setDesignation(null);
       setJd(null);
@@ -808,20 +826,119 @@ export function Wizard({ initialDraftId }: WizardProps) {
     scheduleSave();
   }
 
-  function handlePickJobProfile(prof: RequestJobProfileItem) {
-    salaryGradeIdRef.current = prof.salaryGradeId;
-    setSalaryGradeId(prof.salaryGradeId);
-    setJobProfileSource('MANUAL');
-    setOldDraftProfilePrompt(null);
-    designationRef.current = {
-      id: prof.jobLevel.designationId,
-      code: '',
-      name: prof.jobLevel.name,
-      summary: null,
-    };
-    setDesignation(designationRef.current);
-    scheduleSave();
+  async function updatePreset(change: () => Promise<void>) {
+    if (presetPending) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    setPresetPending(true);
+    setPresetError(null);
+    try {
+      await change();
+      await reloadLatest();
+      setBudgetRetry((value) => value + 1);
+    } catch (error) {
+      setPresetError(readApiError(error).message ?? (error instanceof Error ? error.message : 'Could not update the job profile preset.'));
+    } finally {
+      setPresetPending(false);
+    }
   }
+
+  function handlePickJobProfile(prof: RequestJobProfileItem, trigger: HTMLButtonElement) {
+    const priorGrade = salaryGradeIdRef.current;
+    if (priorGrade?.toLowerCase() === prof.salaryGradeId.toLowerCase()) return;
+    const apply = () => updatePreset(async () => {
+      salaryGradeIdRef.current = prof.salaryGradeId;
+      await enqueueSave(stepRef.current);
+      if (!saveSucceeded.current) {
+        salaryGradeIdRef.current = priorGrade;
+        throw new Error('Could not save the selected job profile.');
+      }
+    });
+    if (priorGrade) {
+      confirm({
+        title: 'Change job profile?',
+        description: `This replaces job level, Level, Location and grade with ${prof.profileName ?? prof.jobLevel.name}’s. Continue?`,
+        confirmLabel: 'Change profile',
+      }, apply)(trigger);
+    } else {
+      void apply();
+    }
+  }
+
+  function handleResetPreset(field: PresetField) {
+    const id = draftIdRef.current;
+    const line = lineIdRef.current;
+    if (!id || !line) return;
+    void updatePreset(async () => {
+      await enqueueSave(stepRef.current);
+      if (!saveSucceeded.current) throw new Error('Could not save the draft before resetting.');
+      await resetProfileField(id, line, field);
+    });
+  }
+
+  const presetProps = { profile: jobProfile, onReset: handleResetPreset, resetting: presetPending };
+
+  const checkBrain = useCallback(async (id: string, flush = false) => {
+    const token = ++brainValidationToken.current;
+    setBrainValidating(true);
+    try {
+      if (flush) {
+        await enqueueSave(2);
+        if (!saveSucceeded.current) return false;
+      }
+      const validation = await validateDraft(id);
+      if (token !== brainValidationToken.current) return false;
+      const issues = validation.items.filter((item) => item.step === 2);
+      setBrainIssues(issues);
+      return issues.length === 0;
+    } catch (error) {
+      if (token === brainValidationToken.current) setBrainIssues([{
+        step: 2, question: 'brain', code: 'BRAIN_UNAVAILABLE', message: readApiError(error).message ?? 'Could not validate Brain. Try again.',
+      }]);
+      return false;
+    } finally {
+      if (token === brainValidationToken.current) setBrainValidating(false);
+    }
+  }, [enqueueSave]);
+
+  useEffect(() => {
+    if (step !== 2 || !draftId) return;
+    const timer = window.setTimeout(() => { void checkBrain(draftId); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [step, draftId, checkBrain]);
+
+  useEffect(() => {
+    if (step !== 2 || !focusBrainWeights.current) return;
+    const panel = document.querySelector<HTMLElement>('[data-testid="brain-scoring-weights"]');
+    if (!panel) return;
+    focusBrainWeights.current = false;
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'start' });
+  }, [step, scoringLines]);
+
+  function handleWeightsSaved(lineId: string, scoring: LineScoring) {
+    setScoringLines((lines) => lines.map((line) => line.lineId === lineId ? { ...line, scoring } : line));
+    if (draftId) void checkBrain(draftId);
+  }
+
+  const brainScoring = draftId && scoringLines.map((line) => line.scoring && (
+    <BrainScoringWeights
+      key={line.lineId}
+      role={scoringLines.length > 1 ? line.roleName : null}
+      scoring={line.scoring}
+      actions={{
+        requestId: draftId,
+        lineId: line.lineId,
+        issues: brainIssues,
+        onBusy: (busy) => setWeightWork((work) => ({ ...work, [line.lineId]: busy })),
+        onSaved: (scoring) => handleWeightsSaved(line.lineId, scoring),
+      }}
+    />
+  ));
+  const scoringReview = scoringLines.map((line) => line.scoring && (
+    <ScoringWeights key={line.lineId} role={scoringLines.length > 1 ? line.roleName : null} scoring={line.scoring} onEdit={() => { focusBrainWeights.current = true; handleEditStep(2); }} />
+  ));
+  const brainWeightIssue = brainIssues.find(({ question }) => question === 'scoring');
 
   function handleJdAdditionalChange(value: string) {
     jdAdditionalRef.current = value;
@@ -831,9 +948,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   function handleDurationChange(stop: DurationStop) {
     durationValueRef.current = stop.value;
-    durationUnitRef.current = stop.unit;
     setDurationValue(stop.value);
     setDurationUnit(stop.unit);
+    setDurationResetNotice(null);
+    setBrainIssues((items) => items.filter((item) => item.question !== 'duration'));
     setDurationResetNotice(null);
     scheduleSave();
   }
@@ -861,11 +979,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }, [draftId]);
 
   useEffect(() => {
-    if (!draftId || !jobFamilyId) {
-      setJobProfiles([]);
-      setJobProfilesNoneText(null);
-      return;
-    }
+    if (!draftId || !jobFamilyId) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (!cancelled) setJobProfilesLoading(true);
@@ -912,12 +1026,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
       });
     return () => { cancelled = true; };
   }, [draftId, jobFamilyId, jdRetryTick]);
-
-  function handleNeedChange(value: string) {
-    needRef.current = value;
-    setNeedText(value);
-    scheduleSave();
-  }
 
   function handleResourcesChange(value: number) {
     const next = Math.max(value, 0);
@@ -985,7 +1093,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
       .finally(() => setReviewLoading(false));
   }, [reloadLatest]);
 
-  const adviceDisabled = !review || review.items.length > 0 || hasUnavailable || reviewLoading || Boolean(preparingAdvice) || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
+  const handleAdviceResult = useCallback((result: RouteAdvice) => {
+    setRouteAdvice(result);
+    if (draftId) void getRequestPage(draftId).then(applyScoring).catch(() => undefined);
+  }, [applyScoring, draftId]);
+
+  const adviceDisabled = weightsBusy || !review || review.items.length > 0 || hasUnavailable || reviewLoading || Boolean(preparingAdvice) || ['SAVING', 'ERROR', 'CONFLICT'].includes(saveState);
 
   async function handleGetAdvice() {
     if (adviceSession || adviceDisabled || navigatingRef.current) return;
@@ -1012,38 +1125,23 @@ export function Wizard({ initialDraftId }: WizardProps) {
       setPreparingAdvice('analysing');
 
       const abortController = new AbortController();
-      const [adviceResult, latest] = await Promise.all([
-        requestAdvice(id, abortController.signal).catch((err) => {
-          console.error('[handleGetAdvice requestAdvice error]:', err);
-          return null;
-        }),
-        getRequestPage(id).catch(() => null),
+      const [adviceResult] = await Promise.all([
+        requestAdvice(id, abortController.signal).catch(() => null),
         new Promise((resolve) => setTimeout(resolve, 500)),
       ]);
+      const latest = await getRequestPage(id).catch(() => null);
 
       if (latest) {
         versionRef.current = latest.version;
         setSavedBudget(latest.budget ?? null);
+        applyScoring(latest);
       }
 
       if (adviceResult) {
         setRouteAdvice(adviceResult);
       }
-      const effectiveLatest = latest || ({
-        id,
-        requisitionNo,
-        version: versionRef.current,
-        wizardStep: 4,
-        role: designationRef.current,
-        needText: needRef.current,
-        resources: resourcesRef.current,
-        preferredRouteCode: routeRef.current,
-        answers: answersRef.current as any,
-        budget: savedBudget,
-        status: 'DRAFT',
-      } as unknown as RequestPage);
-
-      setAdviceSession(adviceResult ? ({ ...effectiveLatest, advice: adviceResult } as any) : effectiveLatest);
+      if (!latest) throw new Error('Could not read the latest draft.');
+      setAdviceSession(latest);
     } catch {
       setAdviceError('Could not open route advice. Try again.');
     } finally {
@@ -1134,8 +1232,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
           />
 
           <main className={`w-full min-w-0 flex-1 space-y-8 ${initialDraftId ? styles.editor : ""}`}>
+            {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
             {step === 1 ? (
               <StepNeed
+                {...presetProps}
                 editDesign={Boolean(initialDraftId)}
                 catalog={catalog}
                 limits={catalog.limits}
@@ -1143,6 +1243,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 jobFamilyId={jobFamilyId}
                 functionalAreaSource={functionalAreaSource}
                 jobFamilies={jobFamilies}
+                familyWeightNotice={familyWeightNotice}
                 jobFamiliesLoading={jobFamiliesLoading}
                 jobFamiliesNoneText={jobFamiliesNoneText}
                 jobProfiles={jobProfiles}
@@ -1159,7 +1260,6 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 jdNote={jdNote}
                 clearedRouteNotice={clearedRouteNotice}
                 step1Error={step1Error}
-                needText={needText}
                 resources={resources}
                 preferredRouteCode={preferredRouteCode}
                 suggestions={suggestions}
@@ -1168,10 +1268,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 answers={answers}
                 advisorName={catalog.advisorName}
                 onPickDesignation={handlePickDesignation}
-                onPickJobProfile={handlePickJobProfile}
+                onPickJobProfile={presetPending ? undefined : handlePickJobProfile}
                 onJobFamilyChange={handleJobFamilyChange}
                 onJdAdditionalChange={handleJdAdditionalChange}
-                onNeedChange={handleNeedChange}
                 onResourcesChange={handleResourcesChange}
                 onPreferredRouteChange={handleRouteChange}
                 onAcceptSuggestion={(key, s) => handleApplySuggestion(key, s.code, s.label)}
@@ -1180,6 +1279,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
             {step === 2 ? (
               <StepCards
+                {...presetProps}
                 editDesign={Boolean(initialDraftId)}
                 stepNumber={2}
                 catalog={catalog}
@@ -1187,20 +1287,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 durationValue={durationValue}
                 durationUnit={durationUnit}
                 durationResetNotice={durationResetNotice}
-                lockedProfileAnswers={
-                  salaryGradeId
-                    ? (() => {
-                        const prof = jobProfiles.find(
-                          (p) => p.salaryGradeId.toLowerCase() === salaryGradeId.toLowerCase(),
-                        );
-                        return {
-                          categoryCode: prof?.category?.code || answers.level?.label || 'From profile',
-                          deploymentName: prof?.deployment?.name || answers.location?.label || 'From profile',
-                        };
-                      })()
-                    : null
-                }
-                onChangeJobProfile={() => setStep(1)}
+                durationSuggestion={durationSuggestion}
+                durationIssue={brainIssues.find(({ question }) => question === 'duration')?.message}
+                scoringPanel={brainScoring}
+                validationIssues={brainIssues.filter(({ question }) => question !== 'duration' && question !== 'scoring')}
                 onSelect={handleSelectAnswer}
                 onDurationChange={handleDurationChange}
               />
@@ -1208,6 +1298,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
             {step === 3 ? (
               <StepBudget
+                {...presetProps}
                 editDesign={Boolean(initialDraftId)}
                 resources={resources}
                 roleName={designation?.name}
@@ -1240,7 +1331,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   role={designation}
                   roleName={designation?.name}
                   jobFamilyId={jobFamilyId}
-                  hasJobProfile={Boolean(salaryGradeId)}
+                  profile={jobProfile}
                   jd={jd}
                   jdAdditionalText={jdAdditionalText}
                   durationValue={durationValue}
@@ -1249,13 +1340,13 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   preferredRouteCode={preferredRouteCode}
                   requisitionNo={requisitionNo}
                   advice={routeAdvice}
-                  needText={needText}
+                  scoringPanel={adviceSession ? null : scoringReview}
                   advicePanel={adviceSession && (
                     <AdviceScreen
                       draft={adviceSession}
                       catalog={catalog}
-                      initialAdvice={routeAdvice || (adviceSession as any)?.advice}
-                      onAdvice={setRouteAdvice}
+                      initialAdvice={routeAdvice ?? adviceSession.advice}
+                      onAdvice={handleAdviceResult}
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
                       onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
@@ -1297,7 +1388,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         returnToReview={returnToReview}
         saveStatus={saveState}
         savedAt={savedAt}
-        continueDisabled={step === 4 ? adviceDisabled : !currentStepValid}
+        continueDisabled={step === 4 ? adviceDisabled : !currentStepValid || (step === 2 && Boolean(weightsBusy || brainValidating || brainWeightIssue))}
         continueLabel={step === 4 ? 'Get FLEXIS advice' : returnToReview ? 'Update and return to Review' : 'Continue'}
         validationMessage={!currentStepValid && allProblems.length > 0 ? allProblems[0].message : null}
         completedSteps={completedSteps}
