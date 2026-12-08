@@ -152,10 +152,7 @@ export function BrainScoringWeights({ scoring, role, actions }: { scoring: LineS
               const position = (number: number) => `${(number - pillar.min) / (pillar.max - pillar.min || 1) * 100}%`;
               return (
                 <div key={pillar.pillarCode} className="min-w-0 rounded-lg border border-border p-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                    <label htmlFor={field} className="font-medium">{pillar.pillarName}</label>
-                    {pillar.minPassingScore != null && <span className="text-muted-foreground">Pass mark {pillar.minPassingScore}</span>}
-                  </div>
+                  <label htmlFor={field} className="block text-sm font-medium">{pillar.pillarName}</label>
                   <div className="relative mt-2 pt-6">
                     <output htmlFor={field} style={{ left: position(value) }} className="absolute top-0 -translate-x-1/2 rounded-md bg-muted px-1.5 text-sm font-semibold tabular-nums" aria-hidden="true">{value}</output>
                     <input id={field} className="h-11 w-full accent-primary" type="range" min={pillar.min} max={pillar.max} step={nativeStep ? pillar.step : "any"} value={value}

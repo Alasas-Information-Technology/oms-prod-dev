@@ -67,7 +67,7 @@ test("R7-F2, R8-F1, R8-F2, R8-F3, R8-F5 · preset, merged need, Brain weights an
   const brain = page.getByTestId("brain-scoring-weights").first();
   const sliders = brain.getByRole("slider");
   await expect(sliders).toHaveCount(6);
-  await expect(brain.getByText(/Pass mark/).first()).toBeVisible();
+  await expect(brain.getByText(/^Pass mark\s/)).toHaveCount(0);
   const first = sliders.first();
   const value = Number(await first.inputValue());
   await expect(first).toHaveAttribute("step", "0.5");
