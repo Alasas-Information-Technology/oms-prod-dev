@@ -39,10 +39,10 @@ type KpiFilter = "ALL" | EmployeeStatus;
 const PAGE_SIZE = 16;
 
 const KPI_CONFIG = [
-  { key: "ALL", title: "All Employees", Icon: UsersRound },
-  { key: "ACTIVE", title: "Employees on Duty", Icon: CheckCircle2 },
+  { key: "ALL", title: "Outsourced Workforce", Icon: UsersRound },
+  { key: "ACTIVE", title: "On Duty", Icon: CheckCircle2 },
   { key: "ON_LEAVE", title: "On Leave", Icon: Clock3 },
-  { key: "INACTIVE", title: "Inactive Employees", Icon: UserRoundX },
+  { key: "INACTIVE", title: "Inactive", Icon: UserRoundX },
 ] as const satisfies ReadonlyArray<{ key: KpiFilter; title: string; Icon: typeof UsersRound }>;
 
 // ============================================
@@ -998,7 +998,7 @@ export function EmployeesWorkspace() {
       <PageBarBreadcrumbs
         crumbs={[
           {
-            label: "Employees",
+            label: "Outsourced Workforce",
             isCurrent: true,
           },
         ]}
@@ -1019,11 +1019,11 @@ export function EmployeesWorkspace() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Workforce Directory
+              Outsourced Workforce Directory
             </h1>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Browse employee profiles, teams, contacts
+              Browse outsource workforce profiles, teams, contacts
               and work assignments.
             </p>
           </div>
@@ -1035,7 +1035,7 @@ export function EmployeesWorkspace() {
             effect="expandIcon"
             className="cursor-pointer"
           >
-            Add New Employee
+            Add New Workforce
           </Button>
         </div>
 
