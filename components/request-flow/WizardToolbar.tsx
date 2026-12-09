@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -28,9 +28,9 @@ import {
   fetchRequisitionDrafts,
   type RequisitionDraftItem,
 } from "@/lib/request-flow/api";
-import { WIZARD_STEPS } from "./WizardRail";
 import { Badge } from "../ui/badge";
 import AiOrb from "../ui/ai-orb";
+import styles from "./ReviewAdvice.module.css";
 
 export type SaveStatus = "IDLE" | "SAVING" | "SAVED" | "ERROR" | "CONFLICT";
 
@@ -38,21 +38,19 @@ export interface WizardToolbarProps {
   draftId?: string | null;
   requisitionNo?: string | null;
   currentStep: number;
-  totalSteps?: number;
   returnToReview?: boolean;
   saveStatus?: SaveStatus;
   savedAt?: string;
+  onRetrySave?: () => void;
   continueDisabled?: boolean;
   continueLabel?: string;
   validationMessage?: string | null;
-  completedSteps?: Set<number>;
   onBack?: () => void;
   onContinue?: () => void;
   onDiscard?: () => void;
-  onStepClick?: (step: number) => void;
   /**
    * Optional custom other drafts list. If omitted, WizardToolbar
-   * automatically fetches open drafts from the draft APIs.
+   * fetches open drafts when the switcher is first opened.
    */
   otherDrafts?: RequisitionDraftItem[];
 }
@@ -77,61 +75,50 @@ export function WizardToolbar({
   draftId,
   requisitionNo,
   currentStep,
-  totalSteps = WIZARD_STEPS.length,
   returnToReview = false,
   saveStatus = "IDLE",
   savedAt,
+  onRetrySave,
   continueDisabled = false,
   continueLabel,
   validationMessage,
-  completedSteps = new Set(),
   onBack,
   onContinue,
   onDiscard,
-  onStepClick,
   otherDrafts: initialOtherDrafts,
 }: WizardToolbarProps) {
   const router = useRouter();
+  const validationId = useId();
+  const showValidationMessage = Boolean(onContinue && continueDisabled && validationMessage);
   const [copied, setCopied] = useState(false);
   const [draftsOpen, setDraftsOpen] = useState(false);
-  const [fetchedDrafts, setFetchedDrafts] = useState<RequisitionDraftItem[]>([]);
-  const [loadingDrafts, setLoadingDrafts] = useState(!initialOtherDrafts);
+  const [fetchedDrafts, setFetchedDrafts] = useState<RequisitionDraftItem[] | null>(null);
+  const [draftLoadError, setDraftLoadError] = useState(false);
+  const draftRequestPending = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const drafts = initialOtherDrafts ?? fetchedDrafts;
+  const drafts = initialOtherDrafts ?? fetchedDrafts ?? [];
+  const loadingDrafts = refreshing && fetchedDrafts === null;
 
   const loadDrafts = useCallback(async () => {
-    if (initialOtherDrafts) return;
+    if (initialOtherDrafts || draftRequestPending.current) return;
+    draftRequestPending.current = true;
+    setDraftLoadError(false);
     setRefreshing(true);
     try {
-      const items = await fetchRequisitionDrafts(15);
-      setFetchedDrafts(items);
+      setFetchedDrafts(await fetchRequisitionDrafts(15));
     } catch {
-      // Non-blocking for toolbar
+      setDraftLoadError(true);
     } finally {
+      draftRequestPending.current = false;
       setRefreshing(false);
-      setLoadingDrafts(false);
     }
   }, [initialOtherDrafts]);
 
-  useEffect(() => {
-    if (initialOtherDrafts) return;
-    let active = true;
-    fetchRequisitionDrafts(15)
-      .then((items) => {
-        if (active) setFetchedDrafts(items);
-      })
-      .catch(() => {
-        if (active) setFetchedDrafts([]);
-      })
-      .finally(() => {
-        if (active) setLoadingDrafts(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [initialOtherDrafts]);
+  useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+  }, []);
 
   const handleCopyCode = useCallback(async () => {
     const textToCopy = requisitionNo || draftId;
@@ -153,14 +140,7 @@ export function WizardToolbar({
     return true;
   });
 
-  const currentStepDef =
-    WIZARD_STEPS.find((s) => s.number === currentStep) || WIZARD_STEPS[0];
-
-  const defaultContinueLabel = returnToReview
-    ? "Update and return to Review"
-    : currentStep === totalSteps
-      ? "Get route advice"
-      : "Continue";
+  const defaultContinueLabel = returnToReview ? "Update and return to Review" : "Continue";
 
   const backLabel = returnToReview ? "Cancel to Review" : "Back";
   const canGoBack = currentStep > 1 || returnToReview;
@@ -169,25 +149,10 @@ export function WizardToolbar({
     <footer
       role="region"
       aria-label="Requisition wizard navigation"
-      className="sticky bottom-4 z-40 w-full px-5"
+      className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 w-full px-2 sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:px-5"
     >
-      <div className="mx-auto flex w-full items-center justify-between gap-3 
-      px-4 py-2.5 sm:px-2 sm:py-3 
-      flex-wrap lg:flex-nowrap
-      border border-gray-300/50 dark:border-white/5
-      bg-secondary/95 backdrop-blur-md 
-      supports-[backdrop-filter]:bg-card/30 
-      supports-[backdrop-filter]:dark:bg-secondary/30 
-      shadow-[0_-4px_20px_rgba(0,0,0,0.06)] 
-      dark:shadow-[0_-4px_24px_rgba(0,0,0,0.35)]
-      rounded-xl
-      transition-all">
-
-        {/* ============================================================== */}
-        {/* 1. LEFT: Requisition ID & Quick Draft Switcher & Autosave      */}
-        {/* ============================================================== */}
+      <div className="mx-auto grid w-full max-w-[1440px] gap-2 rounded-xl border border-border bg-card px-2 py-2 shadow-sm sm:px-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-5">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-
           {/* Requisition ID badge */}
           <Badge className="flex items-center rounded-lg border border-border bg-muted/60 pl-2.5 pr-1 text-xs">
             <span
@@ -200,6 +165,7 @@ export function WizardToolbar({
               onClick={handleCopyCode}
               variant="ghost"
               size="icon-sm"
+              className="size-11"
               title={copied ? "Copied!" : "Copy requisition code"}
               aria-label={copied ? "Copied code" : "Copy requisition code"}
             >
@@ -212,13 +178,16 @@ export function WizardToolbar({
           </Badge>
 
           {/* Quick Draft Switcher */}
-          <Popover open={draftsOpen} onOpenChange={setDraftsOpen}>
+          <Popover open={draftsOpen} onOpenChange={(open) => {
+            setDraftsOpen(open);
+            if (open && fetchedDrafts === null) void loadDrafts();
+          }}>
             <PopoverTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
                 className={cn(
-                  "gap-1.5 px-2.5 text-xs font-medium border-border/90 bg-background/80 hover:bg-muted transition-colors",
+                  "min-h-11 min-w-11 gap-1.5 px-2.5 text-xs font-medium border-border/90 bg-background/80 hover:bg-muted transition-colors",
                   draftsOpen && "border-primary/40 bg-primary/10 text-primary",
                 )}
                 aria-label="Switch requisition draft"
@@ -229,7 +198,7 @@ export function WizardToolbar({
                   <Folder className="size-3.5 text-muted-foreground" />
                 )}
                 <span className="hidden sm:inline">Switch draft</span>
-                <span className="sm:hidden">Drafts</span>
+                <span className="max-[360px]:hidden sm:hidden">Drafts</span>
                 {otherDraftsList.length > 0 && (
                   <span className="ml-0.5 rounded-full bg-primary/15 px-1.5 py-0.2 text-[10px] font-bold text-primary">
                     {otherDraftsList.length}
@@ -240,10 +209,10 @@ export function WizardToolbar({
             <PopoverContent
               side="top"
               align="start"
-              className="w-84 sm:w-96 p-0 shadow-2xl rounded-xl border border-border bg-card overflow-hidden"
+              className="flex max-h-[var(--radix-popover-content-available-height)] w-84 max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card p-0 shadow-2xl sm:w-96"
             >
               {/* Header */}
-              <div className="border-b border-border/60 bg-muted/40 px-3.5 py-2.5 flex items-center justify-between">
+              <div className="flex shrink-0 items-center justify-between border-b border-border/60 bg-muted/40 px-3.5 py-2.5">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Draft Requisitions
@@ -259,7 +228,7 @@ export function WizardToolbar({
                   type="button"
                   onClick={() => void loadDrafts()}
                   disabled={refreshing || loadingDrafts}
-                  className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                  className="grid size-11 shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
                   title="Refresh draft list"
                   aria-label="Refresh draft list"
                 >
@@ -273,11 +242,12 @@ export function WizardToolbar({
               </div>
 
               {/* Drafts List */}
-              <div className="max-h-72 overflow-y-auto divide-y divide-border/40 p-1.5">
+              <div className="max-h-72 min-h-0 overflow-y-auto overscroll-contain divide-y divide-border/40 p-1.5">
+                {draftLoadError && <p role="status" className="p-3 text-xs text-muted-foreground">Couldn’t refresh drafts. Use Refresh draft list to try again.</p>}
                 {loadingDrafts ? (
                   <div className="flex flex-col items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
                     <RefreshCw className="size-4 animate-spin text-primary" />
-                    <span>Querying draft APIs…</span>
+                    <span>Loading drafts…</span>
                   </div>
                 ) : otherDraftsList.length > 0 ? (
                   otherDraftsList.map((item) => (
@@ -321,7 +291,7 @@ export function WizardToolbar({
                       <ArrowRight className="size-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
                     </button>
                   ))
-                ) : (
+                ) : !draftLoadError && (
                   <div className="py-8 px-4 text-center text-xs text-muted-foreground space-y-1">
                     <p className="font-medium text-foreground">No other drafts found</p>
                     <p className="text-[11px]">
@@ -332,11 +302,11 @@ export function WizardToolbar({
               </div>
 
               {/* Footer shortcuts */}
-              <div className="border-t border-border/60 bg-muted/20 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 bg-muted/20 px-3 py-1 text-xs">
                 <Link
                   href="/app/requests/new"
                   onClick={() => setDraftsOpen(false)}
-                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-primary hover:bg-primary/10 transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium text-primary transition-colors hover:bg-primary/10"
                 >
                   <Plus className="size-3.5" />
                   <span>Start new request</span>
@@ -344,7 +314,7 @@ export function WizardToolbar({
                 <Link
                   href="/app/requests"
                   onClick={() => setDraftsOpen(false)}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <span>View all</span>
                   <ExternalLink className="size-3" />
@@ -356,13 +326,13 @@ export function WizardToolbar({
           {/* Autosave status indicator */}
           <div
             data-testid="autosave-indicator"
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium"
+            className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium"
             role="status"
             aria-live="polite"
           >
             {saveStatus === "SAVING" && (
               <span className="inline-flex items-center gap-1 text-foreground">
-                <RefreshCw className="size-3 animate-spin" />
+                <RefreshCw aria-hidden="true" className="size-3 motion-safe:animate-spin" />
                 <span>Saving…</span>
               </span>
             )}
@@ -375,7 +345,7 @@ export function WizardToolbar({
             {saveStatus === "ERROR" && (
               <span className="inline-flex items-center gap-1 text-destructive">
                 <AlertCircle className="size-3.5" />
-                <span>Save failed. Retrying…</span>
+                <span>Save failed</span>
               </span>
             )}
             {saveStatus === "CONFLICT" && (
@@ -391,128 +361,58 @@ export function WizardToolbar({
               </span>
             )}
           </div>
+          {saveStatus === "ERROR" && onRetrySave && (
+            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetrySave}>
+              Retry save
+            </Button>
+          )}
         </div>
 
-        {/* ============================================================== */}
-        {/* 2. CENTER: Step counter & Step indicator                       */}
-        {/* ============================================================== */}
-        <div className="flex items-center gap-2 text-xs">
-          {/* Step Pill */}
-          <div className="flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-xs font-medium text-foreground">
-            <span className="font-semibold text-foreground">
-              {returnToReview ? (
-                "Review Mode"
-              ) : (
-                `Step ${currentStep} of ${totalSteps}`
-              )}
-            </span>
-            <span className="text-muted-foreground/60">•</span>
-            <span className="text-muted-foreground font-medium truncate max-w-[130px] sm:max-w-[180px]">
-              {returnToReview ? "Editing from Review" : currentStepDef.label}
-            </span>
-          </div>
+        {showValidationMessage && (
+          <p id={validationId} data-testid="step-validation-message" role="status" className="order-1 min-w-0 break-words px-1 text-xs text-muted-foreground lg:order-3 lg:col-span-2 lg:text-right">
+            {validationMessage}
+          </p>
+        )}
 
-          {/* Mini step dots (tablet/desktop) */}
-          <div className="hidden md:flex items-center gap-1">
-            {WIZARD_STEPS.slice(0, totalSteps).map((s) => {
-              const isCurrent = s.number === currentStep;
-              const isCompleted = completedSteps.has(s.number);
-              return (
-                <button
-                  key={s.number}
-                  type="button"
-                  aria-label={`Step ${s.number}: ${s.label}`}
-                  onClick={() => onStepClick?.(s.number)}
-                  disabled={!onStepClick}
-                  className={cn(
-                    "size-2 rounded-full transition-all",
-                    isCurrent && "size-2.5 bg-primary ring-2 ring-primary/30",
-                    !isCurrent && isCompleted && "bg-primary/50 hover:bg-primary",
-                    !isCurrent && !isCompleted && "bg-muted-foreground/25",
-                  )}
-                  title={`Step ${s.number}: ${s.label}`}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ============================================================== */}
-        {/* 3. RIGHT: Actions (Advance, Go Back, Discard)                  */}
-        {/* ============================================================== */}
-        <div className="flex items-center gap-2 sm:gap-2.5 ml-auto sm:ml-0">
-          {/* Discard Requisition */}
+        <div className="order-2 flex min-w-0 items-center justify-end gap-1.5 sm:flex-wrap lg:col-start-2">
           {onDiscard && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               data-testid="discard-draft-button"
               onClick={onDiscard}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
-              title="Discard this requisition draft"
+              className="min-h-11 min-w-11 shrink-0 gap-1.5 px-2.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              title="Discard draft"
+              aria-label="Discard draft"
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">Discard</span>
-            </button>
+            </Button>
           )}
-
-          {/* Go Back */}
           {canGoBack && onBack && (
-            <button
-              type="button"
-              data-testid="wizard-back-button"
-              onClick={onBack}
-              className="inline-flex min-h-[44px] h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-4 sm:px-5 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors shadow-2xs"
-            >
-              <ArrowLeft className="size-4" />
+            <Button type="button" variant="outline" data-testid="wizard-back-button" onClick={onBack} className="min-h-11 min-w-11 gap-1.5 px-3 max-sm:whitespace-normal">
+              <ArrowLeft aria-hidden="true" className="size-4" />
               <span>{backLabel}</span>
-            </button>
+            </Button>
           )}
-
-          {/* Advance / Continue */}
           {onContinue && (
-            <div className="relative flex flex-col items-end">
-              <Button
-                type="button"
-                data-testid="wizard-continue-button"
-                disabled={continueDisabled}
-                onClick={onContinue}
-                icon={currentStep === 4 ? "" : ArrowRight}
-                iconPlacement="right"
-                size="lg"
-                className={`
-                  inline-flex min-h-[44px]
-                   h-11 items-center justify-center gap-1.5 
-                   rounded-lg bg-primary px-5 sm:px-7 text-sm 
-                   font-semibold hover:bg-primary/92 
-                   focus-visible:outline-none focus-visible:ring-2 
-                   focus-visible:ring-ring focus-visible:ring-offset-2 
-                   disabled:cursor-not-allowed disabled:opacity-50 
-                   transition-all shadow-sm active:scale-[0.98] 
-                   ${currentStep === totalSteps ? "text-foreground dark:text-primary-foreground" : "text-primary-foreground"}`}
-              >
-                {currentStep === 4 && <AiOrb
-                  state={continueDisabled ? 'thinking' : 'idle'}
-                  colorToken='primary-foreground'
-                  size="sm"
-                  decorative
-                />}
-                <span>{continueLabel || defaultContinueLabel}</span>
-              </Button>
-
-              {/* Validation error hint */}
-              {continueDisabled && validationMessage && (
-                <span
-                  data-testid="step-validation-message"
-                  className="absolute -top-7 right-0 whitespace-nowrap rounded bg-destructive/90 px-2 py-0.5 text-[10px] font-medium text-destructive-foreground shadow-sm"
-                  role="status"
-                >
-                  {validationMessage}
-                </span>
-              )}
-            </div>
+            <Button
+              type="button"
+              data-testid="wizard-continue-button"
+              aria-describedby={showValidationMessage ? validationId : undefined}
+              disabled={continueDisabled}
+              onClick={onContinue}
+              className={`min-h-11 min-w-0 gap-1.5 px-3 text-center max-sm:whitespace-normal sm:px-5 ${styles.action}`}
+            >
+              {currentStep === 4
+                ? <AiOrb state="idle" colorToken="--action-ink" size="sm" decorative />
+                : null}
+              <span>{continueLabel || defaultContinueLabel}</span>
+              {currentStep !== 4 && <ArrowRight aria-hidden="true" className="size-4" />}
+            </Button>
           )}
         </div>
       </div>
-    </footer >
+    </footer>
   );
 }

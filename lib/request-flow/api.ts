@@ -159,8 +159,8 @@ export async function autosaveDraft(
   return unwrap(res.data);
 }
 
-export async function getRequestPage(id: string): Promise<RequestPage> {
-  const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`);
+export async function getRequestPage(id: string, signal?: AbortSignal): Promise<RequestPage> {
+  const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`, { signal });
   return unwrap(res.data);
 }
 
@@ -206,10 +206,11 @@ export async function getBudgetOptions(id: string): Promise<BudgetOptionsResult>
   return unwrap(res.data);
 }
 
-export async function validateDraft(id: string): Promise<ValidationResult> {
+export async function validateDraft(id: string, signal?: AbortSignal): Promise<ValidationResult> {
   const res = await api.post<ApiPayload<ValidationResult>>(
     `/requisition/requests/${id}/validate`,
     {},
+    { signal },
   );
   return unwrap(res.data);
 }

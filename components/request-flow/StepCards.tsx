@@ -79,27 +79,35 @@ export function StepCards({
 
   return (
     <Card className="p-4 sm:p-6 space-y-6">
-      <CardHeader className='mb-4 flex gap-3 items-center'>
-        <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
-          <Brain className='text-primary' />
-        </div>
-        <div className="">
-          <h1 className='text-nold'>The Brain</h1>
-          <p className='text-muted-foreground'>Answer a few questions about what you need.</p>
-
-        </div>
-      </CardHeader>
-      {/* Mobile Question Counter for Brain Step */}
-      {stepNumber === 2 && (
-        <div className="lg:hidden border-b border-border pb-3">
-          <div
-            data-testid="brain-mobile-progress"
-            className="text-xs font-semibold text-muted-foreground"
-          >
-            <span className="text-foreground">{answeredRequiredCount}</span> of {BRAIN_REQUIRED_QUESTIONS.length} required answered
+      <CardHeader className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 px-0 pt-0">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+            <Brain className="size-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 data-wizard-step-heading tabIndex={-1} className="text-xl font-semibold tracking-tight text-foreground">
+              The Brain
+            </h1>
+            <p className="text-sm text-muted-foreground">Answer a few questions about what you need.</p>
           </div>
         </div>
-      )}
+        {stepNumber === 2 && (
+          <div
+            data-testid="brain-mobile-progress"
+            className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-semibold text-muted-foreground"
+          >
+            <span>
+              <span className="text-foreground tabular-nums">{answeredRequiredCount}</span> of {BRAIN_REQUIRED_QUESTIONS.length} required answered
+            </span>
+            <div className="h-2 w-20 overflow-hidden rounded-full bg-border" aria-hidden="true">
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-200"
+                style={{ width: `${(answeredRequiredCount / Math.max(1, BRAIN_REQUIRED_QUESTIONS.length)) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </CardHeader>
 
       <div className="space-y-10" data-testid={`step-cards-${stepNumber}`}>
         {keys.map((key) => {

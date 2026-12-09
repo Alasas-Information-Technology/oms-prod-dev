@@ -101,6 +101,7 @@
 }
 
 .budget {
+  contain: layout style;
   container-type: inline-size;
   display: grid;
   gap: 1.25rem;

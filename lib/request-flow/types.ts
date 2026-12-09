@@ -696,6 +696,9 @@ export type AdviceDecision = 'FOLLOW_ADVICE' | 'KEEP_ASKED' | 'CHOOSE_OTHER' | '
 
 export type MixParamCode =
   | 'ROUTE'
+  | 'WORK_TYPE'
+  | 'LEVEL'
+  | 'LOCATION'
   | 'SPEED'
   | 'HOURS'
   | 'SITUATION'
@@ -706,29 +709,19 @@ export type MixParamCode =
 
 export type MixPick = 'YOURS' | 'FLEXIS' | 'OTHER';
 
-/** One row of "Build your request" (revision 6 X1). */
 export interface AdviceMixRow {
-  param: MixParamCode;
+  paramCode: MixParamCode;
   label: string;
-  yours?: string | null;
-  flexis?: string | null;
+  yours: { value: string | number | null; text: string; tag: string | null };
+  flexis: { value: string | number | null; text: string; reason: string | null } | null;
+  same: boolean;
+  pick: MixPick | null;
   lines?: {
     lineId: string;
     roleText: string;
     yours: { pillarCode: string; pillarName: string; weightPct: number; source: LineScoring['pillars'][number]['source'] }[];
     flexis: { pillarCode: string; pillarName: string; weightPct: number; reason: string | null }[];
   }[];
-  yourText: string;
-  adviceText: string | null;
-  reason: string | null;
-  choosable: boolean;
-  pick: MixPick | null;
-  finalText: string;
-  otherRouteCode: string | null;
-  source: 'REQUESTER' | 'FLEXIS' | 'SAME' | 'OTHER';
-  yourValue: string | null;
-  adviceValue: string | null;
-  finalValue: string;
 }
 
 /** The live summary under the table (X5), all amounts in fils from the server. */
@@ -740,13 +733,9 @@ export interface AdviceMixSummary {
   budgetEffect: 'COVERED' | 'SHORTFALL' | 'AUTO_REFILL';
   budgetEffectText: string;
   shortfallMinor: number;
-  approvalSteps: Array<{
-    stage?: number;
-    stepKey?: string;
-    name: string;
-    state?: string;
-    approverName: string | null;
-  }>;
+  approvers: { stepName: string; displayName: string | null }[];
+  gradeFits: boolean;
+  gradeMessage: string | null;
   noteShown: boolean;
   adviceDecision: 'FOLLOWED' | 'MIXED' | 'OVERRIDDEN';
 }
@@ -783,6 +772,7 @@ export interface AdviceMixSaveInput {
   adviceId: string;
   paramCode?: MixParamCode;
   pick?: MixPick;
+  otherRouteCode?: string;
   rows?: Array<{ param: MixParamCode; pick: MixPick; otherRouteCode?: string | null }>;
   pickAll?: 'FLEXIS' | 'YOURS';
 }

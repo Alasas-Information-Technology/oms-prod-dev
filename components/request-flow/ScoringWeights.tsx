@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { applyLineWeights, readApiError, saveLineWeights } from "@/lib/request-flow/api";
 import type { LineScoring, ValidationItem } from "@/lib/request-flow/types";
+import styles from "./ScoringWeights.module.css";
 
 type ScoringActions = {
   requestId: string;
@@ -23,7 +24,7 @@ export function WeightReason({ value, reason, label }: { value: number | null; r
       <PopoverTrigger asChild>
         <Button type="button" variant="ghost" aria-label={`FLEXIS reason for ${label}: ${value ?? "No weight"}`} aria-describedby={open ? id : undefined}
           onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setOpen(true); }}
-          onBlur={() => setOpen(false)} onClick={(event) => { event.preventDefault(); setOpen(true); }} className="min-h-11 px-2 underline decoration-dotted underline-offset-4">
+          onBlur={() => setOpen(false)} onClick={(event) => { event.preventDefault(); setOpen(true); }} className="min-h-11 min-w-11 px-2 underline decoration-dotted underline-offset-4">
           {value ?? "—"}
         </Button>
       </PopoverTrigger>
@@ -34,7 +35,21 @@ export function WeightReason({ value, reason, label }: { value: number | null; r
   );
 }
 
-export function ScoringWeights({ scoring, role, onEdit }: { scoring: LineScoring; role?: string | null; onEdit?: () => void }) {
+const PILLAR_BAR_COLORS = [
+  'bg-primary',
+  'bg-secondary dark:bg-secondary-light',
+  'bg-accent',
+  'bg-emerald-600 dark:bg-emerald-400',
+  'bg-amber-500 dark:bg-amber-400',
+  'bg-sky-600 dark:bg-sky-400',
+];
+
+export function ScoringWeights({ scoring, role, onEdit, review = false }: {
+  scoring: LineScoring;
+  role?: string | null;
+  onEdit?: () => void;
+  review?: boolean;
+}) {
   const heading = useId();
   return (
     <section aria-labelledby={heading} className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4" data-testid="scoring-weights">
@@ -42,27 +57,65 @@ export function ScoringWeights({ scoring, role, onEdit }: { scoring: LineScoring
         <div><h3 id={heading} className="font-semibold">Scoring weights</h3>{role && <p className="text-sm text-muted-foreground">{role}</p>}</div>
         {onEdit && <Button variant="link" className="min-h-11" onClick={onEdit}>Edit in Brain</Button>}
       </div>
+      {scoring.pillars.length > 0 && (
+        <div className="space-y-1.5" aria-hidden="true">
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            {scoring.pillars.map((pillar, index) => (
+              <div
+                key={pillar.pillarCode}
+                className={`${PILLAR_BAR_COLORS[index % PILLAR_BAR_COLORS.length]} h-full transition-[width] duration-200`}
+                style={{ width: `${Math.max(0, pillar.weightPct)}%` }}
+                title={`${pillar.pillarName}: ${pillar.weightPct}%`}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            {scoring.pillars.map((pillar, index) => (
+              <span key={pillar.pillarCode} className="inline-flex items-center gap-1.5">
+                <span className={`size-2 rounded-xs ${PILLAR_BAR_COLORS[index % PILLAR_BAR_COLORS.length]}`} />
+                <span className="truncate max-w-28">{pillar.pillarName}</span>
+                <span className="font-semibold tabular-nums text-foreground">{pillar.weightPct}%</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       {scoring.pillars.length ? (
-        <div className="overflow-x-auto" role="region" aria-label="Pillar weights" tabIndex={0}>
-          <table className="w-full min-w-72 text-left text-sm">
-            <thead className="border-b text-muted-foreground">
-              <tr>{["Pillar", "Job family", "FLEXIS", "Requested", "Pass mark"].map((label) => <th key={label} scope="col" className="p-2">{label}</th>)}</tr>
+        <div className={review ? styles.comparison : "overflow-x-auto"} role="region" aria-label="Pillar weights" tabIndex={review ? undefined : 0}>
+          <table role="table" className={`w-full text-left text-sm ${review ? "" : "min-w-72"}`}>
+            <thead role="rowgroup" className="border-b text-muted-foreground">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="p-2">Pillar</th>
+                <th role="columnheader" scope="col" className="p-2">Job family</th>
+                <th role="columnheader" scope="col" className={review ? "bg-primary-tint p-2 text-foreground" : "p-2"}>FLEXIS</th>
+                <th role="columnheader" scope="col" className="p-2">Requested</th>
+                {!review && <th role="columnheader" scope="col" className="p-2">Pass mark</th>}
+              </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody role="rowgroup" className="divide-y divide-border">
               {scoring.pillars.map((pillar) => (
-                <tr key={pillar.pillarCode}>
-                  <th scope="row" className="p-2 font-medium">{pillar.pillarName}</th>
-                  <td className="p-2 tabular-nums">{pillar.familyWeight}</td>
-                  <td className="p-2"><WeightReason label={pillar.pillarName} reason={pillar.flexisReason} value={pillar.flexisWeight} /></td>
-                  <td className={`p-2 tabular-nums ${pillar.weightPct !== pillar.familyWeight ? "font-bold" : ""}`}>{pillar.weightPct}</td>
-                  <td className="p-2 tabular-nums">{pillar.minPassingScore ?? "—"}</td>
+                <tr role="row" key={pillar.pillarCode}>
+                  <th role="rowheader" scope="row" className="p-2 font-medium [overflow-wrap:anywhere]">{pillar.pillarName}</th>
+                  <td role="cell" className="p-2 tabular-nums">
+                    {review && <span aria-hidden="true" className={styles.mobileLabel}>Job family</span>}
+                    <span className={styles.value}>{pillar.familyWeight}</span>
+                  </td>
+                  <td role="cell" className={review && pillar.flexisWeight != null ? "bg-primary-tint p-2 font-semibold tabular-nums [&_button]:font-semibold" : "p-2"}>
+                    {review && <span aria-hidden="true" className={styles.mobileLabel}>FLEXIS</span>}
+                    <span className={styles.value}><WeightReason label={pillar.pillarName} reason={pillar.flexisReason} value={pillar.flexisWeight} /></span>
+                  </td>
+                  <td role="cell" className={`p-2 tabular-nums ${pillar.weightPct !== pillar.familyWeight ? "font-bold" : ""}`}>
+                    {review && <span aria-hidden="true" className={styles.mobileLabel}>Requested</span>}
+                    <span className={styles.value}>{pillar.weightPct}</span>
+                  </td>
+                  {!review && <td role="cell" className="p-2 tabular-nums">{pillar.minPassingScore ?? "—"}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : <p className="text-sm text-muted-foreground">Scoring weights aren’t set up for this job family yet.</p>}
-      <p className="text-sm tabular-nums">Total {scoring.totalPct}%{scoring.overallPassMark != null && ` · Overall pass mark: ${scoring.overallPassMark}`}</p>
+      <p className="text-sm tabular-nums">Total {scoring.totalPct}%{!review && scoring.overallPassMark != null && ` · Overall pass mark: ${scoring.overallPassMark}`}</p>
     </section>
   );
 }
@@ -138,6 +191,33 @@ export function BrainScoringWeights({ scoring, role, actions }: { scoring: LineS
       ) : (
         <>
           {scoring.state === "FAMILY_CHANGED" && <p role="status" className="text-sm">HR changed the job family’s weights. Check yours before continuing.</p>}
+          <div className="space-y-1.5" aria-hidden="true">
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
+              {scoring.pillars.map((pillar, index) => {
+                const v = values[pillar.pillarCode] ?? pillar.weightPct;
+                const scale = total > 100 ? total : 100;
+                return (
+                  <div
+                    key={pillar.pillarCode}
+                    className={`${PILLAR_BAR_COLORS[index % PILLAR_BAR_COLORS.length]} h-full transition-[width] duration-150`}
+                    style={{ width: `${Math.max(0, (v / Math.max(1, scale)) * 100)}%` }}
+                  />
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+              {scoring.pillars.map((pillar, index) => {
+                const v = values[pillar.pillarCode] ?? pillar.weightPct;
+                return (
+                  <span key={pillar.pillarCode} className="inline-flex items-center gap-1.5">
+                    <span className={`size-2 rounded-xs ${PILLAR_BAR_COLORS[index % PILLAR_BAR_COLORS.length]}`} />
+                    <span>{pillar.pillarName}</span>
+                    <span className="font-semibold tabular-nums text-foreground">{v}%</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
           <div className="grid gap-x-6 gap-y-4 xl:grid-cols-2">
             {scoring.pillars.map((pillar) => {
               const field = `${id}-${pillar.pillarCode}`;

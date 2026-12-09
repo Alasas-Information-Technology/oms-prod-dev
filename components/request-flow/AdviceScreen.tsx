@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Check,
   Edit2,
-  User,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -19,9 +18,11 @@ import {
   resubmitRoute,
   saveAdviceMix,
   submitRoute,
+  type ApiErrorDetails,
 } from '@/lib/request-flow/api';
 import type {
   AdviceMix,
+  AdviceMixSaveInput,
   MixParamCode,
   MixPick,
   RequestCatalog,
@@ -33,7 +34,8 @@ import type {
 import { FlexisResultChoices } from './FlexisResultChoices';
 import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
-import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
+import styles from './ReviewAdvice.module.css';
+import { personDisplayName, STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 
 function FourFacts({
@@ -68,10 +70,17 @@ function FourFacts({
   );
 }
 
-export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
+function adviceFailureMessage(failure: ApiErrorDetails) {
+  if (failure.status === 429) return failure.message ?? 'Too many advice requests. Wait or choose a route yourself.';
+  if (failure.status === 503) return failure.message ?? 'Advice is unavailable. Try again or choose a route yourself.';
+  return failure.message ?? 'Could not get advice. Try again or choose a route yourself.';
+}
+
+export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
   draft: RequestPage;
   catalog: RequestCatalog;
   initialAdvice?: RouteAdvice | null;
+  initialFailure?: ApiErrorDetails | null;
   onAdvice: (result: RouteAdvice) => void;
   onEdit: (step: number) => void;
   onRefresh: () => void;
@@ -80,21 +89,23 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const router = useRouter();
   const id = draft.id;
   const isSentBack = draft.status === 'SENT_BACK';
-  const effectiveAdvice = initialAdvice ?? draft.advice;
+  const effectiveAdvice = initialFailure ? null : initialAdvice ?? draft.advice;
   const [attempt, setAttempt] = useState(0);
   const [advice, setAdvice] = useState<RouteAdvice | undefined>(effectiveAdvice ?? undefined);
-  const [screen, setScreen] = useState<RouteScreen>(effectiveAdvice ? 'advice' : 'analysing');
+  const [screen, setScreen] = useState<RouteScreen>(effectiveAdvice ? 'advice' : initialFailure ? 'unavailable' : 'analysing');
 
   const [selected, setSelected] = useState(effectiveAdvice?.recommendedRoute ?? '');
   const [note, setNote] = useState('');
-  const [deadline, setDeadline] = useState(0);
-  const [remaining, setRemaining] = useState(0);
+  const [deadline, setDeadline] = useState(() => initialFailure?.retryAfterSeconds ? Date.now() + initialFailure.retryAfterSeconds * 1000 : 0);
+  const [remaining, setRemaining] = useState(initialFailure?.retryAfterSeconds ?? 0);
   const [previews, setPreviews] = useState<Record<string, RoutePreview | null>>({});
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() => initialFailure ? adviceFailureMessage(initialFailure) : '');
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [mix, setMix] = useState<AdviceMix | null>(null);
   const [mixPending, setMixPending] = useState(false);
-  const [mixError, setMixError] = useState('');
+  const [mixError, setMixError] = useState<{ message: string; stale: boolean } | null>(null);
+  const [mixReadAttempt, setMixReadAttempt] = useState(0);
+  const savingMix = useRef(false);
   const [rowErrors, setRowErrors] = useState<Partial<Record<MixParamCode, string>>>({});
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
@@ -128,19 +139,11 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
           onAdvice(result);
           setSelected(result.recommendedRoute);
           setScreen('advice');
-        } else if (failure.status === 429 || failure.status === 503) {
-          setRemaining(failure.retryAfterSeconds);
-          setDeadline(Date.now() + failure.retryAfterSeconds * 1000);
-          setMessage(
-            failure.message ??
-            (failure.status === 429
-              ? 'Too many advice requests. You can wait or choose a route now.'
-              : 'Advice is unavailable. Try again or choose a route yourself.'),
-          );
-          setScreen('unavailable');
         } else {
-          setMessage(failure.message ?? 'Could not get advice. Return to Review and try again.');
-          setScreen('error');
+          setRemaining(failure.retryAfterSeconds);
+          setDeadline(failure.retryAfterSeconds ? Date.now() + failure.retryAfterSeconds * 1000 : 0);
+          setMessage(adviceFailureMessage(failure));
+          setScreen('unavailable');
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -157,7 +160,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   useEffect(() => {
     if (!deadline) return;
     const timer = setInterval(() => {
-      setRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) setDeadline(0);
     }, 250);
     return () => clearInterval(timer);
   }, [deadline]);
@@ -185,65 +190,57 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
       .catch((error) => {
         if (controller.signal.aborted) return;
         const details = readApiError(error);
-        setMixError(details.message ?? 'Could not load FLEXIS choices. Try again.');
+        setMixError({ message: details.message ?? 'Could not load FLEXIS choices. Try again.', stale: details.code === 'ADVICE_STALE' });
       });
     return () => controller.abort();
-  }, [id, mixAdviceId]);
+  }, [id, mixAdviceId, mixReadAttempt]);
 
-  async function pickMix(param: MixParamCode, pick: MixPick, otherRouteCode?: string | null) {
-    if (!advice || mixPending) return;
+  async function saveMix(input: AdviceMixSaveInput) {
+    if (!mix || mixError || mix.stale || savingMix.current || submitting.current) return;
+    savingMix.current = true;
     setMixPending(true);
-    setMixError('');
     setRowErrors({});
     try {
-      const saved = await saveAdviceMix(id, {
-        adviceId: advice.adviceId,
-        ...(param === 'WEIGHTS' ? { paramCode: param, pick } : { rows: [{ param, pick, otherRouteCode: otherRouteCode ?? null }] }),
-      });
-      setMix(saved);
+      setMix(await saveAdviceMix(id, input));
     } catch (error) {
       const details = readApiError(error);
-      if (details.code === 'ADVICE_STALE') {
-        setMixError('Your answers changed. Get new advice.');
-        return;
-      }
-      setMixError(details.message ?? 'Could not save your choice. Try again.');
+      setMixError({
+        stale: details.code === 'ADVICE_STALE',
+        message: details.code === 'ADVICE_STALE'
+          ? 'Your answers changed. Get new advice.'
+          : details.message ?? 'Could not confirm your choice. Reload the saved choices before continuing.',
+      });
     } finally {
+      savingMix.current = false;
       setMixPending(false);
     }
   }
 
-  async function pickAllMix(pickAll: 'FLEXIS' | 'YOURS') {
-    if (!advice || mixPending) return;
-    setMixPending(true);
-    setMixError('');
-    setRowErrors({});
-    try {
-      const route = mix?.rows.find((row) => row.param === 'ROUTE');
-      const hasYours = Boolean(route?.yours ?? route?.yourValue);
-      const otherRows = mix?.rows.filter((row) => row.param !== 'ROUTE' && row.choosable) ?? [];
-      if (pickAll === 'YOURS' && !hasYours && otherRows.length === 0) return;
-      const saved = await saveAdviceMix(id, {
-        adviceId: advice.adviceId,
-        ...(pickAll === 'YOURS' && !hasYours
-          ? { rows: otherRows.map((row) => ({ param: row.param, pick: 'YOURS' as const })) }
-          : { pickAll }),
-      });
-      setMix(saved);
-    } catch (error) {
-      const details = readApiError(error);
-      if (details.code === 'ADVICE_STALE') {
-        setMixError('Your answers changed. Get new advice.');
-        return;
-      }
-      setMixError(details.message ?? 'Could not save your choice. Try again.');
-    } finally {
-      setMixPending(false);
+  function retryMix() {
+    setMix(null);
+    setMixError(null);
+    setMixReadAttempt((current) => current + 1);
+  }
+
+  function pickMix(param: MixParamCode, pick: MixPick, otherRouteCode?: string) {
+    if (!advice) return;
+    void saveMix({ adviceId: advice.adviceId, paramCode: param, pick, otherRouteCode });
+  }
+
+  function pickAllMix(pickAll: 'FLEXIS' | 'YOURS') {
+    if (!advice || !mix) return;
+    const route = mix.rows.find((row) => row.paramCode === 'ROUTE');
+    if (pickAll === 'YOURS' && !route?.yours.value) {
+      const rows = mix.rows.filter((row) => row.paramCode !== 'ROUTE' && !row.same && row.flexis)
+        .map((row) => ({ param: row.paramCode, pick: 'YOURS' as const }));
+      if (rows.length) void saveMix({ adviceId: advice.adviceId, rows });
+      return;
     }
+    void saveMix({ adviceId: advice.adviceId, pickAll });
   }
 
   async function submit(code: string) {
-    if (submitting.current || mixPending || !code || (advice ? !mix?.summary || mix.stale : !previews[code]?.resolvable)) return;
+    if (submitting.current || savingMix.current || !code || (advice ? !mix?.summary || mixError || mix.stale || mix.summary.gradeFits === false : !previews[code]?.resolvable)) return;
     submitting.current = true;
     setPending(true);
     setMessage('');
@@ -280,6 +277,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
     } catch (error) {
       const details = readApiError(error);
       setErrorCode(details.code);
+      if (details.code === 'GRADE_NOT_IN_LEVEL') {
+        setRowErrors({ LEVEL: details.message ?? 'Check the grade for this level.' });
+      }
       if (details.code === 'MIX_FINAL_INVALID') {
         const detailCode = typeof details.details?.code === 'string' ? details.details.code : null;
         const row: MixParamCode | null =
@@ -329,7 +329,10 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
   const routeFundingClass = route?.fundingClass;
   const isB17Mismatch = lines.some((line) => line.expenseType !== routeFundingClass);
 
-  if (screen === 'analysing') return <AdviceLoadingDialog />;
+  if (screen === 'analysing') return <AdviceLoadingDialog onStopWaiting={() => {
+    setMessage('You stopped waiting for FLEXIS advice. Try again or choose a route yourself.');
+    setScreen('unavailable');
+  }} />;
 
   return (
     <div className={"w-full min-w-0 space-y-4"} data-testid="advice-screen-container">
@@ -411,7 +414,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                 key={item.routeCode}
                 className="p-4 rounded-xl border border-border bg-card space-y-3"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Button
                     type="button"
                     variant={selected === item.routeCode ? 'default' : 'outline'}
@@ -420,7 +423,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                     onClick={() => {
                       setSelected(item.routeCode);
                     }}
-                    className="min-h-[44px] font-semibold"
+                    className="min-h-11 min-w-0 whitespace-normal font-semibold [overflow-wrap:anywhere]"
                   >
                     {item.routeName}
                   </Button>
@@ -444,9 +447,8 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
         <FlexisResultChoices
           advice={advice} mix={mix} pending={pending || mixPending} error={mixError}
           rowErrors={rowErrors} note={note} onNote={setNote}
-          onPick={(param, pick, code) => void pickMix(param, pick, code)}
-          onPickAll={(pick) => void pickAllMix(pick)}
-          onRefresh={onRefresh} isDisabled={isRouteDisabled}
+          onPick={pickMix} onPickAll={pickAllMix}
+          onRefresh={onRefresh} onRetry={retryMix} isDisabled={isRouteDisabled}
         />
       )}
 
@@ -504,6 +506,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                         {stageSteps.map((st) => {
                           const caption = STEP_CAPTIONS[st.stepKey] || st.name;
                           const isFinance = st.stepKey === 'FINANCE';
+                          const approver = personDisplayName(st.approver?.displayName);
                           return (
                             <div
                               key={st.stepKey}
@@ -519,12 +522,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
                                 )}
                               </div>
                               <p className="text-xs text-muted-foreground">{caption}</p>
-                              <div className="flex items-center gap-1.5 text-muted-foreground pt-1 border-t border-border/40">
-                                <User className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">
-                                  {st.approver?.displayName || 'Assigned Approver'}
-                                </span>
-                              </div>
+                              {approver && <p className="break-words border-t border-border/40 pt-1 text-muted-foreground">{approver}</p>}
                             </div>
                           );
                         })}
@@ -552,12 +550,26 @@ export function AdviceScreen({ draft, catalog, initialAdvice, onAdvice, onEdit, 
       )}
 
 
-      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-        <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
-        <Button type="button" className="min-h-11" disabled={pending || mixPending || (advice ? !mix?.summary || mix.stale : !preview?.resolvable)}
-          onClick={() => void submit(finalRoute)}>
-          {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
-        </Button>
+      <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
+        <div className="min-w-0 text-sm">
+          {route ? (
+            <p className="font-medium text-foreground [overflow-wrap:anywhere]">
+              Ready to submit via <span className="font-semibold">{route.routeName}</span>
+              {mix?.summary?.costAfterMinor != null ? (
+                <span className="text-muted-foreground tabular-nums"> · {formatFilsToAed(mix.summary.costAfterMinor)}</span>
+              ) : null}
+            </p>
+          ) : (
+            <p className="text-muted-foreground">Review your choices before submitting.</p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
+          <Button type="button" className={`min-h-11 ${styles.action}`} disabled={pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
+            onClick={() => void submit(finalRoute)}>
+            {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
+          </Button>
+        </div>
       </footer>
     </div>
   );
