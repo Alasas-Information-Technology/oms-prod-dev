@@ -5,11 +5,12 @@ import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
 const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
+const requisitionRevisionRun = process.argv.some((arg) => /revision[789]-[^/]+\.spec\.ts$/.test(arg));
 const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
-if ((approvalConfigurationRun || vendorPortalRun || requestFlowJdRun) && existsSync(envFile)) loadEnvFile(envFile);
+if ((approvalConfigurationRun || vendorPortalRun || requestFlowJdRun || requisitionRevisionRun) && existsSync(envFile)) loadEnvFile(envFile);
 if (kscrFixtureRun && !process.env.E2E_BACKEND_DIR?.trim()) {
   throw new Error('Set E2E_BACKEND_DIR to the oms-backend checkout before running the KSCR fixture tests.');
 }
@@ -24,7 +25,7 @@ const captureDir = process.env.E2E_CAPTURE_DIR
 process.env.E2E_CAPTURE_DIR = captureDir;
 
 const localApiOrigin = `http://127.0.0.1:${apiPort}`;
-const apiOrigin = approvalConfigurationRun || vendorAccountRun
+const apiOrigin = approvalConfigurationRun || vendorAccountRun || requisitionRevisionRun
   ? (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? localApiOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '')
   : localApiOrigin;
 const webOrigin = `http://127.0.0.1:${webPort}`;
@@ -40,7 +41,7 @@ export default defineConfig({
   reporter: [['list']],
   globalSetup: kscrFixtureRun
     ? './e2e/kscr-fixture.setup.ts'
-    : requestFlowJdRun
+    : requestFlowJdRun || requisitionRevisionRun
     ? undefined
     : vendorAccountRun
       ? './e2e/vendor-account.setup.ts'
@@ -49,7 +50,7 @@ export default defineConfig({
         : vendorPortalRun
           ? './e2e/vendor-portal.setup.ts'
           : './e2e/global-setup.ts',
-  globalTeardown: requestFlowJdRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
+  globalTeardown: requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
     trace: 'off',
@@ -66,7 +67,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    ...(!approvalConfigurationRun && !vendorAccountRun && !requestFlowJdRun ? [{
+    ...(!approvalConfigurationRun && !vendorAccountRun && !requestFlowJdRun && !requisitionRevisionRun ? [{
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
       reuseExistingServer: true,

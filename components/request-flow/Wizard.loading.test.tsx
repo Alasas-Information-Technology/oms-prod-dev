@@ -1,0 +1,135 @@
+/** @vitest-environment jsdom */
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Wizard } from './Wizard';
+
+const api = vi.hoisted(() => ({
+  getRequestPage: vi.fn(),
+  validateDraft: vi.fn(),
+  autosaveDraft: vi.fn(),
+  fetchRequisitionDrafts: vi.fn(),
+  getRequestJobFamilies: vi.fn(),
+  getRequestJobProfiles: vi.fn(),
+  getWizardJobDescription: vi.fn(),
+}));
+const catalog = vi.hoisted(() => ({
+  limits: { minResources: 1, maxResources: 100, maxNeedLength: 4000 },
+  routes: [],
+  workTypes: [],
+  levels: [],
+  locations: [],
+  speeds: [],
+  hours: [],
+  situations: [],
+  durations: [],
+  costBases: [],
+}));
+const params = vi.hoisted(() => new URLSearchParams());
+vi.mock('next/navigation', () => ({ useRouter: () => ({}), useSearchParams: () => params }));
+vi.mock('@/hooks/use-confirm', () => ({ useConfirm: () => vi.fn() }));
+vi.mock('@/lib/request-flow/use-catalog', () => ({ useCatalog: () => ({ catalog }) }));
+vi.mock('@/lib/request-flow/api', async (original) => ({
+  ...await original<typeof import('@/lib/request-flow/api')>(),
+  ...api,
+}));
+vi.mock('@/components/ui/ai-orb', () => ({ default: () => null, AiOrb: () => null }));
+vi.mock('./FloatingSuggestionsPanel', () => ({ FloatingSuggestionsPanel: () => null }));
+vi.mock('../ui/sidebarinsetloader', () => ({ default: () => null }));
+vi.mock('./StepNeed', () => ({
+  StepNeed: ({ onJdAdditionalChange }: { onJdAdditionalChange: (value: string) => void }) =>
+    <button onClick={() => onJdAdditionalChange('Updated need')}>Change need</button>,
+}));
+vi.mock('./StepReview', () => ({
+  StepReview: ({ loading, onEditStep }: { loading: boolean; onEditStep: (step: number) => void }) => (
+    <div>
+      <p>{loading ? 'Checking review' : 'Review loaded'}</p>
+      <button onClick={() => onEditStep(1)}>Edit need</button>
+    </div>
+  ),
+}));
+vi.mock('./StepBudget', () => ({ StepBudget: () => null }));
+
+const draft = {
+  id: 'test-draft',
+  requisitionNo: 'TEST',
+  wizardStep: 4,
+  version: 1,
+  role: { id: 'test-role', name: 'Test role', code: 'TEST' },
+  answers: {},
+  jobFamilyId: 'test-family',
+  salaryGradeId: 'test-profile',
+  resources: 1,
+  routeInMind: 'NOT_SURE',
+};
+
+beforeEach(() => {
+  Object.assign(globalThis, { React });
+  vi.resetAllMocks();
+  api.getRequestPage.mockResolvedValue(draft);
+  api.validateDraft.mockResolvedValue({ items: [] });
+  api.fetchRequisitionDrafts.mockResolvedValue([]);
+  api.getRequestJobFamilies.mockResolvedValue({ items: [] });
+  api.getRequestJobProfiles.mockResolvedValue({ items: [] });
+  api.getWizardJobDescription.mockResolvedValue(null);
+  api.autosaveDraft.mockImplementation(async (_id, input) => ({
+    version: 2, wizardStep: input.wizardStep, savedAt: '2026-01-01T00:00:00Z',
+  }));
+});
+
+afterEach(cleanup);
+
+it('reuses the resumed Review draft and validates it without a write', async () => {
+  render(<Wizard initialDraftId={draft.id} />);
+  await screen.findByText('Review loaded');
+
+  expect({
+    draftReads: api.getRequestPage.mock.calls.length,
+    writes: api.autosaveDraft.mock.calls.length,
+    validation: api.validateDraft.mock.calls.length,
+    closedDraftList: api.fetchRequisitionDrafts.mock.calls.length,
+  }).toEqual({ draftReads: 1, writes: 0, validation: 1, closedDraftList: 0 });
+});
+
+it('persists edits made before returning to Review', async () => {
+  render(<Wizard initialDraftId={draft.id} />);
+  await screen.findByText('Review loaded');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Edit need' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Change need' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Update and return to Review' }));
+  await waitFor(() => expect(api.validateDraft).toHaveBeenCalledTimes(2));
+
+  expect(api.autosaveDraft).toHaveBeenLastCalledWith(draft.id, expect.objectContaining({
+    wizardStep: 4, jdAdditionalText: 'Updated need',
+  }));
+  expect(api.autosaveDraft.mock.invocationCallOrder.at(-1)).toBeLessThan(api.validateDraft.mock.invocationCallOrder.at(-1)!);
+});
+
+it('loads drafts on first open and reuses the list on reopening', async () => {
+  render(<Wizard initialDraftId={draft.id} />);
+  await screen.findByText('Review loaded');
+  const drafts = screen.getByRole('button', { name: 'Switch requisition draft' });
+
+  fireEvent.click(drafts);
+  await screen.findByText('No other drafts found');
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  await waitFor(() => expect(drafts.getAttribute('aria-expanded')).toBe('false'));
+  await act(async () => { fireEvent.click(drafts); });
+
+  expect(api.fetchRequisitionDrafts).toHaveBeenCalledTimes(1);
+});
+
+it('defers Step 1 catalog lookups until Step 1 is visited', async () => {
+  render(<Wizard initialDraftId={draft.id} />);
+  await screen.findByText('Review loaded');
+
+  expect(api.getRequestJobFamilies).not.toHaveBeenCalled();
+  expect(api.getRequestJobProfiles).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Edit need' }));
+  await waitFor(() => {
+    expect(api.getRequestJobFamilies).toHaveBeenCalledTimes(1);
+    expect(api.getRequestJobProfiles).toHaveBeenCalledTimes(1);
+  });
+});

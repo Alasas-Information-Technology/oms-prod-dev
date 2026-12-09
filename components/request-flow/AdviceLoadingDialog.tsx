@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Check, Circle } from 'lucide-react';
 import { AiOrb } from '@/components/ui/ai-orb';
 import { Button } from '@/components/ui/button';
@@ -8,8 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import styles from './ReviewAdvice.module.css';
 import Loader from '../ui/loader';
 
-export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
-  const [paused, setPaused] = useState(false);
+export function AdviceLoadingDialog({ saving = false, onStopWaiting }: {
+  saving?: boolean;
+  onStopWaiting?: () => void;
+}) {
   return (
     <Dialog open>
       <DialogContent
@@ -18,12 +19,15 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
           event.preventDefault();
           document.getElementById('requisition-review-summary')?.focus({ preventScroll: true });
         }}
-        onEscapeKeyDown={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          event.preventDefault();
+          onStopWaiting?.();
+        }}
         onInteractOutside={(event) => event.preventDefault()}
       >
         <div className={styles.analysisHeader}>
           <div className={styles.orbFrame}>
-            <AiOrb decorative size="lg" state={saving ? 'thinking' : 'reasoning'} paused={paused} colorToken="--foreground" />
+            <AiOrb decorative size="lg" state={saving ? 'thinking' : 'reasoning'} colorToken="--foreground" />
           </div>
           <div>
             <DialogTitle className={styles.analysisTitle}>Preparing your FLEXIS recommendation</DialogTitle>
@@ -34,7 +38,7 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
         </div>
 
         <div className={styles.activity} role="status" aria-live="polite">
-          <span className={styles.activityDot} data-paused={paused} aria-hidden="true" />
+          <span className={styles.activityDot} aria-hidden="true" />
           <span>{saving ? 'Saving your latest requisition' : 'Evaluating the FLEXIS recommendation'}</span>
           <span className={styles.activeLabel}> <Loader variant='bars' size={12} aria-hidden="true" /> In progress</span>
         </div>
@@ -60,8 +64,11 @@ export function AdviceLoadingDialog({ saving = false }: { saving?: boolean }) {
             <span>{saving ? 'Pending' : 'In progress'}</span>
           </li>
         </ol>
-
-
+        {onStopWaiting && (
+          <div className={styles.analysisFooter}>
+            <Button type="button" variant="outline" onClick={onStopWaiting}>Stop waiting</Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -417,7 +417,7 @@ test.describe('Requisition wizard (W1 to W14) and route explorer (U1)', () => {
       await page.reload();
       await expect(page.getByTestId('step-review-container')).toBeVisible({ timeout: 60000 });
       await expect(page.getByTestId('section-where-when')).toContainText('no longer available');
-      await expect(page.getByTestId('get-advice-button')).toBeDisabled();
+      await expect(page.getByTestId('wizard-continue-button')).toBeDisabled();
 
       await page.getByTestId('edit-where-when').click();
       await expect(page.getByTestId('step-cards-2')).toBeVisible();

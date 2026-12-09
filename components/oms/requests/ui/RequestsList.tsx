@@ -670,6 +670,7 @@ export function RequestsList({
             title="Add New Requisition"
             className="min-w-11 shrink-0 px-2.5 max-md:min-h-8 sm:px-4 rounded-md"
             onClick={() => router.push("/app/requests/new")}
+
           >
             <Plus aria-hidden="true" className="size-4 text-secondary dark:text-secondary!" />
             <span className="hidden lg:inline text-secondary dark:text-secondary!">Add Requisition</span>

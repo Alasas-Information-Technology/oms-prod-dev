@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { JobFamilyScoring, scoringStateLabels } from "@/components/oms/settings/job-families/JobFamilyScoring";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pencil, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +117,7 @@ export default function KscrJobFamiliesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [editingFamily, setEditingFamily] = useState<KscrJobFamilyItem | null>(null);
+  const [activeTab, setActiveTab] = useState("details");
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedOrgUnitId, setSelectedOrgUnitId] = useState<string | null>(null);
   const [jobDescription, setJobDescription] = useState("");
@@ -142,10 +145,12 @@ export default function KscrJobFamiliesPage() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    const timer = window.setTimeout(loadData, 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
-  const openEditSheet = useCallback(async (family: KscrJobFamilyItem) => {
+  const openEditSheet = useCallback(async (family: KscrJobFamilyItem, tab = "details") => {
+    setActiveTab(tab);
     setEditingFamily(family);
     setSelectedOrgUnitId(family.ownerUnit?.orgUnitId ?? null);
     setJobDescription("");
@@ -164,6 +169,17 @@ export default function KscrJobFamiliesPage() {
       setDetailLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("family");
+    const family = families.find((entry) => entry.jobFamilyId === id);
+    if (!family) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("family");
+    window.history.replaceState(null, "", url);
+    const timer = window.setTimeout(() => void openEditSheet(family, "scoring"), 0);
+    return () => window.clearTimeout(timer);
+  }, [families, openEditSheet]);
 
   const selectedUnit = useMemo(
     () => ownerUnits.find((u) => u.orgUnitId === selectedOrgUnitId) ?? null,
@@ -254,6 +270,7 @@ export default function KscrJobFamiliesPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Owning unit</TableHead>
                     <TableHead>Job description</TableHead>
+                    <TableHead>Scoring</TableHead>
                     <TableHead className="text-right">Profiles</TableHead>
                     <TableHead className="text-right">Action</TableHead>
                   </TableRow>
@@ -280,6 +297,7 @@ export default function KscrJobFamiliesPage() {
                           {family.hasJobDescription ? "Yes" : "No"}
                         </Badge>
                       </TableCell>
+                      <TableCell>{scoringStateLabels[family.scoringState] ?? "Not set"}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {family.profileCount}
                       </TableCell>
@@ -287,6 +305,7 @@ export default function KscrJobFamiliesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="min-h-11"
                           onClick={() => void openEditSheet(family)}
                           aria-label={`Edit ${family.familyName}`}
                         >
@@ -310,10 +329,16 @@ export default function KscrJobFamiliesPage() {
               {editingFamily ? `${editingFamily.familyName} (${editingFamily.familyCode})` : "Edit job family"}
             </SheetTitle>
             <SheetDescription>
-              Select an owning department or section and edit the job description.
+              Manage family details and scoring weights.
             </SheetDescription>
           </SheetHeader>
 
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="px-4">
+            <TabsList aria-label="Job family settings">
+              <TabsTrigger value="details" className="min-h-11">Details</TabsTrigger>
+              <TabsTrigger value="scoring" className="min-h-11">Scoring</TabsTrigger>
+            </TabsList>
+            <TabsContent value="details">
           {detailLoading ? (
             <div className="space-y-4 py-4">
               <Skeleton className="h-10 w-full" />
@@ -458,6 +483,19 @@ export default function KscrJobFamiliesPage() {
               {saving ? "Saving..." : "Save"}
             </Button>
           </SheetFooter>
+            </TabsContent>
+            <TabsContent value="scoring">
+              {editingFamily && (
+                <JobFamilyScoring
+                  key={editingFamily.jobFamilyId}
+                  familyId={editingFamily.jobFamilyId}
+                  onSaved={(scoringState) => setFamilies((rows) => rows.map((row) =>
+                    row.jobFamilyId === editingFamily.jobFamilyId ? { ...row, scoringState } : row
+                  ))}
+                />
+              )}
+            </TabsContent>
+          </Tabs>
         </SheetContent>
       </Sheet>
     </div>

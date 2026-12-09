@@ -21,11 +21,14 @@ test('Review reveals the FLEXIS comparison only after advice arrives', async ({ 
     await page.goto(`/app/requests/${draft.id}/edit`);
     const review = page.getByTestId('step-review-container');
     const adviceAction = page.getByRole('button', { name: 'Get FLEXIS advice', exact: true });
-    await expect(review.getByRole('heading', { name: 'Summary', exact: true })).toBeVisible({ timeout: 60000 });
-    await expect(adviceAction).toHaveCount(2);
+    await expect(review.getByRole('heading', { name: 'Budget availability' })).toBeVisible({ timeout: 60000 });
+    await expect(review.getByRole('heading', { name: 'Review readiness' })).toBeVisible();
+    await expect(review.getByTestId('brief-text-display')).toBeHidden();
+    await expect(adviceAction).toHaveCount(1);
+    await expect(page.getByRole('navigation', { name: 'Wizard Steps' }).getByRole('button', { name: 'Review' })).toHaveAttribute('aria-current', 'step');
     await expect(review.getByRole('columnheader', { name: 'FLEXIS advice' })).toHaveCount(0);
 
-    await review.getByTestId('get-advice-button').click();
+    await page.getByTestId('wizard-continue-button').click();
     await expect(page.getByRole('dialog', { name: 'Preparing your route recommendation' })).toBeVisible();
     await expect(review.getByRole('columnheader', { name: 'FLEXIS advice' }).first()).toBeVisible({ timeout: 60000 });
 

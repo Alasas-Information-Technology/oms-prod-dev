@@ -32,7 +32,7 @@ export const ANSWER_LABELS: Record<AnswerKey, string> = {
   speed: 'Speed',
   hours: 'Working hours',
   situation: 'Situation',
-  duration: 'How long is it needed',
+  duration: 'Engagement period',
   costBasis: 'Cost',
 };
 
@@ -201,7 +201,7 @@ export function stepProblems(
   step: number,
   input: {
     designationId: string | null;
-    needText: string;
+    needText?: string;
     resources: number;
     limits: RequestLimits;
     catalog: RequestCatalog;
@@ -215,7 +215,7 @@ export function stepProblems(
     if (!designationId) {
       problems.push({ key: 'designation', message: 'Pick a role from the list.' });
     }
-    if (needText.length > limits.maxNeedLength) {
+    if (needText !== undefined && needText.length > limits.maxNeedLength) {
       problems.push({
         key: 'need',
         message: `The need can be at most ${limits.maxNeedLength} characters.`,

@@ -297,7 +297,7 @@ test.describe('AP2: Screens of Spec 16.4', () => {
     await page.goto(`/app/requests/${draft.id}/edit`);
 
     // Click Get Advice button on Review step
-    const getAdviceBtn = page.getByTestId('get-advice-button');
+    const getAdviceBtn = page.getByTestId('wizard-continue-button');
     await expect(getAdviceBtn).toBeVisible({ timeout: 45000 });
     await getAdviceBtn.click();
 

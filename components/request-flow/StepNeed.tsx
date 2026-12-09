@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Briefcase, Building2, Calendar, Check, ChevronDown, ChevronUp, Clock, Coins, HelpCircle, MessageCircle, Search, Sparkles, X, Zap } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, Clock, MessageCircle, Search, Sparkles } from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
-import { ANSWER_LABELS } from '@/lib/request-flow/answers';
 import type {
   AnswerKey,
   ChosenAnswer,
@@ -16,9 +15,9 @@ import type {
   RequestLimits,
   WizardJobDescription,
 } from '@/lib/request-flow/types';
+import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
 import styles from './RequestEditor.module.css';
 import { CardRadioGroup } from './CardRadioGroup';
-import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
@@ -30,7 +29,7 @@ import { SuggestionChips } from '@/components/oms/requests/ui/SuggestionChips';
 import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
-interface StepNeedProps {
+interface StepNeedProps extends ProfilePresetProps {
   editDesign?: boolean;
   catalog: RequestCatalog;
   limits: RequestLimits;
@@ -39,6 +38,7 @@ interface StepNeedProps {
   functionalAreaSource: 'AUTO' | 'MANUAL' | null;
   jobFamilies?: RequestJobFamilyItem[];
   jobFamiliesLoading?: boolean;
+  familyWeightNotice?: string | null;
   jobFamiliesNoneText?: string | null;
   jobProfiles?: RequestJobProfileItem[];
   jobProfilesLoading?: boolean;
@@ -54,7 +54,7 @@ interface StepNeedProps {
   jdNote?: string | null;
   clearedRouteNotice?: string | null;
   step1Error?: string | null;
-  needText: string;
+
   resources: number;
   preferredRouteCode: string | null;
   suggestions: Partial<Record<AnswerKey, ExtractSuggestion>>;
@@ -63,10 +63,10 @@ interface StepNeedProps {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   advisorName: string;
   onPickDesignation: (designation: DesignationSummary) => void;
-  onPickJobProfile?: (profile: RequestJobProfileItem) => void;
+  onPickJobProfile?: (profile: RequestJobProfileItem, trigger: HTMLButtonElement) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
-  onNeedChange: (value: string) => void;
+
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
   onAcceptSuggestion: (key: AnswerKey, suggestion: ExtractSuggestion) => void;
@@ -98,91 +98,19 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
   return options;
 }
 
-interface QuestionMeta {
-  step: number;
-  stepLabel: string;
-  fieldLabel: string;
-  explanation: string;
-}
-
-const QUESTION_META: Record<string, QuestionMeta> = {
-  workType: {
-    step: 2,
-    stepLabel: 'Step 2',
-    fieldLabel: 'Type of work',
-    explanation: 'Pre-fills whether work is Statement of Work (SOW), time & materials, or staff augmentation.',
-  },
-  speed: {
-    step: 4,
-    stepLabel: 'Step 4',
-    fieldLabel: 'Timeline & Urgency',
-    explanation: 'Pre-fills how quickly you need resources onboarded (immediate start, standard, or flexible).',
-  },
-  hours: {
-    step: 5,
-    stepLabel: 'Step 5',
-    fieldLabel: 'Working hours',
-    explanation: 'Pre-fills position work schedule (standard business hours, shifts, or flexible coverage).',
-  },
-  situation: {
-    step: 6,
-    stepLabel: 'Step 6',
-    fieldLabel: 'Work arrangement',
-    explanation: 'Pre-fills workplace placement (on-site, hybrid, remote, or surge/peak demand).',
-  },
-  duration: {
-    step: 6,
-    stepLabel: 'Step 6',
-    fieldLabel: 'Contract duration',
-    explanation: 'Pre-fills estimated engagement length (e.g. 1–3 months, 6+ months, or ongoing).',
-  },
-  costBasis: {
-    step: 7,
-    stepLabel: 'Step 7',
-    fieldLabel: 'Pricing structure',
-    explanation: 'Pre-fills budget model (fixed-fee deliverable, monthly retainer, or hourly rate).',
-  },
-};
-
-function getQuestionMeta(key: string): QuestionMeta {
-  if (QUESTION_META[key]) return QUESTION_META[key];
-  const label = ANSWER_LABELS[key as AnswerKey] ?? key;
-  return {
-    step: 2,
-    stepLabel: 'Wizard',
-    fieldLabel: label,
-    explanation: `Pre-fills the "${label}" answer for upcoming requisition steps.`,
-  };
-}
-
-function getQuestionIcon(key: string) {
-  switch (key) {
-    case 'workType':
-      return <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'speed':
-      return <Zap className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'hours':
-      return <Clock className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'situation':
-      return <Building2 className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'duration':
-      return <Calendar className="size-3.5 shrink-0" aria-hidden="true" />;
-    case 'costBasis':
-      return <Coins className="size-3.5 shrink-0" aria-hidden="true" />;
-    default:
-      return <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />;
-  }
-}
-
 export function StepNeed({
   editDesign,
   catalog,
   limits,
   designation,
+  profile,
+  onReset,
+  resetting,
   jobFamilyId,
   functionalAreaSource,
   jobFamilies = [],
   jobFamiliesLoading = false,
+  familyWeightNotice,
   jobFamiliesNoneText = null,
   jobProfiles = [],
   jobProfilesLoading = false,
@@ -198,28 +126,22 @@ export function StepNeed({
   jdNote,
   clearedRouteNotice,
   step1Error,
-  needText,
   resources,
   preferredRouteCode,
-  suggestions,
   suggestedCount,
   countTouched,
-  answers,
   advisorName,
   onPickDesignation,
   onPickJobProfile,
   onJobFamilyChange,
   onJdAdditionalChange,
-  onNeedChange,
   onResourcesChange,
   onPreferredRouteChange,
-  onAcceptSuggestion,
 }: StepNeedProps) {
   const [jdExpanded, setJdExpanded] = useState(false);
   const [profileSearch, setProfileSearch] = useState('');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [editingRole, setEditingRole] = useState(false);
   const [results, setResults] = useState<DesignationSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -260,7 +182,6 @@ export function StepNeed({
   function pick(designationOption: DesignationSummary) {
     onPickDesignation(designationOption);
     setOpen(false);
-    setEditingRole(false);
     setQuery('');
     setResults([]);
     setSearched(false);
@@ -306,21 +227,54 @@ export function StepNeed({
     return defaultMilestones.filter((n) => n <= limits.maxResources);
   }, [limits.maxResources]);
 
-  const suggestionEntries = Object.entries(suggestions) as Array<[AnswerKey, ExtractSuggestion]>;
+  const selectedProfile = useMemo(
+    () => jobProfiles.find((p) => p.salaryGradeId.toLowerCase() === salaryGradeId?.toLowerCase()) ?? null,
+    [jobProfiles, salaryGradeId],
+  );
+  const selectedFamily = useMemo(
+    () => jobFamilies.find((f) => f.jobFamilyId === jobFamilyId) ?? null,
+    [jobFamilies, jobFamilyId],
+  );
+  const selectedRoute = useMemo(
+    () => catalog.routes.find((r) => r.routeCode === preferredRouteCode) ?? null,
+    [catalog.routes, preferredRouteCode],
+  );
+  const needComplete = !jd || jd.standard || jd.additionalMinChars === 0 || jdAdditionalText.trim().length >= jd.additionalMinChars;
+  const step1Checks = [
+    { label: 'Job family', done: Boolean(jobFamilyId) },
+    { label: 'Job profile', done: Boolean(salaryGradeId) },
+    { label: 'Role need', done: Boolean(jobFamilyId && needComplete) },
+    { label: 'Preferred route', done: Boolean(preferredRouteCode) },
+  ];
+  const completedCheckCount = step1Checks.filter((c) => c.done).length;
 
   return (
-    <Card>
-      <CardHeader className='mb-4 flex gap-3 items-center'>
-        <div className="flex justify-center items-center h-12 w-12 rounded-full bg-secondary">
-          <MessageCircle className='text-primary' />
+    <Card className="p-4 sm:p-6">
+      <CardHeader className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 px-0 pt-0">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+            <MessageCircle className="size-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 data-wizard-step-heading tabIndex={-1} className="text-xl font-semibold tracking-tight text-foreground">
+              Define your Need
+            </h1>
+            <p className="text-sm text-muted-foreground">Define your outsource workforce requirements.</p>
+          </div>
         </div>
-        <div className="">
-          <h1 className='text-nold'>Define your Need</h1>
-          <p className='text-muted-foreground'>Define your outsource workforce requirements.</p>
-
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+          <span className="font-medium text-muted-foreground">Step readiness</span>
+          <span className="font-semibold tabular-nums text-foreground">{completedCheckCount} / {step1Checks.length}</span>
+          <div className="h-2 w-20 overflow-hidden rounded-full bg-border" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-200"
+              style={{ width: `${(completedCheckCount / step1Checks.length) * 100}%` }}
+            />
+          </div>
         </div>
       </CardHeader>
-      <div className="space-y-8" data-testid="step-need-container">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.55fr)] xl:items-start">
+      <div className="min-w-0 space-y-6" data-testid="step-need-container">
         {step1Error && (
           <p role="alert" data-testid="step1-validation-error" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -377,6 +331,8 @@ export function StepNeed({
             </>
           )}
         </div>
+
+        {familyWeightNotice && <p role="status" className="text-sm text-muted-foreground">{familyWeightNotice}</p>}
 
         {/* ── 2. Job Profile Section (Q1 to Q6, O1) ────────────────── */}
         {jobFamilyId && (
@@ -449,7 +405,7 @@ export function StepNeed({
                           role="radio"
                           aria-checked={selected}
                           data-testid={`job-profile-card-${prof.profileCode || prof.salaryGradeId}`}
-                          onClick={() => onPickJobProfile?.(prof)}
+                          onClick={(event) => onPickJobProfile?.(prof, event.currentTarget)}
                           className={cn(
                             'text-left rounded-xl border p-4 transition-colors min-h-[44px] cursor-pointer space-y-1.5',
                             selected
@@ -485,6 +441,53 @@ export function StepNeed({
           </div>
         )}
 
+        {salaryGradeId && (
+          <div className="space-y-2">
+            <Label htmlFor="job-level-search">Job level</Label>
+            <Input
+              id="job-level-search"
+              data-testid="role-search-input"
+              ref={inputRef}
+              role="combobox"
+              aria-expanded={open && query.trim().length > 0}
+              aria-controls="job-level-options"
+              aria-activedescendant={open && activeIndex >= 0 && results[activeIndex] ? `job-level-${results[activeIndex].id}` : undefined}
+              autoComplete="off"
+              value={query || (!open ? designation?.name ?? '' : '')}
+              placeholder={designation?.name || 'Search job levels'}
+              onFocus={() => setOpen(true)}
+              onBlur={(event) => {
+                if (event.relatedTarget?.getAttribute('role') === 'option') return;
+                setOpen(false);
+                setQuery('');
+              }}
+              onChange={(event) => { setQuery(event.target.value); setResults([]); setActiveIndex(-1); setSearched(false); setOpen(true); }}
+              onKeyDown={handleSearchKeyDown}
+            />
+            <div id="job-level-options" role="listbox" aria-label="Job levels" hidden={!open || !query.trim()} className="max-h-60 overflow-y-auto rounded-lg border bg-card">
+              {results.map((item, index) => (
+                <button
+                  key={item.id}
+                  id={`job-level-${item.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={activeIndex === index}
+                  data-testid="role-option"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => pick(item)}
+                  className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-muted aria-selected:bg-muted"
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+            {open && loading && <p role="status" className="text-sm">Searching…</p>}
+            {open && searchError && <p role="alert" className="text-sm text-destructive">{searchError}</p>}
+            {open && searched && !loading && results.length === 0 && <p role="status" className="text-sm">No matching job levels.</p>}
+            <ProfilePreset profile={profile} onReset={onReset} resetting={resetting} field="JOB_LEVEL" />
+          </div>
+        )}
+
         {/* ── 3. Job Description Section (Spec 4) ─────────────────── */}
         <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
           <div className="space-y-2">
@@ -512,8 +515,8 @@ export function StepNeed({
                     [jd.standard.summary, jd.standard.responsibilities, jd.standard.requirements]
                       .filter(Boolean)
                       .join('\n\n');
-                  const isLong = fullText.length >= 350;
-                  const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 350)}…` : fullText;
+                  const isLong = fullText.length >= 180;
+                  const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 180)}…` : fullText;
                   return (
                     <>
                       <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">
@@ -556,7 +559,7 @@ export function StepNeed({
 
           <div className="space-y-2">
             <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-              <span>Anything to add for this request</span>
+              <span>Describe the need and anything to add to the job description</span>
               {jd && !jd.standard && jd.additionalMinChars > 0 ? (
                 <span className="text-destructive">*</span>
               ) : (
@@ -573,52 +576,24 @@ export function StepNeed({
               data-testid="jd-additional-input"
               value={jdAdditionalText}
               maxLength={4000}
-              rows={3}
+              rows={4}
+              required={Boolean(jd && !jd.standard && jd.additionalMinChars > 0)}
+              minLength={jd && !jd.standard ? jd.additionalMinChars : undefined}
+              aria-describedby="jd-additional-hint jd-additional-counter"
               onChange={(e) => onJdAdditionalChange(e.target.value)}
-              placeholder="Add what is specific to this request: project, tools, shift, site."
               className="resize-y bg-card text-sm"
             />
             <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-              <span>
-                Add what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
+              <span id="jd-additional-hint">
+                What is this role needed for, and what is specific to this request: project, tools, shift, site. Don&apos;t type personal data.
                 {jd && !jd.standard && jd.additionalMinChars > 0
                   ? ` Minimum ${jd.additionalMinChars} characters required.`
                   : ''}
               </span>
-              <span className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
+              <span id="jd-additional-counter" className="shrink-0 tabular-nums" data-testid="jd-additional-counter">
                 {jdAdditionalText.length} / 4000
               </span>
             </div>
-          </div>
-        </div>
-
-        {/* ── The Need Description Section ─────────────────────────── */}
-        <div className="space-y-2">
-          <Label
-            htmlFor="need-text-input"
-            className="text-sm font-semibold text-foreground flex items-center gap-1.5"
-          >
-            <span>The need</span>
-            <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
-          </Label>
-          <Textarea
-            id="need-text-input"
-            data-testid="need-text-input"
-            value={needText}
-            maxLength={limits.maxNeedLength}
-            rows={4}
-            onChange={(event) => onNeedChange(event.target.value)}
-            placeholder="What needs to be delivered, and by when?"
-            className="resize-none bg-card text-sm"
-          />
-          <div className="flex flex-col justify-between gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center">
-            <span className="flex items-center gap-1">
-              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Do not type names, personal data or confidential codes.</span>
-            </span>
-            <span data-testid="need-text-counter" className="shrink-0 tabular-nums">
-              {needText.length} / {limits.maxNeedLength}
-            </span>
           </div>
         </div>
 
@@ -781,6 +756,78 @@ export function StepNeed({
             </div>
           )}
         </div>
+      </div>
+
+      <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+          <h2 className="text-sm font-semibold text-foreground">Request brief</h2>
+          <span className="rounded-md bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground border border-border">
+            {resources} {resources === 1 ? 'person' : 'people'}
+          </span>
+        </div>
+
+        <dl className="space-y-2.5 text-xs">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground shrink-0">Job family</dt>
+            <dd className="min-w-0 truncate font-medium text-foreground text-right">{selectedFamily?.familyName ?? 'Not selected'}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground shrink-0">Job profile</dt>
+            <dd className="min-w-0 truncate font-medium text-foreground text-right">
+              {selectedProfile ? (selectedProfile.profileName || selectedProfile.jobLevel.name) : 'Not selected'}
+            </dd>
+          </div>
+          {selectedProfile && (
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground shrink-0">Grade & salary</dt>
+              <dd className="min-w-0 truncate font-medium tabular-nums text-foreground text-right">
+                {selectedProfile.grade.gradeCode} · {selectedProfile.salaryText}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground shrink-0">Route in mind</dt>
+            <dd className="min-w-0 truncate font-medium text-foreground text-right">
+              {selectedRoute?.routeName ?? (preferredRouteCode === 'NOT_SURE' ? 'Not sure' : 'Not selected')}
+            </dd>
+          </div>
+        </dl>
+
+        {selectedRoute && (
+          <div className="space-y-2 border-t border-border pt-3 text-xs">
+            <p className="font-semibold text-foreground">{selectedRoute.routeName} profile</p>
+            <dl className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Time to start</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.startText || '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Cost model</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.costModel || '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Commitment</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.commitmentText || '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-background p-2 border border-border/70">
+                <dt className="text-[11px] text-muted-foreground">Class</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{selectedRoute.fundingClass}</dd>
+              </div>
+            </dl>
+          </div>
+        )}
+
+        <ul className="space-y-1.5 border-t border-border pt-3 text-xs">
+          {step1Checks.map((check) => (
+            <li key={check.label} className="flex items-center justify-between gap-2">
+              <span className={check.done ? 'text-foreground font-medium' : 'text-muted-foreground'}>{check.label}</span>
+              <span className={check.done ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'}>
+                {check.done ? 'Ready' : 'Pending'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </aside>
       </div>
     </Card >
   );

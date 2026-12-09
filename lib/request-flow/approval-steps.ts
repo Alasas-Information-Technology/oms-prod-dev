@@ -15,3 +15,9 @@ export const STEP_CAPTIONS: Record<string, string> = {
 export function getStepCaption(stepKey: string): string | null {
   return STEP_CAPTIONS[stepKey] ?? null;
 }
+
+/** Older request reads can use the username when a person's display name is missing. */
+export function personDisplayName(name: string | null | undefined) {
+  const displayName = name?.trim();
+  return displayName && !displayName.includes('@') ? displayName : null;
+}
