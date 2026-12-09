@@ -1,5 +1,8 @@
 'use client';
 
+import { personDisplayName } from '@/lib/request-flow/approval-steps';
+import { ScoringWeights } from './ScoringWeights';
+import { ProfileChanges } from './ProfilePreset';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -364,6 +367,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     route.filter((step) => step.stage === stage)
       .every((step) => ['Approved', 'Completed', 'Not needed'].includes(stepStatus(step))),
   );
+  const ownerName = personDisplayName(page.ownerName);
   const activity = [
     ...(page.activity ?? []).map((item) => ({
       at: item.date,
@@ -376,7 +380,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       .map((event) => ({
         at: event.at,
         title: eventLabels[event.type],
-        actor: event.actor?.name ?? '',
+        actor: personDisplayName(event.actor?.name) ?? '',
         comment: event.comment ?? '',
       })),
   ]
@@ -402,7 +406,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     ['Requested start', answers.speed?.name],
     ['Working hours', answers.hours?.name],
     ['Situation', answers.situation?.name],
-    ['Duration', answers.duration?.name],
+    ['Engagement period', answers.duration?.name],
     ['Cost basis', answers.costBasis?.name],
     ['Route lead time', chosenRouteInfo?.startText ?? routeSnapshot?.startsIn],
     ['Route commitment', chosenRouteInfo?.commitmentText ?? routeSnapshot?.commitment],
@@ -425,6 +429,12 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           requisitionId: id,
           budgetLines: lines,
           requesterLines,
+          scoring: page.scoring,
+          jobProfile: page.jobProfile,
+          roleText: page.roleText ?? page.roleName,
+          adviceMix: page.adviceMix,
+          jdAdditionalText: page.jdAdditionalText ?? page.jd?.additionalText ?? page.needText,
+          jdAdditionalTextLabel: page.jdAdditionalTextLabel ?? page.jd?.additionalTextLabel,
           ...subjectApproval.summary?.attributes,
           budgetShortfallMinor:
             page.budget?.shortfallMinor ?? subjectApproval.summary?.attributes?.budgetShortfallMinor,
@@ -458,6 +468,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             />
           </span>
         </div>
+        {!page.lines?.length && page.jobProfile?.changed?.length ? (
+          <div className="basis-full"><ProfileChanges profile={page.jobProfile} /></div>
+        ) : null}
         {page.canWithdraw && !isLive && !isRejected && !isWithdrawn && !isAutoClosed && (
           <Button
             variant="outline"
@@ -522,25 +535,16 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
               <FileText className="size-4 text-primary" />
               Request brief
             </h2>
-            <p className="max-w-[75ch] whitespace-pre-line text-sm leading-relaxed">
-              {page.needText?.trim() || page.briefText?.trim() || 'Request description unavailable.'}
-            </p>
-            {(page.jd?.standardText || page.jd?.additionalText || page.jdAdditionalText) && (
-              <div className="mt-4 space-y-3" data-testid="request-detail-jd">
-                {page.jd?.standardText && (
-                  <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-1 text-xs">
-                    <p className="font-semibold text-muted-foreground">Standard</p>
-                    <p className="whitespace-pre-line text-foreground">{page.jd.standardText}</p>
-                  </div>
-                )}
-                {(page.jd?.additionalText || page.jdAdditionalText) && (
-                  <div className="rounded-lg border border-border/70 bg-muted/20 p-3 space-y-1 text-xs">
-                    <p className="font-semibold text-muted-foreground">Added for this request</p>
-                    <p className="whitespace-pre-wrap text-foreground">{page.jd?.additionalText || page.jdAdditionalText}</p>
-                  </div>
-                )}
+            {page.jd?.standardText && (
+              <div className="space-y-1 text-sm" data-testid="request-detail-jd">
+                <h3 className="font-medium">Standard job description</h3>
+                <p className="max-w-[75ch] whitespace-pre-line">{page.jd.standardText}</p>
               </div>
             )}
+            <div className="mt-3 space-y-1 text-sm">
+              <h3 className="font-medium">{page.jdAdditionalTextLabel ?? page.jd?.additionalTextLabel ?? 'The need and additions to the job description'}</h3>
+              <p className="max-w-[75ch] whitespace-pre-wrap">{page.jdAdditionalText || page.jd?.additionalText || page.needText || 'No additions provided.'}</p>
+            </div>
             <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs border-t border-border pt-3">
               <div>
                 <dt className="text-muted-foreground">Job family</dt>
@@ -555,7 +559,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 </div>
               )}
               <div>
-                <dt className="text-muted-foreground">Duration</dt>
+                <dt className="text-muted-foreground">Engagement period</dt>
                 <dd className="font-semibold text-foreground">
                   {page.durationValue && page.durationUnit
                     ? `${page.durationValue} ${page.durationUnit === 'WEEK' ? (page.durationValue === 1 ? 'week' : 'weeks') : (page.durationValue === 1 ? 'month' : 'months')}`
@@ -581,6 +585,15 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             </details>
           </section>
           {financeDecision && decisionPanel}
+          <div className="order-4 min-w-0 space-y-3 empty:hidden">
+            {page.lines?.length ? page.lines.map((line) => line.scoring ? (
+              <div key={line.lineId} className="space-y-2">
+                {line.roleName && <p className="text-sm font-medium">{line.roleName}</p>}
+                <ProfileChanges profile={line.jobProfile} />
+                <ScoringWeights scoring={line.scoring} />
+              </div>
+            ) : null) : page.scoring ? <ScoringWeights scoring={page.scoring} /> : null}
+          </div>
           {/* B. BUDGET CARD (Spec 15.7: Lines with owner, requested amount, reserved/released, decision, grades table) */}
           <section
             data-testid="request-budget-card"
@@ -765,7 +778,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                               <span className="text-[11px] text-muted-foreground block">{line.name}</span>
                             </td>
                             <td className="p-3 font-medium text-foreground">
-                              {line.ownerName || 'Unavailable'}
+                              {personDisplayName(line.ownerName) ?? 'Unavailable'}
                             </td>
                             {isBudgetOwner && (
                               <td className="p-3">
@@ -828,7 +841,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                     className="text-[11px] text-muted-foreground font-medium"
                     data-testid="finance-allocation-stamp"
                   >
-                    {financeLines[0].allocatedByName ? `By ${financeLines[0].allocatedByName}` : 'By Finance'}
+                    {`By ${personDisplayName(financeLines[0].allocatedByName) ?? 'Finance'}`}
                     {financeLines[0].allocatedAt
                       ? ` · ${formatDisplayDate(financeLines[0].allocatedAt)} ${formatDisplayTime(financeLines[0].allocatedAt)}`
                       : ''}
@@ -882,7 +895,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                               <span className="text-[11px] text-muted-foreground block">{line.name}</span>
                             </td>
                             <td className="p-3 font-medium text-foreground">
-                              {line.allocatedByName || line.ownerName || 'Finance'}
+                              {personDisplayName(line.allocatedByName) ?? personDisplayName(line.ownerName) ?? 'Finance'}
                             </td>
                             <td
                               className="p-3 font-mono font-semibold text-foreground"
@@ -990,7 +1003,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                                 .filter((t) =>
                                   status === 'Reviewing' ? t.status === 'PENDING' : Boolean(t.decidedAt),
                                 )
-                                .map((t) => t.decidedBy?.name || t.assignee?.name)
+                                .map((t) => personDisplayName(t.decidedBy?.name ?? t.assignee?.name))
                                 .filter(Boolean),
                             ),
                           ];
@@ -1043,9 +1056,9 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
                 {(isRejected || isSentBack) && outcomeEvent?.comment && (
                   <blockquote>{outcomeEvent.comment}</blockquote>
                 )}
-                {isLive && page.ownerName && (
+                {isLive && ownerName && (
                   <p>
-                    Assigned to {page.ownerName}
+                    Assigned to {ownerName}
                     {page.ownerTeamName && ` · ${page.ownerTeamName}`}
                   </p>
                 )}

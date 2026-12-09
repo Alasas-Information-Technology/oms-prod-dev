@@ -330,7 +330,7 @@ test.describe('Revision 2 Comprehensive End-to-End Scenarios', () => {
     await expect(page.getByTestId('brief-text-display')).not.toBeEmpty({ timeout: 30000 });
 
     // Request Advice
-    const getAdviceBtn = page.getByTestId('get-advice-button');
+    const getAdviceBtn = page.getByTestId('wizard-continue-button');
     await expect(getAdviceBtn).toBeEnabled({ timeout: 60000 });
     await getAdviceBtn.click();
     console.log('[BG5] Get advice requested.');

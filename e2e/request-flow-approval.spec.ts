@@ -136,7 +136,7 @@ test.describe('Advice screen equality with stored scores and the engine preview'
     });
     drafts.push({ token, id });
 
-    await page.getByTestId('get-advice-button').click();
+    await page.getByTestId('wizard-continue-button').click();
     await expect(page).toHaveURL(new RegExp(`/app/requests/${id}/advice`), { timeout: 90000 });
     expect(new URL(page.url()).searchParams.get('adviceChanged')).toBeNull();
     await expect(page.getByRole('heading', { name: /^You asked for .*You actually need/ })).toBeVisible({ timeout: 90000 });

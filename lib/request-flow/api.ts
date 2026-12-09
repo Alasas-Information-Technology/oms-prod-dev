@@ -16,6 +16,8 @@ import type {
   OpenRequisitionItem,
   RequestCatalog,
   RequestPage,
+  LineScoring,
+  PresetField,
   RouteAdvice,
   RoutePreview,
   RouteSubmission,
@@ -29,10 +31,6 @@ import type {
   RequestJobProfilesResponse,
   AdviceMix,
   AdviceMixSaveInput,
-  HrJobDescriptionItem,
-  MissingJobDescriptionItem,
-  JobDescriptionHistoryItem,
-  FunctionalAreaTreeNode,
 } from './types';
 
 type ApiPayload<T> = T | { success: boolean; data: T };
@@ -82,14 +80,14 @@ export function readApiError(error: unknown): ApiErrorDetails {
   const status = error.response?.status ?? null;
   const body: unknown = error.response?.data;
   const errorBody = isRecord(body) && isRecord(body.error) ? body.error : null;
-  const details = errorBody && isRecord(errorBody.details) ? errorBody.details : null;
+  const details = errorBody && isRecord(errorBody.details) ? errorBody.details : isRecord(body) && isRecord(body.details) ? body.details : null;
   const retryRaw = details?.retryAfterSeconds ?? (isRecord(body) ? body.retryAfterSeconds : null);
   const retry = Number(retryRaw);
 
   return {
     status,
-    code: errorBody ? nonEmptyString(errorBody.code) : null,
-    message: errorBody ? nonEmptyString(errorBody.message) : null,
+    code: (errorBody ? nonEmptyString(errorBody.code) : null) ?? (isRecord(body) ? nonEmptyString(body.code) : null),
+    message: (errorBody ? nonEmptyString(errorBody.message) : null) ?? (isRecord(body) ? nonEmptyString(body.message) : null),
     details,
     retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : 0,
   };
@@ -127,8 +125,14 @@ export async function getWizardJobDescription(
 }
 
 export async function getCatalog(): Promise<RequestCatalog> {
-  const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/request-catalog');
-  return unwrap(res.data);
+  try {
+    const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/catalog');
+    return unwrap(res.data);
+  } catch (error) {
+    if (readApiError(error).status !== 404) throw error;
+    const res = await api.get<ApiPayload<RequestCatalog>>('/requisition/request-catalog');
+    return unwrap(res.data);
+  }
 }
 
 export async function searchDesignations(query: string): Promise<DesignationSummary[]> {
@@ -155,9 +159,23 @@ export async function autosaveDraft(
   return unwrap(res.data);
 }
 
-export async function getRequestPage(id: string): Promise<RequestPage> {
-  const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`);
+export async function getRequestPage(id: string, signal?: AbortSignal): Promise<RequestPage> {
+  const res = await api.get<ApiPayload<RequestPage>>(`/requisition/requests/${id}`, { signal });
   return unwrap(res.data);
+}
+
+export async function saveLineWeights(id: string, lineId: string, weights: { pillarCode: string; weightPct: number }[]) {
+  const response = await api.put<ApiPayload<LineScoring>>(`/requisition/requests/${id}/lines/${lineId}/weights`, { weights });
+  return unwrap(response.data);
+}
+
+export async function applyLineWeights(id: string, lineId: string, from: 'FAMILY' | 'FLEXIS') {
+  const response = await api.post<ApiPayload<LineScoring>>(`/requisition/requests/${id}/lines/${lineId}/weights/apply`, { from });
+  return unwrap(response.data);
+}
+
+export async function resetProfileField(id: string, lineId: string, field: PresetField) {
+  await api.post(`/requisition/requests/${id}/lines/${lineId}/profile/reset`, { fields: [field] });
 }
 
 export async function getBudget(id: string): Promise<SavedBudgetDetail> {
@@ -188,10 +206,11 @@ export async function getBudgetOptions(id: string): Promise<BudgetOptionsResult>
   return unwrap(res.data);
 }
 
-export async function validateDraft(id: string): Promise<ValidationResult> {
+export async function validateDraft(id: string, signal?: AbortSignal): Promise<ValidationResult> {
   const res = await api.post<ApiPayload<ValidationResult>>(
     `/requisition/requests/${id}/validate`,
     {},
+    { signal },
   );
   return unwrap(res.data);
 }
@@ -199,11 +218,11 @@ export async function validateDraft(id: string): Promise<ValidationResult> {
 export async function extractSuggestions(
   id: string,
   designationId: string,
-  needText: string,
+  jdAdditionalText: string,
 ): Promise<ExtractResult> {
   const res = await api.post<ApiPayload<ExtractResult>>(
     `/requisition/requests/${id}/extract`,
-    { designationId, needText },
+    { designationId, jdAdditionalText },
   );
   return unwrap(res.data);
 }
