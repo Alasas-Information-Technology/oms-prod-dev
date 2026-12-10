@@ -1,22 +1,14 @@
 import type {
   KscrJobFamilyDetail,
   KscrJobFamilyItem,
+  KscrJobFamilyWeights,
   KscrJobProfileDetail,
   KscrJobProfileItem,
   KscrOwnerUnit,
-  KscrJobFamilyWeights,
   SaveJobFamilyOwnershipPayload,
   SaveJobFamilyWeightsPayload,
   UpdateJobProfilePayload,
 } from "./types";
-
-export interface KscrJobFamilyWithWeights
-  extends KscrJobFamilyItem {
-  weightsState: KscrWeightsState;
-}
-
-export type SaveJobFamilyWeightsPayload =
-  SaveJobProfileWeightsPayload;
 
 export class KscrApiError extends Error {
   status: number;
@@ -121,9 +113,7 @@ export function listOwnerUnits(): Promise<KscrOwnerUnit[]> {
   return kscrRequest("/owner-units");
 }
 
-export function listJobFamilies(): Promise<
-  KscrJobFamilyWithWeights[]
-> {
+export function listJobFamilies(): Promise<KscrJobFamilyItem[]> {
   return kscrRequest("/job-families");
 }
 
@@ -143,35 +133,6 @@ export function saveJobFamilyOwnership(
       method: "PUT",
       body: JSON.stringify(payload),
     },
-  );
-}
-
-export function getJobFamilyWeights(
-  jobFamilyId: string,
-): Promise<KscrPillarWeight[]> {
-  return kscrRequest(
-    `${familyPath(jobFamilyId)}/weights`,
-  );
-}
-
-export function saveJobFamilyWeights(
-  jobFamilyId: string,
-  payload: SaveJobFamilyWeightsPayload,
-): Promise<KscrPillarWeight[]> {
-  return kscrRequest(
-    `${familyPath(jobFamilyId)}/weights`,
-    {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    },
-  );
-}
-
-export function listJobFamilyWeightHistory(
-  jobFamilyId: string,
-): Promise<KscrWeightHistoryBatch[]> {
-  return kscrRequest(
-    `${familyPath(jobFamilyId)}/weights/history`,
   );
 }
 
