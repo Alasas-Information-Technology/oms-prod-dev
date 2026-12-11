@@ -47,10 +47,6 @@ import type {
   KscrJobProfileDetail,
   KscrJobProfileItem,
 } from "@/lib/kscr/types";
-import { Pencil, RefreshCw, Search } from "lucide-react";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 
 export default function KscrJobProfilesPage() {
   const [profiles, setProfiles] = useState<KscrJobProfileItem[]>([]);
