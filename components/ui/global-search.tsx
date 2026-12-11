@@ -26,7 +26,7 @@ type Entry = {
   title: string;
   href: string;
   detail?: string;
-  icon: IconifyIcon;
+  icon: string | IconifyIcon;
   keywords?: string;
 };
 
@@ -50,7 +50,7 @@ const additionalPages = [
   { title: "Workforce Management", href: "/app/workforce", navId: "nav-employees", icon: internalSidebarIcons["nav-employees"] },
 ];
 
-const recordIcons: Record<string, IconifyIcon> = {
+const recordIcons: Record<string, string | IconifyIcon> = {
   People: internalSidebarIcons["nav-employees"],
   Requests: internalSidebarIcons["nav-requisitions"],
   Candidates: internalSidebarIcons["nav-candidates"],

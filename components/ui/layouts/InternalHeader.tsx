@@ -40,7 +40,7 @@ export function InternalHeaderUtilities({ onNavigate }: { onNavigate?: () => voi
 }
 
 export function InternalHeader() {
-  const { isMobile, openMobile, toggleSidebar } = useSidebar();
+  const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
   const { actions } = usePageBar();
   const mobileTrigger = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -63,11 +63,23 @@ export function InternalHeader() {
           onClick={toggleSidebar}
           className="h-11 min-w-0 gap-2 rounded-lg bg-transparent px-1.5 hover:bg-muted md:hidden"
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#282c52] dark:bg-sidebar">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-internal-nav-surface">
             <Image src="/logos/logo.png" alt="" width={24} height={24} className="size-6 object-contain" />
           </span>
           <span className="truncate text-sm font-semibold tracking-tight">RASIKH</span>
           <Icon icon={shellIcons.menu} className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Toggle internal sidebar"
+          aria-expanded={open}
+          aria-controls="internal-sidebar"
+          onClick={toggleSidebar}
+          className="hidden size-11 shrink-0 rounded-lg bg-transparent text-muted-foreground hover:bg-muted md:inline-flex"
+        >
+          <Icon icon={shellIcons.menu} className="size-5" aria-hidden="true" />
         </Button>
         <AppBreadcrumb className="min-w-0 hidden md:block overflow-hidden" />
       </div>

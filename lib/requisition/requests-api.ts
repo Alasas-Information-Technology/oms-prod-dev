@@ -409,8 +409,8 @@ export const requestsApi = {
     return res.data;
   },
 
-  async getOpenCount(): Promise<{ count: number }> {
-    const res = await api.get("/requisition/requests/open-count");
+  async getOpenCount(signal?: AbortSignal): Promise<{ count: number }> {
+    const res = await api.get("/requisition/requests/open-count", { signal });
     return res.data?.data ?? res.data;
   },
 };

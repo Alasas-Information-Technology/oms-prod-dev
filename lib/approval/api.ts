@@ -52,8 +52,8 @@ export async function getInbox(params?: InboxQueryParams): Promise<InboxResponse
 /**
  * Fetch inbox badge counts for sidebar and indicators.
  */
-export async function getInboxCounts(): Promise<InboxCounts> {
-  const response = await axios.get("/approval/inbox/counts");
+export async function getInboxCounts(signal?: AbortSignal): Promise<InboxCounts> {
+  const response = await axios.get("/approval/inbox/counts", { signal });
   return response.data?.data ?? response.data;
 }
 

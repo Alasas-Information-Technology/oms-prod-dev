@@ -178,6 +178,7 @@ export default function RequisitionSettingsPage() {
   const leaveTrigger = useRef<HTMLElement | null>(null);
 
   const groups = data?.groups ?? [];
+  const groupCodes = groups.map((group) => group.code).join("|");
   const items = groups.flatMap((group) => group.items);
   const byKey = new Map(items.map((item) => [item.key, item]));
   const changes = items.flatMap((item) => {
@@ -188,8 +189,48 @@ export default function RequisitionSettingsPage() {
   const editErrors = new Map(changes.map(({ item, value }) => [item.key, validate(item, value)]));
   const dirty = Boolean(data?.canManage && changes.length);
   const changeCountByGroup = groups.map((group) => group.items.filter((item) => editErrors.has(item.key)).length);
-  const invalid = changes.some(({ item }) => serverErrors[item.key] || editErrors.get(item.key));
+  const invalidChanges = changes.filter(({ item }) => serverErrors[item.key] || editErrors.get(item.key));
+  const invalid = invalidChanges.length > 0;
+  const blockedReason = invalid
+    ? `Fix ${invalidChanges.map(({ item }) => `“${item.label}”`).join(", ")} before you can save.`
+    : needsReload ? "Reload the latest settings before you can save." : "";
   const saveLabel = `Save ${changes.length} ${changes.length === 1 ? "change" : "changes"}`;
+
+  useEffect(() => {
+    const codes = groupCodes.split("|").filter(Boolean);
+    if (!codes.length) return;
+    const sections = codes
+      .map((code) => document.getElementById(`group-${code}`))
+      .filter((section): section is HTMLElement => Boolean(section));
+    if (!sections.length) return;
+    const scroller = document.getElementById("main-content");
+    const scrollTarget: HTMLElement | Window = scroller ?? window;
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const threshold = (scroller ? scroller.getBoundingClientRect().top : 0) + 120;
+      let current = sections[0];
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= threshold) current = section;
+      }
+      const atBottom = scroller
+        ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (atBottom) current = sections[sections.length - 1];
+      setGroupCode(current.id.replace(/^group-/, ""));
+    }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    update();
+    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      scrollTarget.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [groupCodes]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -379,7 +420,7 @@ export default function RequisitionSettingsPage() {
                         <div className="min-w-0 space-y-1">
                           {data?.canManage ? <Label htmlFor={`setting-${item.key}`} className="font-semibold leading-snug">{item.label}</Label> : <p className="font-semibold">{item.label}</p>}
                           <div id={descriptionId} className="space-y-1 break-words text-muted-foreground">
-                            {item.help && <p>{item.help}</p>}
+                            {item.help && <p className="text-pretty">{item.help}</p>}
                             {item.note && <p>{item.note}</p>}
                             {disabled && parent && <p>Used only when {parent.label} is on.</p>}
                             {data?.canManage && limits && <p className="text-xs tabular-nums">{limits}</p>}
@@ -391,12 +432,19 @@ export default function RequisitionSettingsPage() {
                                 error={error} describedBy={error ? `${descriptionId} ${errorId}` : descriptionId} onChange={(value) => edit(item.key, value)} /></div>
                             : <p className="break-words font-semibold tabular-nums">{display(item.value, item)} {item.unit}</p>}
                           {error && <p id={errorId} role="alert" className="break-words text-destructive">{error}</p>}
-                          <p className="break-words text-xs tabular-nums text-muted-foreground">Default {display(item.default, item)}</p>
-                          {data?.canManage && (changed || !item.isDefault) && (
-                            <div className="flex flex-wrap items-center gap-x-2 sm:justify-end">
-                              {changed && <><Badge variant="outline" className="max-w-full whitespace-normal break-all text-left">Changed, was {display(item.value, item)}</Badge>
-                                <Button variant="link" className={`${controlSize} px-0`} disabled={saving} onClick={() => edit(item.key)}>Undo</Button></>}
-                              {!item.isDefault && <Button variant="link" className={`${controlSize} px-0`} disabled={disabled || saving} onClick={() => edit(item.key, item.default)}>Reset to default</Button>}
+                          {data?.canManage && (
+                            <div className="flex min-h-5 flex-wrap items-center justify-start gap-x-2 text-xs tabular-nums text-muted-foreground sm:justify-end">
+                              {changed ? (
+                                <>
+                                  <span className="break-words">Changed, was {display(item.value, item)}</span>
+                                  <Button variant="link" className={`${controlSize} px-0 text-xs`} disabled={saving} onClick={() => edit(item.key)}>Undo</Button>
+                                </>
+                              ) : !item.isDefault ? (
+                                <>
+                                  <span className="break-words">Default {display(item.default, item)}</span>
+                                  <Button variant="link" className={`${controlSize} px-0 text-xs`} disabled={disabled || saving} onClick={() => edit(item.key, item.default)}>Reset to default</Button>
+                                </>
+                              ) : null}
                             </div>
                           )}
                         </div>
@@ -414,13 +462,15 @@ export default function RequisitionSettingsPage() {
         <div role="region" aria-label="Unsaved settings changes" className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border border-border bg-card px-4 py-3 shadow-lg sm:px-5">
           <div role="status" className="text-sm">
             <p className="font-semibold">{changes.length} unsaved {changes.length === 1 ? "change" : "changes"}</p>
-            {invalid && <p className="text-destructive">One needs fixing before you can save.</p>}
+            {blockedReason && <p id="save-blocked" className="text-destructive">{blockedReason}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className={controlSize} disabled={saving} onClick={() => {
               setEdits({}); setServerErrors({}); heading.current?.focus({ preventScroll: true });
             }}>Discard</Button>
-            <Button ref={reviewTrigger} className={controlSize} disabled={invalid || needsReload || saving} onClick={() => { setNotice(""); setReviewOpen(true); }}>Review changes</Button>
+            <Button ref={reviewTrigger} className={controlSize} disabled={invalid || needsReload || saving}
+              aria-describedby={blockedReason ? "save-blocked" : undefined}
+              onClick={() => { setNotice(""); setReviewOpen(true); }}>Review changes</Button>
           </div>
         </div>
       )}
