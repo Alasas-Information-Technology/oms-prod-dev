@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
 import Link from "next/link";
 
@@ -121,6 +126,14 @@ function weekdayLabel(value: string) {
   );
 }
 
+function isWeekendDate(value: string) {
+  const day = new Date(
+    `${value}T12:00:00.000Z`,
+  ).getUTCDay();
+
+  return day === 0 || day === 6;
+}
+
 function displayText(value: unknown) {
   return typeof value === "string" ||
     typeof value === "number"
@@ -176,7 +189,7 @@ function getLeaveStatus(
           ? "Withdrawn"
           : "Cancelled",
       className:
-        "bg-slate-100 text-slate-600",
+        "border-border bg-muted text-muted-foreground",
     };
   }
 
@@ -184,7 +197,7 @@ function getLeaveStatus(
     return {
       label: "Approved",
       className:
-        "bg-emerald-50 text-emerald-700",
+        "border-success/30 bg-success/10 text-foreground",
     };
   }
 
@@ -195,7 +208,7 @@ function getLeaveStatus(
     return {
       label: "Rejected",
       className:
-        "bg-red-50 text-red-700",
+        "border-danger/25 bg-danger/10 text-danger",
     };
   }
 
@@ -206,7 +219,7 @@ function getLeaveStatus(
     return {
       label: "Returned",
       className:
-        "bg-blue-50 text-blue-700",
+        "border-info/30 bg-info/10 text-foreground",
     };
   }
 
@@ -214,7 +227,7 @@ function getLeaveStatus(
     return {
       label: "Draft",
       className:
-        "bg-slate-100 text-slate-600",
+        "border-border bg-muted text-muted-foreground",
     };
   }
 
@@ -224,7 +237,7 @@ function getLeaveStatus(
       request.requestStatus ||
       "Unknown",
     className:
-      "bg-amber-50 text-amber-700",
+      "border-warning/30 bg-warning/10 text-foreground",
   };
 }
 
@@ -294,7 +307,6 @@ function getWorkStatus(
         label: "Accepted",
         description:
           "Accepted by your manager",
-        className: "text-emerald-700",
       };
 
     case "inquiry":
@@ -302,7 +314,6 @@ function getWorkStatus(
         label: "Amendment",
         description:
           "Manager requested more information",
-        className: "text-blue-700",
       };
 
     case "pending":
@@ -310,7 +321,6 @@ function getWorkStatus(
         label: "Submitted",
         description:
           "Awaiting manager acceptance",
-        className: "text-blue-700",
       };
 
     default:
@@ -318,7 +328,6 @@ function getWorkStatus(
         label: "Not submitted",
         description:
           "Your daily work is not recorded",
-        className: "text-slate-700",
       };
   }
 }
@@ -345,32 +354,69 @@ function workEditorHref(
 // WELCOME BANNER
 // =====================================================
 
+// Calendar helpers for the week strip in the welcome banner.
+function isOpenWeekday(
+  date: string,
+  today: string,
+) {
+  return date <= today && !isWeekendDate(date);
+}
+
+const WEEKDAY_SHORT = [
+  "Su",
+  "Mo",
+  "Tu",
+  "We",
+  "Th",
+  "Fr",
+  "Sa",
+];
+
+function weekdayShortLabel(date: string) {
+  const [year, month, day] = date
+    .split("-")
+    .map(Number);
+
+  return (
+    WEEKDAY_SHORT[
+      new Date(year, month - 1, day).getDay()
+    ] || ""
+  );
+}
+
 function WelcomeBanner({
   profile,
   loading,
   today,
+  todayEntry,
+  onLeave,
+  ready,
+  workLoading,
+  leaveKnown,
+  entries,
 }: {
   profile: EmployeeProfile | null;
   loading: boolean;
   today: string;
+  todayEntry?: WorkEntry;
+  onLeave: boolean;
+  ready: boolean;
+  workLoading: boolean;
+  leaveKnown: boolean;
+  entries: WorkEntry[];
 }) {
   const employee = profile?.employee || {};
   const fields = profile?.extras?.fields || {};
 
   const employeeName =
     displayText(employee.fullName) ||
-    [
-      employee.firstName,
-      employee.middleName,
-      employee.lastName,
-    ]
+    [employee.firstName, employee.middleName, employee.lastName]
       .map(displayText)
       .filter(Boolean)
       .join(" ");
 
   const employeeCode =
-    displayText(employee.employeeId) ||
-    displayText(fields.employeeId);
+    displayText(employee.employeeId) || displayText(fields.employeeId);
 
   const designation =
     displayText(fields.position) ||
@@ -379,133 +425,277 @@ function WelcomeBanner({
     displayText(employee.designation);
 
   const employmentType =
-    employee.outsourced === true ||
-    fields.outsourced === true
+    employee.outsourced === true || fields.outsourced === true
       ? "Outsourced"
-      : displayText(
-          employee.employmentType,
-        ) ||
-        displayText(
-          fields.employmentType,
-        );
+      : displayText(employee.employmentType) ||
+        displayText(fields.employmentType);
 
   const facts = [
-    {
-      label: "Employee ID",
-      value: employeeCode,
-    },
-    {
-      label: "Designation",
-      value: designation,
-    },
-    {
-      label: "Employment",
-      value: employmentType,
-    },
+    { label: "Employee ID", value: employeeCode },
+    { label: "Designation", value: designation },
+    { label: "Employment", value: employmentType },
   ];
 
+  // One state for today, in the same language as the week ribbon below.
+  const status = !ready
+    ? {
+        Icon: workLoading ? CircleDashed : Minus,
+        label: workLoading ? "Loading" : "Unavailable",
+        note: workLoading
+          ? "Getting today's work entry…"
+          : "Today's work is not available.",
+        iconClass: "text-white/80",
+      }
+    : todayEntry?.reviewStatus === "accepted"
+      ? {
+          Icon: CheckCheck,
+          label: "Accepted",
+          note: "Your manager accepted today's work.",
+          iconClass: "text-primary-light",
+        }
+      : todayEntry?.reviewStatus === "inquiry"
+        ? {
+            Icon: MessageSquareText,
+            label: "Amendment requested",
+            note:
+              displayText(todayEntry.reviewNote) ||
+              "Your manager asked for more information.",
+            iconClass: "text-warning",
+          }
+        : todayEntry
+          ? {
+              Icon: Check,
+              label: "Submitted",
+              note: "Waiting for your manager to review.",
+              iconClass: "text-primary-light",
+            }
+          : onLeave
+            ? {
+                Icon: CalendarDays,
+                label: "On leave",
+                note: "You have approved leave today.",
+                iconClass: "text-white/85",
+              }
+            : {
+                Icon: CircleDashed,
+                label: "Not submitted",
+                note: leaveKnown
+                  ? "No work entry for today yet."
+                  : "Leave information is not available.",
+                iconClass: "text-white/80",
+              };
+
+  const StatusIcon = status.Icon;
+
+  const weekDates = getWeekDates(today);
+
+  const entriesByDate = new Map(
+    entries.map((entry) => [entry.date, entry]),
+  );
+
+  const weekDays = weekDates.map((date) => {
+    const entry = ready ? entriesByDate.get(date) : undefined;
+    const isToday = date === today;
+
+    let fillClass = "bg-transparent";
+
+    if (entry?.reviewStatus === "inquiry") {
+      fillClass = "bg-warning";
+    } else if (entry) {
+      fillClass = "bg-primary-light";
+    } else if (isToday && onLeave) {
+      fillClass = "bg-white/55";
+    }
+
+    return {
+      date,
+      initial: weekdayShortLabel(date),
+      isToday,
+      fillClass,
+      filled: Boolean(entry) || (isToday && onLeave),
+    };
+  });
+
+  const openDays = weekDates.filter(
+    (date) => isOpenWeekday(date, today),
+  ).length;
+
+  const recordedCount = weekDays.filter((day) => day.filled).length;
+
+  const greeting = loading
+    ? "Welcome back"
+    : employeeName
+      ? `Welcome back, ${employeeName}`
+      : "Welcome back";
+
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-[#282c52] text-white">
-
-      {/* DECORATIVE BACKGROUND */}
-
+    <section className="relative isolate overflow-hidden rounded-2xl bg-secondary text-white">
+      {/* One light source from the brand hue, plus two hairline arcs. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-28 size-[340px] rounded-full border border-white/10"
+        className="banner-glow pointer-events-none absolute inset-0 origin-top-left bg-[radial-gradient(120%_130%_at_0%_0%,rgba(111,201,200,0.22),transparent_58%)]"
       />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-4 -top-16 size-[250px] rounded-full border border-white/10"
+        className="pointer-events-none absolute -right-24 -top-28 size-[320px] rounded-full border border-white/10"
       />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 right-48 size-[260px] rounded-full bg-white/[0.025]"
+        className="pointer-events-none absolute -right-10 -top-10 size-[210px] rounded-full border border-white/10"
       />
 
-      <div className="relative px-6 py-7 sm:px-8 sm:py-8">
-
-        <div className="flex items-center justify-between gap-6">
-
-          <div className="min-w-0 flex-1">
-
-            <div className="mb-3 flex items-center gap-2 text-xs font-medium text-white/65 sm:text-sm">
-              <CalendarDays className="size-4" />
-
-              {formatWorkDate(today)}
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-white/65">
-
-              {loading
-                ? "Welcome back!"
-                : employeeName
-                  ? `Welcome back, ${employeeName}!`
-                  : "Welcome back!"}
-
-            </h1>
-
-            <p className="mt-2 max-w-lg text-sm leading-6 text-white/65">
-
-              Here's an overview of your work
-              and recent updates.
-
+      <div className="relative px-5 py-6 sm:px-8 sm:py-7">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+          <div className="min-w-0">
+            <p
+              className="banner-rise flex items-center gap-2 text-xs font-medium text-white/75 sm:text-sm"
+              style={{ animationDelay: "60ms" }}
+            >
+              <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+              <span>{formatWorkDate(today)}</span>
             </p>
 
-          </div>
+            <div
+              className="banner-rise"
+              style={{ animationDelay: "100ms" }}
+            >
+              <h2 className="mt-2 text-balance text-2xl font-bold leading-tight tracking-tight text-white sm:text-[1.75rem]">
+                <span
+                  key={greeting}
+                  className="banner-swap inline-block"
+                >
+                  {greeting}
+                </span>
+              </h2>
+            </div>
 
-          {/* RIGHT-SIDE ILLUSTRATION */}
+            <p
+              className="banner-rise mt-1.5 max-w-md text-sm leading-6 text-white/70"
+              style={{ animationDelay: "150ms" }}
+            >
+              Here&apos;s an overview of your work and recent updates.
+            </p>
+          </div>
 
           <div
-            aria-hidden="true"
-            className="relative hidden size-28 shrink-0 items-center justify-center rounded-full bg-white/[0.08] sm:flex lg:size-32"
+            className="banner-rise flex shrink-0 items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-3.5 py-3 sm:max-w-[288px]"
+            style={{ animationDelay: "200ms" }}
           >
-
-            <div className="flex size-[76px] -rotate-6 items-center justify-center rounded-2xl border border-white/15 bg-white/10 shadow-xl">
-
-              <ClipboardCheck
-                strokeWidth={1.25}
-                className="size-12 text-white"
-              />
-
-            </div>
-
-            <div className="absolute bottom-2 right-1 flex size-9 items-center justify-center rounded-xl bg-emerald-400 text-[#183d34] shadow-md">
-
-              <CheckCheck className="size-5" />
-
-            </div>
-
-          </div>
-
-        </div>
-
-        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-white/15 pt-5 sm:grid-cols-3 sm:gap-6">
-
-          {facts.map((fact) => (
-            <div
-              key={fact.label}
-              className="min-w-0"
+            <span
+              key={`icon-${status.label}`}
+              className="banner-icon-settle flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10"
             >
+              <StatusIcon
+                className={`size-[18px] ${status.iconClass} ${
+                  workLoading
+                    ? "animate-spin [animation-duration:1.8s] motion-reduce:animate-none"
+                    : ""
+                }`}
+                aria-hidden="true"
+              />
+            </span>
 
-              <p className="text-xs font-medium text-white/55">
-                {fact.label}
+            <div
+              key={`text-${status.label}`}
+              className="banner-swap min-w-0"
+            >
+              <p className="text-xs font-medium text-white/70">
+                Today
               </p>
 
-              <p className="mt-1 break-words text-sm font-semibold text-white sm:text-base">
-                {loading
-                  ? "Loading..."
-                  : fact.value || "—"}
+              <p className="truncate text-sm font-semibold text-white">
+                {status.label}
               </p>
 
+              <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-white/70">
+                {status.note}
+              </p>
             </div>
-          ))}
-
+          </div>
         </div>
 
-      </div>
+        <div className="mt-6 flex flex-col gap-5 border-t border-white/12 pt-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-x-10">
+            {facts.map((fact, index) => (
+              <div
+                key={fact.label}
+                className="banner-rise min-w-0"
+                style={{ animationDelay: `${260 + index * 35}ms` }}
+              >
+                <dt className="text-xs font-medium text-white/65">
+                  {fact.label}
+                </dt>
 
+                <dd
+                  key={loading ? "loading" : fact.value || "empty"}
+                  className="banner-swap mt-1 break-words text-sm font-semibold text-white"
+                >
+                  {loading ? "Loading…" : fact.value || "—"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div
+            className="banner-rise min-w-0 shrink-0 lg:w-[264px]"
+            style={{ animationDelay: "330ms" }}
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-xs font-medium text-white/65">
+                This week
+              </p>
+
+              <p className="text-xs font-medium text-white/80">
+                {ready
+                  ? `${recordedCount} of ${openDays} recorded`
+                  : "Waiting for entries"}
+              </p>
+            </div>
+
+            <div
+              key={ready ? "ready" : "pending"}
+              role="img"
+              className="mt-2 flex items-end gap-1.5"
+              aria-label={
+                ready
+                  ? `${recordedCount} of ${openDays} weekdays recorded this week`
+                  : "Week recording progress is not available"
+              }
+            >
+              {weekDays.map((day, index) => (
+                <div key={day.date} className="min-w-0 flex-1">
+                  <div
+                    className={`h-1.5 overflow-hidden rounded-full bg-white/12 ${
+                      day.isToday && !day.filled
+                        ? "ring-1 ring-white/50 ring-inset"
+                        : ""
+                    }`}
+                  >
+                    <span
+                      className={`banner-seg block h-full rounded-full ${day.fillClass}`}
+                      style={{
+                        animationDelay: `${340 + index * 28}ms`,
+                      }}
+                    />
+                  </div>
+
+                  <p
+                    className={`mt-1.5 text-center text-[11px] leading-none ${
+                      day.isToday
+                        ? "font-semibold text-white"
+                        : "text-white/60"
+                    }`}
+                  >
+                    {day.initial}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -560,7 +750,7 @@ function WorkSummaryCards({
 
       icon: ClipboardCheck,
       iconClass:
-        "bg-blue-50 text-blue-600",
+        "bg-info/10 text-primary-dark",
     },
     {
       title: "Work Accepted",
@@ -579,7 +769,7 @@ function WorkSummaryCards({
       icon: CheckCheck,
 
       iconClass:
-        "bg-emerald-50 text-emerald-600",
+        "bg-success/10 text-success",
     },
     {
       title: "Pending Amendments",
@@ -598,7 +788,7 @@ function WorkSummaryCards({
       icon: MessageSquareText,
 
       iconClass:
-        "bg-amber-50 text-amber-600",
+        "bg-warning/10 text-foreground dark:text-warning",
     },
   ];
 
@@ -677,24 +867,209 @@ function WeeklyWorkActivity({
   loading: boolean;
   leaveKnown: boolean;
 }) {
-  const weekDates =
-    getWeekDates(today);
+  const weekDates = getWeekDates(today);
 
   const entriesByDate = new Map(
-    entries.map((entry) => [
-      entry.date,
-      entry,
-    ]),
+    entries.map((entry) => [entry.date, entry]),
   );
 
-  const todayEntry =
-    entriesByDate.get(today);
+  const trackRef = useRef<HTMLDivElement>(null);
 
-  const todayLeave =
-    getLeaveForDate(leaves, today);
+  const [pickedDate, setPickedDate] =
+    useState<string | null>(null);
 
-  const todayStatus =
-    getWorkStatus(todayEntry);
+  const selectedDate =
+    pickedDate && weekDates.includes(pickedDate)
+      ? pickedDate
+      : today;
+
+  const days = weekDates.map((date) => {
+    const entry = entriesByDate.get(date);
+    const leave = getLeaveForDate(leaves, date);
+    const isToday = date === today;
+    const isFuture = date > today;
+
+    let label = "Not submitted";
+    let Icon = CircleDashed;
+    let iconClass = "text-muted-foreground";
+    let tintClass = "bg-warning/[0.08]";
+    let note = "No work entry for this day.";
+
+    if (!ready) {
+      Icon = Minus;
+      label = loading ? "Loading" : "Unavailable";
+      tintClass = "bg-muted";
+      note = loading
+        ? "Loading your work entries…"
+        : "Unable to retrieve work entries.";
+    } else if (entry?.reviewStatus === "accepted") {
+      Icon = CheckCheck;
+      label = "Accepted";
+      iconClass = "text-success";
+      tintClass = "bg-success/10";
+      note = "Accepted by your manager.";
+    } else if (entry?.reviewStatus === "inquiry") {
+      Icon = MessageSquareText;
+      label = "Amendment";
+      iconClass = "text-foreground dark:text-warning";
+      tintClass = "bg-warning/10";
+      note =
+        displayText(entry.reviewNote) ||
+        "Manager requested more information.";
+    } else if (entry) {
+      Icon = Check;
+      label = "Submitted";
+      iconClass = "text-primary-dark";
+      tintClass = "bg-info/10";
+      note = "Submitted. Awaiting manager acceptance.";
+    } else if (leave) {
+      Icon = CalendarDays;
+      label = "Approved leave";
+      iconClass = "text-secondary dark:text-secondary-light";
+      tintClass =
+        "bg-secondary/[0.06] dark:bg-secondary-light/10";
+      note = "You have approved leave on this day.";
+    } else if (isFuture) {
+      Icon = Minus;
+      label = "Upcoming";
+      iconClass = "text-muted-foreground/70";
+      tintClass = "bg-transparent";
+      note = "This day has not started yet.";
+    } else if (!leaveKnown) {
+      label = "No work recorded";
+      tintClass = "bg-muted";
+      note =
+        "Leave information is not available for this day.";
+    } else if (isWeekendDate(date)) {
+      label = "Weekend";
+      tintClass = "bg-transparent";
+      note = "Weekend. No work is expected.";
+    }
+
+    return {
+      date,
+      entry,
+      leave,
+      isToday,
+      isFuture,
+      label,
+      Icon,
+      iconClass,
+      tintClass,
+      note,
+    };
+  });
+
+  const selected =
+    days.find((day) => day.date === selectedDate) ??
+    days[0];
+
+  const SelectedIcon = selected.Icon;
+
+  const handleDayKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    if (
+      event.key !== "ArrowRight" &&
+      event.key !== "ArrowLeft"
+    ) {
+      return;
+    }
+
+    const buttons = Array.from(
+      trackRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[data-day]",
+      ) ?? [],
+    );
+
+    const index = buttons.indexOf(
+      event.currentTarget,
+    );
+
+    if (index === -1) return;
+
+    event.preventDefault();
+
+    const next =
+      buttons[
+        Math.min(
+          Math.max(
+            index +
+              (event.key === "ArrowRight" ? 1 : -1),
+            0,
+          ),
+          buttons.length - 1,
+        )
+      ];
+
+    next?.focus();
+  };
+
+  const selectedAction = !ready ? (
+    <Button disabled size="sm">
+
+      <Plus className="size-4" />
+
+      Add Work
+
+    </Button>
+
+  ) : !selected.entry && selected.leave ? (
+
+    <Button asChild variant="outline" size="sm">
+
+      <Link href="/app/leave">
+
+        View Leave
+
+        <ArrowRight className="size-4" />
+
+      </Link>
+
+    </Button>
+
+  ) : selected.entry?.reviewStatus === "accepted" ? (
+
+    <Button asChild variant="outline" size="sm">
+
+      <Link href="/app/work-management">
+
+        View Work
+
+        <ArrowRight className="size-4" />
+
+      </Link>
+
+    </Button>
+
+  ) : selected.isFuture ? null : (
+
+    <Button
+      asChild
+      size="sm"
+      className="bg-secondary text-white hover:bg-secondary/90"
+    >
+
+      <Link
+        href={workEditorHref(
+          selected.date,
+          selected.entry,
+        )}
+      >
+
+        {selected.entry ? (
+          <ClipboardList className="size-4" />
+        ) : (
+          <Plus className="size-4" />
+        )}
+
+        {selected.entry ? "Edit Work" : "Add Work"}
+
+      </Link>
+
+    </Button>
+
+  );
 
   return (
     <Card
@@ -730,132 +1105,152 @@ function WeeklyWorkActivity({
 
       </div>
 
-      {/* WEEK CALENDAR */}
+      {/* WEEK RIBBON */}
 
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      <div
+        ref={trackRef}
+        role="group"
+        aria-label="Work status for this week"
+        className="grid grid-cols-7 overflow-hidden rounded-xl border border-border bg-muted/20"
+      >
 
-        {weekDates.map((date) => {
-          const entry =
-            entriesByDate.get(date);
+        {days.map((day, index) => {
 
-          const leave =
-            getLeaveForDate(
-              leaves,
-              date,
-            );
+          const Icon = day.Icon;
 
-          const isToday =
-            date === today;
-
-          const isFuture =
-            date > today;
-
-          let Icon = CircleDashed;
-
-          let label =
-            "Not submitted";
-
-          let iconClass =
-            "text-slate-400";
-
-          if (!ready) {
-            Icon = Minus;
-
-            label = loading
-              ? "Loading"
-              : "Unavailable";
-          } else if (
-            entry?.reviewStatus ===
-            "accepted"
-          ) {
-            Icon = CheckCheck;
-
-            label = "Accepted";
-
-            iconClass =
-              "text-emerald-600";
-          } else if (
-            entry?.reviewStatus ===
-            "inquiry"
-          ) {
-            Icon = MessageSquareText;
-
-            label = "Amendment";
-
-            iconClass =
-              "text-blue-600";
-          } else if (entry) {
-            Icon = Check;
-
-            label = "Submitted";
-
-            iconClass =
-              "text-blue-600";
-          } else if (leave) {
-            Icon = CalendarDays;
-
-            label = "Approved leave";
-
-            iconClass =
-              "text-violet-600";
-          } else if (isFuture) {
-            Icon = Minus;
-
-            label = "Upcoming";
-
-            iconClass =
-              "text-slate-300";
-          } else if (!leaveKnown) {
-            label =
-              "No work recorded";
-          }
-
-          const day = new Date(
-            `${date}T12:00:00.000Z`,
-          ).getUTCDate();
+          const isSelected =
+            day.date === selectedDate;
 
           return (
-            <div
-              key={date}
-              className="min-w-0 space-y-2 text-center"
+            <button
+              key={day.date}
+              type="button"
+              data-day={day.date}
+              aria-pressed={isSelected}
+              aria-controls="week-day-detail"
+              aria-label={`${formatWorkDate(day.date)}: ${day.label}`}
+              title={`${formatWorkDate(day.date)}: ${day.label}`}
+              onClick={() => setPickedDate(day.date)}
+              onKeyDown={handleDayKeyDown}
+              className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 px-1 pb-4 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-[112px] ${
+                index > 0 ? "border-l border-border" : ""
+              } ${day.isToday ? "" : "hover:bg-foreground/[0.035]"}`}
             >
 
-              <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">
-                {weekdayLabel(date)}
-              </p>
+              {day.isToday ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-secondary"
+                />
+              ) : (
+                <span
+                  key={ready ? "ready" : "pending"}
+                  aria-hidden="true"
+                  style={{
+                    animationDelay: `${index * 55}ms`,
+                  }}
+                  className={`week-track-fill absolute inset-0 ${day.tintClass}`}
+                />
+              )}
 
-              <div
-                title={`${formatWorkDate(date)}: ${label}`}
-                aria-label={`${formatWorkDate(date)}: ${label}`}
-                className={`flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl border px-1 py-3 transition-colors sm:min-h-[90px] ${
-                  isToday
-                    ? "border-[#282c52] bg-[#282c52] text-white"
-                    : "border-border bg-muted/30 text-foreground"
+              <span
+                className={`relative z-10 text-[11px] font-medium ${
+                  day.isToday
+                    ? "text-white/75"
+                    : "text-muted-foreground"
                 }`}
               >
+                {weekdayLabel(day.date)}
+              </span>
 
-                <span className="text-sm font-semibold sm:text-lg">
-                  {day}
-                </span>
+              <span
+                className={`relative z-10 text-lg font-semibold tabular-nums ${
+                  day.isToday
+                    ? "text-white"
+                    : "text-foreground"
+                }`}
+              >
+                {new Date(
+                  `${day.date}T12:00:00.000Z`,
+                ).getUTCDate()}
+              </span>
 
-                <Icon
-                  strokeWidth={2}
-                  className={`size-4 sm:size-5 ${
-                    isToday
-                      ? "text-white"
-                      : iconClass
+              <Icon
+                strokeWidth={2}
+                className={`relative z-10 size-4 sm:size-5 ${
+                  day.isToday
+                    ? "text-white"
+                    : day.iconClass
+                }`}
+              />
+
+              {isSelected && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute bottom-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full ${
+                    day.isToday
+                      ? "bg-primary-light"
+                      : "bg-secondary dark:bg-secondary-light"
                   }`}
                 />
+              )}
 
-              </div>
-
-              <p className="hidden min-h-7 text-[10px] leading-3 text-muted-foreground lg:block">
-                {label}
-              </p>
-
-            </div>
+            </button>
           );
         })}
+
+      </div>
+
+      {/* SELECTED DAY */}
+
+      <div
+        key={selected.date}
+        id="week-day-detail"
+        className="week-panel-in flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3"
+      >
+
+        <div className="flex min-w-0 items-start gap-3">
+
+          <div
+            className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
+              selected.isToday
+                ? "bg-secondary text-white"
+                : selected.tintClass === "bg-transparent"
+                  ? "bg-muted text-muted-foreground"
+                  : `${selected.tintClass} ${selected.iconClass}`
+            }`}
+          >
+
+            <SelectedIcon
+              strokeWidth={2}
+              className="size-4"
+            />
+
+          </div>
+
+          <div className="min-w-0">
+
+            <p className="flex flex-wrap items-baseline gap-x-2">
+
+              <span className="text-sm font-semibold text-foreground">
+                {formatWorkDate(selected.date)}
+              </span>
+
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {selected.label}
+              </span>
+
+            </p>
+
+            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
+              {selected.note}
+            </p>
+
+          </div>
+
+        </div>
+
+        {selectedAction}
 
       </div>
 
@@ -865,7 +1260,7 @@ function WeeklyWorkActivity({
 
         <span className="inline-flex items-center gap-1.5">
 
-          <Check className="size-3.5 text-blue-600" />
+          <Check className="size-3.5 text-primary-dark" />
 
           Submitted
 
@@ -873,7 +1268,7 @@ function WeeklyWorkActivity({
 
         <span className="inline-flex items-center gap-1.5">
 
-          <CheckCheck className="size-3.5 text-emerald-600" />
+          <CheckCheck className="size-3.5 text-success" />
 
           Accepted
 
@@ -881,7 +1276,7 @@ function WeeklyWorkActivity({
 
         <span className="inline-flex items-center gap-1.5">
 
-          <MessageSquareText className="size-3.5 text-blue-600" />
+          <MessageSquareText className="size-3.5 text-foreground dark:text-warning" />
 
           Amendment
 
@@ -889,7 +1284,7 @@ function WeeklyWorkActivity({
 
         <span className="inline-flex items-center gap-1.5">
 
-          <CalendarDays className="size-3.5 text-violet-600" />
+          <CalendarDays className="size-3.5 text-secondary dark:text-secondary-light" />
 
           Leave
 
@@ -897,9 +1292,17 @@ function WeeklyWorkActivity({
 
         <span className="inline-flex items-center gap-1.5">
 
-          <CircleDashed className="size-3.5 text-slate-400" />
+          <CircleDashed className="size-3.5 text-muted-foreground" />
 
           Not submitted
+
+        </span>
+
+        <span className="inline-flex items-center gap-1.5">
+
+          <Minus className="size-3.5 text-muted-foreground/70" />
+
+          Upcoming
 
         </span>
 
@@ -911,97 +1314,6 @@ function WeeklyWorkActivity({
           available for the calendar.
         </p>
       )}
-
-      {/* TODAY'S WORK ACTION */}
-
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
-
-        <div className="min-w-0">
-
-          <h3 className="text-sm font-semibold text-foreground">
-            Today's Work Entry
-          </h3>
-
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-
-            {!ready
-              ? loading
-                ? "Loading your work entry..."
-                : "Unable to retrieve today's work."
-              : todayEntry
-                ? todayStatus.description
-                : todayLeave
-                  ? "You have approved leave today."
-                  : !leaveKnown
-                    ? "No work entry has been recorded today."
-                    : "You haven't submitted your work today."}
-
-          </p>
-
-        </div>
-
-        {!ready ? (
-
-          <Button disabled size="sm">
-
-            <Plus className="size-4" />
-
-            Add Work
-
-          </Button>
-
-        ) : todayEntry?.reviewStatus ===
-          "accepted" ||
-          (!todayEntry && todayLeave) ? (
-
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-          >
-
-            <Link href="/app/work-management">
-
-              View Work
-
-              <ArrowRight className="size-4" />
-
-            </Link>
-
-          </Button>
-
-        ) : (
-
-          <Button
-            asChild
-            size="sm"
-            className="bg-[#282c52] text-white hover:bg-[#353b68]"
-          >
-
-            <Link
-              href={workEditorHref(
-                today,
-                todayEntry,
-              )}
-            >
-
-              {todayEntry ? (
-                <ClipboardList className="size-4" />
-              ) : (
-                <Plus className="size-4" />
-              )}
-
-              {todayEntry
-                ? "Edit Work"
-                : "Add Work"}
-
-            </Link>
-
-          </Button>
-
-        )}
-
-      </div>
 
     </Card>
   );
@@ -1051,7 +1363,7 @@ function QuickActions({
       icon: ClipboardList,
 
       iconClass:
-        "bg-blue-50 text-blue-600",
+        "bg-secondary/10 text-secondary dark:bg-secondary-light/10 dark:text-secondary-light",
     },
     {
       title: "Apply for Leave",
@@ -1064,7 +1376,7 @@ function QuickActions({
       icon: CalendarPlus,
 
       iconClass:
-        "bg-violet-50 text-violet-600",
+        "bg-secondary/10 text-secondary dark:bg-secondary-light/10 dark:text-secondary-light",
     },
     {
       title: "My Profile",
@@ -1077,7 +1389,7 @@ function QuickActions({
       icon: UserRound,
 
       iconClass:
-        "bg-emerald-50 text-emerald-600",
+        "bg-secondary/10 text-secondary dark:bg-secondary-light/10 dark:text-secondary-light",
     },
   ];
 
@@ -1190,7 +1502,7 @@ function ActionRequired({
 
         {ready && inquiries.length > 0 && (
 
-          <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
+          <span className="shrink-0 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-semibold text-foreground">
 
             {inquiries.length} pending
 
@@ -1214,9 +1526,9 @@ function ActionRequired({
 
         <div className="flex min-h-[155px] flex-col items-center justify-center rounded-xl border border-dashed border-border px-5 py-6 text-center">
 
-          <div className="flex size-11 items-center justify-center rounded-full bg-emerald-50">
+          <div className="flex size-11 items-center justify-center rounded-full bg-success/10">
 
-            <CheckCheck className="size-6 text-emerald-600" />
+            <CheckCheck className="size-6 text-success" />
 
           </div>
 
@@ -1238,12 +1550,12 @@ function ActionRequired({
 
             <article
               key={entry.id}
-              className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/30"
+              className="rounded-xl border border-warning/30 bg-warning/[0.06] p-4"
             >
 
               <div className="flex items-start gap-3">
 
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/50">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning/15 text-foreground dark:text-warning">
 
                   <MessageSquareText className="size-4" />
 
@@ -1251,11 +1563,11 @@ function ActionRequired({
 
                 <div className="min-w-0 flex-1">
 
-                  <p className="text-sm font-semibold text-blue-950 dark:text-blue-200">
+                  <p className="text-sm font-semibold text-foreground">
                     Work Amendment
                   </p>
 
-                  <p className="mt-1 text-xs text-blue-700/70 dark:text-blue-300">
+                  <p className="mt-1 text-xs text-muted-foreground">
 
                     {formatWorkDate(entry.date)}
 
@@ -1265,7 +1577,7 @@ function ActionRequired({
 
               </div>
 
-              <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-blue-900 dark:text-blue-200">
+              <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
 
                 {entry.reviewNote ||
                   "Your manager has requested an amendment to this work entry."}
@@ -1276,7 +1588,7 @@ function ActionRequired({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="mt-3 px-0 text-blue-700 hover:bg-transparent hover:text-blue-900 dark:text-blue-300"
+                className="mt-3 px-2 text-secondary hover:bg-transparent hover:text-secondary-dark dark:text-secondary-light"
               >
 
                 <Link
@@ -1396,9 +1708,13 @@ function RecentLeaveApplications({
 
       ) : recentRequests.length === 0 ? (
 
-        <div className="flex min-h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-6 text-center">
+        <div className="flex min-h-[155px] flex-col items-center justify-center rounded-xl border border-dashed border-border px-5 py-6 text-center">
 
-          <CalendarDays className="size-7 text-muted-foreground" />
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted">
+
+            <CalendarDays className="size-6 text-muted-foreground" />
+
+          </div>
 
           <p className="mt-3 text-sm font-semibold text-foreground">
             No leave applications
@@ -1477,7 +1793,7 @@ function RecentLeaveApplications({
                 </div>
 
                 <span
-                  className={`max-w-[40%] shrink-0 rounded-full px-2.5 py-1 text-center text-[10px] font-semibold ${status.className}`}
+                  className={`max-w-[40%] shrink-0 rounded-full border px-2.5 py-1 text-center text-[11px] font-semibold ${status.className}`}
                 >
 
                   {status.label}
@@ -1498,7 +1814,7 @@ function RecentLeaveApplications({
           asChild
           variant="ghost"
           size="sm"
-          className="px-0 text-blue-700 hover:bg-transparent hover:text-blue-900 dark:text-blue-400"
+          className="px-2 text-secondary hover:bg-transparent hover:text-secondary-dark dark:text-secondary-light"
         >
 
           <Link href="/app/leave">
@@ -1793,12 +2109,12 @@ function EmployeeDashboard() {
   // ---------------------------------------------------
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-[1680px] flex-col gap-5 px-4 py-5 sm:px-6 lg:gap-6">
+    <div className="mx-auto flex min-h-full w-full max-w-[1680px] flex-col gap-5 px-4 py-5 sm:px-6 lg:gap-6">
 
       <PageBarBreadcrumbs
         crumbs={[
           {
-            label: "User Dashboard",
+            label: "My Dashboard",
             isCurrent: true,
           },
         ]}
@@ -1806,17 +2122,13 @@ function EmployeeDashboard() {
 
       {/* TOP BAR */}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* <div className="flex flex-wrap items-center justify-between gap-3">
 
         <div>
 
-          <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             My Dashboard
-          </h2>
-
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            Your personal employee workspace
-          </p>
+          </h1>
 
         </div>
 
@@ -1842,7 +2154,7 @@ function EmployeeDashboard() {
 
         </Button>
 
-      </div>
+      </div> */}
 
       {/* ERROR MESSAGES */}
 
@@ -1892,6 +2204,12 @@ function EmployeeDashboard() {
         profile={profile}
         loading={profileLoading}
         today={today}
+        todayEntry={todayEntry}
+        onLeave={Boolean(todayLeave)}
+        ready={ready}
+        workLoading={workLoading}
+        leaveKnown={leaveKnown}
+        entries={entries}
       />
 
       {/* THREE WORK KPI CARDS */}
@@ -1965,7 +2283,7 @@ function EmployeeDashboard() {
 
       </div>
 
-    </main>
+    </div>
   );
 }
 
@@ -1981,7 +2299,7 @@ export default function UserDashboardPage() {
 
   if (isLoading) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center px-4">
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
 
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
 
@@ -1993,13 +2311,13 @@ export default function UserDashboardPage() {
 
         </div>
 
-      </main>
+      </div>
     );
   }
 
   if (!user?.userId) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center px-4">
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
 
         <Card
           surface="bordered"
@@ -2030,7 +2348,7 @@ export default function UserDashboardPage() {
 
         </Card>
 
-      </main>
+      </div>
     );
   }
 

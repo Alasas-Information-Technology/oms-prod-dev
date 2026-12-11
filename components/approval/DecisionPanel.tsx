@@ -460,7 +460,7 @@ export function DecisionPanel({
             <p className="whitespace-pre-wrap break-words">{mergedText}</p>
           </div>
         )}
-        {adviceMix && <FlexisAdviceSection mix={adviceMix} defaultOpen />}
+        {/* {adviceMix && <FlexisAdviceSection mix={adviceMix} defaultOpen />} */}
         {attrs?.scoring && (
           <div className="min-w-0 space-y-2">
             {attrs.roleText && <p className="text-sm font-medium">{attrs.roleText}</p>}

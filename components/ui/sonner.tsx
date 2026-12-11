@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
+import { X } from "lucide-react";
 import { Toaster as Sonner, ToasterProps, toast as sonnerToast } from "sonner";
 
 /** The shared notification surface mounted by the root application providers. */
@@ -62,9 +63,60 @@ function createSafeToast() {
     return sonnerToast.warning(message, safeData);
   };
 
+  /**
+   * The success of a confirmed decision. It carries more weight than a routine
+   * success: a drawn check, a success-tinted card and a timer that shows how
+   * long the record stays on screen.
+   */
+  (handler as unknown as DecisionToast).decision = (message: string, data?: { duration?: number }) => {
+    const duration = Math.max(data?.duration ?? 8000, 8000);
+
+    return sonnerToast.custom(
+      (id) => (
+        <div className="decision-toast">
+          <span aria-hidden="true" className="decision-toast-mark">
+            <svg
+              className="decision-toast-check"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2.4}
+              viewBox="0 0 24 24"
+            >
+              <path d="M5 12.5 9.5 17 19 7" pathLength={1} />
+            </svg>
+          </span>
+
+          <p className="decision-toast-text">{message}</p>
+
+          <button
+            aria-label="Dismiss notification"
+            className="decision-toast-dismiss"
+            onClick={() => sonnerToast.dismiss(id)}
+            type="button"
+          >
+            <X className="size-3.5" />
+          </button>
+
+          <span
+            aria-hidden="true"
+            className="decision-toast-timer"
+            style={{ animationDuration: `${duration}ms` }}
+          />
+        </div>
+      ),
+      { closeButton: false, duration },
+    );
+  };
+
   return handler as typeof sonnerToast;
 }
 
-const toast = createSafeToast();
+type DecisionToast = {
+  decision: (message: string, data?: { duration?: number }) => string | number;
+};
+
+const toast = createSafeToast() as typeof sonnerToast & DecisionToast;
 
 export { Toaster, toast };

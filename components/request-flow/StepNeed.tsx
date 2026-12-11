@@ -343,7 +343,7 @@ export function StepNeed({
                 <span className="text-destructive">*</span>
               </Label>
               {salaryGradeId && jobProfileSource === 'AUTO' && (
-                <Badge variant="secondary" data-testid="job-profile-auto-badge">
+                <Badge variant="default" data-testid="job-profile-auto-badge">
                   Selected automatically
                 </Badge>
               )}

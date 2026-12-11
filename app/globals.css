@@ -73,6 +73,10 @@
   --sidebar-accent: #F0EFF4;
   --sidebar-accent-foreground: var(--text-primary);
   --sidebar-ring: var(--primary);
+  --internal-nav-surface: #282c52;
+  --internal-nav-edge: #1c2042;
+  --internal-nav-foreground: #fff;
+  --internal-nav-active-foreground: #101432;
 
   /* Typography Variables */
   --text-h1: 28px;
@@ -164,6 +168,8 @@
 
   --sidebar: #0a0d11;
   --sidebar-accent: #1b232b;
+  --internal-nav-surface: var(--sidebar);
+  --internal-nav-edge: var(--sidebar-border);
 
   /* Natural Layered Elevation Shadows (Dark Mode) */
   --shadow-2xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
@@ -231,10 +237,14 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-internal-nav-surface: var(--internal-nav-surface);
+  --color-internal-nav-edge: var(--internal-nav-edge);
+  --color-internal-nav-foreground: var(--internal-nav-foreground);
+  --color-internal-nav-active-foreground: var(--internal-nav-active-foreground);
 
-  --font-display: var(--font-display);
-  --font-sans: var(--font-sans);
-  --font-ui: var(--font-ui);
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-sans: "Google Sans Flex", system-ui, sans-serif;
+  --font-ui: "Google Sans Flex", system-ui, sans-serif;
 
   /* Standard proportionate type scale */
   --text-xs: 12px;
@@ -801,6 +811,170 @@ section[data-band-height="list"]>div {
   }
 }
 
+/* A confirmation says what kind of decision is being made before the buttons. */
+.confirmation-mark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.625rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary-dark);
+}
+
+.confirmation-mark--danger {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.confirmation-dialog[data-presentation="sheet"] .confirmation-mark {
+  align-self: center;
+  margin-inline: auto;
+}
+
+.confirmation-dialog[data-tone="destructive"] {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--danger) 5%, transparent),
+    transparent 45%
+  );
+}
+
+/* Decision toast: a confirmed decision lands with more weight than a save. */
+.decision-toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(22rem, calc(100vw - 2rem));
+  max-width: 100%;
+  padding: 0.9375rem 2.5rem 1.0625rem 0.9375rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--success) 30%, var(--toast-border, var(--border)));
+  border-radius: 0.75rem;
+  background: var(--toast-surface, var(--surface));
+  box-shadow: var(--shadow-lg);
+}
+
+.decision-toast-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+
+.decision-toast-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.decision-toast-text {
+  padding-top: 0.0625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+  color: var(--text-primary);
+}
+
+.decision-toast-dismiss {
+  position: absolute;
+  top: 0.375rem;
+  inset-inline-end: 0.375rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  color: var(--muted-foreground);
+}
+
+.decision-toast-dismiss:hover {
+  color: var(--text-primary);
+  background: var(--muted);
+}
+
+.decision-toast-dismiss:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.decision-toast-timer {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  transform-origin: left center;
+  background: color-mix(in srgb, var(--success) 60%, transparent);
+  animation-name: decision-toast-timer;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes decision-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes decision-toast-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes decision-toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .decision-toast {
+    animation: decision-toast-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .decision-toast-check {
+    animation: decision-toast-check 380ms 120ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+}
+
+/* The timer is the record's lifetime, so reduced motion keeps it moving. */
+@media (prefers-reduced-motion: reduce) {
+  .decision-toast,
+  .decision-toast-check {
+    animation: none !important;
+  }
+
+  .decision-toast-check {
+    stroke-dashoffset: 0;
+  }
+
+  .decision-toast-timer {
+    animation-duration: 8s !important;
+  }
+}
+
 .app-toaster [data-sonner-toast][data-styled="true"] {
   border-radius: 0.75rem;
   box-shadow: var(--shadow-md);
@@ -853,4 +1027,155 @@ section[data-band-height="list"]>div {
 /* Security dashboard KPI tile backdrop */
 .kpi-success-tile {
   background-image: url('/images/kpi-success.svg');
+}
+
+/* Weekly work ribbon: state tint sweeps in, and the selected day panel settles. */
+@keyframes week-track-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes week-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .week-track-fill {
+    transform-origin: left center;
+    animation: week-track-fill 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .week-panel-in {
+    animation: week-panel-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Welcome banner: the week strip fills in once, left to right. */
+@keyframes banner-seg-in {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .banner-seg {
+    transform-origin: left center;
+    animation: banner-seg-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Welcome banner: one assembled entrance, then each value settles in 240ms. */
+@keyframes banner-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes banner-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes banner-swap {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes banner-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes banner-icon-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.82) rotate(-8deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .banner-rise {
+    animation: banner-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .banner-swap {
+    animation: banner-swap 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .banner-glow {
+    animation: banner-glow 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .banner-icon-settle {
+    animation: banner-icon-settle 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Reduced motion keeps the fades and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .banner-rise,
+  .banner-swap,
+  .banner-glow,
+  .banner-icon-settle {
+    animation: banner-fade 200ms ease-out both;
+    animation-delay: 0ms !important;
+  }
+
+  .banner-seg {
+    animation: none;
+  }
+}
+
+/* Own the UI face: an imported vendor sheet resets body text to the system sans. */
+html body {
+  font-family: var(--font-ui);
 }

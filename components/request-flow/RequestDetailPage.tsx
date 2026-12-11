@@ -452,7 +452,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   ) : null;
   return (
     <div
-      className="@container mx-auto w-full min-w-0 max-w-[86rem] space-y-4 px-2 py-4 text-foreground [overflow-wrap:anywhere] sm:px-5 sm:py-6"
+      className="@container mx-auto w-full min-w-0 space-y-4 px-2 py-4 text-foreground [overflow-wrap:anywhere] sm:px-5 sm:py-6"
       data-testid="request-detail-container"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
