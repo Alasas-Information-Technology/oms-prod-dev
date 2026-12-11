@@ -25,12 +25,8 @@ import {
 } from "./RequestorWorkforceDistribution";
 
 import {
-  RequestorActionRequired,
-} from "./RequestorActionRequired";
-
-import {
-  RequestorLeave,
-} from "./RequestorLeave";
+  RequestorActivity,
+} from "./RequestorActivity";
 
 import {
   REQUESTOR_SECTION,
@@ -58,7 +54,7 @@ export default function RequestorDashboard() {
   const summary = getRequestorSummary(requests);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-3.5 px-4 pb-5 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 pb-5 sm:px-6">
 
       <PageBarBreadcrumbs
         crumbs={BREADCRUMBS}
@@ -69,7 +65,9 @@ export default function RequestorDashboard() {
       <div
         className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
       >
+
         <div>
+
           <h2 className="text-xl font-semibold tracking-tight text-foreground">
             My Dashboard
           </h2>
@@ -77,24 +75,25 @@ export default function RequestorDashboard() {
           <p className="mt-1 text-xs text-muted-foreground">
             Requestor workspace
           </p>
+
         </div>
 
         <span className="text-[11px] text-muted-foreground">
           Demo data
         </span>
+
       </div>
 
-      {/* ORIGINAL WELCOME BANNER */}
+      {/* ANIMATED WELCOME BANNER */}
 
-      <div className={styles.enter}>
-        <RequestorWelcomeBanner
-          userName="Atul"
-          sectionName={section.name}
-          sectionHeadName={section.headName}
-        />
-      </div>
+      <RequestorWelcomeBanner
+        userName="Atul"
+        sectionName={section.name}
+        sectionHeadName={section.headName}
+        summary={summary}
+      />
 
-      {/* WORKFORCE AND REQUISITION KPIS */}
+      {/* KPI CARDS */}
 
       <RequestorOverview
         internalCount={section.internalCount}
@@ -103,66 +102,68 @@ export default function RequestorDashboard() {
         returnedCount={summary.returned}
       />
 
-      {/* REQUISITION OVERVIEW */}
+      {/* REQUISITION OVERVIEW AND FUNNEL */}
 
       <div
         className={`${styles.enter} ${styles.delayTwo}`}
       >
+
         <RequestorRequisitionOverview
           sectionName={section.name}
           requests={requests}
         />
-      </div>
-
-      {/* RECENT REQUISITIONS AND WORKFORCE */}
-
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-3.5 lg:grid-cols-5">
-
-        <div
-          className={`${styles.enter} ${styles.delayThree} min-w-0 lg:col-span-3`}
-        >
-          <RequestorRecentRequisitions
-            requests={requests}
-          />
-        </div>
-
-        <div
-          className={`${styles.enter} ${styles.delayFour} min-w-0 lg:col-span-2`}
-        >
-          <RequestorWorkforceDistribution
-            internalCount={section.internalCount}
-            outsourcedCount={section.outsourcedCount}
-          />
-        </div>
 
       </div>
 
-      {/* ACTION REQUIRED AND PERSONAL LEAVE */}
+      {/* COMPACT ACTIVITY AND WORKFORCE CARDS */}
 
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-3.5 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+
+        {/* LEFT: ACTION REQUIRED / MY LEAVE */}
+
+        <div
+          className={`${styles.enter} ${styles.delayThree} min-w-0`}
+        >
+
+          <RequestorActivity
+            returnedCount={summary.returned}
+            draftCount={summary.draft}
+            leaveRequests={REQUESTOR_LEAVES}
+          />
+
+        </div>
+
+        {/* RIGHT: WORKFORCE DISTRIBUTION */}
 
         <div
           className={`${styles.enter} ${styles.delayFour} min-w-0`}
         >
-          <RequestorActionRequired
-            returnedCount={summary.returned}
-            draftCount={summary.draft}
+
+          <RequestorWorkforceDistribution
+            internalCount={section.internalCount}
+            outsourcedCount={section.outsourcedCount}
           />
+
         </div>
 
-        <div
-          className={`${styles.enter} ${styles.delayFive} min-w-0`}
-        >
-          <RequestorLeave
-            requests={REQUESTOR_LEAVES}
-          />
-        </div>
+      </div>
+
+      {/* FULL-WIDTH RECENT REQUISITIONS */}
+
+      <div
+        className={`${styles.enter} ${styles.delayFive} min-w-0 w-full`}
+      >
+
+        <RequestorRecentRequisitions
+          requests={requests}
+        />
 
       </div>
 
       {/* FOOTER */}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
+
         <span>
           DIEZ Outsource Management System
         </span>
@@ -170,6 +171,7 @@ export default function RequestorDashboard() {
         <span>
           Requestor Dashboard
         </span>
+
       </div>
 
     </main>

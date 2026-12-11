@@ -4,9 +4,7 @@ import Link from "next/link";
 
 import { ChevronRight } from "lucide-react";
 
-import {
-  WidgetShell,
-} from "@/components/oms/dashboard/WidgetShell";
+import { Card } from "@/components/ui/card";
 
 import styles from "./RequestorDashboard.module.css";
 
@@ -58,69 +56,77 @@ export function RequestorWorkforceDistribution({
   ];
 
   return (
-    <WidgetShell
-      title="Workforce Distribution"
-      minHeight={0}
-      className="h-full gap-3 rounded-lg border-border/70 shadow-none"
+    <Card
+      surface="default"
+      padding="sm"
+      className="h-full min-w-0 gap-3 rounded-lg bg-card border-border/70 shadow-none hover:shadow-none"
     >
-      <div className="flex h-full flex-col gap-3">
 
-        {/* WORKFORCE CHART */}
+      {/* HEADER */}
 
-        <div className="flex flex-1 items-center justify-center py-1">
+      <div className="flex h-9 shrink-0 items-center border-b border-border/70">
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          Workforce Distribution
+        </h2>
+      </div>
+
+      {/* COMPACT HORIZONTAL LAYOUT */}
+
+      <div className="grid min-w-0 grid-cols-[100px_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-5">
+
+        {/* DONUT CHART */}
+
+        <div className="flex items-center justify-center">
 
           <svg
-            viewBox="0 0 180 140"
-            className={`${styles.chart} h-[150px] w-full max-w-[230px]`}
+            viewBox="0 0 120 120"
+            className={`${styles.chart} h-[110px] w-full max-w-[120px]`}
             role="img"
             aria-label={`${total} employees. ${internalCount} internal and ${outsourcedCount} outsourced.`}
           >
+
             <circle
-              cx="90"
-              cy="70"
+              cx="60"
+              cy="60"
               r="49"
               fill="none"
               stroke="currentColor"
-              strokeWidth="12"
+              strokeWidth="11"
               className="text-muted"
             />
 
-            {/* INTERNAL */}
-
             {internalCount > 0 && (
               <circle
-                cx="90"
-                cy="70"
+                cx="60"
+                cy="60"
                 r="49"
                 pathLength="100"
                 fill="none"
                 stroke={INTERNAL_COLOR}
-                strokeWidth="12"
+                strokeWidth="11"
                 strokeDasharray={`${internalRatio} 100`}
-                transform="rotate(-90 90 70)"
+                transform="rotate(-90 60 60)"
               />
             )}
 
-            {/* OUTSOURCED */}
-
             {outsourcedCount > 0 && (
               <circle
-                cx="90"
-                cy="70"
+                cx="60"
+                cy="60"
                 r="49"
                 pathLength="100"
                 fill="none"
                 stroke={OUTSOURCE_COLOR}
-                strokeWidth="12"
+                strokeWidth="11"
                 strokeDasharray={`${outsourcedRatio} 100`}
                 strokeDashoffset={-internalRatio}
-                transform="rotate(-90 90 70)"
+                transform="rotate(-90 60 60)"
               />
             )}
 
             <text
-              x="90"
-              y="67"
+              x="60"
+              y="59"
               textAnchor="middle"
               className="fill-foreground text-[28px] font-semibold tabular-nums"
             >
@@ -128,27 +134,29 @@ export function RequestorWorkforceDistribution({
             </text>
 
             <text
-              x="90"
-              y="83"
+              x="60"
+              y="75"
               textAnchor="middle"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-[9px]"
             >
               Total workforce
             </text>
+
           </svg>
 
         </div>
 
         {/* WORKFORCE BREAKDOWN */}
 
-        <div className="divide-y divide-border/70 border-t border-border/70">
+        <div className="min-w-0 divide-y divide-border/70">
 
           {workforce.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="group flex items-center gap-3 px-1 py-3 transition-colors duration-150 hover:bg-muted/30"
+              className="group flex min-h-12 min-w-0 items-center gap-2 rounded-sm px-1 py-2 transition-colors duration-150 hover:bg-muted/30"
             >
+
               <span
                 className="size-2.5 shrink-0 rounded-sm"
                 style={{
@@ -156,27 +164,33 @@ export function RequestorWorkforceDistribution({
                 }}
               />
 
-              <span className="min-w-0 flex-1 text-xs font-medium">
-                {item.label}
-              </span>
+              <div className="min-w-0 flex-1">
 
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {item.percentage}%
-              </span>
+                <p className="text-xs font-medium text-foreground">
+                  {item.label}
+                </p>
 
-              <span className="min-w-7 text-right text-sm font-semibold tabular-nums">
+                <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                  {item.percentage}% of workforce
+                </p>
+
+              </div>
+
+              <span className="shrink-0 text-lg font-semibold tabular-nums">
                 {item.value}
               </span>
 
               <ChevronRight
-                className="size-3.5 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
+                className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
               />
+
             </Link>
           ))}
 
         </div>
 
       </div>
-    </WidgetShell>
+
+    </Card>
   );
 }

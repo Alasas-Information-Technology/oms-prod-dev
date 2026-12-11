@@ -30,66 +30,94 @@ export function RequestorOverview({
       value: internalCount,
       description: "Internal employees",
       icon: Users,
-      valueColor: "text-foreground",
+      iconClass:
+        "bg-secondary/10 text-secondary dark:bg-secondary-light/10 dark:text-secondary-light",
     },
     {
       title: "Outsource Workforce",
       value: outsourcedCount,
-      description: "External employees",
+      description: "Outsourced employees",
       icon: ContactRound,
-      valueColor: "text-foreground",
+      iconClass:
+        "bg-secondary/10 text-secondary dark:bg-secondary-light/10 dark:text-secondary-light",
     },
     {
       title: "Pending Requisitions",
       value: pendingCount,
-      description: "Awaiting approval",
+      description:
+        pendingCount > 0
+          ? "Awaiting approval"
+          : "No pending requisitions",
       icon: ClipboardList,
-      valueColor: "text-foreground",
+      iconClass:
+        "bg-info/10 text-primary-dark",
     },
     {
       title: "Returned Requisitions",
       value: returnedCount,
-      description: "Requires attention",
-      icon: Undo2,
-      valueColor:
+      description:
         returnedCount > 0
-          ? "text-amber-700 dark:text-amber-400"
-          : "text-foreground",
+          ? "Requires your attention"
+          : "No outstanding amendments",
+      icon: Undo2,
+      iconClass:
+        returnedCount > 0
+          ? "bg-warning/10 text-foreground dark:text-warning"
+          : "bg-success/10 text-success",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {cards.map((item) => (
-        <Card
-          key={item.title}
-          padding="sm"
-          className={`${styles.kpi} min-w-0 gap-3 rounded-lg border-border/70 shadow-none`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              {item.title}
-            </span>
+    <section
+      aria-label="Requestor dashboard summary"
+      className="grid grid-cols-2 gap-4 xl:grid-cols-4"
+    >
 
-            <item.icon
-              className="size-4 shrink-0 text-muted-foreground"
-              strokeWidth={1.7}
-            />
-          </div>
+      {cards.map((card) => {
+        const Icon = card.icon;
 
-          <div className="flex flex-col gap-1">
-            <span
-              className={`text-3xl font-semibold leading-none tracking-tight tabular-nums ${item.valueColor}`}
-            >
-              {item.value.toLocaleString("en-AE")}
-            </span>
+        return (
+          <Card
+            key={card.title}
+            surface="bordered"
+            padding="sm"
+            className={`${styles.kpi} min-w-0 gap-4 rounded-2xl bg-card`}
+          >
 
-            <span className="text-[11px] text-muted-foreground">
-              {item.description}
-            </span>
-          </div>
-        </Card>
-      ))}
-    </div>
+            <div className="flex items-start justify-between gap-3">
+
+              <div
+                className={`flex size-11 items-center justify-center rounded-xl ${card.iconClass}`}
+              >
+                <Icon
+                  strokeWidth={1.8}
+                  className="size-5"
+                  aria-hidden="true"
+                />
+              </div>
+
+            </div>
+
+            <div className="min-w-0">
+
+              <p className="text-sm font-medium text-muted-foreground">
+                {card.title}
+              </p>
+
+              <p className="mt-1 break-words text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                {card.value.toLocaleString("en-AE")}
+              </p>
+
+              <p className="mt-2 text-xs text-muted-foreground">
+                {card.description}
+              </p>
+
+            </div>
+
+          </Card>
+        );
+      })}
+
+    </section>
   );
 }
