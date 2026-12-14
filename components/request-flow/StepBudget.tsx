@@ -354,7 +354,7 @@ export function StepBudget({
                                 <span>{grade.code}</span>
                                 {grade.isProfileGrade && <span className="text-xs text-muted-foreground">Profile grade</span>}
                                 {isGradeAuto && (
-                                  <Badge variant="secondary" data-testid={`auto-tag-grade-${grade.code}`}>
+                                  <Badge variant="default" data-testid={`auto-tag-grade-${grade.code}`}>
                                     Selected automatically
                                   </Badge>
                                 )}
@@ -417,7 +417,7 @@ export function StepBudget({
               <div className="flex flex-wrap items-center gap-2">
                 <label className="text-sm font-semibold text-foreground">Funding Type *</label>
                 {autoMeta?.linesAuto && !fundingTouched && fundingType && (
-                  <Badge variant="secondary" data-testid="auto-tag-funding">
+                  <Badge variant="default" data-testid="auto-tag-funding">
                     Selected automatically
                   </Badge>
                 )}
@@ -477,7 +477,7 @@ export function StepBudget({
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor={reasonHelpId + '-line'} className="text-sm font-semibold">Selected budget line</label>
                   {!linesTouched && savedBudget?.lines?.length === 1 && (savedBudget.lines[0].selectionSource === 'AUTO' || savedBudget.lines[0].source === 'AUTO') && (
-                    <Badge variant="secondary" data-testid={`auto-tag-line-${savedBudget.lines[0].code}`}>
+                    <Badge variant="default" data-testid={`auto-tag-line-${savedBudget.lines[0].code}`}>
                       Selected automatically
                     </Badge>
                   )}
@@ -500,7 +500,7 @@ export function StepBudget({
                               <span className="inline-flex flex-wrap items-center gap-1.5">
                                 <span>{l.code}</span>
                                 {!linesTouched && (l.selectionSource === 'AUTO' || l.source === 'AUTO') && (
-                                  <Badge variant="secondary" data-testid={`auto-tag-line-${l.code}`}>
+                                  <Badge variant="default" data-testid={`auto-tag-line-${l.code}`}>
                                     Selected automatically
                                   </Badge>
                                 )}

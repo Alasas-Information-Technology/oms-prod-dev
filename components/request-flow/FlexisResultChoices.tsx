@@ -77,7 +77,7 @@ function Choice({ row, pending, onPick }: { row: AdviceMixRow; pending: boolean;
 function WeightDetails({ lines }: { lines: NonNullable<AdviceMixRow['lines']> }) {
   return (
     <details className={`rounded-lg bg-muted/40 px-3 ${weightStyles.comparison}`} data-metrics="2">
-      <summary className="min-h-11 cursor-pointer py-3 font-medium">Show the six</summary>
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">Show all the KSCR Weights</summary>
       {lines.map((line) => (
         <table role="table" key={line.lineId} className="mb-3 w-full text-left text-sm tabular-nums">
           <caption className="mb-2 text-left font-medium">{line.roleText}</caption>
@@ -378,53 +378,53 @@ export function FlexisResultChoices({ advice, mix, pending, error, rowErrors, no
               {(showAllRows ? mix.rows : keyRows).map((row) => {
                 const hasProposal = !row.same && Boolean(row.flexis);
                 return (
-                <tbody role="rowgroup" key={row.paramCode} className="block border-t border-border @min-[42rem]/mix:table-row-group @min-[42rem]/mix:first-of-type:border-t-0">
-                  <tr role="row" className={`block space-y-2 px-4 py-3 @min-[42rem]/mix:table-row @min-[42rem]/mix:space-y-0 @min-[42rem]/mix:align-top ${hasProposal ? 'bg-primary-tint/25' : ''}`}>
-                    <th role="rowheader" scope="row" className="block break-words text-left font-semibold @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">{row.label}</th>
-                    <td role="cell" className="block min-w-0 [overflow-wrap:anywhere] @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">
-                      <span className="mr-1.5 text-muted-foreground @min-[42rem]/mix:hidden">You:</span>{row.yours.text}
-                      {row.yours.tag && <p className="text-xs text-muted-foreground @min-[42rem]/mix:mt-1">{row.yours.tag}</p>}
-                    </td>
-                    <td role="cell" className="block min-w-0 [overflow-wrap:anywhere] @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">
-                      <span className="mr-1.5 text-muted-foreground @min-[42rem]/mix:hidden">FLEXIS:</span>
-                      {row.flexis?.text ?? <span className="text-muted-foreground">No change proposed</span>}
-                      {row.paramCode === 'ROUTE' && row.flexis && !row.flexis.text.includes('%') && advice.recommended.fitPct != null && (
-                        <p className="mt-1 tabular-nums text-muted-foreground">{advice.recommended.fitPct}% fit</p>
-                      )}
-                      {row.flexis?.reason && <p className="mt-1 text-muted-foreground">{row.flexis.reason}</p>}
-                    </td>
-                    <td role="cell" className="block min-w-0 space-y-1 [overflow-wrap:anywhere] @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">
-                      {row.same || !row.flexis ? <p>{row.yours.text} <span className="text-xs text-muted-foreground">· Same</span></p>
-                        : <Choice row={row} pending={locked} onPick={onPick} />}
-                      {row.paramCode === 'ROUTE' && (
-                        <details>
-                          <summary className="min-h-11 cursor-pointer py-3 font-medium underline-offset-4 hover:underline">Pick another route</summary>
-                          <RadioGroup aria-label="Pick another route" value={row.pick === 'OTHER' ? finalRoute?.code ?? '' : ''} disabled={locked}
-                            onValueChange={(code) => onPick('ROUTE', 'OTHER', code)} className="gap-1">
-                            {advice.ranking.map((item) => {
-                              const disabled = Boolean(item.disabled) || isDisabled(item.code);
-                              return (
-                                <label key={item.code} className="flex min-h-11 items-center gap-2">
-                                  <RadioGroupItem value={item.code} disabled={disabled} />
-                                  <span>{item.name}{disabled ? ' · Not available here' : item.fitPct != null ? ` · ${item.fitPct}% fit` : ''}</span>
-                                </label>
-                              );
-                            })}
-                          </RadioGroup>
-                        </details>
-                      )}
-                      {row.paramCode === 'ROUTE' && row.pick === 'OTHER' && <p className="font-medium">{finalRoute?.name}</p>}
-                      {rowErrors[row.paramCode] && <p role="alert" className="text-destructive">{rowErrors[row.paramCode]}</p>}
-                    </td>
-                  </tr>
-                  {row.paramCode === 'WEIGHTS' && Boolean(row.lines?.length) && (
-                    <tr role="row" className="block @min-[42rem]/mix:table-row">
-                      <td role="cell" colSpan={4} className="block px-4 pb-3 @min-[42rem]/mix:table-cell">
-                        <WeightDetails lines={row.lines ?? []} />
+                  <tbody role="rowgroup" key={row.paramCode} className="block border-t border-border @min-[42rem]/mix:table-row-group @min-[42rem]/mix:first-of-type:border-t-0">
+                    <tr role="row" className={`block space-y-2 px-4 py-3 @min-[42rem]/mix:table-row @min-[42rem]/mix:space-y-0 @min-[42rem]/mix:align-top ${hasProposal ? 'bg-primary-tint/25' : ''}`}>
+                      <th role="rowheader" scope="row" className="block break-words text-left font-semibold @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">{row.label}</th>
+                      <td role="cell" className="block min-w-0 [overflow-wrap:anywhere] @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">
+                        <span className="mr-1.5 text-muted-foreground @min-[42rem]/mix:hidden">You:</span>{row.yours.text}
+                        {row.yours.tag && <p className="text-xs text-muted-foreground @min-[42rem]/mix:mt-1">{row.yours.tag}</p>}
+                      </td>
+                      <td role="cell" className="block min-w-0 [overflow-wrap:anywhere] @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">
+                        <span className="mr-1.5 text-muted-foreground @min-[42rem]/mix:hidden">FLEXIS:</span>
+                        {row.flexis?.text ?? <span className="text-muted-foreground">No change proposed</span>}
+                        {row.paramCode === 'ROUTE' && row.flexis && !row.flexis.text.includes('%') && advice.recommended.fitPct != null && (
+                          <p className="mt-1 tabular-nums text-muted-foreground">{advice.recommended.fitPct}% fit</p>
+                        )}
+                        {row.flexis?.reason && <p className="mt-1 text-muted-foreground">{row.flexis.reason}</p>}
+                      </td>
+                      <td role="cell" className="block min-w-0 space-y-1 [overflow-wrap:anywhere] @min-[42rem]/mix:table-cell @min-[42rem]/mix:p-4">
+                        {row.same || !row.flexis ? <p>{row.yours.text} <span className="text-xs text-muted-foreground">· Same</span></p>
+                          : <Choice row={row} pending={locked} onPick={onPick} />}
+                        {row.paramCode === 'ROUTE' && (
+                          <details>
+                            <summary className="min-h-11 cursor-pointer py-3 font-medium underline-offset-4 hover:underline">Pick another route</summary>
+                            <RadioGroup aria-label="Pick another route" value={row.pick === 'OTHER' ? finalRoute?.code ?? '' : ''} disabled={locked}
+                              onValueChange={(code) => onPick('ROUTE', 'OTHER', code)} className="gap-1">
+                              {advice.ranking.map((item) => {
+                                const disabled = Boolean(item.disabled) || isDisabled(item.code);
+                                return (
+                                  <label key={item.code} className="flex min-h-11 items-center gap-2">
+                                    <RadioGroupItem value={item.code} disabled={disabled} />
+                                    <span>{item.name}{disabled ? ' · Not available here' : item.fitPct != null ? ` · ${item.fitPct}% fit` : ''}</span>
+                                  </label>
+                                );
+                              })}
+                            </RadioGroup>
+                          </details>
+                        )}
+                        {row.paramCode === 'ROUTE' && row.pick === 'OTHER' && <p className="font-medium">{finalRoute?.name}</p>}
+                        {rowErrors[row.paramCode] && <p role="alert" className="text-destructive">{rowErrors[row.paramCode]}</p>}
                       </td>
                     </tr>
-                  )}
-                </tbody>
+                    {row.paramCode === 'WEIGHTS' && Boolean(row.lines?.length) && (
+                      <tr role="row" className="block @min-[42rem]/mix:table-row">
+                        <td role="cell" colSpan={4} className="block px-4 pb-3 @min-[42rem]/mix:table-cell">
+                          <WeightDetails lines={row.lines ?? []} />
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
                 );
               })}
             </table>

@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { AnswerKey, ExtractSuggestion, ChosenAnswer, RequestCatalog } from '@/lib/request-flow/types';
 import { ANSWER_LABELS, optionsFor } from '@/lib/request-flow/answers';
+import type { AnswerKey, ChosenAnswer, ExtractSuggestion, RequestCatalog } from '@/lib/request-flow/types';
+import { Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AiBlobWarpAvatar } from '../ui/ai-blob-warp';
+import { HaloCard, HaloCardHeader } from '../ui/halo-card';
+import { Badge } from '../ui/badge';
 
 interface FloatingSuggestionsPanelProps {
   catalog: RequestCatalog;
@@ -77,26 +80,26 @@ export function FloatingSuggestionsPanel({
         <aside
           role="region"
           aria-label="Suggestions pill"
-          className="fixed bottom-20 right-6 z-40"
+          className="fixed bottom-28 right-6 z-40"
         >
           <Button
+            size='icon-xl'
+            variant='outline'
             ref={pillRef}
             data-testid="suggestions-pill"
             aria-label={`${activeSuggestions.length} suggestions available`}
             onClick={() => setIsOpen(true)}
-            className="rounded-full shadow-lg px-4 py-2.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 flex items-center gap-2 min-h-[44px] text-sm font-semibold motion-reduce:transition-none"
+            className="rounded-full shadow-lg p-0! size-18 relative animate-accordion-down"
           >
-            <Sparkles className="w-4 h-4 text-amber-300" aria-hidden="true" />
-            <span>
-              {activeSuggestions.length} {activeSuggestions.length === 1 ? 'suggestion' : 'suggestions'}
-            </span>
+            <AiBlobWarpAvatar className="size-16 text-amber-300" aria-hidden="true" />
+            <Badge variant='destructive' className='absolute top-0 right-0 rounded-full'>{activeSuggestions.length}</Badge>
           </Button>
         </aside>
       )}
 
       {/* Floating panel / bottom sheet */}
       {isOpen && (
-        <aside
+        <HaloCard
           ref={panelRef}
           role="region"
           aria-label="Suggestions"
@@ -104,7 +107,7 @@ export function FloatingSuggestionsPanel({
           className="fixed inset-x-0 bottom-0 sm:bottom-20 sm:right-6 sm:left-auto sm:w-96 bg-card text-card-foreground border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl z-50 flex flex-col max-h-[85vh] sm:max-h-[600px] overflow-hidden motion-reduce:transition-none"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-border bg-muted/40">
+          <HaloCardHeader className="flex items-center justify-between ">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
               <h2 className="font-semibold text-sm">Suggestions ({activeSuggestions.length})</h2>
@@ -116,7 +119,7 @@ export function FloatingSuggestionsPanel({
                   size="sm"
                   variant="outline"
                   onClick={handleApplyAll}
-                  className="h-8 text-xs min-h-[36px]"
+                  className="h-8 text-xs  rounded-full"
                 >
                   Apply all
                 </Button>
@@ -124,18 +127,19 @@ export function FloatingSuggestionsPanel({
               <Button
                 data-testid="suggestions-close"
                 size="icon"
-                variant="ghost"
+                effect="ringHover"
+                variant="outline"
                 onClick={() => {
                   setIsOpen(false);
                   pillRef.current?.focus();
                 }}
                 aria-label="Close suggestions panel"
-                className="h-8 w-8 min-h-[36px] min-w-[36px]"
+                className="h-8 w-8 rounded-full"
               >
                 <X className="w-4 h-4" />
               </Button>
             </div>
-          </div>
+          </HaloCardHeader>
 
           {/* Suggestion list */}
           <div className="p-4 space-y-3 overflow-y-auto flex-1">
@@ -231,7 +235,7 @@ export function FloatingSuggestionsPanel({
               );
             })}
           </div>
-        </aside>
+        </HaloCard>
       )}
     </>
   );

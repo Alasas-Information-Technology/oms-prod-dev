@@ -7,7 +7,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescripti
 import { toast } from "@/components/ui/sonner";
 import { ConfirmProvider, useConfirm } from "./use-confirm";
 
-vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), decision: vi.fn() } }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -91,10 +91,11 @@ it("announces confirmed success only after the operation finishes", async () => 
   const user = userEvent.setup();
   render(<ConfirmProvider><DeleteButton onConfirm={() => pending} successMessage="Record deleted." /></ConfirmProvider>);
   await user.click(screen.getByRole("button", { name: "Delete record" }));
-  await user.click(await screen.findByRole("button", { name: /^Delete$/ }));
-  expect(toast.success).not.toHaveBeenCalled();
+  const confirmClick = user.click(await screen.findByRole("button", { name: /^Delete$/ }));
+  expect(toast.decision).not.toHaveBeenCalled();
   await act(async () => finish());
-  expect(toast.success).toHaveBeenCalledWith("Record deleted.");
+  await confirmClick;
+  expect(toast.decision).toHaveBeenCalledWith("Record deleted.");
 });
 
 it("reports a rejected action without showing success", async () => {
@@ -103,5 +104,5 @@ it("reports a rejected action without showing success", async () => {
   await user.click(screen.getByRole("button", { name: "Delete record" }));
   await user.click(await screen.findByRole("button", { name: /^Delete$/ }));
   await waitFor(() => expect(toast.error).toHaveBeenCalled());
-  expect(toast.success).not.toHaveBeenCalled();
+  expect(toast.decision).not.toHaveBeenCalled();
 });

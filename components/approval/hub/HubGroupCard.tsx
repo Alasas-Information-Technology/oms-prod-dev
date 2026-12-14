@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { HubGroup } from "@/lib/approval/types";
@@ -21,24 +21,29 @@ export function HubGroupCard({
   showCheckbox = false,
 }: HubGroupCardProps) {
   const [isOpen, setIsOpen] = useState(true);
+  const linesId = useId();
 
   const first = group.items[0];
-  const parentLink = first?.parent?.type === "REQUISITION" ? `/app/requests/${first.parent.id}` : first?.link;
+  const parentLink = group.parent.type === "REQUISITION" && group.items.some(item => item.subjectType === "REQUISITION_LINE")
+    ? `/app/requests/${encodeURIComponent(group.parent.id)}`
+    : null;
   const label = group.parent.code || group.title || first?.title;
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/45 px-4 py-2">
-        <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex min-h-9 min-w-0 items-center gap-2 text-left text-sm font-semibold">
-          <ChevronDown className={cn("size-4 shrink-0 motion-safe:transition-transform", !isOpen && "-rotate-90")} />
-          <span className="break-words">{label}</span>
-          <span className="text-xs font-normal text-muted-foreground">{group.totalLines} {group.totalLines === 1 ? "line" : "lines"}</span>
-        </button>
+        <h2 className="min-w-0">
+          <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? linesId : undefined} onClick={() => setIsOpen(!isOpen)} className="flex min-h-9 min-w-0 items-center gap-2 text-left text-sm font-semibold">
+            <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 motion-safe:transition-transform", !isOpen && "-rotate-90")} />
+            <span className="[overflow-wrap:anywhere]">{label}</span>
+            <span className="text-xs font-normal text-muted-foreground">{group.totalLines} {group.totalLines === 1 ? "line" : "lines"}</span>
+          </button>
+        </h2>
         <div className="flex flex-wrap items-center gap-3 text-xs">
           {group.waitingForMe > 0 && <span className="text-muted-foreground">{group.waitingForMe} awaiting you</span>}
-          {parentLink && <Link href={parentLink} className="font-medium hover:underline">Open request</Link>}
+          {parentLink && <Link href={parentLink} className="font-medium hover:underline">Open requisition<span className="sr-only"> {label}</span></Link>}
         </div>
       </div>
-      {isOpen && <div className="divide-y divide-border border-t border-border">
+      {isOpen && <div id={linesId} className="divide-y divide-border border-t border-border">
         {group.items.map(line => <HubRowCard key={line.instanceId} grouped item={line} selected={Boolean(line.myTask && selectedTaskIds.includes(line.myTask.taskId))} onToggleSelect={onToggleSelect} showCheckbox={showCheckbox} />)}
       </div>}
     </section>

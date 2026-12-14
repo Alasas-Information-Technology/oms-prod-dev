@@ -52,8 +52,8 @@ export async function getInbox(params?: InboxQueryParams): Promise<InboxResponse
 /**
  * Fetch inbox badge counts for sidebar and indicators.
  */
-export async function getInboxCounts(): Promise<InboxCounts> {
-  const response = await axios.get("/approval/inbox/counts");
+export async function getInboxCounts(signal?: AbortSignal): Promise<InboxCounts> {
+  const response = await axios.get("/approval/inbox/counts", { signal });
   return response.data?.data ?? response.data;
 }
 
@@ -186,19 +186,24 @@ export async function getHubSummary(params?: HubQueryParams, signal?: AbortSigna
 
 /**
  * Submit bulk approval decisions for up to 25 tasks.
- * Header Idempotency-Key guarantees atomic idempotent execution.
+ * The idempotency key protects each task when retrying an interrupted response.
  */
 export async function submitBulkDecision(
   input: BulkDecisionInput,
   idempotencyKey?: string,
 ): Promise<BulkDecisionResponse> {
   const key = idempotencyKey || generateUUID();
-  const response = await axios.post("/approval/tasks/bulk-decision", input, {
+  type BatchPayload = BulkDecisionResponse | {
+    results: BulkDecisionResponse["results"];
+    summary: Omit<BulkDecisionResponse, "results">;
+  };
+  const response = await axios.post<BatchPayload | { data: BatchPayload }>("/approval/tasks/bulk-decision", input, {
     headers: {
       "Idempotency-Key": key,
     },
   });
-  return response.data?.data ?? response.data;
+  const body = "data" in response.data ? response.data.data : response.data;
+  return "summary" in body ? { results: body.results, ...body.summary } : body;
 }
 
 export const getInstances = getHubInstances;

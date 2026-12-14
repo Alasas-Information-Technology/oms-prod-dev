@@ -5,6 +5,7 @@ import { VariantProps, cva } from "class-variance-authority";
 import * as React from "react";
 
 import { Icon as Iconify } from "@iconify/react";
+import { SIDEBAR_COOKIE_NAME } from "@/lib/navigation/sidebar-preference";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Separator } from "./separator";
@@ -25,7 +26,6 @@ import {
 import { useIsMobile } from "./use-mobile";
 import { cn } from "./utils";
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "240px";
 const SIDEBAR_WIDTH_MOBILE = "280px";
@@ -163,8 +163,6 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
-  overlay = false,
-  desktopExpanded,
   className,
   children,
   ...props
@@ -172,11 +170,8 @@ function Sidebar({
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
-  overlay?: boolean;
-  desktopExpanded?: boolean;
 }) {
-  const { isMobile, open, openMobile, setOpenMobile } = useSidebar();
-  const state = (desktopExpanded ?? open) ? "expanded" : "collapsed";
+  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
   if (collapsible === "none") {
     return (
@@ -232,12 +227,12 @@ function Sidebar({
         data-slot="sidebar-gap"
         className={cn(
           "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "motion-reduce:transition-none",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
             ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
-          overlay && "w-(--sidebar-width-icon)",
         )}
       />
       <div

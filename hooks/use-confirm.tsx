@@ -13,6 +13,8 @@ import {
   trackConfirmationTriggers,
 } from "@/components/ui/alert-dialog"
 import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/components/ui/utils"
+import { Loader2 } from "lucide-react"
 import { toast } from "@/components/ui/sonner"
 
 type ConfirmVariant = "default" | "destructive"
@@ -82,6 +84,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement | null>()
   const [options, setOptions] = useState<Required<ConfirmOptions>>(DEFAULTS)
+  const [pending, setPending] = useState(false)
   const onConfirmRef = useRef<(() => void | boolean | Promise<void | boolean>) | null>(null)
 
   useEffect(trackConfirmationTriggers, [])
@@ -99,20 +102,29 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   )
 
   const handleOpenChange = useCallback((next: boolean) => {
+    if (pending) return
     if (!next) onConfirmRef.current = null
     setOpen(next)
-  }, [])
+  }, [pending])
 
-  async function handleConfirm() {
+  async function handleConfirm(event?: SyntheticEvent<HTMLButtonElement>) {
+    event?.preventDefault()
     const action = onConfirmRef.current
+    if (!action) {
+      setOpen(false)
+      return
+    }
     onConfirmRef.current = null
-    setOpen(false)
-    if (!action) return
+    setPending(true)
 
     try {
       const result = await action()
-      if (result !== false && options.successMessage) toast.success(options.successMessage)
+      setPending(false)
+      setOpen(false)
+      if (result !== false && options.successMessage) toast.decision(options.successMessage)
     } catch {
+      setPending(false)
+      setOpen(false)
       toast.error("Couldn't complete the action. Try again.")
     }
   }
@@ -121,17 +133,32 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       <AlertDialog open={open} onOpenChange={handleOpenChange} anchor={anchor} tone={options.variant}>
-        <AlertDialogContent className="sm:max-w-[420px]">
+        <AlertDialogContent
+          className="sm:max-w-[420px]"
+          onEscapeKeyDown={(event) => {
+            if (pending) event.preventDefault()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{options.title}</AlertDialogTitle>
             <AlertDialogDescription>{options.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{options.cancelLabel}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{options.cancelLabel}</AlertDialogCancel>
             <AlertDialogAction
+              disabled={pending}
               onClick={handleConfirm}
-              className={options.variant === "destructive" ? buttonVariants({ variant: "destructive" }) : undefined}
+              className={cn(
+                options.variant === "destructive" && buttonVariants({ variant: "destructive" }),
+                "min-w-[7.5rem] font-semibold",
+              )}
             >
+              {pending && (
+                <Loader2
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
               {options.confirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>

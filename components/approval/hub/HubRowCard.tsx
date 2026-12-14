@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { approvalRowHref, canBulkApprove } from "./approval-row";
 import {
   Clock,
   AlertTriangle,
@@ -121,10 +122,10 @@ export function HubRowCard({
   const dueInfo = formatDueStatus(item.ageDays, item.dueAt, item.overdue);
   const summaryChips = item.summary?.chips || item.chips || [];
 
-  // Link for next action button
-  const actionHref = isActionable
-    ? `${item.link}${item.link.includes("?") ? "&" : "?"}review=1`
-    : item.link;
+  const actionHref = approvalRowHref(item);
+  const subjectLabel = item.subjectType === "REQUISITION_LINE" ? "line" : "request";
+  const actionLabel = isActionable ? `Review ${subjectLabel}` : `View ${subjectLabel}`;
+  const Title = grouped ? "h3" : "h2";
 
   const prefix = item.parent?.code && item.parent.code + " · ";
   const title = prefix && item.title.startsWith(prefix) ? item.title.slice(prefix.length) : item.title;
@@ -136,18 +137,16 @@ export function HubRowCard({
       selected && "bg-primary/5",
     )}>
       <div className="flex items-start gap-3">
-        {showCheckbox && item.myTask && onToggleSelect && (
+        {showCheckbox && item.myTask && canBulkApprove(item) && onToggleSelect && (
           <Checkbox className="mt-1" checked={selected} onCheckedChange={() => onToggleSelect(item.myTask!.taskId)} aria-label={`Select ${title}`} />
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            {!grouped && item.parent?.code && <Link href={item.link} className="font-medium text-muted-foreground hover:underline">{item.parent.code}</Link>}
+            {!grouped && item.parent?.code && <span className="font-medium text-muted-foreground">{item.parent.code}</span>}
             {getStatusBadge(item.status)}
             {item.myTask?.actingFor && <ActingForBadge actingFor={item.myTask.actingFor} />}
           </div>
-          <h3 className="mt-2 break-words text-lg font-semibold leading-snug tracking-tight">
-            <Link href={actionHref} className="hover:underline underline-offset-4">{title}</Link>
-          </h3>
+          <Title className="mt-2 break-words text-lg font-semibold leading-snug tracking-tight">{title}</Title>
           <p className="mt-1 text-sm text-muted-foreground">{item.requester.name}{item.subtitle && ` · ${item.subtitle}`}</p>
         </div>
         {item.amountMinor != null && <p className="hidden text-right font-semibold tabular-nums sm:block">{formatMinorUnits(item.amountMinor, item.currency)}</p>}
@@ -158,8 +157,8 @@ export function HubRowCard({
           {dueInfo.tone === "danger" ? <AlertTriangle className="size-3.5" /> : <Clock className="size-3.5" />}
           {dueInfo.label}
         </span>
-        <Button asChild size="sm" variant={isActionable ? "default" : "outline"}>
-          <Link href={actionHref}>{isActionable ? "Review request" : "View details"}<ChevronRight className="size-3.5" /></Link>
+        <Button asChild size="sm" variant={isActionable ? "default" : "outline"} className={isActionable ? "text-secondary-foreground dark:text-primary-foreground" : undefined}>
+          <Link href={actionHref}>{actionLabel}<span className="sr-only"> · {title}</span><ChevronRight aria-hidden="true" className="size-3.5" /></Link>
         </Button>
       </div>
       <details className="group/detail mt-2">

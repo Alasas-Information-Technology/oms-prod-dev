@@ -138,3 +138,24 @@ it('shows approval and activity loading while the request is readable', async ()
   await waitFor(() => expect(screen.queryByText('Loading approval activity…')).not.toBeInTheDocument());
   expect(screen.getByText('Approval stages unavailable.')).toBeVisible();
 });
+
+it('loads the exact sibling approval instead of the request’s default line', async () => {
+  mocks.approval.mockResolvedValue({
+    status: 'ACTIVE',
+    instanceId: 'sibling-approval',
+    route: [],
+    timeline: [],
+    summary: { title: 'Support specialist' },
+    myTask: { taskId: 'sibling-task', version: 1, allowedActions: ['APPROVE'] },
+  });
+  render(<RequestDetailPage id="fixture" requestedLineId="sibling" verifiedLineLabel="Line 2 · Support specialist" />);
+  expect(await screen.findByTestId('approver-decision-panel')).toHaveTextContent('Line 2 · Support specialist');
+  expect(mocks.approval.mock.calls).toEqual([['sibling']]);
+});
+
+it('keeps decisions unavailable for an unverified line', async () => {
+  render(<RequestDetailPage id="fixture" requestedLineId="unrelated" />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('This approval line is unavailable');
+  expect(screen.queryByTestId('approver-decision-panel')).not.toBeInTheDocument();
+  expect(mocks.approval).not.toHaveBeenCalled();
+});

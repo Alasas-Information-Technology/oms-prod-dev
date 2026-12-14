@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, usePathname } from "next/navigation";
 import {
   Search,
@@ -32,6 +32,7 @@ import { HubFilterBar, FilterBarValues } from "./hub/HubFilterBar";
 import { HubRowCard } from "./hub/HubRowCard";
 import { HubGroupCard } from "./hub/HubGroupCard";
 import { HubBulkApproveModal } from "./hub/HubBulkApproveModal";
+import { canBulkApprove } from "./hub/approval-row";
 import { HubEmptyState } from "./hub/HubEmptyState";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -171,7 +172,8 @@ export function ApprovalInboxPage() {
 
   // Bulk selection state (for mine tab)
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
-  const [isBulkModalOpen, setIsBulkModalOpen] = useState<boolean>(false);
+  const [batch, setBatch] = useState<{ reviewerId: string; items: HubInstanceRow[]; anchor: HTMLElement } | null>(null);
+  const activeQueueTab = useRef<HTMLButtonElement>(null);
 
   // Update URL helper
   const updateUrlParams = useCallback(
@@ -247,7 +249,6 @@ export function ApprovalInboxPage() {
   // Clear selections when tab or filters change
   useEffect(() => {
     setSelectedTaskIds([]);
-    setIsBulkModalOpen(false);
   }, [currentTab, currentSubjectType, currentStepKey, currentStatus, currentOverdue, currentQ, currentPage, currentFrom, currentTo, currentSort, currentGroupBy, user?.userId]);
 
   const handleTabChange = (newTab: HubTabType) => {
@@ -290,7 +291,9 @@ export function ApprovalInboxPage() {
   };
 
   const allFlattenedRows = listData?.items ?? [];
-  const allActionableTasks = allFlattenedRows.filter((item) => Boolean(item?.myTask));
+  const allActionableTasks = (currentGroupBy === "request" && listData?.groups?.length
+    ? listData.groups.flatMap(group => group.items)
+    : allFlattenedRows).filter(canBulkApprove);
   const allActionableIds = allActionableTasks.map((item) => item.myTask!.taskId);
 
   const isAllSelected =
@@ -314,7 +317,7 @@ export function ApprovalInboxPage() {
     }
   };
 
-  const selectedItemsList = allFlattenedRows.filter(
+  const selectedItemsList = allActionableTasks.filter(
     (item) => item?.myTask && selectedTaskIds.includes(item.myTask.taskId),
   );
 
@@ -343,7 +346,7 @@ export function ApprovalInboxPage() {
   const queueGrid = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,48rem),1fr))] items-start gap-3";
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+    <div className="flex w-full min-w-0 flex-col gap-4 p-4 sm:gap-6 sm:p-6 lg:p-8">
       {/* ─── Top Header (§3.2) ──────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -362,7 +365,7 @@ export function ApprovalInboxPage() {
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(18rem,18%,26rem)]">
         <section aria-label="Approval queue" className="min-w-0 space-y-4">
       {/* ─── Four Tabs (§3.1) ────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
+      <div className="grid grid-cols-2 items-center gap-1 border-b border-border pb-1 sm:flex sm:flex-wrap sm:gap-2">
         {tabs.map((tab) => {
           const isActive = currentTab === tab.id;
           const count = summaryData?.counts[tab.id];
@@ -370,23 +373,24 @@ export function ApprovalInboxPage() {
             <button
               key={tab.id}
               type="button"
+              ref={isActive ? activeQueueTab : undefined}
               aria-pressed={isActive}
               onClick={() => handleTabChange(tab.id)}
               className={cn(
-                "h-11 min-h-[44px] px-4.5 py-2.5 text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer border-b-2",
+                "flex min-h-11 min-w-0 items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-4.5",
                 isActive
-                  ? "border-primary text-primary bg-primary/[0.04] shadow-2xs font-bold"
+                  ? "border-primary text-foreground bg-primary/[0.04] shadow-2xs font-bold"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50",
               )}
             >
-              {isActive && list.isFetching && <Loader2 aria-hidden="true" className="size-3.5 motion-safe:animate-spin" />}
+              {isActive && list.isFetching && <Loader2 aria-hidden="true" className="size-3.5 shrink-0 motion-safe:animate-spin" />}
               <span>{tab.label}</span>
               {count != null && (
                 <span
                   className={cn(
-                    "text-[11px] px-2 py-0.5 rounded-full font-bold",
+                    "shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold sm:px-2",
                     isActive
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-secondary-foreground dark:text-primary-foreground"
                       : "bg-muted text-muted-foreground",
                   )}
                 >
@@ -407,14 +411,14 @@ export function ApprovalInboxPage() {
               value={searchInputValue}
               onChange={(e) => setSearchInputValue(e.target.value)}
               placeholder="Search code, title, requester..."
-              className="h-8 min-h-0 pl-9 pr-8 text-xs bg-card border-border shadow-xs"
+              className="h-9 min-h-0 pl-9 pr-10 text-xs bg-card border-border shadow-xs placeholder:text-muted-foreground"
             />
             {searchInputValue && (
               <button
                 aria-label="Clear approval search"
                 type="button"
                 onClick={() => setSearchInputValue("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -445,11 +449,11 @@ export function ApprovalInboxPage() {
               htmlFor="select-all"
               className="text-xs font-semibold text-foreground cursor-pointer select-none"
             >
-              Select all ({allActionableIds.length} actionable)
+                Select all ({allActionableIds.length} can be approved)
             </label>
 
             {selectedTaskIds.length > 0 && (
-              <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/20 font-bold">
+              <Badge variant="outline" className="text-xs bg-primary/10 text-foreground border-primary/20 font-bold">
                 {selectedTaskIds.length} selected
               </Badge>
             )}
@@ -466,8 +470,13 @@ export function ApprovalInboxPage() {
                 Clear selection
               </Button>
               <Button
-                onClick={() => setIsBulkModalOpen(true)}
-                className="h-11 min-h-[44px] px-5 gap-2 text-xs font-semibold bg-primary hover:bg-primary-dark text-primary-foreground shadow-xs cursor-pointer"
+                onClick={(event) => user?.userId && setBatch({
+                  reviewerId: user.userId,
+                  items: selectedItemsList,
+                  anchor: event.currentTarget,
+                })}
+                disabled={selectedItemsList.length === 0}
+                className="h-11 min-h-[44px] px-5 gap-2 text-xs font-semibold bg-primary hover:bg-primary-dark text-secondary-foreground dark:text-primary-foreground shadow-xs cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>Approve selected ({selectedTaskIds.length})</span>
@@ -525,7 +534,7 @@ export function ApprovalInboxPage() {
 
       {/* ─── Pagination ─────────────────────────────────────────────────────── */}
       {!list.isPlaceholderData && listData && listData.total > 0 && totalPages > 1 && (
-        <div className="flex items-center justify-between gap-4 pt-4 border-t border-border text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border text-xs text-muted-foreground">
           <div>
             Showing <strong className="text-foreground">{(currentPage - 1) * listData.pageSize + 1}</strong> to{" "}
             <strong className="text-foreground">
@@ -568,10 +577,6 @@ export function ApprovalInboxPage() {
       <HubKpiStrip
         kpis={summaryData?.kpis}
         counts={summaryData?.counts}
-        activeTab={currentTab}
-        overdueOnly={currentOverdue}
-        onSelectTab={handleTabChange}
-        onToggleOverdue={() => handleFilterChange({ overdue: !currentOverdue })}
         isLoading={summary.isPending}
       />
 
@@ -579,15 +584,18 @@ export function ApprovalInboxPage() {
       </div>
 
       {/* ─── Large Bulk Approve Modal (§3.2) ─────────────────────────────────── */}
-      <HubBulkApproveModal
-        isOpen={isBulkModalOpen}
-        onClose={() => setIsBulkModalOpen(false)}
-        selectedItems={selectedItemsList}
-        onSuccess={() => {
-          setSelectedTaskIds([]);
-          handleRefresh();
-        }}
-      />
+      {batch && batch.reviewerId === user?.userId && (
+        <HubBulkApproveModal
+          anchor={batch.anchor}
+          onClose={() => setBatch(null)}
+          onRestoreFocus={() => activeQueueTab.current?.focus({ preventScroll: true })}
+          selectedItems={batch.items}
+          onResults={() => {
+            setSelectedTaskIds([]);
+            void handleRefresh();
+          }}
+        />
+      )}
     </div>
   );
 }

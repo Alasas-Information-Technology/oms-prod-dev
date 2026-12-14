@@ -7,23 +7,34 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.goto('/app');
 });
 
-test('desktop rail expands without moving the page and keeps the right-hand account menu open', async ({ page }) => {
+test('desktop sidebar changes width only through explicit controls', async ({ page }) => {
   const rail = page.locator('[data-slot="sidebar-container"]');
   const content = page.locator('#main-content');
+  const toggle = page.getByRole('button', { name: 'Toggle internal sidebar' });
   const railWidth = async () => (await rail.boundingBox())?.width;
-  await expect.poll(railWidth).toBe(80);
+  await expect.poll(railWidth).toBe(256);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const footer = rail.getByRole('button', { name: 'User Account Menu' });
-  const contentLeft = (await content.boundingBox())?.x;
 
+  await toggle.click();
+  await expect.poll(railWidth).toBe(80);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const collapsedLeft = (await content.boundingBox())?.x ?? 0;
   const dashboard = rail.getByRole('link', { name: 'Dashboard', exact: true });
   await dashboard.focus();
-  await expect.poll(railWidth).toBe(256);
-  await content.focus();
+  await rail.hover({ position: { x: 24, y: 48 } });
   await expect.poll(railWidth).toBe(80);
 
-  await rail.hover({ position: { x: 24, y: 48 } });
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(railWidth).toBe(80);
+
+  await toggle.click();
   await expect.poll(railWidth).toBe(256);
-  expect((await content.boundingBox())?.x).toBe(contentLeft);
+  await expect.poll(async () => (await content.boundingBox())?.x ?? 0).toBeGreaterThan(collapsedLeft);
+  await rail.hover({ position: { x: 24, y: 48 } });
+  await content.hover();
+  await expect.poll(railWidth).toBe(256);
   await expect(page.locator('header').getByRole('button', { name: 'User Account Menu' })).toHaveCount(0);
   await expect(footer).toHaveCSS('height', '48px');
   await expect(footer.locator('[data-slot="avatar"]')).toHaveCSS('width', '34px');
@@ -39,14 +50,33 @@ test('desktop rail expands without moving the page and keeps the right-hand acco
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await content.hover();
+  await expect.poll(railWidth).toBe(256);
+  await toggle.press('Enter');
   await expect.poll(railWidth).toBe(80);
+});
+
+test('activating the current group from the rail opens its links', async ({ page }) => {
+  await page.goto('/app/requests');
+  const toggle = page.getByRole('button', { name: 'Toggle internal sidebar' });
+  const group = page.getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Requisitions', exact: true });
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+
+  await group.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+
+  await group.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
 });
 
 test.describe('mobile sidebar', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test('an account destination closes the navigation drawer', async ({ page }) => {
-    await page.getByRole('button', { name: 'Toggle internal sidebar' }).click();
+    await page.getByRole('button', { name: 'RASIKH navigation' }).click();
     const drawer = page.getByRole('dialog', { name: 'Sidebar' });
     await drawer.getByRole('button', { name: 'User Account Menu' }).click();
     await page.getByRole('menuitem', { name: /My Profile/ }).click();
@@ -67,6 +97,6 @@ test('sidebar keeps its blue and the toolbar uses the card surface in both theme
   await expect(toggle.locator('svg')).toBeVisible();
 
   await toolbar.getByRole('button', { name: 'Toggle theme' }).click();
-  await expect(toolbar).toHaveCSS('background-color', 'rgb(26, 26, 36)');
-  await expect(rail).toHaveCSS('background-color', 'rgb(26, 30, 56)');
+  await expect(toolbar).toHaveCSS('background-color', 'rgb(16, 19, 23)');
+  await expect(rail).toHaveCSS('background-color', 'rgb(10, 13, 17)');
 });
