@@ -1370,6 +1370,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
             currentStep={step}
             completedSteps={completedSteps}
             answers={answers}
+            budgetStatus={{
+              gradesDone:
+                currentGrades.length > 0 &&
+                !budgetProblems.some((p) => p.key === 'grades'),
+              fundingDone:
+                Boolean(currentFunding) &&
+                !budgetProblems.some(
+                  (p) => p.key === 'fundingType' || p.key === 'reason' || p.key === 'lines',
+                ),
+            }}
             summary={{
               roleName: designation?.name ?? null,
               resources,
