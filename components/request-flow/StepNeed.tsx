@@ -4,11 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Clock, MessageCircle, Search, Sparkles } from 'lucide-react';
 import { searchDesignations, readApiError } from '@/lib/request-flow/api';
 import type {
-  AnswerKey,
-  ChosenAnswer,
   ContractRoute,
   DesignationSummary,
-  ExtractSuggestion,
   RequestCatalog,
   RequestJobFamilyItem,
   RequestJobProfileItem,
@@ -30,7 +27,6 @@ import { NumberFlowInput } from '@/components/oms/requests/ui/NumberFlowInput';
 import { cn } from '@/lib/utils';
 
 interface StepNeedProps extends ProfilePresetProps {
-  editDesign?: boolean;
   catalog: RequestCatalog;
   limits: RequestLimits;
   designation: DesignationSummary | null;
@@ -54,22 +50,17 @@ interface StepNeedProps extends ProfilePresetProps {
   jdNote?: string | null;
   clearedRouteNotice?: string | null;
   step1Error?: string | null;
-
   resources: number;
   preferredRouteCode: string | null;
-  suggestions: Partial<Record<AnswerKey, ExtractSuggestion>>;
   suggestedCount: number | null;
   countTouched: boolean;
-  answers: Record<AnswerKey, ChosenAnswer | null>;
   advisorName: string;
   onPickDesignation: (designation: DesignationSummary) => void;
   onPickJobProfile?: (profile: RequestJobProfileItem, trigger: HTMLButtonElement) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
-
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
-  onAcceptSuggestion: (key: AnswerKey, suggestion: ExtractSuggestion) => void;
 }
 
 function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
@@ -98,8 +89,43 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
   return options;
 }
 
+/** Collapsible preview of the HR-maintained standard job description. */
+function StandardJdCard({ standard }: { standard: NonNullable<WizardJobDescription['standard']> }) {
+  const [expanded, setExpanded] = useState(false);
+  const fullText =
+    standard.text ??
+    [standard.summary, standard.responsibilities, standard.requirements].filter(Boolean).join('\n\n');
+  const isLong = fullText.length >= 180;
+  const shownText = isLong && !expanded ? `${fullText.slice(0, 180)}…` : fullText;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-foreground">Standard job description</span>
+        <span className="text-xs text-muted-foreground">Standard · v{standard.versionNo}</span>
+      </div>
+      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">{shownText}</p>
+      {isLong && (
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="min-h-11 px-0 text-xs"
+          data-testid="jd-show-toggle"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? (
+            <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
+          ) : (
+            <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
+          )}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function StepNeed({
-  editDesign,
   catalog,
   limits,
   designation,
@@ -138,7 +164,6 @@ export function StepNeed({
   onResourcesChange,
   onPreferredRouteChange,
 }: StepNeedProps) {
-  const [jdExpanded, setJdExpanded] = useState(false);
   const [profileSearch, setProfileSearch] = useState('');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -504,44 +529,7 @@ export function StepNeed({
                 )}
               </div>
             ) : jd?.standard ? (
-              <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3.5" data-testid="jd-standard-card">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-foreground">Standard job description</span>
-                  <span className="text-xs text-muted-foreground">Standard · v{jd.standard.versionNo}</span>
-                </div>
-                {(() => {
-                  const fullText =
-                    jd.standard.text ??
-                    [jd.standard.summary, jd.standard.responsibilities, jd.standard.requirements]
-                      .filter(Boolean)
-                      .join('\n\n');
-                  const isLong = fullText.length >= 180;
-                  const shownText = isLong && !jdExpanded ? `${fullText.slice(0, 180)}…` : fullText;
-                  return (
-                    <>
-                      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">
-                        {shownText}
-                      </p>
-                      {isLong && (
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="min-h-11 px-0 text-xs"
-                          data-testid="jd-show-toggle"
-                          onClick={() => setJdExpanded((v) => !v)}
-                        >
-                          {jdExpanded ? (
-                            <>Show less <ChevronUp className="ml-1 size-3.5" aria-hidden="true" /></>
-                          ) : (
-                            <>Show more <ChevronDown className="ml-1 size-3.5" aria-hidden="true" /></>
-                          )}
-                        </Button>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
+              <StandardJdCard standard={jd.standard} />
             ) : jd?.missingText ? (
               <p
                 role="status"
@@ -632,60 +620,30 @@ export function StepNeed({
               <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
                 {presetChips.map((num) => {
                   const isSelected = resources === num;
-                  if (editDesign) {
-                    return (
-                      <SuggestionChips
-                        key={num}
-                        label={String(num)}
-                        selected={isSelected}
-                        aria-pressed={isSelected}
-                        onClick={() => onResourcesChange(num)}
-                        className="min-h-0 px-3 py-1.5 text-xs font-semibold tabular-nums text-foreground"
-                      />
-                    );
-                  }
                   return (
-                    <button
+                    <SuggestionChips
                       key={num}
-                      type="button"
-                      onClick={() => onResourcesChange(num)}
-                      className={cn(
-                        "px-3 py-1.5 rounded-xl text-xs font-semibold tabular-nums border transition-all cursor-pointer hover:-translate-y-0.5 active:scale-95 shadow-2xs",
-                        isSelected
-                          ? "bg-primary text-primary-foreground border-primary shadow-xs scale-105"
-                          : "bg-card hover:bg-muted text-foreground border-border/80 hover:border-primary/40"
-                      )}
+                      label={String(num)}
+                      selected={isSelected}
                       aria-pressed={isSelected}
-                    >
-                      {num}
-                    </button>
+                      onClick={() => onResourcesChange(num)}
+                      className="min-h-0 px-3 py-1.5 text-xs font-semibold tabular-nums text-foreground"
+                    />
                   );
                 })}
               </div>
             )}
           </div>
 
-
           {/* AI Suggested Count if available */}
           {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
             <div className="flex items-center gap-2 pt-0.5">
-              {editDesign ? (
-                <SuggestionChips
-                  isSuggested
-                  label={`Suggested from description: ${suggestedCount} ${suggestedCount === 1 ? 'person' : 'people'}`}
-                  onClick={() => onResourcesChange(suggestedCount)}
-                  className="min-h-0 px-2.5 py-1 text-xs font-medium"
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onResourcesChange(suggestedCount)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
-                >
-                  <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>Suggested from description: {suggestedCount} {suggestedCount === 1 ? 'person' : 'people'}</span>
-                </button>
-              )}
+              <SuggestionChips
+                isSuggested
+                label={`Suggested from description: ${suggestedCount} ${suggestedCount === 1 ? 'person' : 'people'}`}
+                onClick={() => onResourcesChange(suggestedCount)}
+                className="min-h-0 px-2.5 py-1 text-xs font-medium"
+              />
             </div>
           ) : null}
 
@@ -714,19 +672,15 @@ export function StepNeed({
                 {clearedRouteNotice}
               </p>
             )}
-            {editDesign ? (
-              <div className={styles.advisor}>
-                <span className={styles.questionIcon}><Sparkles size={17} aria-hidden="true" /></span>
-                <div>
-                  <p className="text-sm font-semibold">{advisorName} route guidance</p>
-                  <p className="text-sm text-muted-foreground">
-                    Choose one of the open routes, or Not sure. {advisorName} checks it against all seven routes.
-                  </p>
-                </div>
+            <div className={styles.advisor}>
+              <span className={styles.questionIcon}><Sparkles size={17} aria-hidden="true" /></span>
+              <div>
+                <p className="text-sm font-semibold">{advisorName} route guidance</p>
+                <p className="text-sm text-muted-foreground">
+                  Choose one of the open routes, or Not sure. {advisorName} checks it against all seven routes.
+                </p>
               </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">Choose one of the open routes, or Not sure.</p>
-            )}
+            </div>
           </div>
           <CardRadioGroup
             ariaLabel="What did you have in mind"
@@ -736,7 +690,7 @@ export function StepNeed({
             idPrefix="preferred-route"
             testId="preferred-route-group"
             columns="four"
-            treatment={editDesign ? "tiles" : undefined}
+            treatment="tiles"
           />
           {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
             <div

@@ -24,7 +24,6 @@ interface StepReviewProps {
   catalog: RequestCatalog;
   answers: Record<AnswerKey, ChosenAnswer | null>;
   role?: DesignationSummary | null;
-  roleText?: string | null;
   roleName?: string | null;
   jobFamilyId?: string | null;
   profile?: JobProfileSummary | null;
@@ -45,6 +44,12 @@ interface StepReviewProps {
   onRetryReview: () => void;
   hasUnavailable: boolean;
   onEditStep: (step: number) => void;
+}
+
+function formatDuration(value?: number | null, unit?: 'WEEK' | 'MONTH' | null): string | null {
+  if (!value || !unit) return null;
+  const label = unit === 'WEEK' ? (value === 1 ? 'week' : 'weeks') : (value === 1 ? 'month' : 'months');
+  return `${value} ${label}`;
 }
 
 function answerValue(catalog: RequestCatalog, key: AnswerKey, chosen: ChosenAnswer | null) {
@@ -142,12 +147,10 @@ export function StepReview({
       ['Cost model', asked?.costModel ?? preferredRoute?.costModel, advice.recommended.costModel],
     ] satisfies ComparisonRow[] : []),
   ];
+  const formattedDuration = formatDuration(durationValue, durationUnit);
   const brainRows = BRAIN_QUESTIONS.map<ComparisonRow>((key) => {
     if (key === 'duration') {
-      const durText = durationValue && durationUnit
-        ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'week' : 'weeks') : (durationValue === 1 ? 'month' : 'months')}`
-        : answerValue(catalog, key, answers[key]);
-      return [ANSWER_LABELS[key], durText];
+      return [ANSWER_LABELS[key], formattedDuration ?? answerValue(catalog, key, answers[key])];
     }
     const val = answerValue(catalog, key, answers[key]);
     return [
@@ -166,9 +169,7 @@ export function StepReview({
     (catalog.functionalAreas ?? catalog.areas ?? []).find((a) => a.id === jobFamilyId)?.name ??
     answers.area?.label ??
     'Not specified';
-  const durationDisplay = durationValue && durationUnit
-    ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'week' : 'weeks') : (durationValue === 1 ? 'month' : 'months')}`
-    : answerValue(catalog, 'duration', answers.duration);
+  const durationDisplay = formattedDuration ?? answerValue(catalog, 'duration', answers.duration);
   const coveragePctDisplay = coverage !== null ? `${Math.floor(coverage)}% covered` : budget?.fundingType === 'UNBUDGETED' ? 'Unbudgeted' : 'Not linked';
 
   function comparison(rows: ComparisonRow[], showAdvice = false) {

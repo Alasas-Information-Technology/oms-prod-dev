@@ -302,7 +302,7 @@ export function WizardRail({
                         <span className="flex items-center justify-between gap-2">
                           <span
                             className={cn(
-                              "truncate text-sm text-forg",
+                              "truncate text-sm text-foreground",
                               isCurrent || isCompleted
                                 ? "font-semibold"
                                 : "font-medium",
@@ -325,21 +325,15 @@ export function WizardRail({
                     )}
                   </button>
 
-                  {/* Subroutes for Brain step - listed only when Brain Route is active */}
+                  {/* Subroutes for Brain step - listed only when Brain step is active */}
                   {isCurrent && step.number === 2 && (
                     <div
                       data-testid="brain-index"
                       aria-label="Brain questions index"
-                      className="mt-2 hidden space-y-1 lg:block animate-in fade-in slide-in-from-top-1 duration-200"
+                      className="mt-2 hidden space-y-1 lg:block animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none"
                     >
                       {BRAIN_QUESTIONS.map((key, idx) => {
-                        const isOptional = false;
-                        const isAnswered = Boolean(
-                          answers &&
-                          answers[key] !== null &&
-                          answers[key] !== undefined &&
-                          answers[key]?.value !== ''
-                        );
+                        const isAnswered = Boolean(answers?.[key]?.value);
                         const isActive = (activeSubroute ?? 'workType') === key;
 
                         return (
@@ -372,11 +366,6 @@ export function WizardRail({
                               <span className="truncate">
                                 {idx + 1}. {ANSWER_LABELS[key]}
                               </span>
-                              {isOptional && (
-                                <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-normal shrink-0">
-                                  (opt)
-                                </span>
-                              )}
                             </span>
                             {isAnswered && (
                               <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-700 dark:bg-emerald-600 text-white">
@@ -391,7 +380,7 @@ export function WizardRail({
 
                   {/* Sub-items for Budget step when active */}
                   {!isReviewDashboard && isCurrent && step.number === 3 && (
-                    <ul className="mt-2 hidden space-y-1.5 lg:block animate-in fade-in slide-in-from-top-1 duration-200">
+                    <ul className="mt-2 hidden space-y-1.5 lg:block animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
                       {[
                         { label: '1. Grades & cost', done: Boolean(budgetStatus?.gradesDone) },
                         { label: '2. Funding type', done: Boolean(budgetStatus?.fundingDone) },

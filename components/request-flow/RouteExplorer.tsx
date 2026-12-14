@@ -5,7 +5,7 @@ import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
 
 export function RouteExplorer() {
-  const { routes, catalog, loading, error, advisorName } = useCatalog();
+  const { routes, catalog, loading, error } = useCatalog();
   const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
 
   return (
@@ -14,11 +14,11 @@ export function RouteExplorer() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
-            href="/app/requests/start"
+            href="/app/requests"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to start</span>
+            <span>Back to requests</span>
           </Link>
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-primary" />

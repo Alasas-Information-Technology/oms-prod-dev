@@ -1,15 +1,14 @@
-"use client";
-
-import { use, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Wizard } from '@/components/request-flow/Wizard';
 
 interface EditRequestPageProps {
   params: Promise<{ id: string }>;
 }
 
-function EditRequestWizard({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params);
-  return <Wizard key={resolvedParams.id} initialDraftId={resolvedParams.id} />;
+async function EditRequestWizard({ params }: EditRequestPageProps) {
+  const { id } = await params;
+  // Draft switching must reset the wizard's local form state and save queue.
+  return <Wizard key={id} initialDraftId={id} />;
 }
 
 export default function EditRequestPage({ params }: EditRequestPageProps) {

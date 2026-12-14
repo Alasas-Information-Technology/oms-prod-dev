@@ -4,7 +4,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { StepNeed } from './StepNeed';
 import { StepBudget } from './StepBudget';
-import { emptyAnswers } from '@/lib/request-flow/answers';
 import type { RequestCatalog } from '@/lib/request-flow/types';
 
 const mockCatalog: RequestCatalog = {
@@ -85,10 +84,8 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
         jdAdditionalText=""
         resources={1}
         preferredRouteCode={null}
-        suggestions={{}}
         suggestedCount={null}
         countTouched={false}
-        answers={emptyAnswers()}
         advisorName="FLEXIS"
         onPickDesignation={vi.fn()}
         onPickJobProfile={onPickProfile}
@@ -96,7 +93,6 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
         onJdAdditionalChange={vi.fn()}
         onResourcesChange={vi.fn()}
         onPreferredRouteChange={vi.fn()}
-        onAcceptSuggestion={vi.fn()}
       />,
     );
 

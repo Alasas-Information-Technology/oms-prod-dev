@@ -2,7 +2,7 @@
 
 import { useReducedMotion } from 'motion/react';
 import { useMemo, useId, useState } from 'react';
-import { AlertTriangle, Banknote, Building2, Check, CircleAlert, Sparkles } from 'lucide-react';
+import { AlertTriangle, Banknote, Building2, CircleAlert, Sparkles } from 'lucide-react';
 import styles from './BudgetStep.module.css';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChoiceCard } from '@/components/oms/requests/ui/ChoiceCard';
@@ -29,7 +29,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
 
 interface StepBudgetProps extends ProfilePresetProps {
-  editDesign?: boolean;
   resources: number;
   roleName?: string;
   levelName?: string;
@@ -44,8 +43,6 @@ interface StepBudgetProps extends ProfilePresetProps {
   onSelectAutomaticallyAgain?: () => Promise<void>;
   autoRunning?: boolean;
 }
-
-export { formatFilsToAed, parseAedToFils } from '@/lib/request-flow/budget-cost';
 
 function BudgetDataLoading({ label }: { label: string }) {
   return (
@@ -65,7 +62,6 @@ function BudgetDataLoading({ label }: { label: string }) {
 }
 
 export function StepBudget({
-  editDesign,
   resources,
   roleName = 'Role',
   profile,
@@ -164,11 +160,15 @@ export function StepBudget({
   const hasLineSelected = Boolean(selectedLineId) || Boolean(savedBudget?.lines?.length);
   const showShortfallReason = showFundingCoverage && hasLineSelected && shortfallMinor > 0;
 
-  const gradeChartData = costCalculation.grades.map((grade) => ({
-    name: options?.grades.find((item) => item.gradeId === grade.gradeId)?.code ?? 'Saved grade',
-    minimum: grade.minCostMinor / 100,
-    maximum: grade.maxCostMinor / 100,
-  }));
+  const gradeChartData = useMemo(
+    () =>
+      costCalculation.grades.map((grade) => ({
+        name: options?.grades.find((item) => item.gradeId === grade.gradeId)?.code ?? 'Saved grade',
+        minimum: grade.minCostMinor / 100,
+        maximum: grade.maxCostMinor / 100,
+      })),
+    [costCalculation.grades, options?.grades],
+  );
   const compactAed = (value: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 
   // Notify parent of budget changes
@@ -230,16 +230,22 @@ export function StepBudget({
   return (
     <div className={styles.budget} data-testid="step-budget-container">
       <h1 data-wizard-step-heading tabIndex={-1} className="sr-only">Budget</h1>
-      {autoMeta?.active && (
+      {autoMeta?.active || onSelectAutomaticallyAgain ? (
         <div
-          role="status"
-          data-testid="budget-auto-banner"
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground"
+          role={autoMeta?.active ? 'status' : undefined}
+          data-testid={autoMeta?.active ? 'budget-auto-banner' : undefined}
+          className={
+            autoMeta?.active
+              ? 'mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground'
+              : 'mb-4 flex justify-end'
+          }
         >
-          <span className="flex items-center gap-2">
-            <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
-            <span>We filled this in from your available budget. Check it and change anything.</span>
-          </span>
+          {autoMeta?.active && (
+            <span className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
+              <span>We filled this in from your available budget. Check it and change anything.</span>
+            </span>
+          )}
           {onSelectAutomaticallyAgain && (
             <Button
               type="button"
@@ -254,22 +260,7 @@ export function StepBudget({
             </Button>
           )}
         </div>
-      )}
-      {!autoMeta?.active && onSelectAutomaticallyAgain && (
-        <div className="mb-4 flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-11"
-            disabled={autoRunning}
-            data-testid="select-auto-again-button"
-            onClick={() => setConfirmAutoOpen(true)}
-          >
-            Select automatically again
-          </Button>
-        </div>
-      )}
+      ) : null}
       {optionsError && (
         <Alert variant="destructive">
           <AlertTriangle aria-hidden="true" />
@@ -432,40 +423,17 @@ export function StepBudget({
                 ).map((ft) => {
                   const isSelected = fundingType === ft.type;
                   const testId = `funding-type-card-${ft.type}`;
-                  if (editDesign) {
-                    return (
-                      <ChoiceCard
-                        key={ft.type}
-                        title={ft.title}
-                        caption={ft.desc}
-                        icon={<span className={styles.fundingIcon}><ft.icon size={19} aria-hidden="true" /></span>}
-                        selected={isSelected}
-                        layout="stacked"
-                        onClick={() => handleFundingTypeChange(ft.type)}
-                        buttonProps={{ 'data-testid': testId, 'aria-pressed': isSelected, className: 'min-w-0 p-3.5' }}
-                      />
-                    );
-                  }
                   return (
-                    <button
+                    <ChoiceCard
                       key={ft.type}
-                      type="button"
-                      data-testid={testId}
-                      aria-pressed={isSelected}
+                      title={ft.title}
+                      caption={ft.desc}
+                      icon={<span className={styles.fundingIcon}><ft.icon size={19} aria-hidden="true" /></span>}
+                      selected={isSelected}
+                      layout="stacked"
                       onClick={() => handleFundingTypeChange(ft.type)}
-                      className={styles.fundingChoice}
-                    >
-                      <div className={styles.fundingIconRow}>
-                        <span className={styles.fundingIcon}><ft.icon size={19} aria-hidden="true" /></span>
-                        <span className={styles.choiceMark} aria-hidden="true">{isSelected && <Check size={15} />}</span>
-                      </div>
-                      <div>
-                        <div className="font-bold text-sm text-foreground flex items-center justify-between">
-                          <span>{ft.title}</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">{ft.desc}</p>
-                      </div>
-                    </button>
+                      buttonProps={{ 'data-testid': testId, 'aria-pressed': isSelected, className: 'min-w-0 p-3.5' }}
+                    />
                   );
                 })}
               </div>
@@ -554,46 +522,30 @@ export function StepBudget({
 
                 {/* Shortfall reason box & notice (Spec 16.4) */}
                 {showShortfallReason && (
-                  <div className="space-y-3 pt-2" data-testid="shortfall-reason-container">
-                    <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
-                      <p data-testid="shortfall-notice" className="font-semibold">
-                        {formatFilsToAed(shortfallMinor)} is not covered by your budget lines. Finance will be asked to allocate it.
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <label htmlFor="additional-budget-reason" className="text-sm font-semibold text-foreground">
-                        Reason for Additional Budget Request *
-                      </label>
-                      <span className="text-xs text-muted-foreground">20 to 1,000 characters</span>
-                    </div>
-                    <Textarea
-                      id="additional-budget-reason"
-                      data-testid="additional-budget-reason"
-                      aria-describedby={reasonHelpId}
-                      placeholder="Explain why additional budget is needed and how it will be funded..."
-                      value={reason}
-                      onChange={(e) => {
-                        const nextVal = e.target.value;
-                        emitChange(selectedGrades, fundingType, nextVal, selectedLineId);
-                      }}
-                      rows={4}
-                      className="resize-y min-h-[100px] text-sm"
-                    />
-                    <div id={reasonHelpId} className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>Must be at least 20 characters for Finance review.</span>
-                      <span className={reason.length >= 20 ? 'text-emerald-600' : 'text-amber-600'}>
-                        {reason.length} / 1000
-                      </span>
-                    </div>
-                  </div>
+                  <BudgetReasonField
+                    containerTestId="shortfall-reason-container"
+                    notice={
+                      <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
+                        <p data-testid="shortfall-notice" className="font-semibold">
+                          {formatFilsToAed(shortfallMinor)} is not covered by your budget lines. Finance will be asked to allocate it.
+                        </p>
+                      </div>
+                    }
+                    label="Reason for Additional Budget Request *"
+                    placeholder="Explain why additional budget is needed and how it will be funded..."
+                    reason={reason}
+                    reasonHelpId={reasonHelpId}
+                    onChange={(nextVal) => emitChange(selectedGrades, fundingType, nextVal, selectedLineId)}
+                  />
                 )}
               </div>
             )}
 
             {/* Case 2: UNBUDGETED -> Reason textarea */}
             {fundingType === 'UNBUDGETED' && (
-              <div className="space-y-3 pt-2" data-testid="unbudgeted-reason-container">
-                {autoMeta?.messageText && (
+              <BudgetReasonField
+                containerTestId="unbudgeted-reason-container"
+                notice={autoMeta?.messageText ? (
                   <div
                     role="status"
                     data-testid="auto-unbudgeted-message"
@@ -601,34 +553,13 @@ export function StepBudget({
                   >
                     {autoMeta.messageText}
                   </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <label htmlFor="additional-budget-reason" className="text-sm font-semibold text-foreground">
-                    Reason for Additional Unbudgeted Request *
-                  </label>
-                  <span className="text-xs text-muted-foreground">20 to 1,000 characters</span>
-                </div>
-                <Textarea
-                  id="additional-budget-reason"
-                  data-testid="additional-budget-reason"
-                  aria-describedby={reasonHelpId}
-                  placeholder="Explain why this role is required outside existing budget and how it will be funded..."
-                  value={reason}
-                  onChange={(e) => {
-                    const nextVal = e.target.value;
-
-                    emitChange(selectedGrades, fundingType, nextVal, selectedLineId);
-                  }}
-                  rows={4}
-                  className="resize-y min-h-[100px] text-sm"
-                />
-                <div id={reasonHelpId} className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Must be at least 20 characters for Finance review.</span>
-                  <span className={reason.length >= 20 ? 'text-emerald-600' : 'text-amber-600'}>
-                    {reason.length} / 1000
-                  </span>
-                </div>
-              </div>
+                ) : null}
+                label="Reason for Additional Unbudgeted Request *"
+                placeholder="Explain why this role is required outside existing budget and how it will be funded..."
+                reason={reason}
+                reasonHelpId={reasonHelpId}
+                onChange={(nextVal) => emitChange(selectedGrades, fundingType, nextVal, selectedLineId)}
+              />
             )}
           </Card>
 
@@ -651,8 +582,8 @@ export function StepBudget({
                   </ChartContainer>
                   <div className={styles.legend}><span>Minimum</span><span>Maximum</span></div>
                   <dl className={styles.summary} data-testid="full-cost-display">
-                    <div><dt>Total minimum</dt><dd>{editDesign ? <Amount value={fullCostMin} useCode /> : formatFilsToAed(fullCostMin)}</dd></div>
-                    <div><dt>Total maximum</dt><dd>{editDesign ? <Amount value={fullCostMax} useCode /> : formatFilsToAed(fullCostMax)}</dd></div>
+                    <div><dt>Total minimum</dt><dd><Amount value={fullCostMin} useCode /></dd></div>
+                    <div><dt>Total maximum</dt><dd><Amount value={fullCostMax} useCode /></dd></div>
                   </dl>
                 </>
               ) : <p className={styles.caption}>Select grades to compare estimated costs.</p>}
@@ -695,6 +626,53 @@ export function StepBudget({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Shared reason textarea used for both budget shortfalls and unbudgeted requests. */
+function BudgetReasonField({
+  containerTestId,
+  notice,
+  label,
+  placeholder,
+  reason,
+  reasonHelpId,
+  onChange,
+}: {
+  containerTestId: string;
+  notice?: React.ReactNode;
+  label: string;
+  placeholder: string;
+  reason: string;
+  reasonHelpId: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-3 pt-2" data-testid={containerTestId}>
+      {notice}
+      <div className="flex items-center justify-between">
+        <label htmlFor="additional-budget-reason" className="text-sm font-semibold text-foreground">
+          {label}
+        </label>
+        <span className="text-xs text-muted-foreground">20 to 1,000 characters</span>
+      </div>
+      <Textarea
+        id="additional-budget-reason"
+        data-testid="additional-budget-reason"
+        aria-describedby={reasonHelpId}
+        placeholder={placeholder}
+        value={reason}
+        onChange={(e) => onChange(e.target.value)}
+        rows={4}
+        className="resize-y min-h-[100px] text-sm"
+      />
+      <div id={reasonHelpId} className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>Must be at least 20 characters for Finance review.</span>
+        <span className={reason.length >= 20 ? 'text-emerald-600' : 'text-amber-600'}>
+          {reason.length} / 1000
+        </span>
+      </div>
     </div>
   );
 }
