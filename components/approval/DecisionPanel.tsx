@@ -72,6 +72,7 @@ interface DecisionPanelProps {
   attributes?: Record<string, unknown>;
   currentStepKey?: string;
   stepName?: string;
+  decisionSubject?: string;
   currentUserId?: string;
   autoFocusComment?: boolean;
   onDecisionComplete?: () => void;
@@ -97,6 +98,7 @@ export function DecisionPanel({
   attributes,
   currentStepKey,
   stepName,
+  decisionSubject,
   currentUserId,
   autoFocusComment = false,
   onDecisionComplete,
@@ -388,6 +390,7 @@ export function DecisionPanel({
             <h2 className="text-base font-semibold text-foreground tracking-tight">
               {financeWorkspace ? "Finance budget allocation" : compact ? "Your decision" : "Reviewer Decision Panel"}
             </h2>
+            {decisionSubject && <p className="mt-1 break-words text-sm font-medium text-foreground">{decisionSubject}</p>}
             {!compact && <p className="text-xs text-muted-foreground">
               Please review the requisition details and submit your formal mandate decision.
             </p>}

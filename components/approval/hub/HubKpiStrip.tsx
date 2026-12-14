@@ -9,26 +9,17 @@ import {
   Timer,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HubKpis, HubTabCounts, HubTabType } from "@/lib/approval/types";
-import { cn } from "@/lib/utils";
+import { HubKpis, HubTabCounts } from "@/lib/approval/types";
 
 interface HubKpiStripProps {
   kpis?: HubKpis | null;
   counts?: HubTabCounts | null;
-  activeTab: HubTabType;
-  overdueOnly: boolean;
-  onSelectTab: (tab: HubTabType) => void;
-  onToggleOverdue: () => void;
   isLoading?: boolean;
 }
 
 export function HubKpiStrip({
   kpis,
   counts,
-  activeTab,
-  overdueOnly,
-  onSelectTab,
-  onToggleOverdue,
   isLoading,
 }: HubKpiStripProps) {
   if (isLoading && !kpis) {
@@ -40,6 +31,8 @@ export function HubKpiStrip({
       </div>
     );
   }
+
+  if (!kpis && !counts) return null;
 
   const waitingForMeCount = counts?.mine ?? kpis?.waitingForMe ?? 0;
   const overdueCount = kpis?.overdue ?? 0;
@@ -64,9 +57,6 @@ export function HubKpiStrip({
       value: waitingForMeCount,
       icon: Inbox,
       tone: "primary" as const,
-      active: activeTab === "mine" && !overdueOnly,
-      onClick: () => onSelectTab("mine"),
-      subtext: "Tasks requiring my decision",
     },
     {
       id: "overdue",
@@ -74,9 +64,6 @@ export function HubKpiStrip({
       value: overdueCount,
       icon: AlertTriangle,
       tone: overdueCount > 0 ? ("danger" as const) : ("neutral" as const),
-      active: overdueOnly,
-      onClick: onToggleOverdue,
-      subtext: overdueCount > 0 ? "Action required past SLA" : "Within deadline",
     },
     {
       id: "progress",
@@ -84,9 +71,6 @@ export function HubKpiStrip({
       value: inProgressCount,
       icon: Clock,
       tone: "info" as const,
-      active: activeTab === "progress" && !overdueOnly,
-      onClick: () => onSelectTab("progress"),
-      subtext: "Active in workflow",
     },
     {
       id: "approved",
@@ -94,9 +78,6 @@ export function HubKpiStrip({
       value: approvedCount,
       icon: CheckCircle2,
       tone: "success" as const,
-      active: false,
-      onClick: () => onSelectTab("completed"),
-      subtext: "Fully approved items",
     },
     {
       id: "rejected",
@@ -104,9 +85,6 @@ export function HubKpiStrip({
       value: rejectedCount,
       icon: XCircle,
       tone: "muted" as const,
-      active: false,
-      onClick: () => onSelectTab("completed"),
-      subtext: "Declined or closed",
     },
     {
       id: "turnaround",
@@ -114,8 +92,6 @@ export function HubKpiStrip({
       value: `${turnaroundDays}d`,
       icon: Timer,
       tone: "accent" as const,
-      active: false,
-      subtext: "Calendar days to decide",
     },
   ];
 
@@ -128,25 +104,15 @@ export function HubKpiStrip({
         <section key={title}>
           <h2 className="mb-2 text-sm font-semibold">{title}</h2>
           <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {metrics.map((metric) => {
-              const Row = metric.onClick ? "button" : "div";
-              return (
-                <Row
-                  key={metric.id}
-                  onClick={metric.onClick}
-                  title={metric.subtext}
-                  className={cn(
-                    "flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm",
-                    metric.onClick && "hover:bg-muted/60 focus-visible:outline-offset-[-3px]",
-                    metric.active && "bg-primary/5 font-semibold",
-                  )}
-                >
-                  <span className={cn("grid size-7 shrink-0 place-items-center rounded-md", iconTones[metric.tone])}><metric.icon aria-hidden="true" className="size-4" /></span>
-                  <span>{metric.label}</span>
-                  <strong className="ml-auto text-lg font-semibold tabular-nums">{metric.value}</strong>
-                </Row>
-              );
-            })}
+            {metrics.map(metric => (
+              <div key={metric.id} className="flex items-center gap-3 px-4 py-3.5 text-sm">
+                <span className={`grid size-7 shrink-0 place-items-center rounded-md ${iconTones[metric.tone]}`}>
+                  <metric.icon aria-hidden="true" className="size-4" />
+                </span>
+                <span>{metric.label}</span>
+                <strong className="ml-auto text-lg font-semibold tabular-nums">{metric.value}</strong>
+              </div>
+            ))}
           </div>
         </section>
       ))}

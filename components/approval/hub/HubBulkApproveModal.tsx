@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { v4 as uuid } from "uuid";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -13,191 +14,159 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { HubInstanceRow } from "@/lib/approval/types";
+import type { BulkDecisionTaskResult, HubInstanceRow } from "@/lib/approval/types";
 import { submitBulkDecision } from "@/lib/approval/api";
-import { toast } from "sonner";
+import { approvalRowHref, canBulkApprove } from "./approval-row";
 
 interface HubBulkApproveModalProps {
-  isOpen: boolean;
+  anchor: HTMLElement;
   onClose: () => void;
   selectedItems: HubInstanceRow[];
-  onSuccess: () => void;
+  onResults: () => void;
+  onRestoreFocus: () => void;
 }
 
-function formatMinorUnits(amountMinor?: number | null, currency = "AED"): string {
-  if (amountMinor === null || amountMinor === undefined) return "—";
-  const main = amountMinor / 100;
-  return `${currency} ${main.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const outcomes = {
+  OK: "Approved",
+  TASK_CHANGED: "Changed since selection",
+  NOT_ALLOWED: "Could not approve",
+} satisfies Record<BulkDecisionTaskResult["status"], string>;
+
+function formatMinorUnits(amountMinor: number, currency: string) {
+  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amountMinor / 100);
 }
 
-export function HubBulkApproveModal({
-  isOpen,
-  onClose,
-  selectedItems,
-  onSuccess,
-}: HubBulkApproveModalProps) {
+export function HubBulkApproveModal({ anchor, onClose, selectedItems, onResults, onRestoreFocus }: HubBulkApproveModalProps) {
   const [comment, setComment] = useState("");
+  const [results, setResults] = useState<BulkDecisionTaskResult[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(false);
+  const [attemptKey, setAttemptKey] = useState<string | null>(null);
+  const submitting = useRef(false);
 
-  const taskIds = selectedItems
-    .map((item) => item.myTask?.taskId)
-    .filter((id): id is string => Boolean(id));
+  const items = selectedItems.filter(canBulkApprove);
+  const resultsByTask = new Map(results.map(result => [result.taskId, result.status]));
+  const pendingIds = items.flatMap(({ myTask }) => myTask && !resultsByTask.has(myTask.taskId) ? [myTask.taskId] : []);
+  const confirmed = items.length - pendingIds.length;
+  const approved = results.filter(result => result.status === "OK").length;
+  const attempted = attemptKey !== null;
+  const canSubmit = pendingIds.length > 0 && pendingIds.length <= 25;
+  const totals = new Map<string, number>();
+  for (const item of items) {
+    if (item.amountMinor == null) continue;
+    const currency = item.currency || "AED";
+    totals.set(currency, (totals.get(currency) ?? 0) + item.amountMinor);
+  }
 
-  const totalAmountMinor = selectedItems.reduce(
-    (sum, item) => sum + (item.amountMinor || 0),
-    0,
-  );
-
-  const handleSubmit = async () => {
-    if (taskIds.length === 0) return;
-    if (taskIds.length > 25) {
-      toast.error("Bulk approval limit is 25 items at a time.");
-      return;
-    }
-
+  async function handleSubmit() {
+    if (submitting.current || !canSubmit) return;
+    submitting.current = true;
+    const key = attemptKey ?? uuid();
+    setAttemptKey(key);
     setIsSubmitting(true);
+    setError(false);
     try {
-      const res = await submitBulkDecision({
-        taskIds,
-        action: "APPROVE",
-        comment: comment.trim() || undefined,
-      });
-
-      if (res.succeeded > 0) {
-        toast.success(`Successfully approved ${res.succeeded} of ${res.total} requests.`);
-      }
-
-      if (res.failed > 0) {
-        const changedCount = res.results.filter((r) => r.status === "TASK_CHANGED").length;
-        if (changedCount > 0) {
-          toast.warning(`${changedCount} task(s) had already changed or been decided by another user.`);
-        } else {
-          toast.error(`${res.failed} task(s) could not be approved.`);
-        }
-      }
-
-      setComment("");
-      onSuccess();
-      onClose();
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message || "Failed to execute bulk approval.",
+      const response = await submitBulkDecision(
+        { taskIds: pendingIds, action: "APPROVE", comment: comment.trim() || undefined },
+        key,
       );
+      const submitted = new Set(pendingIds);
+      const received = response.results.filter(result => submitted.delete(result.taskId));
+      setResults(previous => [...previous, ...received]);
+      setError(submitted.size > 0);
+      onResults();
+    } catch {
+      setError(true);
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
-  };
+  }
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
-      <AlertDialogContent className="sm:w-[min(30rem,calc(100vw-1.5rem))] max-w-2xl p-6 gap-5 bg-card border-border shadow-xl">
-        <AlertDialogHeader className="gap-1.5">
-          <div className="flex items-center gap-2 text-primary font-bold">
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <AlertDialogTitle className="text-lg font-bold font-display">
-              Bulk Approve Requisitions ({selectedItems.length})
-            </AlertDialogTitle>
-          </div>
-          <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">
-            Review the selected requisition lines below. All {selectedItems.length} tasks will be approved atomically in your queue. Rejection or send-back decisions must be performed individually.
+    <AlertDialog anchor={anchor} open onOpenChange={(open) => !open && !isSubmitting && onClose()}>
+      <AlertDialogContent
+        className="max-h-[min(90dvh,48rem)] overflow-y-auto sm:w-[min(32rem,calc(100vw-2rem))]"
+        onCloseAutoFocus={(event) => {
+          if (anchor.isConnected) return;
+          event.preventDefault();
+          onRestoreFocus();
+        }}
+      >
+        <AlertDialogHeader>
+          <AlertDialogTitle>{attempted ? "Batch approval results" : `Approve ${items.length} selected tasks`}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {attempted
+              ? "Review the outcome for each task below."
+              : "Each task is decided separately. You’ll see which approvals succeeded and which need another look."}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {/* Selected Items Scrollable List */}
-        <div className="flex flex-col gap-2 max-h-60 overflow-y-auto p-1 pr-2 rounded-md border border-border bg-background/50">
-          {selectedItems.map((item) => (
-            <div
-              key={item.instanceId}
-              className="flex items-center justify-between gap-3 p-2.5 rounded-md border border-border bg-card text-xs shadow-2xs"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                {item.parent?.code && (
-                  <Badge variant="outline" className="font-bold text-[11px] shrink-0 border-border">
-                    {item.parent.code}
-                  </Badge>
-                )}
-                <div className="flex flex-col min-w-0">
-                  <span className="font-semibold text-foreground truncate">{item.title}</span>
-                  <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 truncate">
-                    <span>{item.requester.name}</span>
-                    {item.subtitle && (
-                      <>
-                        <span>·</span>
-                        <span>{item.subtitle}</span>
-                      </>
-                    )}
-                  </span>
+        {attempted && (
+          <p role="status" className="text-sm font-medium">
+            {isSubmitting ? "Submitting approvals…" : `${approved} approved · ${confirmed - approved} need review · ${pendingIds.length} unconfirmed`}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-foreground">
+            Some outcomes couldn’t be confirmed. Retry unconfirmed tasks to recover their results.
+          </p>
+        )}
+
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {items.map(item => {
+            const status = resultsByTask.get(item.myTask!.taskId);
+            const reviewLabel = item.subjectType === "REQUISITION_LINE" ? "Review line" : "Review request";
+            return (
+              <li key={item.instanceId} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 py-2.5 text-sm">
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <p className="font-semibold">{item.title}</p>
+                  <p className="text-xs text-muted-foreground">{item.requester.name}{item.subtitle && ` · ${item.subtitle}`}</p>
+                  {status && status !== "OK" && (
+                    <Link href={approvalRowHref(item)} aria-label={`${reviewLabel} · ${item.title}`} className="mt-1 inline-flex min-h-8 items-center font-medium underline underline-offset-4">
+                      {reviewLabel}
+                    </Link>
+                  )}
                 </div>
-              </div>
+                <div className="text-right text-xs">
+                  {item.amountMinor != null && <p className="font-medium tabular-nums">{formatMinorUnits(item.amountMinor, item.currency || "AED")}</p>}
+                  {attempted && <p className="mt-1 font-semibold">{status ? outcomes[status] : isSubmitting ? "Submitting" : "Unconfirmed"}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
 
-              <div className="text-right shrink-0 font-bold text-foreground">
-                {formatMinorUnits(item.amountMinor, item.currency)}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Total Cost Summary */}
-        <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border text-xs">
-          <span className="font-semibold text-muted-foreground">Total Commitment for Selection:</span>
-          <span className="text-sm font-bold text-foreground font-display">
-            {formatMinorUnits(totalAmountMinor, selectedItems[0]?.currency || "AED")}
-          </span>
-        </div>
-
-        {/* Shared Justification Comment */}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="bulk-comment" className="text-xs font-semibold text-foreground">
-            Approval Comment <span className="text-muted-foreground font-normal">(Shared across all tasks, optional)</span>
-          </Label>
-          <Textarea
-            id="bulk-comment"
-            placeholder="e.g., Reviewed against departmental budget allocations and ratified."
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            disabled={isSubmitting}
-            maxLength={1000}
-            rows={3}
-            className="text-xs bg-card dark:bg-background border-border resize-none"
-          />
-          <div className="flex justify-end text-[11px] text-muted-foreground">
-            {comment.length} / 1000 characters
+        {!attempted && totals.size > 0 && (
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+            <span className="text-muted-foreground">Total commitment</span>
+            <strong className="tabular-nums">{[...totals].map(([currency, amount]) => formatMinorUnits(amount, currency)).join(" · ")}</strong>
           </div>
-        </div>
+        )}
 
-        {/* AlertDialog Footer with 44px Controls */}
-        <AlertDialogFooter className="gap-2 sm:gap-2 pt-2 border-t border-border/60">
-          <Button data-confirm-cancel=""
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="h-11 min-h-[44px] px-5 text-xs font-medium border-border"
-          >
-            Cancel
-          </Button>
+        {!attempted && (
+          <div className="space-y-2">
+            <Label htmlFor="bulk-comment">Approval comment <span className="font-normal text-muted-foreground">(optional)</span></Label>
+            <Textarea id="bulk-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={1000} rows={3} />
+            <p className="text-xs text-muted-foreground">Applies to each task in this batch.</p>
+          </div>
+        )}
 
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting || taskIds.length === 0}
-            className="h-11 min-h-[44px] px-6 text-xs font-semibold bg-primary hover:bg-primary-dark text-primary-foreground gap-2"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Approving {selectedItems.length} items...</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Confirm Approval ({selectedItems.length})</span>
-              </>
-            )}
+        <AlertDialogFooter>
+          <Button data-confirm-cancel="" type="button" size="lg" variant="outline" onClick={onClose} disabled={isSubmitting}>
+            {attempted ? "Close" : "Cancel"}
           </Button>
+          {canSubmit && (
+            <Button
+              type="button"
+              size="lg"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className="text-secondary-foreground dark:text-primary-foreground"
+            >
+              {isSubmitting ? "Approving…" : attempted ? `Retry unconfirmed (${pendingIds.length})` : `Approve ${items.length} tasks`}
+            </Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
