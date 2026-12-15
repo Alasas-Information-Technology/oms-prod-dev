@@ -26,7 +26,7 @@ import { NewBatchDialog } from "@/components/sourcing/NewBatchDialog";
 import { CloseCollectionDialog } from "@/components/sourcing/CloseCollectionDialog";
 import { CancelCaseDialog } from "@/components/sourcing/CancelCaseDialog";
 import { ReassignCaseDialog } from "@/components/sourcing/ReassignCaseDialog";
-import { SourcingCvsTab } from "@/components/sourcing/SourcingCvsTab";
+import { RankedCandidatesTab } from "@/components/selection/RankedCandidatesTab";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -548,7 +548,7 @@ function SourcingCaseDetailContent({ params }: PageProps) {
             )}
           >
             <FileText className="size-3.5" />
-            <span>CVs</span>
+            <span>Candidates</span>
             <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
               ({activeCvCount})
             </span>
@@ -910,7 +910,7 @@ function SourcingCaseDetailContent({ params }: PageProps) {
       {/* CVs Tab Content (S5) */}
       {activeTab === "cvs" && permissions.canViewCvs && (
         <div className="space-y-6">
-          <SourcingCvsTab caseId={caseInfo.caseId} />
+          <RankedCandidatesTab key={caseInfo.caseId} caseId={caseInfo.caseId} lineId={caseInfo.lineId} />
         </div>
       )}
 
