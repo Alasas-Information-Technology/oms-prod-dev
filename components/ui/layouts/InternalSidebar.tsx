@@ -33,6 +33,7 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { getInboxCounts } from "@/lib/approval";
+import { departmentGroupsKey, listDepartmentGroups } from "@/lib/api/vendor-groups";
 import { requestsApi } from "@/lib/requisition/requests-api";
 import AccountDropdown from "./AccountDropdown";
 import { InternalHeaderUtilities } from "./InternalHeader";
@@ -205,9 +206,15 @@ export function InternalSidebar() {
   }, [user, personaTick, mounted]);
 
   // Compute filtered nav groups based on RBAC rules (Part 2.1 & 2.2)
+  const groupsAccess = useQuery({
+    queryKey: [...departmentGroupsKey, userContext.userId],
+    queryFn: listDepartmentGroups,
+    enabled: mounted && Boolean(user && userContext.userId),
+    retry: false,
+  });
   const navGroups: InternalNavGroup[] = React.useMemo(() => {
-    return getFilteredNavGroups(userContext);
-  }, [userContext]);
+    return getFilteredNavGroups({ ...userContext, canViewDepartmentVendors: groupsAccess.isSuccess });
+  }, [userContext, groupsAccess.isSuccess]);
 
   // Compute strictly ONE active leaf URL across the entire application hierarchy (Part 6)
   const activeUrl = React.useMemo(() => {

@@ -66,6 +66,7 @@ export interface InternalNavGroup {
 }
 
 export interface NavUserContext {
+  canViewDepartmentVendors?: boolean;
   userId?: string;
   username?: string;
   roles: string[];
@@ -1011,6 +1012,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
     id: "group-settings",
     groupLabel: "Settings",
     isPermitted: (ctx) =>
+      Boolean(ctx.canViewDepartmentVendors) ||
       isSuperAdmin(ctx) ||
       userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER", "EXECUTIVE", "MANAGER"]) ||
       userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
@@ -1098,6 +1100,11 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
                 ctx.permissions,
                 "EMPLOYEE_FILES_ADMIN"
               ),
+          },
+          {
+            id: "sub-department-vendors",
+            title: "Department vendors",
+            url: "/app/settings/department-vendors",
           },
           {
             id: "sub-vendor-documents-settings",
@@ -1278,6 +1285,7 @@ export function getFilteredNavGroups(
       if (item.items && item.items.length > 0) {
         const visibleSubItems = item.items.filter(
           (sub) => {
+            if (sub.id === "sub-department-vendors" && !context.canViewDepartmentVendors) return false;
             if (isSuper) return true;
 
             if (
