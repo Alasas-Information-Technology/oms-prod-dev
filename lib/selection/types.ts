@@ -64,3 +64,45 @@ export interface SimilarCandidate extends CandidateIdentity {
   similarityText: string;
   possibleCopy: boolean;
 }
+
+export interface RatedLevel {
+  level: number;
+  label: string;
+  scorePct: number;
+}
+
+export interface PillarChange {
+  historyId?: string;
+  changedByName?: string | null;
+  changedBy?: string;
+  oldScorePct: number | null;
+  newScorePct: number | null;
+  reason: string;
+  changedAt: string;
+}
+
+export interface EvidencePillar extends CvPillar {
+  aiLevelText?: string | null;
+  ruleNote?: string | null;
+  levels?: RatedLevel[];
+  history?: PillarChange[];
+  canChange?: boolean;
+  suggestedRelevanceText?: string | null;
+}
+
+export interface CandidateEvidenceRead {
+  candidateId?: string;
+  candidateRef?: string;
+  fullName?: string;
+  evaluationId?: string | null;
+  card?: CvExplanation | null;
+  cvScores?: EvidencePillar[];
+  credentials?: { credentialId: string; rawName: string; certification?: { name: string }; issuedDate?: string | null; expiryDate?: string | null }[];
+  experience?: {
+    experienceId: string; employer?: string | null; title?: string | null; startDate?: string | null; endDate?: string | null;
+    years?: number | null; relevanceCode?: string | null; relevanceText?: string | null; suggestedRelevanceText?: string | null; verificationStatus?: string;
+  }[];
+  skills?: { name: string; years?: number | null }[];
+  flags?: { flagId?: string; text: string }[];
+  canEdit?: boolean;
+}

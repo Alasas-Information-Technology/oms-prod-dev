@@ -1,5 +1,5 @@
 import api from "@/lib/api/axios";
-import type { RankedCandidates, SimilarCandidate } from "./types";
+import type { CandidateEvidenceRead, RankedCandidates, SimilarCandidate } from "./types";
 
 export function candidateEvidenceHref(caseId: string, candidateId: string) {
   return `/app/sourcing/${encodeURIComponent(caseId)}/candidates/${encodeURIComponent(candidateId)}/evidence`;
@@ -30,4 +30,21 @@ export async function downloadSelection(lineId: string, format: "xlsx" | "pdf") 
   link.download = name.split(/[\\/]/).at(-1) || `ranked-candidates.${format}`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function getCandidateEvidence(candidateId: string, signal?: AbortSignal) {
+  const response = await api.get<CandidateEvidenceRead>(`/selection/candidates/${encodeURIComponent(candidateId)}/evidence`, { signal });
+  return response.data;
+}
+
+export async function changeRatedPillar(evaluationId: string, pillarCode: string, input: { level: number; reason?: string }) {
+  await api.put(`/selection/evaluations/${encodeURIComponent(evaluationId)}/pillars/${encodeURIComponent(pillarCode)}`, input);
+}
+
+export async function scoreAgain(candidateId: string) {
+  await api.post(`/selection/candidates/${encodeURIComponent(candidateId)}/score-again`);
+}
+
+export async function updateExperienceRelevance(experienceId: string, relevanceCode: string, verificationStatus: string) {
+  await api.put(`/selection/experience/${encodeURIComponent(experienceId)}`, { relevanceCode, verificationStatus });
 }

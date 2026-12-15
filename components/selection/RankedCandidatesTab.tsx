@@ -3,12 +3,11 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import api from "@/lib/api/axios";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SourcingCvsTab } from "@/components/sourcing/SourcingCvsTab";
-import { candidateEvidenceHref, downloadSelection, getRankedCandidates, getSimilarCandidates } from "@/lib/selection/api";
-import type { CvPillar, RankedCandidate } from "@/lib/selection/types";
+import { candidateEvidenceHref, downloadSelection, getCandidateEvidence, getRankedCandidates, getSimilarCandidates } from "@/lib/selection/api";
+import type { RankedCandidate } from "@/lib/selection/types";
 import { CandidateEvidenceQuotes } from "./CandidateEvidenceQuotes";
 
 const panels = ["Show evidence", "Scores", "Details"] as const;
@@ -37,7 +36,7 @@ function CandidateCard({ item, caseId }: { item: RankedCandidate; caseId: string
   });
   const evidence = useQuery({
     queryKey: ["selection", "card-evidence", item.candidateId],
-    queryFn: async ({ signal }) => (await api.get<{ cvScores?: CvPillar[] }>(`/selection/candidates/${encodeURIComponent(item.candidateId)}/evidence`, { signal })).data.cvScores ?? [],
+    queryFn: async ({ signal }) => (await getCandidateEvidence(item.candidateId, signal)).cvScores ?? [],
     enabled: panel === "Show evidence" && !item.pillars?.some(pillar => pillar.evidence?.length),
     retry: false,
   });

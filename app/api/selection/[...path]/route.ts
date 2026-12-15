@@ -7,11 +7,20 @@ const allowedReads = [
   /^lines\/[^/]+\/export$/,
 ];
 
-export async function GET(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+type SelectionContext = { params: Promise<{ path: string[] }> };
+const allowedRoutes: Record<string, RegExp[]> = {
+  GET: allowedReads,
+  POST: [/^candidates\/[^/]+\/score-again$/],
+  PUT: [/^evaluations\/[^/]+\/pillars\/[^/]+$/, /^experience\/[^/]+$/],
+};
+
+async function forward(request: NextRequest, context: SelectionContext) {
   const { path } = await context.params;
   const destination = path.map(encodeURIComponent).join("/");
-  if (!allowedReads.some(pattern => pattern.test(destination))) {
+  if (!allowedRoutes[request.method]?.some(pattern => pattern.test(destination))) {
     return NextResponse.json({ message: "Selection route not found" }, { status: 404 });
   }
   return proxyToBackend(request, `/api/v1/selection/${destination}`);
 }
+
+export { forward as GET, forward as POST, forward as PUT };

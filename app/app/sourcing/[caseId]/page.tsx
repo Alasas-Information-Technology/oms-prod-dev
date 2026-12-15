@@ -160,7 +160,7 @@ function SourcingCaseDetailContent({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null);
 
   // Active tab: "vendors" | "cvs" | "activity"
-  const [activeTab, setActiveTab] = useState<"vendors" | "cvs" | "activity">("vendors");
+  const [activeTab, setActiveTab] = useState<"vendors" | "cvs" | "activity">(searchParams.get("tab") === "candidates" ? "cvs" : "vendors");
 
   // Dialogs
   const [inviteDialogOpen, setInviteDialogOpen] = useState<boolean>(initialAction === "invite");
