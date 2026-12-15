@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { JobFamilyScoring, scoringStateLabels } from "@/components/oms/settings/job-families/JobFamilyScoring";
+import { JobFamilyCriteria } from "@/components/oms/settings/job-families/JobFamilyCriteria";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pencil, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
@@ -334,9 +335,10 @@ export default function KscrJobFamiliesPage() {
           </SheetHeader>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="px-4">
-            <TabsList aria-label="Job family settings">
+            <TabsList aria-label="Job family settings" className="h-auto flex-wrap">
               <TabsTrigger value="details" className="min-h-11">Details</TabsTrigger>
-              <TabsTrigger value="scoring" className="min-h-11">Scoring</TabsTrigger>
+              <TabsTrigger value="scoring" className="min-h-11">Weights</TabsTrigger>
+              <TabsTrigger value="criteria" className="min-h-11">Scoring criteria</TabsTrigger>
             </TabsList>
             <TabsContent value="details">
           {detailLoading ? (
@@ -494,6 +496,9 @@ export default function KscrJobFamiliesPage() {
                   ))}
                 />
               )}
+            </TabsContent>
+            <TabsContent value="criteria">
+              {editingFamily && <JobFamilyCriteria key={editingFamily.jobFamilyId} familyId={editingFamily.jobFamilyId} />}
             </TabsContent>
           </Tabs>
         </SheetContent>
