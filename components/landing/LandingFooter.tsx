@@ -42,7 +42,7 @@ export function LandingFooter() {
                 { label: 'Dashboard', href: '/app/dashboard' },
                 { label: 'Requisitions', href: '/app/requests' },
                 { label: 'Approvals', href: '/app/approvals' },
-                { label: 'Procurement', href: '/app/sourcing' },
+                { label: 'Procurement', href: '/app/sourcing/overview' },
                 { label: 'Vendors', href: '/vendor' },
                 { label: 'Analytics', href: '/app/reports' }
               ].map((item) => (

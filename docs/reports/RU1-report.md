@@ -43,3 +43,15 @@
 - **Contract gaps**: None observed.
 - **Differences**: `playwright.config.ts` updated so `request-flow-job-descriptions.spec.ts` skips the legacy `global-setup.ts` (which expects an older `/requisition/settings` shape).
 - **Open questions**: Restarting the `oms-backend` test server on port `4000` is needed before re-running `e2e/request-flow-job-descriptions.spec.ts` to capture the 2 screenshots (`step1-job-description.png`, `functional-areas-tree.png`).
+
+## Revision 10 · Department vendors
+
+Built Settings → Department vendors using the shared dialog, inputs and buttons, with server-gated navigation, staged changes, a required reason and per-vendor errors. The existing R4 report above is retained. Removed no files.
+
+| ID | Result | Reason |
+| --- | --- | --- |
+| F10-1 | DEFERRED | No isolated department and vendor IDs configured. The API login returned 200 and direct backend list returned 200. A subsequent login was refused with 409, preventing a further authenticated check. |
+
+The frontend adds the vendor-groups proxy. The detail and available routes returned 404 for the sentinel ID. Real detail and write response shapes remain unverified. The browser spec captures its 390 px evidence when the fixture is available.
+
+Scoped ESLint reported two existing sidebar effect errors and one existing warning. Commit is listed in the 15 December UI log.

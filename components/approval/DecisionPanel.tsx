@@ -1,6 +1,8 @@
 "use client";
 
 import { ProfileChanges } from "@/components/request-flow/ProfilePreset";
+import { RequestVendorNames } from "@/components/request-flow/RequestVendors";
+import type { RequestVendorSummary } from "@/lib/request-flow/vendors";
 import { FlexisAdviceSection } from "@/components/request-flow/FlexisAdviceSection";
 import { ScoringWeights } from "@/components/request-flow/ScoringWeights";
 import React, { useState, useEffect } from "react";
@@ -42,6 +44,7 @@ type ApprovalBudgetLine = FinanceRequesterLine & {
 };
 
 interface DecisionAttributes {
+  vendors?: RequestVendorSummary;
   requisitionId?: string;
   roleText?: string;
   scoring?: LineScoring;
@@ -72,6 +75,7 @@ interface DecisionPanelProps {
   attributes?: Record<string, unknown>;
   currentStepKey?: string;
   stepName?: string;
+  decisionSubject?: string;
   currentUserId?: string;
   autoFocusComment?: boolean;
   onDecisionComplete?: () => void;
@@ -97,6 +101,7 @@ export function DecisionPanel({
   attributes,
   currentStepKey,
   stepName,
+  decisionSubject,
   currentUserId,
   autoFocusComment = false,
   onDecisionComplete,
@@ -388,6 +393,7 @@ export function DecisionPanel({
             <h2 className="text-base font-semibold text-foreground tracking-tight">
               {financeWorkspace ? "Finance budget allocation" : compact ? "Your decision" : "Reviewer Decision Panel"}
             </h2>
+            {decisionSubject && <p className="mt-1 break-words text-sm font-medium text-foreground">{decisionSubject}</p>}
             {!compact && <p className="text-xs text-muted-foreground">
               Please review the requisition details and submit your formal mandate decision.
             </p>}
@@ -397,6 +403,8 @@ export function DecisionPanel({
             Task Version {myTask.version}
           </span>}
         </div>
+
+        <RequestVendorNames vendors={summary?.vendors ?? attrs?.vendors} />
 
         {/* Multi-line selection when multiple lines require decision */}
         {isMultiLine && (
@@ -460,7 +468,7 @@ export function DecisionPanel({
             <p className="whitespace-pre-wrap break-words">{mergedText}</p>
           </div>
         )}
-        {adviceMix && <FlexisAdviceSection mix={adviceMix} defaultOpen />}
+        {/* {adviceMix && <FlexisAdviceSection mix={adviceMix} defaultOpen />} */}
         {attrs?.scoring && (
           <div className="min-w-0 space-y-2">
             {attrs.roleText && <p className="text-sm font-medium">{attrs.roleText}</p>}

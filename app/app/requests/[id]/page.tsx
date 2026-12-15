@@ -36,6 +36,8 @@ import { cn } from "@/lib/utils";
 import { RequestLine, RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { RequestDetailPage } from "@/components/request-flow/RequestDetailPage";
+import { RequestVendorNames } from "@/components/request-flow/RequestVendors";
+import { RequestSourcing, useRequestSourcing } from "@/components/request-flow/RequestSourcing";
 import { getRequestPage } from "@/lib/request-flow/api";
 import type { RequestPage } from "@/lib/request-flow/types";
 
@@ -104,6 +106,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
   const searchParams = useSearchParams();
   const isReviewMode = searchParams?.get("review") === "1";
+  const requestedLineId = searchParams?.get("lineId") || null;
 
   React.useEffect(() => {
     if (!requestIdParam) return;
@@ -146,6 +149,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
         id: l.id,
         lineId: l.id,
         lineNo: l.lineNo || idx + 1,
+        roleText: l.designation?.name,
         title: summaryData.title,
         jobTitle: summaryData.title,
         status: (summaryData.status?.code === "APPROVED" ? "APPROVED" : (summaryData.status?.code === "REJECTED" ? "DECLINED" : "WITH_APPROVER")),
@@ -159,13 +163,14 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
     } as unknown as RequisitionDetail;
   }, [rawRequest, summaryData]);
 
-  // Handle ?review=1: scroll to ApprovalPanel and focus the comment box
+  const legacyReviewReady = Boolean(request) && !isFlowLoading && !isFlowRequest;
+  // Keep the generic review handoff for older requisitions.
   React.useEffect(() => {
-    if (isReviewMode) {
+    if (isReviewMode && legacyReviewReady) {
       const timer = setTimeout(() => {
         const panel = document.getElementById("approval-panel");
         if (panel) {
-          panel.scrollIntoView({ behavior: "smooth", block: "start" });
+          panel.scrollIntoView({ block: "start" });
         }
         const commentBox = document.getElementById("approval-comment-textarea");
         if (commentBox) {
@@ -174,9 +179,14 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
       }, 350);
       return () => clearTimeout(timer);
     }
-  }, [isReviewMode]);
+  }, [isReviewMode, requestedLineId, legacyReviewReady]);
 
-  const [activeTab, setActiveTab] = useState<"lines" | "approvals" | "budget" | "positions" | "documents" | "history">("lines");
+  type TabKey = "lines" | "approvals" | "budget" | "positions" | "documents" | "history" | "vendors";
+  const [chosenTab, setActiveTab] = useState<TabKey>();
+  const sourcing = useRequestSourcing(requestIdParam ?? "", !isFlowLoading && !isFlowRequest && Boolean(request));
+  const sourcingLines = sourcing.data?.lines ?? [];
+  const needsVendors = searchParams?.get("tab") === "vendors" || searchParams?.has("line") || searchParams?.has("sourcingCase");
+  const activeTab = chosenTab ?? (sourcingLines.length && needsVendors ? "vendors" : "lines");
   const [selectedLineId, setSelectedLineId] = useState<string>("all");
 
   const [decisionAnchor, setDecisionAnchor] = useState<HTMLElement>();
@@ -211,10 +221,23 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   }
 
   if (isFlowRequest && flowPage && requestIdParam) {
+    const rawLine = rawRequest?.id === flowPage.id ? rawRequest.lines.find(line => line.lineId === requestedLineId) : undefined;
+    const summaryLine = summaryData?.id === flowPage.id ? summaryData.lines?.find(line => line.id === requestedLineId) : undefined;
+    const siblingNeedsVerification = requestedLineId && requestedLineId !== flowPage.lineId
+      && !flowPage.lines?.some(line => line.lineId === requestedLineId);
+    const verifiedLineLabel = rawLine
+      ? [`Line ${rawLine.lineNo}`, rawLine.roleText || rawLine.designation?.name].filter(Boolean).join(" · ")
+      : summaryLine
+        ? [`Line ${summaryLine.lineNo}`, summaryLine.designation?.name].filter(Boolean).join(" · ")
+        : undefined;
     return (
       <>
         <PageBarBreadcrumbs crumbs={flowCrumbs} />
-        <RequestDetailPage id={requestIdParam} initialPage={flowPage} />
+        {siblingNeedsVerification && !verifiedLineLabel && (rawIsLoading || isSummaryLoading) ? (
+          <p role="status" className="p-6 text-muted-foreground">Checking the approval line…</p>
+        ) : (
+          <RequestDetailPage key={`${requestIdParam}:${requestedLineId ?? ""}`} id={requestIdParam} initialPage={flowPage} requestedLineId={requestedLineId} verifiedLineLabel={verifiedLineLabel} />
+        )}
       </>
     );
   }
@@ -312,9 +335,20 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
   }
 
 
-  const currentLine: RequestLine = selectedLineId === "all"
+  const requestedLine = requestedLineId ? request.lines.find(line => line.lineId === requestedLineId) : undefined;
+  if (requestedLineId && !requestedLine) {
+    return (
+      <div className="mx-auto max-w-lg space-y-3 p-6">
+        <h1 className="text-xl font-semibold">Approval line unavailable</h1>
+        <p className="text-muted-foreground">This line could not be found on {request.requestNo}. Return to the queue to check its latest status.</p>
+        <Button asChild variant="outline"><Link href="/app/approvals">Back to approvals</Link></Button>
+      </div>
+    );
+  }
+
+  const currentLine: RequestLine = requestedLine ?? (selectedLineId === "all"
     ? (request.lines[0] || {} as RequestLine)
-    : (request.lines.find(l => l.lineId === selectedLineId) || request.lines[0] || {} as RequestLine);
+    : (request.lines.find(l => l.lineId === selectedLineId) || request.lines[0] || {} as RequestLine));
 
   const hasMultipleLines = request.lines.length > 1;
 
@@ -430,12 +464,11 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
   const isCurrentLineHandedOver = currentLine.status === "HR_APPROVED";
 
-  type TabKey = "lines" | "approvals" | "budget" | "positions" | "documents" | "history";
-
   const tabs: { id: TabKey; label: string }[] = [
     { id: "lines", label: "Lines" },
     { id: "approvals", label: "Approvals" },
     { id: "budget", label: "Budget" },
+    ...(sourcingLines.length ? [{ id: "vendors" as const, label: "Vendors and CVs" }] : []),
     ...(isDeptApproved ? [{ id: "positions" as TabKey, label: "Positions" }] : []),
     { id: "documents", label: "Documents" },
     { id: "history", label: "History" },
@@ -481,6 +514,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
         {/* TASK 1: Essentials Strip (five facts) */}
         <EssentialsStrip items={essentials} className="mb-6" />
+        {summaryData?.vendors && (summaryData.vendors.names.length > 0 || summaryData.vendors.ignoredText) && (
+          <div className="mb-6 rounded-xl border bg-card p-4"><RequestVendorNames vendors={summaryData.vendors} /></div>
+        )}
 
         {/* TASK 4: Lock sentence per Section 4.5 */}
         {isCurrentLineHandedOver && (
@@ -492,7 +528,13 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
         {/* Universal Approval Engine Panel for this requisition line */}
         <div className="mb-8">
-          {hasMultipleLines && (
+          {requestedLine && (
+            <h2 className="mb-3 break-words text-base font-semibold">
+              Decision for line {requestedLine.lineNo}
+              {(requestedLine.roleText || requestedLine.designation?.name) && ` · ${requestedLine.roleText || requestedLine.designation?.name}`}
+            </h2>
+          )}
+          {hasMultipleLines && !requestedLine && (
             <div className="mb-4 flex justify-end">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -515,10 +557,11 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
             </div>
           )}
           <ApprovalPanel
+            key={currentLine.lineId || String(requestIdParam)}
             id="approval-panel"
             subjectType="REQUISITION_LINE"
             subjectId={currentLine.lineId || String(requestIdParam)}
-            requisitionId={request.id || String(requestIdParam)}
+            requisitionId={requestedLine ? undefined : request.id || String(requestIdParam)}
             autoFocusComment={isReviewMode}
             onDecisionComplete={() => {
               if (requestIdParam) {
@@ -548,6 +591,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
         {/* TASK 2: Tab Content (Strictly only the active tab renders) */}
         <div className="min-h-[350px]">
+          {activeTab === "vendors" && requestIdParam && <RequestSourcing id={requestIdParam} lines={sourcingLines} />}
           {activeTab === "lines" && (
             <div className="space-y-4">
               {request.lines.map((line) => {

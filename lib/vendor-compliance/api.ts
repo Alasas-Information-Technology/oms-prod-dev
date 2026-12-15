@@ -81,9 +81,11 @@ export async function getRequirementHistoryPage(id: string, page: number, signal
 export async function getReviewList(
   tab: ReviewTab,
   page: number = 1,
+  signal?: AbortSignal,
 ): Promise<ReviewListResponse> {
   const { data } = await api.get<ReviewListResponse>(
     `/vendor-compliance/review?tab=${tab}&page=${page}`,
+    { signal },
   );
   return data;
 }

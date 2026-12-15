@@ -57,12 +57,15 @@ import {
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import styles from './RequestEditor.module.css';
 import { StepNeed } from './StepNeed';
-import { budgetCost } from '@/lib/request-flow/budget-cost';
+import { budgetStepAmounts } from '@/lib/request-flow/budget-cost';
 import { BrainScoringWeights, ScoringWeights } from './ScoringWeights';
 import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import { WizardToolbar } from './WizardToolbar';
 import SidebarInsetLoader from '../ui/sidebarinsetloader';
+import { Button } from '@/components/ui/button';
+import { RequestVendorNames, RequestVendorsPanel } from './RequestVendors';
+import { getRequestVendors, ignoredVendorText, saveRequestVendors, singleVendorReasonValid, vendorSelectionFrom, type RequestVendors, type VendorSelection } from '@/lib/request-flow/vendors';
 
 const StepCards = dynamic(() => import('./StepCards').then((m) => m.StepCards));
 const StepBudget = dynamic(() => import('./StepBudget').then((m) => m.StepBudget), {
@@ -167,6 +170,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewFailure, setReviewFailure] = useState<string | null>(null);
   const [initialAdviceFailure, setInitialAdviceFailure] = useState<ApiErrorDetails | null>(null);
+  const [vendorRead, setVendorRead] = useState<RequestVendors>();
+  const [vendorLoadingError, setVendorLoadingError] = useState(false);
+  const [vendorRetry, setVendorRetry] = useState(0);
+  const [vendorSelection, setVendorSelection] = useState<VendorSelection>();
+  const pendingVendors = useRef<VendorSelection | undefined>(undefined);
+  const [vendorSaveError, setVendorSaveError] = useState<unknown>();
+  const [vendorSubmitError, setVendorSubmitError] = useState("");
+  const [vendorReviewRoute, setVendorReviewRoute] = useState<string>();
+  const vendorReviewRow = useRef<HTMLDivElement>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discardError, setDiscardError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -204,6 +216,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const reviewRequest = useRef<AbortController | null>(null);
   const resumedReviewPage = useRef<RequestPage | null>(null);
   const adviceRequest = useRef<AbortController | null>(null);
+  const reviewRef = useRef<ReviewState | null>(null);
+  const reviewFailureRef = useRef<string | null>(null);
+  const reviewLoadRef = useRef<Promise<void> | null>(null);
   const stepContent = useRef<HTMLElement | null>(null);
   const focusOnStepChange = useRef(false);
   const discardInFlight = useRef(false);
@@ -285,6 +300,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
     applyPage(page);
   }, [applyPage]);
 
+  useEffect(() => {
+    if (!draftId) return;
+    const controller = new AbortController();
+    getRequestVendors(draftId, controller.signal).then(
+      data => { if (!controller.signal.aborted) setVendorRead(data); },
+      () => { if (!controller.signal.aborted) setVendorLoadingError(true); },
+    );
+    return () => controller.abort();
+  }, [draftId, vendorRetry]);
+
   const enqueueSave = useCallback((stepValue: number): Promise<void> => {
     const task = saveQueue.current.then(async () => {
       const id = draftIdRef.current;
@@ -347,6 +372,28 @@ export function Wizard({ initialDraftId }: WizardProps) {
           setBudgetInput(null);
           savedBudgetRef.current = null;
           setSavedBudget(null);
+        }
+        const vendorsToSave = pendingVendors.current;
+        if (vendorsToSave && !singleVendorReasonValid(vendorsToSave)) {
+          setSaveState('ERROR');
+          return;
+        }
+        if (vendorsToSave) {
+          try {
+            const saved = await saveRequestVendors(id, {
+              vendorIds: vendorsToSave.vendorIds,
+              singleSourceReason: vendorsToSave.vendorIds.length === 1 ? vendorsToSave.singleSourceReason?.trim() ?? null : null,
+            });
+            setVendorRead(saved);
+            if (pendingVendors.current === vendorsToSave) {
+              pendingVendors.current = undefined;
+              setVendorSelection(undefined);
+            }
+            setVendorSaveError(undefined);
+          } catch (error) {
+            setVendorSaveError(error);
+            throw error;
+          }
         }
         saveSucceeded.current = true;
         if (retryTimer.current) clearTimeout(retryTimer.current);
@@ -506,7 +553,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     });
   }, [answers, catalog, designation, resources, step]);
 
-  const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+  const currentFunding = budgetInput?.fundingType !== undefined ? budgetInput.fundingType : savedBudget?.fundingType;
   const currentGrades = useMemo(() => {
     const grades = budgetInput?.grades ?? savedBudget?.grades ?? savedBudget?.cost?.grades
       ?.filter((grade) => Boolean(grade.gradeId))
@@ -515,85 +562,38 @@ export function Wizard({ initialDraftId }: WizardProps) {
     const profileGrade = budgetOptions?.grades.find((grade) => grade.isProfileGrade);
     return profileGrade && !jobProfile?.changed?.includes('GRADE') ? [{ gradeId: profileGrade.gradeId, resources }] : [];
   }, [budgetInput?.grades, savedBudget, budgetOptions, jobProfile, resources]);
-  const currentLineId = budgetInput?.selectedBudgetLineId !== undefined
-    ? budgetInput.selectedBudgetLineId
-    : savedBudget?.lines.length === 1 ? savedBudget.lines[0].budgetLineId : null;
-  const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+  const currentReason = budgetInput?.additionalBudgetReason !== undefined
+    ? budgetInput.additionalBudgetReason ?? ''
+    : savedBudget?.additionalBudgetReason ?? '';
 
   const budgetProblems = useMemo(() => {
-    if (step !== 3) return [];
-    const step3Problems: { key: string; message: string }[] = [];
-
-    // Part A: Grades
-    if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
-      const grades = currentGrades;
-      const totalPos = grades.reduce((sum, g) => sum + g.resources, 0);
-      if (grades.length === 0) {
-        step3Problems.push({ key: 'grades', message: 'Select at least one grade.' });
-      } else if (totalPos !== resources) {
-        step3Problems.push({
-          key: 'grades',
-          message: `Positions across grades must add up to exactly ${resources}.`,
-        });
+    const issues: { key: string; message: string }[] = [];
+    if (budgetOptions?.grades.length) {
+      const totalPositions = currentGrades.reduce((sum, grade) => sum + grade.resources, 0);
+      if (!currentGrades.length) {
+        issues.push({ key: 'grades', message: 'Select at least one grade.' });
+      } else if (totalPositions !== resources) {
+        issues.push({ key: 'grades', message: `Positions across grades must add up to exactly ${resources}.` });
       }
     }
 
-    // Part B: Funding
     if (!currentFunding) {
-      step3Problems.push({ key: 'fundingType', message: 'Choose a funding type.' });
+      issues.push({ key: 'fundingType', message: 'Choose a funding type.' });
     } else if (currentFunding === 'UNBUDGETED') {
-      const reason = currentReason;
-      if (!reason || reason.trim().length < 20) {
-        step3Problems.push({
-          key: 'reason',
-          message: 'Reason for unbudgeted request must be at least 20 characters.',
-        });
-      }
+      if (!reasonValid(currentReason)) issues.push({ key: 'reason', message: 'Explain why the request is unbudgeted in 20 to 1,000 characters.' });
     } else {
-      const hasLines = currentLineId || (savedBudget?.lines && savedBudget.lines.length > 0);
+      const { cost, coveredMinor, hasLines } = budgetStepAmounts(currentGrades, budgetOptions, savedBudget, budgetInput);
       if (!hasLines) {
-        step3Problems.push({ key: 'lines', message: 'Select one budget line.' });
-      } else {
-        const planningMonths = budgetOptions?.months ?? 3;
-        const gradesInput = currentGrades.map(({ gradeId, resources }) => {
-          const optGrade = budgetOptions?.grades?.find((g) => g.gradeId === gradeId);
-          return {
-            gradeId,
-            resources,
-            minSalaryMinor: optGrade?.minSalaryMinor ?? 0,
-            maxSalaryMinor: optGrade?.maxSalaryMinor ?? 0,
-          };
-        });
-        const costCalc = budgetCost(gradesInput, planningMonths, budgetOptions?.reserveMonths ?? 0);
-        const reqMinor = costCalc.requestedAmountMinor;
-
-        let covered = 0;
-        if (savedBudget?.lines && savedBudget.lines.length > 0) {
-          covered = savedBudget.lines.reduce((s, l) => s + (l.allocatedMinor || 0), 0);
-        } else if (currentLineId && budgetOptions?.lines) {
-          const l = budgetOptions.lines.find((b) => b.budgetLineId === currentLineId);
-          if (l) covered = Math.min(reqMinor, l.availableMinor);
-        }
-
-        if (covered > reqMinor) {
-          step3Problems.push({
-            key: 'lines',
-            message: 'Total allocated across budget lines cannot exceed requested amount.',
-          });
-        } else if (covered < reqMinor) {
-          const reason = currentReason;
-          if (!reason || reason.trim().length < 20) {
-            step3Problems.push({
-              key: 'reason',
-              message: 'Reason for additional budget must be at least 20 characters.',
-            });
-          }
-        }
+        issues.push({ key: 'lines', message: 'Select one budget line.' });
+      } else if (coveredMinor > cost.requestedAmountMinor) {
+        issues.push({ key: 'lines', message: 'The saved budget allocation is above the current request amount. Choose a budget line or select automatically again.' });
+      } else if (coveredMinor < cost.requestedAmountMinor && !reasonValid(currentReason)) {
+        issues.push({ key: 'reason', message: 'Explain why additional budget is needed in 20 to 1,000 characters.' });
       }
     }
 
-    return step3Problems;
-  }, [step, budgetOptions, currentGrades, resources, currentFunding, currentReason, currentLineId, savedBudget?.lines]);
+    return issues;
+  }, [budgetOptions, budgetInput, savedBudget, currentGrades, resources, currentFunding, currentReason]);
 
   const r4Problems = useMemo(() => {
     const extra: Array<{ key: string; message: string }> = [];
@@ -641,10 +641,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
               (!salaryGradeId || (p.key !== 'level' && p.key !== 'location')),
           )
         : problems;
-    return [...filteredProblems, ...r4Problems, ...budgetProblems];
-  }, [step, problems, r4Problems, budgetProblems, salaryGradeId]);
+    return [...filteredProblems, ...r4Problems, ...(step === 3 && !budgetOptionsLoading ? budgetProblems : [])];
+  }, [step, problems, r4Problems, budgetProblems, budgetOptionsLoading, salaryGradeId]);
 
-  const currentStepValid = allProblems.length === 0;
+  const currentStepValid = allProblems.length === 0
+    && (step !== 3 || (!budgetOptionsLoading && !budgetOptionsError))
+    && (step !== 1 || !vendorSelection || singleVendorReasonValid(vendorSelection));
 
   const completedSteps = useMemo(() => {
     if (!catalog) return new Set<number>();
@@ -657,102 +659,74 @@ export function Wizard({ initialDraftId }: WizardProps) {
         catalog,
         answers,
       }).filter((p) => !(number === 2 && salaryGradeId && (p.key === 'level' || p.key === 'location')));
-      if (number === 3) {
-        let bValid = true;
-        if (budgetOptions?.grades && budgetOptions.grades.length > 0) {
-          const totalPos = currentGrades.reduce((sum, g) => sum + g.resources, 0);
-          if (totalPos !== resources) bValid = false;
-        }
-        if (!currentFunding) {
-          bValid = false;
-        } else if (currentFunding === 'UNBUDGETED') {
-          if (!reasonValid(currentReason)) bValid = false;
-        } else {
-          const hasLines = currentLineId || (savedBudget?.lines && savedBudget.lines.length > 0);
-          if (!hasLines) {
-            bValid = false;
-          } else {
-            const planningMonths = budgetOptions?.months ?? 3;
-            const gradesInput = currentGrades.map(({ gradeId, resources }) => {
-              const optGrade = budgetOptions?.grades?.find((g) => g.gradeId === gradeId);
-              return {
-                gradeId,
-                resources,
-                minSalaryMinor: optGrade?.minSalaryMinor ?? 0,
-                maxSalaryMinor: optGrade?.maxSalaryMinor ?? 0,
-              };
-            });
-            const costCalc = budgetCost(gradesInput, planningMonths, budgetOptions?.reserveMonths ?? 0);
-            const reqMinor = costCalc.requestedAmountMinor;
-            let covered = 0;
-            if (savedBudget?.lines && savedBudget.lines.length > 0) {
-              covered = savedBudget.lines.reduce((s, l) => s + (l.allocatedMinor || 0), 0);
-            } else if (currentLineId && budgetOptions?.lines) {
-              const l = budgetOptions.lines.find((b) => b.budgetLineId === currentLineId);
-              if (l) covered = Math.min(reqMinor, l.availableMinor);
-            }
-
-            if (covered > reqMinor) {
-              bValid = false;
-            } else if (covered < reqMinor && !reasonValid(currentReason)) {
-              bValid = false;
-            }
-          }
-        }
-        if (found.length === 0 && bValid) completed.add(number);
-      } else {
-        if (found.length === 0) completed.add(number);
+      if (!found.length && (number !== 3 || (!budgetOptionsLoading && !budgetOptionsError && !budgetProblems.length))) {
+        completed.add(number);
       }
     }
     return completed;
-  }, [answers, catalog, designation, resources, currentFunding, currentGrades, currentLineId, currentReason, budgetOptions, savedBudget?.lines, salaryGradeId]);
+  }, [answers, catalog, designation, resources, budgetOptionsLoading, budgetOptionsError, budgetProblems, salaryGradeId]);
 
   function reasonValid(r: string): boolean {
     return r.trim().length >= 20 && r.trim().length <= 1000;
   }
 
-  const loadReview = useCallback(async () => {
-    const id = draftIdRef.current;
-    if (!id) return;
-    reviewRequest.current?.abort();
-    const controller = new AbortController();
-    reviewRequest.current = controller;
-    setReviewLoading(true);
-    setReviewFailure(null);
-    const resumed = !saveTimer.current && resumedReviewPage.current?.version === versionRef.current
-      ? resumedReviewPage.current
-      : null;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = null;
-    try {
-      if (!resumed) {
-        await enqueueSave(4);
-        if (controller.signal.aborted) return;
-        if (!saveSucceeded.current) {
-          setReviewFailure('Your changes could not be saved. Retry the review to save and check them.');
-          return;
+  const loadReview = useCallback(() => {
+    const task = (async () => {
+      const id = draftIdRef.current;
+      if (!id) return;
+      reviewRequest.current?.abort();
+      const controller = new AbortController();
+      reviewRequest.current = controller;
+      setReviewLoading(true);
+      setReviewFailure(null);
+      reviewFailureRef.current = null;
+      const resumed = !saveTimer.current && resumedReviewPage.current?.version === versionRef.current
+        ? resumedReviewPage.current
+        : null;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      try {
+        if (!resumed) {
+          await enqueueSave(4);
+          if (controller.signal.aborted) return;
+          if (!saveSucceeded.current) {
+            const message = 'Your changes could not be saved. Retry the review to save and check them.';
+            reviewFailureRef.current = message;
+            setReviewFailure(message);
+            return;
+          }
         }
+        const [page, validation] = await Promise.all([
+          resumed ?? getRequestPage(id, controller.signal),
+          validateDraft(id, controller.signal),
+        ]);
+        if (controller.signal.aborted) return;
+        versionRef.current = page.version;
+        savedBudgetRef.current = page.budget ?? null;
+        setSavedBudget(page.budget ?? null);
+        applyScoring(page);
+        const nextReview = { items: validation.items };
+        reviewRef.current = nextReview;
+        setReview(nextReview);
+        if (resumed) {
+          resumedReviewPage.current = null;
+          setSaveState('SAVED');
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const message = readApiError(error).message ?? 'Could not check the request. Try again.';
+        reviewFailureRef.current = message;
+        setReviewFailure(message);
+      } finally {
+        if (!controller.signal.aborted) setReviewLoading(false);
       }
-      const [page, validation] = await Promise.all([
-        resumed ?? getRequestPage(id, controller.signal),
-        validateDraft(id, controller.signal),
-      ]);
-      if (controller.signal.aborted) return;
-      versionRef.current = page.version;
-      savedBudgetRef.current = page.budget ?? null;
-      setSavedBudget(page.budget ?? null);
-      applyScoring(page);
-      setReview({ items: validation.items });
-      if (resumed) {
-        resumedReviewPage.current = null;
-        setSaveState('SAVED');
-      }
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setReviewFailure(readApiError(error).message ?? 'Could not check the request. Try again.');
-    } finally {
-      if (!controller.signal.aborted) setReviewLoading(false);
-    }
+    })();
+    reviewLoadRef.current = task;
+    const clear = () => {
+      if (reviewLoadRef.current === task) reviewLoadRef.current = null;
+    };
+    void task.then(clear, clear);
+    return task;
   }, [applyScoring, enqueueSave]);
 
   useEffect(() => {
@@ -816,11 +790,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   function goToStep(nextStep: number) {
     if (weightsBusy || presetPending || navigatingRef.current || discardInFlight.current || nextStep === stepRef.current) return;
+    if (stepRef.current === 1 && pendingVendors.current && !singleVendorReasonValid(pendingVendors.current)) {
+      document.getElementById('vendor-reason')?.focus();
+      return;
+    }
     focusOnStepChange.current = true;
     resumedReviewPage.current = null;
     stepRef.current = nextStep;
     setAdviceSession(null);
     setRouteAdvice(null);
+    setVendorReviewRoute(undefined);
     setStep(nextStep);
     if (readyRef.current && nextStep < 3) void enqueueSave(nextStep);
   }
@@ -857,6 +836,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setReturnToReview(true);
     goToStep(target);
   }
+
+  const pickedVendors = vendorSelection ?? (vendorRead && vendorSelectionFrom(vendorRead));
+  const vendorRouteIgnored = vendorReviewRoute
+    ? !['X', 'I', 'L', 'E'].includes(vendorReviewRoute)
+    : vendorRead?.routeUsesVendors === false;
+  const reviewVendors = vendorRead && pickedVendors && {
+    names: [...new Map([...vendorRead.chosen, ...vendorRead.available].map(vendor => [vendor.vendorId, vendor])).values()]
+      .filter(vendor => pickedVendors.vendorIds.includes(vendor.vendorId)).map(vendor => vendor.name),
+    singleSourceReason: pickedVendors.vendorIds.length === 1 ? pickedVendors.singleSourceReason : null,
+    ignoredText: vendorRouteIgnored ? ignoredVendorText : null,
+  };
 
   function handlePickDesignation(picked: DesignationSummary) {
     const prevId = designationRef.current?.id;
@@ -1173,6 +1163,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setAdviceError('Your request changed. Review it and get fresh advice.');
     const id = draftIdRef.current;
     if (!id) return;
+    reviewRef.current = null;
+    reviewFailureRef.current = null;
     setReview(null);
     setReviewFailure(null);
     reviewRequest.current?.abort();
@@ -1183,7 +1175,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
       .then(([page, validation]) => {
         if (controller.signal.aborted) return;
         applyPage(page);
-        setReview({ items: validation.items });
+        const nextReview = { items: validation.items };
+        reviewRef.current = nextReview;
+        setReview(nextReview);
       })
       .catch(() => {
         if (!controller.signal.aborted) setReviewFailure('Could not reload this request. Try again.');
@@ -1198,21 +1192,25 @@ export function Wizard({ initialDraftId }: WizardProps) {
     if (draftId) void getRequestPage(draftId).then(applyScoring).catch(() => undefined);
   }, [applyScoring, draftId]);
 
-  let adviceBlocker = preparingAdvice === 'analysing' ? 'FLEXIS is reviewing the request…' : null;
-  if (preparingAdvice === 'saving' || saveState === 'SAVING' || weightsBusy) {
-    adviceBlocker = 'Saving your changes…';
-  } else if (saveState === 'ERROR') {
-    adviceBlocker = 'Your changes need to be saved before getting advice.';
-  } else if (saveState === 'CONFLICT') {
-    adviceBlocker = 'Review the draft conflict notice before continuing.';
-  } else if (reviewFailure) {
-    adviceBlocker = 'Retry the review before getting advice.';
-  } else if (reviewLoading || !review) {
-    adviceBlocker = 'Checking the request…';
-  } else if (review.items.length) {
-    adviceBlocker = review.items[0].message;
-  } else if (hasUnavailable) {
-    adviceBlocker = 'Replace the unavailable Brain answer before getting advice.';
+  // Only real blockers disable the button. Background save and review checks
+  // are awaited inside handleGetAdvice, so the first click is never dropped.
+  let adviceBlocker: string | null = null;
+  if (!adviceSession) {
+    if (preparingAdvice === 'analysing') {
+      adviceBlocker = 'FLEXIS is reviewing the request…';
+    } else if (saveState === 'ERROR') {
+      adviceBlocker = 'Your changes need to be saved before getting advice.';
+    } else if (saveState === 'CONFLICT') {
+      adviceBlocker = 'Review the draft conflict notice before continuing.';
+    } else if (reviewFailure) {
+      adviceBlocker = 'Retry the review before getting advice.';
+    } else if (review?.items.length) {
+      adviceBlocker = review.items[0].message;
+    } else if (hasUnavailable) {
+      adviceBlocker = 'Replace the unavailable Brain answer before getting advice.';
+    } else if (weightsBusy) {
+      adviceBlocker = 'Saving your changes…';
+    }
   }
   const adviceDisabled = adviceBlocker !== null;
 
@@ -1234,10 +1232,21 @@ export function Wizard({ initialDraftId }: WizardProps) {
       const id = draftIdRef.current;
       if (!id) throw new Error('Missing draft');
 
-      if (saveState !== 'SAVED') {
-        await enqueueSave(4);
-        if (!saveSucceeded.current) throw new Error('Could not save the draft.');
+      const pendingReview = reviewLoadRef.current;
+      if (pendingReview) {
+        try { await pendingReview; } catch { /* review records its own failure */ }
       }
+      if (reviewFailureRef.current) {
+        setAdviceError(reviewFailureRef.current);
+        return;
+      }
+      if (reviewRef.current?.items.length) {
+        setAdviceError(reviewRef.current.items[0].message);
+        return;
+      }
+
+      await enqueueSave(4);
+      if (!saveSucceeded.current) throw new Error('Could not save the draft.');
 
       setPreparingAdvice('analysing');
 
@@ -1253,6 +1262,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
       if (controller.signal.aborted) return;
       if (outcome.result?.stale) {
         refreshAdviceReview();
+        return;
+      }
+      if (outcome.failure && (outcome.failure.status === 422 || outcome.failure.code === 'INCOMPLETE_REQUEST')) {
+        setAdviceError(outcome.failure.message ?? 'Complete the request before getting advice.');
         return;
       }
       const latest = await getRequestPage(id, controller.signal);
@@ -1385,7 +1398,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
           <section ref={stepContent} tabIndex={-1} aria-label={WIZARD_STEPS[step - 1]?.label}
             className={`w-full min-w-0 flex-1 space-y-6 ${initialDraftId ? styles.editor : ""}`}>
             {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
-            {step === 1 ? (
+            {step === 1 ? (<>
               <StepNeed
                 {...presetProps}
                 editDesign={Boolean(initialDraftId)}
@@ -1427,7 +1440,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 onPreferredRouteChange={handleRouteChange}
                 onAcceptSuggestion={(key, s) => handleApplySuggestion(key, s.code, s.label)}
               />
-            ) : null}
+              <RequestVendorsPanel data={vendorRead} selection={vendorSelection} error={vendorSaveError}
+                loading={!vendorRead && !vendorLoadingError} unavailable={vendorLoadingError}
+                onRetry={() => { setVendorLoadingError(false); setVendorRetry(value => value + 1); }}
+                onChange={selection => {
+                  pendingVendors.current = selection;
+                  setVendorSelection(selection);
+                  setVendorSubmitError("");
+                  setVendorSaveError(undefined);
+                  scheduleSave();
+                }} />
+            </>) : null}
 
             {step === 2 ? (
               <StepCards
@@ -1498,6 +1521,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   requisitionNo={requisitionNo}
                   advice={routeAdvice}
                   scoringPanel={adviceSession ? null : scoringReview}
+                  vendorRow={(reviewVendors || vendorSubmitError) && (
+                    <div ref={vendorReviewRow} tabIndex={-1} aria-label="Vendors" className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t pt-3">
+                      <div className="min-w-0 space-y-1">
+                        {reviewVendors?.ignoredText ? <p className="text-sm">{reviewVendors.ignoredText}</p>
+                          : reviewVendors && (reviewVendors.names.length ? <RequestVendorNames vendors={reviewVendors} />
+                            : <p className="text-sm"><strong>Vendors:</strong> None selected.</p>)}
+                        {vendorSubmitError && <p role="alert" className="text-sm text-destructive">{vendorSubmitError}</p>}
+                      </div>
+                      {!reviewVendors?.ignoredText && <Button variant="outline" className="min-h-11" onClick={() => handleEditStep(1)}>Change</Button>}
+                    </div>
+                  )}
                   advicePanel={adviceSession && (
                     <AdviceScreen
                       draft={adviceSession}
@@ -1508,6 +1542,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
                       onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
+                      onRouteChange={setVendorReviewRoute}
+                      onVendorError={message => {
+                        setVendorSubmitError(message);
+                        requestAnimationFrame(() => vendorReviewRow.current?.focus());
+                      }}
                     />
                   )}
                   budget={savedBudget}

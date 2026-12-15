@@ -36,7 +36,7 @@ import type { RouteScreen } from './types';
 import { AdviceLoadingDialog } from './AdviceLoadingDialog';
 import styles from './ReviewAdvice.module.css';
 import { personDisplayName, STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
-import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
+import { formatFilsToAed, parseAedToFils } from '@/lib/request-flow/budget-cost';
 
 function FourFacts({
   startText,
@@ -76,7 +76,7 @@ function adviceFailureMessage(failure: ApiErrorDetails) {
   return failure.message ?? 'Could not get advice. Try again or choose a route yourself.';
 }
 
-export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
+export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain, onRouteChange, onVendorError }: {
   draft: RequestPage;
   catalog: RequestCatalog;
   initialAdvice?: RouteAdvice | null;
@@ -85,6 +85,8 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
   onEdit: (step: number) => void;
   onRefresh: () => void;
   onSelectAutomaticallyAgain?: () => Promise<void>;
+  onRouteChange?: (route: string) => void;
+  onVendorError?: (message: string) => void;
 }) {
   const router = useRouter();
   const id = draft.id;
@@ -167,7 +169,20 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
     return () => clearInterval(timer);
   }, [deadline]);
 
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const review = mix?.summary?.budgetEffect === 'REVIEW';
+  const target = mix?.summary?.costAfterMinor ?? 0;
+  const split = (review ? draft.budget?.lines ?? [] : []).map(line => {
+    const value = amounts[line.budgetLineId] ?? (line.allocatedMinor / 100).toFixed(2);
+    const amountMinor = parseAedToFils(value);
+    const valid = /^\d+(?:\.\d{0,2})?$/.test(value) && amountMinor <= line.allocatedMinor;
+    return { line, value, amountMinor, valid };
+  });
+  const assigned = split.reduce((sum, row) => sum + row.amountMinor, 0);
+  const invalidSplit = review && (!split.length || assigned !== target || split.some(row => !row.valid));
+
   const finalRoute = mix?.summary?.finalRouteCode ?? selected;
+  useEffect(() => { onRouteChange?.(finalRoute); }, [finalRoute, onRouteChange]);
   useEffect(() => {
     if (!selected || advice) return;
     const controller = new AbortController();
@@ -240,7 +255,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
   }
 
   async function submit(code: string) {
-    if (submitting.current || savingMix.current || !code || (advice ? !mix?.summary || mixError || mix.stale || mix.summary.gradeFits === false : !previews[code]?.resolvable)) return;
+    if (invalidSplit || submitting.current || savingMix.current || !code || (advice ? !mix?.summary || mixError || mix.stale || mix.summary.gradeFits === false : !previews[code]?.resolvable)) return;
     submitting.current = true;
     setPending(true);
     setMessage('');
@@ -258,6 +273,11 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
     );
 
     const input: RouteSubmission = {
+      ...(review && {
+        revisedBudgetLines: split.filter(row => row.amountMinor > 0).map(({ line, amountMinor }) => ({
+          budgetLineId: line.budgetLineId, amountMinor,
+        })),
+      }),
       expectedVersion: draft.version,
       adviceId: advice?.adviceId ?? null,
       routeCode: code,
@@ -277,6 +297,14 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
     } catch (error) {
       const details = readApiError(error);
       setErrorCode(details.code);
+      const issues = details.details?.errors;
+      if (Array.isArray(issues)) {
+        const vendor = issues.find(item => item?.question === 'vendors' || item?.field === 'vendors');
+        if (typeof vendor?.message === 'string' && onVendorError) {
+          onVendorError(vendor.message);
+          return;
+        }
+      }
       if (details.code === 'GRADE_NOT_IN_LEVEL') {
         setRowErrors({ LEVEL: details.message ?? 'Check the grade for this level.' });
       }
@@ -550,6 +578,27 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
       )}
 
 
+      {review && (
+        <fieldset disabled={pending || mixPending} className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
+          <legend className="px-1 font-semibold">Review budget allocations</legend>
+          <p>Reduce the amounts to total {formatFilsToAed(target)}. Enter 0 to remove a line.</p>
+          {split.map(({ line, value, valid }) => (
+            <label key={line.budgetLineId} className="flex flex-wrap items-center justify-between gap-2">
+              <span>{line.code} · {line.name} · Maximum {formatFilsToAed(line.allocatedMinor)}</span>
+              <input aria-label={line.code + ' (AED)'} inputMode="decimal" value={value}
+                aria-invalid={!valid} className="min-h-11 w-40 rounded-md border bg-background px-3 text-right tabular-nums aria-invalid:border-destructive"
+                onChange={event => setAmounts({ ...amounts, [line.budgetLineId]: event.target.value })} />
+            </label>
+          ))}
+          <p aria-live="polite" className={invalidSplit ? 'text-destructive' : 'text-muted-foreground'}>
+            {split.some(row => !row.valid)
+              ? 'Enter an amount between zero and the line maximum with up to two decimal places.'
+              : assigned === target ? 'Allocation matches the new total.'
+              : (assigned > target ? 'Reduce by ' : 'Still to allocate ') + formatFilsToAed(Math.abs(assigned - target))}
+          </p>
+        </fieldset>
+      )}
+
       <footer data-testid="advice-action-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
         <div className="min-w-0 text-sm">
           {route ? (
@@ -565,7 +614,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" className="min-h-11" disabled={pending || mixPending} onClick={() => onEdit(1)}>Edit request</Button>
-          <Button type="button" className={`min-h-11 ${styles.action}`} disabled={pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
+          <Button type="button" className={`min-h-11 ${styles.action}`} disabled={invalidSplit || pending || mixPending || (advice ? !mix?.summary || Boolean(mixError) || mix.stale || mix.summary.gradeFits === false : !preview?.resolvable)}
             onClick={() => void submit(finalRoute)}>
             {pending ? 'Submitting…' : isSentBack ? 'Resubmit request' : 'Submit request'}
           </Button>

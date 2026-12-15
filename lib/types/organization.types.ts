@@ -80,15 +80,17 @@ export const ORG_PERMISSIONS = {
 // Org Unit Types & Hierarchy Rules
 // =============================================================================
 
+export type OrgUnitTypeId = string | number;
+
 export interface OrgUnitTypeHierarchyRuleDto {
   ruleId: number;
-  childOrgUnitTypeId: number;
-  parentOrgUnitTypeId: number;
+  childOrgUnitTypeId: OrgUnitTypeId;
+  parentOrgUnitTypeId: OrgUnitTypeId;
   isAllowed: boolean;
 }
 
 export interface OrgUnitTypeDto {
-  orgUnitTypeId: number;
+  orgUnitTypeId: OrgUnitTypeId;
   code: string;
   name: string;
   nameAr?: string | null;
@@ -101,12 +103,13 @@ export interface OrgUnitTypeDto {
   isRootType: boolean;
   sortOrder: number;
   isActive: boolean;
-  allowedChildTypeIds?: number[];
+  allowedParentTypeIds?: OrgUnitTypeId[];
+  allowedChildTypeIds?: OrgUnitTypeId[];
   hierarchyRules?: OrgUnitTypeHierarchyRuleDto[];
 }
 
 export interface AllowedParentTypeDto {
-  orgUnitTypeId: number;
+  orgUnitTypeId: OrgUnitTypeId;
   code: string;
   name: string;
   nameAr?: string | null;
@@ -136,9 +139,9 @@ export interface OrgUnitBreadcrumbDto {
 
 export interface OrgUnitSummaryDto {
   orgUnitId: string;
-  orgUnitTypeId?: number;
+  orgUnitTypeId?: OrgUnitTypeId;
   orgUnitType?: {
-    orgUnitTypeId: number;
+    orgUnitTypeId: OrgUnitTypeId;
     code: string;
     name: string;
     nameAr?: string | null;
@@ -146,7 +149,7 @@ export interface OrgUnitSummaryDto {
     scopeLevelCode?: string;
   };
   type?: {
-    orgUnitTypeId: number;
+    orgUnitTypeId: OrgUnitTypeId;
     code: string;
     name: string;
     nameAr?: string | null;
@@ -285,7 +288,7 @@ export interface BudgetOwnerDto {
 // =============================================================================
 
 export interface CreateOrgUnitDto {
-  orgUnitTypeId: number;
+  orgUnitTypeId: OrgUnitTypeId;
   parentOrgUnitId?: string | null;
   code: string;
   name: string;
@@ -349,7 +352,7 @@ export interface OrgUnitListQueryDto {
   search?: string;
   code?: string;
   depth?: number;
-  orgUnitTypeId?: number;
+  orgUnitTypeId?: OrgUnitTypeId;
   parentOrgUnitId?: string;
   isActive?: boolean;
   sortBy?: string;
@@ -357,7 +360,7 @@ export interface OrgUnitListQueryDto {
 }
 
 export interface OrgUnitExportQueryDto {
-  orgUnitTypeId?: number;
+  orgUnitTypeId?: OrgUnitTypeId;
   parentOrgUnitId?: string;
   depth?: number;
   code?: string;

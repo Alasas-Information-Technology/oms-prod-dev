@@ -151,6 +151,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-presentation={surface?.touch ? "sheet" : "dialog"}
+        data-tone={surface?.tone}
         className={cn(
           "confirmation-dialog bg-card dark:bg-popover text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto rounded-2xl border border-border/80 dark:border-[color:var(--overlay-border)] p-6 shadow-lg duration-150 motion-reduce:animate-none sm:max-w-[30rem]",
           className,
@@ -174,12 +175,12 @@ function AlertDialogHeader({
   const Icon = surface?.tone === "destructive" ? TriangleAlert : CircleHelp;
   return (
     <div data-slot="alert-dialog-header" className={cn("flex flex-col gap-1.5 text-start", className)} {...props}>
-      {surface?.touch && surface.tone && (
-        <div aria-hidden="true" className={cn(
-          "mx-auto mb-3 grid size-12 place-items-center rounded-full bg-muted text-foreground",
-          surface.tone === "destructive" && "bg-destructive/10 text-destructive",
-        )}>
-          <Icon className="size-6" />
+      {surface?.tone && (
+        <div
+          aria-hidden="true"
+          className={cn("confirmation-mark", surface.tone === "destructive" && "confirmation-mark--danger")}
+        >
+          <Icon className="size-5" strokeWidth={2} />
         </div>
       )}
       {props.children}

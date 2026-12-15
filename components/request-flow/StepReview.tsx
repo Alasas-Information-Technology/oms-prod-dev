@@ -36,6 +36,7 @@ interface StepReviewProps {
   preferredRouteCode?: string | null;
   advicePanel?: React.ReactNode;
   scoringPanel?: React.ReactNode;
+  vendorRow?: React.ReactNode;
   budget?: SavedBudgetDetail | null;
   requisitionNo: string;
   advice: RouteAdvice | null;
@@ -83,6 +84,7 @@ export function StepReview({
   preferredRouteCode,
   advicePanel,
   scoringPanel,
+  vendorRow,
   budget,
   requisitionNo,
   advice,
@@ -447,6 +449,7 @@ export function StepReview({
               <dd className="mt-0.5 text-sm font-semibold tabular-nums">{coveragePctDisplay}</dd>
             </div>
           </dl>
+          {vendorRow}
         </header>
 
         {advicePanel && referenceDisclosures}

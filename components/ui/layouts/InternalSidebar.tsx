@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@iconify/react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -32,33 +33,21 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { getInboxCounts } from "@/lib/approval";
+import { departmentGroupsKey, listDepartmentGroups } from "@/lib/api/vendor-groups";
 import { requestsApi } from "@/lib/requisition/requests-api";
 import AccountDropdown from "./AccountDropdown";
 import { InternalHeaderUtilities } from "./InternalHeader";
 import { internalSidebarIcons } from "./internal-sidebar-icons";
 
 function MyRequestsBadge({ userId }: { userId?: string }) {
-  const [count, setCount] = React.useState<number | null>(null);
-  React.useEffect(() => {
-    let mounted = true;
-    requestsApi
-      .getOpenCount()
-      .then((res) => {
-        if (mounted && typeof res?.count === "number" && res.count > 0) {
-          setCount(res.count);
-        } else if (mounted) {
-          setCount(null);
-        }
-      })
-      .catch(() => {
-        if (mounted) setCount(null);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [userId]);
+  const { data } = useQuery({
+    queryKey: ["sidebar-badge", userId, "my-requests"],
+    queryFn: ({ signal }) => requestsApi.getOpenCount(signal),
+    retry: false,
+  });
+  const count = data?.count;
 
-  if (!count) return null;
+  if (!(typeof count === "number" && count > 0)) return null;
   return (
     <span
       data-testid="my-requests-nav-badge"
@@ -69,25 +58,13 @@ function MyRequestsBadge({ userId }: { userId?: string }) {
   );
 }
 
-function ApprovalsBadge({ personaId }: { personaId?: string }) {
-  const [count, setCount] = React.useState<number | null>(null);
-  React.useEffect(() => {
-    let mounted = true;
-    getInboxCounts()
-      .then((res) => {
-        if (mounted && res?.pending) {
-          setCount(res.pending);
-        } else if (mounted) {
-          setCount(null);
-        }
-      })
-      .catch(() => {
-        // Fallback gracefully
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [personaId]);
+function ApprovalsBadge({ userId }: { userId?: string }) {
+  const { data } = useQuery({
+    queryKey: ["sidebar-badge", userId, "approvals"],
+    queryFn: ({ signal }) => getInboxCounts(signal),
+    retry: false,
+  });
+  const count = data?.pending;
 
   if (!count || count <= 0) return null;
   return (
@@ -98,24 +75,12 @@ function ApprovalsBadge({ personaId }: { personaId?: string }) {
 }
 
 function VendorDocsWaitingBadge({ userId }: { userId?: string }) {
-  const [count, setCount] = React.useState<number | null>(null);
-  React.useEffect(() => {
-    let mounted = true;
-    getReviewList("WAITING", 1)
-      .then((res) => {
-        if (mounted && res?.counts?.WAITING > 0) {
-          setCount(res.counts.WAITING);
-        } else if (mounted) {
-          setCount(null);
-        }
-      })
-      .catch(() => {
-        if (mounted) setCount(null);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [userId]);
+  const { data } = useQuery({
+    queryKey: ["sidebar-badge", userId, "vendor-documents"],
+    queryFn: ({ signal }) => getReviewList("WAITING", 1, signal),
+    retry: false,
+  });
+  const count = data?.counts?.WAITING;
 
   if (!count || count <= 0) return null;
   return (
@@ -136,32 +101,15 @@ function VendorDocsWaitingBadge({ userId }: { userId?: string }) {
  */
 export function InternalSidebar() {
   const pathname = usePathname();
-  const { isMobile, open, setOpen, setOpenMobile } = useSidebar();
+  const { isMobile, open, openMobile, setOpen, setOpenMobile } = useSidebar();
   const { user } = useAuth();
-  const [hovered, setHovered] = React.useState(false);
-  const [keyboardFocus, setKeyboardFocus] = React.useState(false);
-  const [accountOpen, setAccountOpen] = React.useState(false);
-  const railRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (isMobile || (!hovered && !keyboardFocus)) return;
-
-    // The account menu is portalled and can restore focus after the pointer has left.
-    const handleOutsidePointer = (event: PointerEvent) => {
-      if (event.pointerType === "touch" || railRef.current?.contains(event.target as Node)) return;
-      setHovered(false);
-      setKeyboardFocus(false);
-      if (open) setOpen(false);
-    };
-    document.addEventListener("pointermove", handleOutsidePointer);
-    return () => document.removeEventListener("pointermove", handleOutsidePointer);
-  }, [hovered, isMobile, keyboardFocus, open, setOpen]);
-  const isExpanded = isMobile || open || hovered || keyboardFocus || accountOpen;
+  const isExpanded = isMobile || open;
   const closeMobileSidebar = () => {
     if (isMobile) setOpenMobile(false);
   };
 
   const [mounted, setMounted] = React.useState(false);
+  const showBadges = mounted && (isMobile ? openMobile : open);
   const [personaTick, setPersonaTick] = React.useState(0);
 
   React.useEffect(() => {
@@ -258,9 +206,15 @@ export function InternalSidebar() {
   }, [user, personaTick, mounted]);
 
   // Compute filtered nav groups based on RBAC rules (Part 2.1 & 2.2)
+  const groupsAccess = useQuery({
+    queryKey: [...departmentGroupsKey, userContext.userId],
+    queryFn: listDepartmentGroups,
+    enabled: mounted && Boolean(user && userContext.userId),
+    retry: false,
+  });
   const navGroups: InternalNavGroup[] = React.useMemo(() => {
-    return getFilteredNavGroups(userContext);
-  }, [userContext]);
+    return getFilteredNavGroups({ ...userContext, canViewDepartmentVendors: groupsAccess.isSuccess });
+  }, [userContext, groupsAccess.isSuccess]);
 
   // Compute strictly ONE active leaf URL across the entire application hierarchy (Part 6)
   const activeUrl = React.useMemo(() => {
@@ -321,47 +275,25 @@ export function InternalSidebar() {
     setOpenItems(nextOpen);
   }, [activeUrl, navGroups, pathname]);
 
-  const toggleItem = (title: string) => {
-    setOpenItems((prev) => ({ ...prev, [title]: !prev[title] }));
-  };
-
   return (
     <Sidebar
+      id="internal-sidebar"
       collapsible="icon"
-      overlay
-      desktopExpanded={isExpanded}
-      className="z-40 border-[#1C2042] dark:border-sidebar-border bg-[#282c52] dark:bg-sidebar select-none overflow-hidden motion-reduce:transition-none print:hidden"
-      onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") setHovered(true);
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "touch") return;
-        setHovered(false);
-        if (open) setOpen(false);
-      }}
-      onPointerDown={() => setKeyboardFocus(false)}
-      onFocus={(event) => {
-        if (event.currentTarget.contains(event.target) && event.target.matches(":focus-visible")) {
-          setKeyboardFocus(true);
-        }
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false);
-      }}
+      className="z-40 border-internal-nav-edge bg-internal-nav-surface select-none overflow-hidden motion-reduce:transition-none print:hidden"
     >
-      <div ref={railRef} className="flex h-full min-h-0 flex-col bg-[#282c52] text-white dark:bg-sidebar">
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 dark:border-sidebar-border px-4">
+      <div className="flex h-full min-h-0 flex-col bg-internal-nav-surface text-internal-nav-foreground">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-internal-nav-foreground/10 dark:border-sidebar-border px-4">
           <Link
             href="/app"
             aria-label="RASIKH home"
             onNavigate={closeMobileSidebar}
-            className="flex h-12 min-w-12 items-center gap-3 rounded-lg px-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+            className="flex h-12 min-w-12 items-center gap-3 rounded-lg px-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-internal-nav-foreground"
           >
             <Image src="/logos/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 object-contain" priority />
             {isExpanded && <span className="whitespace-nowrap text-base font-semibold">RASIKH</span>}
           </Link>
           {isMobile && (
-            <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" onClick={closeMobileSidebar} className="size-11 text-white hover:bg-white/10 hover:text-white">
+            <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" onClick={closeMobileSidebar} className="size-11 text-internal-nav-foreground hover:bg-internal-nav-foreground/10 hover:text-internal-nav-foreground">
               <X aria-hidden="true" />
             </Button>
           )}
@@ -370,10 +302,10 @@ export function InternalSidebar() {
         <SidebarContent className="gap-0 overflow-x-hidden overflow-y-auto! overscroll-contain py-2 [scrollbar-width:none]">
           <nav aria-label="Main navigation">
             {navGroups.map((group) => (
-              <SidebarGroup key={group.id} className="px-4 py-0 [&+&]:mt-3 [&+&]:border-t [&+&]:border-white/10 dark:[&+&]:border-sidebar-border [&+&]:pt-3">
+              <SidebarGroup key={group.id} className="px-4 py-0 [&+&]:mt-3 [&+&]:border-t [&+&]:border-internal-nav-foreground/10 dark:[&+&]:border-sidebar-border [&+&]:pt-3">
                 {group.groupLabel && (
                   <div className={cn(
-                    "flex h-6 items-center whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-[0.08em] text-white/70",
+                    "flex h-6 items-center whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-[0.08em] text-internal-nav-foreground/70",
                     !isExpanded && "invisible"
                   )}>
                     {group.groupLabel}
@@ -390,10 +322,10 @@ export function InternalSidebar() {
                     const isOpen = isExpanded && submenuOpen;
                     const submenuId = `internal-sidebar-${item.id}`;
                     const rowClass = cn(
-                      "flex h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-3.5 text-left text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white",
+                      "flex h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-3.5 text-left text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-internal-nav-foreground",
                       isActive
-                        ? "bg-primary text-[#101432] font-semibold"
-                        : "text-white/80 hover:bg-white/10 hover:text-white",
+                        ? "bg-primary text-internal-nav-active-foreground font-semibold"
+                        : "text-internal-nav-foreground/80 hover:bg-internal-nav-foreground/10 hover:text-internal-nav-foreground",
                     );
                     const rowContent = (
                       <>
@@ -402,10 +334,8 @@ export function InternalSidebar() {
                         {isExpanded && hasSubItems && (
                           <ChevronRight aria-hidden="true" className={cn("size-3.5 shrink-0 opacity-70 transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
                         )}
-                        {item.id === "nav-approvals" && (
-                          <span hidden={!isExpanded}>
-                            <ApprovalsBadge personaId={userContext.userId} />
-                          </span>
+                        {showBadges && item.id === "nav-approvals" && (
+                          <ApprovalsBadge userId={userContext.userId} />
                         )}
                       </>
                     );
@@ -421,7 +351,7 @@ export function InternalSidebar() {
                             className={cn(rowClass, "cursor-pointer")}
                             onClick={() => {
                               if (!isExpanded) setOpen(true);
-                              toggleItem(item.title);
+                              setOpenItems((prev) => ({ ...prev, [item.title]: !isExpanded || !submenuOpen }));
                             }}
                           >
                             {rowContent}
@@ -442,7 +372,7 @@ export function InternalSidebar() {
                           <SidebarMenuSub
                             id={submenuId}
                             hidden={!isOpen}
-                            className="my-1 ml-4 gap-1 border-l border-white/10 pl-3"
+                            className="my-1 ml-4 gap-1 border-l border-internal-nav-foreground/10 pl-3"
                           >
                             {item.items?.map((sub) => {
                               const isSubActive = sub.url === activeUrl;
@@ -452,15 +382,15 @@ export function InternalSidebar() {
                                     asChild
                                     isActive={isSubActive}
                                     className={cn(
-                                      "h-10 gap-2 rounded-lg px-3 text-[13.5px] font-medium focus-visible:ring-white focus-visible:ring-inset",
-                                      isSubActive ? "bg-white/15! text-white!" : "text-white/80 hover:bg-white/10 hover:text-white"
+                                      "h-10 gap-2 rounded-lg px-3 text-[13.5px] font-medium focus-visible:ring-internal-nav-foreground focus-visible:ring-inset",
+                                      isSubActive ? "bg-internal-nav-foreground/15! text-internal-nav-foreground!" : "text-internal-nav-foreground/80 hover:bg-internal-nav-foreground/10 hover:text-internal-nav-foreground"
                                     )}
                                   >
                                     <Link href={sub.url} aria-current={isSubActive ? "page" : undefined} onNavigate={closeMobileSidebar}>
                                       <span className="min-w-0 flex-1 truncate">{sub.title}</span>
-                                      {sub.id === "sub-approvals" && <ApprovalsBadge personaId={userContext.userId} />}
-                                      {sub.id === "sub-my-requests" && <MyRequestsBadge userId={userContext.userId} />}
-                                      {sub.id === "sub-vendor-documents-review" && (
+                                      {showBadges && isOpen && sub.id === "sub-approvals" && <ApprovalsBadge userId={userContext.userId} />}
+                                      {showBadges && isOpen && sub.id === "sub-my-requests" && <MyRequestsBadge userId={userContext.userId} />}
+                                      {showBadges && isOpen && sub.id === "sub-vendor-documents-review" && (
                                         <VendorDocsWaitingBadge userId={userContext.userId} />
                                       )}
                                     </Link>
@@ -487,13 +417,12 @@ export function InternalSidebar() {
             </div>
           </div>
         )}
-        <div className="shrink-0 border-t border-white/10 px-4 py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 border-t border-internal-nav-foreground/10 px-4 py-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <AccountDropdown
             portal="internal"
             inSidebar
             showLabel={isExpanded}
             side={isMobile ? "top" : "right"}
-            onOpenChange={setAccountOpen}
             onNavigate={closeMobileSidebar}
           />
         </div>

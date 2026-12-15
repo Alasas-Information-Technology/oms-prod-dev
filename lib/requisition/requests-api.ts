@@ -104,6 +104,7 @@ export interface RequisitionListParams {
 }
 
 export interface RequisitionSummaryResponseDto {
+  vendors?: import("@/lib/request-flow/vendors").RequestVendorSummary;
   id: string;
   requestNo: string;
   title: string;
@@ -357,7 +358,7 @@ export const requestsApi = {
     return res.data;
   },
 
-  async orgUnits(type: "ORGANIZATION" | "DEPARTMENT" | "SECTION", parentId?: string): Promise<OrgUnitOptionDto[]> {
+  async orgUnits(type: string, parentId?: string): Promise<OrgUnitOptionDto[]> {
     const params = new URLSearchParams({ type });
     if (parentId && parentId !== "all" && parentId !== "your-scope") {
       params.set("parentId", parentId);
@@ -409,8 +410,8 @@ export const requestsApi = {
     return res.data;
   },
 
-  async getOpenCount(): Promise<{ count: number }> {
-    const res = await api.get("/requisition/requests/open-count");
+  async getOpenCount(signal?: AbortSignal): Promise<{ count: number }> {
+    const res = await api.get("/requisition/requests/open-count", { signal });
     return res.data?.data ?? res.data;
   },
 };

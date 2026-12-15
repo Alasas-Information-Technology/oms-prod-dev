@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useOrgUnitTypes } from "@/hooks/useOrganization";
+import type { OrgUnitTypeDto } from "@/lib/types/organization.types";
 import { JobFamilyScoring, scoringStateLabels } from "@/components/oms/settings/job-families/JobFamilyScoring";
+import { JobFamilyCriteria } from "@/components/oms/settings/job-families/JobFamilyCriteria";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pencil, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
@@ -37,8 +40,11 @@ import {
 } from "@/lib/kscr/api";
 import type { KscrJobFamilyItem, KscrOwnerUnit } from "@/lib/kscr/types";
 
-function unitTypeLabel(unitType: string): string {
-  return unitType.toUpperCase() === "DEPARTMENT" ? "Department" : "Section";
+function getUnitTypeLabel(unitType: string, typesByCode: Map<string, OrgUnitTypeDto>): string {
+  const code = unitType.toUpperCase();
+  const matched = typesByCode.get(code);
+  if (matched) return matched.name;
+  return unitType;
 }
 
 interface OwnerUnitGroup {
@@ -48,10 +54,15 @@ interface OwnerUnitGroup {
   sections: KscrOwnerUnit[];
 }
 
-function groupOwnerUnits(units: KscrOwnerUnit[], query: string): OwnerUnitGroup[] {
+function groupOwnerUnits(
+  units: KscrOwnerUnit[],
+  query: string,
+  deptCode: string,
+  sectionCode: string,
+): OwnerUnitGroup[] {
   const q = query.trim().toLowerCase();
-  const departments = units.filter((u) => u.unitType.toUpperCase() === "DEPARTMENT");
-  const sections = units.filter((u) => u.unitType.toUpperCase() === "SECTION");
+  const departments = units.filter((u) => u.unitType.toUpperCase() === deptCode);
+  const sections = units.filter((u) => u.unitType.toUpperCase() === sectionCode);
 
   const deptByName = new Map<string, KscrOwnerUnit>();
   for (const d of departments) {
@@ -181,14 +192,24 @@ export default function KscrJobFamiliesPage() {
     return () => window.clearTimeout(timer);
   }, [families, openEditSheet]);
 
+  const { data: orgUnitTypes } = useOrgUnitTypes();
+  const typesByCode = useMemo(
+    () => new Map((orgUnitTypes ?? []).map((t) => [t.code.toUpperCase(), t])),
+    [orgUnitTypes],
+  );
+  const deptTypeCode =
+    orgUnitTypes?.find((t) => t.code.toUpperCase() === "DEPARTMENT")?.code.toUpperCase() ?? "DEPARTMENT";
+  const sectionTypeCode =
+    orgUnitTypes?.find((t) => t.code.toUpperCase() === "SECTION")?.code.toUpperCase() ?? "SECTION";
+
   const selectedUnit = useMemo(
     () => ownerUnits.find((u) => u.orgUnitId === selectedOrgUnitId) ?? null,
     [ownerUnits, selectedOrgUnitId],
   );
 
   const groupedUnits = useMemo(
-    () => groupOwnerUnits(ownerUnits, unitSearch),
-    [ownerUnits, unitSearch],
+    () => groupOwnerUnits(ownerUnits, unitSearch, deptTypeCode, sectionTypeCode),
+    [ownerUnits, unitSearch, deptTypeCode, sectionTypeCode],
   );
 
   const handleSave = async () => {
@@ -285,7 +306,7 @@ export default function KscrJobFamiliesPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span>{family.ownerUnit.orgName}</span>
                             <Badge variant="secondary">
-                              {unitTypeLabel(family.ownerUnit.unitType)}
+                              {getUnitTypeLabel(family.ownerUnit.unitType, typesByCode)}
                             </Badge>
                           </div>
                         ) : (
@@ -334,9 +355,10 @@ export default function KscrJobFamiliesPage() {
           </SheetHeader>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="px-4">
-            <TabsList aria-label="Job family settings">
+            <TabsList aria-label="Job family settings" className="h-auto flex-wrap">
               <TabsTrigger value="details" className="min-h-11">Details</TabsTrigger>
-              <TabsTrigger value="scoring" className="min-h-11">Scoring</TabsTrigger>
+              <TabsTrigger value="scoring" className="min-h-11">Weights</TabsTrigger>
+              <TabsTrigger value="criteria" className="min-h-11">Scoring criteria</TabsTrigger>
             </TabsList>
             <TabsContent value="details">
           {detailLoading ? (
@@ -378,7 +400,9 @@ export default function KscrJobFamiliesPage() {
                   {selectedUnit ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{selectedUnit.orgName}</span>
-                      <Badge variant="secondary">{unitTypeLabel(selectedUnit.unitType)}</Badge>
+                      <Badge variant="secondary">
+                        {getUnitTypeLabel(selectedUnit.unitType, typesByCode)}
+                      </Badge>
                     </div>
                   ) : (
                     <span className="text-muted-foreground">No owning unit selected</span>
@@ -419,7 +443,9 @@ export default function KscrJobFamiliesPage() {
                             }`}
                           >
                             <span>{group.department.orgName}</span>
-                            <span className="text-xs opacity-80">Department</span>
+                            <span className="text-xs opacity-80">
+                              {getUnitTypeLabel(group.department.unitType, typesByCode)}
+                            </span>
                           </button>
                         ) : (
                           <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -439,7 +465,9 @@ export default function KscrJobFamiliesPage() {
                             }`}
                           >
                             <span>{section.orgName}</span>
-                            <span className="text-xs opacity-80">Section</span>
+                            <span className="text-xs opacity-80">
+                              {getUnitTypeLabel(section.unitType, typesByCode)}
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -494,6 +522,9 @@ export default function KscrJobFamiliesPage() {
                   ))}
                 />
               )}
+            </TabsContent>
+            <TabsContent value="criteria">
+              {editingFamily && <JobFamilyCriteria key={editingFamily.jobFamilyId} familyId={editingFamily.jobFamilyId} />}
             </TabsContent>
           </Tabs>
         </SheetContent>

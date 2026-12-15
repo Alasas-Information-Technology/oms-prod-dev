@@ -3,8 +3,10 @@ import { InternalHeader } from "@/components/ui/layouts/InternalHeader";
 import { PageBarProvider } from "@/components/ui/layouts/page-bar-context";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSurfaceInset } from "@/components/ui/layouts/AppSurfaceInset";
+import { SIDEBAR_COOKIE_NAME } from "@/lib/navigation/sidebar-preference";
 import { LayoutGroup } from "motion/react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
 export const metadata: Metadata = {
   title: {
@@ -14,10 +16,12 @@ export const metadata: Metadata = {
   description: "Enterprise Outsource Management Portal for Dubai Integrated Economic Zones Authority.",
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const sidebarPreference = (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value;
+
   return (
     <SidebarProvider
-      defaultOpen={false}
+      defaultOpen={sidebarPreference !== "false"}
       style={
         {
           "--sidebar-width": "256px",

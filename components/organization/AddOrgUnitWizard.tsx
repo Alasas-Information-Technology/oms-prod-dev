@@ -27,12 +27,13 @@ import {
   OrgUnitDetailDto,
   OrgUnitEntity,
   CreateOrgUnitDto,
+  OrgUnitTypeId,
 } from "@/lib/types/organization.types";
 import { cn } from "@/lib/utils";
 
 export interface AddOrgUnitWizardProps {
   initialParent?: OrgUnitSummaryDto | OrgUnitEntity | null;
-  targetTypeId?: number;
+  targetTypeId?: OrgUnitTypeId;
   onSubmit: (data: CreateOrgUnitDto, leaderUserId?: string | null) => Promise<OrgUnitDetailDto | OrgUnitSummaryDto | any>;
   onCancel: () => void;
   isLoading?: boolean;
@@ -63,8 +64,10 @@ const STEP_LABELS = [
 ];
 
 const TYPE_EXPLANATIONS: Record<string, string> = {
-  ORGANIZATION: "A top-level corporate or holding organization entity.",
-  BUSINESS_UNIT: "An executive division that groups multiple functional departments.",
+  CHAIR: "The top-level root entity across the entire organization.",
+  EXEC_CHAIR: "Executive office directly beneath the Chairman.",
+  BU_SECTOR: "A business unit or sector grouping VP offices and departments.",
+  VP: "Vice President office overseeing functional departments.",
   DEPARTMENT: "A functional department that groups related teams and holds its own budget.",
   SECTION: "An operational team carrying out daily departmental tasks.",
 };
@@ -83,7 +86,7 @@ export function AddOrgUnitWizard({
     initialParent || null
   );
   const [isTopLevel, setIsTopLevel] = React.useState<boolean>(!initialParent);
-  const [selectedTypeId, setSelectedTypeId] = React.useState<number | null>(targetTypeId || null);
+  const [selectedTypeId, setSelectedTypeId] = React.useState<OrgUnitTypeId | null>(targetTypeId || null);
 
   // Details State
   const [name, setName] = React.useState("");
@@ -140,45 +143,48 @@ export function AddOrgUnitWizard({
     return () => clearTimeout(timer);
   }, [code, existingUnitsSearch]);
 
-  // Derived available unit types based on selected parent (Part 4.1 Step 2)
+  // Derived available unit types based on API allowed parent rules
   const availableTypes = React.useMemo(() => {
     if (!allTypesData || allTypesData.length === 0) return [];
 
     if (targetTypeId) {
-      return allTypesData.filter((t) => t.orgUnitTypeId === targetTypeId);
+      return allTypesData.filter((t) => String(t.orgUnitTypeId) === String(targetTypeId));
     }
 
     if (isTopLevel || !selectedParent) {
-      return allTypesData.filter((t) => t.canonicalLevel === 1 || t.orgUnitTypeId === 1);
+      return allTypesData.filter((t) => t.isRootType);
     }
 
-    const parentType = selectedParent.type?.code || selectedParent.orgUnitType?.code;
-    const parentLevel = selectedParent.type?.canonicalLevel || selectedParent.orgUnitType?.canonicalLevel || (selectedParent as any).depth || 1;
+    const parentTypeId =
+      selectedParent.type?.orgUnitTypeId ??
+      selectedParent.orgUnitType?.orgUnitTypeId ??
+      selectedParent.orgUnitTypeId ??
+      parentDetail?.orgUnitTypeId;
 
-    if (parentType === "ORGANIZATION" || parentLevel === 1) {
-      return allTypesData.filter((t) => t.orgUnitTypeId === 2 || t.canonicalLevel === 2);
-    }
-    if (parentType === "BUSINESS_UNIT" || parentLevel === 2) {
-      return allTypesData.filter((t) => t.orgUnitTypeId === 3 || t.canonicalLevel === 3);
-    }
-    if (parentType === "DEPARTMENT" || parentLevel === 3) {
-      return allTypesData.filter((t) => t.orgUnitTypeId === 4 || t.canonicalLevel === 4);
+    if (!parentTypeId) {
+      return allTypesData.filter((t) => !t.isRootType);
     }
 
-    return allTypesData.filter((t) => t.canonicalLevel > parentLevel);
-  }, [allTypesData, targetTypeId, isTopLevel, selectedParent]);
+    return allTypesData.filter((t) =>
+      t.allowedParentTypeIds?.some((pid) => String(pid) === String(parentTypeId))
+    );
+  }, [allTypesData, targetTypeId, isTopLevel, selectedParent, parentDetail]);
 
   // Auto-select type if only one valid type exists
   React.useEffect(() => {
     if (availableTypes.length === 1) {
       setSelectedTypeId(availableTypes[0].orgUnitTypeId);
-    } else if (availableTypes.length > 0 && selectedTypeId && !availableTypes.some((t) => t.orgUnitTypeId === selectedTypeId)) {
+    } else if (
+      availableTypes.length > 0 &&
+      selectedTypeId &&
+      !availableTypes.some((t) => String(t.orgUnitTypeId) === String(selectedTypeId))
+    ) {
       setSelectedTypeId(availableTypes[0].orgUnitTypeId);
     }
   }, [availableTypes, selectedTypeId]);
 
-  const selectedTypeObj = allTypesData?.find((t) => t.orgUnitTypeId === selectedTypeId);
-  const typeName = selectedTypeObj?.name || "Department";
+  const selectedTypeObj = allTypesData?.find((t) => String(t.orgUnitTypeId) === String(selectedTypeId));
+  const typeName = selectedTypeObj?.name || "Unit";
 
   // Step 1 Validation
   const canProceedStep1 = isTopLevel || selectedParent !== null;
@@ -318,7 +324,7 @@ export function AddOrgUnitWizard({
                 </span>
                 <div className="flex items-center gap-3">
                   <OrgTypeIcon
-                    type={selectedParent.type?.code || selectedParent.orgUnitType?.code || "BU"}
+                    type={selectedParent.type?.code || selectedParent.orgUnitType?.code}
                     size="md"
                   />
                   <div className="min-w-0 flex-1">
@@ -361,7 +367,7 @@ export function AddOrgUnitWizard({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             {availableTypes.map((type) => {
-              const isSelected = selectedTypeId === type.orgUnitTypeId;
+              const isSelected = String(selectedTypeId) === String(type.orgUnitTypeId);
               const typeCode = type.code.toUpperCase();
               const explanation =
                 TYPE_EXPLANATIONS[typeCode] ||
@@ -374,6 +380,12 @@ export function AddOrgUnitWizard({
                   role="button"
                   tabIndex={0}
                   onClick={() => setSelectedTypeId(type.orgUnitTypeId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedTypeId(type.orgUnitTypeId);
+                    }
+                  }}
                   className={cn(
                     "p-4 rounded-md border text-left cursor-pointer transition-all duration-150 relative space-y-2 select-none group",
                     isSelected

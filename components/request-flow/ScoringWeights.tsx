@@ -89,7 +89,6 @@ export function ScoringWeights({ scoring, role, onEdit, review = false }: {
                 <th role="columnheader" scope="col" className="p-2">Job family</th>
                 <th role="columnheader" scope="col" className={review ? "bg-primary-tint p-2 text-foreground" : "p-2"}>FLEXIS</th>
                 <th role="columnheader" scope="col" className="p-2">Requested</th>
-                {!review && <th role="columnheader" scope="col" className="p-2">Pass mark</th>}
               </tr>
             </thead>
             <tbody role="rowgroup" className="divide-y divide-border">
@@ -108,7 +107,7 @@ export function ScoringWeights({ scoring, role, onEdit, review = false }: {
                     {review && <span aria-hidden="true" className={styles.mobileLabel}>Requested</span>}
                     <span className={styles.value}>{pillar.weightPct}</span>
                   </td>
-                  {!review && <td role="cell" className="p-2 tabular-nums">{pillar.minPassingScore ?? "—"}</td>}
+                  {/* {!review && <td role="cell" className="p-2 tabular-nums">{pillar.minPassingScore ?? "—"}</td>} */}
                 </tr>
               ))}
             </tbody>

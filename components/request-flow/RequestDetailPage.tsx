@@ -24,6 +24,8 @@ import { FlexisAdviceSection } from './FlexisAdviceSection';
 import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
+import { RequestVendorNames } from './RequestVendors';
+import { RequestSourcingCard } from './RequestSourcing';
 
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
@@ -39,6 +41,13 @@ import Loader from '../ui/loader';
 interface RequestDetailPageProps {
   id: string;
   initialPage?: RequestPage | null;
+  requestedLineId?: string | null;
+  verifiedLineLabel?: string;
+}
+
+function approvalLineId(page: RequestPage, requestedLineId?: string | null, verifiedLineLabel?: string) {
+  if (!requestedLineId || page.lineId === requestedLineId) return page.lineId;
+  return verifiedLineLabel || page.lines?.some(line => line.lineId === requestedLineId) ? requestedLineId : undefined;
 }
 
 function formatDisplayDate(dateStr: string | null | undefined): string {
@@ -88,7 +97,7 @@ const eventLabels: Record<string, string> = {
   ESCALATED: 'Review escalated',
 };
 
-export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
+export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLineLabel }: RequestDetailPageProps) {
   const router = useRouter();
   const { user } = useAuth();
   const { routes, loading: catalogLoading } = useCatalog();
@@ -96,7 +105,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   const [page, setPage] = useState<RequestPage | null>(initialPage ?? null);
   const [subjectApproval, setSubjectApproval] = useState<SubjectApprovalInstance | null>(null);
   const [approvalRead, setApprovalRead] = useState<'loading' | 'ready' | 'error'>(
-    initialPage?.lineId ? 'loading' : 'ready',
+    initialPage && approvalLineId(initialPage, requestedLineId, verifiedLineLabel) ? 'loading' : 'ready',
   );
   const [isLoading, setIsLoading] = useState<boolean>(!initialPage);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -131,10 +140,12 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         }
         setPage(pageData);
 
-        if (pageData.lineId) {
+        const lineId = approvalLineId(pageData, requestedLineId, verifiedLineLabel);
+        setSubjectApproval(null);
+        if (lineId) {
           setApprovalRead('loading');
           try {
-            const approval = await getSubjectApproval(pageData.lineId);
+            const approval = await getSubjectApproval(lineId);
             if (version === loadVersion.current && !signal?.aborted) {
               setSubjectApproval(approval);
               setApprovalRead('ready');
@@ -146,7 +157,6 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             }
           }
         } else {
-          setSubjectApproval(null);
           setApprovalRead('ready');
         }
       } catch (err) {
@@ -156,7 +166,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         if (version === loadVersion.current && !signal?.aborted) setIsLoading(false);
       }
     },
-    [id, router],
+    [id, requestedLineId, router, verifiedLineLabel],
   );
 
   useEffect(() => {
@@ -173,9 +183,10 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     void loadData();
   };
 
+  const activeApprovalLineId = page && approvalLineId(page, requestedLineId, verifiedLineLabel);
   // Polling every 10s while document is visible, stops when terminal state reached
   useEffect(() => {
-    const lineId = page?.lineId;
+    const lineId = activeApprovalLineId;
     if (!lineId) return;
 
     const terminalStatuses = ['APPROVED', 'REJECTED', 'WITHDRAWN', 'EXPIRED', 'CANCELLED', 'SENT_BACK'];
@@ -207,7 +218,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [id, page?.lineId, page?.status, subjectApproval]);
+  }, [id, activeApprovalLineId, page?.status, subjectApproval]);
 
   // Derive route display names
   const chosenRouteInfo = useMemo(() => {
@@ -340,7 +351,16 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
     ) ||
       (shortfallMinor > 0 && financeLines.length === 0));
   const myTask =
-    !hasOutcome && subjectApproval?.myTask?.allowedActions.length ? subjectApproval.myTask : null;
+    activeApprovalLineId && !hasOutcome && subjectApproval?.myTask?.allowedActions.length ? subjectApproval.myTask : null;
+  const reviewedLineIndex = page.lines?.findIndex(line => line.lineId === requestedLineId) ?? -1;
+  const reviewedLine = page.lines?.[reviewedLineIndex];
+  const isSiblingReview = Boolean(requestedLineId && requestedLineId !== page.lineId);
+  const reviewSubject = requestedLineId && activeApprovalLineId
+    ? verifiedLineLabel ?? [
+        reviewedLineIndex >= 0 ? `Line ${reviewedLineIndex + 1}` : "Requisition line",
+        reviewedLine?.roleName || subjectApproval?.summary?.title || (!isSiblingReview ? page.roleName : null),
+      ].filter(Boolean).join(" · ")
+    : undefined;
   const getLineReservationStatus = (line: SavedBudgetLineDetail) => {
     if (line.releasedMinor && !line.reservedMinor) return 'Released';
     if (isLive && line.allocatedMinor) return 'Locked after approval';
@@ -425,15 +445,16 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
         requisitionId={id}
         instanceId={subjectApproval.instanceId}
         myTask={myTask}
+        decisionSubject={reviewSubject}
         attributes={{
           requisitionId: id,
           budgetLines: lines,
           requesterLines,
-          scoring: page.scoring,
-          jobProfile: page.jobProfile,
-          roleText: page.roleText ?? page.roleName,
-          adviceMix: page.adviceMix,
-          jdAdditionalText: page.jdAdditionalText ?? page.jd?.additionalText ?? page.needText,
+          scoring: reviewedLine?.scoring ?? (isSiblingReview ? null : page.scoring),
+          jobProfile: reviewedLine?.jobProfile ?? (isSiblingReview ? null : page.jobProfile),
+          roleText: reviewedLine?.roleName ?? (isSiblingReview ? undefined : page.roleText ?? page.roleName),
+          adviceMix: isSiblingReview ? null : page.adviceMix,
+          jdAdditionalText: isSiblingReview ? null : page.jdAdditionalText ?? page.jd?.additionalText ?? page.needText,
           jdAdditionalTextLabel: page.jdAdditionalTextLabel ?? page.jd?.additionalTextLabel,
           ...subjectApproval.summary?.attributes,
           budgetShortfallMinor:
@@ -452,7 +473,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
   ) : null;
   return (
     <div
-      className="@container mx-auto w-full min-w-0 max-w-[86rem] space-y-4 px-2 py-4 text-foreground [overflow-wrap:anywhere] sm:px-5 sm:py-6"
+      className="@container mx-auto w-full min-w-0 space-y-4 px-2 py-4 text-foreground [overflow-wrap:anywhere] sm:px-5 sm:py-6"
       data-testid="request-detail-container"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -481,6 +502,16 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           </Button>
         )}
       </header>
+      {requestedLineId && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+          {reviewSubject ? (
+            <p className="font-medium">Reviewing {reviewSubject}</p>
+          ) : (
+            <p role="alert">This approval line is unavailable on {page.requisitionNo}. Check its latest status in the queue.</p>
+          )}
+          <Button variant="outline" size="sm" onClick={() => router.push("/app/approvals")}>Back to approvals</Button>
+        </div>
+      )}
       <div className="flex min-w-0 flex-col gap-4 [reading-flow:flex-visual] @min-[54rem]:grid @min-[54rem]:[reading-flow:normal] @min-[54rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)] @min-[54rem]:items-start @min-[54rem]:gap-5">
         <div className="contents @min-[54rem]:flex @min-[54rem]:min-w-0 @min-[54rem]:flex-col @min-[54rem]:gap-4">
           <section className="order-1 min-w-0 rounded-xl border border-border bg-card px-4 py-4 sm:px-5">
@@ -526,6 +557,11 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
           </section>
           {page.adviceMix && (
             <FlexisAdviceSection mix={page.adviceMix} defaultOpen={page.status !== 'DRAFT'} />
+          )}
+          {page.vendors && (page.vendors.names.length > 0 || page.vendors.ignoredText) && (
+            <div className="order-3 rounded-xl border bg-card p-4">
+              <RequestVendorNames vendors={page.vendors} />
+            </div>
           )}
           <section
             data-testid="request-brief-card"
@@ -585,6 +621,7 @@ export function RequestDetailPage({ id, initialPage }: RequestDetailPageProps) {
             </details>
           </section>
           {financeDecision && decisionPanel}
+          {page.status !== 'DRAFT' && <RequestSourcingCard id={id} />}
           <div className="order-4 min-w-0 space-y-3 empty:hidden">
             {page.lines?.length ? page.lines.map((line) => line.scoring ? (
               <div key={line.lineId} className="space-y-2">

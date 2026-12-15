@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { OrgTypeIcon } from "@/components/organization/OrgTypeIcon";
 import { OrgUnitPicker } from "./OrgUnitPicker";
 import {
+  useAllowedParentTypes,
   useMoveOrgUnit,
   useOrgUnit,
   useOrgUnitChildren,
@@ -85,6 +86,8 @@ export function MoveUnitDialog({
   });
 
   const moveMutation = useMoveOrgUnit();
+  const unitTypeId = unit?.type?.orgUnitTypeId ?? unit?.orgUnitType?.orgUnitTypeId ?? unit?.orgUnitTypeId;
+  const { data: allowedParents } = useAllowedParentTypes(unitTypeId, { enabled: Boolean(open && unitTypeId) });
 
   // Reset state on open
   React.useEffect(() => {
@@ -119,24 +122,18 @@ export function MoveUnitDialog({
 
   const currentDetail = liveDetail || unit;
   const typeCode = unit.type?.code || unit.orgUnitType?.code || "DEPARTMENT";
-  const typeName = unit.type?.name || unit.orgUnitType?.name || "Department";
+  const typeName = unit.type?.name || unit.orgUnitType?.name || "Unit";
 
-  // Allowed parent types constraint (Part 4.2 Step 1)
-  const canonicalLevel = unit.type?.canonicalLevel || unit.orgUnitType?.canonicalLevel || (unit as any).depth || 3;
-  // A Department (L3) moves under a Business Unit (L2) or Org (L1); Section (L4) moves under Department (L3)
+  // Allowed parent types from API (tbl_Org_Unit_Type_Parents)
   const allowedParentTypeIds =
-    canonicalLevel === 4
-      ? [3] // Section can move under Department
-      : canonicalLevel === 3
-      ? [1, 2] // Department can move under Org or Business Unit
-      : canonicalLevel === 2
-      ? [1] // Business Unit can move under Org
+    allowedParents && allowedParents.length > 0
+      ? allowedParents.map((p) => p.orgUnitTypeId)
       : undefined;
 
   // Counts & children
   const insideChildCount = childrenList?.length ?? currentDetail.childCount ?? 0;
   const peopleCount = (currentDetail as any).peopleCount ?? (currentDetail as any).assignedUserCount ?? 0;
-  const childTypeWord = canonicalLevel === 3 ? "sections" : canonicalLevel === 2 ? "departments" : "teams";
+  const childTypeWord = insideChildCount === 1 ? "sub-unit" : "sub-units";
 
   const isLoadingCounts = isLoadingLiveDetail || isLoadingChildren || isLoadingOldAncestors || isLoadingNewAncestors;
 
@@ -375,7 +372,7 @@ export function MoveUnitDialog({
                   Destination Preview
                 </span>
                 <div className="flex items-center gap-3">
-                  <OrgTypeIcon type={targetParentUnit.type?.code || targetParentUnit.orgUnitType?.code || "BU"} size="md" />
+                  <OrgTypeIcon type={targetParentUnit.type?.code || targetParentUnit.orgUnitType?.code} size="md" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sm text-foreground truncate">

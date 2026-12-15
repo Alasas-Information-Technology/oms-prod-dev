@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { budgetCost, formatFilsToAed, type BudgetCostResult } from '@/lib/request-flow/budget-cost';
+import { budgetStepAmounts, formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import type {
   BudgetAutosaveInput,
   BudgetOptionsResult,
@@ -112,56 +112,13 @@ export function StepBudget({
     ? draftBudget.selectedBudgetLineId ?? ''
     : savedBudget?.lines.length === 1 ? savedBudget.lines[0].budgetLineId : '';
 
-  const planningMonths = options?.months ?? 3;
-
-  // Calculate live cost
-  const costCalculation: BudgetCostResult = useMemo(() => {
-    const gradesInput = Object.entries(selectedGrades).map(([gradeId, resCount]) => {
-      const optGrade = options?.grades?.find((g) => g.gradeId === gradeId);
-      const savedGrade = savedBudget?.grades?.find((g) => g.gradeId === gradeId);
-      return {
-        gradeId,
-        resources: resCount,
-        minSalaryMinor: optGrade?.minSalaryMinor ?? savedGrade?.salaryMinMinor ?? 0,
-        maxSalaryMinor: optGrade?.maxSalaryMinor ?? savedGrade?.salaryMaxMinor ?? 0,
-      };
-    });
-    return budgetCost(gradesInput, planningMonths, options?.reserveMonths ?? 0);
-  }, [selectedGrades, options, savedBudget, planningMonths]);
-
-  const requestedAmountMinor =
-    !gradesTouched && savedBudget?.cost?.requestedAmountMinor != null
-      ? savedBudget.cost.requestedAmountMinor
-      : costCalculation.requestedAmountMinor;
+  const { cost: costCalculation, coveredMinor, hasLines: hasLineSelected } = budgetStepAmounts(grades ?? [], options, savedBudget, draftBudget);
+  const { requestedAmountMinor, fullCostMaxMinor: fullCostMax, fullCostMinMinor: fullCostMin } = costCalculation;
+  const planningMonths = costCalculation.fullCostMonths ?? options?.months ?? 3;
   const totalTickedResources = Object.values(selectedGrades).reduce((a, b) => a + b, 0);
-
-  const fullCostMax =
-    !gradesTouched && savedBudget?.cost?.fullCostMaxMinor != null
-      ? savedBudget.cost.fullCostMaxMinor
-      : costCalculation.fullCostMaxMinor;
-  const fullCostMin =
-    !gradesTouched && savedBudget?.cost?.fullCostMinMinor != null
-      ? savedBudget.cost.fullCostMinMinor
-      : costCalculation.fullCostMinMinor;
   const showFundingCoverage = fundingType === 'BUDGETED' || fundingType === 'UNALLOCATED';
 
-  // Calculate covered amount from allocated lines or selected line
-  const coveredMinor = (() => {
-    if (fundingType === 'UNBUDGETED') return 0;
-    if (savedBudget?.lines && savedBudget.lines.length > 0) {
-      return savedBudget.lines.reduce((sum, l) => sum + (l.allocatedMinor || 0), 0);
-    }
-    if (selectedLineId && options?.lines) {
-      const line = options.lines.find((l) => l.budgetLineId === selectedLineId);
-      if (line) {
-        return Math.min(requestedAmountMinor, line.availableMinor);
-      }
-    }
-    return 0;
-  })();
-
   const shortfallMinor = Math.max(0, requestedAmountMinor - coveredMinor);
-  const hasLineSelected = Boolean(selectedLineId) || Boolean(savedBudget?.lines?.length);
   const showShortfallReason = showFundingCoverage && hasLineSelected && shortfallMinor > 0;
 
   const gradeChartData = costCalculation.grades.map((grade) => ({
@@ -183,14 +140,16 @@ export function StepBudget({
       .filter(([, count]) => count > 0)
       .map(([gradeId, count]) => ({ gradeId, resources: count }));
 
-    const isShort = shortfallMinor > 0 || nextFunding === 'UNBUDGETED';
-
-    onBudgetChange({
+    const nextBudget: BudgetAutosaveInput = {
       fundingType: nextFunding,
-      additionalBudgetReason: isShort ? nextReason : null,
       ...(editGrades || gradesTouched ? { grades: gradesPayload } : {}),
-      selectedBudgetLineId: nextFunding === 'UNBUDGETED' ? null : nextLineId || null,
-    });
+      ...(nextFunding === 'UNBUDGETED' ? { selectedBudgetLineId: null }
+        : nextLineId !== selectedLineId || (editGrades && nextLineId) || draftBudget?.selectedBudgetLineId !== undefined
+          ? { selectedBudgetLineId: nextLineId || null } : {}),
+    };
+    const { cost, coveredMinor } = budgetStepAmounts(gradesPayload, options, savedBudget, nextBudget);
+    const isShort = nextFunding === 'UNBUDGETED' || coveredMinor < cost.requestedAmountMinor;
+    onBudgetChange({ ...nextBudget, additionalBudgetReason: isShort ? nextReason : null });
   };
 
   // Grade toggle / change handlers
@@ -354,7 +313,7 @@ export function StepBudget({
                                 <span>{grade.code}</span>
                                 {grade.isProfileGrade && <span className="text-xs text-muted-foreground">Profile grade</span>}
                                 {isGradeAuto && (
-                                  <Badge variant="secondary" data-testid={`auto-tag-grade-${grade.code}`}>
+                                  <Badge variant="default" data-testid={`auto-tag-grade-${grade.code}`}>
                                     Selected automatically
                                   </Badge>
                                 )}
@@ -417,7 +376,7 @@ export function StepBudget({
               <div className="flex flex-wrap items-center gap-2">
                 <label className="text-sm font-semibold text-foreground">Funding Type *</label>
                 {autoMeta?.linesAuto && !fundingTouched && fundingType && (
-                  <Badge variant="secondary" data-testid="auto-tag-funding">
+                  <Badge variant="default" data-testid="auto-tag-funding">
                     Selected automatically
                   </Badge>
                 )}
@@ -477,12 +436,12 @@ export function StepBudget({
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor={reasonHelpId + '-line'} className="text-sm font-semibold">Selected budget line</label>
                   {!linesTouched && savedBudget?.lines?.length === 1 && (savedBudget.lines[0].selectionSource === 'AUTO' || savedBudget.lines[0].source === 'AUTO') && (
-                    <Badge variant="secondary" data-testid={`auto-tag-line-${savedBudget.lines[0].code}`}>
+                    <Badge variant="default" data-testid={`auto-tag-line-${savedBudget.lines[0].code}`}>
                       Selected automatically
                     </Badge>
                   )}
                 </div>
-                {savedBudget && savedBudget.lines.length > 1 && (
+                {!linesTouched && savedBudget && savedBudget.lines.length > 1 && (
                   <div className="overflow-x-auto rounded-xl border border-border bg-background">
                     <table className="w-full text-left text-xs" data-testid="budget-lines-table">
                       <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase">
@@ -500,7 +459,7 @@ export function StepBudget({
                               <span className="inline-flex flex-wrap items-center gap-1.5">
                                 <span>{l.code}</span>
                                 {!linesTouched && (l.selectionSource === 'AUTO' || l.source === 'AUTO') && (
-                                  <Badge variant="secondary" data-testid={`auto-tag-line-${l.code}`}>
+                                  <Badge variant="default" data-testid={`auto-tag-line-${l.code}`}>
                                     Selected automatically
                                   </Badge>
                                 )}
@@ -515,7 +474,7 @@ export function StepBudget({
                     </table>
                   </div>
                 )}
-                {(!savedBudget || savedBudget.lines.length <= 1) && (
+                {(
                   <>
                     <Select value={selectedLineId} onValueChange={(id) => {
                       emitChange(selectedGrades, fundingType, reason, id);

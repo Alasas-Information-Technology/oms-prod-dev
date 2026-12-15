@@ -22,7 +22,6 @@ import { getComplementaryColor } from "@/lib/utils/colors";
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Briefcase,
   Building,
@@ -229,20 +228,6 @@ function SourcingOverviewContent() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-      {/* Back to Sourcing Navigation */}
-      <div>
-        <Button
-          variant="link"
-          asChild
-          className="p-0 h-auto text-xs font-medium text-muted-foreground hover:text-foreground gap-1.5 self-start"
-        >
-          <Link href="/app/sourcing">
-            <ArrowLeft className="size-3.5" />
-            <span>Back to My sourcing</span>
-          </Link>
-        </Button>
-      </div>
-
       {/* Header */}
       <header className="flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -513,7 +498,7 @@ function SourcingOverviewContent() {
                           </span>
                           <div className="min-w-0 max-w-[240px]">
                             <Link
-                              href={`/app/sourcing/${c.caseId}`}
+                              href={`/app/requests/${encodeURIComponent(c.requisitionId)}?sourcingCase=${encodeURIComponent(c.caseId)}#vendors`}
                               className="font-mono text-xs font-semibold text-[#252d55] dark:text-blue-400 hover:underline inline-flex items-center gap-1 group"
                             >
                               <span>{c.requestNo}</span>

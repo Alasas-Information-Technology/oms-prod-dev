@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Content as DialogPanel } from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
+import { useOrgUnitTypes } from "@/hooks/useOrganization";
 import {
   AlertCircle,
   ChevronDown,
@@ -187,6 +188,16 @@ export function RequestsList({
     staleTime: 30000,
   });
 
+  const { data: orgUnitTypes } = useOrgUnitTypes();
+  const orgTypesByCode = useMemo(
+    () => new Map((orgUnitTypes ?? []).map((t) => [t.code.toUpperCase(), t])),
+    [orgUnitTypes],
+  );
+  const deptTypeCode =
+    orgUnitTypes?.find((t) => t.code.toUpperCase() === "DEPARTMENT")?.code ?? "DEPARTMENT";
+  const sectionTypeCode =
+    orgUnitTypes?.find((t) => t.code.toUpperCase() === "SECTION")?.code ?? "SECTION";
+
   const orgsQuery = useQuery({
     queryKey: ["requisition-org-units-api", "ORGANIZATION"],
     queryFn: () => requestsApi.orgUnits("ORGANIZATION"),
@@ -194,10 +205,10 @@ export function RequestsList({
   });
 
   const deptsQuery = useQuery({
-    queryKey: ["requisition-org-units-api", "DEPARTMENT", orgId],
+    queryKey: ["requisition-org-units-api", deptTypeCode, orgId],
     queryFn: () =>
       requestsApi.orgUnits(
-        "DEPARTMENT",
+        deptTypeCode,
         orgId !== "all" && orgId !== "your-scope" ? orgId : undefined
       ),
     enabled: Boolean(orgId && orgId !== "all" && orgId !== "your-scope"),
@@ -205,10 +216,10 @@ export function RequestsList({
   });
 
   const sectionsQuery = useQuery({
-    queryKey: ["requisition-org-units-api", "SECTION", deptId],
+    queryKey: ["requisition-org-units-api", sectionTypeCode, deptId],
     queryFn: () =>
       requestsApi.orgUnits(
-        "SECTION",
+        sectionTypeCode,
         deptId !== "all" && deptId !== "your-scope" ? deptId : undefined
       ),
     enabled: Boolean(deptId && deptId !== "all" && deptId !== "your-scope"),
@@ -216,6 +227,13 @@ export function RequestsList({
   });
 
   const scopeMetadata = listQuery.data?.scope;
+  const hasServerEditableScope = Boolean(
+    scopeMetadata &&
+      (!scopeMetadata.organizationFixed ||
+        !scopeMetadata.departmentFixed ||
+        !scopeMetadata.sectionFixed),
+  );
+  const scopeFilterActive = isScopeFilterEnabled || hasServerEditableScope;
   const scopeFields = [
     {
       label: "Organization",
@@ -229,7 +247,7 @@ export function RequestsList({
       },
     },
     {
-      label: "Department",
+      label: orgTypesByCode.get(deptTypeCode.toUpperCase())?.name ?? "Department",
       value: deptId,
       fixed: scopeMetadata?.departmentFixed,
       options: deptsQuery.data ?? [],
@@ -239,7 +257,7 @@ export function RequestsList({
       },
     },
     {
-      label: "Section",
+      label: orgTypesByCode.get(sectionTypeCode.toUpperCase())?.name ?? "Section",
       value: sectionId,
       fixed: scopeMetadata?.sectionFixed,
       options: sectionsQuery.data ?? [],
@@ -248,7 +266,7 @@ export function RequestsList({
   ];
 
   const editableScopeFields = scopeFields.filter(
-    ({ fixed }) => isScopeFilterEnabled && !fixed
+    ({ fixed }) => scopeFilterActive && !fixed
   );
   const selectedScope = editableScopeFields
     .map(({ options, value }) => options.find(({ id }) => id === value)?.name)
@@ -488,7 +506,7 @@ export function RequestsList({
   }, []);
 
   const scopeControls = scopeFields.map(({ label, value, fixed, options, onChange }) => {
-    const disabled = !isScopeFilterEnabled || fixed;
+    const disabled = !scopeFilterActive || fixed;
     const fieldId = `${scopeHeadingId}-${label}`;
     return (
       <div key={label} className="grid gap-1.5">
