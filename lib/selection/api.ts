@@ -1,5 +1,5 @@
 import api from "@/lib/api/axios";
-import type { CandidateEvidenceRead, MeaningSearchResult, RankedCandidates, SimilarCandidate } from "./types";
+import type { CandidateEvidenceRead, FairnessFilters, FairnessReport, MeaningSearchResult, RankedCandidates, SimilarCandidate } from "./types";
 
 export function candidateEvidenceHref(caseId: string, candidateId: string) {
   return `/app/sourcing/${encodeURIComponent(caseId)}/candidates/${encodeURIComponent(candidateId)}/evidence`;
@@ -52,4 +52,9 @@ export async function updateExperienceRelevance(experienceId: string, relevanceC
 export async function searchCvMeaning(query: string, signal?: AbortSignal) {
   const response = await api.get<{ items: MeaningSearchResult[] }>("/selection/search", { params: { q: query, limit: 20 }, signal });
   return response.data.items;
+}
+
+export async function getFairnessReport(filters: FairnessFilters, signal?: AbortSignal) {
+  const response = await api.get<FairnessReport>("/selection/fairness", { params: filters, signal });
+  return response.data;
 }

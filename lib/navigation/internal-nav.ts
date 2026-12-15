@@ -793,6 +793,14 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       },
 
       {
+        id: "nav-selection-fairness",
+        title: "Fairness report",
+        url: "/app/selection/fairness",
+        icon: BarChart3,
+        isPermitted: (ctx) => userHasPermission(ctx.permissions, "FAIRNESS_REPORT_VIEW"),
+      },
+
+      {
         id: "nav-sourcing",
         title: "Sourcing",
         url: "/app/sourcing",

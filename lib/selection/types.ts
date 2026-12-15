@@ -116,3 +116,37 @@ export interface MeaningSearchResult extends CandidateIdentity {
   sectionText: string;
   similarityText: string;
 }
+
+export type FairnessOutcome = "SHORTLISTED" | "INTERVIEWED" | "SELECTED";
+export interface FairnessFilters {
+  lineId?: string;
+  jobFamilyId?: string;
+  from: string;
+  to: string;
+  outcome: FairnessOutcome;
+}
+
+export interface FairnessGroup {
+  groupKey: string;
+  groupName: string;
+  applicants: number;
+  passed: number;
+  passRate: number;
+  ratioToReference: number | null;
+  shortfall: number;
+  fisherPValue: number | null;
+  belowFourFifths: boolean;
+  smallSample: boolean;
+}
+
+export interface FairnessDimension {
+  groups: FairnessGroup[];
+  note?: string | null;
+}
+
+export interface FairnessReport {
+  nationality?: FairnessDimension;
+  gender?: FairnessDimension;
+  ageBand?: FairnessDimension;
+  excludedByScreening: { total: number };
+}
