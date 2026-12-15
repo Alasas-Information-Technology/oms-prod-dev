@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   Filter,
   RotateCcw,
@@ -19,6 +20,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { getApprovalCatalog } from "@/lib/approval-config/api";
 import { HubGroupBy, HubSortType } from "@/lib/approval/types";
 
 export interface FilterBarValues {
@@ -38,12 +40,16 @@ interface HubFilterBarProps {
   onReset: () => void;
 }
 
-const STAGE_OPTIONS = [
-  { value: "ALL", label: "All Stages" },
-  { value: "SECTION_HEAD", label: "Section Head" },
-  { value: "DEPT_HEAD", label: "Department Head" },
-  { value: "VP", label: "Vice President" },
-  { value: "ORG_PRESIDENT", label: "Org President" },
+const ORG_LEVEL_STEP_KEY: Record<string, string> = {
+  SECTION: "SECTION_HEAD",
+  DEPARTMENT: "DEPARTMENT_HEAD",
+  VP: "VP",
+  BU_SECTOR: "BU_HEAD",
+  EXEC_CHAIR: "EXEC_CHAIR",
+  CHAIR: "CHAIR",
+};
+
+const NON_ORG_STAGE_OPTIONS = [
   { value: "HR", label: "Human Resources" },
   { value: "FINANCE", label: "Finance & Accounting" },
   { value: "PROCUREMENT", label: "Procurement" },
@@ -67,6 +73,22 @@ const MODULE_OPTIONS = [
 ];
 
 export function HubFilterBar({ values, onChange, onReset }: HubFilterBarProps) {
+  const { data: catalog } = useQuery({
+    queryKey: ["approval-config", "catalog"],
+    queryFn: () => getApprovalCatalog(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const stageOptions = [
+    { value: "ALL", label: "All Stages" },
+    ...(catalog?.orgLevels ?? []).map(({ code, name }) => ({
+      value: ORG_LEVEL_STEP_KEY[code] ?? code,
+      label: name,
+    })),
+    ...NON_ORG_STAGE_OPTIONS,
+  ];
+
   const extraCount = Number(values.status !== "ALL") + Number(Boolean(values.from || values.to));
   const isFiltered = values.subjectType !== "ALL" || values.stepKey !== "ALL" || values.overdue || extraCount > 0;
 
@@ -87,7 +109,7 @@ export function HubFilterBar({ values, onChange, onReset }: HubFilterBarProps) {
     <div className="contents">
       <div className="flex max-w-full flex-wrap items-center gap-1.5">
         <div>{selectFilter("subjectType", "Module", MODULE_OPTIONS)}</div>
-        <div>{selectFilter("stepKey", "Workflow stage", STAGE_OPTIONS)}</div>
+        <div>{selectFilter("stepKey", "Workflow stage", stageOptions)}</div>
         <Button
           variant="outline"
           size="sm"

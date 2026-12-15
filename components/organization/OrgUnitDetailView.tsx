@@ -67,6 +67,7 @@ import {
   useOrgUnitChildren,
   useOrgUnitCurrentHead,
   useOrgUnitMembers,
+  useOrgUnitTypes,
   useUpdateOrgUnit,
 } from "@/hooks/useOrganization";
 import { usePermission } from "@/hooks/usePermission";
@@ -74,6 +75,8 @@ import {
   CreateOrgUnitDto,
   ORG_PERMISSIONS,
   OrgUnitSummaryDto,
+  OrgUnitTypeDto,
+  OrgUnitTypeId,
   UpdateOrgUnitDto,
 } from "@/lib/types/organization.types";
 import { cn } from "@/lib/utils";
@@ -89,45 +92,66 @@ export interface OrgUnitDetailViewProps {
   showOpenFullPage?: boolean;
 }
 
+function pluralizeTypeName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "Sub-units";
+  if (trimmed === "Executive Chairman" || trimmed === "Chairman") return `${trimmed} offices`;
+  if (trimmed.endsWith("s")) return `${trimmed}es`;
+  return `${trimmed}s`;
+}
+
 /**
- * Derives dynamic child tab and sub-unit terminology based on unit type.
+ * Derives dynamic child tab and sub-unit terminology from API allowed parent/child rules.
  */
-function getChildTabMeta(canonicalLevel?: number, typeCode?: string): {
+function getChildTabMeta(
+  unitTypeId?: OrgUnitTypeId,
+  typeCode?: string,
+  allTypesData?: OrgUnitTypeDto[],
+): {
   tabLabel: string;
   singularLabel: string;
   emptyPrompt: string;
-  targetTypeId?: number;
+  targetTypeId?: OrgUnitTypeId;
+  hasAllowedChildren: boolean;
 } {
-  const norm = String(typeCode || "").toUpperCase();
-  if (norm === "ORGANIZATION" || norm === "ORG" || canonicalLevel === 1) {
+  const currentType = allTypesData?.find(
+    (t) =>
+      (unitTypeId && String(t.orgUnitTypeId) === String(unitTypeId)) ||
+      (typeCode && t.code.toUpperCase() === typeCode.toUpperCase()),
+  );
+  const allowedChildren = (allTypesData ?? [])
+    .filter((t) =>
+      currentType
+        ? t.allowedParentTypeIds?.some((pid) => String(pid) === String(currentType.orgUnitTypeId))
+        : false,
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  if (allowedChildren.length === 1) {
+    const child = allowedChildren[0];
     return {
-      tabLabel: "Business Units",
-      singularLabel: "Business Unit",
-      emptyPrompt: "No business units yet. Add one to group related departments.",
-      targetTypeId: 2,
+      tabLabel: pluralizeTypeName(child.name),
+      singularLabel: child.name,
+      emptyPrompt: `No ${pluralizeTypeName(child.name).toLowerCase()} inside this unit yet.`,
+      targetTypeId: child.orgUnitTypeId,
+      hasAllowedChildren: true,
     };
   }
-  if (norm === "BUSINESS_UNIT" || norm === "BU" || canonicalLevel === 2) {
+  if (allowedChildren.length > 1) {
     return {
-      tabLabel: "Departments",
-      singularLabel: "Department",
-      emptyPrompt: "No departments yet. Add one to group related teams and budgets.",
-      targetTypeId: 3,
-    };
-  }
-  if (norm === "DEPARTMENT" || norm === "DEP" || canonicalLevel === 3) {
-    return {
-      tabLabel: "Sections",
-      singularLabel: "Section",
-      emptyPrompt: "No sections yet. Add one to group this department's teams.",
-      targetTypeId: 4,
+      tabLabel: "Sub-units",
+      singularLabel: "Sub-unit",
+      emptyPrompt: "No sub-units inside this unit yet.",
+      targetTypeId: undefined,
+      hasAllowedChildren: true,
     };
   }
   return {
-    tabLabel: "Teams",
-    singularLabel: "Team",
-    emptyPrompt: "No teams inside this unit yet.",
+    tabLabel: "Sub-units",
+    singularLabel: "Sub-unit",
+    emptyPrompt: "No sub-units inside this unit yet.",
     targetTypeId: undefined,
+    hasAllowedChildren: false,
   };
 }
 
@@ -219,17 +243,22 @@ export function OrgUnitDetailView({
   const { data: budgetOwner, isLoading: isLoadingBudget } = useBudgetOwner(unitId);
   const { data: currentHead } = useOrgUnitCurrentHead(unitId);
   const { data: membersList } = useOrgUnitMembers(unitId);
+  const { data: allTypesData } = useOrgUnitTypes();
 
   // Mutations
   const updateMutation = useUpdateOrgUnit();
   const createMutation = useCreateOrgUnit();
   const assignMutation = useAssignManager();
 
-  // Derived metadata
+  // Derived metadata from API unit types
+  const unitTypeId = unit?.type?.orgUnitTypeId ?? unit?.orgUnitType?.orgUnitTypeId ?? unit?.orgUnitTypeId;
   const typeCode = unit?.type?.code || unit?.orgUnitType?.code;
-  const canonicalLevel = unit?.type?.canonicalLevel || unit?.orgUnitType?.canonicalLevel || unit?.depth || 1;
-  const childMeta = getChildTabMeta(canonicalLevel, typeCode);
-  const typeName = unit?.type?.name || unit?.orgUnitType?.name || childMeta.singularLabel;
+  const childMeta = getChildTabMeta(unitTypeId, typeCode, allTypesData);
+  const typeName = unit?.type?.name || unit?.orgUnitType?.name || "Organization unit";
+  const typesById = React.useMemo(
+    () => new Map((allTypesData ?? []).map((t) => [String(t.orgUnitTypeId), t])),
+    [allTypesData],
+  );
 
   // Immediate parent unit from ancestors
   const parentUnit = React.useMemo(() => {
@@ -365,7 +394,10 @@ export function OrgUnitDetailView({
           className="flex items-center gap-2.5 cursor-pointer group py-1"
           onClick={() => onNavigateUnit?.(row.orgUnitId)}
         >
-          <OrgTypeIcon type={row.orgUnitTypeId} size="xs" />
+          <OrgTypeIcon
+            type={row.type?.code ?? row.orgUnitType?.code ?? typesById.get(String(row.orgUnitTypeId))?.code}
+            size="xs"
+          />
           <div className="space-y-0.5 min-w-0">
             <span className="font-semibold text-xs text-foreground group-hover:text-primary group-hover:underline truncate block">
               {row.name}
@@ -408,7 +440,7 @@ export function OrgUnitDetailView({
       header: "What's inside",
       render: (_, row) => (
         <span className="text-xs text-muted-foreground">
-          {row.childCount || 0} {childMeta.singularLabel.toLowerCase() === "section" ? "teams" : "sections"}
+          {row.childCount || 0} {row.childCount === 1 ? "sub-unit" : "sub-units"}
         </span>
       ),
     },
@@ -890,7 +922,7 @@ export function OrgUnitDetailView({
                   Direct sub-units and divisions reporting under {unit.name}.
                 </p>
               </div>
-              {can(ORG_PERMISSIONS.CREATE) && (
+              {can(ORG_PERMISSIONS.CREATE) && childMeta.hasAllowedChildren && (
                 <Button
                   size="sm"
                   onClick={() => setIsAddChildOpen(true)}

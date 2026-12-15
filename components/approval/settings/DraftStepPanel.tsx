@@ -28,7 +28,7 @@ function ResolverFields({ catalog, value, label, selectedText, onChange, errors 
           ORG_LEVEL: levels,
           FUNCTION: catalog.functions.map(({ code, name }) => ({ value: code, label: name })),
           SCOPE: param.name === "within"
-            ? [...codeOptions(catalog.scopes.filter(({ code }) => code === "ORGANIZATION")), ...levels]
+            ? [...codeOptions(catalog.scopes.filter(({ code }) => !["UNIT", "GLOBAL"].includes(code))), ...levels]
             : codeOptions(catalog.scopes),
           ROLE: catalog.roles.map(({ code, name }) => ({ value: code, label: name })),
           FIELD: catalog.fields.filter(({ userField }) => userField).map(({ path, label }) => ({ value: path, label })),

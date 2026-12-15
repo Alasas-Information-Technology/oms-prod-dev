@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 const approvalConfigurationRun = process.argv.some((arg) => /(?:requisition-settings|approval-processes|approval-draft|approval-preview|approval-publish|approval-audit)\.spec\.ts$/.test(arg));
+const orgLiveTypesRun = process.argv.some((arg) => /org-live-unit-types\.spec\.ts$/.test(arg));
 const kscrFixtureRun = process.argv.some((arg) => /(?:ju2-job-profiles|mu1-advice-mix|mu2-advice-submit)\.spec\.ts$/.test(arg));
 const kscrUiRun = process.argv.some((arg) => /kscr-kf[1-5]\.spec\.ts$/.test(arg));
 const requisitionRevisionRun = process.argv.some((arg) => /revision[789]-[^/]+\.spec\.ts$/.test(arg));
@@ -12,7 +13,7 @@ const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:reques
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
 const vendorPortalRun = process.argv.some((arg) => /vendor-portal-[^/\\]+\.spec\.ts$/.test(arg));
 const envFile = path.resolve(__dirname, '.env');
-if ((approvalConfigurationRun || vendorPortalRun || requestFlowJdRun || requisitionRevisionRun || kscrUiRun) && existsSync(envFile)) loadEnvFile(envFile);
+if ((approvalConfigurationRun || orgLiveTypesRun || vendorPortalRun || requestFlowJdRun || requisitionRevisionRun || kscrUiRun) && existsSync(envFile)) loadEnvFile(envFile);
 if (kscrFixtureRun && !process.env.E2E_BACKEND_DIR?.trim()) {
   throw new Error('Set E2E_BACKEND_DIR to the oms-backend checkout before running the KSCR fixture tests.');
 }
@@ -27,21 +28,21 @@ const captureDir = process.env.E2E_CAPTURE_DIR
 process.env.E2E_CAPTURE_DIR = captureDir;
 
 const localApiOrigin = `http://127.0.0.1:${apiPort}`;
-const apiOrigin = approvalConfigurationRun || vendorAccountRun || requisitionRevisionRun || kscrUiRun
+const apiOrigin = approvalConfigurationRun || orgLiveTypesRun || vendorAccountRun || requisitionRevisionRun || kscrUiRun
   ? (process.env.E2E_API_BASE_URL ?? process.env.BACKEND_BASE_URL ?? localApiOrigin).replace(/\/+$/, '').replace(/\/api\/v1$/, '')
   : localApiOrigin;
 const webOrigin = `http://127.0.0.1:${webPort}`;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: vendorAccountRun || kscrUiRun ? 60000 : 90000,
+  timeout: orgLiveTypesRun || vendorAccountRun || kscrUiRun ? 60000 : 90000,
   expect: {
     timeout: 15000,
   },
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: kscrUiRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
+  globalSetup: orgLiveTypesRun ? './e2e/org-live-unit-types.setup.ts' : kscrUiRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
     ? './e2e/kscr-fixture.setup.ts'
     : requestFlowJdRun || requisitionRevisionRun
     ? undefined
@@ -52,7 +53,7 @@ export default defineConfig({
         : vendorPortalRun
           ? './e2e/vendor-portal.setup.ts'
           : './e2e/global-setup.ts',
-  globalTeardown: kscrUiRun || requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
+  globalTeardown: orgLiveTypesRun || kscrUiRun || requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
     ...(kscrUiRun ? { storageState: path.join(tmpdir(), `oms-kscr-ui-${process.pid}.json`) } : {}),
@@ -70,7 +71,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    ...(!approvalConfigurationRun && !vendorAccountRun && !requestFlowJdRun && !requisitionRevisionRun && !kscrUiRun ? [{
+    ...(!approvalConfigurationRun && !orgLiveTypesRun && !vendorAccountRun && !requestFlowJdRun && !requisitionRevisionRun && !kscrUiRun ? [{
       command: `cd "${backendDir}" && NODE_ENV=test ADVICE_PROVIDER=stub PORT=${apiPort} E2E_CAPTURE_DIR="${captureDir}" npm run start:test-api`,
       url: `${apiOrigin}/api/v1/health`,
       reuseExistingServer: true,

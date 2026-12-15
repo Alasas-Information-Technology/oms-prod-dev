@@ -357,7 +357,7 @@ export const requestsApi = {
     return res.data;
   },
 
-  async orgUnits(type: "ORGANIZATION" | "DEPARTMENT" | "SECTION", parentId?: string): Promise<OrgUnitOptionDto[]> {
+  async orgUnits(type: string, parentId?: string): Promise<OrgUnitOptionDto[]> {
     const params = new URLSearchParams({ type });
     if (parentId && parentId !== "all" && parentId !== "your-scope") {
       params.set("parentId", parentId);

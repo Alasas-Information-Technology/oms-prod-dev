@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { OrgUnitPicker } from "@/components/organization/OrgUnitPicker";
 import { OrgUnitSummaryDto } from "@/lib/types/organization.types";
 import {
-  SCOPE_LEVEL_DEFINITIONS,
+  buildScopeLevelDefinitions,
+  normalizeScopeLevelCode,
 } from "@/lib/constants/user-admin.constants";
 import {
   UserDetailDto,
@@ -22,11 +23,11 @@ import {
 import { usePermission } from "@/hooks/usePermission";
 import { useAuth } from "@/context/AuthContext";
 import { useScopeCoveragePreview } from "@/hooks/useAuthorization";
-import { useOrgUnits } from "@/hooks/useOrganization";
+import { useOrgUnits, useOrgUnitTypes } from "@/hooks/useOrganization";
 import { UserPanelCard, UserPanelRow } from "@/components/users2/UserPanelCard";
 
 export interface StagedScopeState {
-  levelCode: "GLOBAL" | "ORGANIZATION" | "BUSINESS_UNIT" | "DEPARTMENT" | "SECTION" | "SELF_ONLY";
+  levelCode: string;
   scopeDefinitionId: string;
   orgUnitId?: string | null;
   orgUnitName?: string | null;
@@ -51,42 +52,42 @@ export function UserScopeSection({
   const canAssignScope = can("USER.SCOPE.ASSIGN");
 
   const [isDepartmentsExpanded, setIsDepartmentsExpanded] = React.useState(false);
+  const { data: orgUnitTypes } = useOrgUnitTypes();
+  const levelDefinitions = React.useMemo(
+    () => buildScopeLevelDefinitions(orgUnitTypes),
+    [orgUnitTypes],
+  );
 
   // Calculate current admin's broadest scope level rank for Rule S4 filtering
   const currentAdminBroadestRank = React.useMemo(() => {
     if (!currentAdmin) return 1;
     const adminScopes = currentAdmin.scopes || [];
-    if (adminScopes.some((s) => s.scopeCode === "GLOBAL" || s.scopeCode === "ORGANIZATION")) {
-      return 1;
+    if (adminScopes.length === 0) return 1;
+    let minRank = Number.POSITIVE_INFINITY;
+    for (const s of adminScopes) {
+      const code = normalizeScopeLevelCode(s.scopeCode);
+      const def = levelDefinitions.find((l) => l.code === code);
+      if (def && def.hierarchyRank < minRank) {
+        minRank = def.hierarchyRank;
+      }
     }
-    if (adminScopes.some((s) => s.scopeCode === "BUSINESS_UNIT")) {
-      return 2;
-    }
-    if (adminScopes.some((s) => s.scopeCode === "DEPARTMENT")) {
-      return 3;
-    }
-    if (adminScopes.some((s) => s.scopeCode === "SECTION")) {
-      return 4;
-    }
-    return 5;
-  }, [currentAdmin]);
+    return Number.isFinite(minRank) ? minRank : 1;
+  }, [currentAdmin, levelDefinitions]);
 
   // Filter available levels based on Rule S4 (Broader levels are HIDDEN, not disabled)
   const visibleLevels = React.useMemo(() => {
-    return SCOPE_LEVEL_DEFINITIONS.filter(
+    return levelDefinitions.filter(
       (level) => level.hierarchyRank >= currentAdminBroadestRank
     );
-  }, [currentAdminBroadestRank]);
+  }, [levelDefinitions, currentAdminBroadestRank]);
 
-  // Current selected level definition
-  const selectedLevelDef = SCOPE_LEVEL_DEFINITIONS.find(
-    (l) => l.code === stagedScope.levelCode
-  ) || SCOPE_LEVEL_DEFINITIONS[0];
+  // Current selected level definition (handles stored legacy scope codes)
+  const normalizedStagedCode = normalizeScopeLevelCode(stagedScope.levelCode);
+  const selectedLevelDef =
+    levelDefinitions.find((l) => l.code === normalizedStagedCode) || levelDefinitions[0];
 
   const isTargetOrgUnitRequired =
-    selectedLevelDef.code === "BUSINESS_UNIT" ||
-    selectedLevelDef.code === "DEPARTMENT" ||
-    selectedLevelDef.code === "SECTION";
+    selectedLevelDef.code !== "GLOBAL" && selectedLevelDef.code !== "SELF_ONLY";
 
   const shouldFetchPreview =
     Boolean(selectedLevelDef.scopeDefinitionId) &&
@@ -115,7 +116,9 @@ export function UserScopeSection({
       : Array.isArray(rawData)
       ? rawData
       : [];
-    return items.filter((u) => u.orgUnitTypeId === 3);
+    return items.filter(
+      (u) => (u.type?.code || u.orgUnitType?.code || "").toUpperCase() === "DEPARTMENT"
+    );
   }, [allUnitsData]);
 
   const liveCountSentence = React.useMemo(() => {
@@ -143,11 +146,12 @@ export function UserScopeSection({
   ]);
 
   const handleLevelChange = (newLevelCode: string) => {
-    const targetDef = SCOPE_LEVEL_DEFINITIONS.find((l) => l.code === newLevelCode);
+    const normalized = normalizeScopeLevelCode(newLevelCode);
+    const targetDef = levelDefinitions.find((l) => l.code === normalized);
     if (!targetDef) return;
 
     onChangeScope({
-      levelCode: targetDef.code as any,
+      levelCode: targetDef.code,
       scopeDefinitionId: targetDef.scopeDefinitionId,
       orgUnitId: targetDef.code === "SELF_ONLY" || targetDef.code === "GLOBAL" ? null : stagedScope.orgUnitId,
       orgUnitName: targetDef.code === "SELF_ONLY" || targetDef.code === "GLOBAL" ? null : stagedScope.orgUnitName,
@@ -195,7 +199,7 @@ export function UserScopeSection({
       <UserPanelCard title="What they can see">
         <div className="p-6">
           <RadioGroup
-            value={stagedScope.levelCode}
+            value={selectedLevelDef.code}
             onValueChange={handleLevelChange}
             disabled={!canAssignScope}
             className="space-y-3"
@@ -232,13 +236,13 @@ export function UserScopeSection({
           {isTargetOrgUnitRequired && (
             <div className="mt-6 space-y-2 animate-in fade-in-50">
               <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Select {selectedLevelDef.label.toLowerCase().replace("one ", "")}
+                Select {selectedLevelDef.label.toLowerCase()}
               </Label>
               <OrgUnitPicker
                 value={stagedScope.orgUnitId || undefined}
                 onChange={handleOrgUnitSelect}
                 filterType={selectedLevelDef.unitTypeId}
-                placeholder={`Choose ${selectedLevelDef.label.toLowerCase().replace("one ", "")}...`}
+                placeholder={`Choose ${selectedLevelDef.label.toLowerCase()}...`}
                 disabled={!canAssignScope}
               />
             </div>
