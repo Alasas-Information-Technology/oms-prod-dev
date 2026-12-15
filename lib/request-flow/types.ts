@@ -733,7 +733,7 @@ export interface AdviceMixSummary {
   finalRouteFitPct: number | null;
   costBeforeMinor: number | null;
   costAfterMinor: number | null;
-  budgetEffect: 'COVERED' | 'SHORTFALL' | 'AUTO_REFILL';
+  budgetEffect: 'COVERED' | 'SHORTFALL' | 'AUTO_REFILL' | 'REDUCE' | 'REVIEW';
   budgetEffectText: string;
   shortfallMinor: number;
   approvers: { stepName: string; displayName: string | null }[];
@@ -781,6 +781,7 @@ export interface AdviceMixSaveInput {
 }
 
 export interface RouteSubmission {
+  revisedBudgetLines?: Array<{ budgetLineId: string; amountMinor: number }>;
   expectedVersion: number;
   adviceId: string | null;
   decision: AdviceDecision;

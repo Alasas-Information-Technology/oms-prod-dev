@@ -804,39 +804,10 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       {
         id: "nav-sourcing",
         title: "Sourcing",
-        url: "/app/sourcing",
         icon: Compass,
-        isPermitted: (ctx) => {
-          if (isSuperAdmin(ctx)) return true;
-          if (isPureSystemAdmin(ctx)) return false;
-
-          return (
-            userHasPermission(
-              ctx.permissions,
-              "SOURCING_MANAGE_OWN"
-            ) ||
-            userHasPermission(
-              ctx.permissions,
-              "SOURCING_VIEW_ALL"
-            )
-          );
-        },
+        isPermitted: (ctx) =>
+          isSuperAdmin(ctx) || userHasPermission(ctx.permissions, "SOURCING_VIEW_ALL"),
         items: [
-          {
-            id: "sub-my-sourcing",
-            title: "My sourcing",
-            url: "/app/sourcing",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasPermission(
-                ctx.permissions,
-                "SOURCING_MANAGE_OWN"
-              ) ||
-              userHasPermission(
-                ctx.permissions,
-                "SOURCING_VIEW_ALL"
-              ),
-          },
           {
             id: "sub-sourcing-overview",
             title: "Overview",

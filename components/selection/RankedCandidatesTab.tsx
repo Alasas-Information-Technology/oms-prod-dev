@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SourcingCvsTab } from "@/components/sourcing/SourcingCvsTab";
-import { candidateEvidenceHref, downloadSelection, getCandidateEvidence, getRankedCandidates, getSimilarCandidates } from "@/lib/selection/api";
+import { requestCandidateEvidenceHref, downloadSelection, getCandidateEvidence, getRankedCandidates, getSimilarCandidates } from "@/lib/selection/api";
 import type { RankedCandidate } from "@/lib/selection/types";
 import { CandidateEvidenceQuotes } from "./CandidateEvidenceQuotes";
 
@@ -25,7 +25,7 @@ export function CandidateExplanation({ verdict, strengths, gaps }: { verdict?: s
   </div>;
 }
 
-function CandidateCard({ item, caseId }: { item: RankedCandidate; caseId: string }) {
+function CandidateCard({ item, requestId, lineNo }: { item: RankedCandidate; requestId: string; lineNo: number }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const id = useId();
   const similar = useQuery({
@@ -50,7 +50,7 @@ function CandidateCard({ item, caseId }: { item: RankedCandidate; caseId: string
   return <article className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4">
     <div className="flex flex-wrap justify-between gap-2 break-words">
       <div className="min-w-0">
-        <Link className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" href={candidateEvidenceHref(caseId, item.candidateId)} aria-label={`Evidence for ${item.candidateRef}`}><bdi>{item.candidateRef}</bdi></Link>
+        <Link className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" href={requestCandidateEvidenceHref(requestId, item.candidateId, lineNo)} aria-label={`Evidence for ${item.candidateRef}`}><bdi>{item.candidateRef}</bdi></Link>
         <h3 className="text-base font-semibold [overflow-wrap:anywhere]"><bdi>{item.fullName}</bdi></h3>
       </div>
       <div className="min-w-0 space-y-1"><p className="font-semibold">{[scoreText, item.cvScore != null && item.bandText].filter(Boolean).join(" · ")}</p>{item.confidenceText && <p className="text-sm text-muted-foreground">{item.confidenceText}</p>}{item.priority && <Badge variant="outline">Priority (policy)</Badge>}</div>
@@ -81,7 +81,7 @@ function CandidateCard({ item, caseId }: { item: RankedCandidate; caseId: string
   </article>;
 }
 
-export function RankedCandidatesTab({ caseId, lineId }: { caseId: string; lineId: string }) {
+export function RankedCandidatesTab({ caseId, lineId, requestId, lineNo }: { caseId: string; lineId: string; requestId: string; lineNo: number }) {
   const [choice, setChoice] = useState<"ranked" | "received" | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [notice, setNotice] = useState("");
@@ -115,7 +115,7 @@ export function RankedCandidatesTab({ caseId, lineId }: { caseId: string; lineId
       </div>
       {notice && <p role="status">{notice}</p>}
       {[ranked.data?.aiReadingText, ranked.data?.underReviewText, ranked.data?.gapsText, ranked.data?.aiUnavailableText].filter(Boolean).map((message, index) => <p key={index} role="status" className="text-sm text-muted-foreground">{message}</p>)}
-      {items.length ? items.map(item => <CandidateCard key={item.candidateId} item={item} caseId={caseId} />) : <p>No CVs to display.</p>}
+      {items.length ? items.map(item => <CandidateCard key={item.candidateId} item={item} requestId={requestId} lineNo={lineNo} />) : <p>No CVs to display.</p>}
     </div>}
   </section>;
 }

@@ -39,3 +39,22 @@ export function singleVendorReasonValid(selection: VendorSelection) {
   const length = selection.singleSourceReason?.trim().length ?? 0;
   return selection.vendorIds.length !== 1 || (length >= 10 && length <= 300);
 }
+
+export interface RequestSourcingLine {
+  lineId: string;
+  lineNo: number;
+  designation: string;
+  positions: number;
+  caseId: string;
+  stage: string;
+  stageText: string;
+  deadlineText: string | null;
+  vendors: { invitationId: string; vendorName: string; replyText: string; batchNo: number; cvText: string; lastActivityText: string | null }[];
+  skipped: { vendorName: string; reasonText: string }[];
+  cvCount: number;
+  actions: { canExtend: boolean; canAddVendors: boolean; canNewBatch: boolean; canClose: boolean };
+}
+
+export const requestSourcingKey = (id: string) => ["request-sourcing", id] as const;
+export const requestSourcingPath = (id: string) => `/requisition/requests/${encodeURIComponent(id)}/sourcing`;
+export const getRequestSourcing = async (id: string, signal?: AbortSignal) => (await api.get<{ lines: RequestSourcingLine[] }>(requestSourcingPath(id), { signal })).data;

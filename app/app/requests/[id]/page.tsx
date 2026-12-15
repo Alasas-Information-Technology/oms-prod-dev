@@ -37,6 +37,7 @@ import { RequestLine, RequisitionDetail } from "@/components/oms/requests/founda
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { RequestDetailPage } from "@/components/request-flow/RequestDetailPage";
 import { RequestVendorNames } from "@/components/request-flow/RequestVendors";
+import { RequestSourcing, useRequestSourcing } from "@/components/request-flow/RequestSourcing";
 import { getRequestPage } from "@/lib/request-flow/api";
 import type { RequestPage } from "@/lib/request-flow/types";
 
@@ -180,7 +181,12 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
     }
   }, [isReviewMode, requestedLineId, legacyReviewReady]);
 
-  const [activeTab, setActiveTab] = useState<"lines" | "approvals" | "budget" | "positions" | "documents" | "history">("lines");
+  type TabKey = "lines" | "approvals" | "budget" | "positions" | "documents" | "history" | "vendors";
+  const [chosenTab, setActiveTab] = useState<TabKey>();
+  const sourcing = useRequestSourcing(requestIdParam ?? "", !isFlowLoading && !isFlowRequest && Boolean(request));
+  const sourcingLines = sourcing.data?.lines ?? [];
+  const needsVendors = searchParams?.get("tab") === "vendors" || searchParams?.has("line") || searchParams?.has("sourcingCase");
+  const activeTab = chosenTab ?? (sourcingLines.length && needsVendors ? "vendors" : "lines");
   const [selectedLineId, setSelectedLineId] = useState<string>("all");
 
   const [decisionAnchor, setDecisionAnchor] = useState<HTMLElement>();
@@ -458,12 +464,11 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
   const isCurrentLineHandedOver = currentLine.status === "HR_APPROVED";
 
-  type TabKey = "lines" | "approvals" | "budget" | "positions" | "documents" | "history";
-
   const tabs: { id: TabKey; label: string }[] = [
     { id: "lines", label: "Lines" },
     { id: "approvals", label: "Approvals" },
     { id: "budget", label: "Budget" },
+    ...(sourcingLines.length ? [{ id: "vendors" as const, label: "Vendors and CVs" }] : []),
     ...(isDeptApproved ? [{ id: "positions" as TabKey, label: "Positions" }] : []),
     { id: "documents", label: "Documents" },
     { id: "history", label: "History" },
@@ -586,6 +591,7 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
         {/* TASK 2: Tab Content (Strictly only the active tab renders) */}
         <div className="min-h-[350px]">
+          {activeTab === "vendors" && requestIdParam && <RequestSourcing id={requestIdParam} lines={sourcingLines} />}
           {activeTab === "lines" && (
             <div className="space-y-4">
               {request.lines.map((line) => {

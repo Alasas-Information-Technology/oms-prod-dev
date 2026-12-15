@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function ProcurementPage() {
-  redirect("/app/sourcing");
+  redirect("/app/sourcing/overview");
 }

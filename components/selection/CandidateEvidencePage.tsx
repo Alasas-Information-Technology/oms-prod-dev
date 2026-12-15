@@ -95,7 +95,7 @@ function ExperienceRow({ row, canEdit, suggested, onReload }: {
   </li>;
 }
 
-export function CandidateEvidencePage({ candidateId, caseId }: { candidateId: string; caseId?: string }) {
+export function CandidateEvidencePage({ candidateId, backToRequest }: { candidateId: string; backToRequest?: string }) {
   const { user } = useAuth();
   const canVerify = Boolean(user?.isSuperAdmin || user?.permissions?.some(p => p === "*" || p === "SELECTION_VERIFY"));
   const evidence = useQuery({ queryKey: ["selection", "evidence", candidateId], queryFn: ({ signal }) => getCandidateEvidence(candidateId, signal), retry: false });
@@ -110,7 +110,7 @@ export function CandidateEvidencePage({ candidateId, caseId }: { candidateId: st
   }
 
   return <section aria-label="Candidate evidence" className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6">
-    <Link href={caseId ? `/app/sourcing/${encodeURIComponent(caseId)}?tab=candidates` : "/app/selection/search"} className="inline-flex min-h-11 items-center underline underline-offset-4">{caseId ? "Back to candidates" : "Back to search"}</Link>
+    <Link href={backToRequest ?? "/app/selection/search"} className="inline-flex min-h-11 items-center underline underline-offset-4">{backToRequest ? "Back to candidates" : "Back to search"}</Link>
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-2xl font-bold">Candidate evidence</h1>{data && <p className="break-words text-muted-foreground"><bdi>{data.candidateRef}</bdi>{data.fullName && <> · <bdi>{data.fullName}</bdi></>}</p>}</div>
       {data && canVerify && <Button className={primary} disabled={scoring} onClick={() => void rescore()}>{scoring ? "Requesting score…" : "Score again"}</Button>}

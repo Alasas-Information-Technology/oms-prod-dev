@@ -6,6 +6,7 @@ import type { AdviceMix, RequestCatalog, RequestPage, RouteAdvice } from '@/lib/
 import { AdviceScreen } from './AdviceScreen';
 
 const mocks = vi.hoisted(() => ({
+  submit: vi.fn(),
   getMix: vi.fn(),
   saveMix: vi.fn(),
   requestAdvice: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => mocks.router }));
 vi.mock('@/components/ui/ai-orb', () => ({ AiOrb: () => null }));
 vi.mock('@/lib/request-flow/api', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/request-flow/api')>(),
+  submitRoute: mocks.submit,
   getAdviceMix: mocks.getMix,
   saveAdviceMix: mocks.saveMix,
   requestAdvice: mocks.requestAdvice,
@@ -158,4 +160,20 @@ it('renders the dashboard route fit ranking, cost delta, and approval stages', a
   expect(summary.textContent).toContain('1 stage');
   expect(screen.getByLabelText('Route fit comparison').textContent).toContain('Fixed-term');
   expect(screen.getByLabelText('Route fit comparison').textContent).toContain('68%');
+});
+
+it('requires an exact revised split before submitting a cheaper mix', async () => {
+  mocks.getMix.mockResolvedValue({ ...savedMix, summary: { ...savedMix.summary, budgetEffect: 'REVIEW', costAfterMinor: 3000 } });
+  const lines = ['A', 'B'].map(code => ({ code, budgetLineId: code, allocatedMinor: 2500 }));
+  render(<AdviceScreen {...props} draft={{ ...draft, budget: { lines } } as RequestPage} initialAdvice={advice} />);
+  const input = await screen.findByLabelText('A (AED)');
+  const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Submit request' });
+  expect(submit.disabled).toBe(true);
+  fireEvent.change(input, { target: { value: '5.00' } });
+  expect(submit.disabled).toBe(false);
+  mocks.submit.mockResolvedValue({ id: draft.id });
+  fireEvent.click(submit);
+  await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(draft.id, expect.objectContaining({
+    revisedBudgetLines: [{ budgetLineId: 'A', amountMinor: 500 }, { budgetLineId: 'B', amountMinor: 2500 }],
+  }), expect.any(String)));
 });

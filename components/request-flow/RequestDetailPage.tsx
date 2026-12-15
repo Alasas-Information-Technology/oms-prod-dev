@@ -25,6 +25,7 @@ import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
 import { RequestVendorNames } from './RequestVendors';
+import { RequestSourcingCard } from './RequestSourcing';
 
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
@@ -620,6 +621,7 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
             </details>
           </section>
           {financeDecision && decisionPanel}
+          {page.status !== 'DRAFT' && <RequestSourcingCard id={id} />}
           <div className="order-4 min-w-0 space-y-3 empty:hidden">
             {page.lines?.length ? page.lines.map((line) => line.scoring ? (
               <div key={line.lineId} className="space-y-2">

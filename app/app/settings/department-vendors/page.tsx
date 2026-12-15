@@ -96,7 +96,7 @@ function GroupEditor({ id, userId }: { id: string; userId?: string }) {
     {canManage && <form className="space-y-2 border-t pt-4" onSubmit={event => { event.preventDefault(); if (dirty && reason.trim()) save.mutate(); }}>
       <label htmlFor="vendor-change-reason" className="font-medium">Reason</label>
       <Textarea id="vendor-change-reason" required disabled={save.isPending} value={reason} onChange={event => setReason(event.target.value)} />
-      <Button className="min-h-12 text-secondary dark:text-primary-foreground" disabled={!dirty || !reason.trim() || save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+      <Button type="submit" className="min-h-12 text-secondary dark:text-primary-foreground" disabled={!dirty || !reason.trim() || save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
     </form>}
     <section className="space-y-3 border-t pt-4">
       <h3 className="text-lg font-semibold">History</h3>
