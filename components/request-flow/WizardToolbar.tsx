@@ -149,33 +149,28 @@ export function WizardToolbar({
     <footer
       role="region"
       aria-label="Requisition wizard navigation"
-      className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 w-full px-2 sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:px-5"
+      className="w-full sticky bottom-0 z-40"
     >
-      <div className="mx-auto grid w-full max-w-[1440px] gap-2 rounded-xl border border-border bg-card px-2 py-2 shadow-sm sm:px-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-5">
+      <div className="mx-auto grid w-full max-w-360 border-t border-border gap-2 bg-card px-2 sm:px-3 lg:px-8 py-2 lg:py-4 shadow-sm  lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-5">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Requisition ID badge */}
-          <Badge className="flex items-center rounded-lg border border-border bg-muted/60 pl-2.5 pr-1 text-xs">
-            <span
-              data-testid="requisition-code-badge"
-            >
-              {requisitionNo || (draftId ? `DRAFT-${draftId.slice(0, 8)}` : "DRAFT")}
-            </span>
-            <Button
-              type="button"
-              onClick={handleCopyCode}
-              variant="ghost"
-              size="icon-sm"
-              className="size-11"
-              title={copied ? "Copied!" : "Copy requisition code"}
-              aria-label={copied ? "Copied code" : "Copy requisition code"}
-            >
-              {copied ? (
-                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <Copy className="size-3.5" />
-              )}
-            </Button>
-          </Badge>
+
+          <Button
+            type="button"
+            onClick={handleCopyCode}
+            variant="outline"
+            size="sm"
+            className="font-normal"
+            title={copied ? "Copied!" : "Copy requisition code"}
+            aria-label={copied ? "Copied code" : "Copy requisition code"}
+          >
+            {requisitionNo || (draftId ? `DRAFT-${draftId.slice(0, 8)}` : "DRAFT")}
+            {copied ? (
+              <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+          </Button>
 
           {/* Quick Draft Switcher */}
           <Popover open={draftsOpen} onOpenChange={(open) => {
@@ -186,8 +181,9 @@ export function WizardToolbar({
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 className={cn(
-                  "min-h-11 min-w-11 gap-1.5 px-2.5 text-xs font-medium border-border/90 bg-background/80 hover:bg-muted transition-colors",
+                  "gap-1.5 px-2.5 text-xs font-normal border-border/90 hover:bg-muted transition-colors",
                   draftsOpen && "border-primary/40 bg-primary/10 text-primary",
                 )}
                 aria-label="Switch requisition draft"
@@ -362,7 +358,7 @@ export function WizardToolbar({
             )}
           </div>
           {saveStatus === "ERROR" && onRetrySave && (
-            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetrySave}>
+            <Button type="button" variant="outline" size="sm" className="min-h-8" onClick={onRetrySave}>
               Retry save
             </Button>
           )}
@@ -374,14 +370,15 @@ export function WizardToolbar({
           </p>
         )}
 
-        <div className="order-2 flex min-w-0 items-center justify-end gap-1.5 sm:flex-wrap lg:col-start-2">
+        <div className="order-2 flex min-w-0 items-center justify-end gap-2.5 sm:flex-wrap lg:col-start-2">
           {onDiscard && (
             <Button
               type="button"
               variant="ghost"
+              size="sm"
               data-testid="discard-draft-button"
               onClick={onDiscard}
-              className="min-h-11 min-w-11 shrink-0 gap-1.5 px-2.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              className="min-h-8 min-w-11 shrink-0 gap-1.5 px-2.5 text-muted-foreground hover:bg-transparent hover:text-destructive bg-transparent"
               title="Discard draft"
               aria-label="Discard draft"
             >
@@ -390,7 +387,13 @@ export function WizardToolbar({
             </Button>
           )}
           {canGoBack && onBack && (
-            <Button type="button" variant="outline" data-testid="wizard-back-button" onClick={onBack} className="min-h-11 min-w-11 gap-1.5 px-3 max-sm:whitespace-normal">
+            <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            data-testid="wizard-back-button" 
+            onClick={onBack} 
+            className="min-w-19 min-h-8 gap-1.5 px-3 max-sm:whitespace-normal">
               <ArrowLeft aria-hidden="true" className="size-4" />
               <span>{backLabel}</span>
             </Button>
@@ -398,11 +401,12 @@ export function WizardToolbar({
           {onContinue && (
             <Button
               type="button"
+              size="sm"
               data-testid="wizard-continue-button"
               aria-describedby={showValidationMessage ? validationId : undefined}
               disabled={continueDisabled}
               onClick={onContinue}
-              className={`min-h-11 min-w-0 gap-1.5 px-3 text-center max-sm:whitespace-normal sm:px-5 ${styles.action}`}
+              className={`min-w-0 min-h-8 border-none gap-1.5 px-3 text-center max-sm:whitespace-normal sm:px-5 ${styles.action}`}
             >
               {currentStep === 4
                 ? <AiOrb state="idle" colorToken="--action-ink" size="sm" decorative />

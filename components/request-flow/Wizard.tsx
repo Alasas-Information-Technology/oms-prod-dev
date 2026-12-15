@@ -1148,7 +1148,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   return (
     <div className="flex min-h-screen flex-col justify-between">
-      <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 py-4 sm:px-6 sm:py-6 pb-28">
+      <div className="mx-auto w-full max-w-360 space-y-5 px-4 py-4 sm:px-6 sm:py-6 pb-28">
         {conflictNotice && (
           <div
             data-testid="version-conflict-banner"
