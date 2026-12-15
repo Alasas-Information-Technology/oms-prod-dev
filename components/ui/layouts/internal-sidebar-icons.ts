@@ -20,6 +20,7 @@ export const internalSidebarIcons: Record<string, string> = {
   "nav-candidates": "solar:user-plus-rounded-linear",
   "nav-employees": "solar:users-group-rounded-linear",
   "nav-vendors": "solar:shop-linear",
+  "nav-selection-talent-search": "solar:magnifer-linear",
   "nav-sourcing": "solar:compass-linear",
   "nav-reports": "solar:chart-square-linear",
 

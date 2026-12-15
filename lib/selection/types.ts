@@ -106,3 +106,13 @@ export interface CandidateEvidenceRead {
   flags?: { flagId?: string; text: string }[];
   canEdit?: boolean;
 }
+
+export interface MeaningSearchResult extends CandidateIdentity {
+  caseId?: string;
+  requestNo: string;
+  designation: string;
+  stageText: string;
+  line: string;
+  sectionText: string;
+  similarityText: string;
+}

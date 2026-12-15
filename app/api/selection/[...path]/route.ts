@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { proxyToBackend } from "@/lib/api/backend-proxy";
 
 const allowedReads = [
+  /^search$/,
   /^cases\/[^/]+\/candidates$/,
   /^candidates\/[^/]+\/(?:evidence|similar)$/,
   /^lines\/[^/]+\/export$/,

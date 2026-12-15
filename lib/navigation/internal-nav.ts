@@ -28,6 +28,7 @@ import {
   Clock3,
   Compass,
   BriefcaseBusiness,
+  Search,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -781,6 +782,14 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
               ]),
           },
         ],
+      },
+
+      {
+        id: "nav-selection-talent-search",
+        title: "Search CVs by meaning",
+        url: "/app/selection/search",
+        icon: Search,
+        isPermitted: (ctx) => userHasPermission(ctx.permissions, "SELECTION_TALENT_SEARCH"),
       },
 
       {
