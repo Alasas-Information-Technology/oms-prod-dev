@@ -26,8 +26,8 @@ function Dimension({ title, data }: { title: string; data: FairnessDimension }) 
   return <section className="min-w-0 space-y-2">
     <h2 className="text-lg font-semibold">{title}</h2>
     {data.note && <p className="text-sm text-muted-foreground">{data.note}</p>}
-    {data.groups?.length > 0 && <div role="region" aria-label={`${title} results`} tabIndex={0} className="min-w-0 max-w-full overflow-x-auto rounded-lg border border-border bg-card">
-      <Table className="min-w-[40rem]"><TableHeader><TableRow>
+    {data.groups?.length > 0 && <div className="min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-ring">
+      <Table scrollLabel={`${title} results`} className="min-w-[40rem]"><TableHeader><TableRow>
         {["Group", "Applicants", "Selected", "Rate", "Impact ratio", "Shortfall", "p"].map(label => <TableHead key={label} scope="col">{label}</TableHead>)}
       </TableRow></TableHeader>
       <TableBody>{data.groups.map(group => <TableRow key={group.groupKey} className={group.smallSample ? "bg-muted text-muted-foreground" : undefined}>
@@ -78,7 +78,7 @@ export default function FairnessPage() {
   const picker = scope === "lineId" ? cases : families;
   const visibleChoices = selected && !choices.some(choice => choice.id === selected.id) ? [selected, ...choices] : choices;
 
-  return <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+  return <section aria-label="Selection fairness report" className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6">
     <h1 className="text-2xl font-bold">Fairness report</h1>
     {isLoading ? <p role="status">Checking access…</p> : !allowed ? <p role="alert">You don’t have access to the fairness report.</p> : <>
       <form className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={event => {
@@ -119,5 +119,5 @@ export default function FairnessPage() {
         {report.data.excludedByScreening && <p className="text-sm font-medium">Excluded by screening: {report.data.excludedByScreening.total}</p>}
       </div>}
     </>}
-  </main>;
+  </section>;
 }

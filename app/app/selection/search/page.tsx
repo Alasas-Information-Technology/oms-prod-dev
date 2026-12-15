@@ -24,8 +24,8 @@ export default function MeaningSearchPage() {
   });
   const unavailable = isAxiosError(results.error) && results.error.response?.status === 503;
 
-  return <main className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6">
-    <h1 className="text-2xl font-bold">Search CVs by meaning</h1>
+  return <section aria-labelledby="meaning-search-title" className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+    <h1 id="meaning-search-title" className="text-2xl font-bold">Search CVs by meaning</h1>
     {isLoading ? <p role="status">Checking access…</p> : !allowed ? <p role="alert">You don’t have access to CV search.</p> : <>
       <form className="space-y-2" onSubmit={event => {
         event.preventDefault();
@@ -55,5 +55,5 @@ export default function MeaningSearchPage() {
         </li>)}
       </ul>}
     </>}
-  </main>;
+  </section>;
 }

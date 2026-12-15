@@ -43,7 +43,8 @@ function CandidateCard({ item, caseId }: { item: RankedCandidate; caseId: string
   const scoreText = item.cvScore == null ? item.readingText : item.cvScoreText || `${item.cvScore}%`;
   const missing = !item.missingMustHavesText ? [] : typeof item.missingMustHavesText === "string" ? [item.missingMustHavesText] : item.missingMustHavesText;
   const flags = [
-    ...missing, item.secondLook && "Worth a second look", item.needsReviewText, item.moreSeniorText,
+    ...missing.map(label => /^missing must-have/i.test(label) ? label : `Missing must-have: ${label}`),
+    item.secondLook && "Worth a second look", item.needsReviewText, item.moreSeniorText,
     item.possibleCopy && "Possible copy", ...(item.flags ?? []).map(flag => flag.text),
   ].filter((flag): flag is string => Boolean(flag));
   return <article className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4">

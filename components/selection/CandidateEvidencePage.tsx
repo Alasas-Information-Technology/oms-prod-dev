@@ -109,7 +109,7 @@ export function CandidateEvidencePage({ candidateId, caseId }: { candidateId: st
     finally { setScoring(false); }
   }
 
-  return <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+  return <section aria-label="Candidate evidence" className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6">
     <Link href={caseId ? `/app/sourcing/${encodeURIComponent(caseId)}?tab=candidates` : "/app/selection/search"} className="inline-flex min-h-11 items-center underline underline-offset-4">{caseId ? "Back to candidates" : "Back to search"}</Link>
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-2xl font-bold">Candidate evidence</h1>{data && <p className="break-words text-muted-foreground"><bdi>{data.candidateRef}</bdi>{data.fullName && <> · <bdi>{data.fullName}</bdi></>}</p>}</div>
@@ -151,5 +151,5 @@ export function CandidateEvidencePage({ candidateId, caseId }: { candidateId: st
         {!data.cvScores?.length && <p>No evidence scores are available.</p>}
       </section>
     </>}
-  </main>;
+  </section>;
 }
