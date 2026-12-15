@@ -104,6 +104,7 @@ export interface RequisitionListParams {
 }
 
 export interface RequisitionSummaryResponseDto {
+  vendors?: import("@/lib/request-flow/vendors").RequestVendorSummary;
   id: string;
   requestNo: string;
   title: string;

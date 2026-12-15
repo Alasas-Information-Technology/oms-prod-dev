@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { RequestLine, RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 import { RequestDetailPage } from "@/components/request-flow/RequestDetailPage";
+import { RequestVendorNames } from "@/components/request-flow/RequestVendors";
 import { getRequestPage } from "@/lib/request-flow/api";
 import type { RequestPage } from "@/lib/request-flow/types";
 
@@ -508,6 +509,9 @@ export default function RequestDetail(props: { params?: Promise<{ id: string }> 
 
         {/* TASK 1: Essentials Strip (five facts) */}
         <EssentialsStrip items={essentials} className="mb-6" />
+        {summaryData?.vendors && (summaryData.vendors.names.length > 0 || summaryData.vendors.ignoredText) && (
+          <div className="mb-6 rounded-xl border bg-card p-4"><RequestVendorNames vendors={summaryData.vendors} /></div>
+        )}
 
         {/* TASK 4: Lock sentence per Section 4.5 */}
         {isCurrentLineHandedOver && (

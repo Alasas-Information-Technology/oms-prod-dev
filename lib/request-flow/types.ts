@@ -3,6 +3,8 @@
  * Spec: docs/REQUISITION-FLOW-V2-SPEC.md
  */
 
+import type { RequestVendorSummary } from './vendors';
+
 export type FundingClass = 'CAPEX' | 'OPEX';
 
 export interface ContractRoute {
@@ -389,6 +391,7 @@ export interface WizardJobDescription {
 }
 
 export interface RequestPage {
+  vendors?: RequestVendorSummary;
   id: string;
   lineId?: string | null;
   scoring?: LineScoring | null;

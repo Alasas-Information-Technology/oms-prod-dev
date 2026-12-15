@@ -76,7 +76,7 @@ function adviceFailureMessage(failure: ApiErrorDetails) {
   return failure.message ?? 'Could not get advice. Try again or choose a route yourself.';
 }
 
-export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain }: {
+export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, onAdvice, onEdit, onRefresh, onSelectAutomaticallyAgain, onRouteChange, onVendorError }: {
   draft: RequestPage;
   catalog: RequestCatalog;
   initialAdvice?: RouteAdvice | null;
@@ -85,6 +85,8 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
   onEdit: (step: number) => void;
   onRefresh: () => void;
   onSelectAutomaticallyAgain?: () => Promise<void>;
+  onRouteChange?: (route: string) => void;
+  onVendorError?: (message: string) => void;
 }) {
   const router = useRouter();
   const id = draft.id;
@@ -180,6 +182,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
   // Revision 6 X4: the mix is saved on the server and read back; the screen
   // never treats its own state as the source of truth.
   const mixAdviceId = advice?.adviceId ?? null;
+  useEffect(() => { onRouteChange?.(finalRoute); }, [finalRoute, onRouteChange]);
   useEffect(() => {
     if (!mixAdviceId) return;
     const controller = new AbortController();
@@ -292,6 +295,14 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
                 : null;
         if (row) {
           setRowErrors({ [row]: details.message ?? 'This value cannot be submitted.' });
+        }
+      }
+      const issues = details.details?.errors;
+      if (Array.isArray(issues)) {
+        const vendor = issues.find(item => item?.question === 'vendors' || item?.field === 'vendors');
+        if (typeof vendor?.message === 'string' && onVendorError) {
+          onVendorError(vendor.message);
+          return;
         }
       }
       if (details.code === 'ADVICE_STALE' || details.code === 'DRAFT_VERSION_CONFLICT' || details.code === 'REVISION_VERSION_CONFLICT') {

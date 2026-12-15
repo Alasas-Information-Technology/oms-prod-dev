@@ -24,6 +24,7 @@ import { FlexisAdviceSection } from './FlexisAdviceSection';
 import { FlagBadge } from '@/components/oms/requests/ui/FlagBadge';
 import { useAuth } from '@/context/AuthContext';
 import { DecisionPanel } from '@/components/approval/DecisionPanel';
+import { RequestVendorNames } from './RequestVendors';
 
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { STEP_CAPTIONS } from '@/lib/request-flow/approval-steps';
@@ -555,6 +556,11 @@ export function RequestDetailPage({ id, initialPage, requestedLineId, verifiedLi
           </section>
           {page.adviceMix && (
             <FlexisAdviceSection mix={page.adviceMix} defaultOpen={page.status !== 'DRAFT'} />
+          )}
+          {page.vendors && (page.vendors.names.length > 0 || page.vendors.ignoredText) && (
+            <div className="order-3 rounded-xl border bg-card p-4">
+              <RequestVendorNames vendors={page.vendors} />
+            </div>
           )}
           <section
             data-testid="request-brief-card"

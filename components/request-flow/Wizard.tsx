@@ -63,6 +63,9 @@ import { StepReview } from './StepReview';
 import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import { WizardToolbar } from './WizardToolbar';
 import SidebarInsetLoader from '../ui/sidebarinsetloader';
+import { Button } from '@/components/ui/button';
+import { RequestVendorNames, RequestVendorsPanel } from './RequestVendors';
+import { getRequestVendors, ignoredVendorText, saveRequestVendors, singleVendorReasonValid, vendorSelectionFrom, type RequestVendors, type VendorSelection } from '@/lib/request-flow/vendors';
 
 const StepCards = dynamic(() => import('./StepCards').then((m) => m.StepCards));
 const StepBudget = dynamic(() => import('./StepBudget').then((m) => m.StepBudget), {
@@ -167,6 +170,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewFailure, setReviewFailure] = useState<string | null>(null);
   const [initialAdviceFailure, setInitialAdviceFailure] = useState<ApiErrorDetails | null>(null);
+  const [vendorRead, setVendorRead] = useState<RequestVendors>();
+  const [vendorLoadingError, setVendorLoadingError] = useState(false);
+  const [vendorRetry, setVendorRetry] = useState(0);
+  const [vendorSelection, setVendorSelection] = useState<VendorSelection>();
+  const pendingVendors = useRef<VendorSelection | undefined>(undefined);
+  const [vendorSaveError, setVendorSaveError] = useState<unknown>();
+  const [vendorSubmitError, setVendorSubmitError] = useState("");
+  const [vendorReviewRoute, setVendorReviewRoute] = useState<string>();
+  const vendorReviewRow = useRef<HTMLDivElement>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [discardError, setDiscardError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -285,6 +297,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
     applyPage(page);
   }, [applyPage]);
 
+  useEffect(() => {
+    if (!draftId) return;
+    const controller = new AbortController();
+    getRequestVendors(draftId, controller.signal).then(
+      data => { if (!controller.signal.aborted) setVendorRead(data); },
+      () => { if (!controller.signal.aborted) setVendorLoadingError(true); },
+    );
+    return () => controller.abort();
+  }, [draftId, vendorRetry]);
+
   const enqueueSave = useCallback((stepValue: number): Promise<void> => {
     const task = saveQueue.current.then(async () => {
       const id = draftIdRef.current;
@@ -347,6 +369,28 @@ export function Wizard({ initialDraftId }: WizardProps) {
           setBudgetInput(null);
           savedBudgetRef.current = null;
           setSavedBudget(null);
+        }
+        const vendorsToSave = pendingVendors.current;
+        if (vendorsToSave && !singleVendorReasonValid(vendorsToSave)) {
+          setSaveState('ERROR');
+          return;
+        }
+        if (vendorsToSave) {
+          try {
+            const saved = await saveRequestVendors(id, {
+              vendorIds: vendorsToSave.vendorIds,
+              singleSourceReason: vendorsToSave.vendorIds.length === 1 ? vendorsToSave.singleSourceReason?.trim() ?? null : null,
+            });
+            setVendorRead(saved);
+            if (pendingVendors.current === vendorsToSave) {
+              pendingVendors.current = undefined;
+              setVendorSelection(undefined);
+            }
+            setVendorSaveError(undefined);
+          } catch (error) {
+            setVendorSaveError(error);
+            throw error;
+          }
         }
         saveSucceeded.current = true;
         if (retryTimer.current) clearTimeout(retryTimer.current);
@@ -644,7 +688,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
     return [...filteredProblems, ...r4Problems, ...budgetProblems];
   }, [step, problems, r4Problems, budgetProblems, salaryGradeId]);
 
-  const currentStepValid = allProblems.length === 0;
+  const currentStepValid = allProblems.length === 0
+    && (step !== 1 || !vendorSelection || singleVendorReasonValid(vendorSelection));
 
   const completedSteps = useMemo(() => {
     if (!catalog) return new Set<number>();
@@ -816,11 +861,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   function goToStep(nextStep: number) {
     if (weightsBusy || presetPending || navigatingRef.current || discardInFlight.current || nextStep === stepRef.current) return;
+    if (stepRef.current === 1 && pendingVendors.current && !singleVendorReasonValid(pendingVendors.current)) {
+      document.getElementById('vendor-reason')?.focus();
+      return;
+    }
     focusOnStepChange.current = true;
     resumedReviewPage.current = null;
     stepRef.current = nextStep;
     setAdviceSession(null);
     setRouteAdvice(null);
+    setVendorReviewRoute(undefined);
     setStep(nextStep);
     if (readyRef.current && nextStep < 3) void enqueueSave(nextStep);
   }
@@ -857,6 +907,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
     setReturnToReview(true);
     goToStep(target);
   }
+
+  const pickedVendors = vendorSelection ?? (vendorRead && vendorSelectionFrom(vendorRead));
+  const vendorRouteIgnored = vendorReviewRoute
+    ? !['X', 'I', 'L', 'E'].includes(vendorReviewRoute)
+    : vendorRead?.routeUsesVendors === false;
+  const reviewVendors = vendorRead && pickedVendors && {
+    names: [...new Map([...vendorRead.chosen, ...vendorRead.available].map(vendor => [vendor.vendorId, vendor])).values()]
+      .filter(vendor => pickedVendors.vendorIds.includes(vendor.vendorId)).map(vendor => vendor.name),
+    singleSourceReason: pickedVendors.vendorIds.length === 1 ? pickedVendors.singleSourceReason : null,
+    ignoredText: vendorRouteIgnored ? ignoredVendorText : null,
+  };
 
   function handlePickDesignation(picked: DesignationSummary) {
     const prevId = designationRef.current?.id;
@@ -1385,7 +1446,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
           <section ref={stepContent} tabIndex={-1} aria-label={WIZARD_STEPS[step - 1]?.label}
             className={`w-full min-w-0 flex-1 space-y-6 ${initialDraftId ? styles.editor : ""}`}>
             {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
-            {step === 1 ? (
+            {step === 1 ? (<>
               <StepNeed
                 {...presetProps}
                 editDesign={Boolean(initialDraftId)}
@@ -1427,7 +1488,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 onPreferredRouteChange={handleRouteChange}
                 onAcceptSuggestion={(key, s) => handleApplySuggestion(key, s.code, s.label)}
               />
-            ) : null}
+              <RequestVendorsPanel data={vendorRead} selection={vendorSelection} error={vendorSaveError}
+                loading={!vendorRead && !vendorLoadingError} unavailable={vendorLoadingError}
+                onRetry={() => { setVendorLoadingError(false); setVendorRetry(value => value + 1); }}
+                onChange={selection => {
+                  pendingVendors.current = selection;
+                  setVendorSelection(selection);
+                  setVendorSubmitError("");
+                  setVendorSaveError(undefined);
+                  scheduleSave();
+                }} />
+            </>) : null}
 
             {step === 2 ? (
               <StepCards
@@ -1498,6 +1569,17 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   requisitionNo={requisitionNo}
                   advice={routeAdvice}
                   scoringPanel={adviceSession ? null : scoringReview}
+                  vendorRow={(reviewVendors || vendorSubmitError) && (
+                    <div ref={vendorReviewRow} tabIndex={-1} aria-label="Vendors" className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t pt-3">
+                      <div className="min-w-0 space-y-1">
+                        {reviewVendors?.ignoredText ? <p className="text-sm">{reviewVendors.ignoredText}</p>
+                          : reviewVendors && (reviewVendors.names.length ? <RequestVendorNames vendors={reviewVendors} />
+                            : <p className="text-sm"><strong>Vendors:</strong> None selected.</p>)}
+                        {vendorSubmitError && <p role="alert" className="text-sm text-destructive">{vendorSubmitError}</p>}
+                      </div>
+                      {!reviewVendors?.ignoredText && <Button variant="outline" className="min-h-11" onClick={() => handleEditStep(1)}>Change</Button>}
+                    </div>
+                  )}
                   advicePanel={adviceSession && (
                     <AdviceScreen
                       draft={adviceSession}
@@ -1508,6 +1590,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                       onEdit={handleEditStep}
                       onRefresh={refreshAdviceReview}
                       onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
+                      onRouteChange={setVendorReviewRoute}
+                      onVendorError={message => {
+                        setVendorSubmitError(message);
+                        requestAnimationFrame(() => vendorReviewRow.current?.focus());
+                      }}
                     />
                   )}
                   budget={savedBudget}

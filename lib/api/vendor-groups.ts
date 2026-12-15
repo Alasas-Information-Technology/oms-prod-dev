@@ -35,6 +35,7 @@ export const saveDepartmentGroup = async (id: string, data: { add: string[]; rem
 
 export function vendorErrors(error: unknown): { vendorId?: string; code: string; message: string }[] {
   if (!isAxiosError(error)) return [];
-  const errors = error.response?.data?.details?.errors;
+  const body = error.response?.data;
+  const errors = body?.error?.details?.errors ?? body?.details?.errors;
   return Array.isArray(errors) ? errors : [];
 }
