@@ -93,6 +93,23 @@ function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
   return options;
 }
 
+/** Numbered step badge for accordion section headers; highlights with primary color when completed. */
+function AccordionStepNumber({ step, completed }: { step: number; completed: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors',
+        completed
+          ? 'bg-primary text-secondary ring-2 ring-primary/25'
+          : 'border border-border bg-muted text-muted-foreground',
+      )}
+    >
+      {step}
+    </span>
+  );
+}
+
 /** Collapsible preview of the HR-maintained standard job description. */
 function StandardJdCard({ standard }: { standard: NonNullable<WizardJobDescription['standard']> }) {
   const [expanded, setExpanded] = useState(false);
@@ -281,10 +298,13 @@ export function StepNeed({
     [catalog.routes, preferredRouteCode],
   );
   const needComplete = !jd || jd.standard || jd.additionalMinChars === 0 || jdAdditionalText.trim().length >= jd.additionalMinChars;
+  const isRoleSectionComplete = Boolean(jobFamilyId && salaryGradeId);
+  const isJdSectionComplete = Boolean(jobFamilyId && needComplete);
+  const isRouteSectionComplete = Boolean(!isOutOfLimits && preferredRouteCode);
   const step1Checks = [
     { label: 'Job family', done: Boolean(jobFamilyId) },
     { label: 'Job profile', done: Boolean(salaryGradeId) },
-    { label: 'Role need', done: Boolean(jobFamilyId && needComplete) },
+    { label: 'Role need', done: isJdSectionComplete },
     { label: 'Preferred route', done: Boolean(preferredRouteCode) },
   ];
   const completedCheckCount = step1Checks.filter((c) => c.done).length;
@@ -341,10 +361,13 @@ export function StepNeed({
               <AccordionItem value="request-details" className="w-full">
 
                 <AccordionTrigger className="hover:no-underline">
-                  <div className="flex flex-col items-start gap-1">
-                    <h2 className="font-medium text-sm">
-                      Role & Job Profile
-                    </h2>
+                  <div className="flex w-full flex-row items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <AccordionStepNumber step={1} completed={isRoleSectionComplete} />
+                      <h2 className="font-medium text-sm">
+                        Role & Job Profile
+                      </h2>
+                    </div>
                   </div>
                 </AccordionTrigger>
 
@@ -589,10 +612,13 @@ export function StepNeed({
               <AccordionItem value="request-details" className="w-full">
 
                 <AccordionTrigger className="hover:no-underline">
-                  <div className="w-full flex flex-row items-center justify-between gap-1">
-                    <h2 className="font-medium text-sm">
-                      Job Description & Need
-                    </h2>
+                  <div className="w-full flex flex-row items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <AccordionStepNumber step={2} completed={isJdSectionComplete} />
+                      <h2 className="font-medium text-sm">
+                        Job Description & Need
+                      </h2>
+                    </div>
                     <span className='text-xs text-muted-foreground'>
                       Optional notes
                     </span>
@@ -680,10 +706,13 @@ export function StepNeed({
               <AccordionItem value="request-details" className="w-full flex flex-col">
 
                 <AccordionTrigger className="hover:no-underline">
-                  <div className="w-full flex flex-row items-center justify-between gap-1">
-                    <h2 className="font-medium text-sm">
-                      Headcount & Engagement Route
-                    </h2>
+                  <div className="w-full flex flex-row items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <AccordionStepNumber step={3} completed={isRouteSectionComplete} />
+                      <h2 className="font-medium text-sm">
+                        Headcount & Engagement Route
+                      </h2>
+                    </div>
                     <span className='text-xs text-muted-foreground'>
                       Required
                     </span>
@@ -815,6 +844,30 @@ export function StepNeed({
                       columns="four"
                       treatment="tiles"
                     />
+                    {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
+                      <div
+                        className="rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground flex  justify-between items-center gap-2"
+                        data-testid="preferred-route-start-time-info"
+                      >
+                        <div className='flex items-center gap-2'>
+                          <Icon icon="solar:magic-wand-3-line-duotone" className='text-primary' />
+                          <span className='text-foreground text-xs font-normal'>
+                            Standard time to start for
+                            <span className='font-normal pl-1'>
+                              {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName}:
+                            </span>
+                            {' '}
+
+                            {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
+                            {' '}
+                            (from contract route standard)
+                          </span>
+                        </div>
+                        <span className='text-secondary bg-primary/30 rounded-full px-2 py-1'>
+                           {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -823,7 +876,7 @@ export function StepNeed({
 
         }
       />
-      <Card className="bg-transparent shadow-none border-none hover:shadow-none p-0!">
+      {/* <Card className="bg-transparent shadow-none border-none hover:shadow-none p-0!">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.55fr)] xl:items-start">
           <div className="min-w-0 space-y-6" data-testid="step-need-container">
             {step1Error && (
@@ -832,8 +885,8 @@ export function StepNeed({
                 <span>{step1Error}</span>
               </p>
             )}
-            {/* ── 1. Job Family Section (P1 to P6) ─────────────────────── */}
-            {/* <div className="space-y-2" data-testid="job-family-section">
+            ── 1. Job Family Section (P1 to P6) ───────────────────────
+            <div className="space-y-2" data-testid="job-family-section">
               <Label
                 htmlFor="job-family-select"
                 className="text-sm font-semibold text-foreground flex items-center gap-1"
@@ -881,12 +934,12 @@ export function StepNeed({
                   </p>
                 </>
               )}
-            </div> */}
+            </div>
 
-            {/* {familyWeightNotice && <p role="status" className="text-sm text-muted-foreground">{familyWeightNotice}</p>} */}
+            {familyWeightNotice && <p role="status" className="text-sm text-muted-foreground">{familyWeightNotice}</p>}
 
-            {/* ── 2. Job Profile Section (Q1 to Q6, O1) ────────────────── */}
-            {/* {jobFamilyId && (
+            ── 2. Job Profile Section (Q1 to Q6, O1) ──────────────────
+            {jobFamilyId && (
               <div className="space-y-3" data-testid="job-profile-section">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
@@ -990,9 +1043,9 @@ export function StepNeed({
                   </>
                 )}
               </div>
-            )} */}
+            )}
 
-            {/* {salaryGradeId && (
+            {salaryGradeId && (
               <div className="space-y-2">
                 <Label htmlFor="job-level-search">Job level</Label>
                 <Input
@@ -1037,10 +1090,10 @@ export function StepNeed({
                 {open && searched && !loading && results.length === 0 && <p role="status" className="text-sm">No matching job levels.</p>}
                 <ProfilePreset profile={profile} onReset={onReset} resetting={resetting} field="JOB_LEVEL" />
               </div>
-            )} */}
+            )}
 
-            {/* ── 3. Job Description Section (Spec 4) ─────────────────── */}
-            {/* <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
+            ── 3. Job Description Section (Spec 4) ───────────────────
+            <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="job-description-block">
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-foreground">Job description</h2>
                 {jdLoading ? (
@@ -1109,11 +1162,11 @@ export function StepNeed({
                   </span>
                 </div>
               </div>
-            </div> */}
+            </div>
 
-            {/* ── Resource Count Section ────────────────────────────────── */}
+            ── Resource Count Section ──────────────────────────────────
             <div className="space-y-3">
-              {/* <div className="space-y-1">
+              <div className="space-y-1">
                 <Label
                   htmlFor="exact-resources-input"
                   className="text-sm font-semibold text-foreground flex items-center gap-1"
@@ -1124,10 +1177,10 @@ export function StepNeed({
                 <p className="text-xs text-muted-foreground">
                   Specify the number of headcount positions needed for this requisition.
                 </p>
-              </div> */}
-              {/* <div className="
+              </div>
+              <div className="
                 flex flex-col sm:flex-row 
-                  sm:items-center w-full"
+              sm:items-center w-full"
               >
                 <NumberFlowInput
                   id="exact-resources-input"
@@ -1138,10 +1191,10 @@ export function StepNeed({
                   onChange={onResourcesChange}
                   ariaLabel="resources"
                   error={isOutOfLimits}
-                /> */}
+                />
 
-                {/* Quick Headcount Preset Chips */}
-                {/* {presetChips.length > 0 && (
+                Quick Headcount Preset Chips
+                {presetChips.length > 0 && (
                   <div className="flex items-center gap-1.5 sm:border-l sm:border-border/60 sm:pl-3 flex-wrap">
                     {presetChips.map((num) => {
                       const isSelected = resources === num;
@@ -1157,11 +1210,11 @@ export function StepNeed({
                       );
                     })}
                   </div>
-                )} */}
-              {/* </div> */}
+                )}
+              </div>
 
-              {/* AI Suggested Count if available */}
-              {/* {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
+              AI Suggested Count if available
+              {suggestedCount !== null && !countTouched && resources !== suggestedCount ? (
                 <div className="flex items-center gap-2 pt-0.5">
                   <SuggestionChips
                     isSuggested
@@ -1170,10 +1223,10 @@ export function StepNeed({
                     className="min-h-0 px-2.5 py-1 text-xs font-medium"
                   />
                 </div>
-              ) : null} */}
+              ) : null}
 
-              {/* Validation & helper feedback */}
-              {/* {validationMessage ? (
+              Validation & helper feedback
+              {validationMessage ? (
                 <p className="text-xs font-medium text-destructive flex items-center gap-1.5 pt-0.5" role="alert">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{validationMessage}</span>
@@ -1182,11 +1235,11 @@ export function StepNeed({
                 <p className="text-xs text-muted-foreground pt-0.5">
                   Allowed range: 1 to {limits.maxResources} {limits.maxResources === 1 ? 'person' : 'people'}
                 </p>
-              )} */}
+              )}
             </div>
 
-            {/* ── Preferred Route Section ───────────────────────────────── */}
-            {/* <div className="space-y-3">
+            ── Preferred Route Section ─────────────────────────────────
+            <div className="space-y-3">
               <div className="space-y-1">
                 <Label className="text-sm font-semibold text-foreground flex items-center gap-1">
                   <span>What did you have in mind?</span>
@@ -1234,10 +1287,10 @@ export function StepNeed({
                   </span>
                 </div>
               )}
-            </div> */}
+            </div>
           </div>
 
-          {/* <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">
+          <aside aria-label="Request summary" className="min-w-0 space-y-4 rounded-xl border border-border bg-muted/30 p-4 xl:sticky xl:top-5">
             <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
               <h2 className="text-sm font-semibold text-foreground">Request brief</h2>
               <span className="rounded-md bg-background px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground border border-border">
@@ -1306,9 +1359,9 @@ export function StepNeed({
                 </li>
               ))}
             </ul>
-          </aside> */}
+          </aside>
         </div>
-      </Card >
+      </Card > */}
     </>
   );
 }

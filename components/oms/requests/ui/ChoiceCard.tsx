@@ -67,7 +67,7 @@ export function ChoiceCard({
       aria-hidden="true"
       className={cn(
         "size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors",
-        selected ? "border-primary" : "border-muted-foreground/40"
+        selected ? "border-primary" : "border-primary/40"
       )}
     >
       {selected && <div className="size-2 rounded-full bg-primary" />}
@@ -88,8 +88,8 @@ export function ChoiceCard({
       className={cn(
         "relative flex flex-col items-start p-4 border rounded-xl text-left transition-all min-h-[44px]",
         selected
-          ? "border-primary bg-primary/5 ring-1 ring-primary/25 shadow-xs"
-          : "border-border/80 bg-card hover:bg-muted/30 hover:border-primary/50",
+          ? "border-primary bg-primary/20 ring-1 ring-primary/25 shadow-[0_0_15px_color-mix(in_oklab,#18e6e4_60%,transparent)]"
+          : "border-primary/30 bg-primary/5 hover:bg-muted/30 hover:border-primary/50",
         disabled && "opacity-60 cursor-not-allowed bg-muted/40",
         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none",
         buttonProps?.className
@@ -108,14 +108,31 @@ export function ChoiceCard({
           </>
         )}
         <div className={cn("flex-1 min-w-0", layout && "[overflow-wrap:anywhere]")}>
-          <div className={cn(
-            "font-semibold text-sm",
-            layout === "stacked" && "font-bold",
-            badge && "flex flex-wrap items-start justify-between gap-2",
-            selected && !layout ? "text-primary" : "text-foreground"
-          )}>
-            {title}
-            {badge}
+          <div className="flex items-start justify-between">
+            <div className={cn(
+              "flex flex-col items-start gap-4.5 font-semibold text-sm",
+              layout === "stacked" && "font-bold",
+              badge && "flex flex-col items-start justify-between gap-2",
+              selected && !layout ? "text-primary" : "text-foreground"
+            )}>
+              <div
+                className={cn(
+                  "w-7 h-7 border border-primary/40 rounded-md flex items-center justify-center font-semibold text-sm uppercase",
+                  selected ? "bg-primary text-primary-foreground" : "bg-surface text-primary"
+                )}
+              >
+                {title.trim().charAt(0)}
+              </div>
+              {title}
+              {badge}
+            </div>
+            <div className={cn("text-xs text-foreground font-normal py-[2px] px-2 rounded-full",
+              selected
+              ? "bg-surface"
+              : "bg-transparent"
+            )}>
+              1 - 5 Days
+            </div>
           </div>
           {caption && (
             <div className={cn(
