@@ -31,7 +31,7 @@ function AccordionTrigger({
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Trigger>) {
   return (
-    <AccordionPrimitive.Header className="flex overflow-hidden border border-border rounded-t-2xl has-data-[state=closed]:rounded-2xl px-3.5 sm:px-4 lg:px-5 bg-surface">
+    <AccordionPrimitive.Header className="flex overflow-hidden border border-border rounded-t-2xl has-data-[state=closed]:rounded-2xl bg-surface">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
