@@ -31,7 +31,7 @@ function AccordionTrigger({
   ...props
 }: React.ComponentProps<typeof AccordionPrimitive.Trigger>) {
   return (
-    <AccordionPrimitive.Header className="flex overflow-hidden border border-border rounded-t-2xl has-data-[state=closed]:rounded-2xl px-2 lg:px-5 bg-surface">
+    <AccordionPrimitive.Header className="flex overflow-hidden border border-border rounded-t-2xl has-data-[state=closed]:rounded-2xl px-3.5 sm:px-4 lg:px-5 bg-surface">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
@@ -55,7 +55,7 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down overflow-hidden text-sm bg-surface border-x border-b border-border rounded-b-2xl p-2 lg:p-5"
+      className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down overflow-hidden text-sm bg-surface border-x border-b border-border rounded-b-2xl p-3.5 sm:p-4 lg:p-5"
       {...props}
     >
       <div className={cn("", className)}>{children}</div>

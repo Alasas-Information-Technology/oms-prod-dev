@@ -318,12 +318,12 @@ export function StepNeed({
         header={
           <>
             {/* header */}
-            <div className='flex gap-4'>
+            <div className='flex min-w-0 items-start gap-3 sm:gap-4'>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-4 ring-primary/30">
                 <MessageCircle className="size-5" aria-hidden="true" />
               </div>
-              <div>
-                <h1 data-wizard-step-heading tabIndex={-1} className="text-lg lg:text-xl font-semibold tracking-tight text-foreground">
+              <div className="min-w-0">
+                <h1 data-wizard-step-heading tabIndex={-1} className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-foreground">
                   Define your Need
                 </h1>
                 <p className="text-xs lg:text-[13px] text-muted-foreground">
@@ -331,7 +331,7 @@ export function StepNeed({
                 </p>
               </div>
             </div>
-            <div className='bg-secondary rounded-2xl  px-5  py-2 flex flex-col gap-2'>
+            <div className='w-full md:w-auto md:min-w-44 shrink-0 bg-secondary rounded-xl sm:rounded-2xl px-4 sm:px-5 py-2.5 flex flex-col gap-2'>
               <span className="font-medium tabular-nums text-surface text-xs">
                 {completedCheckCount} of {step1Checks.length}{' '}
                 {completedCheckCount === step1Checks.length ? 'Completed' : 'Required Answered'}
@@ -353,7 +353,7 @@ export function StepNeed({
           </>
         }
         content={
-          <>
+          <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-6" data-testid="step-need-container">
             <Accordion
               type="single"
               defaultValue="request-details"
@@ -361,10 +361,10 @@ export function StepNeed({
               <AccordionItem value="request-details" className="w-full">
 
                 <AccordionTrigger className="hover:no-underline">
-                  <div className="flex w-full flex-row items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex w-full min-w-0 flex-row items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <AccordionStepNumber step={1} completed={isRoleSectionComplete} />
-                      <h2 className="font-medium text-sm">
+                      <h2 className="truncate font-medium text-sm">
                         Role & Job Profile
                       </h2>
                     </div>
@@ -405,13 +405,13 @@ export function StepNeed({
                             <SelectTrigger
                               id="job-family-select"
                               data-testid="job-family-select"
-                              className="h-10! max-h-10 min-h-10 text-sm w-full bg-card"
+                              className="min-h-11 md:h-10 md:min-h-10 text-sm w-full bg-card"
                             >
                               <SelectValue placeholder="Choose the job family for this role." />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="max-w-[calc(100vw-2rem)]">
                               {jobFamilies.map((fam) => (
-                                <SelectItem key={fam.jobFamilyId} value={fam.jobFamilyId} className="min-h-10 max-h-10">
+                                <SelectItem key={fam.jobFamilyId} value={fam.jobFamilyId} className="min-h-11 md:min-h-10">
                                   <span>{fam.familyName}</span>
                                   {fam.ownerUnitName ? (
                                     <span className="ml-2 text-xs text-muted-foreground">· {fam.ownerUnitName}</span>
@@ -502,31 +502,35 @@ export function StepNeed({
                                     data-testid={`job-profile-card-${prof.profileCode || prof.salaryGradeId}`}
                                     onClick={(event) => onPickJobProfile?.(prof, event.currentTarget)}
                                     className={cn(
-                                      'relative text-left rounded-xl border p-4 transition-colors min-w-[200px] min-h-[44px] cursor-pointer space-y-1.5',
+                                      'text-left rounded-xl border p-3.5 sm:p-4 transition-colors min-w-0 w-full min-h-[44px] cursor-pointer space-y-1.5',
                                       selected
                                         ? 'border-primary bg-primary/5 ring-.5 ring-primary'
                                         : 'border-border bg-card hover:bg-muted/40',
                                     )}
                                   >
                                     <div className="flex flex-col items-start justify-between gap-2 border-b border-border pb-3">
-                                      {prof.profileCode && (
-                                        <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground">
-                                          {prof.profileCode}
-                                        </span>
+                                      {(prof.profileCode || (salaryGradeId && jobProfileSource === 'AUTO' && selected)) && (
+                                        <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
+                                          {prof.profileCode && (
+                                            <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-mono text-muted-foreground">
+                                              {prof.profileCode}
+                                            </span>
+                                          )}
+                                          {salaryGradeId && jobProfileSource === 'AUTO' && selected && (
+                                            <Badge
+                                              variant="default"
+                                              data-testid="job-profile-auto-badge"
+                                              className='ml-auto text-[11px] bg-secondary'
+                                            >
+                                              <Icon icon="solar:magic-wand-3-bold" className="size-3.5" />
+                                              Auto Selected
+                                            </Badge>
+                                          )}
+                                        </div>
                                       )}
-                                      <span className="font-semibold text-sm text-foreground">
+                                      <span className="font-semibold text-sm text-foreground break-words">
                                         {prof.profileName || prof.jobLevel.name}
                                       </span>
-                                      {salaryGradeId && jobProfileSource === 'AUTO' && selected && (
-                                        <Badge
-                                          variant="default"
-                                          data-testid="job-profile-auto-badge"
-                                          className='absolute top-2 right-2 text-[11px] bg-secondary'
-                                        >
-                                          <Icon icon="solar:magic-wand-3-bold" className="size-3.5" />
-                                          Auto Selected
-                                        </Badge>
-                                      )}
                                     </div>
 
                                     <p className="text-xs text-muted-foreground">
@@ -561,7 +565,7 @@ export function StepNeed({
                         autoComplete="off"
                         value={query || (!open ? designation?.name ?? '' : '')}
                         placeholder={designation?.name || 'Search job levels'}
-                        className='min-h-8 max-h-10 bg-surface text-[13px]'
+                        className='min-h-11 md:min-h-9 md:max-h-10 bg-surface text-base md:text-[13px]'
                         onFocus={() => setOpen(true)}
                         onBlur={(event) => {
                           if (event.relatedTarget?.getAttribute('role') === 'option') return;
@@ -612,14 +616,14 @@ export function StepNeed({
               <AccordionItem value="request-details" className="w-full">
 
                 <AccordionTrigger className="hover:no-underline">
-                  <div className="w-full flex flex-row items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
+                  <div className="w-full min-w-0 flex flex-row items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <AccordionStepNumber step={2} completed={isJdSectionComplete} />
-                      <h2 className="font-medium text-sm">
+                      <h2 className="truncate font-medium text-sm">
                         Job Description & Need
                       </h2>
                     </div>
-                    <span className='text-xs text-muted-foreground'>
+                    <span className='shrink-0 text-xs text-muted-foreground'>
                       Optional notes
                     </span>
                   </div>
@@ -656,7 +660,7 @@ export function StepNeed({
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <Label htmlFor="jd-additional-input" className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-1.5">
                       <span className='text-xs font-medium'>Describe the need and anything to add to the job description</span>
                       {jd && !jd.standard && jd.additionalMinChars > 0 ? (
                         <span className="text-destructive">*</span>
@@ -706,22 +710,22 @@ export function StepNeed({
               <AccordionItem value="request-details" className="w-full flex flex-col">
 
                 <AccordionTrigger className="hover:no-underline">
-                  <div className="w-full flex flex-row items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
+                  <div className="w-full min-w-0 flex flex-row items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <AccordionStepNumber step={3} completed={isRouteSectionComplete} />
-                      <h2 className="font-medium text-sm">
+                      <h2 className="truncate font-medium text-sm">
                         Headcount & Engagement Route
                       </h2>
                     </div>
-                    <span className='text-xs text-muted-foreground'>
+                    <span className='shrink-0 text-xs text-muted-foreground'>
                       Required
                     </span>
                   </div>
                 </AccordionTrigger>
 
                 <AccordionContent className='w-full flex flex-col gap-4'>
-                  <div className='w-full flex justify-between'>
-                    <div className="space-y-1">
+                  <div className='w-full flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between'>
+                    <div className="space-y-1 min-w-0">
                       <Label
                         htmlFor="exact-resources-input"
                         className="text-xs lg:text-[13px]  text-foreground flex items-center gap-1"
@@ -733,14 +737,14 @@ export function StepNeed({
                         Specify the number of headcount positions needed for this requisition.
                       </p>
                     </div>
-                    <div className='flex max-h-8 justify-center items-center gap-2 bg-primary/30 px-4 rounded-full py-0 text-xs'>
-                      <Icon icon="solar:tuning-2-line-duotone" className="text-xs" />
+                    <div className='inline-flex self-start sm:self-center shrink-0 whitespace-nowrap items-center gap-2 bg-primary/30 px-3.5 py-1.5 rounded-full text-xs font-medium'>
+                      <Icon icon="solar:tuning-2-line-duotone" className="size-3.5 shrink-0" />
                       {resources} {resources === 1 ? "Person" : "People"}
                     </div>
                   </div>
                   {/* Quick Headcount Preset Chips */}
                   {presetChips.length > 0 && (
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {presetChips.map((num) => {
                         const isSelected = !showCustomInput && resources === num;
                         return (
@@ -755,7 +759,7 @@ export function StepNeed({
                               onResourcesChange(num);
                             }}
                             className={cn(
-                              "px-5 py-1 min-h-9! text-xs!",
+                              "px-3.5 sm:px-5 py-1.5 min-h-11 sm:min-h-9! text-xs!",
                               isSelected
                                 ? "bg-primary text-secondary border-primary"
                                 : "text-muted-foreground bg-surface"
@@ -773,7 +777,7 @@ export function StepNeed({
                           setShowCustomInput((prev) => !prev);
                         }}
                         className={cn(
-                          'border-primary border-dashed rounded-full text-xs',
+                          'border-primary border-dashed rounded-full text-xs min-h-11 sm:min-h-9',
                           showCustomInput && 'bg-primary/15 border-solid text-foreground',
                         )}
                       >
@@ -784,11 +788,11 @@ export function StepNeed({
                   )}
 
                   {showCustomInput && (
-                    <div className='w-full flex flex-col gap-2 border-t border-border py-5'>
+                    <div className='w-full flex flex-col gap-2 border-t border-border pt-4 pb-2 sm:py-5'>
                       <span className='text-xs text-muted-foreground'>
                         Required number
                       </span>
-                      <div className='flex gap-2 items-center'>
+                      <div className='flex flex-wrap gap-2 items-center'>
                         <input
                           id="exact-resources-input"
                           data-testid="exact-resources-input"
@@ -800,13 +804,13 @@ export function StepNeed({
                           aria-label="resources"
                           aria-invalid={isInputOutOfLimits}
                           className={cn(
-                            "w-30 max-w-35 h-10 rounded-sm px-2 border border-primary/75 text-foreground outline-0 ",
+                            "flex-1 min-w-28 sm:flex-none sm:w-32 h-11 sm:h-10 rounded-sm px-2.5 border border-primary/75 text-base sm:text-sm text-foreground outline-0",
                             isInputOutOfLimits && "border-destructive focus-visible:ring-destructive"
                           )}
                         />
                         <Button
                           type="button"
-                          className="bg-secondary"
+                          className="bg-secondary min-h-11 sm:min-h-10 shrink-0"
                           disabled={isInputOutOfLimits}
                           onClick={() => {
                             if (!isInputOutOfLimits) {
@@ -817,7 +821,7 @@ export function StepNeed({
                         >
                           Apply
                         </Button>
-                        <span className='text-xs text-muted-foreground'>
+                        <span className='w-full sm:w-auto text-xs text-muted-foreground'>
                           Allowed range: 1 to {limits.maxResources} {limits.maxResources === 1 ? 'person' : 'people'}
                         </span>
                       </div>
@@ -846,11 +850,11 @@ export function StepNeed({
                     />
                     {preferredRouteCode && catalog.routes.find((r) => r.routeCode === preferredRouteCode) && (
                       <div
-                        className="rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground flex  justify-between items-center gap-2"
+                        className="rounded-lg border border-border/70 bg-muted/30 p-3 text-xs text-muted-foreground flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2"
                         data-testid="preferred-route-start-time-info"
                       >
-                        <div className='flex items-center gap-2'>
-                          <Icon icon="solar:magic-wand-3-line-duotone" className='text-primary' />
+                        <div className='flex items-start sm:items-center gap-2 min-w-0'>
+                          <Icon icon="solar:magic-wand-3-line-duotone" className='text-primary size-4 shrink-0 mt-0.5 sm:mt-0' />
                           <span className='text-foreground text-xs font-normal'>
                             Standard time to start for
                             <span className='font-normal pl-1'>
@@ -863,7 +867,7 @@ export function StepNeed({
                             (from contract route standard)
                           </span>
                         </div>
-                        <span className='text-secondary bg-primary/30 rounded-full px-2 py-1'>
+                        <span className='self-start sm:self-center shrink-0 whitespace-nowrap text-secondary bg-primary/30 rounded-full px-2.5 py-1 font-medium'>
                            {catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.startText ?? 'Varies'}
                         </span>
                       </div>
@@ -872,7 +876,7 @@ export function StepNeed({
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
-          </>
+          </div>
 
         }
       />
