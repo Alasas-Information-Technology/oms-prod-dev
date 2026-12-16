@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  LayoutDashboard,
-} from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 
 import {
   Select,
@@ -20,7 +18,12 @@ export type DashboardView =
   | "hr"
   | "vp";
 
-const DASHBOARDS: {
+interface DashboardSwitcherProps {
+  value: DashboardView;
+  onChange: (value: DashboardView) => void;
+}
+
+const DASHBOARD_VIEWS: {
   value: DashboardView;
   label: string;
   available: boolean;
@@ -43,12 +46,12 @@ const DASHBOARDS: {
   {
     value: "department-head",
     label: "Department Head",
-    available: false,
+    available: true,
   },
   {
     value: "hr",
     label: "HR",
-    available: false,
+    available: true,
   },
   {
     value: "vp",
@@ -57,68 +60,63 @@ const DASHBOARDS: {
   },
 ];
 
-interface DashboardSwitcherProps {
-  value: DashboardView;
-  onChange: (value: DashboardView) => void;
-}
-
 export function DashboardSwitcher({
   value,
   onChange,
 }: DashboardSwitcherProps) {
+  function handleChange(nextValue: string) {
+    const selected = DASHBOARD_VIEWS.find(
+      (view) =>
+        view.value === nextValue &&
+        view.available,
+    );
+
+    if (selected) {
+      onChange(selected.value);
+    }
+  }
+
   return (
-    <div className="flex items-center justify-end gap-2">
-
-      <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
-        Dashboard View
-      </span>
-
-      <Select
-        value={value}
-        onValueChange={(nextValue) => {
-          const selected = DASHBOARDS.find(
-            (dashboard) =>
-              dashboard.value === nextValue &&
-              dashboard.available,
-          );
-
-          if (selected) {
-            onChange(selected.value);
-          }
-        }}
+    <Select
+      value={value}
+      onValueChange={handleChange}
+    >
+      <SelectTrigger
+        aria-label="Select dashboard view"
+        className="h-10 w-full gap-2 rounded-lg border-border bg-card shadow-none sm:w-[210px]"
       >
-        <SelectTrigger
-          size="md"
-          className="w-[210px]"
-          aria-label="Select dashboard"
-        >
-          <div className="flex items-center gap-2">
-            <LayoutDashboard className="size-4 text-muted-foreground" />
 
-            <SelectValue />
-          </div>
-        </SelectTrigger>
+        <div className="flex min-w-0 items-center gap-2">
 
-        <SelectContent align="end">
-          {DASHBOARDS.map((dashboard) => (
-            <SelectItem
-              key={dashboard.value}
-              value={dashboard.value}
-              disabled={!dashboard.available}
-            >
-              {dashboard.label}
+          <LayoutDashboard
+            className="size-4 shrink-0 text-muted-foreground"
+            strokeWidth={1.8}
+          />
 
-              {!dashboard.available && (
-                <span className="ml-2 text-[10px] text-muted-foreground">
-                  Coming soon
-                </span>
-              )}
-            </SelectItem>
-          ))}
-        </SelectContent>
+          <SelectValue placeholder="Select Dashboard" />
 
-      </Select>
+        </div>
 
-    </div>
+      </SelectTrigger>
+
+      <SelectContent
+        align="end"
+        className="min-w-[210px] rounded-lg"
+      >
+
+        {DASHBOARD_VIEWS.map((view) => (
+          <SelectItem
+            key={view.value}
+            value={view.value}
+            disabled={!view.available}
+            className="cursor-pointer text-sm"
+          >
+            {view.label}
+          </SelectItem>
+        ))}
+
+      </SelectContent>
+
+    </Select>
   );
 }

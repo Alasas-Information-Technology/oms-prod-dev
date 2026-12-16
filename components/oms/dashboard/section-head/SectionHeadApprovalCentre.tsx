@@ -8,19 +8,11 @@ import {
   Clock,
   MessageSquare,
   ArrowRight,
+  ChevronRight,
 } from "lucide-react";
 
-import {
-  Button,
-} from "@/components/ui/button";
-
-import {
-  WidgetShell,
-} from "@/components/oms/dashboard/WidgetShell";
-
-import {
-  DashboardListRow,
-} from "@/components/oms/dashboard/DashboardListRow";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 interface SectionHeadApprovalCentreProps {
   pendingRequisitions: number;
@@ -38,98 +30,140 @@ export function SectionHeadApprovalCentre({
   const approvals = [
     {
       title: "Requisitions",
-      description: "Awaiting your approval",
+      description: "New manpower requests",
       value: pendingRequisitions,
       icon: ClipboardList,
-      iconColor: "text-amber-600",
-      iconBg: "bg-amber-50 dark:bg-amber-500/15",
-      valueColor: "text-amber-600",
+      href: "/app/requests",
+      valueColor: "text-foreground",
     },
     {
       title: "Daily Work",
-      description: "Employee work submissions",
+      description: "Review work and working hours",
       value: pendingWork,
       icon: ClipboardCheck,
-      iconColor: "text-red-600",
-      iconBg: "bg-red-50 dark:bg-red-500/15",
-      valueColor: "text-red-600",
+      href: "/app/work-reports",
+      valueColor:
+        pendingWork > 0
+          ? "text-amber-700 dark:text-amber-400"
+          : "text-foreground",
     },
     {
       title: "Attendance Corrections",
-      description: "Employee timing corrections",
+      description: "Review employee timing requests",
       value: attendanceCorrections,
       icon: Clock,
-      iconColor: "text-blue-600",
-      iconBg: "bg-blue-50 dark:bg-blue-500/15",
-      valueColor: "text-blue-600",
+      href: null,
+      valueColor: "text-foreground",
     },
     {
-      title: "More Inquiry Follow-ups",
-      description: "Awaiting employee amendments",
+      title: "More Inquiry",
+      description: "Awaiting employee response",
       value: moreInquiry,
       icon: MessageSquare,
-      iconColor: "text-indigo-600",
-      iconBg: "bg-indigo-50 dark:bg-indigo-500/15",
-      valueColor: "text-indigo-600",
+      href: "/app/work-reports",
+      valueColor: "text-foreground",
     },
   ];
 
   return (
-    <WidgetShell
-      title="Approval Centre"
-      minHeight={0}
-      className="h-full gap-2 rounded-xl"
+    <Card
+      surface="default"
+      padding="sm"
+      className="h-full min-w-0 gap-3 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none"
     >
-      <div className="flex h-full flex-col gap-3">
 
-        {/* APPROVAL LIST */}
+      {/* HEADER */}
 
-        <div className="flex flex-col gap-1.5">
-          {approvals.map((approval) => (
-            <DashboardListRow
-              key={approval.title}
-              icon={approval.icon}
-              iconColor={approval.iconColor}
-              iconBg={approval.iconBg}
-              className="min-h-12"
-              title={
-                <span className="text-xs font-medium">
-                  {approval.title}
-                </span>
-              }
-              subtitle={
-                <span className="text-[11px]">
-                  {approval.description}
-                </span>
-              }
-              trailing={
-                <span
-                  className={`text-lg font-semibold tabular-nums ${approval.valueColor}`}
-                >
-                  {approval.value}
-                </span>
-              }
-            />
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight">
+            Approval Centre
+          </h2>
+
+          <p className="mt-1 text-xs text-muted-foreground">
+            Manage outstanding decisions
+          </p>
         </div>
 
-        {/* OPEN APPROVALS */}
+        <Button
+          asChild
+          size="sm"
+          className="gap-1.5 rounded-md bg-secondary text-white hover:bg-secondary/90"
+        >
+          <Link href="/app/work-reports">
+            Open Approvals
 
-        <div className="mt-auto border-t border-border/60 pt-3">
-          <Button
-            asChild
-            size="sm"
-            className="w-full bg-[#282c52] text-white hover:bg-[#363b65]"
-          >
-            <Link href="/app/work-reports">
-              Open Approvals
-
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </Button>
-        </div>
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </Button>
 
       </div>
-    </WidgetShell>
+
+      {/* APPROVAL CATEGORIES */}
+
+      <div className="divide-y divide-border/70 border-t border-border/70">
+
+        {approvals.map((approval) => {
+          const Icon = approval.icon;
+
+          const content = (
+            <>
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
+                <Icon
+                  className="size-4"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1">
+
+                <p className="text-xs font-medium text-foreground sm:text-sm">
+                  {approval.title}
+                </p>
+
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {approval.description}
+                </p>
+
+              </div>
+
+              <span
+                className={`min-w-6 shrink-0 text-right text-xl font-semibold tabular-nums ${approval.valueColor}`}
+              >
+                {approval.value}
+              </span>
+
+              {approval.href && (
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              )}
+            </>
+          );
+
+          const rowClassName =
+            "group flex min-h-[56px] items-center gap-3 rounded-md px-1 py-2.5";
+
+          return approval.href ? (
+            <Link
+              key={approval.title}
+              href={approval.href}
+              className={`${rowClassName} transition-colors duration-150 hover:bg-muted/30`}
+            >
+              {content}
+            </Link>
+          ) : (
+            <div
+              key={approval.title}
+              className={rowClassName}
+            >
+              {content}
+            </div>
+          );
+        })}
+
+      </div>
+
+    </Card>
   );
 }

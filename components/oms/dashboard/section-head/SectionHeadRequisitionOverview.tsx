@@ -2,21 +2,14 @@
 
 import Link from "next/link";
 
-import {
-  ArrowRight,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
+
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 import {
-  Card,
-} from "@/components/ui/card";
-
-import {
-  Button,
-} from "@/components/ui/button";
-
-import {
-  DistributionBar,
-} from "@/components/oms/dashboard/DistributionBar";
+  RequestorRequisitionFunnel,
+} from "../requestor/RequestorRequisitionFunnel";
 
 import {
   getSectionHeadSummary,
@@ -30,120 +23,82 @@ interface SectionHeadRequisitionOverviewProps {
 export function SectionHeadRequisitionOverview({
   requests,
 }: SectionHeadRequisitionOverviewProps) {
-  const summary = getSectionHeadSummary(requests);
+  const summary = getSectionHeadSummary(
+    requests,
+  );
 
   const statuses = [
     {
       label: "My Approval",
       value: summary.myApproval,
-      color: "#f59e0b",
-      textColor: "text-amber-600",
+      color: "#d6a34d",
     },
     {
       label: "In Progress",
       value: summary.inProgress,
-      color: "#60a5fa",
-      textColor: "text-blue-600",
+      color: "#9ba9c1",
     },
     {
       label: "Approved",
       value: summary.approved,
-      color: "#10b981",
-      textColor: "text-emerald-600",
+      color: "#438b72",
     },
     {
       label: "Rejected",
       value: summary.rejected,
-      color: "#ef4444",
-      textColor: "text-red-600",
+      color: "#c66c6c",
     },
   ];
-
-  const statistics = [
-    {
-      label: "Total",
-      value: summary.total,
-      textColor: "text-foreground",
-    },
-    ...statuses,
-  ];
-
-  const distribution = statuses.map((status) => ({
-    label: status.label,
-    value: status.value,
-    color: status.color,
-    percent: summary.total
-      ? (status.value / summary.total) * 100
-      : 0,
-  }));
 
   return (
     <Card
+      surface="default"
       padding="sm"
-      className="gap-3 rounded-xl"
+      className="min-w-0 gap-3 rounded-xl border-border/70 bg-card shadow-none hover:shadow-none"
     >
 
       {/* HEADER */}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
 
         <div>
-          <h2 className="text-sm font-semibold text-foreground">
+
+          <h2 className="text-sm font-semibold tracking-tight">
             Requisition Overview
           </h2>
 
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Monitor requisitions within your section
+          <p className="mt-1 text-xs text-muted-foreground">
+            Section manpower requests
           </p>
+
         </div>
 
         <Button
           asChild
-          variant="outline"
           size="sm"
+          variant="outline"
+          className="gap-1.5"
         >
           <Link href="/app/requests">
+
             View Requisitions
 
             <ArrowRight className="size-3.5" />
+
           </Link>
         </Button>
 
       </div>
 
-      {/* REQUISITION STATISTICS */}
+      {/* SHARED BKLIT FUNNEL */}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {statistics.map((statistic) => (
-          <div
-            key={statistic.label}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-muted/35 px-2 py-3"
-          >
-            <span
-              className={`text-xl font-semibold leading-none tabular-nums ${statistic.textColor}`}
-            >
-              {statistic.value}
-            </span>
+      <div className="min-w-0 border-t border-border/70 pt-2">
 
-            <span className="text-center text-[11px] font-medium text-muted-foreground">
-              {statistic.label}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* EXISTING DISTRIBUTION BAR */}
-
-      {summary.total > 0 ? (
-        <DistributionBar
-          segments={distribution}
-          interactive={false}
+        <RequestorRequisitionFunnel
+          statuses={statuses}
         />
-      ) : (
-        <div className="rounded-lg bg-muted/30 px-4 py-3 text-center text-xs text-muted-foreground">
-          No requisitions available.
-        </div>
-      )}
+
+      </div>
 
     </Card>
   );

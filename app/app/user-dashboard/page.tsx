@@ -15,59 +15,56 @@ import RequestorDashboard from "@/components/oms/dashboard/requestor/RequestorDa
 
 import SectionHeadDashboard from "@/components/oms/dashboard/section-head/SectionHeadDashboard";
 
-function DashboardWorkspace() {
-  const [selectedDashboard, setSelectedDashboard] =
-    useState<DashboardView>("outsource-team");
+import DepartmentHeadDashboard from "@/components/oms/dashboard/department-head/DepartmentHeadDashboard";
 
-  return (
-    <div className="flex min-h-full w-full flex-col">
-
-      {/* DASHBOARD SWITCHER */}
-
-      <div className="mx-auto flex w-full max-w-[1680px] justify-end px-4 pt-4 sm:px-6">
-
-        <DashboardSwitcher
-          value={selectedDashboard}
-          onChange={setSelectedDashboard}
-        />
-
-      </div>
-
-      {/* OUTSOURCE TEAM DASHBOARD */}
-
-      {selectedDashboard === "outsource-team" && (
-        <OutsourceTeamDashboard />
-      )}
-
-      {/* REQUESTOR DASHBOARD */}
-
-      {selectedDashboard === "requestor" && (
-        <RequestorDashboard />
-      )}
-
-      {/* SECTION HEAD DASHBOARD */}
-
-      {selectedDashboard === "section-head" && (
-        <SectionHeadDashboard />
-      )}
-
-    </div>
-  );
-}
+import HRDashboard from "@/components/oms/dashboard/hr/HRDashboard";
 
 export default function UserDashboardPage() {
-  const {
-    user,
-    isLoading,
-  } = useAuth();
+  const { user } = useAuth();
 
-  if (isLoading || !user?.userId) {
+  const [
+    dashboardView,
+    setDashboardView,
+  ] = useState<DashboardView>(
+    "outsource-team",
+  );
+
+  if (!user) {
     return <OutsourceTeamDashboard />;
   }
 
   return (
-    <DashboardWorkspace
-      key={user.userId}
-    />
+    <div className="flex w-full min-w-0 flex-col gap-3">
+
+      <div className="mx-auto flex w-full max-w-[1680px] justify-end px-4 pt-3 sm:px-6">
+
+        <DashboardSwitcher
+          value={dashboardView}
+          onChange={setDashboardView}
+        />
+
+      </div>
+
+      {dashboardView === "outsource-team" && (
+        <OutsourceTeamDashboard />
+      )}
+
+      {dashboardView === "requestor" && (
+        <RequestorDashboard />
+      )}
+
+      {dashboardView === "section-head" && (
+        <SectionHeadDashboard />
+      )}
+
+      {dashboardView === "department-head" && (
+        <DepartmentHeadDashboard />
+      )}
+
+      {dashboardView === "hr" && (
+        <HRDashboard />
+      )}
+
+    </div>
   );
 }

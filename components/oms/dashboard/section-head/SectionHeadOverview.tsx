@@ -7,9 +7,9 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 
-import {
-  SimpleKpiCard,
-} from "@/components/budget/SimpleKpiCard";
+import { Card } from "@/components/ui/card";
+
+import styles from "./SectionHeadDashboard.module.css";
 
 interface SectionHeadOverviewProps {
   internalCount: number;
@@ -28,51 +28,96 @@ export function SectionHeadOverview({
     {
       title: "Workforce",
       value: internalCount,
+      description: "Internal employees",
       icon: Users,
-      color: "#2563eb",
-      iconColor: "text-blue-600",
-      iconBg: "bg-blue-50 dark:bg-blue-500/15",
+      iconClass:
+        "bg-secondary/10 text-secondary dark:bg-secondary-light/10 dark:text-secondary-light",
     },
     {
       title: "Outsource Workforce",
       value: outsourcedCount,
+      description: "Outsourced employees",
       icon: ContactRound,
-      color: "#059669",
-      iconColor: "text-emerald-600",
-      iconBg: "bg-emerald-50 dark:bg-emerald-500/15",
+      iconClass:
+        "bg-primary/10 text-primary",
     },
     {
-      title: "Pending Requisitions",
+      title: "Requisition Approvals",
       value: pendingRequisitions,
+      description:
+        pendingRequisitions > 0
+          ? "Awaiting your decision"
+          : "No pending requisitions",
       icon: ClipboardList,
-      color: "#d97706",
-      iconColor: "text-amber-600",
-      iconBg: "bg-amber-50 dark:bg-amber-500/15",
+      iconClass:
+        "bg-info/10 text-primary-dark",
     },
     {
-      title: "Pending Work Approvals",
+      title: "Work Approvals",
       value: pendingWorkApprovals,
+      description:
+        pendingWorkApprovals > 0
+          ? "Awaiting your review"
+          : "No outstanding work",
       icon: ClipboardCheck,
-      color: "#dc2626",
-      iconColor: "text-red-600",
-      iconBg: "bg-red-50 dark:bg-red-500/15",
+      iconClass:
+        pendingWorkApprovals > 0
+          ? "bg-warning/10 text-foreground dark:text-warning"
+          : "bg-success/10 text-success",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {cards.map((card) => (
-        <SimpleKpiCard
-          key={card.title}
-          title={card.title}
-          value={card.value}
-          icon={card.icon}
-          color={card.color}
-          iconColor={card.iconColor}
-          iconBg={card.iconBg}
-          compact
-        />
-      ))}
-    </div>
+    <section
+      aria-label="Section Head dashboard summary"
+      className="grid grid-cols-2 gap-4 xl:grid-cols-4"
+    >
+
+      {cards.map((card) => {
+        const Icon = card.icon;
+
+        return (
+          <Card
+            key={card.title}
+            surface="bordered"
+            padding="sm"
+            className={`${styles.kpi} min-w-0 gap-4 rounded-2xl bg-card`}
+          >
+
+            <div className="flex items-start justify-between gap-3">
+
+              <div
+                className={`flex size-11 items-center justify-center rounded-xl ${card.iconClass}`}
+              >
+                <Icon
+                  strokeWidth={1.8}
+                  className="size-5"
+                  aria-hidden="true"
+                />
+              </div>
+
+            </div>
+
+            <div className="min-w-0">
+
+              <p className="text-sm font-medium text-muted-foreground">
+                {card.title}
+              </p>
+
+              <p className="mt-1 break-words text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                {card.value.toLocaleString("en-AE")}
+              </p>
+
+              <p className="mt-2 text-xs text-muted-foreground">
+                {card.description}
+              </p>
+
+            </div>
+
+          </Card>
+        );
+      })}
+
+    </section>
   );
 }

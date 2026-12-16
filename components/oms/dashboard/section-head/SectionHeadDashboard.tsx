@@ -21,25 +21,28 @@ import {
 } from "./SectionHeadAttendance";
 
 import {
+  SectionHeadWorkPerformance,
+} from "./SectionHeadWorkPerformance";
+
+import {
   SectionHeadRequisitionOverview,
 } from "./SectionHeadRequisitionOverview";
 
 import {
-  SectionHeadRecentRequisitions,
-} from "./SectionHeadRecentRequisitions";
-
-import {
-  RequestorLeave,
-} from "../requestor/RequestorLeave";
+  SectionHeadActivity,
+} from "./SectionHeadActivity";
 
 import {
   SECTION_HEAD_PROFILE,
   SECTION_HEAD_WORK,
   SECTION_HEAD_ATTENDANCE,
   SECTION_HEAD_REQUISITIONS,
+  SECTION_HEAD_PENDING_WORK,
   SECTION_HEAD_LEAVES,
   getSectionHeadSummary,
 } from "@/lib/fixtures/section-head-dashboard.fixtures";
+
+import styles from "./SectionHeadDashboard.module.css";
 
 const BREADCRUMBS = [
   {
@@ -53,11 +56,35 @@ export default function SectionHeadDashboard() {
 
   const work = SECTION_HEAD_WORK;
 
-  const attendance = SECTION_HEAD_ATTENDANCE;
+  const attendance =
+    SECTION_HEAD_ATTENDANCE;
 
-  const requests = SECTION_HEAD_REQUISITIONS;
+  const requests =
+    SECTION_HEAD_REQUISITIONS;
 
-  const summary = getSectionHeadSummary(requests);
+  const summary = getSectionHeadSummary(
+    requests,
+  );
+
+  // More Inquiry is excluded because it is
+  // awaiting the employee's response.
+
+  const approvalCounts = [
+    summary.myApproval,
+    work.pending,
+    work.attendanceCorrections,
+  ];
+
+  const pendingApprovals =
+    approvalCounts.reduce(
+      (total, count) => total + count,
+      0,
+    );
+
+  const approvalCategories =
+    approvalCounts.filter(
+      (count) => count > 0,
+    ).length;
 
   return (
     <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 pb-5 sm:px-6">
@@ -66,35 +93,42 @@ export default function SectionHeadDashboard() {
         crumbs={BREADCRUMBS}
       />
 
-      {/* PAGE HEADING */}
+      {/* PAGE HEADER */}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        className={`${styles.enter} flex flex-wrap items-end justify-between gap-2`}
+      >
 
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             My Dashboard
           </h2>
 
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Section Head workspace
           </p>
+
         </div>
 
-        <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">
-          Demo Data
+        <span className="text-[11px] text-muted-foreground">
+          Demo data
         </span>
 
       </div>
 
-      {/* WELCOME BANNER */}
+      {/* ANIMATED WELCOME BANNER */}
 
       <SectionHeadWelcomeBanner
         userName={profile.userName}
         sectionName={profile.sectionName}
         departmentHead={profile.departmentHead}
+        requestor={profile.requestor}
+        pendingApprovals={pendingApprovals}
+        approvalCategories={approvalCategories}
       />
 
-      {/* FOUR KPI CARDS */}
+      {/* KPI CARDS */}
 
       <SectionHeadOverview
         internalCount={profile.internalCount}
@@ -105,60 +139,85 @@ export default function SectionHeadDashboard() {
 
       {/* APPROVAL CENTRE AND ATTENDANCE */}
 
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
 
-        <div className="min-w-0">
+        <div
+          className={`${styles.enter} ${styles.delayOne} min-w-0 lg:col-span-3`}
+        >
+
           <SectionHeadApprovalCentre
-            pendingRequisitions={summary.myApproval}
+            pendingRequisitions={
+              summary.myApproval
+            }
             pendingWork={work.pending}
             attendanceCorrections={
               work.attendanceCorrections
             }
             moreInquiry={work.moreInquiry}
           />
+
         </div>
 
-        <div className="min-w-0">
+        <div
+          className={`${styles.enter} ${styles.delayTwo} min-w-0 lg:col-span-2`}
+        >
+
           <SectionHeadAttendance
             present={attendance.present}
             late={attendance.late}
             onLeave={attendance.onLeave}
             absent={attendance.absent}
-            approvedWork={work.approved}
-            totalEmployees={profile.outsourcedCount}
             shortHours={work.shortHours}
           />
+
         </div>
 
       </div>
 
-      {/* REQUISITION OVERVIEW */}
+      {/* WEEKLY WORK PERFORMANCE */}
 
-      <SectionHeadRequisitionOverview
-        requests={requests}
-      />
+      <div
+        className={`${styles.enter} ${styles.delayThree} min-w-0`}
+      >
 
-      {/* RECENT REQUISITIONS AND PERSONAL LEAVE */}
+        <SectionHeadWorkPerformance />
 
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      </div>
 
-        <div className="min-w-0">
-          <SectionHeadRecentRequisitions
-            requests={requests}
-          />
-        </div>
+      {/* SECTION REQUISITION FUNNEL */}
 
-        <div className="min-w-0">
-          <RequestorLeave
-            requests={SECTION_HEAD_LEAVES}
-          />
-        </div>
+      <div
+        className={`${styles.enter} ${styles.delayFour} min-w-0`}
+      >
+
+        <SectionHeadRequisitionOverview
+          requests={requests}
+        />
+
+      </div>
+
+      {/* SWITCHABLE ACTIVITY TABLE */}
+
+      <div
+        className={`${styles.enter} ${styles.delayFive} min-w-0`}
+      >
+
+        <SectionHeadActivity
+          pendingWork={
+            SECTION_HEAD_PENDING_WORK
+          }
+          requisitions={requests}
+          leaveRequests={
+            SECTION_HEAD_LEAVES
+          }
+        />
 
       </div>
 
       {/* FOOTER */}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
+
         <span>
           DIEZ Outsource Management System
         </span>
@@ -166,6 +225,7 @@ export default function SectionHeadDashboard() {
         <span>
           Section Head Dashboard
         </span>
+
       </div>
 
     </main>

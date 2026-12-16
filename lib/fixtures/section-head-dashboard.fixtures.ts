@@ -6,9 +6,31 @@ export const SECTION_HEAD_PROFILE = {
   userName: "Gheeth",
   sectionName: "Facility Management",
   departmentHead: "Mohammad Esmaeili",
+  requestor: "Atul Chausariya",
   internalCount: 24,
   outsourcedCount: 18,
 };
+
+export const SECTION_HEAD_CONTRACTS = [
+  {
+    label: "Valid",
+    value: 14,
+    color: "#8ed1cf",
+    description: "Valid for more than 30 days",
+  },
+  {
+    label: "Expiring soon",
+    value: 3,
+    color: "#d6a34d",
+    description: "Expiring within 30 days",
+  },
+  {
+    label: "Expired",
+    value: 1,
+    color: "#c66c6c",
+    description: "Already expired",
+  },
+];
 
 export const SECTION_HEAD_WORK = {
   pending: 7,
@@ -44,9 +66,9 @@ const REQUEST_SEEDS: [
   ["Electrical Engineer", "My Approval"],
   ["FM Supervisor", "My Approval"],
   ["Civil Engineer", "Approved"],
-  ["HVAC Technician", "My Approval"],
+  ["HVAC Technician", "In Progress"],
   ["Helpdesk Operator", "My Approval"],
-  ["Mechanical Engineer", "In Progress"],
+  ["Mechanical Engineer", "My Approval"],
   ["Facilities Coordinator", "In Progress"],
   ["FM Administrator", "In Progress"],
   ["Electrical Technician", "Approved"],
@@ -67,22 +89,6 @@ export const SECTION_HEAD_REQUISITIONS:
       status,
     }),
   );
-
-export const SECTION_HEAD_LEAVES:
-  RequestorLeaveItem[] = [
-    {
-      id: "sh-leave-1",
-      leaveType: "Annual Leave",
-      dates: "21 – 23 Dec 2026",
-      status: "Approved",
-    },
-    {
-      id: "sh-leave-2",
-      leaveType: "Personal Leave",
-      dates: "28 Dec 2026",
-      status: "Pending",
-    },
-  ];
 
 export function getSectionHeadSummary(
   requests: SectionHeadRequisition[],
@@ -107,3 +113,189 @@ export function getSectionHeadSummary(
     ).length,
   };
 }
+
+export interface SectionHeadPendingWork {
+  id: string;
+  employeeName: string;
+  initials: string;
+  workDate: string;
+  workedMinutes: number;
+  requiredMinutes: number;
+}
+
+export const SECTION_HEAD_PENDING_WORK:
+  SectionHeadPendingWork[] = [
+    {
+      id: "work-1",
+      employeeName: "Ahmad Ramzi",
+      initials: "AR",
+      workDate: "12 Dec 2026",
+      workedMinutes: 480,
+      requiredMinutes: 480,
+    },
+    {
+      id: "work-2",
+      employeeName: "Yaser Esmaeili",
+      initials: "YE",
+      workDate: "12 Dec 2026",
+      workedMinutes: 480,
+      requiredMinutes: 480,
+    },
+    {
+      id: "work-3",
+      employeeName: "Sivakumar",
+      initials: "SK",
+      workDate: "12 Dec 2026",
+      workedMinutes: 390,
+      requiredMinutes: 480,
+    },
+    {
+      id: "work-4",
+      employeeName: "Jerraine Cadiente",
+      initials: "JC",
+      workDate: "12 Dec 2026",
+      workedMinutes: 390,
+      requiredMinutes: 480,
+    },
+    {
+      id: "work-5",
+      employeeName: "Sachin",
+      initials: "SA",
+      workDate: "12 Dec 2026",
+      workedMinutes: 480,
+      requiredMinutes: 480,
+    },
+    {
+      id: "work-6",
+      employeeName: "Michael",
+      initials: "MI",
+      workDate: "11 Dec 2026",
+      workedMinutes: 480,
+      requiredMinutes: 480,
+    },
+    {
+      id: "work-7",
+      employeeName: "Bilal",
+      initials: "BI",
+      workDate: "11 Dec 2026",
+      workedMinutes: 480,
+      requiredMinutes: 480,
+    },
+  ];
+
+export type PerformancePeriod =
+  | "week"
+  | "last";
+
+export interface SectionHeadPerformanceDay {
+  day: string;
+  date: string;
+  submitted: number;
+  approved: number;
+}
+
+export const SECTION_HEAD_PERFORMANCE: Record<
+  PerformancePeriod,
+  {
+    dateRange: string;
+    days: SectionHeadPerformanceDay[];
+  }
+> = {
+  week: {
+    dateRange: "8 – 12 Dec 2026",
+    days: [
+      {
+        day: "Tue",
+        date: "8 Dec",
+        submitted: 16,
+        approved: 14,
+      },
+      {
+        day: "Wed",
+        date: "9 Dec",
+        submitted: 16,
+        approved: 15,
+      },
+      {
+        day: "Thu",
+        date: "10 Dec",
+        submitted: 16,
+        approved: 12,
+      },
+      {
+        day: "Fri",
+        date: "11 Dec",
+        submitted: 16,
+        approved: 11,
+      },
+      {
+        day: "Sat",
+        date: "12 Dec",
+        submitted: 16,
+        approved: 9,
+      },
+    ],
+  },
+
+  last: {
+    dateRange: "1 – 5 Dec 2026",
+    days: [
+      {
+        day: "Tue",
+        date: "1 Dec",
+        submitted: 17,
+        approved: 15,
+      },
+      {
+        day: "Wed",
+        date: "2 Dec",
+        submitted: 17,
+        approved: 15,
+      },
+      {
+        day: "Thu",
+        date: "3 Dec",
+        submitted: 16,
+        approved: 14,
+      },
+      {
+        day: "Fri",
+        date: "4 Dec",
+        submitted: 17,
+        approved: 14,
+      },
+      {
+        day: "Sat",
+        date: "5 Dec",
+        submitted: 17,
+        approved: 14,
+      },
+    ],
+  },
+};
+
+export interface SectionHeadLeaveItem
+  extends RequestorLeaveItem {
+  fromDate: string;
+  toDate: string;
+}
+
+export const SECTION_HEAD_LEAVES:
+  SectionHeadLeaveItem[] = [
+    {
+      id: "sh-leave-1",
+      leaveType: "Annual Leave",
+      dates: "21 – 23 Dec 2026",
+      fromDate: "21 Dec 2026",
+      toDate: "23 Dec 2026",
+      status: "Approved",
+    },
+    {
+      id: "sh-leave-2",
+      leaveType: "Personal Leave",
+      dates: "28 Dec 2026",
+      fromDate: "28 Dec 2026",
+      toDate: "28 Dec 2026",
+      status: "Pending",
+    },
+  ];
