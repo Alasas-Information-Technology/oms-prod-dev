@@ -40,14 +40,20 @@ vi.mock('@/components/ui/ai-orb', () => ({ default: () => null, AiOrb: () => nul
 vi.mock('./FloatingSuggestionsPanel', () => ({ FloatingSuggestionsPanel: () => null }));
 vi.mock('../ui/sidebarinsetloader', () => ({ default: () => null }));
 vi.mock('./StepNeed', () => ({
-  StepNeed: ({ onJdAdditionalChange }: { onJdAdditionalChange: (value: string) => void }) =>
-    <button onClick={() => onJdAdditionalChange('Updated need')}>Change need</button>,
+  StepNeed: ({ actions }: { actions: { onJdAdditionalChange: (value: string) => void } }) =>
+    <button onClick={() => actions.onJdAdditionalChange('Updated need')}>Change need</button>,
 }));
 vi.mock('./StepReview', () => ({
-  StepReview: ({ loading, onEditStep }: { loading: boolean; onEditStep: (step: number) => void }) => (
+  StepReview: ({
+    data,
+    actions,
+  }: {
+    data: { loading: boolean };
+    actions: { onEditStep: (step: number) => void };
+  }) => (
     <div>
-      <p>{loading ? 'Checking review' : 'Review loaded'}</p>
-      <button onClick={() => onEditStep(1)}>Edit need</button>
+      <p>{data.loading ? 'Checking review' : 'Review loaded'}</p>
+      <button onClick={() => actions.onEditStep(1)}>Edit need</button>
     </div>
   ),
 }));

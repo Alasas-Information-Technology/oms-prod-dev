@@ -20,8 +20,7 @@ import { ANSWER_LABELS, BRAIN_QUESTIONS, optionsFor } from '@/lib/request-flow/a
 import { formatFilsToAed } from '@/lib/request-flow/budget-cost';
 import { WIZARD_STEPS } from './WizardRail';
 
-interface StepReviewProps {
-  catalog: RequestCatalog;
+export interface StepReviewData {
   answers: Record<AnswerKey, ChosenAnswer | null>;
   role?: DesignationSummary | null;
   roleName?: string | null;
@@ -31,7 +30,7 @@ interface StepReviewProps {
   jdAdditionalText?: string | null;
   durationValue?: number | null;
   durationUnit?: 'WEEK' | 'MONTH' | null;
-  resources: number;
+  resources?: number;
   preferredRouteCode?: string | null;
   advicePanel?: React.ReactNode;
   scoringPanel?: React.ReactNode;
@@ -41,9 +40,18 @@ interface StepReviewProps {
   items: ValidationItem[];
   loading: boolean;
   reviewFailure?: string | null;
-  onRetryReview: () => void;
   hasUnavailable: boolean;
+}
+
+export interface StepReviewActions {
+  onRetryReview: () => void;
   onEditStep: (step: number) => void;
+}
+
+export interface StepReviewProps {
+  catalog: RequestCatalog;
+  data: StepReviewData;
+  actions: StepReviewActions;
 }
 
 function formatDuration(value?: number | null, unit?: 'WEEK' | 'MONTH' | null): string | null {
@@ -73,31 +81,30 @@ function routeFit(score: number | null | undefined) {
   );
 }
 
-export function StepReview({
-  catalog,
-  answers,
-  role,
-  roleName,
-  jobFamilyId,
-  profile,
-  jd,
-  jdAdditionalText,
-  durationValue,
-  durationUnit,
-  resources = 1,
-  preferredRouteCode,
-  advicePanel,
-  scoringPanel,
-  budget,
-  requisitionNo,
-  advice,
-  items,
-  loading,
-  reviewFailure,
-  onRetryReview,
-  hasUnavailable,
-  onEditStep,
-}: StepReviewProps) {
+export function StepReview({ catalog, data, actions }: StepReviewProps) {
+  const {
+    answers,
+    role,
+    roleName,
+    jobFamilyId,
+    profile,
+    jd,
+    jdAdditionalText,
+    durationValue,
+    durationUnit,
+    resources = 1,
+    preferredRouteCode,
+    advicePanel,
+    scoringPanel,
+    budget,
+    requisitionNo,
+    advice,
+    items,
+    loading,
+    reviewFailure,
+    hasUnavailable,
+  } = data;
+  const { onRetryReview, onEditStep } = actions;
   const description = jdAdditionalText?.trim() || jd?.additionalText?.trim();
   const hasDescription = Boolean(jd?.standard || jd?.standardText || description);
   const displayRoleName = roleName || role?.name || 'Not selected';

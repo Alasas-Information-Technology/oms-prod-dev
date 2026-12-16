@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -16,30 +16,20 @@ import {
   resetProfileField,
   runBudgetAuto,
   validateDraft,
-  type ApiErrorDetails,
 } from '@/lib/request-flow/api';
 import type {
   AnswerKey,
-  AutosaveDraftInput,
-  AutosaveDraftResult,
   BudgetAutosaveInput,
-  BudgetOptionsResult,
   DesignationSummary,
   DurationStop,
-  JobProfileSummary,
   LineScoring,
   PresetField,
   RequestJobProfileItem,
   RequestPage,
   RouteAdvice,
-  SavedBudgetDetail,
-  ValidationItem,
 } from '@/lib/request-flow/types';
 import {
   BRAIN_QUESTIONS,
-  answersFromPage,
-  draftAnswerInput,
-  emptyAnswers,
   optionsFor,
   stepProblems,
   type AnswersState,
@@ -55,6 +45,12 @@ import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import { WizardToolbar } from './WizardToolbar';
 import { useDraftAutosave } from './useDraftAutosave';
 import { useStep1Data } from './useStep1Data';
+import {
+  buildAutosavePayload,
+  createInitialWizardState,
+  wizardReducer,
+  type WizardAction,
+} from './wizardReducer';
 
 // Lazy-load non-initial steps and heavy dialogs (e.g. StepBudget brings in Recharts).
 const StepCards = dynamic(() => import('./StepCards').then((m) => m.StepCards));
@@ -69,98 +65,24 @@ interface WizardProps {
   initialDraftId?: string;
 }
 
-/** Snapshot of all form fields that autosave serializes into PUT /draft or /revision. */
-interface WizardFormSnapshot {
-  designation: DesignationSummary | null;
-  jobFamilyId: string | null;
-  salaryGradeId: string | null;
-  jdAdditionalText: string;
-  durationValue: number | null;
-  resources: number;
-  preferredRouteCode: string | null;
-  answers: AnswersState;
-  budgetInput: BudgetAutosaveInput | null;
-  countTouched: boolean;
-}
-
 export function Wizard({ initialDraftId }: WizardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const confirm = useConfirm();
   const { catalog, error: catalogError } = useCatalog();
 
-  // Core draft identity & navigation state
-  const [draftId, setDraftId] = useState<string | null>(initialDraftId ?? null);
-  const [requisitionNo, setRequisitionNo] = useState('');
-  const [step, setStep] = useState(1);
-  const [returnToReview, setReturnToReview] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  // Step 1 (Need) & Step 2 (Brain) form state
-  const [designation, setDesignation] = useState<DesignationSummary | null>(null);
-  const [resources, setResources] = useState(1);
-  const [countTouched, setCountTouched] = useState(false);
-  const [preferredRouteCode, setPreferredRouteCode] = useState<string | null>(
+  const [state, rawDispatch] = useReducer(
+    wizardReducer,
     searchParams.get('preferredRoute'),
+    createInitialWizardState,
   );
-  const [jobFamilyId, setJobFamilyId] = useState<string | null>(null);
-  const [functionalAreaSource, setFunctionalAreaSource] = useState<'AUTO' | 'MANUAL' | null>(null);
-  const [salaryGradeId, setSalaryGradeId] = useState<string | null>(null);
-  const [jobProfile, setJobProfile] = useState<JobProfileSummary | null>(null);
-  const [jobProfileSource, setJobProfileSource] = useState<'AUTO' | 'MANUAL' | null>(null);
-  const [oldDraftProfilePrompt, setOldDraftProfilePrompt] = useState<string | null>(null);
-  const [jdAdditionalText, setJdAdditionalText] = useState('');
-  const [jdNote, setJdNote] = useState<string | null>(null);
-  const [clearedRouteNotice, setClearedRouteNotice] = useState<string | null>(null);
-  const [familyWeightNotice, setFamilyWeightNotice] = useState<string | null>(null);
-  const [step1Error, setStep1Error] = useState<string | null>(null);
-  const [suggestedCount, setSuggestedCount] = useState<number | null>(null);
+  // Keep a synchronous mirror so queued autosaves always read same-tick updates.
+  const stateRef = useRef(state);
+  const dispatch = useCallback((action: WizardAction) => {
+    stateRef.current = wizardReducer(stateRef.current, action);
+    rawDispatch(action);
+  }, []);
 
-  const [answers, setAnswers] = useState<AnswersState>(emptyAnswers);
-  const [durationValue, setDurationValue] = useState<number | null>(null);
-  const [durationUnit, setDurationUnit] = useState<'WEEK' | 'MONTH' | null>(null);
-  const [durationResetNotice, setDurationResetNotice] = useState<string | null>(null);
-
-  // Scoring weights & preset actions
-  const [scoringLines, setScoringLines] = useState<NonNullable<RequestPage['lines']>>([]);
-  const [weightWork, setWeightWork] = useState<Record<string, boolean>>({});
-  const [presetPending, setPresetPending] = useState(false);
-  const [presetError, setPresetError] = useState<string | null>(null);
-  const weightsBusy = Object.values(weightWork).some(Boolean);
-
-  // Brain server-side validation
-  const [brainIssues, setBrainIssues] = useState<ValidationItem[]>([]);
-  const [brainValidating, setBrainValidating] = useState(false);
-
-  // Step 3 (Budget) state
-  const [budgetOptionsLoading, setBudgetOptionsLoading] = useState(true);
-  const [budgetOptionsError, setBudgetOptionsError] = useState<string | null>(null);
-  const [budgetRetry, setBudgetRetry] = useState(0);
-  const [budgetOptions, setBudgetOptions] = useState<BudgetOptionsResult | null>(null);
-  const [savedBudget, setSavedBudget] = useState<SavedBudgetDetail | null>(null);
-  const [budgetInput, setBudgetInput] = useState<BudgetAutosaveInput | null>(null);
-  const [autoRunning, setAutoRunning] = useState(false);
-
-  // Step 4 (Review & Advice) state
-  const [reviewIssues, setReviewIssues] = useState<ValidationItem[] | null>(null);
-  const [reviewLoading, setReviewLoading] = useState(false);
-  const [reviewFailure, setReviewFailure] = useState<string | null>(null);
-  const [adviceSession, setAdviceSession] = useState<RequestPage | null>(null);
-  const [routeAdvice, setRouteAdvice] = useState<RouteAdvice | null>(null);
-  const [preparingAdvice, setPreparingAdvice] = useState<'saving' | 'analysing' | null>(null);
-  const [adviceError, setAdviceError] = useState<string | null>(null);
-  const [initialAdviceFailure, setInitialAdviceFailure] = useState<ApiErrorDetails | null>(null);
-
-  // Discard modal state
-  const [discardOpen, setDiscardOpen] = useState(false);
-  const [discardError, setDiscardError] = useState<string | null>(null);
-  const [discarding, setDiscarding] = useState(false);
-
-  // Refs kept for async queues, abort controllers, and focus management.
-  const draftIdRef = useRef<string | null>(draftId);
-  const stepRef = useRef(1);
-  const lineIdRef = useRef<string | null>(null);
   const isRevisionRef = useRef(false);
   const initialisedRef = useRef(false);
   const navigatingRef = useRef(false);
@@ -174,34 +96,9 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const resumedReviewPageRef = useRef<RequestPage | null>(null);
   const initialPagePromiseRef = useRef<{ id: string; promise: Promise<RequestPage> } | null>(null);
 
-  // Single mutable snapshot so queued saves always read the latest form values even if triggered in the same tick.
-  const formRef = useRef<WizardFormSnapshot>({
-    designation: null,
-    jobFamilyId: null,
-    salaryGradeId: null,
-    jdAdditionalText: '',
-    durationValue: null,
-    resources: 1,
-    preferredRouteCode: searchParams.get('preferredRoute'),
-    answers: emptyAnswers(),
-    budgetInput: null,
-    countTouched: false,
-  });
+  const isReady = Boolean(catalog && !state.initialLoading && state.draftId);
+  const weightsBusy = Object.values(state.weightWork).some(Boolean);
 
-  const isReady = Boolean(catalog && !initialLoading && draftId);
-
-  const applyScoring = useCallback((page: RequestPage) => {
-    lineIdRef.current = page.lineId ?? page.lines?.[0]?.lineId ?? null;
-    setScoringLines(
-      page.lines?.length
-        ? page.lines
-        : page.lineId
-          ? [{ lineId: page.lineId, roleName: page.roleName ?? page.role?.name, scoring: page.scoring, jobProfile: page.jobProfile }]
-          : [],
-    );
-  }, []);
-
-  // Step 1 catalog lookups (families, profiles, standard JD) & AI suggestions
   const {
     jobFamilies,
     jobFamiliesLoading,
@@ -218,77 +115,27 @@ export function Wizard({ initialDraftId }: WizardProps) {
     suggestions,
     durationSuggestion,
   } = useStep1Data({
-    draftId,
-    step,
-    initialLoading,
+    draftId: state.draftId,
+    step: state.step,
+    initialLoading: state.initialLoading,
     catalog,
-    jobFamilyId,
-    designation,
-    jdAdditionalText,
-    getAnswers: () => formRef.current.answers,
-    onSuggestedResources: (capped) => {
-      if (formRef.current.countTouched) return;
-      formRef.current.resources = capped;
-      setResources(capped);
-      setSuggestedCount(capped);
-    },
+    jobFamilyId: state.jobFamilyId,
+    designation: state.designation,
+    jdAdditionalText: state.jdAdditionalText,
+    getAnswers: () => stateRef.current.answers,
+    onSuggestedResources: (count) => dispatch({ type: 'SET_SUGGESTED_RESOURCES', count }),
   });
 
-  const applyPage = useCallback((page: RequestPage) => {
-    if (page.status === 'SENT_BACK') isRevisionRef.current = true;
+  const applyPage = useCallback(
+    (page: RequestPage) => {
+      if (page.status === 'SENT_BACK') isRevisionRef.current = true;
+      const effectiveFamily = page.jobFamilyId ?? page.answers?.area?.id ?? null;
+      hydrateJdFromPage(page.id, effectiveFamily, page.jd);
+      dispatch({ type: 'APPLY_PAGE', page });
+    },
+    [dispatch, hydrateJdFromPage],
+  );
 
-    const savedStep = page.status === 'SENT_BACK' ? 4 : Math.min(4, Math.max(1, page.wizardStep));
-    const initialStep = page.durationResetNotice ? Math.min(2, savedStep) : savedStep;
-    const nextDesignation: DesignationSummary | null = page.role
-      ? { id: page.role.id, code: page.role.code, name: page.role.name, summary: null }
-      : null;
-    const effectiveRoute = page.routeInMind ?? page.preferredRouteCode ?? null;
-    const effectiveFamily = page.jobFamilyId ?? page.answers?.area?.id ?? null;
-    const nextJdText = page.jdAdditionalText ?? page.jd?.additionalText ?? '';
-    const nextAnswers = answersFromPage(page);
-    const touched = page.resources !== 1;
-
-    draftIdRef.current = page.id;
-    stepRef.current = initialStep;
-    formRef.current = {
-      designation: nextDesignation,
-      jobFamilyId: effectiveFamily,
-      salaryGradeId: page.salaryGradeId ?? null,
-      jdAdditionalText: nextJdText,
-      durationValue: page.durationValue ?? null,
-      resources: page.resources,
-      preferredRouteCode: effectiveRoute,
-      answers: nextAnswers,
-      budgetInput: null,
-      countTouched: touched,
-    };
-
-    setDraftId(page.id);
-    setRequisitionNo(page.requisitionNo);
-    setStep(initialStep);
-    setDesignation(nextDesignation);
-    setJobFamilyId(effectiveFamily);
-    setFunctionalAreaSource(page.jobFamilySource ?? page.functionalAreaSource ?? null);
-    setSalaryGradeId(page.salaryGradeId ?? null);
-    setJobProfileSource(page.jobProfileSource ?? null);
-    setJobProfile(page.jobProfile ?? page.lines?.[0]?.jobProfile ?? null);
-    applyScoring(page);
-    setOldDraftProfilePrompt(page.oldDraftProfilePrompt ?? null);
-    hydrateJdFromPage(page.id, effectiveFamily, page.jd);
-    setJdAdditionalText(nextJdText);
-    setClearedRouteNotice(page.clearedRouteNotice ?? null);
-    setDurationValue(page.durationValue ?? null);
-    setDurationUnit(page.durationUnit ?? null);
-    setDurationResetNotice(page.durationResetNotice ?? null);
-    setResources(page.resources);
-    setPreferredRouteCode(effectiveRoute);
-    setCountTouched(touched);
-    setAnswers(nextAnswers);
-    setSavedBudget(page.budget ?? null);
-    setBudgetInput(null);
-  }, [applyScoring, hydrateJdFromPage]);
-
-  // Serialized autosave queue with optimistic locking & conflict reload
   const {
     saveState,
     setSaveState,
@@ -304,76 +151,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
     hasPendingTimer,
     waitForQueue,
   } = useDraftAutosave({
-    getDraftId: () => draftIdRef.current,
+    getDraftId: () => stateRef.current.draftId,
     isRevision: () => isRevisionRef.current,
     isBlocked: () => !isReady || navigatingRef.current || discardInFlightRef.current,
-    getCurrentStep: () => stepRef.current,
+    getCurrentStep: () => stateRef.current.step,
     onBeforeSave: () => {
       resumedReviewPageRef.current = null;
     },
-    buildPayload: (stepValue, version) => {
-      const form = formRef.current;
-      return {
-        version,
-        wizardStep: stepValue,
-        designationId: form.designation?.id ?? null,
-        jobFamilyId: form.jobFamilyId,
-        salaryGradeId: form.salaryGradeId ?? undefined,
-        jdAdditionalText: form.jdAdditionalText,
-        durationValue: form.durationValue,
-        durationUnit: form.durationValue != null ? 'MONTH' : null,
-        resources: Math.min(
-          Math.max(1, form.resources),
-          catalog?.limits.maxResources ?? Math.max(1, form.resources),
-        ),
-        preferredRouteCode: form.preferredRouteCode,
-        routeInMind: form.preferredRouteCode,
-        answers: draftAnswerInput(form.answers),
-        budget: form.budgetInput ?? undefined,
-      };
-    },
-    onSaveResult: (result: AutosaveDraftResult, sentPayload: AutosaveDraftInput) => {
-      if (result.salaryGradeId !== undefined) {
-        formRef.current.salaryGradeId = result.salaryGradeId;
-        setSalaryGradeId(result.salaryGradeId);
-      }
-      if (result.jobProfileSource !== undefined) {
-        setJobProfileSource(result.jobProfileSource);
-      }
-      // First-time profile selection fills designation, level, and location on the backend.
-      if (!sentPayload.salaryGradeId && result.salaryGradeId && result.profile) {
-        const preset = result.profile;
-        const presetDesignation: DesignationSummary = {
-          id: preset.jobLevel.designationId,
-          code: '',
-          name: preset.jobLevel.name,
-          summary: null,
-        };
-        const nextAnswers: AnswersState = {
-          ...formRef.current.answers,
-          level: { value: preset.category.categoryId, label: preset.category.code, source: 'USER' },
-          location: { value: preset.deployment.deploymentId, label: preset.deployment.name, source: 'USER' },
-        };
-        formRef.current.designation = presetDesignation;
-        formRef.current.answers = nextAnswers;
-        setDesignation(presetDesignation);
-        setAnswers(nextAnswers);
-      }
-      if (result.jobProfile !== undefined) setJobProfile(result.jobProfile);
-      if (result.scoring !== undefined) {
-        setScoringLines((lines) =>
-          lines.map((line) => (line.lineId === lineIdRef.current ? { ...line, scoring: result.scoring } : line)),
-        );
-      }
-      if (result.jdNote) setJdNote(result.jdNote);
-      if (result.budgetCleared && formRef.current.budgetInput === sentPayload.budget) {
-        formRef.current.budgetInput = null;
-        setBudgetInput(null);
-        setSavedBudget(null);
-      }
-    },
+    buildPayload: (stepValue, version) =>
+      buildAutosavePayload(stateRef.current, stepValue, version, catalog?.limits.maxResources),
+    onSaveResult: (result, sentPayload) =>
+      dispatch({ type: 'APPLY_AUTOSAVE_RESULT', result, sentPayload }),
     onConflictReload: async () => {
-      const id = draftIdRef.current;
+      const id = stateRef.current.draftId;
       if (!id) return;
       const page = await getRequestPage(id);
       setVersion(page.version);
@@ -382,7 +172,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   });
 
   const reloadLatest = useCallback(async () => {
-    const id = draftIdRef.current;
+    const id = stateRef.current.draftId;
     if (!id) return;
     const page = await getRequestPage(id);
     setVersion(page.version);
@@ -404,9 +194,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
     async function openDraft() {
       try {
         if (initialDraftId) {
-          const pendingPage = initialPagePromiseRef.current?.id === initialDraftId
-            ? initialPagePromiseRef.current.promise
-            : getRequestPage(initialDraftId);
+          const pendingPage =
+            initialPagePromiseRef.current?.id === initialDraftId
+              ? initialPagePromiseRef.current.promise
+              : getRequestPage(initialDraftId);
           const page = await pendingPage;
           if (page.wizardStep === 4 && !page.durationResetNotice) {
             resumedReviewPageRef.current = page;
@@ -415,27 +206,31 @@ export function Wizard({ initialDraftId }: WizardProps) {
           applyPage(page);
         } else {
           const created = await createDraft();
-          draftIdRef.current = created.id;
           setVersion(created.version);
-          stepRef.current = created.wizardStep;
-          setDraftId(created.id);
-          setRequisitionNo(created.requisitionNo);
-          setStep(created.wizardStep);
+          dispatch({
+            type: 'INIT_CREATED',
+            id: created.id,
+            requisitionNo: created.requisitionNo,
+            step: created.wizardStep,
+          });
           window.history.replaceState(null, '', `/app/requests/${created.id}/edit`);
         }
       } catch (error) {
-        setLoadError(readApiError(error).message ?? 'Could not open the request. Try again.');
+        dispatch({
+          type: 'INIT_FAILED',
+          error: readApiError(error).message ?? 'Could not open the request. Try again.',
+        });
       } finally {
-        setInitialLoading(false);
+        dispatch({ type: 'INIT_DONE' });
       }
     }
 
     void openDraft();
-  }, [applyPage, setVersion, catalog, initialDraftId]);
+  }, [applyPage, dispatch, setVersion, catalog, initialDraftId]);
 
-  // If the user started on /requests/new?preferredRoute=..., persist that route once ready.
+  // Persist ?preferredRoute=... query param on a newly created draft once ready.
   useEffect(() => {
-    if (isReady && !initialDraftId && formRef.current.preferredRouteCode && saveState === 'IDLE') {
+    if (isReady && !initialDraftId && stateRef.current.preferredRouteCode && saveState === 'IDLE') {
       scheduleSave();
     }
   }, [isReady, initialDraftId, saveState, scheduleSave]);
@@ -446,103 +241,111 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   // Budget options depend on saved Step 1–2 answers, so flush any pending save first.
   useEffect(() => {
-    if (step !== 3 || !draftId) return;
+    if (state.step !== 3 || !state.draftId) return;
+    const activeDraftId = state.draftId;
     const controller = new AbortController();
     const { signal } = controller;
     void Promise.resolve().then(async () => {
       if (signal.aborted) return;
-      setBudgetOptionsLoading(true);
-      setBudgetOptionsError(null);
+      dispatch({ type: 'SET_BUDGET_OPTIONS_STATE', loading: true, error: null });
       try {
         await enqueueSave(3);
         if (signal.aborted) return;
         const [options, freshBudget] = await Promise.all([
-          getBudgetOptions(draftId, signal),
-          getBudget(draftId, signal).catch(() => null),
+          getBudgetOptions(activeDraftId, signal),
+          getBudget(activeDraftId, signal).catch(() => null),
         ]);
         if (signal.aborted) return;
-        setBudgetOptions(options);
-        if (freshBudget) {
-          setSavedBudget(freshBudget);
-          formRef.current.budgetInput = null;
-          setBudgetInput(null);
-        }
+        dispatch({ type: 'SET_BUDGET_OPTIONS_STATE', options, freshBudget });
       } catch {
-        if (!signal.aborted) setBudgetOptionsError('Could not load grades and budget lines. Please try again.');
+        if (!signal.aborted) {
+          dispatch({
+            type: 'SET_BUDGET_OPTIONS_STATE',
+            error: 'Could not load grades and budget lines. Please try again.',
+          });
+        }
       } finally {
-        if (!signal.aborted) setBudgetOptionsLoading(false);
+        if (!signal.aborted) {
+          dispatch({ type: 'SET_BUDGET_OPTIONS_STATE', loading: false });
+        }
       }
     });
     return () => controller.abort();
-  }, [step, draftId, enqueueSave, budgetRetry]);
+  }, [state.step, state.draftId, state.budgetRetry, dispatch, enqueueSave]);
 
-  // Validation & step readiness calculations
+  // Validation & step readiness
   const hasUnavailable = useMemo(() => {
     if (!catalog) return false;
     return BRAIN_QUESTIONS.some((key) => {
-      const chosen = answers[key];
+      const chosen = state.answers[key];
       return Boolean(chosen && !optionsFor(catalog, key).some((option) => option.value === chosen.value));
     });
-  }, [answers, catalog]);
+  }, [state.answers, catalog]);
 
   const problemsByStep = useMemo(() => {
     if (!catalog) return [];
-    const input = { designationId: designation?.id ?? null, resources, limits: catalog.limits, catalog, answers };
+    const input = {
+      designationId: state.designation?.id ?? null,
+      resources: state.resources,
+      limits: catalog.limits,
+      catalog,
+      answers: state.answers,
+    };
     return WIZARD_STEPS.map(({ number }) =>
       stepProblems(number, input).filter(
-        ({ key }) => !(number === 2 && salaryGradeId && (key === 'level' || key === 'location')),
+        ({ key }) => !(number === 2 && state.salaryGradeId && (key === 'level' || key === 'location')),
       ),
     );
-  }, [answers, catalog, designation, resources, salaryGradeId]);
+  }, [state.answers, state.designation, state.resources, state.salaryGradeId, catalog]);
 
-  const currentFunding = budgetInput?.fundingType ?? savedBudget?.fundingType;
+  const currentFunding = state.budgetInput?.fundingType ?? state.savedBudget?.fundingType;
   const currentGrades = useMemo(() => {
     const grades =
-      budgetInput?.grades ??
-      savedBudget?.grades ??
-      savedBudget?.cost?.grades
+      state.budgetInput?.grades ??
+      state.savedBudget?.grades ??
+      state.savedBudget?.cost?.grades
         ?.filter((grade) => Boolean(grade.gradeId))
         .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources }));
     if (grades) return grades;
-    const profileGrade = budgetOptions?.grades.find((grade) => grade.isProfileGrade);
-    return profileGrade && !jobProfile?.changed?.includes('GRADE')
-      ? [{ gradeId: profileGrade.gradeId, resources }]
+    const profileGrade = state.budgetOptions?.grades.find((grade) => grade.isProfileGrade);
+    return profileGrade && !state.jobProfile?.changed?.includes('GRADE')
+      ? [{ gradeId: profileGrade.gradeId, resources: state.resources }]
       : [];
-  }, [budgetInput?.grades, savedBudget, budgetOptions, jobProfile, resources]);
+  }, [state.budgetInput?.grades, state.savedBudget, state.budgetOptions, state.jobProfile, state.resources]);
 
   const currentLineId =
-    budgetInput?.selectedBudgetLineId !== undefined
-      ? budgetInput.selectedBudgetLineId
-      : savedBudget?.lines.length === 1
-        ? savedBudget.lines[0].budgetLineId
+    state.budgetInput?.selectedBudgetLineId !== undefined
+      ? state.budgetInput.selectedBudgetLineId
+      : state.savedBudget?.lines.length === 1
+        ? state.savedBudget.lines[0].budgetLineId
         : null;
-  const currentReason = budgetInput?.additionalBudgetReason ?? savedBudget?.additionalBudgetReason ?? '';
+  const currentReason = state.budgetInput?.additionalBudgetReason ?? state.savedBudget?.additionalBudgetReason ?? '';
 
   const budgetValidation = useMemo(
     () =>
       validateWizardBudget({
-        options: budgetOptions,
+        options: state.budgetOptions,
         grades: currentGrades,
-        resources,
+        resources: state.resources,
         fundingType: currentFunding,
         selectedLineId: currentLineId,
-        savedLines: savedBudget?.lines,
+        savedLines: state.savedBudget?.lines,
         reason: currentReason,
       }),
-    [budgetOptions, currentGrades, resources, currentFunding, currentLineId, savedBudget?.lines, currentReason],
+    [state.budgetOptions, currentGrades, state.resources, currentFunding, currentLineId, state.savedBudget?.lines, currentReason],
   );
-  const budgetProblems = step === 3 ? budgetValidation.problems : [];
+  const budgetProblems = state.step === 3 ? budgetValidation.problems : [];
 
   const stepSpecificProblems = useMemo(() => {
     const extra: Array<{ key: string; message: string }> = [];
-    if (step === 1) {
-      if (!jobFamilyId) {
+    if (state.step === 1) {
+      if (!state.jobFamilyId) {
         extra.push({ key: 'jobFamilyId', message: jobFamiliesNoneText || 'Choose the job family for this role.' });
-      } else if (!salaryGradeId) {
+      } else if (!state.salaryGradeId) {
         extra.push({ key: 'salaryGradeId', message: jobProfilesNoneText || 'Choose the job profile for this role.' });
       }
-      if (jobFamilyId && jd && !jd.standard && jd.additionalMinChars > 0) {
-        if (jdAdditionalText.trim().length < jd.additionalMinChars) {
+      if (state.jobFamilyId && jd && !jd.standard && jd.additionalMinChars > 0) {
+        if (state.jdAdditionalText.trim().length < jd.additionalMinChars) {
           extra.push({
             key: 'jdAdditionalText',
             message: `Add at least ${jd.additionalMinChars} characters describing this role.`,
@@ -550,33 +353,33 @@ export function Wizard({ initialDraftId }: WizardProps) {
         }
       }
       const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
-      if (!preferredRouteCode) {
+      if (!state.preferredRouteCode) {
         extra.push({ key: 'routeInMind', message: 'Choose the route you had in mind, or Not sure.' });
-      } else if (preferredRouteCode !== 'NOT_SURE' && disabledSet.has(preferredRouteCode.toUpperCase())) {
+      } else if (state.preferredRouteCode !== 'NOT_SURE' && disabledSet.has(state.preferredRouteCode.toUpperCase())) {
         extra.push({ key: 'routeInMind', message: 'The selected route is not available here.' });
       }
     }
-    if (step === 2 && (durationValue == null || !durationUnit)) {
+    if (state.step === 2 && (state.durationValue == null || !state.durationUnit)) {
       extra.push({ key: 'duration', message: 'Choose an engagement period.' });
     }
     return extra;
   }, [
-    step,
-    jobFamilyId,
+    state.step,
+    state.jobFamilyId,
+    state.salaryGradeId,
+    state.jdAdditionalText,
+    state.preferredRouteCode,
+    state.durationValue,
+    state.durationUnit,
     jobFamiliesNoneText,
     jobProfilesNoneText,
     jd,
-    salaryGradeId,
-    jdAdditionalText,
-    preferredRouteCode,
     catalog?.disabledRoutes,
-    durationValue,
-    durationUnit,
   ]);
 
-  const catalogProblems = problemsByStep[step - 1] ?? [];
+  const catalogProblems = problemsByStep[state.step - 1] ?? [];
   // Step 2 uses the engagement slider in place of the catalog duration question.
-  const currentProblems = step === 2 ? catalogProblems.filter(({ key }) => key !== 'duration') : catalogProblems;
+  const currentProblems = state.step === 2 ? catalogProblems.filter(({ key }) => key !== 'duration') : catalogProblems;
   const allProblems = [...currentProblems, ...stepSpecificProblems, ...budgetProblems];
   const currentStepValid = allProblems.length === 0;
 
@@ -592,13 +395,12 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   // Step 4: Load validation issues (and reuse resumed Step 4 draft without a redundant write).
   const loadReview = useCallback(async () => {
-    const id = draftIdRef.current;
+    const id = stateRef.current.draftId;
     if (!id) return;
     reviewRequestRef.current?.abort();
     const controller = new AbortController();
     reviewRequestRef.current = controller;
-    setReviewLoading(true);
-    setReviewFailure(null);
+    dispatch({ type: 'SET_REVIEW_STATE', loading: true, failure: null });
 
     const resumed =
       !hasSaveTimer() &&
@@ -612,7 +414,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
         await enqueueSave(4);
         if (controller.signal.aborted) return;
         if (!didSaveSucceed()) {
-          setReviewFailure('Your changes could not be saved. Retry the review to save and check them.');
+          dispatch({
+            type: 'SET_REVIEW_STATE',
+            failure: 'Your changes could not be saved. Retry the review to save and check them.',
+          });
           return;
         }
       }
@@ -622,23 +427,26 @@ export function Wizard({ initialDraftId }: WizardProps) {
       ]);
       if (controller.signal.aborted) return;
       setVersion(page.version);
-      setSavedBudget(page.budget ?? null);
-      applyScoring(page);
-      setReviewIssues(validation.items);
+      dispatch({ type: 'SET_REVIEW_STATE', issues: validation.items, page });
       if (resumed) {
         resumedReviewPageRef.current = null;
         setSaveState('SAVED');
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      setReviewFailure(readApiError(error).message ?? 'Could not check the request. Try again.');
+      dispatch({
+        type: 'SET_REVIEW_STATE',
+        failure: readApiError(error).message ?? 'Could not check the request. Try again.',
+      });
     } finally {
-      if (!controller.signal.aborted) setReviewLoading(false);
+      if (!controller.signal.aborted) {
+        dispatch({ type: 'SET_REVIEW_STATE', loading: false });
+      }
     }
-  }, [applyScoring, clearTimers, didSaveSucceed, enqueueSave, getVersion, hasSaveTimer, setSaveState, setVersion]);
+  }, [clearTimers, didSaveSucceed, dispatch, enqueueSave, getVersion, hasSaveTimer, setSaveState, setVersion]);
 
   useEffect(() => {
-    if (step !== 4 || !isReady) return;
+    if (state.step !== 4 || !isReady) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (!cancelled) void loadReview();
@@ -647,33 +455,33 @@ export function Wizard({ initialDraftId }: WizardProps) {
       cancelled = true;
       reviewRequestRef.current?.abort();
     };
-  }, [step, isReady, loadReview]);
+  }, [state.step, isReady, loadReview]);
 
-  // Scroll the shell container to top and move focus to the new step heading on navigation.
+  // Focus & scroll management on step transitions
   useEffect(() => {
     if (!focusOnStepChangeRef.current) return;
     focusOnStepChangeRef.current = false;
     document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'instant' });
-    if (step === 2 && focusBrainWeightsRef.current) return;
+    if (state.step === 2 && focusBrainWeightsRef.current) return;
     const heading = stepContentRef.current?.querySelector<HTMLElement>('[data-wizard-step-heading]');
     (heading ?? stepContentRef.current)?.focus({ preventScroll: true });
-  }, [step]);
+  }, [state.step]);
 
   useEffect(() => {
-    if (step !== 2 || !focusBrainWeightsRef.current) return;
+    if (state.step !== 2 || !focusBrainWeightsRef.current) return;
     const panel = document.querySelector<HTMLElement>('[data-testid="brain-scoring-weights"]');
     if (!panel) return;
     focusBrainWeightsRef.current = false;
     panel.focus({ preventScroll: true });
     panel.scrollIntoView({ block: 'start' });
-  }, [step, scoringLines]);
+  }, [state.step, state.scoringLines]);
 
   const checkBrain = useCallback(
     async (id: string, flush = false) => {
       const token = ++brainValidationTokenRef.current;
-      const checkedAnswers = formRef.current.answers;
-      const checkedDuration = formRef.current.durationValue;
-      setBrainValidating(true);
+      const checkedAnswers = stateRef.current.answers;
+      const checkedDuration = stateRef.current.durationValue;
+      dispatch({ type: 'SET_BRAIN_VALIDATING', validating: true });
       try {
         if (flush) {
           await enqueueSave(2);
@@ -684,158 +492,143 @@ export function Wizard({ initialDraftId }: WizardProps) {
         const validation = await validateDraft(id);
         if (token !== brainValidationTokenRef.current) return false;
         const issues = validation.items.filter((item) => item.step === 2);
-        setBrainIssues(
-          issues.filter(({ question }) => {
-            if (question === 'duration') return formRef.current.durationValue === checkedDuration;
+        dispatch({
+          type: 'SET_BRAIN_ISSUES',
+          issues: issues.filter(({ question }) => {
+            if (question === 'duration') return stateRef.current.durationValue === checkedDuration;
             const answerKey = BRAIN_QUESTIONS.find((key) => key === question);
-            return !answerKey || formRef.current.answers[answerKey] === checkedAnswers[answerKey];
+            return !answerKey || stateRef.current.answers[answerKey] === checkedAnswers[answerKey];
           }),
-        );
+        });
         return (
           issues.length === 0 &&
-          (!flush || (formRef.current.answers === checkedAnswers && formRef.current.durationValue === checkedDuration))
+          (!flush || (stateRef.current.answers === checkedAnswers && stateRef.current.durationValue === checkedDuration))
         );
       } catch (error) {
         if (token === brainValidationTokenRef.current) {
-          setBrainIssues([
-            {
-              step: 2,
-              question: 'brain',
-              code: 'BRAIN_UNAVAILABLE',
-              message: readApiError(error).message ?? 'Could not validate Brain. Try again.',
-            },
-          ]);
+          dispatch({
+            type: 'SET_BRAIN_ISSUES',
+            issues: [
+              {
+                step: 2,
+                question: 'brain',
+                code: 'BRAIN_UNAVAILABLE',
+                message: readApiError(error).message ?? 'Could not validate Brain. Try again.',
+              },
+            ],
+          });
         }
         return false;
       } finally {
-        if (token === brainValidationTokenRef.current) setBrainValidating(false);
+        if (token === brainValidationTokenRef.current) {
+          dispatch({ type: 'SET_BRAIN_VALIDATING', validating: false });
+        }
       }
     },
-    [enqueueSave, didSaveSucceed, waitForQueue],
+    [didSaveSucceed, dispatch, enqueueSave, waitForQueue],
   );
 
   useEffect(() => {
-    if (step !== 2 || !draftId) return;
+    if (state.step !== 2 || !state.draftId) return;
+    const id = state.draftId;
     const timer = window.setTimeout(() => {
-      void checkBrain(draftId);
+      void checkBrain(id);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [step, draftId, checkBrain]);
+  }, [state.step, state.draftId, checkBrain]);
 
-  // Navigation handlers
-  function goToStep(nextStep: number) {
-    if (weightsBusy || presetPending || navigatingRef.current || discardInFlightRef.current || nextStep === stepRef.current) {
+  function goToStep(nextStep: number, clearReturnToReview = false) {
+    if (
+      weightsBusy ||
+      stateRef.current.presetPending ||
+      navigatingRef.current ||
+      discardInFlightRef.current ||
+      nextStep === stateRef.current.step
+    ) {
       return;
     }
     focusOnStepChangeRef.current = true;
     resumedReviewPageRef.current = null;
-    stepRef.current = nextStep;
-    setAdviceSession(null);
-    setRouteAdvice(null);
-    setStep(nextStep);
+    dispatch({ type: 'GO_TO_STEP', step: nextStep, clearReturnToReview });
     if (isReady && nextStep < 3) void enqueueSave(nextStep);
   }
 
   async function handleContinue() {
     if (!currentStepValid) {
-      if (step === 1 && allProblems[0]) setStep1Error(allProblems[0].message);
+      if (state.step === 1 && allProblems[0]) {
+        dispatch({ type: 'SET_STEP1_ERROR', message: allProblems[0].message });
+      }
       return;
     }
-    setStep1Error(null);
+    dispatch({ type: 'SET_STEP1_ERROR', message: null });
     clearTimers();
-    if (step === 2 && draftId && !(await checkBrain(draftId, true))) return;
-    if (returnToReview) {
-      setReturnToReview(false);
-      goToStep(4);
+    if (state.step === 2 && state.draftId && !(await checkBrain(state.draftId, true))) return;
+    if (state.returnToReview) {
+      goToStep(4, true);
       return;
     }
-    if (step < 4) goToStep(step + 1);
+    if (state.step < 4) goToStep(state.step + 1);
   }
 
   function handleBack() {
-    if (returnToReview) {
-      setReturnToReview(false);
-      goToStep(4);
+    if (state.returnToReview) {
+      goToStep(4, true);
       return;
     }
-    if (step > 1) goToStep(step - 1);
+    if (state.step > 1) goToStep(state.step - 1);
   }
 
   function handleEditStep(target: number) {
-    setReturnToReview(true);
+    dispatch({ type: 'SET_RETURN_TO_REVIEW', value: true });
     goToStep(target);
   }
 
   function retrySave() {
     if (navigatingRef.current || discardInFlightRef.current) return;
     clearTimers();
-    if (stepRef.current === 4) void loadReview();
-    else void enqueueSave(stepRef.current);
+    if (stateRef.current.step === 4) void loadReview();
+    else void enqueueSave(stateRef.current.step);
   }
 
-  // Form change handlers
   function handlePickDesignation(picked: DesignationSummary) {
-    const prevId = formRef.current.designation?.id;
-    formRef.current.designation = picked;
-    setDesignation(picked);
-    if (prevId && prevId !== picked.id && formRef.current.jdAdditionalText.trim().length > 0) {
-      setJdNote('Check your additional text still fits the new role.');
-    }
+    dispatch({ type: 'PICK_DESIGNATION', designation: picked });
     scheduleSave();
   }
 
   function handleJobFamilyChange(nextFamilyId: string) {
-    const prevFamily = formRef.current.jobFamilyId;
-    const normalized = nextFamilyId || null;
-    formRef.current.jobFamilyId = normalized;
-    setJobFamilyId(normalized);
-    setFunctionalAreaSource('MANUAL');
-
-    if (prevFamily !== nextFamilyId) {
-      const name = jobFamilies.find((family) => family.jobFamilyId === nextFamilyId)?.familyName;
-      setFamilyWeightNotice(prevFamily && name ? `Scoring weights will use the defaults for ${name}.` : null);
-      resetForFamilyChange();
-      formRef.current.salaryGradeId = null;
-      formRef.current.designation = null;
-      setSalaryGradeId(null);
-      setJobProfileSource(null);
-      setJobProfile(null);
-      setScoringLines([]);
-      setDesignation(null);
-      if (prevFamily && formRef.current.jdAdditionalText.trim().length > 0) {
-        setJdNote('Check your additional text still fits the new role.');
-      }
-    }
+    if (stateRef.current.jobFamilyId !== nextFamilyId) resetForFamilyChange();
+    const familyName = jobFamilies.find((family) => family.jobFamilyId === nextFamilyId)?.familyName;
+    dispatch({ type: 'CHANGE_JOB_FAMILY', jobFamilyId: nextFamilyId, familyName });
     scheduleSave();
   }
 
   async function updatePreset(change: () => Promise<void>) {
-    if (presetPending) return;
+    if (stateRef.current.presetPending) return;
     clearTimers();
-    setPresetPending(true);
-    setPresetError(null);
+    dispatch({ type: 'SET_PRESET_STATE', pending: true, error: null });
     try {
       await change();
       await reloadLatest();
-      setBudgetRetry((v) => v + 1);
+      dispatch({ type: 'SET_PRESET_STATE', bumpBudget: true });
     } catch (error) {
-      setPresetError(
-        readApiError(error).message ?? (error instanceof Error ? error.message : 'Could not update the job profile preset.'),
-      );
+      dispatch({
+        type: 'SET_PRESET_STATE',
+        error: readApiError(error).message ?? (error instanceof Error ? error.message : 'Could not update the job profile preset.'),
+      });
     } finally {
-      setPresetPending(false);
+      dispatch({ type: 'SET_PRESET_STATE', pending: false });
     }
   }
 
   function handlePickJobProfile(prof: RequestJobProfileItem, trigger: HTMLButtonElement) {
-    const priorGrade = formRef.current.salaryGradeId;
+    const priorGrade = stateRef.current.salaryGradeId;
     if (priorGrade?.toLowerCase() === prof.salaryGradeId.toLowerCase()) return;
     const apply = () =>
       updatePreset(async () => {
-        formRef.current.salaryGradeId = prof.salaryGradeId;
-        await enqueueSave(stepRef.current);
+        dispatch({ type: 'SET_SALARY_GRADE', salaryGradeId: prof.salaryGradeId });
+        await enqueueSave(stateRef.current.step);
         if (!didSaveSucceed()) {
-          formRef.current.salaryGradeId = priorGrade;
+          dispatch({ type: 'SET_SALARY_GRADE', salaryGradeId: priorGrade });
           throw new Error('Could not save the selected job profile.');
         }
       });
@@ -855,147 +648,125 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }
 
   function handleResetPreset(field: PresetField) {
-    const id = draftIdRef.current;
-    const line = lineIdRef.current;
+    const id = stateRef.current.draftId;
+    const line = stateRef.current.scoringLines[0]?.lineId ?? null;
     if (!id || !line) return;
     void updatePreset(async () => {
-      await enqueueSave(stepRef.current);
+      await enqueueSave(stateRef.current.step);
       if (!didSaveSucceed()) throw new Error('Could not save the draft before resetting.');
       await resetProfileField(id, line, field);
     });
   }
 
-  function handleWeightsSaved(lineId: string, scoring: LineScoring) {
-    setScoringLines((lines) => lines.map((line) => (line.lineId === lineId ? { ...line, scoring } : line)));
-    if (draftId) void checkBrain(draftId);
-  }
+  const handleWeightBusy = useCallback(
+    (lineId: string, busy: boolean) => dispatch({ type: 'SET_WEIGHT_WORK', lineId, busy }),
+    [dispatch],
+  );
 
-  function handleJdAdditionalChange(value: string) {
-    formRef.current.jdAdditionalText = value;
-    setJdAdditionalText(value);
-    scheduleSave();
-  }
-
-  function handleDurationChange(stop: DurationStop) {
-    formRef.current.durationValue = stop.value;
-    setDurationValue(stop.value);
-    setDurationUnit(stop.unit);
-    setDurationResetNotice(null);
-    setBrainIssues((items) => items.filter((item) => item.question !== 'duration'));
-    scheduleSave();
-  }
-
-  function handleResourcesChange(value: number) {
-    const next = Math.max(value, 0);
-    formRef.current.resources = next;
-    formRef.current.countTouched = true;
-    setResources(next);
-    setCountTouched(true);
-    setSuggestedCount(null);
-    scheduleSave();
-  }
-
-  function handleRouteChange(value: string | null) {
-    formRef.current.preferredRouteCode = value;
-    setPreferredRouteCode(value);
-    scheduleSave();
-  }
+  const handleWeightsSaved = useCallback(
+    (lineId: string, scoring: LineScoring) => {
+      dispatch({ type: 'WEIGHTS_SAVED', lineId, scoring });
+      if (state.draftId) void checkBrain(state.draftId);
+    },
+    [checkBrain, dispatch, state.draftId],
+  );
 
   function updateAnswer(key: AnswerKey, answer: AnswersState[AnswerKey]) {
-    const next = { ...formRef.current.answers, [key]: answer };
-    formRef.current.answers = next;
-    setAnswers(next);
-    setBrainIssues((items) => items.filter((item) => item.question !== key));
+    dispatch({ type: 'UPDATE_ANSWER', key, answer });
     scheduleSave();
   }
 
   const handleBudgetChange = useCallback(
-    (nextBudget: BudgetAutosaveInput) => {
-      formRef.current.budgetInput = nextBudget;
-      setBudgetInput(nextBudget);
+    (budget: BudgetAutosaveInput) => {
+      dispatch({ type: 'CHANGE_BUDGET', budget });
       scheduleSave();
     },
-    [scheduleSave],
+    [dispatch, scheduleSave],
   );
 
   const handleSelectAutomaticallyAgain = useCallback(async () => {
-    const id = draftIdRef.current;
+    const id = stateRef.current.draftId;
     if (!id) return;
-    setAutoRunning(true);
+    dispatch({ type: 'SET_AUTO_RUNNING', running: true });
     try {
-      const nextBudget = await runBudgetAuto(id);
-      setSavedBudget(nextBudget);
-      formRef.current.budgetInput = null;
-      setBudgetInput(null);
-      setBudgetRetry((v) => v + 1);
+      const savedBudget = await runBudgetAuto(id);
+      dispatch({ type: 'BUDGET_AUTO_APPLIED', savedBudget });
     } finally {
-      setAutoRunning(false);
+      dispatch({ type: 'SET_AUTO_RUNNING', running: false });
     }
-  }, []);
+  }, [dispatch]);
 
   const refreshAdviceReview = useCallback(() => {
-    setAdviceSession(null);
-    setRouteAdvice(null);
-    setAdviceError('Your request changed. Review it and get fresh advice.');
-    const id = draftIdRef.current;
+    dispatch({
+      type: 'SET_ADVICE_STATE',
+      session: null,
+      routeAdvice: null,
+      error: 'Your request changed. Review it and get fresh advice.',
+    });
+    const id = stateRef.current.draftId;
     if (!id) return;
-    setReviewIssues(null);
-    setReviewFailure(null);
+    dispatch({ type: 'SET_REVIEW_STATE', issues: null, failure: null, loading: true });
     reviewRequestRef.current?.abort();
     const controller = new AbortController();
     reviewRequestRef.current = controller;
-    setReviewLoading(true);
     void Promise.all([getRequestPage(id, controller.signal), validateDraft(id, controller.signal)])
       .then(([page, validation]) => {
         if (controller.signal.aborted) return;
         setVersion(page.version);
         applyPage(page);
-        setReviewIssues(validation.items);
+        dispatch({ type: 'SET_REVIEW_STATE', issues: validation.items });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setReviewFailure('Could not reload this request. Try again.');
+        if (!controller.signal.aborted) {
+          dispatch({ type: 'SET_REVIEW_STATE', failure: 'Could not reload this request. Try again.' });
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setReviewLoading(false);
+        if (!controller.signal.aborted) {
+          dispatch({ type: 'SET_REVIEW_STATE', loading: false });
+        }
       });
-  }, [applyPage, setVersion]);
+  }, [applyPage, dispatch, setVersion]);
 
   const handleAdviceResult = useCallback(
-    (result: RouteAdvice) => {
-      setRouteAdvice(result);
-      if (draftId) void getRequestPage(draftId).then(applyScoring).catch(() => undefined);
+    (routeAdvice: RouteAdvice) => {
+      dispatch({ type: 'SET_ADVICE_STATE', routeAdvice });
+      const id = stateRef.current.draftId;
+      if (id) {
+        void getRequestPage(id)
+          .then((page) => dispatch({ type: 'SET_SCORING_FROM_PAGE', page }))
+          .catch(() => undefined);
+      }
     },
-    [applyScoring, draftId],
+    [dispatch],
   );
 
-  let adviceBlocker = preparingAdvice === 'analysing' ? 'FLEXIS is reviewing the request…' : null;
-  if (preparingAdvice === 'saving' || saveState === 'SAVING' || weightsBusy) {
+  let adviceBlocker = state.preparingAdvice === 'analysing' ? 'FLEXIS is reviewing the request…' : null;
+  if (state.preparingAdvice === 'saving' || saveState === 'SAVING' || weightsBusy) {
     adviceBlocker = 'Saving your changes…';
   } else if (saveState === 'ERROR') {
     adviceBlocker = 'Your changes need to be saved before getting advice.';
   } else if (saveState === 'CONFLICT') {
     adviceBlocker = 'Review the draft conflict notice before continuing.';
-  } else if (reviewFailure) {
+  } else if (state.reviewFailure) {
     adviceBlocker = 'Retry the review before getting advice.';
-  } else if (reviewLoading || !reviewIssues) {
+  } else if (state.reviewLoading || !state.reviewIssues) {
     adviceBlocker = 'Checking the request…';
-  } else if (reviewIssues.length) {
-    adviceBlocker = reviewIssues[0].message;
+  } else if (state.reviewIssues.length) {
+    adviceBlocker = state.reviewIssues[0].message;
   } else if (hasUnavailable) {
     adviceBlocker = 'Replace the unavailable Brain answer before getting advice.';
   }
   const adviceDisabled = adviceBlocker !== null;
 
   async function handleGetAdvice() {
-    if (adviceSession || adviceDisabled || navigatingRef.current) return;
-    setPreparingAdvice('saving');
+    if (stateRef.current.adviceSession || adviceDisabled || navigatingRef.current) return;
+    dispatch({ type: 'SET_ADVICE_STATE', preparing: 'saving', error: null, initialFailure: null });
     navigatingRef.current = true;
-    setAdviceError(null);
-    setInitialAdviceFailure(null);
     clearTimers();
 
     try {
-      const id = draftIdRef.current;
+      const id = stateRef.current.draftId;
       if (!id) throw new Error('Missing draft');
 
       if (saveState !== 'SAVED') {
@@ -1003,7 +774,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         if (!didSaveSucceed()) throw new Error('Could not save the draft.');
       }
 
-      setPreparingAdvice('analysing');
+      dispatch({ type: 'SET_ADVICE_STATE', preparing: 'analysing' });
       const controller = new AbortController();
       adviceRequestRef.current = controller;
 
@@ -1024,39 +795,46 @@ export function Wizard({ initialDraftId }: WizardProps) {
       const latest = await getRequestPage(id, controller.signal);
       if (controller.signal.aborted) return;
 
-      setInitialAdviceFailure(outcome.failure);
       setVersion(latest.version);
-      setSavedBudget(latest.budget ?? null);
-      applyScoring(latest);
-      if (outcome.result) setRouteAdvice(outcome.result);
-      setAdviceSession(latest);
+      dispatch({
+        type: 'SET_REVIEW_STATE',
+        page: latest,
+      });
+      dispatch({
+        type: 'SET_ADVICE_STATE',
+        initialFailure: outcome.failure,
+        routeAdvice: outcome.result ?? stateRef.current.routeAdvice,
+        session: latest,
+      });
     } catch {
       if (!adviceRequestRef.current?.signal.aborted) {
-        setAdviceError('Could not open route advice. Try again.');
+        dispatch({ type: 'SET_ADVICE_STATE', error: 'Could not open route advice. Try again.' });
       }
     } finally {
       adviceRequestRef.current = null;
-      setPreparingAdvice(null);
+      dispatch({ type: 'SET_ADVICE_STATE', preparing: null });
       navigatingRef.current = false;
     }
   }
 
   async function handleDiscard() {
-    const id = draftIdRef.current;
+    const id = stateRef.current.draftId;
     if (!id || discardInFlightRef.current) return;
     discardInFlightRef.current = true;
     const hadPendingSave = hasPendingTimer();
     clearTimers();
-    setDiscardError(null);
-    setDiscarding(true);
+    dispatch({ type: 'SET_DISCARD_STATE', error: null, discarding: true });
     try {
       await waitForQueue();
       await discardDraft(id);
       router.push('/app/requests');
     } catch {
       discardInFlightRef.current = false;
-      setDiscardError('Could not discard this draft. Try again or keep the draft.');
-      setDiscarding(false);
+      dispatch({
+        type: 'SET_DISCARD_STATE',
+        error: 'Could not discard this draft. Try again or keep the draft.',
+        discarding: false,
+      });
       if (hadPendingSave) scheduleSave();
     }
   }
@@ -1073,7 +851,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     );
   }
 
-  const failure = catalogError ?? loadError;
+  const failure = catalogError ?? state.loadError;
   if (failure) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-16 text-center">
@@ -1091,7 +869,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
     );
   }
 
-  if (!catalog || initialLoading || !draftId) {
+  if (!catalog || state.initialLoading || !state.draftId) {
     return (
       <SidebarInsetLoader
         label="Preparing your draft"
@@ -1102,49 +880,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
     );
   }
 
-  const presetProps = { profile: jobProfile, onReset: handleResetPreset, resetting: presetPending };
   const selectedRouteSummary =
-    preferredRouteCode === 'NOT_SURE'
+    state.preferredRouteCode === 'NOT_SURE'
       ? 'Not sure'
-      : catalog.routes.find((r) => r.routeCode === preferredRouteCode)?.routeName ?? preferredRouteCode;
+      : catalog.routes.find((r) => r.routeCode === state.preferredRouteCode)?.routeName ?? state.preferredRouteCode;
   const durationLabelSummary =
-    durationValue && durationUnit
-      ? `${durationValue} ${durationUnit === 'WEEK' ? (durationValue === 1 ? 'wk' : 'wks') : (durationValue === 1 ? 'mo' : 'mos')}`
+    state.durationValue && state.durationUnit
+      ? `${state.durationValue} ${state.durationUnit === 'WEEK' ? (state.durationValue === 1 ? 'wk' : 'wks') : (state.durationValue === 1 ? 'mo' : 'mos')}`
       : null;
 
-  const brainScoring = scoringLines.map(
-    (line) =>
-      line.scoring && (
-        <BrainScoringWeights
-          key={line.lineId}
-          role={scoringLines.length > 1 ? line.roleName : null}
-          scoring={line.scoring}
-          actions={{
-            requestId: draftId,
-            lineId: line.lineId,
-            issues: brainIssues,
-            onBusy: (busy) => setWeightWork((work) => ({ ...work, [line.lineId]: busy })),
-            onSaved: (scoring) => handleWeightsSaved(line.lineId, scoring),
-          }}
-        />
-      ),
-  );
-  const scoringReview = scoringLines.map(
-    (line) =>
-      line.scoring && (
-        <ScoringWeights
-          key={line.lineId}
-          role={scoringLines.length > 1 ? line.roleName : null}
-          scoring={line.scoring}
-          review
-          onEdit={() => {
-            focusBrainWeightsRef.current = true;
-            handleEditStep(2);
-          }}
-        />
-      ),
-  );
-  const brainWeightIssue = brainIssues.find(({ question }) => question === 'scoring');
+  const brainWeightIssue = state.brainIssues.find(({ question }) => question === 'scoring');
 
   return (
     <div className="flex min-h-screen flex-col justify-between">
@@ -1165,11 +910,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
           </div>
         )}
 
-        <div className={step === 4 ? 'flex flex-col gap-5' : 'flex flex-col items-start gap-6 lg:flex-row'}>
+        <div className={state.step === 4 ? 'flex flex-col gap-5' : 'flex flex-col items-start gap-6 lg:flex-row'}>
           <WizardRail
-            currentStep={step}
+            currentStep={state.step}
             completedSteps={completedSteps}
-            answers={answers}
+            answers={state.answers}
             budgetStatus={{
               gradesDone: currentGrades.length > 0 && !budgetProblems.some((p) => p.key === 'grades'),
               fundingDone:
@@ -1177,157 +922,219 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 !budgetProblems.some((p) => p.key === 'fundingType' || p.key === 'reason' || p.key === 'lines'),
             }}
             summary={{
-              roleName: designation?.name ?? null,
-              resources,
+              roleName: state.designation?.name ?? null,
+              resources: state.resources,
               routeName: selectedRouteSummary,
               durationLabel: durationLabelSummary,
             }}
-            onStepClick={(target) => {
-              if (returnToReview) setReturnToReview(false);
-              goToStep(target);
-            }}
+            onStepClick={(target) => goToStep(target, true)}
           />
 
           <section
             ref={stepContentRef}
             tabIndex={-1}
-            aria-label={WIZARD_STEPS[step - 1]?.label}
+            aria-label={WIZARD_STEPS[state.step - 1]?.label}
             className={`w-full min-w-0 flex-1 space-y-6 ${styles.editor}`}
           >
-            {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
+            {state.presetError && <p role="alert" className="text-sm text-destructive">{state.presetError}</p>}
 
-            {step === 1 && (
+            {state.step === 1 && (
               <StepNeed
-                {...presetProps}
                 catalog={catalog}
-                limits={catalog.limits}
-                designation={designation}
-                jobFamilyId={jobFamilyId}
-                functionalAreaSource={functionalAreaSource}
-                jobFamilies={jobFamilies}
-                familyWeightNotice={familyWeightNotice}
-                jobFamiliesLoading={jobFamiliesLoading}
-                jobFamiliesNoneText={jobFamiliesNoneText}
-                jobProfiles={jobProfiles}
-                jobProfilesLoading={jobProfilesLoading}
-                jobProfilesNoneText={jobProfilesNoneText}
-                salaryGradeId={salaryGradeId}
-                jobProfileSource={jobProfileSource}
-                oldDraftProfilePrompt={oldDraftProfilePrompt}
-                jd={jd}
-                jdLoading={jdLoading}
-                jdError={jdError}
-                onRetryJd={retryJd}
-                jdAdditionalText={jdAdditionalText}
-                jdNote={jdNote}
-                clearedRouteNotice={clearedRouteNotice}
-                step1Error={step1Error}
-                resources={resources}
-                preferredRouteCode={preferredRouteCode}
-                suggestedCount={suggestedCount}
-                countTouched={countTouched}
-                advisorName={catalog.advisorName}
-                onPickDesignation={handlePickDesignation}
-                onPickJobProfile={presetPending ? undefined : handlePickJobProfile}
-                onJobFamilyChange={handleJobFamilyChange}
-                onJdAdditionalChange={handleJdAdditionalChange}
-                onResourcesChange={handleResourcesChange}
-                onPreferredRouteChange={handleRouteChange}
-              />
-            )}
-
-            {step === 2 && (
-              <StepCards
-                {...presetProps}
-                catalog={catalog}
-                answers={answers}
-                durationValue={durationValue}
-                durationUnit={durationUnit}
-                durationResetNotice={durationResetNotice}
-                durationSuggestion={durationSuggestion}
-                durationIssue={brainIssues.find(({ question }) => question === 'duration')?.message}
-                scoringPanel={brainScoring}
-                validationIssues={brainIssues.filter(({ question }) => question !== 'duration' && question !== 'scoring')}
-                step1Summary={{
-                  roleName: designation?.name ?? jobProfile?.profileName ?? null,
-                  resources,
-                  routeName: selectedRouteSummary ?? answers.level?.label ?? null,
+                data={{
+                  designation: state.designation,
+                  profile: state.jobProfile,
+                  resetting: state.presetPending,
+                  jobFamilyId: state.jobFamilyId,
+                  functionalAreaSource: state.functionalAreaSource,
+                  jobFamilies,
+                  jobFamiliesLoading,
+                  familyWeightNotice: state.familyWeightNotice,
+                  jobFamiliesNoneText,
+                  jobProfiles,
+                  jobProfilesLoading,
+                  jobProfilesNoneText,
+                  salaryGradeId: state.salaryGradeId,
+                  jobProfileSource: state.jobProfileSource,
+                  oldDraftProfilePrompt: state.oldDraftProfilePrompt,
+                  jd,
+                  jdLoading,
+                  jdError,
+                  jdAdditionalText: state.jdAdditionalText,
+                  jdNote: state.jdNote,
+                  clearedRouteNotice: state.clearedRouteNotice,
+                  step1Error: state.step1Error,
+                  resources: state.resources,
+                  preferredRouteCode: state.preferredRouteCode,
+                  suggestedCount: state.suggestedCount,
+                  countTouched: state.countTouched,
                 }}
-                onSelect={(key, value, label) => updateAnswer(key, value === '' ? null : { value, label, source: 'USER' })}
-                onDurationChange={handleDurationChange}
+                actions={{
+                  onPickDesignation: handlePickDesignation,
+                  onPickJobProfile: state.presetPending ? undefined : handlePickJobProfile,
+                  onJobFamilyChange: handleJobFamilyChange,
+                  onRetryJd: retryJd,
+                  onReset: handleResetPreset,
+                  onJdAdditionalChange: (text) => {
+                    dispatch({ type: 'CHANGE_JD_TEXT', text });
+                    scheduleSave();
+                  },
+                  onResourcesChange: (value) => {
+                    dispatch({ type: 'CHANGE_RESOURCES', value });
+                    scheduleSave();
+                  },
+                  onPreferredRouteChange: (routeCode) => {
+                    dispatch({ type: 'CHANGE_ROUTE', routeCode });
+                    scheduleSave();
+                  },
+                }}
               />
             )}
 
-            {step === 3 && (
+            {state.step === 2 && (
+              <StepCards
+                catalog={catalog}
+                data={{
+                  answers: state.answers,
+                  durationValue: state.durationValue,
+                  durationUnit: state.durationUnit,
+                  durationResetNotice: state.durationResetNotice,
+                  durationSuggestion,
+                  durationIssue: state.brainIssues.find(({ question }) => question === 'duration')?.message,
+                  scoringPanel: state.scoringLines.map(
+                    (line) =>
+                      line.scoring && (
+                        <BrainScoringWeights
+                          key={line.lineId}
+                          role={state.scoringLines.length > 1 ? line.roleName : null}
+                          scoring={line.scoring}
+                          actions={{
+                            requestId: state.draftId!,
+                            lineId: line.lineId,
+                            issues: state.brainIssues,
+                            onBusy: (busy) => handleWeightBusy(line.lineId, busy),
+                            onSaved: (scoring) => handleWeightsSaved(line.lineId, scoring),
+                          }}
+                        />
+                      ),
+                  ),
+                  validationIssues: state.brainIssues.filter(
+                    ({ question }) => question !== 'duration' && question !== 'scoring',
+                  ),
+                  step1Summary: {
+                    roleName: state.designation?.name ?? state.jobProfile?.profileName ?? null,
+                    resources: state.resources,
+                    routeName: selectedRouteSummary ?? state.answers.level?.label ?? null,
+                  },
+                  profile: state.jobProfile,
+                  resetting: state.presetPending,
+                }}
+                actions={{
+                  onReset: handleResetPreset,
+                  onSelect: (key, value, label) =>
+                    updateAnswer(key, value === '' ? null : { value, label, source: 'USER' }),
+                  onDurationChange: (stop: DurationStop) => {
+                    dispatch({ type: 'CHANGE_DURATION', stop });
+                    scheduleSave();
+                  },
+                }}
+              />
+            )}
+
+            {state.step === 3 && (
               <StepBudget
-                {...presetProps}
-                resources={resources}
-                roleName={designation?.name}
-                levelName={answers.level?.label}
-                locationName={answers.location?.label}
-                options={budgetOptions}
-                optionsLoading={budgetOptionsLoading}
-                optionsError={budgetOptionsError}
-                onRetryOptions={() => setBudgetRetry((v) => v + 1)}
-                savedBudget={savedBudget}
-                draftBudget={budgetInput}
-                onBudgetChange={handleBudgetChange}
-                onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
-                autoRunning={autoRunning}
+                data={{
+                  resources: state.resources,
+                  roleName: state.designation?.name,
+                  levelName: state.answers.level?.label,
+                  locationName: state.answers.location?.label,
+                  options: state.budgetOptions,
+                  optionsLoading: state.budgetOptionsLoading,
+                  optionsError: state.budgetOptionsError,
+                  savedBudget: state.savedBudget,
+                  draftBudget: state.budgetInput,
+                  autoRunning: state.autoRunning,
+                  profile: state.jobProfile,
+                  resetting: state.presetPending,
+                }}
+                actions={{
+                  onReset: handleResetPreset,
+                  onRetryOptions: () => dispatch({ type: 'SET_PRESET_STATE', bumpBudget: true }),
+                  onBudgetChange: handleBudgetChange,
+                  onSelectAutomaticallyAgain: handleSelectAutomaticallyAgain,
+                }}
               />
             )}
 
-            {step === 4 && (
+            {state.step === 4 && (
               <>
-                {adviceError && <p role="alert" className="text-sm text-destructive">{adviceError}</p>}
+                {state.adviceError && <p role="alert" className="text-sm text-destructive">{state.adviceError}</p>}
                 {searchParams.get('adviceChanged') === '1' && (
                   <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
                     Your request changed. Review it and get fresh advice.
                   </p>
                 )}
-                {preparingAdvice && (
+                {state.preparingAdvice && (
                   <AdviceLoadingDialog
-                    saving={preparingAdvice === 'saving'}
-                    onStopWaiting={preparingAdvice === 'analysing' ? () => adviceRequestRef.current?.abort() : undefined}
+                    saving={state.preparingAdvice === 'saving'}
+                    onStopWaiting={state.preparingAdvice === 'analysing' ? () => adviceRequestRef.current?.abort() : undefined}
                   />
                 )}
                 <StepReview
                   catalog={catalog}
-                  answers={answers}
-                  role={designation}
-                  roleName={designation?.name}
-                  jobFamilyId={jobFamilyId}
-                  profile={jobProfile}
-                  jd={jd}
-                  jdAdditionalText={jdAdditionalText}
-                  durationValue={durationValue}
-                  durationUnit={durationUnit}
-                  resources={resources}
-                  preferredRouteCode={preferredRouteCode}
-                  requisitionNo={requisitionNo}
-                  advice={routeAdvice}
-                  scoringPanel={adviceSession ? null : scoringReview}
-                  advicePanel={
-                    adviceSession && (
+                  data={{
+                    answers: state.answers,
+                    role: state.designation,
+                    roleName: state.designation?.name,
+                    jobFamilyId: state.jobFamilyId,
+                    profile: state.jobProfile,
+                    jd,
+                    jdAdditionalText: state.jdAdditionalText,
+                    durationValue: state.durationValue,
+                    durationUnit: state.durationUnit,
+                    resources: state.resources,
+                    preferredRouteCode: state.preferredRouteCode,
+                    requisitionNo: state.requisitionNo,
+                    advice: state.routeAdvice,
+                    scoringPanel: state.adviceSession
+                      ? null
+                      : state.scoringLines.map(
+                          (line) =>
+                            line.scoring && (
+                              <ScoringWeights
+                                key={line.lineId}
+                                role={state.scoringLines.length > 1 ? line.roleName : null}
+                                scoring={line.scoring}
+                                review
+                                onEdit={() => {
+                                  focusBrainWeightsRef.current = true;
+                                  handleEditStep(2);
+                                }}
+                              />
+                            ),
+                        ),
+                    advicePanel: state.adviceSession && (
                       <AdviceScreen
-                        draft={adviceSession}
+                        draft={state.adviceSession}
                         catalog={catalog}
-                        initialAdvice={routeAdvice ?? adviceSession.advice}
-                        initialFailure={initialAdviceFailure}
+                        initialAdvice={state.routeAdvice ?? state.adviceSession.advice}
+                        initialFailure={state.initialAdviceFailure}
                         onAdvice={handleAdviceResult}
                         onEdit={handleEditStep}
                         onRefresh={refreshAdviceReview}
                         onSelectAutomaticallyAgain={handleSelectAutomaticallyAgain}
                       />
-                    )
-                  }
-                  budget={savedBudget}
-                  items={reviewIssues ?? []}
-                  loading={reviewLoading || (reviewIssues === null && !reviewFailure)}
-                  reviewFailure={reviewFailure}
-                  onRetryReview={retrySave}
-                  hasUnavailable={hasUnavailable}
-                  onEditStep={handleEditStep}
+                    ),
+                    budget: state.savedBudget,
+                    items: state.reviewIssues ?? [],
+                    loading: state.reviewLoading || (state.reviewIssues === null && !state.reviewFailure),
+                    reviewFailure: state.reviewFailure,
+                    hasUnavailable,
+                  }}
+                  actions={{
+                    onRetryReview: retrySave,
+                    onEditStep: handleEditStep,
+                  }}
                 />
               </>
             )}
@@ -1338,43 +1145,40 @@ export function Wizard({ initialDraftId }: WizardProps) {
       <FloatingSuggestionsPanel
         catalog={catalog}
         suggestions={suggestions}
-        answers={answers}
+        answers={state.answers}
         onApply={(key, value, label) => updateAnswer(key, { value, label, source: 'EXTRACTED' })}
         onJumpToQuestion={(key) => {
-          if (BRAIN_QUESTIONS.includes(key) && step !== 2) goToStep(2);
+          if (BRAIN_QUESTIONS.includes(key) && state.step !== 2) goToStep(2);
         }}
       />
 
       <WizardToolbar
-        draftId={draftId}
-        requisitionNo={requisitionNo}
-        currentStep={step}
-        returnToReview={returnToReview}
+        draftId={state.draftId}
+        requisitionNo={state.requisitionNo}
+        currentStep={state.step}
+        returnToReview={state.returnToReview}
         saveStatus={saveState}
         savedAt={savedAt}
         onRetrySave={retrySave}
         continueDisabled={
-          step === 4
+          state.step === 4
             ? adviceDisabled
-            : !currentStepValid || (step === 2 && Boolean(weightsBusy || brainValidating || brainWeightIssue))
+            : !currentStepValid || (state.step === 2 && Boolean(weightsBusy || state.brainValidating || brainWeightIssue))
         }
-        continueLabel={step === 4 ? 'Get FLEXIS advice' : returnToReview ? 'Update and return to Review' : 'Continue'}
-        validationMessage={step === 4 ? adviceBlocker : allProblems[0]?.message}
+        continueLabel={state.step === 4 ? 'Get FLEXIS advice' : state.returnToReview ? 'Update and return to Review' : 'Continue'}
+        validationMessage={state.step === 4 ? adviceBlocker : allProblems[0]?.message}
         onBack={handleBack}
-        onContinue={step === 4 ? (adviceSession ? undefined : handleGetAdvice) : handleContinue}
-        onDiscard={() => {
-          setDiscardError(null);
-          setDiscardOpen(true);
-        }}
+        onContinue={state.step === 4 ? (state.adviceSession ? undefined : handleGetAdvice) : handleContinue}
+        onDiscard={() => dispatch({ type: 'SET_DISCARD_STATE', open: true, error: null })}
       />
 
       <DiscardModal
-        isOpen={discardOpen}
-        isDiscarding={discarding}
-        error={discardError}
-        requisitionNo={requisitionNo}
+        isOpen={state.discardOpen}
+        isDiscarding={state.discarding}
+        error={state.discardError}
+        requisitionNo={state.requisitionNo}
         onConfirm={() => void handleDiscard()}
-        onCancel={() => setDiscardOpen(false)}
+        onCancel={() => dispatch({ type: 'SET_DISCARD_STATE', open: false })}
       />
     </div>
   );

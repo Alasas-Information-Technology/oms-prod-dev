@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { ChoiceCard } from '@/components/oms/requests/ui/ChoiceCard';
 import { Input } from '@/components/ui/input';
 import styles from './RequestEditor.module.css';
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 
 export interface CardOption {
   value: string;
@@ -14,6 +14,26 @@ export interface CardOption {
   testId?: string;
   disabled?: boolean;
   disabledReason?: string | null;
+}
+
+export interface CardOptionButtonProps {
+  type: 'button';
+  role: 'radio';
+  'aria-checked': boolean;
+  'aria-disabled'?: true;
+  disabled?: boolean;
+  id: string;
+  'data-testid'?: string;
+  tabIndex: number;
+  onFocus: () => void;
+  onClick?: () => void;
+}
+
+export interface CardOptionRenderState {
+  index: number;
+  selected: boolean;
+  disabled: boolean;
+  buttonProps: CardOptionButtonProps;
 }
 
 interface CardRadioGroupProps {
@@ -26,6 +46,9 @@ interface CardRadioGroupProps {
   browseCatalog?: boolean;
   treatment?: 'tiles' | 'rows' | 'compact';
   columns?: 'two' | 'three' | 'four';
+  gridClassName?: string;
+  searchLayout?: 'tools' | 'minimal';
+  renderOption?: (option: CardOption, state: CardOptionRenderState) => React.ReactNode;
 }
 
 /**
@@ -42,6 +65,9 @@ export function CardRadioGroup({
   columns = 'two',
   treatment,
   browseCatalog = false,
+  gridClassName,
+  searchLayout = 'tools',
+  renderOption,
 }: CardRadioGroupProps) {
   const [query, setQuery] = useState('');
   const searchable = browseCatalog && catalogOptions.length > 6;
@@ -53,7 +79,7 @@ export function CardRadioGroup({
   const current = searchable ? catalogOptions.find(({ value }) => value === selected) : undefined;
   const selectedIndex = options.findIndex((option) => option.value === selected);
   const [focusIndex, setFocusIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
-  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const groupRef = useRef<HTMLDivElement | null>(null);
 
   const activeIndex = selectedIndex >= 0 ? selectedIndex : Math.min(focusIndex, options.length - 1);
   const gridClass =
@@ -63,95 +89,106 @@ export function CardRadioGroup({
         ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
         : 'grid-cols-1 sm:grid-cols-2';
 
-  function moveFocus(nextIndex: number) {
-    if (options.length === 0) return;
-    const step = nextIndex >= focusIndex ? 1 : -1;
-    let idx = (nextIndex + options.length) % options.length;
-    for (let i = 0; i < options.length; i++) {
-      if (!options[idx]?.disabled) {
-        setFocusIndex(idx);
-        refs.current[idx]?.focus();
+  const handleGroupKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const radio = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[role="radio"]');
+      if (!radio || !groupRef.current) return;
+      const radios = Array.from(groupRef.current.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+      const index = radios.indexOf(radio);
+      if (index < 0 || options.length === 0) return;
+
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+        let idx = (index + step + options.length) % options.length;
+        for (let i = 0; i < options.length; i++) {
+          if (!options[idx]?.disabled) {
+            setFocusIndex(idx);
+            radios[idx]?.focus();
+            return;
+          }
+          idx = (idx + step + options.length) % options.length;
+        }
         return;
       }
-      idx = (idx + step + options.length) % options.length;
-    }
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      moveFocus(index + 1);
-      return;
-    }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      moveFocus(index - 1);
-      return;
-    }
-    if (event.key === 'Home') {
-      event.preventDefault();
-      const firstEnabled = options.findIndex((o) => !o.disabled);
-      if (firstEnabled >= 0) {
-        setFocusIndex(firstEnabled);
-        refs.current[firstEnabled]?.focus();
-      }
-      return;
-    }
-    if (event.key === 'End') {
-      event.preventDefault();
-      for (let i = options.length - 1; i >= 0; i--) {
-        if (!options[i]?.disabled) {
-          setFocusIndex(i);
-          refs.current[i]?.focus();
-          return;
+      if (event.key === 'Home') {
+        event.preventDefault();
+        const firstEnabled = options.findIndex((o) => !o.disabled);
+        if (firstEnabled >= 0) {
+          setFocusIndex(firstEnabled);
+          radios[firstEnabled]?.focus();
         }
+        return;
       }
-      return;
-    }
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      if (!options[index]?.disabled) {
-        onSelect(options[index].value);
+      if (event.key === 'End') {
+        event.preventDefault();
+        for (let i = options.length - 1; i >= 0; i--) {
+          if (!options[i]?.disabled) {
+            setFocusIndex(i);
+            radios[i]?.focus();
+            return;
+          }
+        }
+        return;
       }
-    }
-  }
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        if (!options[index]?.disabled) onSelect(options[index].value);
+      }
+    },
+    [onSelect, options],
+  );
 
   return (
     <>
       {searchable && (
-        <div className={styles.catalogTools}>
-          <div className="relative min-w-0">
+        searchLayout === 'minimal' ? (
+          <div className="relative min-w-0 mb-2.5">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
               aria-label={`Search ${ariaLabel.toLowerCase()} options`}
-              placeholder={`Search ${ariaLabel.toLowerCase()} options`} className="min-h-11 pl-9" />
+              placeholder={`Search ${ariaLabel.toLowerCase()} options`}
+              className="min-h-10 pl-9 bg-card text-sm"
+            />
           </div>
-          <div className={styles.catalogMeta}>
-            <span role="status">{search ? `${options.length} of ${catalogOptions.length}` : options.length} options</span>
-            {current && <span>Selected: <strong>{current.label}</strong></span>}
+        ) : (
+          <div className={styles.catalogTools}>
+            <div className="relative min-w-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                aria-label={`Search ${ariaLabel.toLowerCase()} options`}
+                placeholder={`Search ${ariaLabel.toLowerCase()} options`} className="min-h-11 pl-9" />
+            </div>
+            <div className={styles.catalogMeta}>
+              <span role="status">{search ? `${options.length} of ${catalogOptions.length}` : options.length} options</span>
+              {current && <span>Selected: <strong>{current.label}</strong></span>}
+            </div>
           </div>
-        </div>
+        )
       )}
       {browseCatalog && options.length === 0 ? (
-        <p className={styles.catalogEmpty}>
+        <p className={searchLayout === 'minimal' ? 'text-xs text-muted-foreground' : styles.catalogEmpty}>
           {search ? 'No options match your search.' : 'No options are available.'}
         </p>
       ) : (
         <div
+          ref={groupRef}
           role="radiogroup"
           aria-label={ariaLabel}
           data-testid={testId}
-          className={treatment ? styles.options : `grid ${gridClass} gap-3`}
+          onKeyDown={handleGroupKeyDown}
+          className={gridClassName ?? (treatment ? styles.options : `grid ${gridClass} gap-3`)}
           data-treatment={searchable ? "rows" : treatment}
           data-catalog-list={searchable || undefined}
         >
           {options.map((option, index) => {
             const isSelected = option.value === selected;
             const isDisabled = Boolean(option.disabled);
-            const buttonProps = {
-              ref: (element: HTMLButtonElement | null) => {
-                refs.current[index] = element;
-              },
+            const buttonProps: CardOptionButtonProps = {
+              type: 'button',
               role: 'radio',
               'aria-checked': isSelected,
               'aria-disabled': isDisabled ? true : undefined,
@@ -161,8 +198,19 @@ export function CardRadioGroup({
               onFocus: () => {
                 if (!isDisabled) setFocusIndex(index);
               },
-              onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => handleKeyDown(event, index),
             };
+            if (renderOption) {
+              return renderOption(option, {
+                index,
+                selected: isSelected,
+                disabled: isDisabled,
+                buttonProps: {
+                  ...buttonProps,
+                  disabled: isDisabled,
+                  onClick: () => !isDisabled && onSelect(option.value),
+                },
+              });
+            }
             if (treatment && !isDisabled) {
               return (
                 <ChoiceCard

@@ -7,13 +7,15 @@ import StepCard from '@/components/request-flow/steps/Card'
 import type {
   ContractRoute,
   DesignationSummary,
+  JobProfileSummary,
+  PresetField,
   RequestCatalog,
   RequestJobFamilyItem,
   RequestJobProfileItem,
   RequestLimits,
   WizardJobDescription,
 } from '@/lib/request-flow/types';
-import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
+import { ProfilePreset } from './ProfilePreset';
 import styles from './RequestEditor.module.css';
 import { CardRadioGroup } from './CardRadioGroup';
 import { Button } from '../ui/button';
@@ -30,10 +32,12 @@ import { div } from 'three/src/nodes/math/OperatorNode.js';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 import { Icon } from '@iconify/react';
 
-interface StepNeedProps extends ProfilePresetProps {
-  catalog: RequestCatalog;
-  limits: RequestLimits;
+export interface StepNeedData {
+  limits?: RequestLimits;
+  advisorName?: string;
   designation: DesignationSummary | null;
+  profile?: JobProfileSummary | null;
+  resetting?: boolean;
   jobFamilyId: string | null;
   functionalAreaSource: 'AUTO' | 'MANUAL' | null;
   jobFamilies?: RequestJobFamilyItem[];
@@ -49,7 +53,6 @@ interface StepNeedProps extends ProfilePresetProps {
   jd: WizardJobDescription | null;
   jdLoading?: boolean;
   jdError?: string | null;
-  onRetryJd?: () => void;
   jdAdditionalText: string;
   jdNote?: string | null;
   clearedRouteNotice?: string | null;
@@ -58,13 +61,23 @@ interface StepNeedProps extends ProfilePresetProps {
   preferredRouteCode: string | null;
   suggestedCount: number | null;
   countTouched: boolean;
-  advisorName: string;
+}
+
+export interface StepNeedActions {
   onPickDesignation: (designation: DesignationSummary) => void;
   onPickJobProfile?: (profile: RequestJobProfileItem, trigger: HTMLButtonElement) => void;
   onJobFamilyChange: (jobFamilyId: string) => void;
   onJdAdditionalChange: (value: string) => void;
+  onRetryJd?: () => void;
   onResourcesChange: (value: number) => void;
   onPreferredRouteChange: (value: string | null) => void;
+  onReset?: (field: PresetField) => void;
+}
+
+export interface StepNeedProps {
+  catalog: RequestCatalog;
+  data: StepNeedData;
+  actions: StepNeedActions;
 }
 
 function routeOptions(routes: ContractRoute[], disabledRoutes: string[] = []) {
@@ -146,45 +159,47 @@ function StandardJdCard({ standard }: { standard: NonNullable<WizardJobDescripti
   );
 }
 
-export function StepNeed({
-  catalog,
-  limits,
-  designation,
-  profile,
-  onReset,
-  resetting,
-  jobFamilyId,
-  functionalAreaSource,
-  jobFamilies = [],
-  jobFamiliesLoading = false,
-  familyWeightNotice,
-  jobFamiliesNoneText = null,
-  jobProfiles = [],
-  jobProfilesLoading = false,
-  jobProfilesNoneText = null,
-  salaryGradeId = null,
-  jobProfileSource = null,
-  oldDraftProfilePrompt = null,
-  jd,
-  jdLoading,
-  jdError,
-  onRetryJd,
-  jdAdditionalText,
-  jdNote,
-  clearedRouteNotice,
-  step1Error,
-  resources,
-  preferredRouteCode,
-  suggestedCount,
-  countTouched,
-  advisorName,
-  onPickDesignation,
-  onPickJobProfile,
-  onJobFamilyChange,
-  onJdAdditionalChange,
-  onResourcesChange,
-  onPreferredRouteChange,
-}: StepNeedProps) {
+export function StepNeed({ catalog, data, actions }: StepNeedProps) {
+  const {
+    limits = catalog.limits,
+    advisorName = catalog.advisorName,
+    designation,
+    profile,
+    resetting,
+    jobFamilyId,
+    functionalAreaSource,
+    jobFamilies = [],
+    jobFamiliesLoading = false,
+    familyWeightNotice,
+    jobFamiliesNoneText = null,
+    jobProfiles = [],
+    jobProfilesLoading = false,
+    jobProfilesNoneText = null,
+    salaryGradeId = null,
+    jobProfileSource = null,
+    oldDraftProfilePrompt = null,
+    jd,
+    jdLoading,
+    jdError,
+    jdAdditionalText,
+    jdNote,
+    clearedRouteNotice,
+    step1Error,
+    resources,
+    preferredRouteCode,
+    suggestedCount,
+    countTouched,
+  } = data;
+  const {
+    onReset,
+    onRetryJd,
+    onPickDesignation,
+    onPickJobProfile,
+    onJobFamilyChange,
+    onJdAdditionalChange,
+    onResourcesChange,
+    onPreferredRouteChange,
+  } = actions;
   const [profileSearch, setProfileSearch] = useState('');
   const [inputResources, setInputResources] = useState<string | null>(null);
   const [query, setQuery] = useState('');

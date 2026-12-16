@@ -43,56 +43,58 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
     render(
       <StepNeed
         catalog={mockCatalog}
-        limits={mockCatalog.limits}
-        designation={null}
-        jobFamilyId="JF1"
-        functionalAreaSource="AUTO"
-        jobFamilies={[
-          {
-            jobFamilyId: 'JF1',
-            familyCode: 'ENG',
-            familyName: 'Engineering',
-            ownerUnitName: 'Platform Section',
-            hasJobDescription: true,
+        data={{
+          designation: null,
+          jobFamilyId: 'JF1',
+          functionalAreaSource: 'AUTO',
+          jobFamilies: [
+            {
+              jobFamilyId: 'JF1',
+              familyCode: 'ENG',
+              familyName: 'Engineering',
+              ownerUnitName: 'Platform Section',
+              hasJobDescription: true,
+            },
+          ],
+          jobProfiles: [
+            {
+              salaryGradeId: 'SG1',
+              profileCode: 'SSE-01',
+              profileName: 'Senior Site Engineer',
+              jobLevel: { designationId: 'D1', name: 'Site Engineer' },
+              grade: { gradeId: 'G1', gradeCode: 'G6' },
+              salaryMin: 12000,
+              salaryMax: 18000,
+              salaryText: 'AED 12,000 to 18,000 a month',
+              category: { categoryId: 'C1', code: 'PRO' },
+              deployment: { deploymentId: 'DEP1', name: 'On-site' },
+            },
+          ],
+          salaryGradeId: 'SG1',
+          jobProfileSource: 'AUTO',
+          jd: {
+            standard: {
+              jobFamilyId: 'JF1',
+              versionNo: 2,
+              text: 'Lead site engineering operations.',
+            },
+            missingText: null,
+            additionalMinChars: 0,
           },
-        ]}
-        jobProfiles={[
-          {
-            salaryGradeId: 'SG1',
-            profileCode: 'SSE-01',
-            profileName: 'Senior Site Engineer',
-            jobLevel: { designationId: 'D1', name: 'Site Engineer' },
-            grade: { gradeId: 'G1', gradeCode: 'G6' },
-            salaryMin: 12000,
-            salaryMax: 18000,
-            salaryText: 'AED 12,000 to 18,000 a month',
-            category: { categoryId: 'C1', code: 'PRO' },
-            deployment: { deploymentId: 'DEP1', name: 'On-site' },
-          },
-        ]}
-        salaryGradeId="SG1"
-        jobProfileSource="AUTO"
-        jd={{
-          standard: {
-            jobFamilyId: 'JF1',
-            versionNo: 2,
-            text: 'Lead site engineering operations.',
-          },
-          missingText: null,
-          additionalMinChars: 0,
+          jdAdditionalText: '',
+          resources: 1,
+          preferredRouteCode: null,
+          suggestedCount: null,
+          countTouched: false,
         }}
-        jdAdditionalText=""
-        resources={1}
-        preferredRouteCode={null}
-        suggestedCount={null}
-        countTouched={false}
-        advisorName="FLEXIS"
-        onPickDesignation={vi.fn()}
-        onPickJobProfile={onPickProfile}
-        onJobFamilyChange={vi.fn()}
-        onJdAdditionalChange={vi.fn()}
-        onResourcesChange={vi.fn()}
-        onPreferredRouteChange={vi.fn()}
+        actions={{
+          onPickDesignation: vi.fn(),
+          onPickJobProfile: onPickProfile,
+          onJobFamilyChange: vi.fn(),
+          onJdAdditionalChange: vi.fn(),
+          onResourcesChange: vi.fn(),
+          onPreferredRouteChange: vi.fn(),
+        }}
       />,
     );
 
@@ -119,57 +121,61 @@ describe('JU1: Step 1 Job family & profile, Budget gradeFromProfile (R5-F1, R5-F
     const onBudgetChange = vi.fn();
     render(
       <StepBudget
-        resources={2}
-        profile={{ salaryGradeId: 'SG1', profileCode: null, profileName: 'Test profile' }}
-        options={{
-          months: 3,
-          fullCostMonths: 3,
-          reserveMonths: 3,
+        data={{
           resources: 2,
-          grades: [
-            {
-              gradeId: 'G1',
-              isProfileGrade: true,
-              salaryGradeId: 'SG1',
-              code: 'G6',
-              name: 'Grade 6',
-              minSalaryMinor: 1200000,
-              maxSalaryMinor: 1800000,
-            },
-          ],
-          fiscalYear: 'FY2026',
-          lines: [],
-        }}
-        optionsLoading={false}
-        optionsError={null}
-        savedBudget={{
-          fundingType: 'UNBUDGETED',
-          additionalBudgetReason: 'Project expansion',
-          cost: {
+          profile: { salaryGradeId: 'SG1', profileCode: null, profileName: 'Test profile' },
+          options: {
+            months: 3,
+            fullCostMonths: 3,
+            reserveMonths: 3,
+            resources: 2,
             grades: [
               {
                 gradeId: 'G1',
+                isProfileGrade: true,
                 salaryGradeId: 'SG1',
-                resources: 2,
+                code: 'G6',
+                name: 'Grade 6',
                 minSalaryMinor: 1200000,
                 maxSalaryMinor: 1800000,
-                minCostMinor: 7200000,
-                maxCostMinor: 10800000,
               },
             ],
-            fullCostMinMinor: 7200000,
-            fullCostMaxMinor: 10800000,
-            requestedAmountMinor: 10800000,
-            fullCostMonths: 3,
-            reserveMonths: 3,
+            fiscalYear: 'FY2026',
+            lines: [],
           },
-          lines: [],
-          covered: false,
-          shortfallMinor: 10800000,
+          optionsLoading: false,
+          optionsError: null,
+          savedBudget: {
+            fundingType: 'UNBUDGETED',
+            additionalBudgetReason: 'Project expansion',
+            cost: {
+              grades: [
+                {
+                  gradeId: 'G1',
+                  salaryGradeId: 'SG1',
+                  resources: 2,
+                  minSalaryMinor: 1200000,
+                  maxSalaryMinor: 1800000,
+                  minCostMinor: 7200000,
+                  maxCostMinor: 10800000,
+                },
+              ],
+              fullCostMinMinor: 7200000,
+              fullCostMaxMinor: 10800000,
+              requestedAmountMinor: 10800000,
+              fullCostMonths: 3,
+              reserveMonths: 3,
+            },
+            lines: [],
+            covered: false,
+            shortfallMinor: 10800000,
+          },
+          draftBudget: null,
         }}
-        draftBudget={null}
-        onBudgetChange={onBudgetChange}
-        onRetryOptions={vi.fn()}
+        actions={{
+          onBudgetChange,
+          onRetryOptions: vi.fn(),
+        }}
       />,
     );
 

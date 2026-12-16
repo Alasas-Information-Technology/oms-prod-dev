@@ -22,13 +22,15 @@ import type {
   BudgetAutosaveInput,
   BudgetOptionsResult,
   FundingType,
+  JobProfileSummary,
+  PresetField,
   SavedBudgetDetail,
 } from '@/lib/request-flow/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-import { ProfilePreset, type ProfilePresetProps } from './ProfilePreset';
+import { ProfilePreset } from './ProfilePreset';
 
-interface StepBudgetProps extends ProfilePresetProps {
+export interface StepBudgetData {
   resources: number;
   roleName?: string;
   levelName?: string;
@@ -36,12 +38,23 @@ interface StepBudgetProps extends ProfilePresetProps {
   options: BudgetOptionsResult | null;
   optionsLoading?: boolean;
   optionsError?: string | null;
-  onRetryOptions?: () => void;
   savedBudget: SavedBudgetDetail | null;
   draftBudget: BudgetAutosaveInput | null;
-  onBudgetChange: (budget: BudgetAutosaveInput) => void;
-  onSelectAutomaticallyAgain?: () => Promise<void>;
   autoRunning?: boolean;
+  profile?: JobProfileSummary | null;
+  resetting?: boolean;
+}
+
+export interface StepBudgetActions {
+  onBudgetChange: (budget: BudgetAutosaveInput) => void;
+  onRetryOptions?: () => void;
+  onSelectAutomaticallyAgain?: () => Promise<void>;
+  onReset?: (field: PresetField) => void;
+}
+
+export interface StepBudgetProps {
+  data: StepBudgetData;
+  actions: StepBudgetActions;
 }
 
 function BudgetDataLoading({ label }: { label: string }) {
@@ -61,24 +74,22 @@ function BudgetDataLoading({ label }: { label: string }) {
   );
 }
 
-export function StepBudget({
-  resources,
-  roleName = 'Role',
-  profile,
-  onReset,
-  resetting,
-  levelName = 'Level',
-  locationName = 'Location',
-  options,
-  optionsLoading = false,
-  optionsError = null,
-  onRetryOptions,
-  savedBudget,
-  draftBudget,
-  onBudgetChange,
-  onSelectAutomaticallyAgain,
-  autoRunning = false,
-}: StepBudgetProps) {
+export function StepBudget({ data, actions }: StepBudgetProps) {
+  const {
+    resources,
+    roleName = 'Role',
+    profile,
+    resetting,
+    levelName = 'Level',
+    locationName = 'Location',
+    options,
+    optionsLoading = false,
+    optionsError = null,
+    savedBudget,
+    draftBudget,
+    autoRunning = false,
+  } = data;
+  const { onReset, onRetryOptions, onBudgetChange, onSelectAutomaticallyAgain } = actions;
   const reasonHelpId = useId();
   const reducedMotion = useReducedMotion();
   const [confirmAutoOpen, setConfirmAutoOpen] = useState(false);
