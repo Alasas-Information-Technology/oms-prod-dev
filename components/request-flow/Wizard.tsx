@@ -1248,6 +1248,11 @@ export function Wizard({ initialDraftId }: WizardProps) {
                 durationIssue={brainIssues.find(({ question }) => question === 'duration')?.message}
                 scoringPanel={brainScoring}
                 validationIssues={brainIssues.filter(({ question }) => question !== 'duration' && question !== 'scoring')}
+                step1Summary={{
+                  roleName: designation?.name ?? jobProfile?.profileName ?? null,
+                  resources,
+                  routeName: selectedRouteSummary ?? answers.level?.label ?? null,
+                }}
                 onSelect={(key, value, label) => updateAnswer(key, value === '' ? null : { value, label, source: 'USER' })}
                 onDurationChange={handleDurationChange}
               />
