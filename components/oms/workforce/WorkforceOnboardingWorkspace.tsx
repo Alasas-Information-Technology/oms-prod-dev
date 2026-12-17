@@ -5,16 +5,14 @@ import Link from "next/link";
 import { UserCheck, Calendar, ArrowRight, FileCheck2, FileText, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
   PageBarBreadcrumbs,
 } from "@/components/ui/layouts/page-bar-context";
 import { listOnboardingCases, getRequisition } from "@/src/lib/demo-data";
-import { OnboardingCase } from "@/src/lib/demo-data/entities";
 import { cn } from "@/lib/utils";
 
 export function WorkforceOnboardingWorkspace() {
-  const [searchQuery, setSearchQuery] = React.useState("");
+  const [searchQuery] = React.useState("");
 
   const allCases = React.useMemo(() => listOnboardingCases(), []);
 
@@ -152,9 +150,9 @@ export function WorkforceOnboardingWorkspace() {
                   {/* Actions */}
                   <div className="flex items-center gap-2.5 self-end lg:self-center shrink-0">
                     <Button asChild variant="outline" size="sm" className="text-xs .5 gap-1.5 cursor-pointer">
-                      <Link href={`/app/candidates/interviews/evaluate/${onb.requisitionId}/${onb.candidateRef}`}>
+                      <Link href={`/app/requests/${encodeURIComponent(onb.requisitionId)}#candidates`}>
                         <FileText className="size-3.5 text-primary" />
-                        <span>View Evaluation</span>
+                        <span>View request</span>
                       </Link>
                     </Button>
 

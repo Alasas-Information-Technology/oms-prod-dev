@@ -2,10 +2,31 @@
 
 import Link from 'next/link';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
-import { ArrowLeft, ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
+import { ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
 
-export function RouteExplorer() {
-  const { routes, catalog, loading, error, advisorName } = useCatalog();
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { useSearchParams } from 'next/navigation';
+
+export function RoutesPanel() {
+  const params = useSearchParams();
+  return <Sheet defaultOpen={params.get('panel') === 'routes'} onOpenChange={open => {
+    if (!open && params.get('panel') === 'routes') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('panel');
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }}>
+    <SheetTrigger asChild><Button type="button" variant="outline" className="min-h-11">How the 7 routes work</Button></SheetTrigger>
+    <SheetContent aria-describedby={undefined} className="w-full overflow-y-auto sm:max-w-4xl">
+      <SheetTitle className="sr-only">How the 7 routes work</SheetTitle>
+      <RouteExplorer />
+    </SheetContent>
+  </Sheet>;
+}
+
+function RouteExplorer() {
+  const { routes, catalog, loading, error } = useCatalog();
   const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
 
   return (
@@ -13,18 +34,11 @@ export function RouteExplorer() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <Link
-            href="/app/requests/start"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to start</span>
-          </Link>
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-primary" />
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               The allocation model
-            </h1>
+            </h2>
           </div>
           <p className="text-sm text-muted-foreground max-w-2xl">
             DIEZ contracts workforce through seven distinct engagement routes. Each vehicle provides specific commercial, budgetary, and operational advantages.

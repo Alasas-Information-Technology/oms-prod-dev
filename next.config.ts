@@ -14,6 +14,17 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/app/requests/mine/new', has: [{ type: 'query', key: 'draft', value: '(?<draftId>[a-zA-Z0-9_-]+)' }], destination: '/app/requests/:draftId/edit', permanent: false },
+      { source: '/app/requests/mine/new', destination: '/app/requests/new', permanent: false },
+      { source: '/app/requests/start', destination: '/app/requests/new', permanent: false },
+      { source: '/app/requests/mine', destination: '/app/requests?view=mine', permanent: true },
+      { source: '/app/requests/routes', destination: '/app/requests/new?panel=routes', permanent: true },
+      { source: '/app/requests/:id/documents', destination: '/app/requests/:id', permanent: false },
+      { source: '/app/requests/:id/amendments/:amendmentId', destination: '/app/requests/:id', permanent: false },
+      { source: '/app/requests/:id/clarifications/:clarificationId', destination: '/app/requests/:id', permanent: false },
+      { source: '/app/candidates', destination: '/app/requests?view=mine', permanent: false },
+      { source: '/app/candidates/interviews/plan/:requestId', destination: '/app/requests/:requestId#candidates', permanent: false },
+      { source: '/app/candidates/interviews/evaluate/:requestId/:candidateRef', destination: '/app/requests/:requestId#candidates', permanent: false },
       { source: '/app/dashboard', destination: '/app', permanent: false },
       { source: '/app/user-dashboard', destination: '/app', permanent: true },
       { source: '/app/my-profile', destination: '/app/me', permanent: true },

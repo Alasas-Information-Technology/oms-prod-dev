@@ -625,41 +625,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
       },
 
       {
-        id: "nav-candidates",
-        title: "Candidates",
-        url: "/app/candidates",
-        icon: Users,
-        isPermitted: (ctx) => {
-          if (isSuperAdmin(ctx)) return true;
-          if (isPureSystemAdmin(ctx)) return false;
-
-          const hasPerm = userHasPermission(
-            ctx.permissions,
-            "CANDIDATE.VIEW"
-          );
-
-          const hasEligibleRole = userHasRole(
-            ctx.roles,
-            [
-              "MAIN_INTERVIEWER",
-              "PANEL_INTERVIEWER",
-              "INTERVIEWER",
-              "HR_SPECIALIST",
-              "HR_REVIEWER",
-              "HR_MANAGER",
-              "HR",
-              "PROCUREMENT_OFFICER",
-              "PROCUREMENT",
-              "HEAD_OF_DEPARTMENT",
-              "HOD",
-            ]
-          );
-
-          return hasPerm && hasEligibleRole;
-        },
-      },
-
-      {
         id: "nav-employees",
         title: "Workforce",
         url: "/app/employees",

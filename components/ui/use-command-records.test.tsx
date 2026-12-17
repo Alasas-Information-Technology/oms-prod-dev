@@ -92,24 +92,6 @@ describe("command center record search", () => {
     expect(orgUnitsApi.getUnits).toHaveBeenCalledWith({ search: "Falcon", pageSize: 8, isActive: true }, expect.any(AbortSignal));
   });
 
-  it("links a blind candidate by reference without displaying their identity", async () => {
-    vi.mocked(getEmployees).mockResolvedValue({
-      items: [],
-    } as unknown as Awaited<ReturnType<typeof getEmployees>>);
-    vi.mocked(requestsApi.list).mockResolvedValue({
-      items: [],
-    } as unknown as Awaited<ReturnType<typeof requestsApi.list>>);
-
-    const { result } = renderHook(() => useCommandRecords("C-014", true));
-    await waitFor(() => expect(result.current.records).toContainEqual({
-      id: "C-014",
-      category: "Candidates",
-      title: "Candidate C-014",
-      detail: "OMS-2026-0148",
-      href: "/app/candidates?requisitionId=OMS-2026-0148&candidate=C-014",
-    }));
-  });
-
   it("does not request records when the user lacks access", () => {
     access.user = { userId: "tester", roles: [], permissions: [] };
     access.isSuperAdmin = false;

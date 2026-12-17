@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useConfirm } from '@/hooks/use-confirm';
+import { RoutesPanel } from './RouteExplorer';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import {
@@ -1399,6 +1400,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
             className={`w-full min-w-0 flex-1 space-y-6 ${initialDraftId ? styles.editor : ""}`}>
             {presetError && <p role="alert" className="text-sm text-destructive">{presetError}</p>}
             {step === 1 ? (<>
+              <RoutesPanel />
               <StepNeed
                 {...presetProps}
                 editDesign={Boolean(initialDraftId)}

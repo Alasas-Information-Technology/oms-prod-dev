@@ -1,5 +1,6 @@
 "use client";
 
+import { RoutesPanel } from "@/components/request-flow/RouteExplorer";
 import { NextActionButton } from "@/components/approval/NextActionButton";
 import { Amount } from "@/components/budget/Amount";
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
@@ -50,7 +51,6 @@ import { RequisitionSummaryPane } from "./RequisitionSummaryPane";
 export interface RequestsListProps {
   personaRole?: string;
   personaId?: string;
-  initialFilter?: "all" | "mine";
 }
 
 const TABS = [
@@ -102,8 +102,7 @@ function getStatusStyle({ status, isDraft }: RequisitionListItemDto) {
 
 export function RequestsList({
   personaRole = "REQUESTOR",
-  personaId = "usr-omar",
-  initialFilter = "all",
+  personaId,
 }: RequestsListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -121,11 +120,20 @@ export function RequestsList({
   const initialRoute = searchParams.get("route") || "all";
   const initialLens = (searchParams.get("lens") as LensType | null) || null;
   const initialSelectedId = searchParams.get("selected") || null;
-  const queryScope = searchParams.get("scope");
-  const activeScope: "all" | "mine" =
-    queryScope === "mine" ? "mine" : queryScope === "all" ? "all" : initialFilter;
+  const view = searchParams.get("view") ?? searchParams.get("scope");
+  const activeScope = view === "mine" ? "mine" : "all";
+  const tab = view === "needs-my-action" ? "requireAction" : resolvedInitialTab;
+  const activeView = tab === "requireAction" && activeScope === "all" ? "needs-my-action" : activeScope;
 
-  const [tab, setTab] = useState<TabType>(resolvedInitialTab);
+  function switchView(scope: string, status: TabType) {
+    const params = new URLSearchParams(searchParams);
+    params.delete("scope");
+    params.set("view", scope);
+    params.set("tab", status);
+    params.delete("selected");
+    setSelectedId(null);
+    window.history.pushState(null, "", `?${params}`);
+  }
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [orgId, setOrgId] = useState<string>(initialOrg);
@@ -145,8 +153,7 @@ export function RequestsList({
   }, [search]);
 
   const isScopeFilterEnabled =
-    ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole) ||
-    ["usr-deepak", "usr-admin"].includes(personaId);
+    ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole);
 
   const listQuery = useQuery({
     queryKey: [
@@ -278,8 +285,7 @@ export function RequestsList({
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (queryScope) params.set("scope", queryScope);
-    else if (activeScope) params.set("scope", activeScope);
+    params.set("view", activeView);
     if (tab !== "inProcess") params.set("tab", tab);
     if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
     if (orgId !== "all") params.set("org", orgId);
@@ -292,7 +298,7 @@ export function RequestsList({
     const query = params.toString();
     const newUrl = query ? `?${query}` : window.location.pathname;
     window.history.replaceState(null, "", newUrl);
-  }, [queryScope, activeScope, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId]);
+  }, [activeView, tab, debouncedSearch, orgId, deptId, sectionId, routeFilter, lens, effectiveSelectedId]);
 
   const handleRowSelect = useCallback(
     (row: RequisitionListItemDto) => {
@@ -688,6 +694,18 @@ export function RequestsList({
 
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Request views" className="flex flex-wrap gap-1">
+          {Object.entries({ all: "All", mine: "Mine", "needs-my-action": "Needs my action" }).map(([key, label]) => (
+            <Button type="button" className="min-h-11" key={key} aria-pressed={activeView === key}
+              variant={activeView === key ? "secondary" : "ghost"}
+              onClick={() => switchView(key, key === "needs-my-action" ? "requireAction" : "inProcess")}>
+              {label}
+            </Button>
+          ))}
+        </nav>
+        <RoutesPanel />
+      </div>
       <RequestsKpiCards kpis={kpis} lens={lens} onLensChange={setLens} />
 
       <section
@@ -702,7 +720,7 @@ export function RequestsList({
             onValueChange={(value) => {
               const nextTab = TABS.find((item) => item.value === value);
               if (!nextTab) return;
-              setTab(nextTab.value);
+              switchView(activeScope, nextTab.value);
               setSearch("");
               setDebouncedSearch("");
             }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ function SourcingLine({ id, line }: { id: string; line: RequestSourcingLine }) {
   const [activity, setActivity] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const cache = useQueryClient();
-  const detail = useQuery({ queryKey: ["request-sourcing-case", line.caseId], queryFn: () => getCase(line.caseId), retry: false });
+  const detail = useSourcingCase(line.caseId);
   const events = useQuery({ queryKey: ["request-sourcing-activity", line.caseId], queryFn: () => getCaseEvents(line.caseId), enabled: activity, retry: false });
   const actions = [
     { key: "extend", label: "Extend deadline", allowed: line.actions.canExtend },
@@ -147,31 +147,38 @@ function SourcingLine({ id, line }: { id: string; line: RequestSourcingLine }) {
   </div>;
 }
 
-export function RequestSourcing({ id, lines }: { id: string; lines: RequestSourcingLine[] }) {
+export function useSourcingLine(lines: RequestSourcingLine[]) {
   const params = useSearchParams();
-  const [selected, setSelected] = useState("");
-  const section = useRef<HTMLElement>(null);
-  const lineNo = params.get("line");
-  const caseId = params.get("sourcingCase");
-  const line = lines.find(item => item.caseId === selected)
-    ?? lines.find(item => String(item.lineNo) === lineNo || item.caseId === caseId)
+  return lines.find(item => String(item.lineNo) === params.get("line") || item.caseId === params.get("sourcingCase"))
     ?? lines[0];
-  useEffect(() => {
-    if (window.location.hash === "#vendors") section.current?.scrollIntoView({ block: "start" });
-  }, []);
+}
+
+export function useSourcingCase(caseId?: string) {
+  return useQuery({
+    queryKey: ["request-sourcing-case", caseId],
+    queryFn: () => getCase(caseId!),
+    enabled: Boolean(caseId),
+    retry: false,
+    staleTime: 15000,
+  });
+}
+
+export function RequestSourcing({ id, lines }: { id: string; lines: RequestSourcingLine[] }) {
+  const line = useSourcingLine(lines);
+  function selectLine(value: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("sourcingCase");
+    url.searchParams.set("line", value);
+    window.history.replaceState(null, "", url);
+  }
   if (!line) return null;
-  return <section ref={section} id="vendors" aria-labelledby="request-sourcing-title" className="order-4 min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+  return <section id="vendors" aria-labelledby="request-sourcing-title" className="order-4 min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-5">
     <h2 id="request-sourcing-title" className="text-lg font-semibold">Vendors and CVs</h2>
     {lines.length > 1 && <label className="block text-sm font-medium">Requisition line
-      <select className="mt-1 block min-h-11 w-full max-w-xl rounded-md border border-[var(--field-border)] bg-card px-2" value={line.caseId} onChange={event => setSelected(event.target.value)}>
-        {lines.map(item => <option key={item.caseId} value={item.caseId}>Line {item.lineNo}: {item.designation}, {item.positions} {item.positions === 1 ? "position" : "positions"}</option>)}
+      <select className="mt-1 block min-h-11 w-full max-w-xl rounded-md border border-[var(--field-border)] bg-card px-2" value={line.lineNo} onChange={event => selectLine(event.target.value)}>
+        {lines.map(item => <option key={item.caseId} value={item.lineNo}>Line {item.lineNo}: {item.designation}, {item.positions} {item.positions === 1 ? "position" : "positions"}</option>)}
       </select>
     </label>}
     <SourcingLine key={line.caseId} id={id} line={line} />
   </section>;
-}
-
-export function RequestSourcingCard({ id }: { id: string }) {
-  const read = useRequestSourcing(id);
-  return read.data?.lines.length ? <RequestSourcing id={id} lines={read.data.lines} /> : null;
 }

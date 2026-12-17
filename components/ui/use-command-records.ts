@@ -7,7 +7,6 @@ import { getEmployees } from "@/lib/api/employees";
 import { orgUnitsApi } from "@/lib/api/organization";
 import { getFilteredNavGroups } from "@/lib/navigation/internal-nav";
 import { requestsApi } from "@/lib/requisition/requests-api";
-import { listCandidates } from "@/src/lib/demo-data";
 
 export type CommandRecord = {
   id: string;
@@ -41,12 +40,11 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
   }).flatMap((group) => group.items) : [];
   const people = navigation.some((item) => item.id === "nav-employees");
   const requests = navigation.some((item) => item.id === "nav-requisitions");
-  const candidates = navigation.some((item) => item.id === "nav-candidates");
   const vendors = navigation.some((item) => item.id === "nav-vendors");
   const organization = navigation.some((item) => item.items?.some((child) => child.id === "sub-org"));
   const searchKey = enabled && userId && term.length >= 2 && term.length <= 120 &&
-    (people || requests || candidates || vendors || organization)
-    ? JSON.stringify([userId, people, requests, candidates, vendors, organization, permissions, user?.scopes, term])
+    (people || requests || vendors || organization)
+    ? JSON.stringify([userId, people, requests, vendors, organization, permissions, user?.scopes, term])
     : "";
   const [snapshot, setSnapshot] = useState<{ key: string; result: RecordSearch }>();
 
@@ -111,27 +109,6 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
       const normalizedTerm = term.toLowerCase();
       const matches = (...fields: string[]) => fields.some((field) => field.toLowerCase().includes(normalizedTerm));
 
-      if (candidates) {
-        for (const candidate of listCandidates().filter((candidate) => matches(
-          candidate.candidateRef,
-          candidate.requisitionId,
-          candidate.vendorHidden ? candidate.anonymisedRef : candidate.fullName,
-        )).slice(0, pageSize)) {
-          const params = new URLSearchParams({
-            requisitionId: candidate.requisitionId,
-            candidate: candidate.candidateRef,
-          });
-          const href = `/app/candidates?${params}`;
-          records.set(href, {
-            id: candidate.candidateRef,
-            category: "Candidates",
-            title: candidate.vendorHidden ? candidate.anonymisedRef : candidate.fullName,
-            detail: candidate.requisitionId,
-            href,
-          });
-        }
-      }
-
       if (vendors) {
         for (const vendor of readVendorRecords().filter((vendor) => matches(vendor.name, vendor.code)).slice(0, pageSize)) {
           const href = `/app/vendors/${encodeURIComponent(vendor.id)}`;
@@ -159,7 +136,7 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [candidates, organization, people, requests, searchKey, term, vendors]);
+  }, [organization, people, requests, searchKey, term, vendors]);
 
   if (!searchKey) return emptySearch;
   return snapshot?.key === searchKey ? snapshot.result : { ...emptySearch, pending: true };
