@@ -247,7 +247,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-attendance-approval",
             title: "Attendance Approval",
-            url: "/app/attendance/approvals",
+            url: "/app/approvals?type=attendance",
           },
         ],
       },
@@ -272,7 +272,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-leave-approval",
             title: "Leave Approval",
-            url: "/app/leave/approvals",
+            url: "/app/approvals?type=leave",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               (!isPureSystemAdmin(ctx) &&

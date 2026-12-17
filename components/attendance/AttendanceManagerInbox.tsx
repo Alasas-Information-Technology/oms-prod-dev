@@ -28,7 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
+
 
 import {
   attendanceReviewCorrection,
@@ -121,7 +121,7 @@ function reasonLabel(value: string): string {
   return labels[value] ?? value;
 }
 
-export function AttendanceManagerInbox() {
+export function AttendanceManagerInbox({ taskId }: { taskId?: string | null }) {
   const [requests, setRequests] = React.useState<
     AttendanceApprovalRequest[]
   >([]);
@@ -156,6 +156,11 @@ export function AttendanceManagerInbox() {
         await getManagerAttendanceApprovals();
 
       setRequests(result);
+      if (taskId && new URLSearchParams(window.location.search).get("task") === taskId) {
+        const assigned = result.find(item => item.id === taskId && item.status === "pending");
+        if (assigned) setReviewTarget({ request: assigned, decision: "approved" });
+        else setError("This correction is no longer assigned to you.");
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -165,10 +170,12 @@ export function AttendanceManagerInbox() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [taskId]);
 
   React.useEffect(() => {
-    void loadRequests();
+    let active = true;
+    void Promise.resolve().then(() => { if (active) void loadRequests(); });
+    return () => { active = false; };
   }, [loadRequests]);
 
   const pendingCount = requests.filter(
@@ -220,6 +227,7 @@ export function AttendanceManagerInbox() {
       return;
     }
 
+    if (taskId) window.history.replaceState(null, "", "/app/approvals?type=attendance");
     setReviewTarget(null);
     setReviewerRemarks("");
   }
@@ -246,6 +254,13 @@ export function AttendanceManagerInbox() {
     setSaving(true);
 
     try {
+      const assigned = await getManagerAttendanceApprovals();
+      if (!assigned.some(item => item.id === reviewTarget.request.id && item.status === "pending")) {
+        setRequests(assigned);
+        setReviewTarget(null);
+        setError("This correction is no longer assigned to you.");
+        return;
+      }
       await attendanceReviewCorrection(
         reviewTarget.request.id,
         reviewTarget.decision,
@@ -261,7 +276,8 @@ export function AttendanceManagerInbox() {
       setReviewTarget(null);
       setReviewerRemarks("");
 
-      await loadRequests();
+      if (taskId) window.history.replaceState(null, "", "/app/approvals?type=attendance");
+      else await loadRequests();
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -275,22 +291,9 @@ export function AttendanceManagerInbox() {
 
   return (
     <div className="min-h-full w-full min-w-0 bg-background pb-10">
-      <PageBarBreadcrumbs
-        crumbs={[
-          {
-            label: "Attendance Approvals",
-            isCurrent: true,
-          },
-        ]}
-      />
-
       <div className="space-y-5 px-4 py-5 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#17254a]">
-              Employee Attendance Approvals
-            </h1>
-
             <p className="mt-1 text-sm text-slate-500">
               Review employee attendance correction requests.
             </p>
@@ -317,7 +320,7 @@ export function AttendanceManagerInbox() {
               size="sm"
               asChild
             >
-              <Link href="/app/attendance">
+              <Link href="/app/me/attendance">
                 <ArrowLeft className="mr-2 size-4" />
                 Attendance
               </Link>
@@ -622,7 +625,7 @@ export function AttendanceManagerInbox() {
                                     "approved",
                                   )
                                 }
-                                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
                               >
                                 <Check className="size-4" />
                                 Approve
@@ -636,7 +639,7 @@ export function AttendanceManagerInbox() {
                                     "rejected",
                                   )
                                 }
-                                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                               >
                                 <X className="size-4" />
                                 Reject

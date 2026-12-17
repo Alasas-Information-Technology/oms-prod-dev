@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/app/attendance/approvals', destination: '/app/approvals?type=attendance', permanent: true },
+      { source: '/app/leave/approvals', destination: '/app/approvals?type=leave', permanent: true },
       { source: '/app/requests/mine/new', has: [{ type: 'query', key: 'draft', value: '(?<draftId>[a-zA-Z0-9_-]+)' }], destination: '/app/requests/:draftId/edit', permanent: false },
       { source: '/app/requests/mine/new', destination: '/app/requests/new', permanent: false },
       { source: '/app/requests/start', destination: '/app/requests/new', permanent: false },

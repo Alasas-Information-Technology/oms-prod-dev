@@ -54,7 +54,7 @@ const REGISTRY: Record<string, SubjectTypeConfig> = {
     label: "Leave Request",
     Icon: Calendar,
     badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    buildLink: (id) => `/app/leave/${encodeURIComponent(id)}`,
+    buildLink: (taskId) => `/app/approvals?task=${encodeURIComponent(taskId)}`,
   },
   VENDOR_ONBOARDING: {
     code: "VENDOR_ONBOARDING",

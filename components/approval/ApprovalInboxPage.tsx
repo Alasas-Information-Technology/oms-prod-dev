@@ -21,12 +21,13 @@ import {
   HubSortType,
   HubGroupBy,
   HubInstancesResponse,
-  HubSummaryResponse,
   HubInstanceRow,
 } from "@/lib/approval/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
-import { getHubInstances, getHubSummary } from "@/lib/approval/api";
+import { AttendanceManagerInbox } from "@/components/attendance/AttendanceManagerInbox";
+import { DecisionPanel } from "./DecisionPanel";
+import { getInstance, getHubInstances, getHubSummary } from "@/lib/approval/api";
 import { HubKpiStrip } from "./hub/HubKpiStrip";
 import { HubFilterBar, FilterBarValues } from "./hub/HubFilterBar";
 import { HubRowCard } from "./hub/HubRowCard";
@@ -44,110 +45,76 @@ const tabs = [
   { id: "raised", label: "Raised by me" },
 ] as const;
 
-const demoSummary: HubSummaryResponse = {
-  counts: { mine: 3, progress: 8, completed: 14, raised: 5 },
-  kpis: {
-    waitingForMe: 3,
-    overdue: 1,
-    inProgress: 8,
-    approvedThisMonth: 12,
-    rejectedThisMonth: 2,
-    avgTurnaroundDays: 2.4,
-  },
-};
-
-function demoList(groupBy: HubGroupBy): HubInstancesResponse {
-  const sampleRows: HubInstanceRow[] = [
-    {
-      instanceId: "inst-101",
-      subjectType: "REQUISITION_LINE",
-      subjectId: "line-01",
-      parent: { type: "REQUISITION", id: "req-101", code: "REQ-2026-0186" },
-      title: "REQ-2026-0186 · Software Engineer",
-      subtitle: "3 resources · 12 months",
-      amountMinor: 1260000000,
-      currency: "AED",
-      requester: { userId: "user-ahmed", name: "Ahmed Al Suwaidi", orgUnit: "Digital Services" },
-      status: "ACTIVE",
-      round: 1,
-      currentStep: { key: "DEPT_HEAD", label: "Department Head", stage: 2 },
-      waitingOn: [
-        { userId: "user-layla", name: "Layla Hassan", actingFor: null },
-        { userId: "user-khalid", name: "Khalid Mansoor", actingFor: null },
-      ],
-      submittedAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-      dueAt: new Date(Date.now() + 86400000).toISOString(),
-      ageDays: 4,
-      overdue: false,
-      myTask: {
-        taskId: "task-001",
-        allowedActions: ["APPROVE", "REJECT", "SEND_BACK"],
-        actingFor: null,
-      },
-      link: "/app/requests/req-101",
-    },
-    {
-      instanceId: "inst-102",
-      subjectType: "REQUISITION_LINE",
-      subjectId: "line-02",
-      parent: { type: "REQUISITION", id: "req-101", code: "REQ-2026-0186" },
-      title: "REQ-2026-0186 · DevOps Specialist",
-      subtitle: "1 resource · 6 months",
-      amountMinor: 48000000,
-      currency: "AED",
-      requester: { userId: "user-ahmed", name: "Ahmed Al Suwaidi", orgUnit: "Digital Services" },
-      status: "ACTIVE",
-      round: 1,
-      currentStep: { key: "DEPT_HEAD", label: "Department Head", stage: 2 },
-      waitingOn: [{ userId: "user-layla", name: "Layla Hassan", actingFor: null }],
-      submittedAt: new Date(Date.now() - 4 * 86400000).toISOString(),
-      dueAt: new Date(Date.now() - 86400000).toISOString(),
-      ageDays: 4,
-      overdue: true,
-      myTask: {
-        taskId: "task-002",
-        allowedActions: ["APPROVE", "REJECT", "SEND_BACK"],
-        actingFor: { userId: "user-layla", name: "Layla Hassan" },
-      },
-      link: "/app/requests/req-101",
-    },
-    {
-      instanceId: "inst-103",
-      subjectType: "REQUISITION_LINE",
-      subjectId: "line-03",
-      parent: { type: "REQUISITION", id: "req-202", code: "REQ-2026-0204" },
-      title: "REQ-2026-0204 · Cloud Infrastructure Architect",
-      subtitle: "2 resources · 24 months",
-      amountMinor: 240000000,
-      currency: "AED",
-      requester: { userId: "user-salma", name: "Salma Al Ketbi", orgUnit: "Recruitment Section" },
-      status: "ACTIVE",
-      round: 1,
-      currentStep: { key: "BU_HEAD", label: "BU / VP Head", stage: 3 },
-      waitingOn: [{ userId: "user-mariam", name: "Mariam Al Mansoori", actingFor: null }],
-      submittedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
-      dueAt: new Date(Date.now() + 3 * 86400000).toISOString(),
-      ageDays: 2,
-      overdue: false,
-      myTask: {
-        taskId: "task-003",
-        allowedActions: ["APPROVE", "REJECT"],
-        actingFor: null,
-      },
-      link: "/app/requests/req-202",
-    },
-  ];
-
-  const groups = groupBy === "request" ? [sampleRows.slice(0, 2), sampleRows.slice(2)].map(items => ({
-    parent: items[0].parent!,
-    totalLines: items.length,
-    waitingForMe: items.filter(item => item.myTask).length,
-    items,
-  })) : undefined;
-  return { items: sampleRows, groups, total: sampleRows.length, page: 1, pageSize: 20 };
-}
+const types = { all: "All", requests: "Requests", leave: "Leave", attendance: "Attendance" };
 
 export function ApprovalInboxPage() {
+  const params = useSearchParams();
+  const legacy = params.get("subjectType");
+  const type = params.get("type") || (legacy === "LEAVE_REQUEST" ? "leave" : legacy === "REQUISITION_LINE" ? "requests" : "all");
+  const task = params.get("task");
+  return <div className="min-w-0 space-y-4 p-4 sm:p-6">
+    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Approvals</h1>
+    <nav aria-label="Approval type" className="flex flex-wrap gap-1">
+      {Object.entries(types).map(([key, label]) => (
+        <Button key={key} className="min-h-11" variant={key === type ? "secondary" : "ghost"}
+          aria-pressed={key === type} onClick={() => window.history.pushState(null, "", `/app/approvals?type=${key}`)}>
+          {label}
+        </Button>
+      ))}
+    </nav>
+    {type === "attendance" ? <AttendanceManagerInbox key={task} taskId={task} />
+      : task ? <AssignedTask key={task} taskId={task} />
+      : <EngineQueue key={type} type={type} />}
+  </div>;
+}
+
+function findTask(data: HubInstancesResponse, taskId: string) {
+  const rows = data.groups?.length ? data.groups.flatMap(group => group.items) : data.items;
+  return rows.find(item => item.myTask?.taskId === taskId);
+}
+
+function AssignedTask({ taskId }: { taskId: string }) {
+  const { user } = useAuth();
+  const client = useQueryClient();
+  const task = useQuery({
+    queryKey: ["assigned-task", user?.userId, taskId],
+    enabled: Boolean(user?.userId),
+    retry: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      // Reuse a loaded row. Direct links may point past the first queue page.
+      const cached = client.getQueriesData<HubInstancesResponse>({
+        queryKey: ["approval-inbox", user?.userId], predicate: query => query.queryKey[3] === "list",
+      });
+      let row = cached.flatMap(([, data]) => data ? [findTask(data, taskId)] : []).find(Boolean);
+      for (let page = 1; !row; page++) {
+        const data = await getHubInstances({ tab: "mine", groupBy: "none", page, pageSize: 50 }, signal);
+        row = findTask(data, taskId);
+        if (!data.items.length || page * data.pageSize >= data.total) break;
+      }
+      if (!row || !["REQUISITION_LINE", "REQUISITION", "LEAVE_REQUEST"].includes(row.subjectType)) return null;
+      const instance = await getInstance(row.instanceId);
+      return instance.myTask?.taskId === taskId ? { instance, row } : null;
+    },
+  });
+  if (task.isPending) return <p role="status">Loading task…</p>;
+  if (task.isError) return <Button onClick={() => void task.refetch()}>Retry task</Button>;
+  if (!task.data?.instance.myTask) return <p role="alert">This task is no longer available to you.</p>;
+  const { instance, row } = task.data;
+  return <section aria-label="Task decision" className="space-y-3">
+    <h2 className="font-semibold">{instance.summary.title}</h2>
+    <DecisionPanel instanceId={instance.instanceId} myTask={task.data.instance.myTask}
+      currentUserId={user?.userId} summary={instance.summary} attributes={instance.summary.attributes}
+      currentStepKey={row.currentStep?.key} stepName={row.currentStep?.label}
+      requisitionId={row.subjectType === "REQUISITION_LINE" ? row.parent?.id : undefined} onConflictReload={() => void task.refetch()}
+      onDecisionComplete={() => {
+        void client.invalidateQueries({ queryKey: ["approval-inbox"] });
+        window.history.replaceState(null, "", row.subjectType === "LEAVE_REQUEST" ? "/app/approvals?type=leave" : "/app/approvals?type=requests");
+      }} />
+  </section>;
+}
+
+function EngineQueue({ type }: { type: string }) {
   const { user, isLoading: authLoading } = useAuth();
   const client = useQueryClient();
   const pathname = usePathname();
@@ -156,7 +123,7 @@ export function ApprovalInboxPage() {
 
   // Read URL parameters
   const currentTab = (searchParams.get("tab") as HubTabType) || "mine";
-  const currentSubjectType = searchParams.get("subjectType") || "ALL";
+  const currentSubjectType = type === "requests" ? "REQUISITION_LINE" : type === "leave" ? "LEAVE_REQUEST" : "ALL";
   const currentStepKey = searchParams.get("stepKey") || "ALL";
   const currentStatus = searchParams.get("status") || "ALL";
   const currentOverdue = searchParams.get("overdue") === "true";
@@ -201,11 +168,6 @@ export function ApprovalInboxPage() {
     return () => clearTimeout(timer);
   }, [searchInputValue, currentQ, updateUrlParams]);
 
-  // Sync searchInputValue if URL changes externally
-  useEffect(() => {
-    setSearchInputValue(currentQ);
-  }, [currentQ]);
-
   const queryParams = {
     tab: currentTab,
     subjectType: currentSubjectType === "ALL" ? undefined : currentSubjectType,
@@ -220,18 +182,17 @@ export function ApprovalInboxPage() {
     page: currentPage,
     pageSize: 20,
   };
-  const isDemo = process.env.NODE_ENV !== "production" && searchParams.get("demo") === "1";
-  const inboxKey = ["approval-inbox", user?.userId, isDemo] as const;
-  const enabled = isDemo || Boolean(user?.userId && !authLoading);
+  const inboxKey = ["approval-inbox", user?.userId, currentSubjectType] as const;
+  const enabled = Boolean(user?.userId && !authLoading);
   const summary = useQuery({
     queryKey: [...inboxKey, "summary"],
-    queryFn: ({ signal }) => isDemo ? demoSummary : getHubSummary(undefined, signal),
+    queryFn: ({ signal }) => getHubSummary({ subjectType: queryParams.subjectType }, signal),
     enabled,
     retry: false,
   });
   const list = useQuery({
     queryKey: [...inboxKey, "list", currentTab, currentGroupBy, queryParams] as const,
-    queryFn: ({ signal }) => isDemo ? demoList(currentGroupBy) : getHubInstances(queryParams, signal),
+    queryFn: ({ signal }) => getHubInstances(queryParams, signal),
     enabled,
     retry: false,
     placeholderData: (previous, query) => {
@@ -246,10 +207,13 @@ export function ApprovalInboxPage() {
   const isRefreshing = list.isFetching || summary.isFetching;
   const handleRefresh = () => client.invalidateQueries({ queryKey: inboxKey });
 
-  // Clear selections when tab or filters change
-  useEffect(() => {
+  const selectionKey = JSON.stringify([user?.userId, queryParams]);
+  const [previousKey, setPreviousKey] = useState(selectionKey);
+  if (previousKey !== selectionKey) {
+    setPreviousKey(selectionKey);
     setSelectedTaskIds([]);
-  }, [currentTab, currentSubjectType, currentStepKey, currentStatus, currentOverdue, currentQ, currentPage, currentFrom, currentTo, currentSort, currentGroupBy, user?.userId]);
+    setSearchInputValue(currentQ);
+  }
 
   const handleTabChange = (newTab: HubTabType) => {
     // When changing tab, auto-set default group by: "request" for mine/progress, "none" for others
@@ -263,7 +227,7 @@ export function ApprovalInboxPage() {
 
   const handleFilterChange = (updates: Partial<FilterBarValues>) => {
     const urlUpdates: Record<string, string | null> = {};
-    if (updates.subjectType !== undefined) urlUpdates.subjectType = updates.subjectType;
+
     if (updates.stepKey !== undefined) urlUpdates.stepKey = updates.stepKey;
     if (updates.status !== undefined) urlUpdates.status = updates.status;
     if (updates.overdue !== undefined) urlUpdates.overdue = updates.overdue ? "true" : null;
@@ -278,6 +242,7 @@ export function ApprovalInboxPage() {
 
   const handleResetFilters = () => {
     updateUrlParams({
+      type: null,
       subjectType: null,
       stepKey: null,
       status: null,
@@ -346,22 +311,7 @@ export function ApprovalInboxPage() {
   const queueGrid = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,48rem),1fr))] items-start gap-3";
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4 p-4 sm:gap-6 sm:p-6 lg:p-8">
-      {/* ─── Top Header (§3.2) ──────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display">
-            Approvals
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            {summaryData
-              ? `${summaryData.counts.mine} ${summaryData.counts.mine === 1 ? "approval needs" : "approvals need"} your decision.`
-              : "Review requests waiting for your decision."}
-          </p>
-        </div>
-
-      </div>
-
+    <div className="min-w-0">
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(18rem,18%,26rem)]">
         <section aria-label="Approval queue" className="min-w-0 space-y-4">
       {/* ─── Four Tabs (§3.1) ────────────────────────────────────────────────── */}
@@ -436,7 +386,7 @@ export function ApprovalInboxPage() {
           </div>
 
       {/* ─── Bulk Approve Bar (Needs my action tab) ─────────────────────────── */}
-      {!isDemo && !list.isPlaceholderData && currentTab === "mine" && allActionableIds.length > 0 && (
+      {!list.isPlaceholderData && currentTab === "mine" && allActionableIds.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-4 p-3 rounded-lg bg-card border border-border shadow-xs">
           <div className="flex items-center gap-3">
             <Checkbox
@@ -514,7 +464,7 @@ export function ApprovalInboxPage() {
                   group={group}
                   selectedTaskIds={selectedTaskIds}
                   onToggleSelect={handleToggleSelect}
-                  showCheckbox={!isDemo && !list.isPlaceholderData && currentTab === "mine"}
+                  showCheckbox={!list.isPlaceholderData && currentTab === "mine"}
                 />
               ))
             ) : (
@@ -524,7 +474,7 @@ export function ApprovalInboxPage() {
                   item={item}
                   selected={Boolean(item.myTask && selectedTaskIds.includes(item.myTask.taskId))}
                   onToggleSelect={handleToggleSelect}
-                  showCheckbox={!isDemo && !list.isPlaceholderData && currentTab === "mine"}
+                  showCheckbox={!list.isPlaceholderData && currentTab === "mine"}
                 />
               ))
             )}
