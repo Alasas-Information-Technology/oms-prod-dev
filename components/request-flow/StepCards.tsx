@@ -2,47 +2,25 @@
 
 import React from 'react';
 import { BRAIN_QUESTIONS } from '@/lib/request-flow/answers';
-import type {
-  AnswerKey,
-  ChosenAnswer,
-  DurationStop,
-  JobProfileSummary,
-  PresetField,
-  RequestCatalog,
-} from '@/lib/request-flow/types';
+import type { RequestCatalog } from '@/lib/request-flow/types';
 import StepCard from '@/components/request-flow/steps/Card';
-import { BrainHeader } from './steps/BrainHeader';
+import { BrainHeader, type BrainNeedSummary } from './steps/BrainHeader';
 import {
-  BRAIN_SECTIONS,
-  ChoiceQuestion,
-  DurationQuestion,
-  isQuestionAnswered,
+  answeredBrainQuestions,
+  BrainQuestions,
+  SCORING_SECTION_STEP,
+  type BrainQuestionActions,
+  type BrainQuestionData,
 } from './steps/BrainQuestions';
 import { BrainSection } from './steps/BrainSection';
 
-export interface StepCardsData {
-  answers: Record<AnswerKey, ChosenAnswer | null>;
-  durationValue: number | null;
-  durationUnit: 'WEEK' | 'MONTH' | null;
-  durationResetNotice?: string | null;
-  durationIssue?: string;
-  durationSuggestion?: (DurationStop & { note?: string | null }) | null;
+export interface StepCardsData extends BrainQuestionData {
   scoringPanel?: React.ReactNode;
   validationIssues?: { question: string; message: string }[];
-  step1Summary?: {
-    roleName?: string | null;
-    resources?: number;
-    routeName?: string | null;
-  };
-  profile?: JobProfileSummary | null;
-  resetting?: boolean;
+  step1Summary?: BrainNeedSummary;
 }
 
-export interface StepCardsActions {
-  onSelect: (key: AnswerKey, value: string, label: string) => void;
-  onDurationChange: (stop: DurationStop) => void;
-  onReset?: (field: PresetField) => void;
-}
+export type StepCardsActions = BrainQuestionActions;
 
 export interface StepCardsProps {
   catalog: RequestCatalog;
@@ -52,92 +30,27 @@ export interface StepCardsProps {
 
 /** Step 2 ("The Brain"): captures the 7 operational parameters + KSCR scoring weights. */
 export function StepCards({ catalog, data, actions }: StepCardsProps) {
-  const {
-    answers,
-    durationValue,
-    durationUnit,
-    durationResetNotice,
-    durationIssue,
-    durationSuggestion,
-    scoringPanel,
-    validationIssues = [],
-    step1Summary,
-    profile,
-    resetting,
-  } = data;
-  const { onReset, onSelect, onDurationChange } = actions;
-
-  const answeredCount = BRAIN_QUESTIONS.filter((key) =>
-    isQuestionAnswered(key, answers, durationValue, durationUnit),
-  ).length;
-
-  const step1SummaryParts = [
-    step1Summary?.roleName,
-    step1Summary?.resources != null
-      ? `${step1Summary.resources} ${step1Summary.resources === 1 ? 'person' : 'people'}`
-      : null,
-    step1Summary?.routeName,
-  ].filter((part): part is string => Boolean(part));
-
+  const { scoringPanel, validationIssues = [], step1Summary, ...questionData } = data;
+  const answered = answeredBrainQuestions(BRAIN_QUESTIONS, questionData);
   const hasScoringPanel = React.Children.toArray(scoringPanel).length > 0;
 
   return (
     <StepCard
       header={
         <BrainHeader
-          answeredCount={answeredCount}
+          answeredCount={answered.size}
           totalQuestions={BRAIN_QUESTIONS.length}
-          summaryParts={step1SummaryParts}
+          summary={step1Summary}
         />
       }
       content={
         <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-5" data-testid="step-cards-2">
-          {BRAIN_SECTIONS.map((section) => {
-            const sectionAnswered = section.keys.filter((key) =>
-              isQuestionAnswered(key, answers, durationValue, durationUnit),
-            ).length;
-
-            return (
-              <BrainSection
-                key={section.step}
-                step={section.step}
-                title={section.title}
-                completed={sectionAnswered === section.keys.length}
-                highlighted={section.highlighted}
-                statusLabel={`${sectionAnswered} / ${section.keys.length} answered`}
-              >
-                {section.keys.map((key) =>
-                  key === 'duration' ? (
-                    <DurationQuestion
-                      key={key}
-                      catalog={catalog}
-                      durationValue={durationValue}
-                      durationUnit={durationUnit}
-                      durationResetNotice={durationResetNotice}
-                      durationIssue={durationIssue}
-                      durationSuggestion={durationSuggestion}
-                      onDurationChange={onDurationChange}
-                    />
-                  ) : (
-                    <ChoiceQuestion
-                      key={key}
-                      questionKey={key}
-                      catalog={catalog}
-                      chosen={answers[key]}
-                      profile={profile}
-                      resetting={resetting}
-                      onSelect={onSelect}
-                      onReset={onReset}
-                    />
-                  ),
-                )}
-              </BrainSection>
-            );
-          })}
+          <BrainQuestions catalog={catalog} data={questionData} actions={actions} answered={answered} />
 
           {hasScoringPanel && (
+            // brain section is a generic section component used to group related questions
             <BrainSection
-              step={BRAIN_SECTIONS.length + 1}
+              step={SCORING_SECTION_STEP}
               title="Scoring weights (KSCR)"
               completed
               statusLabel="Auto-balances to 100%"

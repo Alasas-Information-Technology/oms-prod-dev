@@ -40,6 +40,9 @@ import { FloatingSuggestionsPanel } from './FloatingSuggestionsPanel';
 import styles from './RequestEditor.module.css';
 import { BrainScoringWeights, ScoringWeights } from './ScoringWeights';
 import { StepNeed } from './StepNeed';
+import { NeedRoleSection } from './steps/NeedRoleSection';
+import { NeedDescriptionSection } from './steps/NeedDescriptionSection';
+import { NeedHeadcountRouteSection } from './steps/NeedHeadcountRouteSection';
 import { StepReview } from './StepReview';
 import { WizardRail, WIZARD_STEPS } from './WizardRail';
 import { WizardToolbar } from './WizardToolbar';
@@ -891,6 +894,19 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const brainWeightIssue = state.brainIssues.find(({ question }) => question === 'scoring');
 
+  const descriptionComplete = Boolean(
+    state.jobFamilyId && (
+      !jd || jd.standard || jd.additionalMinChars === 0 ||
+      state.jdAdditionalText.trim().length >= jd.additionalMinChars
+    ),
+  );
+  const needCompletedChecks = [
+    state.jobFamilyId,
+    state.salaryGradeId,
+    descriptionComplete,
+    state.preferredRouteCode,
+  ].filter(Boolean).length;
+
   return (
     <div className="flex min-h-screen flex-col justify-between">
       <div className="mx-auto w-full max-w-360 space-y-5 px-4 py-4 sm:px-6 sm:py-6 pb-28">
@@ -939,56 +955,58 @@ export function Wizard({ initialDraftId }: WizardProps) {
             {state.presetError && <p role="alert" className="text-sm text-destructive">{state.presetError}</p>}
 
             {state.step === 1 && (
-              <StepNeed
-                catalog={catalog}
-                data={{
-                  designation: state.designation,
-                  profile: state.jobProfile,
-                  resetting: state.presetPending,
-                  jobFamilyId: state.jobFamilyId,
-                  functionalAreaSource: state.functionalAreaSource,
-                  jobFamilies,
-                  jobFamiliesLoading,
-                  familyWeightNotice: state.familyWeightNotice,
-                  jobFamiliesNoneText,
-                  jobProfiles,
-                  jobProfilesLoading,
-                  jobProfilesNoneText,
-                  salaryGradeId: state.salaryGradeId,
-                  jobProfileSource: state.jobProfileSource,
-                  oldDraftProfilePrompt: state.oldDraftProfilePrompt,
-                  jd,
-                  jdLoading,
-                  jdError,
-                  jdAdditionalText: state.jdAdditionalText,
-                  jdNote: state.jdNote,
-                  clearedRouteNotice: state.clearedRouteNotice,
-                  step1Error: state.step1Error,
-                  resources: state.resources,
-                  preferredRouteCode: state.preferredRouteCode,
-                  suggestedCount: state.suggestedCount,
-                  countTouched: state.countTouched,
-                }}
-                actions={{
-                  onPickDesignation: handlePickDesignation,
-                  onPickJobProfile: state.presetPending ? undefined : handlePickJobProfile,
-                  onJobFamilyChange: handleJobFamilyChange,
-                  onRetryJd: retryJd,
-                  onReset: handleResetPreset,
-                  onJdAdditionalChange: (text) => {
+              <StepNeed completedChecks={needCompletedChecks}>
+                <NeedRoleSection
+                  designation={state.designation}
+                  profile={state.jobProfile}
+                  resetting={state.presetPending}
+                  jobFamilyId={state.jobFamilyId}
+                  functionalAreaSource={state.functionalAreaSource}
+                  jobFamilies={jobFamilies}
+                  jobFamiliesLoading={jobFamiliesLoading}
+                  familyWeightNotice={state.familyWeightNotice}
+                  jobFamiliesNoneText={jobFamiliesNoneText}
+                  jobProfiles={jobProfiles}
+                  jobProfilesLoading={jobProfilesLoading}
+                  jobProfilesNoneText={jobProfilesNoneText}
+                  salaryGradeId={state.salaryGradeId}
+                  jobProfileSource={state.jobProfileSource}
+                  oldDraftProfilePrompt={state.oldDraftProfilePrompt}
+                  step1Error={state.step1Error}
+                  onPickDesignation={handlePickDesignation}
+                  onPickJobProfile={state.presetPending ? undefined : handlePickJobProfile}
+                  onJobFamilyChange={handleJobFamilyChange}
+                  onReset={handleResetPreset}
+                />
+                <NeedDescriptionSection
+                  completed={descriptionComplete}
+                  jd={jd}
+                  jdLoading={jdLoading}
+                  jdError={jdError}
+                  jdAdditionalText={state.jdAdditionalText}
+                  jdNote={state.jdNote}
+                  onRetryJd={retryJd}
+                  onJdAdditionalChange={(text) => {
                     dispatch({ type: 'CHANGE_JD_TEXT', text });
                     scheduleSave();
-                  },
-                  onResourcesChange: (value) => {
+                  }}
+                />
+                <NeedHeadcountRouteSection
+                  limits={catalog.limits}
+                  routes={catalog.routes}
+                  disabledRoutes={catalog.disabledRoutes}
+                  resources={state.resources}
+                  preferredRouteCode={state.preferredRouteCode}
+                  onResourcesChange={(value) => {
                     dispatch({ type: 'CHANGE_RESOURCES', value });
                     scheduleSave();
-                  },
-                  onPreferredRouteChange: (routeCode) => {
+                  }}
+                  onPreferredRouteChange={(routeCode) => {
                     dispatch({ type: 'CHANGE_ROUTE', routeCode });
                     scheduleSave();
-                  },
-                }}
-              />
+                  }}
+                />
+              </StepNeed>
             )}
 
             {state.step === 2 && (

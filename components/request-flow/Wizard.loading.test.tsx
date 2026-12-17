@@ -39,10 +39,6 @@ vi.mock('@/lib/request-flow/api', async (original) => ({
 vi.mock('@/components/ui/ai-orb', () => ({ default: () => null, AiOrb: () => null }));
 vi.mock('./FloatingSuggestionsPanel', () => ({ FloatingSuggestionsPanel: () => null }));
 vi.mock('../ui/sidebarinsetloader', () => ({ default: () => null }));
-vi.mock('./StepNeed', () => ({
-  StepNeed: ({ actions }: { actions: { onJdAdditionalChange: (value: string) => void } }) =>
-    <button onClick={() => actions.onJdAdditionalChange('Updated need')}>Change need</button>,
-}));
 vi.mock('./StepReview', () => ({
   StepReview: ({
     data,
@@ -107,7 +103,7 @@ it('persists edits made before returning to Review', async () => {
   await screen.findByText('Review loaded');
 
   fireEvent.click(screen.getByRole('button', { name: 'Edit need' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Change need' }));
+  fireEvent.change(screen.getByTestId('jd-additional-input'), { target: { value: 'Updated need' } });
   fireEvent.click(screen.getByRole('button', { name: 'Update and return to Review' }));
   await waitFor(() => expect(api.validateDraft).toHaveBeenCalledTimes(2));
 
@@ -164,14 +160,14 @@ it('cancels both Budget reads when the user goes back to Brain', async () => {
 it('chains autosave versions across step moves and avoids duplicate extract calls', async () => {
   api.getRequestPage.mockResolvedValue({ ...draft, wizardStep: 1, jdAdditionalText: 'Need a cloud engineer' });
   render(<Wizard initialDraftId={draft.id} />);
-  await screen.findByRole('button', { name: 'Change need' });
+  await screen.findByTestId('jd-additional-input');
 
   await waitFor(() => expect(api.extractSuggestions).toHaveBeenCalledTimes(1));
 
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   await screen.findByText('Brain step');
   fireEvent.click(screen.getByRole('button', { name: /^Back$/ }));
-  await screen.findByRole('button', { name: 'Change need' });
+  await screen.findByTestId('jd-additional-input');
 
   // First navigation save sent version 1; the second must chain version 2.
   await waitFor(() => expect(api.autosaveDraft).toHaveBeenCalledTimes(2));

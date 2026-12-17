@@ -3,18 +3,27 @@
 import { Icon } from '@iconify/react';
 import { cn } from '@/lib/utils';
 
+export interface BrainNeedSummary {
+  roleName?: string | null;
+  resources?: number;
+  routeName?: string | null;
+}
+
 interface BrainHeaderProps {
   answeredCount: number;
   totalQuestions: number;
-  summaryParts: string[];
+  summary?: BrainNeedSummary;
 }
 
 /** Step 2 header banner showing the Step 1 context pill and 7-question completion bar. */
 export function BrainHeader({
   answeredCount,
   totalQuestions,
-  summaryParts,
+  summary,
 }: BrainHeaderProps) {
+  const resources = summary?.resources;
+  const headcount = resources == null ? null : `${resources} ${resources === 1 ? 'person' : 'people'}`;
+  const summaryParts = [summary?.roleName, headcount, summary?.routeName].filter(Boolean);
   const allDone = answeredCount === totalQuestions;
 
   return (

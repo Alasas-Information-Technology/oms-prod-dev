@@ -1,10 +1,9 @@
 "use client";
 
-import { Search } from 'lucide-react';
 import { ChoiceCard } from '@/components/oms/requests/ui/ChoiceCard';
-import { Input } from '@/components/ui/input';
+import { CardRadioSearch } from './CardRadioSearch';
 import styles from './RequestEditor.module.css';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useState } from 'react';
 
 export interface CardOption {
   value: string;
@@ -51,6 +50,39 @@ interface CardRadioGroupProps {
   renderOption?: (option: CardOption, state: CardOptionRenderState) => React.ReactNode;
 }
 
+const GRID_COLUMNS = {
+  two: 'grid-cols-1 sm:grid-cols-2',
+  three: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+  four: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+};
+
+function nextEnabledIndex(options: CardOption[], start: number, direction: 1 | -1) {
+  const count = options.length;
+  let index = start;
+  for (let visited = 0; visited < count; visited++) {
+    index = (index + direction + count) % count;
+    if (!options[index].disabled) return index;
+  }
+  return -1;
+}
+
+function navigationIndex(key: string, options: CardOption[], index: number) {
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return nextEnabledIndex(options, index, 1);
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return nextEnabledIndex(options, index, -1);
+    case 'Home':
+      return nextEnabledIndex(options, options.length - 1, 1);
+    case 'End':
+      return nextEnabledIndex(options, 0, -1);
+    default:
+      return null;
+  }
+}
+
 /**
  * A radio group of cards. Arrow keys move the focus inside the group, Space or
  * Enter selects the focused card (spec W11).
@@ -79,95 +111,41 @@ export function CardRadioGroup({
   const current = searchable ? catalogOptions.find(({ value }) => value === selected) : undefined;
   const selectedIndex = options.findIndex((option) => option.value === selected);
   const [focusIndex, setFocusIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
-  const groupRef = useRef<HTMLDivElement | null>(null);
+  const activeIndex = selectedIndex >= 0 ? selectedIndex : Math.max(0, Math.min(focusIndex, options.length - 1));
 
-  const activeIndex = selectedIndex >= 0 ? selectedIndex : Math.min(focusIndex, options.length - 1);
-  const gridClass =
-    columns === 'four'
-      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
-      : columns === 'three'
-        ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-        : 'grid-cols-1 sm:grid-cols-2';
+  function handleGroupKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const radio = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[role="radio"]');
+    if (!radio) return;
+    const radios = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    const index = radios.indexOf(radio);
+    if (index < 0 || options.length === 0) return;
 
-  const handleGroupKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const radio = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[role="radio"]');
-      if (!radio || !groupRef.current) return;
-      const radios = Array.from(groupRef.current.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
-      const index = radios.indexOf(radio);
-      if (index < 0 || options.length === 0) return;
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      if (!options[index]?.disabled) onSelect(options[index].value);
+      return;
+    }
 
-      if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
-        let idx = (index + step + options.length) % options.length;
-        for (let i = 0; i < options.length; i++) {
-          if (!options[idx]?.disabled) {
-            setFocusIndex(idx);
-            radios[idx]?.focus();
-            return;
-          }
-          idx = (idx + step + options.length) % options.length;
-        }
-        return;
-      }
-      if (event.key === 'Home') {
-        event.preventDefault();
-        const firstEnabled = options.findIndex((o) => !o.disabled);
-        if (firstEnabled >= 0) {
-          setFocusIndex(firstEnabled);
-          radios[firstEnabled]?.focus();
-        }
-        return;
-      }
-      if (event.key === 'End') {
-        event.preventDefault();
-        for (let i = options.length - 1; i >= 0; i--) {
-          if (!options[i]?.disabled) {
-            setFocusIndex(i);
-            radios[i]?.focus();
-            return;
-          }
-        }
-        return;
-      }
-      if (event.key === ' ' || event.key === 'Enter') {
-        event.preventDefault();
-        if (!options[index]?.disabled) onSelect(options[index].value);
-      }
-    },
-    [onSelect, options],
-  );
+    const nextIndex = navigationIndex(event.key, options, index);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    if (nextIndex < 0) return;
+    setFocusIndex(nextIndex);
+    radios[nextIndex]?.focus();
+  }
 
   return (
     <>
       {searchable && (
-        searchLayout === 'minimal' ? (
-          <div className="relative min-w-0 mb-2.5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label={`Search ${ariaLabel.toLowerCase()} options`}
-              placeholder={`Search ${ariaLabel.toLowerCase()} options`}
-              className="min-h-10 pl-9 bg-card text-sm"
-            />
-          </div>
-        ) : (
-          <div className={styles.catalogTools}>
-            <div className="relative min-w-0">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                aria-label={`Search ${ariaLabel.toLowerCase()} options`}
-                placeholder={`Search ${ariaLabel.toLowerCase()} options`} className="min-h-11 pl-9" />
-            </div>
-            <div className={styles.catalogMeta}>
-              <span role="status">{search ? `${options.length} of ${catalogOptions.length}` : options.length} options</span>
-              {current && <span>Selected: <strong>{current.label}</strong></span>}
-            </div>
-          </div>
-        )
+        <CardRadioSearch
+          ariaLabel={ariaLabel}
+          query={query}
+          onQueryChange={setQuery}
+          layout={searchLayout}
+          matchCount={options.length}
+          optionCount={catalogOptions.length}
+          selectedLabel={current?.label}
+        />
       )}
       {browseCatalog && options.length === 0 ? (
         <p className={searchLayout === 'minimal' ? 'text-xs text-muted-foreground' : styles.catalogEmpty}>
@@ -175,12 +153,11 @@ export function CardRadioGroup({
         </p>
       ) : (
         <div
-          ref={groupRef}
           role="radiogroup"
           aria-label={ariaLabel}
           data-testid={testId}
           onKeyDown={handleGroupKeyDown}
-          className={gridClassName ?? (treatment ? styles.options : `grid ${gridClass} gap-3`)}
+          className={gridClassName ?? (treatment ? styles.options : `grid ${GRID_COLUMNS[columns]} gap-3`)}
           data-treatment={searchable ? "rows" : treatment}
           data-catalog-list={searchable || undefined}
         >
@@ -194,7 +171,7 @@ export function CardRadioGroup({
               'aria-disabled': isDisabled ? true : undefined,
               id: `${idPrefix}-${option.value || 'none'}`,
               'data-testid': option.testId,
-              tabIndex: isDisabled ? -1 : index === (activeIndex < 0 ? 0 : activeIndex) ? 0 : -1,
+              tabIndex: !isDisabled && index === activeIndex ? 0 : -1,
               onFocus: () => {
                 if (!isDisabled) setFocusIndex(index);
               },

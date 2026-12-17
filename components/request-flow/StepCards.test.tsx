@@ -101,6 +101,44 @@ describe('StepCards (Step 2 - The Brain)', () => {
     expect(screen.getByTestId('unavailable-note-speed')).toBeTruthy();
   });
 
+  it('wires profile resets and selections to the answer owned by each question', () => {
+    const onReset = vi.fn();
+    const onSelect = vi.fn();
+
+    render(
+      <StepCards
+        catalog={makeCatalog()}
+        data={{
+          answers: emptyAnswers(),
+          durationValue: null,
+          durationUnit: null,
+          profile: {
+            salaryGradeId: 'SG1',
+            profileCode: null,
+            profileName: null,
+            changed: ['LEVEL', 'LOCATION'],
+          },
+        }}
+        actions={{ onSelect, onDurationChange: vi.fn(), onReset }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Level' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Location' }));
+    expect(onReset.mock.calls).toEqual([['LEVEL'], ['LOCATION']]);
+
+    fireEvent.click(screen.getByTestId('option-card-location-dep-1'));
+    fireEvent.click(screen.getByTestId('option-card-speed-STD'));
+    fireEvent.click(screen.getByTestId('option-card-hours-FT'));
+    fireEvent.click(screen.getByTestId('option-card-situation-NEW'));
+    expect(onSelect.mock.calls).toEqual([
+      ['location', 'dep-1', 'On-site'],
+      ['speed', 'STD', 'Standard'],
+      ['hours', 'FT', 'Full time'],
+      ['situation', 'NEW', 'New need'],
+    ]);
+  });
+
   it('supports WEEK duration suggestion without falsely selecting a matching MONTH stop', () => {
     const onDurationChange = vi.fn();
 
