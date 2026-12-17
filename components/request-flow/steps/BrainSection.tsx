@@ -7,8 +7,9 @@ interface BrainSectionProps {
   step: number;
   title: string;
   statusLabel: string;
+  bgHighliteClass?: string;
   completed?: boolean;
-  highlighted?: boolean;
+  borderHighliteClass?: string;
   bodyClassName?: string;
   children: React.ReactNode;
 }
@@ -18,8 +19,9 @@ export function BrainSection({
   step,
   title,
   statusLabel,
+  bgHighliteClass,
   completed = false,
-  highlighted = false,
+  borderHighliteClass,
   bodyClassName,
   children,
 }: BrainSectionProps) {
@@ -27,14 +29,14 @@ export function BrainSection({
     <section
       aria-labelledby={`brain-section-${step}`}
       className={cn(
-        'w-full overflow-hidden rounded-2xl border bg-surface',
-        highlighted ? 'border-primary/75' : 'border-border',
+        'w-full overflow-hidden rounded-2xl border bg-surface group border-border',
+        borderHighliteClass
       )}
     >
       <div
         className={cn(
-          'flex w-full min-w-0 items-center justify-between gap-2 border-b p-3.5 sm:p-4 lg:p-5',
-          highlighted ? 'bg-primary/10 border-primary/75' : 'bg-surface/40 border-border',
+          'flex w-full min-w-0 items-center justify-between gap-2 border-b border-border p-3.5 sm:p-4 lg:p-5',
+          bgHighliteClass
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -60,7 +62,7 @@ export function BrainSection({
 
       <div
         className={cn(
-          'flex w-full flex-col gap-6 divide-y divide-border/60 p-3.5 sm:p-4 lg:p-5 [&>section:not(:first-child)]:pt-5',
+          'flex w-full flex-col gap-5 divide-y divide-border/60 p-3.5 sm:p-4 lg:p-5 [&>section:not(:first-child)]:pt-5',
           bodyClassName,
         )}
       >

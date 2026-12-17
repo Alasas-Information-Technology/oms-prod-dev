@@ -28,7 +28,7 @@ export function DurationSlider({ stops, value, onChange }: DurationSliderProps) 
   const maxMonths = months[months.length - 1]?.value || 24;
 
   return (
-    <div className="@container space-y-3" data-testid="duration-slider-block">
+    <div className="@container space-y-3 " data-testid="duration-slider-block">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold tabular-nums" data-testid="duration-slider-value">
           {months[selected]?.label ?? 'Not set'}
@@ -45,7 +45,7 @@ export function DurationSlider({ stops, value, onChange }: DurationSliderProps) 
               </label>
             ))}
           </RadioGroup>
-          <div className="hidden @[360px]:block space-y-2.5">
+          <div className="hidden @[360px]:block space-y-2.5 bg-accent/5 p-3 rounded-2xl border border-accent/20">
             <div
               role="radiogroup"
               aria-label="Engagement period"
@@ -67,8 +67,8 @@ export function DurationSlider({ stops, value, onChange }: DurationSliderProps) 
                     className={cn(
                       'flex min-h-11 flex-col justify-between rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer',
                       isSelected
-                        ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                        : 'border-border bg-card hover:bg-muted/40',
+                        ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                        : 'border-accent/20 bg-card hover:bg-muted/40',
                     )}
                   >
                     <span className="text-[10px] font-medium text-muted-foreground">
@@ -81,7 +81,7 @@ export function DurationSlider({ stops, value, onChange }: DurationSliderProps) 
                       <span
                         className={cn(
                           'block h-full rounded-full transition-colors',
-                          isSelected ? 'bg-primary' : 'bg-primary/45',
+                          isSelected ? 'bg-accent' : 'bg-accent/70',
                         )}
                         style={{ width: `${fillPct}%` }}
                       />
@@ -90,7 +90,7 @@ export function DurationSlider({ stops, value, onChange }: DurationSliderProps) 
                 );
               })}
             </div>
-            <input
+            {/* <input
               type="range"
               min={0}
               max={months.length - 1}
@@ -101,7 +101,7 @@ export function DurationSlider({ stops, value, onChange }: DurationSliderProps) 
               aria-label="Engagement period"
               aria-valuetext={months[selected]?.label ?? 'Not set'}
               className="h-6 w-full accent-primary cursor-pointer"
-            />
+            /> */}
           </div>
         </>
       )}

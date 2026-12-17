@@ -88,7 +88,7 @@ export function ChoiceCard({
       className={cn(
         "relative flex flex-col items-start p-4 border rounded-xl text-left transition-all min-h-[44px]",
         selected
-          ? "border-primary bg-primary/20 ring-1 ring-primary/25 shadow-[0_0_15px_color-mix(in_oklab,#18e6e4_60%,transparent)]"
+          ? "border-primary bg-primary/20 ring-1 ring-primary/25 shadow-[0_0_15px_color-mix(in_oklab,#18e6e4_40%,transparent)]"
           : "border-primary/30 bg-primary/5 hover:bg-muted/30 hover:border-primary/50",
         disabled && "opacity-60 cursor-not-allowed bg-muted/40",
         "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none",

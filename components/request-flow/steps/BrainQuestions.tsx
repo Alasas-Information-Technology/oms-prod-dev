@@ -9,6 +9,7 @@ import { LocationQuestion } from './LocationQuestion';
 import { SituationQuestion } from './SituationQuestion';
 import { SpeedQuestion } from './SpeedQuestion';
 import { WorkTypeQuestion } from './WorkTypeQuestion';
+import { cn } from '@/lib/utils';
 
 export const SCORING_SECTION_STEP = 4;
 
@@ -49,30 +50,33 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
       <BrainSection
         step={1}
         title="Work Scope & Profile Defaults"
-        highlighted
-        {...sectionProgress(answered, ['workType', 'level', 'location'])}
+        bgHighliteClass='border-primary/75 bg-primary/10'
+        borderHighliteClass = ' border-primary/75'
+      {...sectionProgress(answered, ['workType', 'level', 'location'])}
       >
-        <WorkTypeQuestion catalog={catalog} chosen={answers.workType} onSelect={onSelect} />
-        <LevelQuestion
-          catalog={catalog}
-          chosen={answers.level}
-          onSelect={onSelect}
-          profile={profile}
-          resetting={resetting}
-          onReset={onReset}
-        />
-        <LocationQuestion
-          catalog={catalog}
-          chosen={answers.location}
-          onSelect={onSelect}
-          profile={profile}
-          resetting={resetting}
-          onReset={onReset}
-        />
-      </BrainSection>
+      <WorkTypeQuestion catalog={catalog} chosen={answers.workType} onSelect={onSelect} />
+      <LevelQuestion
+        catalog={catalog}
+        chosen={answers.level}
+        onSelect={onSelect}
+        profile={profile}
+        resetting={resetting}
+        onReset={onReset}
+      />
+      <LocationQuestion
+        catalog={catalog}
+        chosen={answers.location}
+        onSelect={onSelect}
+        profile={profile}
+        resetting={resetting}
+        onReset={onReset}
+      />
+    </BrainSection >
       <BrainSection
         step={2}
         title="Timing & Schedule"
+         bgHighliteClass='border-secondary/30 bg-secondary/10'
+        borderHighliteClass = ' border-secondary/30'
         {...sectionProgress(answered, ['speed', 'hours'])}
       >
         <SpeedQuestion catalog={catalog} chosen={answers.speed} onSelect={onSelect} />
@@ -81,6 +85,8 @@ export function BrainQuestions({ catalog, data, actions, answered }: {
       <BrainSection
         step={3}
         title="Context & Engagement Period"
+         bgHighliteClass='border-accent/30 bg-accent/10'
+        borderHighliteClass = ' border-secondary/30'
         {...sectionProgress(answered, ['situation', 'duration'])}
       >
         <SituationQuestion catalog={catalog} chosen={answers.situation} onSelect={onSelect} />

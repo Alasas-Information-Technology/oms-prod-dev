@@ -1,6 +1,7 @@
 import { ProfilePreset } from '../ProfilePreset';
 import { BrainOptionDetails } from './BrainOptionCard';
 import { BrainChoiceQuestion, type PresetChoiceAnswerProps } from './BrainChoiceQuestion';
+import { cn } from '@/lib/utils';
 
 export function LevelQuestion({ profile, resetting, onReset, ...answer }: PresetChoiceAnswerProps) {
   return (
@@ -16,7 +17,17 @@ export function LevelQuestion({ profile, resetting, onReset, ...answer }: Preset
           {optionCount} available
         </span>
       )}
-      renderOption={(option, { selected }) => <BrainOptionDetails option={option} selected={selected} />}
+      renderOption={(option, { selected }) => 
+      <BrainOptionDetails 
+      option={option} 
+      selected={selected} 
+      icon={
+        <span className={cn('h-full w-3 rounded-2xl',selected ? 'bg-primary/75' : 'bg-primary/30')}
+         
+        />
+      }
+      />
+    }
     />
   );
 }
