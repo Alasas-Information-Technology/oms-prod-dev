@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -99,6 +99,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const resumedReviewPageRef = useRef<RequestPage | null>(null);
   const initialPagePromiseRef = useRef<{ id: string; promise: Promise<RequestPage> } | null>(null);
 
+  const [draftScoringTotal, setDraftScoringTotal] = useState<Record<string, number>>({});
   const isReady = Boolean(catalog && !state.initialLoading && state.draftId);
   const weightsBusy = Object.values(state.weightWork).some(Boolean);
 
@@ -557,7 +558,10 @@ export function Wizard({ initialDraftId }: WizardProps) {
   }
 
   async function handleContinue() {
-    if (!currentStepValid) {
+    if (
+      !currentStepValid ||
+      (state.step === 2 && Boolean(weightsBusy || state.brainValidating || brainWeightIssue || hasInvalidScoringTotal))
+    ) {
       if (state.step === 1 && allProblems[0]) {
         dispatch({ type: 'SET_STEP1_ERROR', message: allProblems[0].message });
       }
@@ -892,6 +896,16 @@ export function Wizard({ initialDraftId }: WizardProps) {
       ? `${state.durationValue} ${state.durationUnit === 'WEEK' ? (state.durationValue === 1 ? 'wk' : 'wks') : (state.durationValue === 1 ? 'mo' : 'mos')}`
       : null;
 
+  const hasInvalidScoringTotal = state.scoringLines.some((line) => {
+    if (!line.scoring || line.scoring.state === 'FAMILY_NOT_SET') return false;
+    const total = draftScoringTotal[line.lineId] ?? line.scoring.totalPct;
+    return line.scoring.state === 'TOTAL_NOT_100' || Math.abs(total - 100) > 0.01;
+  });
+  const firstScoringLine = state.scoringLines.find((line) => line.scoring && line.scoring.state !== 'FAMILY_NOT_SET');
+  const activeScoringTotal = firstScoringLine?.scoring
+    ? (draftScoringTotal[firstScoringLine.lineId] ?? firstScoringLine.scoring.totalPct)
+    : null;
+
   const brainWeightIssue = state.brainIssues.find(({ question }) => question === 'scoring');
 
   const descriptionComplete = Boolean(
@@ -1019,6 +1033,13 @@ export function Wizard({ initialDraftId }: WizardProps) {
                   durationResetNotice: state.durationResetNotice,
                   durationSuggestion,
                   durationIssue: state.brainIssues.find(({ question }) => question === 'duration')?.message,
+                  scoringSummary:
+                    activeScoringTotal != null
+                      ? {
+                          totalPct: activeScoringTotal,
+                          balanced: Math.abs(activeScoringTotal - 100) < 0.01,
+                        }
+                      : null,
                   scoringPanel: state.scoringLines.map(
                     (line) =>
                       line.scoring && (
@@ -1031,6 +1052,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
                             lineId: line.lineId,
                             issues: state.brainIssues,
                             onBusy: (busy) => handleWeightBusy(line.lineId, busy),
+                            onDraftTotalChange: (totalPct) =>
+                              setDraftScoringTotal((prev) => ({ ...prev, [line.lineId]: totalPct })),
                             onSaved: (scoring) => handleWeightsSaved(line.lineId, scoring),
                           }}
                         />
@@ -1181,7 +1204,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
         continueDisabled={
           state.step === 4
             ? adviceDisabled
-            : !currentStepValid || (state.step === 2 && Boolean(weightsBusy || state.brainValidating || brainWeightIssue))
+            : !currentStepValid || (state.step === 2 && Boolean(weightsBusy || state.brainValidating || brainWeightIssue || hasInvalidScoringTotal))
         }
         continueLabel={state.step === 4 ? 'Get FLEXIS advice' : state.returnToReview ? 'Update and return to Review' : 'Continue'}
         validationMessage={state.step === 4 ? adviceBlocker : allProblems[0]?.message}

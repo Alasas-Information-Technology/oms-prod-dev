@@ -11,6 +11,8 @@ interface BrainSectionProps {
   completed?: boolean;
   borderHighliteClass?: string;
   bodyClassName?: string;
+  headerVariant?: 'default' | 'dark';
+  statusBadgeClassName?: string;
   children: React.ReactNode;
 }
 
@@ -23,20 +25,25 @@ export function BrainSection({
   completed = false,
   borderHighliteClass,
   bodyClassName,
+  headerVariant = 'default',
+  statusBadgeClassName,
   children,
 }: BrainSectionProps) {
+  const isDarkHeader = headerVariant === 'dark';
+
   return (
     <section
       aria-labelledby={`brain-section-${step}`}
       className={cn(
         'w-full overflow-hidden rounded-2xl border bg-surface group border-border',
-        borderHighliteClass
+        borderHighliteClass,
       )}
     >
       <div
         className={cn(
           'flex w-full min-w-0 items-center justify-between gap-2 border-b border-border p-3.5 sm:p-4 lg:p-5',
-          bgHighliteClass
+          isDarkHeader && 'bg-secondary border-secondary text-white dark:border-border',
+          bgHighliteClass,
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -46,16 +53,27 @@ export function BrainSection({
               'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors',
               completed
                 ? 'bg-primary text-secondary ring-2 ring-primary/25'
-                : 'border border-border bg-muted text-muted-foreground',
+                : isDarkHeader
+                  ? 'border border-white/25 bg-white/10 text-white'
+                  : 'border border-border bg-muted text-muted-foreground',
             )}
           >
             {step}
           </span>
-          <h2 id={`brain-section-${step}`} className="truncate font-medium text-sm">
+          <h2
+            id={`brain-section-${step}`}
+            className={cn('truncate font-medium text-sm', isDarkHeader && 'text-white')}
+          >
             {title}
           </h2>
         </div>
-        <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+        <span
+          className={cn(
+            'shrink-0 text-xs font-medium tabular-nums',
+            isDarkHeader ? 'text-white/85' : 'text-muted-foreground',
+            statusBadgeClassName,
+          )}
+        >
           {statusLabel}
         </span>
       </div>

@@ -16,6 +16,10 @@ import { BrainSection } from './steps/BrainSection';
 
 export interface StepCardsData extends BrainQuestionData {
   scoringPanel?: React.ReactNode;
+  scoringSummary?: {
+    totalPct: number;
+    balanced: boolean;
+  } | null;
   validationIssues?: { question: string; message: string }[];
   step1Summary?: BrainNeedSummary;
 }
@@ -30,9 +34,15 @@ export interface StepCardsProps {
 
 /** Step 2 ("The Brain"): captures the 7 operational parameters + KSCR scoring weights. */
 export function StepCards({ catalog, data, actions }: StepCardsProps) {
-  const { scoringPanel, validationIssues = [], step1Summary, ...questionData } = data;
+  const { scoringPanel, scoringSummary, validationIssues = [], step1Summary, ...questionData } = data;
   const answered = answeredBrainQuestions(BRAIN_QUESTIONS, questionData);
   const hasScoringPanel = React.Children.toArray(scoringPanel).length > 0;
+  const isScoringBalanced = scoringSummary ? scoringSummary.balanced : true;
+  const scoringStatusLabel = scoringSummary
+    ? scoringSummary.balanced
+      ? '100% balanced'
+      : `Total ${scoringSummary.totalPct}%`
+    : '100% balanced';
 
   return (
     <StepCard
@@ -48,13 +58,18 @@ export function StepCards({ catalog, data, actions }: StepCardsProps) {
           <BrainQuestions catalog={catalog} data={questionData} actions={actions} answered={answered} />
 
           {hasScoringPanel && (
-            // brain section is a generic section component used to group related questions
             <BrainSection
               step={SCORING_SECTION_STEP}
               title="Scoring weights (KSCR)"
-              completed
-              statusLabel="Auto-balances to 100%"
-              bodyClassName="gap-4 divide-y-0"
+              headerVariant="dark"
+              completed={isScoringBalanced}
+              statusLabel={scoringStatusLabel}
+              statusBadgeClassName={
+                isScoringBalanced
+                  ? 'rounded-full bg-primary px-3 py-1 font-semibold text-secondary'
+                  : 'rounded-full bg-destructive px-3 py-1 font-semibold text-destructive-foreground'
+              }
+              bodyClassName="gap-4 divide-y-0 p-3.5 sm:p-4 lg:p-5"
             >
               {scoringPanel}
             </BrainSection>
