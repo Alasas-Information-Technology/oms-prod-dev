@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/app/dashboard', destination: '/app', permanent: false },
+      { source: '/app/user-dashboard', destination: '/app', permanent: true },
+      { source: '/app/my-profile', destination: '/app/me', permanent: true },
+      { source: '/app/my-docs', destination: '/app/me', permanent: false },
+      { source: '/app/attendance', destination: '/app/me/attendance', permanent: true },
+      { source: '/app/leave', destination: '/app/me/leave', permanent: true },
+      { source: '/app/work-management', destination: '/app/me/work-reports', permanent: true },
+      { source: '/app/work-management/add', destination: '/app/me/work-reports', permanent: true },
+      { source: '/app/profile', destination: '/app/me/security', permanent: true },
       { source: '/users', destination: '/app/administration/users', permanent: true },
       { source: '/users/new', destination: '/app/employees/new', permanent: true },
       { source: '/users/vendors', destination: '/app/administration/users?type=vendor', permanent: true },

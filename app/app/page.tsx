@@ -1,5 +1,6 @@
-import DashboardPage from "@/app/app/dashboard/page";
+import UserDashboardPage from "@/components/oms/dashboard/UserDashboardPage";
+import { employeeAudience } from "@/lib/navigation/employee-access.server";
 
-export default function Page() {
-  return <DashboardPage />;
+export default async function Home() {
+  return <UserDashboardPage outsourced={await employeeAudience() === "OUTSOURCED"} />;
 }

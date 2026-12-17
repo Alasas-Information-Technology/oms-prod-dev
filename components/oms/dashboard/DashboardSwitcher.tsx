@@ -15,10 +15,10 @@ export type DashboardView =
   | "requestor"
   | "section-head"
   | "department-head"
-  | "hr"
-  | "vp";
+  | "hr";
 
 interface DashboardSwitcherProps {
+  views: DashboardView[];
   value: DashboardView;
   onChange: (value: DashboardView) => void;
 }
@@ -26,49 +26,39 @@ interface DashboardSwitcherProps {
 const DASHBOARD_VIEWS: {
   value: DashboardView;
   label: string;
-  available: boolean;
 }[] = [
   {
     value: "outsource-team",
     label: "Outsource Team",
-    available: true,
   },
   {
     value: "requestor",
     label: "Requestor",
-    available: true,
   },
   {
     value: "section-head",
     label: "Section Head",
-    available: true,
   },
   {
     value: "department-head",
     label: "Department Head",
-    available: true,
   },
   {
     value: "hr",
     label: "HR",
-    available: true,
-  },
-  {
-    value: "vp",
-    label: "VP",
-    available: false,
   },
 ];
 
 export function DashboardSwitcher({
   value,
+  views,
   onChange,
 }: DashboardSwitcherProps) {
   function handleChange(nextValue: string) {
     const selected = DASHBOARD_VIEWS.find(
       (view) =>
         view.value === nextValue &&
-        view.available,
+        views.includes(view.value),
     );
 
     if (selected) {
@@ -104,11 +94,10 @@ export function DashboardSwitcher({
         className="min-w-[210px] rounded-lg"
       >
 
-        {DASHBOARD_VIEWS.map((view) => (
+        {DASHBOARD_VIEWS.filter(view => views.includes(view.value)).map((view) => (
           <SelectItem
             key={view.value}
             value={view.value}
-            disabled={!view.available}
             className="cursor-pointer text-sm"
           >
             {view.label}

@@ -19,6 +19,7 @@ export interface EmployeeDetailRailProps {
   hasVersions?: boolean;
   versionNo?: number | null;
   canViewHistory?: boolean;
+  hideDocuments?: boolean;
   className?: string;
 
 
@@ -53,12 +54,14 @@ export function EmployeeDetailRail({
   hasVersions = false,
   versionNo,
   canViewHistory = true,
+  hideDocuments = false,
   className,
 }: EmployeeDetailRailProps) {
   const { completedCount, totalCount, percentage, remainingCount, tabs } = completeness;
 
   // Filter out History if no permission or versioning not supported
   const visibleItems = NAV_ITEMS.filter((item) => {
+    if (hideDocuments && item.key === 'documents') return false;
     if (item.key === 'history') {
       return canViewHistory && hasVersions;
     }

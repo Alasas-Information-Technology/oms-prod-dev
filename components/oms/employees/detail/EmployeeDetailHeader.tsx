@@ -78,13 +78,7 @@ export function EmployeeDetailHeader({
   const { data: documentRequirements = [] } = useRequirements(id || undefined);
 
   // Mandatory document requirement warnings for header chip
-  const reqList: any[] = Array.isArray(documentRequirements)
-    ? documentRequirements
-    : Array.isArray((documentRequirements as any)?.requirements)
-      ? (documentRequirements as any).requirements
-      : [];
-
-  const urgentDocReq = reqList.find(
+  const urgentDocReq = documentRequirements.find(
     (r) =>
       r.requirementLevel === 'MANDATORY' &&
       (r.state === 'EXPIRED' || r.state === 'EXPIRING')
@@ -164,7 +158,7 @@ export function EmployeeDetailHeader({
           <AvatarUploader
             employeeId={id}
             fullName={fullName}
-            currentPhotoVersion={root.photoVersion || (root as any).photoFileId || fields.photoVersion}
+            currentPhotoVersion={String(root.photoVersion || root.photoFileId || fields.photoVersion || "") || null}
             currentPhotoUrl={photoUrl}
             canEdit={canEdit && !isArchived && isCurrentVersion}
             mode="edit"
@@ -173,7 +167,7 @@ export function EmployeeDetailHeader({
           />
 
           <div className={styles.profileSummary}>
-            <h1 className={styles.profileName}>{fullName}</h1>
+            {routeId === 'me' ? <h2 className={styles.profileName}>{fullName}</h2> : <h1 className={styles.profileName}>{fullName}</h1>}
             {(designation || department) && (
               <div className={styles.profileRole}>
                 {designation && <span className="font-medium text-foreground">{designation}</span>}

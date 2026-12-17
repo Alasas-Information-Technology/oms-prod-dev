@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import * as React from "react";
 import {
   AlertTriangle,
@@ -54,11 +53,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 
 import {
-  PageBarBreadcrumbs,
-  usePageBarDispatch,
-} from "@/components/ui/layouts/page-bar-context";
-
-import {
   cancelLeaveRequest,
   createLeaveRequest,
   getLeaveFormContext,
@@ -103,80 +97,6 @@ interface LeaveTypeOption {
   payrollTreatment?: string;
   displayOrder?: number;
 }
-
-const FALLBACK_LEAVE_TYPES: LeaveTypeOption[] = [
-  {
-    id: "annual",
-    code: "ANNUAL",
-    name: "Annual Leave",
-    description: "Standard paid annual vacation leave",
-    icon: TreePalm,
-    color: "text-blue-600",
-    iconBg: "bg-sky-50",
-    displayOrder: 1,
-  },
-  {
-    id: "sick",
-    code: "SICK",
-    name: "Sick Leave",
-    description: "Medical / sick leave",
-    icon: Stethoscope,
-    color: "text-blue-600",
-    iconBg: "bg-blue-50",
-    displayOrder: 2,
-  },
-  {
-    id: "casual",
-    code: "CASUAL",
-    name: "Casual Leave",
-    description: "Short-term personal or casual leave",
-    icon: User,
-    color: "text-indigo-600",
-    iconBg: "bg-indigo-50",
-    displayOrder: 3,
-  },
-  {
-    id: "maternity",
-    code: "MATERNITY",
-    name: "Maternity Leave",
-    description: "Paid maternity leave",
-    icon: Baby,
-    color: "text-rose-500",
-    iconBg: "bg-pink-50",
-    requiresDocument: true,
-    displayOrder: 4,
-  },
-  {
-    id: "personal",
-    code: "PERSONAL",
-    name: "Personal Leave",
-    description: "Personal matters",
-    icon: User,
-    color: "text-indigo-600",
-    iconBg: "bg-indigo-50",
-    displayOrder: 5,
-  },
-  {
-    id: "paternity",
-    code: "PATERNITY",
-    name: "Paternity Leave",
-    description: "Paid paternity leave",
-    icon: Users,
-    color: "text-sky-600",
-    iconBg: "bg-sky-50",
-    displayOrder: 6,
-  },
-  {
-    id: "other",
-    code: "OTHER",
-    name: "Other Leave",
-    description: "Special cases",
-    icon: MoreHorizontal,
-    color: "text-slate-600",
-    iconBg: "bg-slate-100",
-    displayOrder: 7,
-  },
-];
 
 function resolveLeaveTypeStyle(
   code: string,
@@ -278,23 +198,6 @@ const WEEKDAYS = [
 // =====================================================
 
 export function LeaveWorkspace() {
-  const { setCustomCrumbs } = usePageBarDispatch();
-
-  React.useEffect(() => {
-    setCustomCrumbs([
-      {
-        label: "Leave & Requests",
-        href: "/app/leave",
-      },
-      {
-        label: "Apply for Leave",
-        isCurrent: true,
-      },
-    ]);
-
-    return () => setCustomCrumbs(null);
-  }, [setCustomCrumbs]);
-
   const [currentStep, setCurrentStep] =
     React.useState<number>(1);
 
@@ -453,7 +356,7 @@ export function LeaveWorkspace() {
   // =====================================================
 
   const loadFormContext = React.useCallback(async () => {
-    setLoadingTypes(true);
+
 
     try {
       const ctx = await getLeaveFormContext();
@@ -516,17 +419,14 @@ export function LeaveWorkspace() {
           .filter((t) => t.isActive && !t.isDeleted)
           .map(mapDbLeaveTypeToOption);
 
-        const resolved =
-          activeTypes.length > 0
-            ? activeTypes
-            : FALLBACK_LEAVE_TYPES;
+        const resolved = activeTypes;
 
         setLeaveTypes(resolved);
 
         setSelectedTypeId((prev) =>
           resolved.some((t) => t.id === prev)
             ? prev
-            : resolved[0].id
+            : resolved[0]?.id ?? ""
         );
       }
     } catch {
@@ -539,24 +439,18 @@ export function LeaveWorkspace() {
           .filter((t) => t.isActive && !t.isDeleted)
           .map(mapDbLeaveTypeToOption);
 
-        const resolved =
-          activeTypes.length > 0
-            ? activeTypes
-            : FALLBACK_LEAVE_TYPES;
+        const resolved = activeTypes;
 
         setLeaveTypes(resolved);
 
         setSelectedTypeId((prev) =>
           resolved.some((t) => t.id === prev)
             ? prev
-            : resolved[0].id
+            : resolved[0]?.id ?? ""
         );
       } catch {
-        setLeaveTypes(FALLBACK_LEAVE_TYPES);
-
-        setSelectedTypeId(
-          FALLBACK_LEAVE_TYPES[0].id
-        );
+        setLeaveTypes([]);
+        setSelectedTypeId("");
       }
     } finally {
       setLoadingTypes(false);
@@ -564,7 +458,8 @@ export function LeaveWorkspace() {
   }, []);
 
   React.useEffect(() => {
-    void loadFormContext();
+    const timer = window.setTimeout(loadFormContext, 0);
+    return () => window.clearTimeout(timer);
   }, [loadFormContext]);
 
   const selectedTypeObject = React.useMemo(
@@ -591,57 +486,60 @@ export function LeaveWorkspace() {
 
     let cancelled = false;
 
-    setPreviewLoading(true);
+    const timer = window.setTimeout(() => {
+      setPreviewLoading(true);
 
-    previewLeaveRequest({
-      leaveRequestId: editingRequest?.leaveRequestId,
-      employeeId: employeeId || undefined,
-      leaveTypeId: selectedTypeId,
-      leavePlanId: selectedTypeObject?.leavePlanId,
-      enrollmentId: selectedTypeObject?.enrollmentId,
-      startDate: sStr,
-      endDate: eStr,
-      isHalfDay,
-      halfDayType: isHalfDay
-        ? halfDayType
-        : undefined,
-      startTime:
-        selectedTypeObject?.hoursEntry ||
-        selectedTypeObject?.entitlementUnit === "HOURS"
-          ? `${startTime}:00`
-          : null,
-      endTime:
-        selectedTypeObject?.hoursEntry ||
-        selectedTypeObject?.entitlementUnit === "HOURS"
-          ? `${endTime}:00`
-          : null,
-      hasAttachment: Boolean(attachment),
-    })
-      .then((res) => {
-        if (cancelled) return;
-
-        setPreviewData(res);
-
-        if (res.route?.length) {
-          setApprovalRoute(res.route);
-        }
-
-        if (res.teamAvailability) {
-          setTeamAvailability(
-            res.teamAvailability
-          );
-        }
+      previewLeaveRequest({
+        leaveRequestId: editingRequest?.leaveRequestId,
+        employeeId: employeeId || undefined,
+        leaveTypeId: selectedTypeId,
+        leavePlanId: selectedTypeObject?.leavePlanId,
+        enrollmentId: selectedTypeObject?.enrollmentId,
+        startDate: sStr,
+        endDate: eStr,
+        isHalfDay,
+        halfDayType: isHalfDay
+          ? halfDayType
+          : undefined,
+        startTime:
+          selectedTypeObject?.hoursEntry ||
+          selectedTypeObject?.entitlementUnit === "HOURS"
+            ? `${startTime}:00`
+            : null,
+        endTime:
+          selectedTypeObject?.hoursEntry ||
+          selectedTypeObject?.entitlementUnit === "HOURS"
+            ? `${endTime}:00`
+            : null,
+        hasAttachment: Boolean(attachment),
       })
-      .catch(() => {
-        // Fallback to local calculation if offline.
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setPreviewLoading(false);
-        }
-      });
+        .then((res) => {
+          if (cancelled) return;
 
+          setPreviewData(res);
+
+          if (res.route?.length) {
+            setApprovalRoute(res.route);
+          }
+
+          if (res.teamAvailability) {
+            setTeamAvailability(
+              res.teamAvailability
+            );
+          }
+        })
+        .catch(() => {
+          // Fallback to local calculation if offline.
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setPreviewLoading(false);
+          }
+        });
+
+    }, 150);
     return () => {
+      window.clearTimeout(timer);
       cancelled = true;
     };
   }, [
@@ -801,24 +699,10 @@ export function LeaveWorkspace() {
     return map;
   }, [myRequests, editingRequest]);
 
-  React.useEffect(() => {
-    if (
-      !startDate ||
-      approvedLeaveMap.size === 0
-    ) {
-      return;
-    }
-
-    const startIso = format(
-      startDate,
-      "yyyy-MM-dd"
-    );
-
-    if (approvedLeaveMap.has(startIso)) {
-      setStartDate(null);
-      setEndDate(null);
-    }
-  }, [approvedLeaveMap, startDate]);
+  if (startDate && approvedLeaveMap.has(format(startDate, "yyyy-MM-dd"))) {
+    setStartDate(null);
+    setEndDate(null);
+  }
 
   const openApprovedLeaveDrawer =
     React.useCallback(
@@ -1377,19 +1261,6 @@ export function LeaveWorkspace() {
   return (
     <div className="min-h-full w-full bg-[#f8fafc] text-slate-800 dark:bg-background dark:text-foreground">
 
-      <PageBarBreadcrumbs
-        crumbs={[
-          {
-            label: "Leave & Requests",
-            href: "/app/leave",
-          },
-          {
-            label: "Apply for Leave",
-            isCurrent: true,
-          },
-        ]}
-      />
-
       <main className="w-full space-y-3.5 px-4 py-3.5 sm:px-6">
 
         {/* TOP HEADER */}
@@ -1397,10 +1268,6 @@ export function LeaveWorkspace() {
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Apply for Leave
-            </h1>
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Submit your leave request and we&apos;ll
@@ -1635,6 +1502,7 @@ export function LeaveWorkspace() {
                   }}
                 >
 
+                  {!loadingTypes && !leaveTypes.length && <p role="status">No leave types available.</p>}
                   {loadingTypes
                     ? Array.from({
                         length: maxSlots,
