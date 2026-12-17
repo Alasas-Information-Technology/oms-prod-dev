@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { userHasPermission } from "@/lib/navigation/internal-nav";
-import { candidateEvidenceHref, searchCvMeaning } from "@/lib/selection/api";
+import { requestCandidateEvidenceHref, searchCvMeaning } from "@/lib/selection/api";
 
 export default function MeaningSearchPage() {
   const { user, isLoading } = useAuth();
@@ -46,7 +46,7 @@ export default function MeaningSearchPage() {
       {results.isSuccess && results.data.length === 0 && <p role="status">No CVs match. Try other words.</p>}
       {results.data && results.data.length > 0 && <ul aria-label="Search results" className="divide-y divide-border rounded-xl border border-border bg-card">
         {results.data.map(item => <li key={item.candidateId}>
-          <Link href={item.caseId ? candidateEvidenceHref(item.caseId, item.candidateId) : `/app/selection/candidates/${encodeURIComponent(item.candidateId)}/evidence`} className="block space-y-1 break-words p-4 hover:bg-muted/40 focus-visible:outline-offset-[-3px]">
+          <Link href={item.requestId || item.requisitionId ? requestCandidateEvidenceHref(item.requestId || item.requisitionId!, item.candidateId, item.lineNo) : `/app/go/candidate/${encodeURIComponent(item.candidateId)}`} className="block space-y-1 break-words p-4 hover:bg-muted/40 focus-visible:outline-offset-[-3px]">
             <p className="font-semibold"><bdi>{item.candidateRef}</bdi> · <bdi>{item.fullName}</bdi></p>
             <p className="text-sm text-muted-foreground"><bdi>{item.requestNo}</bdi> · <bdi>{item.designation}</bdi> · {item.stageText}</p>
             <p>{item.line}</p>

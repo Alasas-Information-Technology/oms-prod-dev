@@ -43,9 +43,9 @@ const shortcuts = [
 
 const additionalPages = [
   { title: "My Profile", href: "/app/profile", icon: internalSidebarIcons["nav-user-dashboard"] },
-  { title: "Business Units", href: "/app/administration/master-data/organization?view=grouped&type=2", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
-  { title: "Departments", href: "/app/administration/master-data/organization?view=grouped&type=3", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
-  { title: "Sections", href: "/app/administration/master-data/organization?view=grouped&type=4", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
+  { title: "Business Units", href: "/app/administration/organization?view=grouped&type=BU_SECTOR", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
+  { title: "Departments", href: "/app/administration/organization?view=grouped&type=DEPARTMENT", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
+  { title: "Sections", href: "/app/administration/organization?view=grouped&type=SECTION", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
   { title: "HR Review", href: "/app/approvals?tab=mine", navId: "nav-approvals", icon: internalSidebarIcons["nav-approvals"] },
   { title: "Workforce Management", href: "/app/workforce", navId: "nav-employees", icon: internalSidebarIcons["nav-employees"] },
 ];

@@ -15,6 +15,25 @@ const VENDOR_ROUTES = ['/api/vendor', '/vendor'];
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
+    const employee = pathname.match(/^\/app\/employees\/([^/]+)\/edit$/);
+    const query = request.nextUrl.searchParams;
+    const processId = query.get('processId')?.trim();
+    if (employee) {
+        const url = new URL('/app/employees/' + employee[1], request.url);
+        url.searchParams.set('edit', query.get('edit') || query.get('tab') || 'personal');
+        if (query.has('field')) url.searchParams.set('field', query.get('field')!);
+        return NextResponse.redirect(url, 308);
+    }
+    if (pathname === '/app/settings/approvals' && processId && !['.', '..'].includes(processId)) {
+        const url = new URL('/app/settings/approvals/' + encodeURIComponent(processId), request.url);
+        const tab = query.get('tab');
+        if (tab && ['versions', 'history', 'rules', 'used-for'].includes(tab)) {
+            url.searchParams.set('tab', tab === 'versions' ? 'history' : tab);
+        }
+        if (query.has('step')) url.searchParams.set('step', query.get('step')!);
+        return NextResponse.redirect(url, 308);
+    }
+
     // V14: /api/internal/* is reachable ONLY with internal key; browser sessions get 403
     if (pathname.startsWith('/api/internal')) {
         const configuredKey = process.env.INTERNAL_JOB_KEY || process.env.FILES_INTERNAL_KEY || process.env.INTERNAL_API_KEY || 'default-internal-job-key';
@@ -40,8 +59,7 @@ export async function proxy(request: NextRequest) {
         pathname === '/api/authorization/invitations/validate' ||
         pathname === '/api/auth/login' ||
         pathname === '/api/auth/refresh' ||
-        pathname === '/api/auth/logout' ||
-        pathname === '/login'
+        pathname === '/api/auth/logout'
     ) {
         return NextResponse.next();
     }

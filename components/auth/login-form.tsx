@@ -25,7 +25,6 @@ import {
 import { cn } from "@/components/ui/utils";
 import { useAuth } from "@/context/AuthContext";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import RHFInput from "@/components/ui/formfields/RHFInput";
@@ -33,7 +32,6 @@ import RHFInput from "@/components/ui/formfields/RHFInput";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
-import { InfinityLoop } from "../loading-ui/infinity";
 import Loader from "../ui/loader";
 
 const schema = z.object({
@@ -52,13 +50,12 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const { login } = useAuth();
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
 
   const form = useForm<FormFields>({
-    resolver: zodResolver(schema as any),
+    resolver: zodResolver(schema),
     defaultValues: {
       Username: "",
       Password: "",
@@ -75,9 +72,10 @@ export function LoginForm({
     try {
       const sanitizedUsername = data.Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, data.Password);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
-    } catch (err: any) {
-      if (err.code === "CONFIRM_REVOKE_OLDEST" || err.message === "CONFIRM_REVOKE_OLDEST") {
+      window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
+    } catch (error) {
+      const err = error as { code?: string; message?: string } | null;
+      if (err?.code === "CONFIRM_REVOKE_OLDEST" || err?.message === "CONFIRM_REVOKE_OLDEST") {
         setShowRevokeConfirm(true);
       } else {
         setError("Invalid work email or password. Please check your credentials.");
@@ -92,8 +90,8 @@ export function LoginForm({
       const sanitizedUsername = form.getValues().Username.trim().toLowerCase();
       const session = await login(sanitizedUsername, form.getValues().Password, true);
       setShowRevokeConfirm(false);
-      window.location.href = session?.userType === "VENDOR" ? "/vendor" : "/app/user-dashboard";
-    } catch (err: any) {
+      window.location.replace(session?.userType === "VENDOR" ? "/vendor" : "/app");
+    } catch {
       setShowRevokeConfirm(false);
       setError("Invalid work email or password. Please check your credentials.");
     } finally {

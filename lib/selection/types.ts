@@ -108,6 +108,9 @@ export interface CandidateEvidenceRead {
 }
 
 export interface MeaningSearchResult extends CandidateIdentity {
+  requestId?: string;
+  requisitionId?: string;
+  lineNo?: number;
   caseId?: string;
   requestNo: string;
   designation: string;
