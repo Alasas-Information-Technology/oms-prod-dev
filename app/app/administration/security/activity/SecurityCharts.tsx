@@ -63,7 +63,6 @@ export interface SocPanelProps {
   lastUpdated?: Date | null;
 }
 
-const COLORS = ["#262C50", "#4AB7B6", "#7474C1", "#2E7D32", "#ED6C02", "#3A9796"];
 const BAR_COLORS = ["#7474C1", "#5D5DA3", "#4AB7B6", "#262C50", "#ED6C02", "#2E7D32"];
 
 const safeFormatDate = (dateStr: string | Date, formatStr: string) => {
@@ -80,7 +79,7 @@ const safeFormatDate = (dateStr: string | Date, formatStr: string) => {
   }
 };
 
-const ChartCard = ({ title, desc, icon: Icon, h = "h-[220px]", isEmpty, emptyMsg, children }: { title: string, desc: string, icon?: any, h?: string, isEmpty: boolean, emptyMsg: string, children: ReactNode }) => (
+const ChartCard = ({ title, desc, icon: Icon, h = "h-[220px]", isEmpty, emptyMsg, children }: { title: string, desc: string, icon?: typeof Activity, h?: string, isEmpty: boolean, emptyMsg: string, children: ReactNode }) => (
   <Card className="flex flex-col shadow-sm border-muted w-full h-full">
     <CardHeader className="pb-2">
       <div className="flex items-center gap-2">
@@ -139,7 +138,7 @@ export function SocPanel({
   }, [threatSummary]);
 
   const socEvents = useMemo(() => (recentEvents || []).map(event => {
-    const type = event.EventType || (event as any).eventType || "UNKNOWN";
+    const type = event.EventType || (event as { eventType?: string }).eventType || "UNKNOWN";
     let style = {
       badge: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20",
       iconBg: "bg-blue-500/10",
@@ -332,7 +331,7 @@ export function FailedLoginsChart({
       // Realtime fallback: if chartsData has 0 or is missing for today, check fallbackEvents
       if ((count === undefined || count === 0) && fallbackEvents && fallbackEvents.length > 0) {
         const localMatches = fallbackEvents.filter(f => {
-          const attemptDate = f.AttemptedAt || (f as any).attemptedAt;
+          const attemptDate = f.AttemptedAt || (f as { attemptedAt?: string }).attemptedAt;
           if (!attemptDate) return false;
           try {
             const attemptDateStr = format(new Date(attemptDate), "yyyy-MM-dd");
@@ -416,7 +415,7 @@ export function EventsByTypeChart({ chartsData }: ChartsDataProps) {
 import { DistributionBar, DistributionSegment } from "@/components/oms/dashboard/DistributionBar";
 
 export function SessionsByDeviceChart({ chartsData }: ChartsDataProps) {
-  const devices = chartsData?.sessionsByDevice || [];
+  const devices = useMemo(() => chartsData?.sessionsByDevice ?? [], [chartsData?.sessionsByDevice]);
   const total = useMemo(() => devices.reduce((sum, item) => sum + (item.count || 0), 0) || 1, [devices]);
 
   const segments: DistributionSegment[] = useMemo(() => {
@@ -456,7 +455,7 @@ export function LoginTrendChart({ chartsData }: ChartsDataProps) {
           <XAxis dataKey="formattedDate" tickLine={false} axisLine={false} fontSize={15} className="fill-muted-foreground" />
           <YAxis tickLine={false} axisLine={false} fontSize={15} allowDecimals={false} className="fill-muted-foreground" />
           <ChartTooltip content={<ChartTooltipContent />} />
-          <ChartLegend content={(props: any) => <ChartLegendContent {...props} />} />
+          <ChartLegend content={({ payload, verticalAlign }) => <ChartLegendContent payload={payload} verticalAlign={verticalAlign} />} />
           <Line type="monotone" dataKey="success" stroke="var(--color-success)" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
           <Line type="monotone" dataKey="failure" stroke="var(--color-failure)" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
         </LineChart>

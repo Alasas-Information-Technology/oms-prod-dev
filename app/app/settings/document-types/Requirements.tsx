@@ -33,7 +33,6 @@ import type {
   VendorDocumentRequirement,
 } from "@/lib/vendor-compliance/types";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SettingsHeading, SettingsSummary, settingsColumnsClass, settingsToolbarClass, settingsWorkspaceClass } from "@/components/oms/settings/SettingsWorkspace";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -133,9 +132,8 @@ function extractError(err: unknown): { code?: string; message: string } {
   };
 }
 
-export default function VendorDocumentSettingsPage() {
+export default function VendorDocumentSettingsPage({ scope }: { scope: RequirementScope }) {
   const client = useQueryClient();
-  const [scope, setScope] = React.useState<RequirementScope>("COMPANY");
   const [search, setSearch] = React.useState("");
   const [page, setPage] = React.useState(1);
   const query = useDebounce(search.trim(), 250);
@@ -148,9 +146,8 @@ export default function VendorDocumentSettingsPage() {
   const loading = list.isFetching;
   const error = list.error ? extractError(list.error).message : null;
 
-  React.useEffect(() => {
-    if (list.data && page > list.data.pageInfo.totalPages) setPage(list.data.pageInfo.totalPages);
-  }, [list.data, page]);
+  const lastPage = Math.max(1, list.data?.pageInfo.totalPages ?? page);
+  if (page > lastPage) setPage(lastPage);
 
   // Add / Edit sheet
   const [sheetOpen, setSheetOpen] = React.useState(false);
@@ -265,7 +262,11 @@ export default function VendorDocumentSettingsPage() {
         await createRequirement(payload);
       }
       if (!editingId) {
-        setScope(form.scope);
+        if (form.scope !== scope) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("tab", form.scope.toLowerCase());
+          window.history.replaceState(null, "", url);
+        }
         setPage(1);
         setSearch("");
       }
@@ -344,15 +345,7 @@ export default function VendorDocumentSettingsPage() {
       />
 
       <div className={settingsColumnsClass}>
-        <Tabs value={scope} onValueChange={value => { setScope(value as RequirementScope); setPage(1); }} className="min-w-0 gap-4">
-          <TabsList aria-label="Requirement groups" className="flex-wrap gap-x-4 gap-y-0 sm:gap-x-6">
-            {groups.map(group => (
-              <TabsTrigger key={group.scope} value={group.scope} className="min-h-10 gap-2 px-1">
-                {group.label}
-                {group.count !== undefined && <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">{group.count}</span>}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <div className="min-w-0 space-y-4">
           <div role="group" aria-label="Requirement filters and refresh" className={settingsToolbarClass}>
             <div className="relative min-w-0 flex-1">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -366,7 +359,7 @@ export default function VendorDocumentSettingsPage() {
           {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} Use Refresh to try again.</p>}
           {!list.data && loading && <Skeleton className="h-48 w-full rounded-xl" />}
           {list.data && (
-              <TabsContent value={scope} className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-4">
                 {rows.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
                     {query ? "No requirements match your search." : "No requirements configured."}
@@ -412,9 +405,9 @@ export default function VendorDocumentSettingsPage() {
                   </div>
                 )}
                 <SettingsPagination meta={list.data.pageInfo} count={rows.length} loading={loading || query !== search.trim()} onPageChange={setPage} />
-              </TabsContent>
+              </div>
           )}
-        </Tabs>
+        </div>
         <SettingsSummary title="Requirements overview" rows={[
           ...groups.map(group => ({ label: group.label, value: group.count ?? "—", icon: group.icon })),
           { label: "Active requirements", value: counts?.active ?? "—", icon: <CheckCircle2 /> },

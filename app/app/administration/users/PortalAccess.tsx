@@ -71,8 +71,7 @@ export default function PortalAccessBulkPage() {
     URL.revokeObjectURL(url);
   }
   return (
-    <main className="p-6 space-y-4">
-      <h1 className="text-2xl font-semibold">Portal access</h1>
+    <div className="p-6 space-y-4">
       <p>
         Preview up to 500 employees at a time. Creating logins does not send
         invitations. Sending is throttled and can be retried.
@@ -94,7 +93,7 @@ export default function PortalAccessBulkPage() {
           <option value="INVITE">Send invitations</option>
         </select>
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => run(false)}>
           Preview
         </Button>
@@ -141,6 +140,6 @@ export default function PortalAccessBulkPage() {
           </table>
         </>
       )}
-    </main>
+    </div>
   );
 }

@@ -14,7 +14,8 @@ const homeRun = process.argv.some(arg => arg.endsWith('/home-space.spec.ts'));
 const hubRun = process.argv.some(arg => arg.endsWith('/request-hub.spec.ts'));
 const inboxRun = process.argv.some(arg => arg.endsWith('/unified-inbox.spec.ts'));
 const moduleRun = process.argv.some(arg => arg.endsWith('/module-tabs.spec.ts'));
-const authenticatedRun = moduleRun || inboxRun || hubRun || kscrUiRun || revisionTenRun || redirectsRun || homeRun;
+const settingsRun = process.argv.some(arg => arg.endsWith('/settings-moves.spec.ts'));
+const authenticatedRun = settingsRun || moduleRun || inboxRun || hubRun || kscrUiRun || revisionTenRun || redirectsRun || homeRun;
 const requisitionRevisionRun = process.argv.some((arg) => /revision[789]-[^/]+\.spec\.ts$/.test(arg));
 const requestFlowJdRun = kscrFixtureRun || process.argv.some((arg) => /(?:request-flow-job-descriptions|request-flow-budget-auto|request-flow-a11y|request-flow-settings-ru4|kscr-settings)\.spec\.ts$/.test(arg));
 const vendorAccountRun = process.argv.some((arg) => /vendor-portal-account\.spec\.ts$/.test(arg));
@@ -49,7 +50,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  globalSetup: moduleRun ? './e2e/module-tabs.setup.ts' : inboxRun ? './e2e/inbox.setup.ts' : hubRun ? './e2e/request-hub.setup.ts' : homeRun ? './e2e/home-space.setup.ts' : redirectsRun ? undefined : orgLiveTypesRun ? './e2e/org-live-unit-types.setup.ts' : authenticatedRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
+  globalSetup: settingsRun ? './e2e/settings-moves.setup.ts' : moduleRun ? './e2e/module-tabs.setup.ts' : inboxRun ? './e2e/inbox.setup.ts' : hubRun ? './e2e/request-hub.setup.ts' : homeRun ? './e2e/home-space.setup.ts' : redirectsRun ? undefined : orgLiveTypesRun ? './e2e/org-live-unit-types.setup.ts' : authenticatedRun ? './e2e/kscr-ui.setup.ts' : kscrFixtureRun
     ? './e2e/kscr-fixture.setup.ts'
     : requestFlowJdRun || requisitionRevisionRun
     ? undefined
@@ -63,7 +64,7 @@ export default defineConfig({
   globalTeardown: orgLiveTypesRun || authenticatedRun || requestFlowJdRun || requisitionRevisionRun || approvalConfigurationRun || vendorPortalRun ? undefined : './e2e/global-teardown.ts',
   use: {
     baseURL: webOrigin,
-    ...(authenticatedRun && !moduleRun && !inboxRun && !hubRun && !homeRun && !redirectsRun ? { storageState: path.join(tmpdir(), `oms-authenticated-ui-${process.pid}.json`) } : {}),
+    ...(authenticatedRun && !settingsRun && !moduleRun && !inboxRun && !hubRun && !homeRun && !redirectsRun ? { storageState: path.join(tmpdir(), `oms-authenticated-ui-${process.pid}.json`) } : {}),
     trace: 'off',
     video: 'off',
     screenshot: 'off',

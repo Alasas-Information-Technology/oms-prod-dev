@@ -71,7 +71,7 @@ import {
 import styles from "./SalaryGrade.module.css";
 
 const CREATE_GRADE_PATH =
-  "/app/administration/master-data/salary-grade/create";
+  "/app/administration/grades/new";
 
 const PANEL_WIDTH =
   390;
@@ -543,10 +543,9 @@ export function SalaryGradeWorkspace() {
     );
 
   useEffect(() => {
-    void loadRecords();
-  }, [
-    loadRecords,
-  ]);
+    const start = window.setTimeout(() => void loadRecords(), 0);
+    return () => window.clearTimeout(start);
+  }, [loadRecords]);
 
   /* =========================================================
      REFRESH ON WINDOW FOCUS

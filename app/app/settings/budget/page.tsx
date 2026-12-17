@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { getActivePersonaId, PERSONA_AUTH_MAP } from "@/src/lib/demo-data/persona-auth";
+import { isSuperAdmin } from "@/lib/navigation/internal-nav";
 import { FiscalYearTab, BudgetPeriodTab, BudgetCategoriesTab } from "@/components/budget/master";
 
 /**
@@ -82,28 +82,8 @@ function getAddButtonLabel(tabId: MasterTabId): string {
 
 /** Resolves whether the current user is a Super Admin (mirrors InternalSidebar logic). */
 function useIsSuperAdmin(): boolean | null {
-  const { user } = useAuth();
-  const [isSuper, setIsSuper] = React.useState<boolean | null>(null);
-
-  React.useEffect(() => {
-    if (user && user.roles && user.roles.length > 0) {
-      setIsSuper(
-        user.username?.toLowerCase() === "admin" ||
-        user.roles.includes("SUPER_ADMIN") ||
-        user.roles.includes("SUPERADMIN") ||
-        Boolean((user as any).isSuperAdmin)
-      );
-      return;
-    }
-    const personaId = getActivePersonaId();
-    const config = PERSONA_AUTH_MAP[personaId];
-    setIsSuper(
-      personaId === "usr-superadmin" ||
-      Boolean(config?.roles.includes("SUPER_ADMIN") || config?.roles.includes("SUPERADMIN"))
-    );
-  }, [user]);
-
-  return isSuper;
+  const { user, isLoading } = useAuth();
+  return isLoading ? null : Boolean(user && isSuperAdmin(user));
 }
 
 function EmptyTabPlaceholder({ tab }: { tab: MasterTab }) {
@@ -193,9 +173,8 @@ function BudgetMasterContent() {
 
   React.useEffect(() => {
     setCustomCrumbs([
-      { label: "Administration", href: "/app/administration" },
-      { label: "Budget", href: "/app/budget" },
-      { label: "Master", href: "/app/budget/master" },
+      { label: "Settings", href: "/app/settings" },
+      { label: "Budget setup", href: "/app/settings/budget" },
       { label: activeTabLabel, isCurrent: true },
     ]);
   }, [setCustomCrumbs, activeTabLabel]);

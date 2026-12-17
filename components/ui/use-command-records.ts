@@ -92,7 +92,7 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
             category: "Organization",
             title: unit.name,
             detail: unit.code,
-            href: `/app/administration/master-data/organization/${encodeURIComponent(unit.orgUnitId)}`,
+            href: `/app/administration/organization/${encodeURIComponent(unit.orgUnitId)}`,
           }))));
       }
 

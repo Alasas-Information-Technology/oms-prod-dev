@@ -62,6 +62,24 @@ export default function SecurityDashboard() {
   const confirm = useConfirm();
   const eventSourceRef = useRef<EventSource | null>(null);
 
+  // Explicit or initial load
+  const loadData = useCallback(async (showLoadingSpinner: boolean = true) => {
+    if (showLoadingSpinner) {
+      setLoading(true);
+    }
+    try {
+      const dashRes = await securityApi.getDashboard();
+      setData(dashRes as unknown as RawDashboardResponse);
+      setLastSyncTime(new Date());
+    } catch (error) {
+      console.error("Failed to load security dashboard data", error);
+    } finally {
+      if (showLoadingSpinner) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
   const handleTerminateSession = async (loginSessionId: string) => {
     // Optimistic update
     setData((prev: RawDashboardResponse | null) => {
@@ -86,24 +104,6 @@ export default function SecurityDashboard() {
     }
   };
 
-  // Explicit or initial load
-  const loadData = useCallback(async (showLoadingSpinner: boolean = true) => {
-    if (showLoadingSpinner) {
-      setLoading(true);
-    }
-    try {
-      const dashRes = await securityApi.getDashboard();
-      setData(dashRes as unknown as RawDashboardResponse);
-      setLastSyncTime(new Date());
-    } catch (error) {
-      console.error("Failed to load security dashboard data", error);
-    } finally {
-      if (showLoadingSpinner) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
   // Silent background fetch that never trips full-screen loading state
   const silentFetch = useCallback(async () => {
     try {
@@ -118,7 +118,7 @@ export default function SecurityDashboard() {
 
   useEffect(() => {
     // Initial fetch for immediate loading
-    loadData(true);
+    const initialLoad = window.setTimeout(() => void loadData(true), 0);
 
     if (typeof window === "undefined") return;
 
@@ -160,7 +160,7 @@ export default function SecurityDashboard() {
         }
       };
 
-      eventSource.onerror = (err) => {
+      eventSource.onerror = () => {
         setStreamConnected(false);
         // Silently refresh without showing disruptive full-page loading indicators
         silentFetch();
@@ -186,6 +186,7 @@ export default function SecurityDashboard() {
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
       }
+      window.clearTimeout(initialLoad);
       clearInterval(pollInterval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

@@ -18,7 +18,6 @@ import {
   FileText,
   Users,
   Store,
-  BarChart3,
   Settings,
   ShieldCheck,
   UserRound,
@@ -287,7 +286,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-leave-setup",
             title: "Leave Setup",
-            url: "/app/leave/setup",
+            url: "/app/settings/leave",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               (userHasRole(ctx.roles, [
@@ -637,45 +636,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         ],
       },
 
-      {
-        id: "nav-reports",
-        title: "Reports",
-        url: "/app/reports",
-        icon: BarChart3,
-        isPermitted: (ctx) => {
-          if (isSuperAdmin(ctx)) return true;
-          if (isPureSystemAdmin(ctx)) return false;
-
-          const hasPerm =
-            userHasPermission(
-              ctx.permissions,
-              "REPORTS.VIEW"
-            ) ||
-            userHasPermission(
-              ctx.permissions,
-              "REPORT.VIEW"
-            );
-
-          const hasEligibleRole = userHasRole(
-            ctx.roles,
-            [
-              "HEAD_OF_DEPARTMENT",
-              "HOD",
-              "HR_SPECIALIST",
-              "HR_REVIEWER",
-              "HR_MANAGER",
-              "HR",
-              "FINANCE_MANAGER",
-              "FINANCE",
-              "BUDGET_CONTROLLER",
-              "PROCUREMENT_OFFICER",
-              "PROCUREMENT",
-            ]
-          );
-
-          return hasPerm && hasEligibleRole;
-        },
-      },
     ],
   },
 
@@ -683,6 +643,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
     id: "group-administration",
     groupLabel: "Administration",
     isPermitted: (ctx) =>
+          userHasPermission(ctx.permissions, "IDENTITY_INTEGRITY_VIEW") || userHasPermission(ctx.permissions, "SECURITY.ADMIN") || userHasPermission(ctx.permissions, "VENDORUSER.MANAGE") ||
       isSuperAdmin(ctx) ||
       userHasRole(ctx.roles, [
         "SYSTEM_ADMIN",
@@ -713,7 +674,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-org",
             title: "Organization",
-            url: "/app/administration/master-data/organization",
+            url: "/app/administration/organization",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, [
@@ -728,7 +689,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-salary-grade",
             title: "Salary & Grade",
-            url: "/app/administration/master-data/salary-grade",
+            url: "/app/administration/grades",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, [
@@ -743,7 +704,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-sg-masters",
             title: "S&G Masters",
-            url: "/app/administration/master-data/sg-masters",
+            url: "/app/administration/grades?tab=reference",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, [
@@ -760,6 +721,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
             title: "Users",
             url: "/app/administration/users",
             isPermitted: (ctx) =>
+          userHasPermission(ctx.permissions, "VENDORUSER.MANAGE") ||
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, [
                 "SYSTEM_ADMIN",
@@ -777,8 +739,9 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-security-dashboard",
             title: "Security Dashboard",
-            url: "/app/administration/security-dashboard",
+            url: "/app/administration/security",
             isPermitted: (ctx) =>
+          userHasPermission(ctx.permissions, "IDENTITY_INTEGRITY_VIEW") || userHasPermission(ctx.permissions, "SECURITY.ADMIN") ||
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, [
                 "SYSTEM_ADMIN",
@@ -817,6 +780,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         id: "nav-settings-group",
         title: "Settings",
         icon: Settings,
+        url: "/app/settings",
         items: [
           {
             id: "sub-sourcing-settings",
@@ -889,7 +853,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-vendor-documents-settings",
             title: "Vendor documents",
-            url: "/app/settings/vendor-documents",
+            url: "/app/settings/document-types?tab=company",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasPermission(
@@ -900,28 +864,8 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-security-settings",
             title: "Security Settings",
-            url: "/app/administration/security/settings",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, [
-                "SYSTEM_ADMIN",
-                "ADMIN",
-              ]) ||
-              userHasPermission(
-                ctx.permissions,
-                "SECURITY.VIEW"
-              ),
-          },
-          {
-            id: "sub-system-settings",
-            title: "System Settings",
-            url: "/app/administration/settings",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, [
-                "SYSTEM_ADMIN",
-                "ADMIN",
-              ]),
+            url: "/app/administration/security?tab=settings",
+            isPermitted: ctx => ctx.permissions.includes("SECURITY.ADMIN") || ctx.permissions.includes("*"),
           },
         ],
       },
@@ -934,7 +878,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-sg-masters-settings",
             title: "S&G Masters",
-            url: "/app/administration/master-data/sg-masters",
+            url: "/app/administration/grades?tab=reference",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, [
@@ -976,7 +920,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-kscr-job-profiles",
             title: "Job profiles",
-            url: "/app/settings/job-profiles",
+            url: "/app/settings/job-families?tab=profiles",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasRole(ctx.roles, ["SUPER_ADMIN", "SYSTEM_ADMIN", "HR", "HR_SPECIALIST"]),

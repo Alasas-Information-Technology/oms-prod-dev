@@ -18,6 +18,10 @@ export function ModuleTabs({ label, tabs, param = "tab" }: {
   function select(id: string) {
     const url = new URL(window.location.href);
     url.searchParams.set(param, id);
+    if (param === "type") {
+      url.searchParams.delete("selected");
+      url.searchParams.delete("panel");
+    }
     url.hash = "";
     window.history.pushState(null, "", url);
   }

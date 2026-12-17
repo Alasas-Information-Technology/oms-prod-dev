@@ -116,7 +116,7 @@ export default function AppNotFound() {
           </Link>
 
           <Link
-            href="/app/administration/security-dashboard"
+            href="/app/administration/security"
             className="p-3.5 rounded-lg border border-border/70 bg-card hover:bg-muted/40 hover:border-purple-500/40 transition-all duration-200 flex items-center gap-3 group shadow-2xs"
           >
             <div className="size-9 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">

@@ -63,6 +63,7 @@ export function AppBreadcrumb({ className }: { className?: string }) {
     if (customCrumbs && customCrumbs.length > 0) {
       return customCrumbs.map((c, i) => ({
         ...c,
+        href: c.label === "Administration" ? undefined : c.href,
         isCurrent: c.isCurrent ?? i === customCrumbs.length - 1,
       }));
     }
@@ -84,7 +85,7 @@ export function AppBreadcrumb({ className }: { className?: string }) {
       const href = `/app/${effectiveSegments.slice(0, idx + 1).join("/")}`;
       return {
         label: formatSegmentLabel(seg),
-        href: isLast ? undefined : href,
+        href: isLast || seg === "administration" ? undefined : href,
         isCurrent: isLast,
       };
     });

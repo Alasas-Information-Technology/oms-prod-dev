@@ -86,7 +86,7 @@ describe("command center record search", () => {
 
     const { result } = renderHook(() => useCommandRecords("Falcon", true));
     await waitFor(() => expect(result.current.records).toEqual(expect.arrayContaining([
-      { category: "Organization", id: "unit-1", title: "Falcon Operations", detail: "FO", href: "/app/administration/master-data/organization/unit-1" },
+      { category: "Organization", id: "unit-1", title: "Falcon Operations", detail: "FO", href: "/app/administration/organization/unit-1" },
     ])));
     expect(orgUnitsApi.getUnits).toHaveBeenCalledWith({ search: "Falcon", pageSize: 8, isActive: true }, expect.any(AbortSignal));
   });

@@ -16,15 +16,15 @@ export default function OrgUnitDetailPage() {
     <div className="space-y-6 p-6 pb-20">
       <PageBarBreadcrumbs
         crumbs={[
-          { label: "Administration", href: "/app/administration/settings" },
-          { label: "Organization Structure", href: "/app/administration/master-data/organization" },
+          { label: "Administration", href: "/app/administration/users" },
+          { label: "Organization Structure", href: "/app/administration/organization" },
           { label: "Unit Details", isCurrent: true },
         ]}
       />
       {/* Back Button Navigation */}
       <div className="flex items-center justify-between">
         <Button asChild variant="ghost" size="sm" className="gap-2 text-xs text-muted-foreground hover:text-foreground">
-          <Link href={`/app/administration/master-data/organization?unit=${orgUnitId}`}>
+          <Link href={`/app/administration/organization?unit=${orgUnitId}`}>
             <ArrowLeft className="h-4 w-4" />
             Open on Organization Chart
           </Link>
@@ -37,9 +37,9 @@ export default function OrgUnitDetailPage() {
         showOpenFullPage={false}
         onNavigateUnit={(targetId) => {
           if (!targetId) {
-            router.push("/app/administration/master-data/organization");
+            router.push("/app/administration/organization");
           } else {
-            router.push(`/app/administration/master-data/organization/${targetId}`);
+            router.push(`/app/administration/organization/${targetId}`);
           }
         }}
       />

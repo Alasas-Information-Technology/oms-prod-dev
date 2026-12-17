@@ -16,7 +16,6 @@ import {
   Search,
   Store,
   UserPlus,
-  Users,
   UserX
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -80,12 +79,13 @@ export default function VendorUsersPage() {
   const deactivateVendorAllMutation = useDeactivateVendorAll();
 
   const filteredUsers = React.useMemo<VendorUserDto[]>(() => {
+    const result = vendorUsers as unknown as { data?: VendorUserDto[]; items?: VendorUserDto[] };
     const list: VendorUserDto[] = Array.isArray(vendorUsers)
       ? vendorUsers
-      : Array.isArray((vendorUsers as any)?.data)
-        ? (vendorUsers as any).data
-        : Array.isArray((vendorUsers as any)?.items)
-          ? (vendorUsers as any).items
+      : Array.isArray(result?.data)
+        ? result.data!
+        : Array.isArray(result?.items)
+          ? result.items!
           : [];
     return list.filter((u) => {
       const match =
@@ -139,7 +139,8 @@ export default function VendorUsersPage() {
       setVendorId("");
       setJobTitle("");
       setPhoneNumber("");
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as { message?: string; response?: { data?: { message?: string } } };
       toast.error(err?.response?.data?.message || err?.message || "Failed to create vendor user");
     }
   };
@@ -154,7 +155,8 @@ export default function VendorUsersPage() {
       await deactivateUserMutation.mutateAsync(userToDeactivate.userId);
       toast.success(`Vendor user [${userToDeactivate.username}] deactivated.`);
       setUserToDeactivate(null);
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as { message?: string; response?: { data?: { message?: string } } };
       toast.error(err?.response?.data?.message || err?.message || "Failed to deactivate");
     }
   };
@@ -167,7 +169,8 @@ export default function VendorUsersPage() {
         `All vendor users for [${vendorToDeactivate.vendorName}] deactivated successfully (Rule V10).`
       );
       setVendorToDeactivate(null);
-    } catch (err: any) {
+    } catch (error) {
+      const err = error as { message?: string; response?: { data?: { message?: string } } };
       toast.error(err?.response?.data?.message || err?.message || "Failed to deactivate vendor");
     }
   };
@@ -176,33 +179,14 @@ export default function VendorUsersPage() {
     <div className="p-6 space-y-6 w-full">
       <PageBarBreadcrumbs
         crumbs={[
-          { label: "Administration", href: "/app/administration/settings" },
+          { label: "Administration", href: "/app/administration/users" },
           { label: "Users", href: "/app/administration/users" },
           { label: "Vendor Users", isCurrent: true },
         ]}
       />
       {/* Unified Single-Row Action Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full border-b border-border/80 pb-4">
-        {/* Left: Navigation Tabs */}
-        <div className="flex items-center gap-1 bg-muted p-1 rounded-md border shrink-0 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => router.push("/app/administration/users")}
-            className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-muted-foreground hover:text-foreground"
-          >
-            <Users className="size-4" />
-            <span>People</span>
-          </button>
-
-          <button
-            type="button"
-            className="px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-card dark:bg-background text-foreground shadow-xs"
-          >
-            <Store className="size-4" />
-            <span>Vendor users</span>
-          </button>
-        </div>
-
+        <h1 className="text-2xl font-semibold">Vendor users</h1>
         {/* Right: Search & Actions */}
         <div className="flex flex-wrap items-end gap-2 w-full lg:w-auto lg:ml-auto">
           <div className="w-full sm:w-[240px] xl:w-[280px]">
@@ -369,7 +353,6 @@ export default function VendorUsersPage() {
               <Label htmlFor="v-vendor-id">Vendor UUID / Reference *</Label>
               <Input
                 id="v-vendor-id"
-                placeholder="e.g. 3053433E-F36B-1410-85ED-009A959FB301"
                 value={vendorId}
                 onChange={(e) => setVendorId(e.target.value)}
                 required
@@ -381,7 +364,6 @@ export default function VendorUsersPage() {
                 <Label htmlFor="v-first-name">First Name *</Label>
                 <Input
                   id="v-first-name"
-                  placeholder="e.g. Tariq"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   required
@@ -392,7 +374,6 @@ export default function VendorUsersPage() {
                 <Label htmlFor="v-last-name">Last Name *</Label>
                 <Input
                   id="v-last-name"
-                  placeholder="e.g. Mansoor"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   required
@@ -405,7 +386,6 @@ export default function VendorUsersPage() {
                 <Label htmlFor="v-username">Username *</Label>
                 <Input
                   id="v-username"
-                  placeholder="e.g. tariq.mansoor"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   required
@@ -417,7 +397,6 @@ export default function VendorUsersPage() {
                 <Input
                   id="v-email"
                   type="email"
-                  placeholder="e.g. tariq@acme-vendor.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -430,7 +409,6 @@ export default function VendorUsersPage() {
                 <Label htmlFor="v-job-title">Job Title</Label>
                 <Input
                   id="v-job-title"
-                  placeholder="e.g. Account Manager"
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                 />
@@ -440,7 +418,6 @@ export default function VendorUsersPage() {
                 <Label htmlFor="v-phone">Phone Number</Label>
                 <Input
                   id="v-phone"
-                  placeholder="+971 50 ..."
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                 />
