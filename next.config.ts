@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: '/app/workforce', destination: '/app/employees', permanent: false },
+      { source: '/app/sourcing/overview', destination: '/app/sourcing', permanent: true },
+      { source: '/app/selection/fairness', destination: '/app/selection?tab=fairness', permanent: true },
+      { source: '/app/selection/search', destination: '/app/selection?tab=search', permanent: true },
+      { source: '/app/settings/department-vendors', destination: '/app/vendors?tab=groups', permanent: true },
+      { source: '/app/vendor-documents/:documentId', destination: '/app/vendors/documents/:documentId', permanent: true },
+      { source: '/app/vendor-documents', destination: '/app/vendors?tab=documents', permanent: true },
       { source: '/app/attendance/approvals', destination: '/app/approvals?type=attendance', permanent: true },
       { source: '/app/leave/approvals', destination: '/app/approvals?type=leave', permanent: true },
       { source: '/app/requests/mine/new', has: [{ type: 'query', key: 'draft', value: '(?<draftId>[a-zA-Z0-9_-]+)' }], destination: '/app/requests/:draftId/edit', permanent: false },

@@ -73,7 +73,7 @@ describe("command center record search", () => {
     }));
   });
 
-  it("finds permitted vendors and organization units without fetching an unfiltered directory", async () => {
+  it("finds permitted organization units without fetching an unfiltered directory", async () => {
     vi.mocked(getEmployees).mockResolvedValue({
       items: [],
     } as unknown as Awaited<ReturnType<typeof getEmployees>>);
@@ -86,7 +86,6 @@ describe("command center record search", () => {
 
     const { result } = renderHook(() => useCommandRecords("Falcon", true));
     await waitFor(() => expect(result.current.records).toEqual(expect.arrayContaining([
-      { category: "Vendors", id: "ven-falcon", title: "Falcon Tech Resourcing", detail: "FALCON_TECH", href: "/app/vendors/ven-falcon" },
       { category: "Organization", id: "unit-1", title: "Falcon Operations", detail: "FO", href: "/app/administration/master-data/organization/unit-1" },
     ])));
     expect(orgUnitsApi.getUnits).toHaveBeenCalledWith({ search: "Falcon", pageSize: 8, isActive: true }, expect.any(AbortSignal));

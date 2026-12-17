@@ -61,7 +61,7 @@ const REGISTRY: Record<string, SubjectTypeConfig> = {
     label: "Vendor Onboarding",
     Icon: Building2,
     badgeClass: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
-    buildLink: (id) => `/app/vendors/${encodeURIComponent(id)}`,
+    buildLink: () => "/app/vendors",
   },
 };
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readVendorRecords } from "@/components/oms/vendors/vendor-ui-store";
 import { usePermission } from "@/hooks/usePermission";
 import { getEmployees } from "@/lib/api/employees";
 import { orgUnitsApi } from "@/lib/api/organization";
@@ -40,11 +39,10 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
   }).flatMap((group) => group.items) : [];
   const people = navigation.some((item) => item.id === "nav-employees");
   const requests = navigation.some((item) => item.id === "nav-requisitions");
-  const vendors = navigation.some((item) => item.id === "nav-vendors");
   const organization = navigation.some((item) => item.items?.some((child) => child.id === "sub-org"));
   const searchKey = enabled && userId && term.length >= 2 && term.length <= 120 &&
-    (people || requests || vendors || organization)
-    ? JSON.stringify([userId, people, requests, vendors, organization, permissions, user?.scopes, term])
+    (people || requests || organization)
+    ? JSON.stringify([userId, people, requests, organization, permissions, user?.scopes, term])
     : "";
   const [snapshot, setSnapshot] = useState<{ key: string; result: RecordSearch }>();
 
@@ -106,22 +104,6 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
           for (const record of result.value) records.set(record.href, record);
         }
       }
-      const normalizedTerm = term.toLowerCase();
-      const matches = (...fields: string[]) => fields.some((field) => field.toLowerCase().includes(normalizedTerm));
-
-      if (vendors) {
-        for (const vendor of readVendorRecords().filter((vendor) => matches(vendor.name, vendor.code)).slice(0, pageSize)) {
-          const href = `/app/vendors/${encodeURIComponent(vendor.id)}`;
-          records.set(href, {
-            id: vendor.id,
-            category: "Vendors",
-            title: vendor.name,
-            detail: vendor.code,
-            href,
-          });
-        }
-      }
-
       setSnapshot({
         key: searchKey,
         result: {
@@ -136,7 +118,7 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [organization, people, requests, searchKey, term, vendors]);
+  }, [organization, people, requests, searchKey, term]);
 
   if (!searchKey) return emptySearch;
   return snapshot?.key === searchKey ? snapshot.result : { ...emptySearch, pending: true };

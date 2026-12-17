@@ -114,7 +114,7 @@ export default function VendorDocumentsReviewPage() {
                 <tr key={row.documentId} className="hover:bg-muted/20">
                   <td className="p-3 font-medium">
                     <Link
-                      href={`/app/vendor-documents/${row.documentId}`}
+                      href={`/app/vendors/documents/${row.documentId}`}
                       className="underline underline-offset-4 hover:text-primary"
                     >
                       {row.vendorName}

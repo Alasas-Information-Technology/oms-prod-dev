@@ -36,8 +36,7 @@ const shortcuts = [
   { title: "Add employee", detail: "Create a workforce record", href: "/app/employees/new", icon: internalSidebarIcons["nav-employees"], permissions: ["EMPLOYEE_CREATE"] },
   { title: "My requests", detail: "Track your requisitions", href: "/app/requests?scope=mine", icon: internalSidebarIcons["nav-requisitions"], navId: "sub-my-requests" },
   { title: "Open schedule", detail: "View your work calendar", href: "/app/schedule", icon: internalSidebarIcons["nav-schedule"], navId: "nav-schedule" },
-  { title: "Open budget control", detail: "Review allocations and spending", href: "/app/budget", icon: internalSidebarIcons["nav-budget"], navId: "nav-budget" },
-  { title: "Open vendor directory", detail: "Find outsourcing partners", href: "/app/vendors", icon: internalSidebarIcons["nav-vendors"], navId: "nav-vendors" },
+  { title: "Open vendors", detail: "Review documents and department groups", href: "/app/vendors", icon: internalSidebarIcons["nav-vendors"], navId: "nav-vendors" },
   { title: "Open my documents", detail: "View your employee documents", href: "/app/my-docs", icon: internalSidebarIcons["nav-my-docs"], navId: "nav-my-docs" },
 ];
 
@@ -47,7 +46,7 @@ const additionalPages = [
   { title: "Departments", href: "/app/administration/organization?view=grouped&type=DEPARTMENT", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
   { title: "Sections", href: "/app/administration/organization?view=grouped&type=SECTION", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
   { title: "HR Review", href: "/app/approvals?tab=mine", navId: "nav-approvals", icon: internalSidebarIcons["nav-approvals"] },
-  { title: "Workforce Management", href: "/app/workforce", navId: "nav-employees", icon: internalSidebarIcons["nav-employees"] },
+  { title: "Workforce Management", href: "/app/employees", navId: "nav-employees", icon: internalSidebarIcons["nav-employees"] },
 ];
 
 const recordIcons: Record<string, string | IconifyIcon> = {

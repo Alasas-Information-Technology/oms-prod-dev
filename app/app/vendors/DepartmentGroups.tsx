@@ -110,7 +110,7 @@ function GroupEditor({ id, userId }: { id: string; userId?: string }) {
 
 export default function DepartmentVendorsPage() {
   const { user } = useAuth();
-  const list = useQuery({ queryKey: [...departmentGroupsKey, user?.userId], queryFn: listDepartmentGroups, enabled: Boolean(user), retry: false });
+  const list = useQuery({ queryKey: [...departmentGroupsKey, user?.userId], queryFn: listDepartmentGroups, staleTime: 30000, enabled: Boolean(user), retry: false });
   const [chosen, setChosen] = useState<string>();
   const selected = chosen ?? list.data?.[0]?.orgUnitId;
   return <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">

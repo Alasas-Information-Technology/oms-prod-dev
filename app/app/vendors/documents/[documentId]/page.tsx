@@ -116,7 +116,7 @@ export default function VendorDocumentReviewDetailPage() {
       <div className="p-6 max-w-6xl mx-auto space-y-3">
         <p className="text-sm text-destructive">{error ?? "Document not found."}</p>
         <Button asChild variant="outline">
-          <Link href="/app/vendor-documents">Back to list</Link>
+          <Link href="/app/vendors?tab=documents">Back to list</Link>
         </Button>
       </div>
     );
@@ -129,7 +129,7 @@ export default function VendorDocumentReviewDetailPage() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <Button asChild variant="ghost" size="icon">
-            <Link href="/app/vendor-documents" aria-label="Back to vendor documents">
+            <Link href="/app/vendors?tab=documents" aria-label="Back to vendor documents">
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
@@ -252,7 +252,7 @@ export default function VendorDocumentReviewDetailPage() {
                 {versions.map((v) => (
                   <li key={v.documentId} className="flex items-center justify-between gap-2">
                     <Link
-                      href={`/app/vendor-documents/${v.documentId}`}
+                      href={`/app/vendors/documents/${v.documentId}`}
                       className="underline underline-offset-2"
                     >
                       v{v.version} ({v.reviewState})

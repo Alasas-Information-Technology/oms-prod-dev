@@ -16,7 +16,6 @@ import {
   LayoutDashboard,
   CalendarDays,
   FileText,
-  Wallet,
   Users,
   Store,
   BarChart3,
@@ -563,68 +562,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
     groupLabel: "Operations",
     items: [
       {
-        id: "nav-budget",
-        title: "Budget",
-        icon: Wallet,
-        url: "/app/budget",
-        isPermitted: (ctx) => {
-          if (isSuperAdmin(ctx)) return true;
-          if (isPureSystemAdmin(ctx)) return false;
-
-          const hasPerm = userHasPermission(
-            ctx.permissions,
-            "BUDGET.VIEW"
-          );
-
-          const hasEligibleRole = userHasRole(
-            ctx.roles,
-            [
-              "FINANCE_MANAGER",
-              "FINANCE",
-              "BUDGET_CONTROLLER",
-              "HEAD_OF_DEPARTMENT",
-              "HOD",
-            ]
-          );
-
-          return hasPerm && hasEligibleRole;
-        },
-        items: [
-          {
-            title: "Control Center",
-            url: "/app/budget",
-          },
-          {
-            title: "Dashboard",
-            url: "/app/budget/dashboard",
-          },
-          {
-            title: "Department Budgets",
-            url: "/app/budget/dept-budget",
-          },
-          {
-            title: "Transactions",
-            url: "/app/budget/transactions",
-          },
-          {
-            title: "Master",
-            url: "/app/budget/master",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasRole(ctx.roles, [
-                "SUPER_ADMIN",
-                "FINANCE_MANAGER",
-                "SYSTEM_ADMIN",
-              ]) ||
-              userHasPermission(
-                ctx.permissions,
-                "BUDGET.ALLOCATE"
-              ),
-          },
-        ],
-      },
-
-      {
         id: "nav-employees",
         title: "Workforce",
         url: "/app/employees",
@@ -670,102 +607,15 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
         title: "Vendors",
         url: "/app/vendors",
         icon: Store,
-        isPermitted: (ctx) => {
-          if (isSuperAdmin(ctx)) return true;
-          if (isPureSystemAdmin(ctx)) return false;
-
-          if (
-            userHasPermission(
-              ctx.permissions,
-              "VENDOR_DOCUMENT_REVIEW"
-            )
-          ) {
-            return true;
-          }
-
-          const hasPerm =
-            userHasPermission(
-              ctx.permissions,
-              "VENDOR.VIEW"
-            ) ||
-            userHasPermission(
-              ctx.permissions,
-              "PROCUREMENT.VIEW"
-            );
-
-          const hasEligibleRole = userHasRole(
-            ctx.roles,
-            [
-              "PROCUREMENT_OFFICER",
-              "PROCUREMENT",
-              "VENDOR_MANAGER",
-            ]
-          );
-
-          return hasPerm && hasEligibleRole;
-        },
-        items: [
-          {
-            id: "sub-vendors-directory",
-            title: "Directory",
-            url: "/app/vendors",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasPermission(
-                ctx.permissions,
-                "VENDOR.VIEW"
-              ) ||
-              userHasPermission(
-                ctx.permissions,
-                "PROCUREMENT.VIEW"
-              ),
-          },
-          {
-            id: "sub-vendor-documents-review",
-            title: "Vendor documents to check",
-            url: "/app/vendor-documents",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasPermission(
-                ctx.permissions,
-                "VENDOR_DOCUMENT_REVIEW"
-              ),
-          },
-          {
-            id: "sub-procurement-portal",
-            title: "Procurement Portal",
-            url: "/app/procurement",
-            isPermitted: (ctx) =>
-              isSuperAdmin(ctx) ||
-              userHasPermission(
-                ctx.permissions,
-                "PROCUREMENT.VIEW"
-              ) ||
-              userHasRole(ctx.roles, [
-                "PROCUREMENT_OFFICER",
-                "PROCUREMENT",
-                "VENDOR_MANAGER",
-              ]),
-          },
-        ],
+        isPermitted: ctx => Boolean(ctx.canViewDepartmentVendors) || userHasPermission(ctx.permissions, "VENDOR_DOCUMENT_REVIEW"),
       },
-
       {
         id: "nav-selection-talent-search",
-        title: "Search CVs by meaning",
-        url: "/app/selection/search",
+        title: "Selection",
+        url: "/app/selection",
         icon: Search,
-        isPermitted: (ctx) => userHasPermission(ctx.permissions, "SELECTION_TALENT_SEARCH"),
+        isPermitted: ctx => userHasPermission(ctx.permissions, "SELECTION_TALENT_SEARCH") || userHasPermission(ctx.permissions, "FAIRNESS_REPORT_VIEW"),
       },
-
-      {
-        id: "nav-selection-fairness",
-        title: "Fairness report",
-        url: "/app/selection/fairness",
-        icon: BarChart3,
-        isPermitted: (ctx) => userHasPermission(ctx.permissions, "FAIRNESS_REPORT_VIEW"),
-      },
-
       {
         id: "nav-sourcing",
         title: "Sourcing",
@@ -776,7 +626,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
           {
             id: "sub-sourcing-overview",
             title: "Overview",
-            url: "/app/sourcing/overview",
+            url: "/app/sourcing",
             isPermitted: (ctx) =>
               isSuperAdmin(ctx) ||
               userHasPermission(
@@ -948,7 +798,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
     id: "group-settings",
     groupLabel: "Settings",
     isPermitted: (ctx) =>
-      Boolean(ctx.canViewDepartmentVendors) ||
       isSuperAdmin(ctx) ||
       userHasRole(ctx.roles, ["SYSTEM_ADMIN", "ADMIN", "SUPER_ADMIN", "HR_SPECIALIST", "HR_MANAGER", "FINANCE_MANAGER", "EXECUTIVE", "MANAGER"]) ||
       userHasPermission(ctx.permissions, "APPROVAL_DESIGN_VIEW") ||
@@ -1036,11 +885,6 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
                 ctx.permissions,
                 "EMPLOYEE_FILES_ADMIN"
               ),
-          },
-          {
-            id: "sub-department-vendors",
-            title: "Department vendors",
-            url: "/app/settings/department-vendors",
           },
           {
             id: "sub-vendor-documents-settings",
@@ -1221,7 +1065,6 @@ export function getFilteredNavGroups(
       if (item.items && item.items.length > 0) {
         const visibleSubItems = item.items.filter(
           (sub) => {
-            if (sub.id === "sub-department-vendors" && !context.canViewDepartmentVendors) return false;
             if (isSuper) return true;
 
             if (

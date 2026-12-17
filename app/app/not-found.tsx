@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   LayoutDashboard,
   FileText,
-  Wallet,
   ShieldCheck,
   ArrowUpRight,
 } from "lucide-react";
@@ -112,23 +111,6 @@ export default function AppNotFound() {
               </h3>
               <p className="text-[15px] text-muted-foreground truncate">
                 Create, track, and clarify requisitions
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            href="/app/budget"
-            className="p-3.5 rounded-lg border border-border/70 bg-card hover:bg-muted/40 hover:border-amber-500/40 transition-all duration-200 flex items-center gap-3 group shadow-2xs"
-          >
-            <div className="size-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Wallet className="size-4.5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-xs font-bold text-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                Budget Control Center
-              </h3>
-              <p className="text-[15px] text-muted-foreground truncate">
-                Department ledgers and allocations
               </p>
             </div>
           </Link>
