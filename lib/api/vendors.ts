@@ -51,3 +51,40 @@ export function failure(error: unknown): string {
     "Could not save changes. Try again."
   );
 }
+
+import type {
+  ManagedUser,
+  ManagedDocument,
+  PasswordRule,
+} from "@/lib/vendor-portal/types";
+export const policy = async () =>
+  (await api.get<{ rules: PasswordRule[] }>("/auth/password-policy")).data
+    .rules;
+export async function choosePassword(newPassword: string) {
+  await api.post("/auth/change-password", { newPassword });
+  // Replace the limited JWT before routing through the portal selector.
+  await api.post("/auth/refresh");
+}
+export const managedUsers = async (id: string) =>
+  (await api.get<{ items: ManagedUser[] }>(vendorPath(id) + "/users")).data
+    .items;
+export const addUser = (id: string, data: object) =>
+  api.post(vendorPath(id) + "/users", data);
+export const updateUser = (
+  id: string,
+  user: string,
+  data: object,
+  action?: "resend" | "temporary-password",
+) => {
+  const path = vendorPath(id) + "/users/" + encodeURIComponent(user);
+  return action ? api.post(path + "/" + action, data) : api.put(path, data);
+};
+export const documents = async (id: string) =>
+  (await api.get<{ items: ManagedDocument[] }>(vendorPath(id) + "/documents"))
+    .data.items;
+export const upload = (id: string, requirement: string, data: FormData) =>
+  api.post(
+    vendorPath(id) + "/documents/" + encodeURIComponent(requirement),
+    data,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );

@@ -3,9 +3,9 @@ import { NextRequest } from "next/server";
 
 const id = "[a-zA-Z0-9_-]+";
 const allowed: Record<string, RegExp> = {
-  GET: new RegExp(`^(${id}(/(history|open-work))?)?$`),
-  POST: new RegExp(`^(${id}/(deactivate|reactivate))?$`),
-  PUT: new RegExp(`^${id}$`),
+  GET: new RegExp(`^(${id}(/(history|open-work|users|documents))?)?$`),
+  POST: new RegExp(`^(${id}/(deactivate|reactivate|documents/${id}|users|users/${id}/(resend|temporary-password)))?$`),
+  PUT: new RegExp(`^${id}(/users/${id})?$`),
 };
 
 async function vendors(

@@ -2,6 +2,8 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Accounts } from "../Accounts";
+import { Documents, Departments } from "../RecordTabs";
 import { record, historyRows } from "@/lib/api/vendors";
 import { Button } from "@/components/ui/button";
 import {
@@ -150,6 +152,29 @@ export default function RecordPage() {
                   </dd>
                 </div>
               </dl>
+            ),
+          },
+          {
+            id: "documents",
+            label: "Documents",
+            content: (
+              <Documents
+                id={id}
+                manage={manage}
+                review={can("VENDOR_DOCUMENT_REVIEW")}
+              />
+            ),
+          },
+          {
+            id: "users",
+            label: "Users",
+            content: <Accounts id={id} manage={manage} />,
+          },
+          {
+            id: "departments",
+            label: "Departments",
+            content: (
+              <Departments id={id} manage={can("DEPARTMENT_VENDORS_MANAGE")} />
             ),
           },
           { id: "history", label: "History", content: <History id={id} /> },

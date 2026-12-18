@@ -100,6 +100,7 @@ export type VendorUsersResponse = VendorAccountUsersResponse;
 
 export interface VendorCompanyResponse {
   company: {
+    accreditationText: string;
     name: string;
     tradeLicenceNo: string | null;
     tradeLicenceExpiry: string | null;
@@ -229,4 +230,20 @@ export interface VendorChange {
   oldValue: string | null;
   newValue: string | null;
   reason: string;
+}
+
+export interface ManagedUser {
+ userId:string;
+ displayName:string;
+ isAdmin:boolean;
+ status:"INVITED"|"MUST_CHANGE_PASSWORD"|"ACTIVE"|"LOCKED"|"INACTIVE";
+ statusText:string;
+ lastSignInText:string;
+}
+export interface ManagedDocument extends VendorCompanyDocument {
+ versions:{documentId:string;versionText:string;fileName:string}[];
+}
+export interface PasswordRule {
+ text:string;
+ pattern:string;
 }

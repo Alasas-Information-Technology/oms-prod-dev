@@ -105,6 +105,13 @@ export async function proxy(request: NextRequest) {
             throw new Error('Invalid JWT payload: missing userId');
         }
 
+        if ((payload.must_change_password || payload.mustChangePassword) &&
+            !["/choose-password", "/api/auth/change-password", "/api/auth/password-policy"].includes(pathname)) {
+            return isApiRoute
+                ? NextResponse.json({code: "PASSWORD_CHANGE_REQUIRED"}, {status: 403})
+                : NextResponse.redirect(new URL("/choose-password", request.url));
+        }
+
         // If logged in and accessing login page, redirect to main application portal
         if (pathname === '/login') {
             return NextResponse.redirect(new URL(userType === 'VENDOR' ? '/vendor' : '/app', request.url));
@@ -195,5 +202,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/api/:path*', '/app/:path*', '/vendor/:path*', '/login'],
+    matcher: ['/api/:path*', '/app/:path*', '/vendor/:path*', '/choose-password', '/login'],
 };

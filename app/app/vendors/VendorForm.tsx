@@ -1,3 +1,6 @@
+import { Method, account } from "./Accounts";
+import { clearSecrets } from "@/components/auth/PasswordFields";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -83,15 +86,7 @@ export function VendorForm({
         try {
           if (v && stateOnly) await changeState(v, reason);
           else {
-            const firstAdmin = admin
-              ? {
-                  displayName: data.get("displayName"),
-                  email: data.get("email"),
-                  method: "INVITE",
-                }
-              : undefined;
-            data.delete("displayName");
-            data.delete("email");
+            const firstAdmin = admin ? account(data) : undefined;
             const saved = await saveVendor(
               {
                 ...Object.fromEntries(data),
@@ -100,6 +95,14 @@ export function VendorForm({
               },
               v?.vendorId,
             );
+            if (firstAdmin?.password)
+              toast.success(
+                <>
+                  Account created. Share the temporary password with{" "}
+                  <bdi>{String(firstAdmin.displayName)}</bdi> yourself. They
+                  must change it when they first sign in.
+                </>,
+              );
             if (!v)
               router.replace(
                 "/app/vendors/" +
@@ -111,6 +114,7 @@ export function VendorForm({
         } catch (err) {
           show(failure(err));
         } finally {
+          clearSecrets(form);
           busy(false);
         }
       }}
@@ -207,6 +211,7 @@ export function VendorForm({
                     Administrator email
                     <Input type="email" name="email" required />
                   </label>
+                  <Method />
                 </>
               )}
             </>

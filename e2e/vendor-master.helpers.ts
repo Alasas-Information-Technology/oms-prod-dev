@@ -26,7 +26,7 @@ export async function disposable(
       "DEFERRED no DEV cleanup or test mailbox",
     );
     const scope = cleanup + "/" + name;
-    const preflight = await page.request.fetch(scope, {method: "OPTIONS"});
+    const preflight = await page.request.fetch(scope, { method: "OPTIONS" });
     test.skip(
       !preflight.ok() || !preflight.headers().allow?.includes("DELETE"),
       "DEFERRED no reversible fixture scope",
@@ -81,4 +81,73 @@ export async function audit(page: Page) {
       .filter((v) => ["critical", "serious"].includes(v.impact ?? ""))
       .map((v) => v.id),
   ).toEqual([]);
+}
+
+export async function temporary(
+  page: Page,
+  browser: Browser,
+  name: string,
+  administrator = false,
+) {
+  const username = process.env.E2E_TEMP_USER,
+    password = process.env.E2E_TEMP_PASSWORD,
+    next = process.env.E2E_PERSONA_PASSWORD;
+  test.skip(
+    !username || !password || !next,
+    "DEFERRED missing temporary login",
+  );
+  await page.getByRole("tab", { name: "Users", exact: true }).click();
+  await page.getByRole("button", { name: "Add user" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill(name);
+  await dialog.getByLabel("Email").fill(username!);
+  if (administrator) await dialog.getByLabel("Administrator").check();
+  await dialog.getByLabel("Add the user myself").check();
+  await expect(dialog.getByText(/Required ·/).first()).toBeVisible();
+  await dialog
+    .getByLabel("Temporary password", { exact: true })
+    .fill(password!);
+  await dialog.getByLabel("Repeat temporary password").fill(password!);
+  await dialog.getByRole("button", { name: "Save user" }).click();
+  await expect(dialog).toBeHidden();
+  const other = await browser.newPage();
+  try {
+    const login = await other.request.post("/api/auth/login", {
+      data: { username, password },
+    });
+    expect(login.ok()).toBeTruthy();
+    await other.goto("/vendor");
+    await expect(
+      other.getByRole("heading", { name: "Choose your password" }),
+    ).toBeVisible();
+    await expect(other.getByText(/Required ·/).first()).toBeVisible();
+    await other.getByLabel("New password", { exact: true }).fill(next!);
+    await other.getByLabel("Repeat new password").fill(next!);
+    await other.getByRole("button", { name: "Save password" }).click();
+    await other.waitForURL("**/vendor");
+    expect(
+      (await other.request.get("/api/vendor/portal/me")).ok(),
+    ).toBeTruthy();
+  } finally {
+    await other.close();
+  }
+}
+export async function acceptAll(page: Page) {
+  const pending = page.getByRole("button", { name: "Accept", exact: true });
+  await expect(pending.first()).toBeVisible();
+  while (await pending.count()) {
+    const count = await pending.count();
+    const result = page.waitForResponse(
+      (r) => r.url().endsWith("/accept") && r.request().method() === "POST",
+    );
+    await pending.first().click();
+    expect((await result).ok()).toBeTruthy();
+    await expect(pending).toHaveCount(count - 1);
+  }
+  await expect(
+    page
+      .locator("header")
+      .getByText(/^Accredited\b/)
+      .first(),
+  ).toBeVisible();
 }
