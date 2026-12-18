@@ -100,6 +100,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const initialPagePromiseRef = useRef<{ id: string; promise: Promise<RequestPage> } | null>(null);
 
   const [draftScoringTotal, setDraftScoringTotal] = useState<Record<string, number>>({});
+  const hasInvalidScoringTotal = state.scoringLines.some((line) => {
+    if (!line.scoring || line.scoring.state === 'FAMILY_NOT_SET') return false;
+    const total = draftScoringTotal[line.lineId] ?? line.scoring.totalPct;
+    return line.scoring.state === 'TOTAL_NOT_100' || Math.abs(total - 100) > 0.01;
+  });
+  const firstScoringLine = state.scoringLines.find((line) => line.scoring && line.scoring.state !== 'FAMILY_NOT_SET');
+  const activeScoringTotal = firstScoringLine?.scoring
+    ? (draftScoringTotal[firstScoringLine.lineId] ?? firstScoringLine.scoring.totalPct)
+    : null;
+
+  const brainWeightIssue = state.brainIssues.find(({ question }) => question === 'scoring');
+
   const isReady = Boolean(catalog && !state.initialLoading && state.draftId);
   const weightsBusy = Object.values(state.weightWork).some(Boolean);
 
@@ -304,13 +316,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
 
   const currentFunding = state.budgetInput?.fundingType ?? state.savedBudget?.fundingType;
   const currentGrades = useMemo(() => {
-    const grades =
+    const rawGrades =
       state.budgetInput?.grades ??
       state.savedBudget?.grades ??
       state.savedBudget?.cost?.grades
         ?.filter((grade) => Boolean(grade.gradeId))
         .map((grade) => ({ gradeId: grade.gradeId!, resources: grade.resources }));
-    if (grades) return grades;
+    const availableIds = state.budgetOptions
+      ? new Set(state.budgetOptions.grades.map((grade) => grade.gradeId))
+      : null;
+    if (rawGrades) {
+      return availableIds ? rawGrades.filter((grade) => availableIds.has(grade.gradeId)) : rawGrades;
+    }
     const profileGrade = state.budgetOptions?.grades.find((grade) => grade.isProfileGrade);
     return profileGrade && !state.jobProfile?.changed?.includes('GRADE')
       ? [{ gradeId: profileGrade.gradeId, resources: state.resources }]
@@ -340,6 +357,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
   );
   const budgetProblems = state.step === 3 ? budgetValidation.problems : [];
 
+  const isDescriptionRequired = Boolean(jd && !jd.standard && jd.additionalMinChars > 0);
+  const descriptionInputValid =
+    !isDescriptionRequired || state.jdAdditionalText.trim().length >= (jd?.additionalMinChars ?? 0);
+  const disabledRouteSet = useMemo(
+    () => new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase())),
+    [catalog?.disabledRoutes],
+  );
+  const routeSelectedValid = Boolean(
+    state.preferredRouteCode &&
+      (state.preferredRouteCode === 'NOT_SURE' || !disabledRouteSet.has(state.preferredRouteCode.toUpperCase())),
+  );
+
   const stepSpecificProblems = useMemo(() => {
     const extra: Array<{ key: string; message: string }> = [];
     if (state.step === 1) {
@@ -348,18 +377,15 @@ export function Wizard({ initialDraftId }: WizardProps) {
       } else if (!state.salaryGradeId) {
         extra.push({ key: 'salaryGradeId', message: jobProfilesNoneText || 'Choose the job profile for this role.' });
       }
-      if (state.jobFamilyId && jd && !jd.standard && jd.additionalMinChars > 0) {
-        if (state.jdAdditionalText.trim().length < jd.additionalMinChars) {
-          extra.push({
-            key: 'jdAdditionalText',
-            message: `Add at least ${jd.additionalMinChars} characters describing this role.`,
-          });
-        }
+      if (state.jobFamilyId && !descriptionInputValid && jd) {
+        extra.push({
+          key: 'jdAdditionalText',
+          message: `Add at least ${jd.additionalMinChars} characters describing this role.`,
+        });
       }
-      const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
       if (!state.preferredRouteCode) {
         extra.push({ key: 'routeInMind', message: 'Choose the route you had in mind, or Not sure.' });
-      } else if (state.preferredRouteCode !== 'NOT_SURE' && disabledSet.has(state.preferredRouteCode.toUpperCase())) {
+      } else if (!routeSelectedValid) {
         extra.push({ key: 'routeInMind', message: 'The selected route is not available here.' });
       }
     }
@@ -371,14 +397,14 @@ export function Wizard({ initialDraftId }: WizardProps) {
     state.step,
     state.jobFamilyId,
     state.salaryGradeId,
-    state.jdAdditionalText,
+    descriptionInputValid,
     state.preferredRouteCode,
+    routeSelectedValid,
     state.durationValue,
     state.durationUnit,
     jobFamiliesNoneText,
     jobProfilesNoneText,
     jd,
-    catalog?.disabledRoutes,
   ]);
 
   const catalogProblems = problemsByStep[state.step - 1] ?? [];
@@ -387,15 +413,32 @@ export function Wizard({ initialDraftId }: WizardProps) {
   const allProblems = [...currentProblems, ...stepSpecificProblems, ...budgetProblems];
   const currentStepValid = allProblems.length === 0;
 
+  const step1Complete = Boolean(
+    catalog &&
+      problemsByStep[0]?.length === 0 &&
+      state.jobFamilyId &&
+      state.salaryGradeId &&
+      descriptionInputValid &&
+      routeSelectedValid,
+  );
+  const step2CatalogProblems = (problemsByStep[1] ?? []).filter(({ key }) => key !== 'duration');
+  const step2Complete = Boolean(
+    catalog &&
+      step2CatalogProblems.length === 0 &&
+      state.durationValue != null &&
+      state.durationUnit != null &&
+      !hasInvalidScoringTotal &&
+      !brainWeightIssue &&
+      !weightsBusy,
+  );
+
   const completedSteps = useMemo(() => {
     const completed = new Set<number>();
-    for (let number = 1; number <= 3; number += 1) {
-      if (problemsByStep[number - 1]?.length === 0 && (number !== 3 || budgetValidation.complete)) {
-        completed.add(number);
-      }
-    }
+    if (step1Complete) completed.add(1);
+    if (step2Complete) completed.add(2);
+    if (budgetValidation.complete) completed.add(3);
     return completed;
-  }, [problemsByStep, budgetValidation.complete]);
+  }, [step1Complete, step2Complete, budgetValidation.complete]);
 
   // Step 4: Load validation issues (and reuse resumed Step 4 draft without a redundant write).
   const loadReview = useCallback(async () => {
@@ -896,30 +939,24 @@ export function Wizard({ initialDraftId }: WizardProps) {
       ? `${state.durationValue} ${state.durationUnit === 'WEEK' ? (state.durationValue === 1 ? 'wk' : 'wks') : (state.durationValue === 1 ? 'mo' : 'mos')}`
       : null;
 
-  const hasInvalidScoringTotal = state.scoringLines.some((line) => {
-    if (!line.scoring || line.scoring.state === 'FAMILY_NOT_SET') return false;
-    const total = draftScoringTotal[line.lineId] ?? line.scoring.totalPct;
-    return line.scoring.state === 'TOTAL_NOT_100' || Math.abs(total - 100) > 0.01;
-  });
-  const firstScoringLine = state.scoringLines.find((line) => line.scoring && line.scoring.state !== 'FAMILY_NOT_SET');
-  const activeScoringTotal = firstScoringLine?.scoring
-    ? (draftScoringTotal[firstScoringLine.lineId] ?? firstScoringLine.scoring.totalPct)
-    : null;
-
-  const brainWeightIssue = state.brainIssues.find(({ question }) => question === 'scoring');
-
   const descriptionComplete = Boolean(
-    state.jobFamilyId && (
-      !jd || jd.standard || jd.additionalMinChars === 0 ||
-      state.jdAdditionalText.trim().length >= jd.additionalMinChars
-    ),
+    state.jobFamilyId &&
+      jd &&
+      !jdLoading &&
+      (isDescriptionRequired
+        ? state.jdAdditionalText.trim().length >= jd.additionalMinChars
+        : Boolean(jd.standard || state.jdAdditionalText.trim().length > 0)),
   );
-  const needCompletedChecks = [
-    state.jobFamilyId,
-    state.salaryGradeId,
-    descriptionComplete,
-    state.preferredRouteCode,
-  ].filter(Boolean).length;
+  const headcountValid = Boolean(
+    state.resources >= 1 && (!catalog || state.resources <= catalog.limits.maxResources),
+  );
+  const needChecks = [
+    Boolean(state.jobFamilyId),
+    Boolean(state.salaryGradeId),
+    ...(isDescriptionRequired ? [descriptionInputValid] : []),
+    headcountValid,
+    routeSelectedValid,
+  ];
 
   return (
     <div className="flex min-h-screen flex-col justify-between">
@@ -945,11 +982,18 @@ export function Wizard({ initialDraftId }: WizardProps) {
             currentStep={state.step}
             completedSteps={completedSteps}
             answers={state.answers}
+            durationValue={state.durationValue}
+            durationUnit={state.durationUnit}
             budgetStatus={{
-              gradesDone: currentGrades.length > 0 && !budgetProblems.some((p) => p.key === 'grades'),
+              gradesDone:
+                (state.budgetOptions ? state.budgetOptions.grades.length > 0 : currentGrades.length > 0) &&
+                currentGrades.length > 0 &&
+                !budgetValidation.problems.some((p) => p.key === 'grades'),
               fundingDone:
                 Boolean(currentFunding) &&
-                !budgetProblems.some((p) => p.key === 'fundingType' || p.key === 'reason' || p.key === 'lines'),
+                !budgetValidation.problems.some(
+                  (p) => p.key === 'fundingType' || p.key === 'reason' || p.key === 'lines',
+                ),
             }}
             summary={{
               roleName: state.designation?.name ?? null,
@@ -969,7 +1013,7 @@ export function Wizard({ initialDraftId }: WizardProps) {
             {state.presetError && <p role="alert" className="text-sm text-destructive">{state.presetError}</p>}
 
             {state.step === 1 && (
-              <StepNeed completedChecks={needCompletedChecks}>
+              <StepNeed checks={needChecks}>
                 <NeedRoleSection
                   designation={state.designation}
                   profile={state.jobProfile}
@@ -1086,7 +1130,8 @@ export function Wizard({ initialDraftId }: WizardProps) {
               <StepBudget
                 data={{
                   resources: state.resources,
-                  roleName: state.designation?.name,
+                  roleName: state.designation?.name ?? state.jobProfile?.profileName ?? undefined,
+                  routeName: selectedRouteSummary,
                   levelName: state.answers.level?.label,
                   locationName: state.answers.location?.label,
                   options: state.budgetOptions,

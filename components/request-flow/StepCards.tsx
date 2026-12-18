@@ -48,6 +48,7 @@ export function StepCards({ catalog, data, actions }: StepCardsProps) {
     <StepCard
       header={
         <BrainHeader
+          checks={BRAIN_QUESTIONS.map((key) => answered.has(key))}
           answeredCount={answered.size}
           totalQuestions={BRAIN_QUESTIONS.length}
           summary={step1Summary}

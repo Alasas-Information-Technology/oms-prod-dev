@@ -26,6 +26,8 @@ interface WizardRailProps {
   completedSteps: Set<number>;
   onStepClick: (step: number) => void;
   answers?: Record<AnswerKey, ChosenAnswer | null>;
+  durationValue?: number | null;
+  durationUnit?: 'WEEK' | 'MONTH' | null;
   onSubrouteClick?: (key: AnswerKey) => void;
   budgetStatus?: {
     gradesDone?: boolean;
@@ -44,6 +46,8 @@ export function WizardRail({
   completedSteps,
   onStepClick,
   answers,
+  durationValue,
+  durationUnit,
   onSubrouteClick,
   budgetStatus,
   summary,
@@ -333,7 +337,10 @@ export function WizardRail({
                       className="mt-2 hidden space-y-1 lg:block animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none"
                     >
                       {BRAIN_QUESTIONS.map((key, idx) => {
-                        const isAnswered = Boolean(answers?.[key]?.value);
+                        const isAnswered =
+                          key === 'duration'
+                            ? durationValue != null && durationUnit != null
+                            : Boolean(answers?.[key]?.value);
                         const isActive = (activeSubroute ?? 'workType') === key;
 
                         return (

@@ -64,6 +64,8 @@ export function NeedDescriptionSection({
   onJdAdditionalChange,
   onRetryJd,
 }: NeedDescriptionSectionProps) {
+  const isDescriptionRequired = Boolean(jd && !jd.standard && jd.additionalMinChars > 0);
+
   return (
     <Accordion
       type="single"
@@ -80,7 +82,7 @@ export function NeedDescriptionSection({
               </h2>
             </div>
             <span className='shrink-0 text-xs text-muted-foreground'>
-              Optional notes
+              {isDescriptionRequired ? 'Required' : 'Optional notes'}
             </span>
           </div>
         </AccordionTrigger>
