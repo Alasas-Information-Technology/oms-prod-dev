@@ -1,6 +1,6 @@
 # Pages by module and action: the internal app, vendor portal and routing (16 Dec 2026)
 
-**Status:** agreed on 16 Dec 2026 (section 8). Nothing is built from it until the read-only audit IA0 has run.
+**Status:** agreed on 16 Dec 2026 (section 8), then corrected from the read-only audit IA0 the same evening (section 0a). All decisions are settled.
 
 **Inputs:**
 - the sitemap export of 16 Dec, 15:43 (116 routes in `oms-prod-dev/app`, after revision 10's UI tasks RU1 to RU3; the first draft used the 15 Dec export of 114 routes);
@@ -18,28 +18,50 @@
 
 ## 0. In short
 
-- **One home** that answers "what do I need to do now", instead of three dashboards. Below the actions, each person sees the dashboard for their role, taken from today's `/app/user-dashboard`. The `/app/dashboard` content is dropped.
+- **One home** instead of three dashboards: the dashboard for the person's role, from `/app/user-dashboard`, with New request and their recent requests. Four of its five views still show sample data until they are wired (D6). Needs you was taken off Home on 18 Dec (D13). The `/app/dashboard` content is dropped.
 - **One record page per thing.** A request page carries everything that happens to that request, from the need to the person joining: approvals, vendors and CVs, candidates, interviews, the pick, award, onboarding and documents. Today these are spread across `requests`, `sourcing`, `selection` and `candidates` pages.
 - **One inbox** for every approval (requests, leave, attendance, candidate picks, amendments). Today there are four.
 - **One "My space"** for everything about the signed-in person: profile, documents, leave, attendance, work reports, security. Today there are seven pages.
-- **Modules with tabs** instead of sibling pages: Budget (4 pages become 1), Vendors (with documents to review and department groups), Selection, Security, Grades, Document types.
+- **Modules with tabs** instead of sibling pages: Vendors (documents to review and department groups), Selection, Security, Grades, Document types. Budget gets its tabs when its screens are connected (D7).
 - **Setup goes to Settings** (budget setup, leave setup, job profiles), and **Settings gets a home page** instead of redirecting to approvals.
 - **No placeholders and no demo pages** in the menu. A module that isn't built is hidden, never faked.
 - **One redirect map.** 16 redirect page files and every merged URL move into one table, so old links and bookmarks keep working. The three links that need a lookup (an old case or candidate id) go through one resolver, `/app/go/[kind]/[id]`, which checks access.
 
 **Numbers:**
-- Internal app (`/app`): **93 routes today → 34 kept + 15 new ≈ 49**. Three of the new ones (Interviews, the scorecard, one onboarding) appear only when their module is built.
-- The vendor portal stays as it is (14 routes).
-- **Menu:** at most **17 entries** for an administrator. A section head sees about 6: Home, Approvals, My space, Requests, Interviews, Work reports.
+- Internal app (`/app`): **93 routes today → 29 kept + 11 new ≈ 40 now.** Ten more come back when their module is real: Budget, the vendor directory, onboarding, interviews, the request document pack, amendments and clarifications.
+- The vendor portal keeps 13 routes; its onboarding documents page runs on demo data and waits for Awarded.
+- **Menu:** at most **14 entries** for an administrator today. A section head sees about 5: Home, Approvals, My space, Requests, Work reports.
 
-| Keep | 38 |
-| Keep, reshaped | 14 |
-| Merge into another page (old URL redirects) | 36 |
+| Keep | 32 |
+| Keep, reshaped | 13 |
+| Merge into another page (old URL redirects) | 25 |
 | Already a redirect (moves into the one map) | 16 |
 | Redirect through a lookup (`/app/go`) | 4 |
-| Remove | 7 |
+| Remove (old URL redirects to the nearest real page) | 15 |
+| Hidden until real (no page now; comes back with its module) | 10 |
 | Development only | 1 |
 | **Total** | **116** |
+
+
+---
+
+## 0a. What the audit found (IA0, 16 Dec), and what it changes
+
+IA0 (`docs/reports/IA0-report.md`, commits `a1d9783` front end, `1318304` back end) read every page's data source. The plan assumed most pages were real; many are not.
+
+| Finding | What changes |
+| :--- | :--- |
+| **Four of the five dashboard views** (Requestor, Section head, Department head, HR) read fixture files with no API. Only Outsource team is live. The switcher has no role test: every internal user can pick every view | D6: the views move to Home as they are, with their sample data, until they are wired (about 18 Dec, with UI changes). The switcher shows only the views a person's roles allow |
+| **All four budget screens** (Control centre, Dashboard, Department budgets, Transactions) are samples. Budget setup (`/budget/master`) is live | D7: Budget is hidden until connected; Budget setup moves to Settings now |
+| **The vendor directory** (list, new, record) keeps vendors in a browser-only demo store. Documents to review and Department groups are live | D8: Vendors shows the two live tabs; the directory waits for a real build. That build matters: without it nobody can enter trade licence dates, so no vendor can be picked in step 1 (revision 10 A7) |
+| **Demo pages:** onboarding (both routes), the workforce console, the candidate pipeline, interview planning and evaluation, the request document pack, amendments, clarifications, the candidate portal and the vendor onboarding documents | Removed or hidden (Q5); each comes back with its module on real data |
+| **My docs** saves only in the browser | Removed; My space › Documents appears when the employee documents module serves a person's own files |
+| **Live and moving as planned:** work management, attendance, leave, my profile, account, requests, evidence, search, fairness, sourcing overview, vendor document review, department groups, settings, administration | As in section 6 |
+| **The menu** comes from the front end (`INTERNAL_NAV_GROUPS` in `lib/navigation/internal-nav.ts`). The server menu registry exists but the sidebar never reads it, and its My space entries point at pages that don't exist | D9 |
+| **Leave already goes through the approval hub**, but the hub links a leave task to `/app/leave/:id`, which has no page. **Attendance corrections** have their own queue and decision route | IA4 fixes the leave link and adds attendance as a filter fed by its own list |
+| **Home counts that exist today:** approvals waiting, attendance corrections assigned, own requests sent back, vendor documents waiting. Not yet: new CVs, interviews to score, onboarding, screening, work reports to decide (no exact count), leave answered | Needs you starts with the counts that exist (5.1) |
+| **Redirect gaps:** the approvals link drops the task id; HR send-back loses the request; login sends people to `/app/user-dashboard`; the org shortcuts (and global search) use type numbers that no longer exist | IA1 fixes each (D10) |
+| **Gates are stricter on some pages than in the menu** (Budget setup, Security settings, evidence) | Every tab keeps its page's own gate; IA7 checks each |
 
 ---
 
@@ -89,12 +111,12 @@ Proto-personas from the specs and the roles in the database. They are assumption
 | 1 | You need two site engineers for three months. Start that. | Requests → New request |
 | 2 | Which vendors answered your request REQ-2026-0142? | Requests → the request → Vendors and CVs |
 | 3 | A request is waiting for your approval. Find it. | Approvals |
-| 4 | You interviewed someone yesterday. Give your scores. | Interviews (or Home → "Score …") |
+| 4 | Your manager asked a question about Tuesday's work report. Answer it. | Home → the question, or My space → Work reports |
 | 5 | A CV was marked "Needs review". Find out why. | The request → Candidates → the CV's evidence |
 | 6 | Add a vendor to the Finance department's list of vendors. | Vendors → Department groups |
 | 7 | Send yesterday's work report. | My space → Work reports |
 | 8 | Approve a leave request from your team. | Approvals |
-| 9 | How much of your department's budget is committed? | Budget → Departments |
+| 9 | A vendor uploaded a new trade licence. Check it. | Vendors → Documents to review |
 | 10 | Make someone the head of the Digital department. | Administration → Organization |
 
 ---
@@ -162,70 +184,50 @@ This review covers the sitemap, not screens. The rules every moved page keeps ar
 
 ## 4. The menu
 
-Built from the menu registry (`EMPLOYEE-SELF-SERVICE-PORTAL.md` section 5) if IA0 finds it in place; otherwise from the app's navigation config. Each entry shows only to people with the permission named.
+The front end's navigation config (`lib/navigation/internal-nav.ts`) owns the internal menu (D9). Each entry keeps the visibility rule its page has today, and shows only to people who can open the page.
 
-| Group | Entry | Opens | Who sees it |
-| :--- | :--- | :--- | :--- |
-| — | **Home** | `/app` | Everyone |
-| — | **Approvals** (badge) | `/app/approvals` | Anyone who can approve, or has a task |
-| — | **My space** | `/app/me` | Anyone linked to an employee |
-| Hiring | **Requests** | `/app/requests` | `REQUISITION_CREATE` or any request view |
-| Hiring | **Interviews** | `/app/interviews` | Panel members (when built) |
-| Hiring | **Selection** | `/app/selection` (Screening, Search CVs, Fairness) | HR selection permissions; each tab has its own |
-| Hiring | **Sourcing** | `/app/sourcing` | `SOURCING_VIEW_ALL` |
-| Workforce | **Employees** | `/app/employees` | Employee view permissions |
-| Workforce | **Onboarding** | `/app/onboarding` | `ONBOARDING_MANAGE`, line managers ("My new joiners") |
-| Workforce | **Work reports** | `/app/work-reports` | `WCR_VIEW_TEAM` or `WCR_VIEW_ALL` |
-| Finance | **Budget** | `/app/budget` | Budget permissions |
-| Vendors | **Vendors** | `/app/vendors` (Vendors, Documents to review, Department groups) | Vendor permissions; a department head sees only Department groups |
-| — | **Settings** | `/app/settings` (home of cards) | Any settings permission |
-| Administration | **Organization**, **Users**, **Grades and salaries**, **Security** | `/app/administration/…` | Administration permissions |
+| Group | Entry | Opens | Who sees it | Now |
+| :--- | :--- | :--- | :--- | :--- |
+| — | **Home** | `/app` | Everyone | Yes |
+| — | **Approvals** (badge) | `/app/approvals` | Today's rule for Approvals, plus anyone with attendance corrections assigned | Yes |
+| — | **My space** | `/app/me` | Anyone linked to an employee | Yes |
+| Hiring | **Requests** | `/app/requests` | Today's rules for My requests and All requests | Yes |
+| Hiring | **Selection** | `/app/selection` (Search CVs, Fairness) | `SELECTION_TALENT_SEARCH` or `FAIRNESS_REPORT_VIEW`; each tab its own | Yes |
+| Hiring | **Sourcing** | `/app/sourcing` | `SOURCING_VIEW_ALL` | Yes |
+| Hiring | **Interviews** | `/app/interviews` | Panel members | When built |
+| Workforce | **Employees** | `/app/employees` | Today's rule for Workforce | Yes |
+| Workforce | **Work reports** | `/app/work-reports` | Today's rule (`canViewOutsourcedTeam`) | Yes |
+| Workforce | **Onboarding** | `/app/onboarding` | `ONBOARDING_MANAGE`, line managers | When built |
+| Vendors | **Vendors** | `/app/vendors` (Documents to review, Department groups) | `VENDOR_DOCUMENT_REVIEW`, or the department groups read succeeds (Procurement, administrators, department heads). Each tab its own | Yes |
+| Finance | **Budget** | `/app/budget` | Today's rule | When connected (D7) |
+| — | **Settings** | `/app/settings` (home of cards) | Today's rule for the Settings group | Yes |
+| Administration | **Organization**, **Users**, **Grades and salaries**, **Security** | `/app/administration/…` | Today's rules | Yes |
 
 ---
 
 ## 5. The two pages everyone starts from
 
-### 5.1 Home (`/app`)
+### 5.1 Home (`/app`) (as changed on 18 Dec, D13)
 
-1. **Needs you:** one card per kind of task, each with a count, one sentence and one action, ordered by urgency. These come from the modules' own counts (IB1 builds one endpoint that gathers them):
-   - approvals waiting for you;
-   - your requests that need you (sent back, a question to answer, a draft about to expire);
-   - new CVs to review on your requests;
-   - interviews to score;
-   - work reports to decide;
-   - onboarding due, or documents to check;
-   - vendor documents to review;
-   - CVs waiting for screening;
-   - for an employee: today's work report, or a leave request answered.
-2. **Your dashboard:** today's `/app/user-dashboard`, moved as it is. It has a switcher between five role views:
-   - Outsource team: own work activity, leave and attendance, shortcuts;
-   - Requestor: requisition funnel, recent requests, assigned sections, leave, activity;
-   - Section head: team attendance, work performance, requisition overview, activity;
-   - Department head: overview, management attention, sections, activity;
-   - HR: welcome and activity.
-
-   Rules for the move:
-   - The switcher lists only the views the person's roles allow, and opens on the highest one. With one view there is no switcher.
-   - VP, shown today as "unavailable", is hidden until it is built (rule R10).
-   - Widgets that list pending tasks (Requestor's "action items", Section head's "approval centre") give way to Needs you, so a task never shows twice. IA0 confirms which widgets these are.
-   - "New request" sits in the header for people who can raise requests.
-3. **Dropped:** the `/app/dashboard` widgets (decided 16 Dec). Their URL redirects to Home.
-
-If one module's count fails, its card says "Couldn't load", and the others still show. With nothing to do, the card area reads "Nothing needs you right now", and the dashboard still shows.
+1. **One heading**, then **the person's dashboard:** the views from `/app/user-dashboard` that their roles map to (D12): Department head, Section head, HR, Requestor, Outsource team, opening on the highest. With one view there is no switcher. Four views still show sample data until wired (D6).
+2. **Shortcuts:** New request (`REQUISITION_CREATE`) and their recent requests (request read permission).
+3. **No dashboard view** (for example Finance, Procurement or an administrator alone): the heading, the shortcuts they can use, and a card for each module in their menu, so Home is never empty.
+4. **Removed:** Needs you (D13). The IB1 endpoint `GET /home/needs-you` stays in the back end, unused, for later. The `/app/dashboard` widgets are dropped and their URL redirects to Home, as does sign-in.
 
 ### 5.2 Request page (`/app/requests/[id]`)
 
-- **Header:** request number, role, status, and **the one next action** for this person (Approve, Answer the question, Review CVs, Book interviews, Pick, Record the award).
-- **Sections,** in lifecycle order, each shown only once its stage is reached:
+- **Header:** request number, role, status, and **the one next action** for this person, from the actions that are real today (Approve, Edit after a send-back, Review CVs).
+- **Sections,** in lifecycle order, each shown only once its stage is reached and only when its data is real:
   1. **Overview:** the need, route, budget, and the vendors chosen (revision 10 V7).
   2. **Approvals:** the routing panel.
-  3. **Vendors and CVs** (`#vendors`, `?line=`): revision 10 section 5.
-  4. **Candidates** (`#candidates`): ranked list, shortlist, booking sheet, recommendation and pick (selection spec R-1, R-2, R-5).
-  5. **Award and onboarding** (`#award`): the award form (R-7) and links to each person's onboarding.
-  6. **Documents** (`#documents`): the document pack (was `/documents`).
+  3. **Vendors and CVs** (`#vendors`, `?line=`): revision 10 section 5, with the ranked CV list.
+  4. **Candidates** (`#candidates`): shortlist, booking, recommendation and pick, when the selection screens are built.
+  5. **Award and onboarding** (`#award`): when built.
+  6. **Documents** (`#documents`): when the document pack is real (today it is demo data).
   7. **Activity.**
-- **Panels:** amendment (`?panel=amendment:[id]`), add vendors, booking.
-- **Own pages,** under the request: the clarification answer, and the evidence (`/app/requests/[id]/candidates/[candidateId]`).
+- **Panels:** add vendors. Amendment comes back as a panel when amendments are real.
+- **Own pages,** under the request: the evidence (`/app/requests/[id]/candidates/[candidateId]`). The clarification answer comes back when clarifications are real.
+- **Clean-up:** the page still has legacy demo-store paths (IA0); IA3 removes them. IA3 also checks that a requester can open the evidence of a CV on their own request (the page gate today is `SELECTION_VERIFY` or `SELECTION_DESIGN_MANAGE`; the API allows the requester, revision 10 R10-6).
 
 ---
 
@@ -238,7 +240,7 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | `/` | Keep | `/` | Public landing |
 | `/login` | Keep | `/login` |  |
 | `/invitation` | Keep | `/invitation` |  |
-| `/c/[token]` | Keep | `/c/[token]` | Candidate portal |
+| `/c/[token]` | Hidden until real | — | Runs on demo data (IA0). Returns with onboarding |
 | `/resource-requests/kit` | Development only | `/dev/kit` | Not served in a production build (identity spec V20) |
 | `/users` | Redirect | `/app/administration/users` |  |
 | `/users/new` | Redirect | `/app/employees/new` |  |
@@ -249,13 +251,13 @@ If one module's count fails, its card says "Couldn't load", and the others still
 
 | Today | Decision | Where it lives now | Note |
 | :--- | :--- | :--- | :--- |
-| `/app` | Keep, reshaped | `/app` | The one Home: "Needs you", then the person's role dashboard (from /app/user-dashboard) |
-| `/app/dashboard` | Remove | `/app` | Its content is dropped (decided 16 Dec); the URL redirects to Home |
-| `/app/user-dashboard` | Merge | `/app` | Its 5 role views (switcher) become Home, below Needs you (decided 16 Dec) |
-| `/app/my-docs` | Merge | `/app/me/documents` |  |
-| `/app/my-profile` | Merge | `/app/me` | Profile is My space's first tab |
+| `/app` | Keep, reshaped | `/app` | The one Home: Needs you, then the role dashboard for the person's roles (from /app/user-dashboard) |
+| `/app/dashboard` | Remove | `/app` | Demo data; dropped (decided 16 Dec) |
+| `/app/user-dashboard` | Merge | `/app` | Its role views move to Home under Needs you. Four still show sample data until they are wired (D6, about 18 Dec) |
+| `/app/my-docs` | Remove | `/app/me` | Browser-only list, never saved on the server (IA0). My space › Documents appears when the employee documents module serves a person's own files |
+| `/app/my-profile` | Merge | `/app/me` | Live (/workforce/employees/me). Profile is My space's first tab |
 | `/app/profile` | Merge | `/app/me/security` | Password, sessions, account details |
-| `/app/work-management` | Merge | `/app/me/work-reports` | Employee side of work reports (IA0 confirms it is the WCR screen, not an older work log) |
+| `/app/work-management` | Merge | `/app/me/work-reports` | Live (/work-management/me). Keep the inquiry replies (ActionRequired) |
 | `/app/work-management/add` | Merge | `/app/me/work-reports?date=` | Day form opens as a panel, not a page |
 | `/app/attendance` | Merge | `/app/me/attendance` |  |
 | `/app/leave` | Merge | `/app/me/leave` | Balances, apply, and "My requests" (the tracking half of leave/approvals) |
@@ -265,11 +267,11 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | Today | Decision | Where it lives now | Note |
 | :--- | :--- | :--- | :--- |
 | `/app/approvals` | Keep, reshaped | `/app/approvals` | One inbox: requests, leave, attendance, candidate selection, amendments; filter by type |
-| `/app/approvals/[id]` | Redirect | `/app/approvals?task=[id]` | Target changes: opens that task's decision panel |
-| `/app/leave/approvals` | Merge | `/app/approvals?type=leave` | Approver half; the employee half is in My space |
+| `/app/approvals/[id]` | Redirect | `/app/approvals?task=[id]` | Target fixed: today it drops the task id |
+| `/app/leave/approvals` | Merge | `/app/approvals?type=leave` | Leave already reaches the approval hub (IA0). Its employee tracking moves to My space › Leave |
 | `/app/attendance/approvals` | Merge | `/app/approvals?type=attendance` |  |
 | `/app/hr-review` | Redirect | `/app/approvals?tab=mine` |  |
-| `/app/hr-review/[requestId]/send-back` | Redirect | `/app/approvals?tab=mine` |  |
+| `/app/hr-review/[requestId]/send-back` | Redirect | `/app/requests/[requestId]` | Target fixed: today it loses the request |
 
 ### Requests (the hiring record)
 
@@ -277,16 +279,16 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | :--- | :--- | :--- | :--- |
 | `/app/requests` | Keep, reshaped | `/app/requests` | One list; views All, Mine, Needs my action |
 | `/app/requests/mine` | Merge | `/app/requests?view=mine` |  |
-| `/app/requests/mine/new` | Remove | `/app/requests/new` | Launcher only; drafts resume at /app/requests/[id]/edit |
+| `/app/requests/mine/new` | Remove | `/app/requests/[draft]/edit, else /app/requests/new` | Launcher only; the ?draft= mapping is kept as a redirect rule |
 | `/app/requests/start` | Remove | `/app/requests/new` | "New request" opens the wizard directly (Q1, decided 16 Dec) |
 | `/app/requests/routes` | Merge | `/app/requests/new?panel=routes` | Becomes the side panel "How the 7 routes work" in the wizard and the list |
 | `/app/requests/new` | Keep | `/app/requests/new` | The wizard |
 | `/app/requests/[id]` | Keep, reshaped | `/app/requests/[id]` | The record hub: Overview, Approvals, Vendors and CVs, Candidates, Award and onboarding, Documents, Activity |
 | `/app/requests/[id]/edit` | Keep | `/app/requests/[id]/edit` | Wizard on a draft or a sent-back request |
 | `/app/requests/[id]/advice` | Redirect | `/app/requests/[id]/edit` |  |
-| `/app/requests/[id]/documents` | Merge | `/app/requests/[id]#documents` | Document pack becomes a section of the request |
-| `/app/requests/[id]/amendments/[amendmentId]` | Merge | `/app/requests/[id]?panel=amendment:[amendmentId]` | Opens as a panel on the request; approvers act from Approvals |
-| `/app/requests/[id]/clarifications/[clarificationId]` | Keep | `/app/requests/[id]/clarifications/[clarificationId]` | A focused action page (answer, edit, preview the route); reached from the request's banner |
+| `/app/requests/[id]/documents` | Remove | `/app/requests/[id]` | Demo data (IA0). A Documents section appears when the document pack is real |
+| `/app/requests/[id]/amendments/[amendmentId]` | Remove | `/app/requests/[id]` | Demo data (IA0). Returns as a panel when amendments are real |
+| `/app/requests/[id]/clarifications/[clarificationId]` | Remove | `/app/requests/[id]` | Demo data (IA0). Returns as its own page when clarifications are real |
 | `/app/requests/[id]/candidates/[candidateId]` | Keep | `/app/requests/[id]/candidates/[candidateId]` | The one evidence page (RU3) |
 
 ### Candidates, selection and sourcing
@@ -301,9 +303,9 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | `/app/selection/candidates/[candidateId]/evidence` | Redirect (lookup) | `/app/go/candidate/[candidateId]` | Still a second evidence page today; Search CVs results open the request-scoped one instead |
 | `/app/selection/search` | Keep, reshaped | `/app/selection?tab=search` | Selection module, tab Search CVs |
 | `/app/selection/fairness` | Keep, reshaped | `/app/selection?tab=fairness` | Selection module, tab Fairness |
-| `/app/candidates` | Merge | `/app/requests/[id]#candidates` | Each request's Candidates section; cross-request lists are Interviews (panel) and Selection (HR). IA0 decides if this is demo data (then removed) |
-| `/app/candidates/interviews/plan/[requestId]` | Merge | `/app/requests/[id]#candidates` | Booking is a sheet on a shortlisted CV (selection spec R-2) |
-| `/app/candidates/interviews/evaluate/[requestId]/[candidateRef]` | Merge | `/app/interviews/[interviewId]` | The scorecard (selection spec R-4) |
+| `/app/candidates` | Remove | `/app/requests?view=mine` | Demo data (IA0) |
+| `/app/candidates/interviews/plan/[requestId]` | Remove | `/app/requests/[requestId]#candidates` | Demo data (IA0); the URL carries the request |
+| `/app/candidates/interviews/evaluate/[requestId]/[candidateRef]` | Remove | `/app/requests/[requestId]#candidates` | Demo data (IA0); the URL carries the request |
 
 ### Workforce
 
@@ -315,27 +317,27 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | `/app/employees/new` | Keep | `/app/employees/new` | The single door for people and logins (identity spec) |
 | `/app/employees/[employeeId]` | Keep | `/app/employees/[employeeId]` |  |
 | `/app/employees/[employeeId]/edit` | Redirect | `/app/employees/[employeeId]` |  |
-| `/app/workforce` | Merge | `/app/employees?tab=placements` | IA0 decides: real placements become a tab of Employees; demo data is removed |
-| `/app/workforce/onboarding` | Merge | `/app/onboarding` | Two routes for one tracker |
-| `/app/onboarding` | Keep | `/app/onboarding` | Onboarding list (selection spec O-1) |
+| `/app/workforce` | Remove | `/app/employees` | Demo data (IA0); no Placements tab |
+| `/app/workforce/onboarding` | Hidden until real | — | Demo data (IA0). Returns with onboarding, then redirects to /app/onboarding |
+| `/app/onboarding` | Hidden until real | — | Demo data (IA0). Returns with the onboarding screens |
 
 ### Budget
 
 | Today | Decision | Where it lives now | Note |
 | :--- | :--- | :--- | :--- |
-| `/app/budget` | Keep, reshaped | `/app/budget` | Tabs: Overview, Departments, Transactions |
-| `/app/budget/dashboard` | Merge | `/app/budget?tab=overview` |  |
-| `/app/budget/dept-budget` | Merge | `/app/budget?tab=departments` |  |
-| `/app/budget/transactions` | Merge | `/app/budget?tab=transactions` |  |
-| `/app/budget/master` | Merge | `/app/settings/budget` | Setup belongs in Settings |
+| `/app/budget` | Hidden until real | — | Sample data (IA0). Returns with tabs Overview, Departments, Transactions when connected (decision D7) |
+| `/app/budget/dashboard` | Hidden until real | — | Sample data (IA0); becomes the Overview tab when connected |
+| `/app/budget/dept-budget` | Hidden until real | — | Sample data (IA0); becomes the Departments tab when connected |
+| `/app/budget/transactions` | Hidden until real | — | Sample data (IA0); becomes the Transactions tab when connected |
+| `/app/budget/master` | Merge | `/app/settings/budget` | Live. Keeps its own super-admin gate |
 
 ### Vendors
 
 | Today | Decision | Where it lives now | Note |
 | :--- | :--- | :--- | :--- |
-| `/app/vendors` | Keep, reshaped | `/app/vendors` | Tabs: Vendors, Documents to review, Department groups |
-| `/app/vendors/new` | Keep | `/app/vendors/new` |  |
-| `/app/vendors/[vendorId]` | Keep | `/app/vendors/[vendorId]` |  |
+| `/app/vendors` | Keep, reshaped | `/app/vendors` | Tabs: Documents to review, Department groups (both live). The directory runs on a browser-only demo store and is hidden (decision D8) |
+| `/app/vendors/new` | Hidden until real | — | Browser-only demo store (IA0). Returns with the vendor directory |
+| `/app/vendors/[vendorId]` | Hidden until real | — | Browser-only demo store (IA0). Returns with the vendor directory |
 | `/app/vendor-documents` | Merge | `/app/vendors?tab=documents` |  |
 | `/app/vendor-documents/[documentId]` | Merge | `/app/vendors/documents/[documentId]` | Same page, under its module |
 
@@ -399,7 +401,7 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | `/vendor/tenders/[invitationId]` | Keep | `/vendor/tenders/[invitationId]` |  |
 | `/vendor/tenders/[invitationId]/cv` | Keep | `/vendor/tenders/[invitationId]/cv` |  |
 | `/vendor/tenders/cvs` | Keep | `/vendor/tenders/cvs` |  |
-| `/vendor/onboarding/[onboardingId]/documents` | Keep | `/vendor/onboarding/[onboardingId]/documents` | Until Awarded replaces it (vendor portal phase 2) |
+| `/vendor/onboarding/[onboardingId]/documents` | Hidden until real | — | Demo data (IA0). Replaced by Awarded (vendor portal phase 2) |
 | `/vendor/account/company` | Keep | `/vendor/account/company` |  |
 | `/vendor/account/documents` | Keep | `/vendor/account/documents` |  |
 | `/vendor/account/documents/[requirementId]` | Keep | `/vendor/account/documents/[requirementId]` |  |
@@ -413,14 +415,14 @@ If one module's count fails, its card says "Couldn't load", and the others still
 
 | Route | What | When it appears |
 | :--- | :--- | :--- |
-| `/app/me`, `/app/me/documents`, `/app/me/leave`, `/app/me/attendance`, `/app/me/work-reports`, `/app/me/security` | My space and its tabs | IA2. Work reports only for outsourced employees |
-| `/app/go/[kind]/[id]` | The lookup resolver (`case`, `candidate`, `interview`, `onboarding`) | IA1 with IB1 |
-| `/app/selection` | Screening, Search CVs and Fairness | IA5. Screening appears when the screening queue is built |
-| `/app/interviews`, `/app/interviews/[interviewId]` | My interviews and the scorecard | When the selection UI (FU3) is built; hidden until then |
-| `/app/onboarding/[onboardingId]` | One onboarding | When FU onboarding is built |
+| `/app/me` (opens on Profile), `/app/me/leave`, `/app/me/attendance`, `/app/me/work-reports`, `/app/me/security` | My space and its tabs | IA2. Work reports only for outsourced employees |
+| `/app/me/documents`, `/app/me/team` | My documents, My team | When the employee documents self mode and the team view exist |
+| `/app/go/[kind]/[id]` | The lookup resolver (`case`, `candidate`; later `interview`, `onboarding`) | IA1 with IB1 |
+| `/app/selection` | Search CVs and Fairness (Screening later) | IA5 |
 | `/app/vendors/documents/[documentId]` | Vendor document check | IA5 |
 | `/app/settings/budget`, `/app/settings/leave` | Budget and leave setup | IA6 |
 | `/app/administration/organization`, `/app/administration/grades`, `/app/administration/security` | Shorter administration paths | IA6 |
+| `/app/interviews`, `/app/interviews/[id]`, `/app/onboarding`, `/app/onboarding/[id]`, `/app/budget` | Modules that come back | When built or connected |
 
 ---
 
@@ -433,13 +435,28 @@ If one module's count fails, its card says "Couldn't load", and the others still
 | Q3 | Department vendor groups: under Vendors, not Settings? | **Yes.** RU1's screen moves as it is into a Vendors tab. Department heads see only that tab |
 | Q4 | Leave and attendance approvals in the one Approvals inbox? | **Yes.** If attendance isn't on the approval engine, it shows as an "Attendance" filter fed by its own list. Employees follow their own requests in My space |
 | Q5 | Pages IA0 finds running on demo data: remove now, and bring each back when its module is built on real data? | **Yes** (default kept) |
+| D6 | Four role dashboards run on sample data (IA0) | **Keep them with their sample data for now** (decided 16 Dec): they are wired to real data in about two days, with UI changes coming. IA2 moves them as they are and adds only the role test on the switcher |
+| D7 | The four budget screens are samples | Hidden until connected. Budget setup (live) moves to Settings now. A follow-up series connects them |
+| D8 | The vendor directory is a browser-only demo | Hidden. Vendors shows Documents to review and Department groups. A follow-up series builds the directory on the vendor tables, first so Procurement can enter trade licence dates |
+| D9 | Which menu owns navigation | The front-end config. IB1 only aligns the unused server registry: its My space routes point at the real tabs, and entries for pages that don't exist are switched off |
+| D10 | Redirect rules | One rule table. 308 for merged pages; 307 for removed demo pages to the nearest real page; no redirect (404) for modules that come back at the same path; rules that carry state (`?draft=`, `?edit=`, the line, the process tab) keep it |
+| D11 | Pages and menu: roles or permissions? (18 Dec) | **Permissions only.** A role is a named bundle of permissions. Every menu entry, tab and page gate checks the permission its API checks, with one spelling per permission. Before anything changes, IA8 lists for each role which entries would appear or disappear, and you approve that list |
+| D12 | People with several roles (18 Dec) | Permissions and data scopes add up across all their roles. Roles still decide two things only: which dashboard views a person gets, and the head roles (HOD, SECTION_HEAD) granted with a unit's head. The switcher opens on the highest view, in this order: Department head, Section head, HR, Requestor, Outsource team |
+| D13 | Needs you on Home (18 Dec) | **Removed.** Home is the role dashboard, New request and recent requests (5.1) |
+| D11a | How much of D11 now (18 Dec) | **The clear rows** in `docs/reports/IA8-approved.md`. Held with today's rule: Work reports, KSCR settings, Budget setup, Leave setup, Grades and salaries, and the role views. Finance and HR specialist keep Requisition settings through a grant |
 
 ---
 
 ## 9. Order and dependencies
 
-1. **RU3 is done** (the 16 Dec sitemap shows it): sourcing pages are redirects, the evidence page lives under the request, and the department vendors screen is at `/app/settings/department-vendors`. The plan starts now.
-2. **IA0**, read-only, in both checkouts: real or demo data for each page, menu source, links, components. 🛑 Send me the report before IA1.
+1. **RU3 is done** (the 16 Dec sitemap shows it).
+2. **IA0 is done** (16 Dec). Its findings are in section 0a.
 3. **IB1** (Antigravity): the Home "needs you" endpoint, the lookup resolver, and the menu registry entries. **IA1** (Codex) can run at the same time: the redirect map, the development-only kit, and the org links.
 4. **IA2** Home and My space → **IA3** request page → **IA4** Approvals → **IA5** modules with tabs → **IA6** Settings and Administration → **IA7** the menu, the link crawl and the proof. 🛑
 5. The tree test (1.3) runs during IA1 and IA2; its label changes go into IA7.
+6. **Follow-up series** (not in IA), in the order I'd suggest:
+   1. **Vendor directory on real data** (chosen 16 Dec as the next series): list, record and new vendor on the vendor tables, with trade licence dates. Revision 10 can't be used until vendors have licence dates.
+   2. **Budget screens on real data:** switch off the budget fixtures and connect the four views to the budget API.
+   3. Role dashboards: wired by the team in about two days (D6), outside this series.
+   4. Request document pack, amendments and clarifications on real data.
+7. **After IA7 (18 Dec):** IA8 ✅ (My space fails for everyone: the sign-in data loses the employee link, `/auth/me/context` reads a dropped column, and the SELF_* permissions don't exist; the persona users don't exist). Then `ia-01-self-service-permissions.sql` → IB2 (back end) → IA9 🛑.

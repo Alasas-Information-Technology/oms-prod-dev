@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermission } from "@/hooks/usePermission";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
@@ -32,6 +33,7 @@ export function RequestorRequisitionOverview({
   sectionName,
   requests,
 }: RequestorRequisitionOverviewProps) {
+  const { can } = usePermission();
   const summary = getRequestorSummary(requests);
 
   // REQUISITION STATUSES
@@ -95,7 +97,7 @@ export function RequestorRequisitionOverview({
           </p>
         </div>
 
-        <Button
+        {can("REQUISITION_CREATE") && <Button
           asChild
           size="sm"
           className="gap-1.5 rounded-md bg-[#282c52] text-white transition-colors duration-150 hover:bg-[#383d68]"
@@ -104,7 +106,7 @@ export function RequestorRequisitionOverview({
             <Plus className="size-3.5" />
             New Requisition
           </Link>
-        </Button>
+        </Button>}
       </div>
 
       {/* FUNNEL CHART */}

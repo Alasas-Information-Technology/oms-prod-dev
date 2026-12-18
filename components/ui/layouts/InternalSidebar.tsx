@@ -11,15 +11,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useAuth } from "@/context/AuthContext";
-import {
-  getFilteredNavGroups,
-  InternalNavGroup,
-  NavUserContext,
-} from "@/lib/navigation/internal-nav";
+import { useInternalNavigation } from "@/hooks/useInternalNavigation";
 import { cn } from "@/lib/utils";
-import { getManagerAttendanceApprovals } from "@/lib/api/attendance-approvals";
-import { canViewOutsourcedTeam } from "@/lib/outsourced-team-preview";
 import { X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,7 +20,6 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { getInboxCounts } from "@/lib/approval";
-import { departmentGroupsKey, listDepartmentGroups } from "@/lib/api/vendor-groups";
 import AccountDropdown from "./AccountDropdown";
 import { InternalHeaderUtilities } from "./InternalHeader";
 import { internalSidebarIcons } from "./internal-sidebar-icons";
@@ -51,43 +43,12 @@ function ApprovalsBadge({ userId, assigned }: { userId?: string; assigned: numbe
 export function InternalSidebar() {
   const pathname = usePathname();
   const { isMobile, open, setOpenMobile } = useSidebar();
-  const { user } = useAuth();
+  const { user, navGroups, pending } = useInternalNavigation();
   const isExpanded = isMobile || open;
   const closeMobileSidebar = () => {
     if (isMobile) setOpenMobile(false);
   };
   const mounted = Boolean(user);
-  const assigned = useQuery({
-    queryKey: ["attendance-corrections", "assigned", user?.userId],
-    queryFn: getManagerAttendanceApprovals,
-    enabled: !!user?.userId,
-    retry: false,
-  });
-  const pending = assigned.data?.filter(row => row.status === "pending").length ?? 0;
-  const userContext: NavUserContext = React.useMemo(() => ({
-    userId: user?.userId,
-    roles: user?.roles ?? [],
-    permissions: user?.permissions ?? [],
-    scopes: user?.scopes,
-    isSuperAdmin: user?.isSuperAdmin,
-    isSystemAdmin: user?.roles?.some(role => ["SYSTEM_ADMIN", "ADMIN"].includes(role)),
-    linkedEmployee: !!user?.employeeId,
-    assignedCorrections: pending,
-    canViewTeam: canViewOutsourcedTeam(user),
-  }), [user, pending]);
-
-
-  // Compute filtered nav groups based on RBAC rules (Part 2.1 & 2.2)
-  const groupsAccess = useQuery({
-    queryKey: [...departmentGroupsKey, userContext.userId],
-    queryFn: listDepartmentGroups,
-    enabled: mounted && Boolean(user && userContext.userId),
-    retry: false,
-  });
-  const navGroups: InternalNavGroup[] = React.useMemo(() => {
-    return getFilteredNavGroups({ ...userContext, canViewDepartmentVendors: groupsAccess.isSuccess });
-  }, [userContext, groupsAccess.isSuccess]);
-
   // Compute strictly ONE active leaf URL across the entire application hierarchy (Part 6)
   const activeUrl = React.useMemo(() => {
     if (!pathname) return "/app";
@@ -178,7 +139,7 @@ export function InternalSidebar() {
                           <Icon icon={internalSidebarIcons[item.id]} aria-hidden="true" className="size-5! shrink-0" />
                           {isExpanded && <span className="min-w-0 flex-1 truncate">{item.title}</span>}
                           {isExpanded && item.id === "nav-approvals" && (
-                            <ApprovalsBadge userId={userContext.userId} assigned={pending} />
+                            <ApprovalsBadge userId={user?.userId} assigned={pending} />
                           )}
                         </Link>
                       </SidebarMenuItem>

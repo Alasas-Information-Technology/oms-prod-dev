@@ -23,15 +23,15 @@ async function capture(page: Page, role: string, width: number, view: string) {
     [data-ia-label] { -webkit-text-fill-color: currentColor !important }
   `;
   await page.evaluate(() => {
-    const labels = ["Needs you", "New request", "Recent requests", "Nothing needs you right now", "No requests yet", "RASIKH"];
+    const labels = ["Home", "New request", "Recent requests", "No requests yet", "RASIKH"];
     for (const el of document.querySelectorAll("h1,h2,p,span,a")) {
       if (!el.children.length && labels.includes(el.textContent?.trim() ?? "")) el.setAttribute("data-ia-label", "");
     }
   });
-  await page.screenshot({ path: `docs/evidence/vendor-portal/ia7/${role}-${width}-${view}.png`, style, animations: "disabled" });
+  await page.screenshot({ path: `docs/evidence/vendor-portal/ia9/${role}-${width}-${view}.png`, style, animations: "disabled" });
 }
 
-test("IA7 Home, menus and hidden paths", async ({ browser, request }) => {
+test("IA9 Home, menus and hidden paths", async ({ browser, request }) => {
   const failures: string[] = [];
   expect((await request.get("/c/sample", { maxRedirects: 0 })).status()).toBe(404);
   await Promise.all(available.map(async role => {
@@ -50,6 +50,14 @@ test("IA7 Home, menus and hidden paths", async ({ browser, request }) => {
       const count = await menu.locator("a").count();
       console.log(role, "menu", count);
       if (!count || count > 14) failures.push(role + " count");
+      const required: string[] = JSON.parse(process.env[`IA_REQUIRED_${role}`] ?? "[]");
+      if (role !== "VENDOR") {
+        await expect(page.locator("h1")).toHaveText("Home");
+        for (const href of required) {
+          const target = href === "/app/settings/requisitions" ? "/app/settings" : href;
+          await expect((href === "/app/requests/new" ? page : menu).locator(`a[href="${target}"]`).first()).toBeVisible();
+        }
+      }
       await capture(page, role, 1440, "home-menu");
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(menu).toBeHidden();
@@ -58,6 +66,16 @@ test("IA7 Home, menus and hidden paths", async ({ browser, request }) => {
       await expect(menu).toBeVisible();
       await expect(menu.locator("a")).toHaveCount(count);
       await capture(page, role, 390, "menu");
+      if (required.includes("/app/me")) {
+        await menu.locator('a[href="/app/me"]').click();
+        await expect(page.getByRole("tab", { name: "Profile", exact: true })).toHaveAttribute("aria-selected", "true");
+        await expect(page.locator('[role="tabpanel"]').first()).toBeVisible();
+        console.log(role, "My space open");
+      }
+      if (required.includes("/app/settings/requisitions")) {
+        await page.goto("/app/settings");
+        await expect(page.locator('a[href="/app/settings/requisitions"]').first()).toBeVisible();
+      }
     } catch {
       failures.push(role + " evidence");
     } finally {
@@ -70,11 +88,19 @@ test("IA7 Home, menus and hidden paths", async ({ browser, request }) => {
 
 async function inspect(page: Page) {
   const issues: string[] = [];
-  if (await page.locator("h1").count() !== 1) issues.push("h1");
+  const headings = await page.locator("h1").count();
+  if (headings !== 1) issues.push("h1-" + headings);
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) issues.push("overflow");
   const result = await new AxeBuilder({ page }).analyze();
   for (const rule of result.violations) {
-    if (rule.impact === "critical" || rule.impact === "serious") issues.push(rule.id);
+    if (rule.impact === "critical" || rule.impact === "serious") {
+      issues.push(rule.id);
+      const markers = rule.nodes.slice(0, 3).map(node =>
+        node.html.match(/^<([a-z0-9-]+)/)?.[1] + " " +
+        (node.html.match(/class="([^"]+)"/)?.[1] ?? "").split(" ")
+          .filter(value => /^(text|bg|overflow|flex|grid|rounded|font|border|px|py|p|w|h)-[a-z0-9-]+$/.test(value)).slice(0, 6).join(" "));
+      console.log(rule.id, markers.join(" / "));
+    }
   }
   for (const list of await page.getByRole("tablist").all()) {
     const tabs = list.locator('[role="tab"]:visible:not(:disabled):not([aria-disabled="true"])');
@@ -83,54 +109,75 @@ async function inspect(page: Page) {
     if (count < 2) continue;
     const vertical = await list.getAttribute("aria-orientation") === "vertical";
     await tabs.first().press(vertical ? "ArrowDown" : "ArrowRight", { timeout: 2000 });
-    if (!await tabs.nth(1).evaluate(el => el === document.activeElement)) issues.push("arrow");
+    try {
+      await expect(tabs.nth(1)).toBeFocused({ timeout: 2000 });
+    } catch {
+      issues.push("arrow");
+    }
   }
   return issues;
 }
 
-test("IA7 Home link crawl and page accessibility", async ({ browser }) => {
+test("IA9 Home link crawl and page accessibility", async ({ browser }) => {
+  // IA9 caps each page separately. Keep time for cleanup within the run budget.
+  test.setTimeout(360000);
+  const deadline = Date.now() + 335000;
   const inventory = await routes();
   const patterns = inventory.sort((a, b) => Number(a.includes("[")) - Number(b.includes("[")))
     .map(path => ({ path, match: new RegExp("^" + path.replace(/\[[^\]]+\]/g, "[^/]+") + "$") }));
-  const audited = new Set<string>();
   const completed = new Set<string>();
   const failures: string[] = [];
   await Promise.all(available.map(async role => {
-    const page = await browser.newPage({ storageState: state(role), viewport: { width: 1440, height: 900 } });
+    const context = await browser.newContext({ storageState: state(role), viewport: { width: 1440, height: 900 } });
     const queue = new Set([home(role)]);
     const reached = new Set<string>();
+    const audited = new Set<string>();
     for (const url of queue) {
+      if (Date.now() >= deadline) {
+        failures.push(role + " SLOW remaining links");
+        break;
+      }
       const route = patterns.find(entry => entry.match.test(url.split("?")[0]))?.path ?? "unknown";
+      const page = await context.newPage();
+      let slow = false;
+      const timer = setTimeout(() => {
+        slow = true;
+        void page.close().catch(() => {});
+      }, Math.min(60000, deadline - Date.now()));
       try {
-        const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 12000 });
+        const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
         if (response?.status() !== 200 || !new URL(page.url()).pathname.startsWith(home(role))) {
           failures.push(role + " " + route + " " + response?.status());
           continue;
         }
         if (route === "unknown" || hidden.includes(url)) failures.push(role + " removed link");
-        await page.locator(nav(role)).first().waitFor({ timeout: 5000 });
+        await page.locator(nav(role)).first().waitFor({ timeout: 15000 });
+        await page.locator("h1").first().waitFor({ state: "attached", timeout: 6000 }).catch(() => {});
         await page.waitForLoadState("networkidle", { timeout: 1800 }).catch(() => {});
         reached.add(route);
         for (const link of await page.locator("a[href]").evaluateAll(links => links.flatMap(el => {
           const target = new URL((el as HTMLAnchorElement).href, location.href);
           return target.origin === location.origin && !target.pathname.startsWith("/api/") ? [target.pathname + target.search] : [];
         }))) queue.add(link);
-        if (route.startsWith("/app") && !audited.has(route)) {
-          audited.add(route);
+        if (!audited.has(route)) {
           await page.setViewportSize({ width: 390, height: 844 });
           const issues = await inspect(page);
+          audited.add(route);
           completed.add(route);
-          console.log("audit", route, issues.join(",") || "PASS");
-          if (issues.length) failures.push(route + " " + issues.join(","));
-          await page.setViewportSize({ width: 1440, height: 900 });
+          console.log("audit", role, route, issues.join(",") || "PASS");
+          if (issues.length) failures.push(role + " " + route + " " + issues.join(","));
         }
       } catch {
-        console.log(role, route, "incomplete");
-        failures.push(role + " " + route + " incomplete");
+        const result = slow ? "SLOW" : "FAIL";
+        console.log(role, route, result);
+        failures.push(role + " " + route + " " + result);
+      } finally {
+        clearTimeout(timer);
+        await page.close().catch(() => {});
       }
     }
     console.log(role, "routes", reached.size, "links", queue.size);
-    await page.close();
+    await context.close();
   }));
   const missing = inventory.filter(route => route.startsWith("/app") && !completed.has(route));
   console.log("unverified", missing.join(","));

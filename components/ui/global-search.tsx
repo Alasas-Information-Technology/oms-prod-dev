@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { usePermission } from "@/hooks/usePermission";
-import { getFilteredNavGroups, isPureSystemAdmin } from "@/lib/navigation/internal-nav";
+import { useInternalNavigation } from "@/hooks/useInternalNavigation";
 import { cn } from "@/lib/utils";
 import { Command, CommandGroup, CommandItem, CommandList } from "./command";
 import { commandCenterIcons as icons } from "./command-center-icons";
@@ -31,7 +31,7 @@ type Entry = {
 };
 
 const shortcuts = [
-  { title: "Create requisition", detail: "Start a new request", href: "/app/requests/new", icon: icons.action, permissions: ["REQUISITION_CREATE", "REQUISITION.CREATE"] },
+  { title: "Create requisition", detail: "Start a new request", href: "/app/requests/new", icon: icons.action, permissions: ["REQUISITION_CREATE"] },
   { title: "Review approvals", detail: "Open your approval inbox", href: "/app/approvals", icon: internalSidebarIcons["nav-approvals"], navId: "nav-approvals" },
   { title: "Add employee", detail: "Create a workforce record", href: "/app/employees/new", icon: internalSidebarIcons["nav-employees"], permissions: ["EMPLOYEE_CREATE"] },
   { title: "My requests", detail: "Track your requisitions", href: "/app/requests?scope=mine", icon: internalSidebarIcons["nav-requisitions"], navId: "nav-requisitions" },
@@ -62,7 +62,8 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("All");
-  const { can, user, permissions, isSuperAdmin } = usePermission();
+  const { can } = usePermission();
+  const { navGroups: groups } = useInternalNavigation();
   const router = useRouter();
 
   function changeOpen(next: boolean) {
@@ -84,18 +85,6 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
     return () => document.removeEventListener("keydown", handleShortcut);
   }, [open]);
 
-  const roles = user?.roles ?? [];
-  const navContext = {
-    userId: user?.userId,
-    username: user?.username,
-    linkedEmployee: !!user?.employeeId,
-    roles,
-    permissions,
-    scopes: user?.scopes,
-    isSuperAdmin,
-    isSystemAdmin: !isSuperAdmin && (roles.includes("SYSTEM_ADMIN") || roles.includes("ADMIN")),
-  };
-  const groups = getFilteredNavGroups(navContext);
   const navIds = new Set(groups.flatMap(group => group.items.flatMap(item => [item.id, ...(item.items ?? []).map(sub => sub.id)])));
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const searching = terms.length > 0;
@@ -108,7 +97,7 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
     return terms.every(term => value.includes(term));
   };
   const actions = showsActions ? shortcuts.filter(action =>
-    (action.permissions ? action.permissions.some(can) && !isPureSystemAdmin(navContext) : !action.navId || navIds.has(action.navId)) &&
+    (action.permissions ? action.permissions.some(can) : !action.navId || navIds.has(action.navId)) &&
     matches(action)
   ) : [];
   const seen = new Set<string>();

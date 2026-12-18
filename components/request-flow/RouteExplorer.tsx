@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermission } from "@/hooks/usePermission";
 import Link from 'next/link';
 import { useCatalog } from '@/lib/request-flow/use-catalog';
 import { ArrowRight, Layers, AlertCircle, Clock, ShieldCheck, DollarSign, Building } from 'lucide-react';
@@ -26,6 +27,8 @@ export function RoutesPanel() {
 }
 
 function RouteExplorer() {
+  const { can } = usePermission();
+  const canCreate = can("REQUISITION_CREATE");
   const { routes, catalog, loading, error } = useCatalog();
   const disabledSet = new Set((catalog?.disabledRoutes ?? []).map((r) => r.toUpperCase()));
 
@@ -45,13 +48,13 @@ function RouteExplorer() {
           </p>
         </div>
 
-        <Link
+        {canCreate && <Link
           href="/app/requests/new"
           className="inline-flex items-center justify-center gap-2 px-6 h-[44px] rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span>Start a request</span>
           <ArrowRight className="w-4 h-4" />
-        </Link>
+        </Link>}
       </div>
 
       {loading ? (
@@ -175,7 +178,7 @@ function RouteExplorer() {
               </div>
 
               <div className="pt-2">
-                {isDisabled ? (
+                {isDisabled || !canCreate ? (
                   <span
                     aria-disabled="true"
                     className="w-full inline-flex items-center justify-center gap-2 h-[44px] rounded-lg border border-border bg-muted text-muted-foreground font-medium text-sm cursor-not-allowed"

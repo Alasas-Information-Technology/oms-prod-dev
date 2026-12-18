@@ -3,7 +3,7 @@ import { mkdtemp, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const roles = ["ADMIN", "SECTION_HEAD", "DEPARTMENT_HEAD", "PANEL", "HR", "PROCUREMENT", "FINANCE", "OUTSOURCED", "VENDOR"];
+export const roles = ["ADMIN", "SECTION_HEAD", "DEPARTMENT_HEAD", "PANEL", "HR", "HR_SPECIALIST", "LINE_MANAGER", "REQUESTOR", "SYSTEM_ADMIN", "PROCUREMENT", "FINANCE", "OUTSOURCED", "VENDOR"];
 
 export async function routes() {
   return (await readdir("app", { recursive: true }))
@@ -15,6 +15,8 @@ export default async function setup(config: FullConfig) {
   const dir = await mkdtemp(join(tmpdir(), "ia-proof-"));
   const clean = () => rm(dir, { recursive: true, force: true });
   const inventory = await routes();
+  const used = new Set<string>();
+  const expected: Record<string, string> = { DEPARTMENT_HEAD: "HOD", PANEL: "PANEL_INTERVIEWER", OUTSOURCED: "EMPLOYEE" };
   const warmed = new Set<string>();
   try {
     for (const role of roles) {
@@ -24,6 +26,11 @@ export default async function setup(config: FullConfig) {
         console.log(role, "DEFERRED missing environment");
         continue;
       }
+      if (used.has(username.toLowerCase())) {
+        console.log(role, "DEFERRED duplicate account");
+        continue;
+      }
+      used.add(username.toLowerCase());
       const api = await request.newContext({ baseURL: config.projects[0].use.baseURL, timeout: 15000 });
       try {
         const login = await api.post("/api/auth/login", { data: { username, password } });
@@ -31,6 +38,30 @@ export default async function setup(config: FullConfig) {
           console.log(role, "DEFERRED login", login.status());
           continue;
         }
+        const context = await api.get("/api/auth/me/context");
+        if (!context.ok()) {
+          console.log(role, "DEFERRED context", context.status());
+          continue;
+        }
+        const { employee, roles: codes, permissions, user } = await context.json();
+        const session = (await login.json()).session;
+        if (!user?.userId || user.userId !== session?.userId || !Array.isArray(codes) || !Array.isArray(permissions)
+          || (role !== "ADMIN" && (codes.includes("SUPER_ADMIN") || !codes.includes(expected[role] ?? role)))
+          || (role === "OUTSOURCED" && employee?.audience !== "OUTSOURCED")) {
+          console.log(role, "DEFERRED context mismatch");
+          continue;
+        }
+        const required = new Set<string>();
+        if (role !== "VENDOR") {
+          if (employee?.employeeId && (permissions.includes("SELF_PROFILE_VIEW") || session.permissions?.includes("*"))) required.add("/app/me");
+          if (codes.some((code: string) => ["HOD","HR","HR_SPECIALIST","LINE_MANAGER","SECTION_HEAD","SYSTEM_ADMIN"].includes(code))) required.add("/app/employees");
+          if (codes.some((code: string) => ["REQUESTOR","SYSTEM_ADMIN"].includes(code))) required.add("/app/approvals");
+          if (codes.some((code: string) => ["PROCUREMENT","SYSTEM_ADMIN"].includes(code))) required.add("/app/requests");
+          if (codes.includes("SYSTEM_ADMIN")) required.add("/app/requests/new");
+          if (codes.some((code: string) => ["FINANCE","HR_SPECIALIST"].includes(code))) required.add("/app/settings/requisitions");
+        }
+        process.env[`IA_REQUIRED_${role}`] = JSON.stringify([...required]);
+        console.log(role, "context PASS");
         const file = join(dir, role);
         await api.storageState({ path: file });
         process.env[`IA_STATE_${role}`] = file;

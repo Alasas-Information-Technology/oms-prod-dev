@@ -683,7 +683,7 @@ export function SalaryGradeWorkspace() {
   return (
     <div className="min-h-full w-full min-w-0 bg-card dark:bg-background p-4 md:p-6">
 
-      <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5">
+      <div className="mx-auto flex w-full  flex-col gap-5">
 
         {/* =====================================================
             PAGE TITLE

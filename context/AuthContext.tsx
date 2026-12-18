@@ -4,6 +4,7 @@ import {
   createContext,
   ReactNode,
   useContext,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -16,7 +17,32 @@ import {
   getAuthSession,
 } from "@/app/actions/auth";
 
+import { isAxiosError } from "axios";
 import api from "@/lib/api/axios";
+
+type AccountContext = {
+  user: Pick<UserSession, "userId">;
+  employee: Pick<UserSession, "employeeId" | "employeeCode" | "audience"> | null;
+  roles: string[];
+  permissions: string[];
+};
+
+async function hydrate(session: UserSession): Promise<UserSession> {
+  const { data } = await api.get<AccountContext>("/auth/me/context");
+  if (data.user.userId.toLowerCase() !== session.userId.toLowerCase()) {
+    throw new Error("Account changed during sign-in");
+  }
+  return {
+    ...session,
+    roles: data.roles,
+    permissions: session.permissions.includes("*")
+      ? Array.from(new Set([...data.permissions, "*"])) : data.permissions,
+    employeeId: data.employee?.employeeId,
+    employeeCode: data.employee?.employeeCode,
+    audience: data.employee?.audience,
+    isSuperAdmin: data.roles.some(role => role === "SUPER_ADMIN" || role === "SUPERADMIN"),
+  };
+}
 
 interface AuthContextType {
   user: UserSession | null;
@@ -57,31 +83,13 @@ export function AuthProvider({
   const [isLoading, setIsLoading] =
     useState(true);
 
-  /**
-   * Sync API client headers with user state
-   */
-  // useEffect(() => {
-  //   if (user) {
-  //     api.defaults.headers.common["x-user-id"] = user.userId;
-  //     api.defaults.headers.common["x-login-session-id"] = user.loginSessionId;
-  //   } else {
-  //     delete api.defaults.headers.common["x-user-id"];
-  //     delete api.defaults.headers.common["x-login-session-id"];
-  //   }
-  // }, [user]);
-
-  /**
-   * Prevent multiple refreshes
-   * running simultaneously
-   */
   const refreshInProgress =
     useRef<Promise<void> | null>(null);
 
   /**
    * Silent Refresh
    */
-  const refreshSession =
-    async () => {
+  const refreshSession = useCallback(async () => {
 
       if (
         refreshInProgress.current
@@ -101,55 +109,25 @@ export function AuthProvider({
 
       refreshInProgress.current = promise;
       return promise;
-    };
+    }, []);
 
   /**
    * Loads authenticated user
    */
-  const fetchUser = async () => {
-    setIsLoading(true);
+  const fetchUser = useCallback(async () => {
     try {
-      let sessionResult = await getAuthSession();
-      if (sessionResult === "REFRESH_REQUIRED") {
-        try {
-          await refreshSession();
-          sessionResult = await getAuthSession();
-        } catch {
-          sessionResult = null;
-        }
+      let session = await getAuthSession();
+      if (session === "REFRESH_REQUIRED") {
+        await refreshSession();
+        session = await getAuthSession();
       }
-
-      if (sessionResult && sessionResult !== "REFRESH_REQUIRED") {
-        let finalSession = sessionResult as UserSession;
-        try {
-          if (typeof window !== "undefined") {
-            const cachedProfile = localStorage.getItem("oms_user_profile");
-            if (cachedProfile) {
-              const profileData = JSON.parse(cachedProfile);
-              finalSession = { ...finalSession, ...profileData };
-            }
-          }
-        } catch {}
-
-        if (finalSession.username?.toLowerCase() === "admin" || finalSession.roles?.includes("SUPER_ADMIN")) {
-          finalSession.isSuperAdmin = true;
-          if (!finalSession.roles?.includes("SUPER_ADMIN")) {
-            finalSession.roles = ["SUPER_ADMIN", ...(finalSession.roles || [])];
-          }
-          if (!finalSession.permissions?.includes("*")) {
-            finalSession.permissions = ["*", ...(finalSession.permissions || [])];
-          }
-        }
-
-        setUser(finalSession);
-      } else {
-        setUser(null);
-      }
+      setUser(session && typeof session !== "string" ? await hydrate(session) : null);
     } catch {
       setUser(null);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
-  };
+  }, [refreshSession]);
 
   /**
    * Enterprise Logout
@@ -243,31 +221,18 @@ for (let i = localStorage.length - 1; i >= 0; i--) {
           const session =
             await getAuthSession();
   
-          const resolvedSession =
-            session !== "REFRESH_REQUIRED"
-              ? session
-              : (response.data?.session ?? null);
-
-          if (resolvedSession && (resolvedSession.username?.toLowerCase() === "admin" || resolvedSession.roles?.includes("SUPER_ADMIN"))) {
-            resolvedSession.isSuperAdmin = true;
-            if (!resolvedSession.roles?.includes("SUPER_ADMIN")) {
-              resolvedSession.roles = ["SUPER_ADMIN", ...(resolvedSession.roles || [])];
-            }
-            if (!resolvedSession.permissions?.includes("*")) {
-              resolvedSession.permissions = ["*", ...(resolvedSession.permissions || [])];
-            }
-          }
-
+          const base = session === "REFRESH_REQUIRED" ? response.data?.session : session;
+          const resolvedSession = base ? await hydrate(base) : null;
           setUser(resolvedSession);
           return resolvedSession;
-        } catch (error: any) {
-          const errCode = error.response?.data?.code || error.response?.data?.error?.code;
-          if (errCode === "CONFIRM_REVOKE_OLDEST") {
-            const customError = new Error("CONFIRM_REVOKE_OLDEST");
-            (customError as any).code = "CONFIRM_REVOKE_OLDEST";
-            throw customError;
+        } catch (error) {
+          if (!isAxiosError(error)) throw error;
+          const data = error.response?.data;
+          const code = data?.code ?? data?.error?.code;
+          if (code === "CONFIRM_REVOKE_OLDEST") {
+            throw Object.assign(new Error(code), { code });
           }
-          throw new Error(error.response?.data?.message || error.response?.data?.error?.message || error.message || "Login failed");
+          throw new Error(data?.message || data?.error?.message || "Login failed");
         }
       };
 
@@ -280,147 +245,26 @@ for (let i = localStorage.length - 1; i >= 0; i--) {
       await forceLogout();
     };
 
-  /**
-   * Initial App Load
-   *
-   * Auto Login
-   */
   useEffect(() => {
-
-    fetchUser();
-
-  }, []);
-
-  /**
-   * Refresh every 10 minutes
-   *
-   * Access token = 15 mins
-   */
-  useEffect(() => {
-
-    const interval =
-      setInterval(
-        async () => {
-
-          try {
-
-            await refreshSession();
-
-          } catch {
-
-            /**
-             * Ignore
-             *
-             * User may already
-             * be logged out.
-             */
-          }
-
-        },
-        10 * 60 * 1000
-      );
-
-    return () =>
-      clearInterval(
-        interval
-      );
-
-  }, []);
-
-  /**
-   * Refresh when tab
-   * becomes active again
-   *
-   * Solves:
-   *
-   * Laptop sleep
-   * Browser reopen
-   * Long inactivity
-   */
-  useEffect(() => {
-
-    const handleFocus =
-      async () => {
-
-        try {
-
-          const sessionResult =
-            await getAuthSession();
-
-          if (sessionResult === "REFRESH_REQUIRED") {
-            try {
-              await refreshSession();
-              const newSession = await getAuthSession();
-              setUser(newSession !== "REFRESH_REQUIRED" ? newSession : null);
-            } catch {
-              setUser(null);
-            }
-          } else {
-            setUser(sessionResult);
-          }
-
-        } catch {
-
-          setUser(
-            null
-          );
-        }
-      };
-
-    window.addEventListener(
-      "focus",
-      handleFocus
-    );
-
+    void Promise.resolve().then(fetchUser);
+    const onFocus = () => void fetchUser();
+    window.addEventListener("focus", onFocus);
+    const interval = window.setInterval(() => {
+      void refreshSession().then(fetchUser).catch(() => {});
+    }, 10 * 60 * 1000);
     return () => {
-
-      window.removeEventListener(
-        "focus",
-        handleFocus
-      );
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
     };
+  }, [fetchUser, refreshSession]);
 
-  }, []);
-
-
-
-  useEffect(() => {
-    const handleProfileUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<UserSession>;
-      if (customEvent.detail) {
-        setUser((prev) => (prev ? { ...prev, ...customEvent.detail } : null));
-      } else {
-        try {
-          const cachedProfile = localStorage.getItem("oms_user_profile");
-          if (cachedProfile) {
-            const data = JSON.parse(cachedProfile);
-            setUser((prev) => (prev ? { ...prev, ...data } : null));
-          }
-        } catch {}
+  const updateUserProfile = (profile: Partial<UserSession>) => {
+    setUser(previous => {
+      if (!previous) return previous;
+      const updated = { ...previous };
+      for (const key of ["fullName", "avatarUrl", "phone", "location", "department"] as const) {
+        if (key in profile) updated[key] = profile[key];
       }
-    };
-
-    window.addEventListener("oms_user_profile_updated", handleProfileUpdate);
-    window.addEventListener("storage", handleProfileUpdate);
-    return () => {
-      window.removeEventListener("oms_user_profile_updated", handleProfileUpdate);
-      window.removeEventListener("storage", handleProfileUpdate);
-    };
-  }, []);
-
-  const updateUserProfile = (profileData: Partial<UserSession>) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const updated = { ...prev, ...profileData };
-      try {
-        if (typeof window !== "undefined") {
-          const currentCached = localStorage.getItem("oms_user_profile");
-          const existing = currentCached ? JSON.parse(currentCached) : {};
-          const merged = { ...existing, ...profileData };
-          localStorage.setItem("oms_user_profile", JSON.stringify(merged));
-          window.dispatchEvent(new CustomEvent("oms_user_profile_updated", { detail: updated }));
-        }
-      } catch {}
       return updated;
     });
   };

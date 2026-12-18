@@ -29,6 +29,10 @@ export function ModuleTabs({ label, tabs, param = "tab" }: {
     <TabsList aria-label={label} className="px-4 sm:px-6">
       {visible.map(tab => <TabsTrigger key={tab.id} value={tab.id} className="min-h-11 shrink-0">{tab.label}</TabsTrigger>)}
     </TabsList>
-    <TabsContent key={active.id} value={active.id} className="min-w-0">{active.content}</TabsContent>
+    {visible.map(tab => (
+      <TabsContent key={tab.id} value={tab.id} className="min-w-0">
+        {tab.content}
+      </TabsContent>
+    ))}
   </Tabs>;
 }

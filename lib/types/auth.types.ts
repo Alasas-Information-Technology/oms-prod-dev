@@ -28,6 +28,8 @@ export interface UserSession {
     location?: string;
     department?: string;
     employeeId?: string;
+    employeeCode?: string;
+    audience?: "INTERNAL" | "OUTSOURCED";
     avatarUrl?: string;
     isSuperAdmin?: boolean;
     organizationName?: string;

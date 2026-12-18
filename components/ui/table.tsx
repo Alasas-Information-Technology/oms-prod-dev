@@ -15,7 +15,7 @@ function Table({ className, scrollLabel, ...props }: TableProps) {
       className="relative w-full overflow-x-auto bg-card"
       role={scrollLabel ? "region" : undefined}
       aria-label={scrollLabel}
-      tabIndex={scrollLabel ? 0 : undefined}
+      tabIndex={0}
     >
       <table
         data-slot="table"

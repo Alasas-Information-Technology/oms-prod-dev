@@ -60,7 +60,7 @@ import styles from "./HRDashboard.module.css";
 
 const BREADCRUMBS = [
   {
-    label: "User Dashboard",
+    label: "Dashboard",
     isCurrent: true,
   },
 ];
@@ -78,22 +78,22 @@ const ROUTE_CONFIG: {
   icon: LucideIcon;
   color: string;
 }[] = [
-  {
-    id: "headcount",
-    icon: Users,
-    color: "#282c52",
-  },
-  {
-    id: "staffing",
-    icon: ContactRound,
-    color: "#9ba9c1",
-  },
-  {
-    id: "standard",
-    icon: ClipboardCheck,
-    color: "#7882a5",
-  },
-];
+    {
+      id: "headcount",
+      icon: Users,
+      color: "#282c52",
+    },
+    {
+      id: "staffing",
+      icon: ContactRound,
+      color: "#9ba9c1",
+    },
+    {
+      id: "standard",
+      icon: ClipboardCheck,
+      color: "#7882a5",
+    },
+  ];
 
 interface AttentionItem {
   title: string;
@@ -198,7 +198,7 @@ function AnimatedRing({
           strokeWidth={strokeWidth}
           strokeLinecap={
             rounded &&
-            safePercentage < 100
+              safePercentage < 100
               ? "round"
               : "butt"
           }
@@ -458,11 +458,10 @@ function HRListRow({
 
   return (
     <div
-      className={`flex min-w-0 items-center gap-2.5 ${
-        compact
-          ? "py-1.5"
-          : "py-2"
-      }`}
+      className={`flex min-w-0 items-center gap-2.5 ${compact
+        ? "py-1.5"
+        : "py-2"
+        }`}
     >
       <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#f1f3f7]">
         <Icon
@@ -494,7 +493,7 @@ function HRListRow({
           color:
             item.value > 0
               ? item.color ??
-                "#282c52"
+              "#282c52"
               : "#596579",
         }}
       >
@@ -719,9 +718,8 @@ function HRManpowerDemand({
                     width: `${percentage}%`,
                     backgroundColor:
                       route.color,
-                    animationDelay: `${
-                      250 + index * 60
-                    }ms`,
+                    animationDelay: `${250 + index * 60
+                      }ms`,
                   }}
                 />
               </div>
@@ -761,9 +759,8 @@ function HRManpowerDemand({
                   flexBasis: 0,
                   backgroundColor:
                     segment.color,
-                  animationDelay: `${
-                    350 + index * 40
-                  }ms`,
+                  animationDelay: `${350 + index * 40
+                    }ms`,
                 }}
               />
             ),
@@ -892,20 +889,18 @@ function HRDecisionSummary() {
           .map((segment, index) => (
             <div
               key={segment.label}
-              title={`${segment.label}: ${
-                segment.value
-              } decisions (${formatPercentage(
-                segment.value,
-                decisionSummary.total,
-              )})`}
+              title={`${segment.label}: ${segment.value
+                } decisions (${formatPercentage(
+                  segment.value,
+                  decisionSummary.total,
+                )})`}
               className={styles.decisionSegment}
               style={{
                 flexGrow: segment.value,
                 flexBasis: 0,
                 backgroundColor: segment.color,
-                animationDelay: `${
-                  180 + index * 100
-                }ms`,
+                animationDelay: `${180 + index * 100
+                  }ms`,
               }}
             />
           ))}
@@ -921,9 +916,8 @@ function HRDecisionSummary() {
               className={styles.decisionStat}
               style={{
                 borderColor: segment.color,
-                animationDelay: `${
-                  220 + index * 70
-                }ms`,
+                animationDelay: `${220 + index * 70
+                  }ms`,
               }}
             >
               <p className={styles.metricLabel}>
@@ -1068,9 +1062,8 @@ function HRWorkforceDistribution() {
                     )}%`,
                     backgroundColor:
                       metric.color,
-                    animationDelay: `${
-                      280 + index * 100
-                    }ms`,
+                    animationDelay: `${280 + index * 100
+                      }ms`,
                   }}
                 />
               </div>
@@ -1291,7 +1284,7 @@ export default function HRDashboard() {
 
   return (
     <main
-      className={`${styles.dashboard} mx-auto flex w-full max-w-[1680px] flex-col gap-3 px-4 pb-5 sm:px-6`}
+      className={`${styles.dashboard} mx-auto flex w-full  flex-col gap-3 px-4 pb-5 sm:px-6`}
     >
       <PageBarBreadcrumbs
         crumbs={BREADCRUMBS}

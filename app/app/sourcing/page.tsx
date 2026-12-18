@@ -227,7 +227,7 @@ function SourcingOverviewContent() {
   const hasFilters = statusFilter !== "ALL" || routeFilter !== "ALL" || searchQuery.trim().length > 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+    <div className="mx-auto flex w-full  min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
       {/* Header */}
       <header className="flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -765,7 +765,7 @@ export default function SourcingOverviewPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <div className="mx-auto flex w-full  min-w-0 flex-col gap-4 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
           <div className="p-8 text-center text-sm text-muted-foreground">
             Loading sourcing overview...
           </div>

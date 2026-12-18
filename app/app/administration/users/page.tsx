@@ -12,7 +12,6 @@ import { ArrowUpDown, CheckCircle2, FileSpreadsheet, Filter, LockKeyhole, Mail, 
 import { toast } from "sonner";
 import { ModuleTabs } from "@/components/ui/ModuleTabs";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { userHasRole } from "@/lib/navigation/internal-nav";
 import VendorUsers from "./VendorUsers";
 import PortalAccess from "./PortalAccess";
 
@@ -1057,9 +1056,9 @@ function PortalAccessAction() {
 }
 
 export default function PeopleListPage() {
-  const { can, canAny, user } = usePermission();
+  const { can, user } = usePermission();
   if (!user) return null;
-  const internal = canAny(["USER.VIEW", "USER_VIEW"]) || userHasRole(user.roles, ["SYSTEM_ADMIN", "ADMIN"]);
+  const internal = can("USER.VIEW");
   return (
     <React.Suspense
       fallback={

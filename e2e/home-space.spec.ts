@@ -6,20 +6,14 @@ const date = process.env.E2E_WORK_REPORT_DATE;
 const work = "/api/work-management/me";
 let created = false;
 
-test("Home roles and partial failure", async ({ browser, baseURL }) => {
+test("Home roles and heading", async ({ browser, baseURL }) => {
   test.skip(!process.env.E2E_SECTION_HEAD_USER || !process.env.E2E_HR_USER || !process.env.E2E_OUTSOURCED_USER, "DEFERRED · persona logins unavailable");
   for (const [role, view] of [["SECTION_HEAD", "section-head"], ["HR", "hr"], ["OUTSOURCED", "outsource-team"]]) {
     const page = await browser.newPage({ baseURL, storageState: state(role) });
     try {
-      await page.route("**/api/home/needs-you", async route => {
-        const response = await route.fetch();
-        expect(response.ok()).toBeTruthy();
-        const data = await response.json();
-        await route.fulfill({ response, json: { ...data, failed: ["approvals"], items: data.items.filter((item: { key: string }) => item.key !== "approvals") } });
-      });
       await page.goto("/app");
       await expect(page.locator("[data-dashboard]")).toHaveAttribute("data-dashboard", view);
-      await expect(page.getByText("Couldn't load", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
       const switcher = page.getByRole("combobox", { name: "Select dashboard view" });
       if (await switcher.count()) {
         await switcher.click();

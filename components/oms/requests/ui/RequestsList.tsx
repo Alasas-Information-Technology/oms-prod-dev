@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermission } from "@/hooks/usePermission";
 import { RoutesPanel } from "@/components/request-flow/RouteExplorer";
 import { NextActionButton } from "@/components/approval/NextActionButton";
 import { Amount } from "@/components/budget/Amount";
@@ -104,6 +105,7 @@ export function RequestsList({
   personaRole = "REQUESTOR",
   personaId,
 }: RequestsListProps) {
+  const { can } = usePermission();
   const router = useRouter();
   const searchParams = useSearchParams();
   const scopeHeadingId = useId();
@@ -153,7 +155,7 @@ export function RequestsList({
   }, [search]);
 
   const isScopeFilterEnabled =
-    ["Admin", "ADMIN", "Global HR Manager", "GLOBAL_HR_MANAGER"].includes(personaRole);
+    can("REQUISITION_VIEW_ALL") || can("REQUISITION.VIEW_ALL");
 
   const listQuery = useQuery({
     queryKey: [
@@ -236,9 +238,9 @@ export function RequestsList({
   const scopeMetadata = listQuery.data?.scope;
   const hasServerEditableScope = Boolean(
     scopeMetadata &&
-      (!scopeMetadata.organizationFixed ||
-        !scopeMetadata.departmentFixed ||
-        !scopeMetadata.sectionFixed),
+    (!scopeMetadata.organizationFixed ||
+      !scopeMetadata.departmentFixed ||
+      !scopeMetadata.sectionFixed),
   );
   const scopeFilterActive = isScopeFilterEnabled || hasServerEditableScope;
   const scopeFields = [
@@ -608,7 +610,7 @@ export function RequestsList({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
+    <div className="mx-auto flex w-full  min-w-0 flex-col gap-4 px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
       <header className="flex items-center justify-between gap-2 md:items-end md:gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Requisitions</h1>
@@ -629,7 +631,7 @@ export function RequestsList({
             <span className="hidden sm:inline">Drafts</span>
           </Button>
 
-          <Button
+          {can("REQUISITION_CREATE") && <Button
             type="button"
             aria-label="Add New Requisition"
             title="Add New Requisition"
@@ -640,7 +642,7 @@ export function RequestsList({
             <Plus aria-hidden="true" className="size-4" />
             <span className="hidden lg:inline">Add New Requisition</span>
             <span className="lg:hidden">Add New</span>
-          </Button>
+          </Button>}
         </div>
       </header>
 

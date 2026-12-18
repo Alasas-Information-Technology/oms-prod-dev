@@ -55,7 +55,7 @@ import styles from "./DepartmentHeadDashboard.module.css";
 
 const BREADCRUMBS = [
   {
-    label: "User Dashboard",
+    label: "Dashboard",
     isCurrent: true,
   },
 ];
@@ -86,9 +86,9 @@ export default function DepartmentHeadDashboard() {
     selectedSection === "all"
       ? sections
       : sections.filter(
-          (section) =>
-            section.id === selectedSection,
-        );
+        (section) =>
+          section.id === selectedSection,
+      );
 
   const filteredSectionIds = new Set(
     filteredSections.map(
@@ -112,7 +112,7 @@ export default function DepartmentHeadDashboard() {
     selectedSection === "all"
       ? "Entire department"
       : filteredSections[0]?.name ??
-        "Selected section";
+      "Selected section";
 
   const statuses = [
     {
@@ -143,7 +143,7 @@ export default function DepartmentHeadDashboard() {
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 pb-5 sm:px-6">
+    <main className="mx-auto flex w-full  flex-col gap-4 px-4 pb-5 sm:px-6">
 
       <PageBarBreadcrumbs
         crumbs={BREADCRUMBS}
@@ -308,7 +308,7 @@ export default function DepartmentHeadDashboard() {
           <div className="min-w-0 border-t border-border/70 pt-2">
 
             {filteredSummary.totalRequisitions >
-            0 ? (
+              0 ? (
               <RequestorRequisitionFunnel
                 statuses={statuses}
               />

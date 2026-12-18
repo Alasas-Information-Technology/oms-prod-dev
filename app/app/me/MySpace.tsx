@@ -1,17 +1,22 @@
 "use client";
 
+import { useAuth } from "@/context/AuthContext";
+import { userHasPermission } from "@/lib/navigation/internal-nav";
 import { usePathname, useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageBarBreadcrumbs } from "@/components/ui/layouts/page-bar-context";
 
-export default function MySpace({ audience, children }: {
-  audience: string | null | undefined;
+export default function MySpace({ children }: {
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const path = usePathname();
+  const { user, isLoading } = useAuth();
+  if (isLoading || !user) return null;
+  const audience = user.audience;
+  const profile = !!user.employeeId && userHasPermission(user.permissions, "SELF_PROFILE_VIEW");
   const tabs = [
-    { href: "/app/me", label: "Profile", visible: !!audience },
+    { href: "/app/me", label: "Profile", visible: profile },
     { href: "/app/me/leave", label: "Leave", visible: !!audience },
     { href: "/app/me/attendance", label: "Attendance", visible: !!audience },
     { href: "/app/me/work-reports", label: "Work reports", visible: audience === "OUTSOURCED" },
@@ -22,12 +27,17 @@ export default function MySpace({ audience, children }: {
     <div className="min-w-0 space-y-3 px-4 py-5 sm:px-6">
       <PageBarBreadcrumbs crumbs={[{ label: "My space", isCurrent: true }]} />
       <h1 className="text-2xl font-semibold">My space</h1>
-      <Tabs value={path} onValueChange={href => router.push(href)}>
+      <Tabs activationMode="manual" value={path} onValueChange={href => router.push(href)}>
         <TabsList aria-label="My space">
           {tabs.map(tab => <TabsTrigger key={tab.href} value={tab.href} className="min-h-11 shrink-0">{tab.label}</TabsTrigger>)}
         </TabsList>
-        {current ? <TabsContent value={path} className="min-w-0">{children}</TabsContent> :
-          <p role="alert">{audience === undefined ? "Couldn’t check employee access. Reload to try again." : "This section is unavailable for your account."}</p>}
+        {tabs.map(tab => (
+          <TabsContent key={tab.href} value={tab.href} className="min-w-0">
+            {tab.href === path && children}
+          </TabsContent>
+        ))}
+        {!current &&
+          <p role="alert">This section is unavailable for your account.</p>}
       </Tabs>
     </div>
   );

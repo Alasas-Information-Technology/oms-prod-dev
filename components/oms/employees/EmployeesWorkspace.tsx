@@ -1,6 +1,7 @@
 
 "use client";
 
+import { usePermission } from "@/hooks/usePermission";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -614,6 +615,7 @@ function EmployeeTable({
 }
 
 export function EmployeesWorkspace() {
+  const { can } = usePermission();
   const router = useRouter();
 
   const [employees, setEmployees] =
@@ -659,7 +661,7 @@ export function EmployeesWorkspace() {
   const [departments, setDepartments] =
     React.useState<string[]>([]);
 
-  const [loading, setLoading] = React.useState(true);
+  const [loadedFilters, setLoadedFilters] = React.useState<EmployeeFilters | null>(null);
   const [loadError, setLoadError] = React.useState("");
 
   const [exportError, setExportError] =
@@ -686,7 +688,7 @@ export function EmployeesWorkspace() {
         setJobTitles(options.jobTitles);
         setDepartments(options.departments);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       alive = false;
@@ -720,17 +722,8 @@ export function EmployeesWorkspace() {
   React.useEffect(() => {
     let alive = true;
 
-    setLoading(true);
-    setLoadError("");
-
-    const {
-      status: _status,
-      page: _page,
-      pageSize: _pageSize,
-      sortBy: _sortBy,
-      sortOrder: _sortOrder,
-      ...kpiFilters
-    } = requestFilters;
+    const { search, jobTitle, department } = requestFilters;
+    const kpiFilters = { search, jobTitle, department };
 
     Promise.all([
       getEmployees(requestFilters),
@@ -739,6 +732,7 @@ export function EmployeesWorkspace() {
       .then(([directory, kpis]) => {
         if (!alive) return;
 
+        setLoadError("");
         setEmployees(
           directory.items.map(asEmployeeRecord),
         );
@@ -772,7 +766,7 @@ export function EmployeesWorkspace() {
         );
       })
       .finally(() => {
-        if (alive) setLoading(false);
+        if (alive) setLoadedFilters(requestFilters);
       });
 
     return () => {
@@ -780,6 +774,7 @@ export function EmployeesWorkspace() {
     };
   }, [requestFilters]);
 
+  const loading = loadedFilters !== requestFilters;
   const visible = employees;
 
   const currentPage = page;
@@ -840,8 +835,8 @@ export function EmployeesWorkspace() {
         ]}
       />
 
-      <div className="mx-auto w-full max-w-[1680px] min-w-0 space-y-5 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-        {loadError && (
+      <div className="mx-auto w-full  min-w-0 space-y-5 px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        {!loading && loadError && (
           <p
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
@@ -864,7 +859,7 @@ export function EmployeesWorkspace() {
             </p>
           </div>
 
-          <Button
+          {can("EMPLOYEE_CREATE") && <Button
             onClick={() =>
               router.push("/app/employees/new")
             }
@@ -874,7 +869,7 @@ export function EmployeesWorkspace() {
             className="cursor-pointer"
           >
             Add New Workforce
-          </Button>
+          </Button>}
         </div>
 
         <section
@@ -890,10 +885,10 @@ export function EmployeesWorkspace() {
           >
             {loading
               ? KPI_CONFIG.map((kpi) => (
-                  <EmployeeKpiCardSkeleton
-                    key={`skeleton-${kpi.key}`}
-                  />
-                ))
+                <EmployeeKpiCardSkeleton
+                  key={`skeleton-${kpi.key}`}
+                />
+              ))
               : KPI_CONFIG.map((kpi) => (
                 <EmployeeKpiCard
                   key={kpi.key}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useAuth } from "@/context/AuthContext";
+import { userHasPermission } from "@/lib/navigation/internal-nav";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { format } from "date-fns";
 import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
@@ -45,6 +47,13 @@ import {
 import { IdentityHealthPanel } from "@/components/identity/IdentityHealthPanel";
 
 export default function SecurityDashboard() {
+  const { user } = useAuth();
+  const can = (code: string) => userHasPermission(user?.permissions ?? [], code);
+  const dashboard = can("SECURITY.DASHBOARD.VIEW");
+  const showEvents = can("SECURITY.EVENTS.VIEW");
+  const showFailed = can("SECURITY.FAILED_LOGINS.VIEW");
+  const showSessions = can("SECURITY.SESSIONS.VIEW");
+  const showIdentity = can("IDENTITY_INTEGRITY_VIEW");
   const [data, setData] = useState<RawDashboardResponse | null>(null);
   const [chartsData, setChartsData] = useState<{
     failedLogins?: FailedLoginsChartDto[];
@@ -62,13 +71,33 @@ export default function SecurityDashboard() {
   const confirm = useConfirm();
   const eventSourceRef = useRef<EventSource | null>(null);
 
+  const readActivity = useCallback(async () => {
+    if (dashboard) return securityApi.getDashboard();
+    const [events, failedLogins] = await Promise.all([
+      showEvents ? securityApi.getEvents() : [],
+      showFailed ? securityApi.getFailedLogins() : [],
+    ]);
+    return {
+      events: events.map(row => ({
+        SecurityEventID: String(row.securityEventId), EventType: row.eventType,
+        EventDescription: row.eventDescription ?? "", IPAddress: row.ipAddress ?? "",
+        CreatedAt: String(row.createdAt),
+      })),
+      failedLogins: failedLogins.map(row => ({
+        FailedLoginAttemptID: String(row.failedLoginAttemptId), Username: row.username,
+        IPAddress: row.ipAddress ?? "", FailureReason: row.failureReason ?? "",
+        AttemptedAt: String(row.attemptedAt),
+      })),
+    };
+  }, [dashboard, showEvents, showFailed]);
+
   // Explicit or initial load
   const loadData = useCallback(async (showLoadingSpinner: boolean = true) => {
     if (showLoadingSpinner) {
       setLoading(true);
     }
     try {
-      const dashRes = await securityApi.getDashboard();
+      const dashRes = await readActivity();
       setData(dashRes as unknown as RawDashboardResponse);
       setLastSyncTime(new Date());
     } catch (error) {
@@ -78,7 +107,7 @@ export default function SecurityDashboard() {
         setLoading(false);
       }
     }
-  }, []);
+  }, [readActivity]);
 
   const handleTerminateSession = async (loginSessionId: string) => {
     // Optimistic update
@@ -107,14 +136,14 @@ export default function SecurityDashboard() {
   // Silent background fetch that never trips full-screen loading state
   const silentFetch = useCallback(async () => {
     try {
-      const dashRes = await securityApi.getDashboard();
+      const dashRes = await readActivity();
       setData(dashRes as unknown as RawDashboardResponse);
       setLastSyncTime(new Date());
     } catch (error) {
       // Non-critical background sync error
       console.debug("Silent security sync error:", error);
     }
-  }, []);
+  }, [readActivity]);
 
   useEffect(() => {
     // Initial fetch for immediate loading
@@ -167,7 +196,7 @@ export default function SecurityDashboard() {
       };
     };
 
-    connectStream();
+    if (dashboard) connectStream();
 
     // Fallback silent auto-sync every 10 seconds to guarantee real-time updates even if SSE buffers
     const pollInterval = setInterval(() => {
@@ -190,7 +219,7 @@ export default function SecurityDashboard() {
       clearInterval(pollInterval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [loadData, silentFetch]);
+  }, [dashboard, loadData, silentFetch]);
 
   const summary = data?.summary || ({} as DashboardSummary);
   const events = data?.events || [];
@@ -240,7 +269,7 @@ export default function SecurityDashboard() {
         {/* Left / Main Dashboard Column */}
         <div className="flex flex-col gap-6 min-w-0">
 
-          {/* Telemetry Status Bar */}
+          <h1 className="text-2xl font-semibold">Security activity</h1>
           <div className="flex flex-wrap items-center justify-between gap-3 p-3 px-4 rounded-lg border border-border/60 bg-card/60 backdrop-blur-xs">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2 px-2.5 py-1 rounded-sm bg-muted/70 text-xs">
@@ -274,6 +303,7 @@ export default function SecurityDashboard() {
             </div>
           </div>
 
+          {dashboard && <>
           {/* 9 KPI Cards in Balanced 3x3 Grid */}
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
             <SimpleKpiCard
@@ -353,7 +383,7 @@ export default function SecurityDashboard() {
           {/* 8 Threat Telemetry Charts in Structured 2-Column Pairs */}
           <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
             <div>
-              <FailedLoginsChart chartsData={chartsData} fallbackEvents={failedLogins} />
+              <FailedLoginsChart chartsData={chartsData} fallbackEvents={showFailed ? failedLogins : []} />
             </div>
             <div>
               <LoginTrendChart chartsData={chartsData} />
@@ -378,25 +408,27 @@ export default function SecurityDashboard() {
             </div>
           </div>
 
+          </>}
+          {(showFailed || showEvents || showSessions || showIdentity) && <>
           {/* Enterprise Data Tables (Tabs) */}
           <div className="flex flex-col min-h-[500px]">
-            <Tabs defaultValue="failedLogins" className="w-full flex flex-col flex-1">
+            <Tabs defaultValue={showFailed ? "failedLogins" : showEvents ? "events" : showSessions ? "sessions" : "identityHealth"} className="w-full flex flex-col flex-1">
               <TabsList className="mb-4 self-start">
-                <TabsTrigger value="failedLogins">
+                {showFailed && <TabsTrigger value="failedLogins">
                   Failed Login Attempts ({failedLogins.length})
-                </TabsTrigger>
-                <TabsTrigger value="events">
+                </TabsTrigger>}
+                {showEvents && <TabsTrigger value="events">
                   Recent Security Events ({events.length})
-                </TabsTrigger>
-                <TabsTrigger value="sessions">
+                </TabsTrigger>}
+                {showSessions && <TabsTrigger value="sessions">
                   Active Sessions ({sessions.length})
-                </TabsTrigger>
-                <TabsTrigger value="identityHealth">
+                </TabsTrigger>}
+                {showIdentity && <TabsTrigger value="identityHealth">
                   Identity Health
-                </TabsTrigger>
+                </TabsTrigger>}
               </TabsList>
 
-              <TabsContent value="failedLogins" className="flex-1 mt-0">
+              {showFailed && <TabsContent value="failedLogins" className="flex-1 mt-0">
                 <div className="overflow-auto">
                   <DataTable
                     columns={failedLoginsColumns}
@@ -410,9 +442,9 @@ export default function SecurityDashboard() {
                     pageSizeOptions={[20, 50, 80]}
                   />
                 </div>
-              </TabsContent>
+              </TabsContent>}
 
-              <TabsContent value="events" className="flex-1 mt-0">
+              {showEvents && <TabsContent value="events" className="flex-1 mt-0">
                 <div className="overflow-auto">
                   <DataTable
                     columns={eventsColumns}
@@ -426,9 +458,9 @@ export default function SecurityDashboard() {
                     pageSizeOptions={[20, 50, 80]}
                   />
                 </div>
-              </TabsContent>
+              </TabsContent>}
 
-              <TabsContent value="sessions" className="flex-1 mt-0">
+              {showSessions && <TabsContent value="sessions" className="flex-1 mt-0">
                 <div className="overflow-auto">
                   <DataTable
                     columns={sessionsColumns}
@@ -439,29 +471,30 @@ export default function SecurityDashboard() {
                     emptyMessage="No active sessions found"
                     compact={true}
                     enableSearch={true}
-                    rowActions={sessionRowActions}
+                    rowActions={can("SECURITY.SESSIONS.REVOKE") ? sessionRowActions : []}
                     pageSize={20}
                     pageSizeOptions={[20, 50, 80]}
                   />
                 </div>
-              </TabsContent>
+              </TabsContent>}
 
-              <TabsContent value="identityHealth" className="flex-1 mt-0">
+              {showIdentity && <TabsContent value="identityHealth" className="flex-1 mt-0">
                 <IdentityHealthPanel />
-              </TabsContent>
+              </TabsContent>}
             </Tabs>
           </div>
+          </>}
 
         </div>
 
         {/* Right / Fixed-on-desktop SOC Panel Column */}
         <div className="w-full xl:sticky xl:top-6 h-[650px] xl:h-[calc(100vh-5.5rem)] shrink-0">
-          <SocPanel
-            recentEvents={events}
+          {dashboard && <SocPanel
+            recentEvents={showEvents ? events : []}
             threatSummary={summary}
             streamConnected={streamConnected}
             lastUpdated={lastSyncTime}
-          />
+          />}
         </div>
 
       </div>

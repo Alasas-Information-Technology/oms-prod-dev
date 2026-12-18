@@ -1,15 +1,17 @@
-import { getAuthSession } from "@/app/actions/auth";
+"use client";
+
+import { useAuth } from "@/context/AuthContext";
 import { ModuleTabs } from "@/components/ui/ModuleTabs";
-import { userHasPermission, userHasRole } from "@/lib/navigation/internal-nav";
+import { securityActivity, userHasPermission } from "@/lib/navigation/internal-nav";
 import { SecuritySettingsDashboard } from "./settings/_components/SecuritySettingsDashboard";
 import Activity from "./activity/Activity";
 import Identity from "./Identity";
 
-export default async function SecurityPage() {
-  const user = await getAuthSession();
-  if (!user || user === "REFRESH_REQUIRED") return <p role="alert">Sign in to view security.</p>;
-  const activity = user.isSuperAdmin || userHasRole(user.roles, ["SYSTEM_ADMIN", "ADMIN"]) || userHasPermission(user.permissions, "SECURITY.VIEW");
-  const settings = user.permissions.includes("SECURITY.ADMIN") || user.permissions.includes("*");
+export default function SecurityPage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  const activity = securityActivity.some(code => userHasPermission(user.permissions, code));
+  const settings = userHasPermission(user.permissions, "SECURITY.ADMIN");
   const identity = userHasPermission(user.permissions, "IDENTITY_INTEGRITY_VIEW");
   return <ModuleTabs label="Security" tabs={[
     { id: "activity", label: "Activity", allowed: activity, content: activity && <Activity /> },

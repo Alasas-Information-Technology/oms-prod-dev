@@ -39,7 +39,7 @@ import styles from "./RequestorDashboard.module.css";
 
 const BREADCRUMBS = [
   {
-    label: "User Dashboard",
+    label: "Dashboard",
     isCurrent: true,
   },
 ];
@@ -54,7 +54,7 @@ export default function RequestorDashboard() {
   const summary = getRequestorSummary(requests);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 pb-5 sm:px-6">
+    <main className="mx-auto flex w-full  flex-col gap-4 px-4 pb-5 sm:px-6">
 
       <PageBarBreadcrumbs
         crumbs={BREADCRUMBS}

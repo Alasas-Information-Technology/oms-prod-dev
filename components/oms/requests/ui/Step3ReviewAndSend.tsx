@@ -168,12 +168,12 @@ export function Step3ReviewAndSend({
               s.state === "PENDING"
                 ? "CURRENT"
                 : s.state === "NOT_REQUIRED"
-                ? "NOT_REQUIRED"
-                : s.state === "SKIPPED"
-                ? "SKIPPED"
-                : s.state === "UPCOMING"
-                ? "UPCOMING"
-                : "QUEUED",
+                  ? "NOT_REQUIRED"
+                  : s.state === "SKIPPED"
+                    ? "SKIPPED"
+                    : s.state === "UPCOMING"
+                      ? "UPCOMING"
+                      : "QUEUED",
             informational: s.state === "UPCOMING" || s.type === "PROCUREMENT",
             skippedReason: s.skippedReason,
           }));
@@ -273,7 +273,7 @@ export function Step3ReviewAndSend({
   };
 
   return (
-    <div className="flex flex-col gap-8 w-full max-w-[1680px] mx-auto pb-12" data-testid="step3-review-and-send">
+    <div className="flex flex-col gap-8 w-full  mx-auto pb-12" data-testid="step3-review-and-send">
       {/* 1. Review Header & Readiness Hero Banner */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-5">

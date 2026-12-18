@@ -2,7 +2,7 @@
 
 import type { RequisitionDetail } from "@/components/oms/requests/foundation/requisition.types";
 import { MagicCard } from "@/components/ui/magic-card";
-import { Icon as Iconify, type IconifyIcon } from "@iconify/react";
+import { Icon as Iconify } from "@iconify/react";
 
 import { cn } from "@/lib/utils";
 import { getComplementaryColor } from "@/lib/utils/colors";
@@ -70,7 +70,15 @@ export function RequestsKpiCard({
       gradientFrom={`${complementary}90`}
       gradientTo={`${color}90`}
       onClick={onClick}
-      aria-pressed={isActive}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-pressed={onClick ? isActive : undefined}
+      onKeyDown={event => {
+        if (onClick && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onClick();
+        }
+      }}
       className={cn(
         "group relative flex flex-col justify-between text-left p-3 sm:p-4.5 rounded-lg border border-border/80 transition-all duration-200 min-h-[105px] w-full select-none",
         "bg-card hover:-translate-y-0.5 active:translate-y-0 hover:shadow-md",

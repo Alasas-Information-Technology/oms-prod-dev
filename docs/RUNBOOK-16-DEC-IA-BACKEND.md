@@ -13,8 +13,8 @@ The UI side (IA0 to IA7) is in `RUNBOOK-16-DEC-IA-UI.md`.
 
 | # | Who | Prompt | Needs | What |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | Codex | IA0 | — | The audit (UI runbook) |
-| 2 | Me | — | IA0 | The updated spec |
+| 1 | Codex | IA0 ✅ 16 Dec | — | The audit (UI runbook) |
+| 2 | Me | — | IA0 | ✅ The updated spec and prompts |
 | 3 | Antigravity | **IB1** | Steps 1 and 2 | `GET /home/needs-you`, `GET /navigation/resolve`, the menu entries. Codex runs IA1 at the same time |
 
 ## Prompt (paste into Antigravity, in oms-backend)
@@ -29,3 +29,15 @@ Read docs/IA-CONSOLIDATION-PROMPTS.md and docs/reports/IA0-report.md. Run IB1 ex
 - **Menu:** whether the menu comes from the registry or the front end, and the menu for each role.
 
 Then tell Codex to carry on: IA2 needs IB1 in place.
+
+## IB2 (18 Dec): the employee link
+
+Run after `ia-01-self-service-permissions.sql`. Paste into Antigravity:
+
+````
+Read docs/IA-CONSOLIDATION-PROMPTS.md and docs/reports/IA8-report.md. Run IB2 exactly as written there, with BACKEND RULES and FAST TESTS of docs/REQUISITION-FLOW-REVISION-4-PROMPTS.md and the IA block in force. Print DB_NAME() first. Never change the schema. One commit, report docs/reports/IB2-report.md.
+````
+
+**After IB2, send me** `IB2-report.md`. Look for: one employeeId (the key) after login, refresh and reload; /auth/me/context answering 200 with SELF_PROFILE_VIEW for a linked employee; and the note on whether data scope adds up across roles.
+
+IB1a (the Needs you link fixes) is no longer needed: Needs you is off Home (D13). Its test run still matters for the `/navigation/resolve` part.

@@ -349,7 +349,7 @@ function weekdayShortLabel(date: string) {
 
   return (
     WEEKDAY_SHORT[
-      new Date(year, month - 1, day).getDay()
+    new Date(year, month - 1, day).getDay()
     ] || ""
   );
 }
@@ -405,10 +405,10 @@ function WelcomeBanner({
 
   const employmentType =
     employee.outsourced === true ||
-    fields.outsourced === true
+      fields.outsourced === true
       ? "Outsourced"
       : displayText(employee.employmentType) ||
-        displayText(fields.employmentType);
+      displayText(fields.employmentType);
 
   const facts = [
     {
@@ -427,55 +427,55 @@ function WelcomeBanner({
 
   const status = !ready
     ? {
-        Icon: workLoading ? CircleDashed : Minus,
-        label: workLoading
-          ? "Loading"
-          : "Unavailable",
-        note: workLoading
-          ? "Getting today's work entry…"
-          : "Today's work is not available.",
-        iconClass: "text-white/80",
-      }
+      Icon: workLoading ? CircleDashed : Minus,
+      label: workLoading
+        ? "Loading"
+        : "Unavailable",
+      note: workLoading
+        ? "Getting today's work entry…"
+        : "Today's work is not available.",
+      iconClass: "text-white/80",
+    }
     : todayEntry?.reviewStatus === "accepted"
       ? {
-          Icon: CheckCheck,
-          label: "Accepted",
-          note: "Your manager accepted today's work.",
-          iconClass: "text-primary-light",
-        }
+        Icon: CheckCheck,
+        label: "Accepted",
+        note: "Your manager accepted today's work.",
+        iconClass: "text-primary-light",
+      }
       : todayEntry?.reviewStatus === "inquiry"
         ? {
-            Icon: MessageSquareText,
-            label: "Amendment requested",
-            note:
-              displayText(todayEntry.reviewNote) ||
-              "Your manager asked for more information.",
-            iconClass: "text-warning",
-          }
+          Icon: MessageSquareText,
+          label: "Amendment requested",
+          note:
+            displayText(todayEntry.reviewNote) ||
+            "Your manager asked for more information.",
+          iconClass: "text-warning",
+        }
         : todayEntry
           ? {
-              Icon: Check,
-              label: "Submitted",
-              note:
-                "Waiting for your manager to review.",
-              iconClass: "text-primary-light",
-            }
+            Icon: Check,
+            label: "Submitted",
+            note:
+              "Waiting for your manager to review.",
+            iconClass: "text-primary-light",
+          }
           : onLeave
             ? {
-                Icon: CalendarDays,
-                label: "On leave",
-                note:
-                  "You have approved leave today.",
-                iconClass: "text-white/85",
-              }
+              Icon: CalendarDays,
+              label: "On leave",
+              note:
+                "You have approved leave today.",
+              iconClass: "text-white/85",
+            }
             : {
-                Icon: CircleDashed,
-                label: "Not submitted",
-                note: leaveKnown
-                  ? "No work entry for today yet."
-                  : "Leave information is not available.",
-                iconClass: "text-white/80",
-              };
+              Icon: CircleDashed,
+              label: "Not submitted",
+              note: leaveKnown
+                ? "No work entry for today yet."
+                : "Leave information is not available.",
+              iconClass: "text-white/80",
+            };
 
   const StatusIcon = status.Icon;
 
@@ -604,11 +604,10 @@ function WelcomeBanner({
               className="banner-icon-settle flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10"
             >
               <StatusIcon
-                className={`size-[18px] ${status.iconClass} ${
-                  workLoading
+                className={`size-[18px] ${status.iconClass} ${workLoading
                     ? "animate-spin [animation-duration:1.8s] motion-reduce:animate-none"
                     : ""
-                }`}
+                  }`}
                 aria-hidden="true"
               />
             </span>
@@ -704,11 +703,10 @@ function WelcomeBanner({
                 >
 
                   <div
-                    className={`h-1.5 overflow-hidden rounded-full bg-white/12 ${
-                      day.isToday && !day.filled
+                    className={`h-1.5 overflow-hidden rounded-full bg-white/12 ${day.isToday && !day.filled
                         ? "ring-1 ring-white/50 ring-inset"
                         : ""
-                    }`}
+                      }`}
                   >
                     <span
                       className={`banner-seg block h-full rounded-full ${day.fillClass}`}
@@ -719,11 +717,10 @@ function WelcomeBanner({
                   </div>
 
                   <p
-                    className={`mt-1.5 text-center text-[11px] leading-none ${
-                      day.isToday
+                    className={`mt-1.5 text-center text-[11px] leading-none ${day.isToday
                         ? "font-semibold text-white"
                         : "text-white/60"
-                    }`}
+                      }`}
                   >
                     {day.initial}
                   </p>
@@ -794,11 +791,10 @@ function WorkSummaryCards({
     {
       title: "Work Accepted",
       value: ready
-        ? `${acceptedCount} ${
-            acceptedCount === 1
-              ? "day"
-              : "days"
-          }`
+        ? `${acceptedCount} ${acceptedCount === 1
+          ? "day"
+          : "days"
+        }`
         : unavailable,
       description: "Accepted work this week",
       icon: CheckCheck,
@@ -1042,16 +1038,16 @@ function WeeklyWorkActivity({
 
     const next =
       buttons[
-        Math.min(
-          Math.max(
-            index +
-              (event.key === "ArrowRight"
-                ? 1
-                : -1),
-            0,
-          ),
-          buttons.length - 1,
-        )
+      Math.min(
+        Math.max(
+          index +
+          (event.key === "ArrowRight"
+            ? 1
+            : -1),
+          0,
+        ),
+        buttons.length - 1,
+      )
       ];
 
     next?.focus();
@@ -1166,15 +1162,13 @@ function WeeklyWorkActivity({
                 setPickedDate(day.date)
               }
               onKeyDown={handleDayKeyDown}
-              className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 px-1 pb-4 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-[112px] ${
-                index > 0
+              className={`relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 px-1 pb-4 pt-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-[112px] ${index > 0
                   ? "border-l border-border"
                   : ""
-              } ${
-                day.isToday
+                } ${day.isToday
                   ? ""
                   : "hover:bg-foreground/[0.035]"
-              }`}
+                }`}
             >
 
               {day.isToday ? (
@@ -1198,21 +1192,19 @@ function WeeklyWorkActivity({
               )}
 
               <span
-                className={`relative z-10 text-[11px] font-medium ${
-                  day.isToday
+                className={`relative z-10 text-[11px] font-medium ${day.isToday
                     ? "text-white/75"
                     : "text-muted-foreground"
-                }`}
+                  }`}
               >
                 {weekdayLabel(day.date)}
               </span>
 
               <span
-                className={`relative z-10 text-lg font-semibold tabular-nums ${
-                  day.isToday
+                className={`relative z-10 text-lg font-semibold tabular-nums ${day.isToday
                     ? "text-white"
                     : "text-foreground"
-                }`}
+                  }`}
               >
                 {new Date(
                   `${day.date}T12:00:00.000Z`,
@@ -1221,21 +1213,19 @@ function WeeklyWorkActivity({
 
               <Icon
                 strokeWidth={2}
-                className={`relative z-10 size-4 sm:size-5 ${
-                  day.isToday
+                className={`relative z-10 size-4 sm:size-5 ${day.isToday
                     ? "text-white"
                     : day.iconClass
-                }`}
+                  }`}
               />
 
               {isSelected && (
                 <span
                   aria-hidden="true"
-                  className={`absolute bottom-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full ${
-                    day.isToday
+                  className={`absolute bottom-1.5 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full ${day.isToday
                       ? "bg-primary-light"
                       : "bg-secondary dark:bg-secondary-light"
-                  }`}
+                    }`}
                 />
               )}
 
@@ -1254,14 +1244,13 @@ function WeeklyWorkActivity({
         <div className="flex min-w-0 items-start gap-3">
 
           <div
-            className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
-              selected.isToday
+            className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${selected.isToday
                 ? "bg-secondary text-white"
                 : selected.tintClass ===
-                    "bg-transparent"
+                  "bg-transparent"
                   ? "bg-muted text-muted-foreground"
                   : `${selected.tintClass} ${selected.iconClass}`
-            }`}
+              }`}
           >
             <SelectedIcon
               strokeWidth={2}
@@ -1359,8 +1348,8 @@ function QuickActions({
 }) {
   const workHref =
     workReady &&
-    todayEntry?.reviewStatus !== "accepted" &&
-    !(onLeave && !todayEntry)
+      todayEntry?.reviewStatus !== "accepted" &&
+      !(onLeave && !todayEntry)
       ? workEditorHref(today, todayEntry)
       : "/app/me/work-reports";
 
@@ -1727,7 +1716,7 @@ function RecentLeaveApplications({
 
             const dateLabel =
               request.startDate?.slice(0, 10) ===
-              request.endDate?.slice(0, 10)
+                request.endDate?.slice(0, 10)
                 ? `${start} ${year || ""}`
                 : `${start} – ${end} ${year || ""}`;
 
@@ -1942,8 +1931,8 @@ function EmployeeDashboard() {
             return Boolean(
               (employeeId &&
                 requestId === employeeId) ||
-                (employeeCode &&
-                  requestCode === employeeCode),
+              (employeeCode &&
+                requestCode === employeeCode),
             );
           },
         );
@@ -2000,24 +1989,24 @@ function EmployeeDashboard() {
 
   const todayEntry = ready
     ? entries.find(
-        (entry) => entry.date === today,
-      )
+      (entry) => entry.date === today,
+    )
     : undefined;
 
   const acceptedCount = ready
     ? entries.filter(
-        (entry) =>
-          entry.reviewStatus === "accepted" &&
-          entry.date >= weekStart &&
-          entry.date <= weekEnd,
-      ).length
+      (entry) =>
+        entry.reviewStatus === "accepted" &&
+        entry.date >= weekStart &&
+        entry.date <= weekEnd,
+    ).length
     : 0;
 
   const inquiryCount = ready
     ? entries.filter(
-        (entry) =>
-          entry.reviewStatus === "inquiry",
-      ).length
+      (entry) =>
+        entry.reviewStatus === "inquiry",
+    ).length
     : 0;
 
   const leaveKnown =
@@ -2038,7 +2027,7 @@ function EmployeeDashboard() {
     leaveLoading;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[1680px] flex-col gap-5 px-4 py-5 sm:px-6 lg:gap-6">
+    <div className="mx-auto flex min-h-full w-full  flex-col gap-5 px-4 py-5 sm:px-6 lg:gap-6">
 
       <PageBarBreadcrumbs
         crumbs={[

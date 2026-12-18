@@ -46,7 +46,7 @@ import styles from "./SectionHeadDashboard.module.css";
 
 const BREADCRUMBS = [
   {
-    label: "User Dashboard",
+    label: "Dashboard",
     isCurrent: true,
   },
 ];
@@ -87,7 +87,7 @@ export default function SectionHeadDashboard() {
     ).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 pb-5 sm:px-6">
+    <main className="mx-auto flex w-full  flex-col gap-4 px-4 pb-5 sm:px-6">
 
       <PageBarBreadcrumbs
         crumbs={BREADCRUMBS}
