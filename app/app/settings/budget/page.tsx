@@ -207,6 +207,7 @@ function BudgetMasterContent() {
 
   return (
     <div className="flex flex-col flex-1 min-h-[calc(100vh-4rem)] h-full w-full p-5 sm:p-6 animate-in fade-in-50 duration-200">
+      <h1 className="sr-only">Budget setup</h1>
       <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col flex-1 h-full gap-4">
         {/* Header row: Tabs on the left, Search bar + Add button on the right */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/80 pb-2.5 shrink-0">

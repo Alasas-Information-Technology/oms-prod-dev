@@ -181,9 +181,9 @@ export function BudgetPeriodTab({
       } else {
         setBudgetPeriods(FALLBACK_BUDGET_PERIODS);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Failed to load budget periods from API:", err);
-      toast.error(err?.message || "Failed to load budget periods from API. Using local cache.");
+      toast.error((err instanceof Error && err.message) || "Failed to load budget periods from API. Using local cache.");
       setBudgetPeriods((prev) => (prev.length > 0 ? prev : FALLBACK_BUDGET_PERIODS));
     } finally {
       setIsLoading(false);
@@ -198,19 +198,26 @@ export function BudgetPeriodTab({
       if (Array.isArray(data)) {
         setFiscalYears(data);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Failed to load fiscal years for budget periods:", err);
     }
   }, []);
 
   React.useEffect(() => {
-    loadBudgetPeriods();
-    loadFiscalYears();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void loadBudgetPeriods();
+      void loadFiscalYears();
+    });
+    return () => { cancelled = true; };
   }, [loadBudgetPeriods, loadFiscalYears]);
 
-  React.useEffect(() => {
+  const [previousSearch, setPreviousSearch] = React.useState(search);
+  if (previousSearch !== search) {
+    setPreviousSearch(search);
     setPage(1);
-  }, [search]);
+  }
 
   // Filtered list
   const filteredList = React.useMemo(() => {
@@ -264,9 +271,9 @@ export function BudgetPeriodTab({
       setIsDeleteDialogOpen(false);
       setDeletingPeriod(null);
       await loadBudgetPeriods(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete failed:", err);
-      toast.error(err?.message || "Failed to delete budget period.");
+      toast.error((err instanceof Error && err.message) || "Failed to delete budget period.");
     } finally {
       setIsDeleting(false);
     }
@@ -534,6 +541,7 @@ export function BudgetPeriodTab({
             <div className="flex items-center gap-1.5">
               <span>Rows:</span>
               <select
+                aria-label="Rows per page"
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));

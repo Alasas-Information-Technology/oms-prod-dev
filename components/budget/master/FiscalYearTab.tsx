@@ -196,9 +196,9 @@ export function FiscalYearTab({
       } else {
         setFiscalYears(FALLBACK_FISCAL_YEARS);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Failed to load fiscal years from API:", err);
-      toast.error(err?.message || "Failed to load fiscal years from API. Using local cache.");
+      toast.error((err instanceof Error && err.message) || "Failed to load fiscal years from API. Using local cache.");
       setFiscalYears((prev) => (prev.length > 0 ? prev : FALLBACK_FISCAL_YEARS));
     } finally {
       setIsLoading(false);
@@ -207,12 +207,19 @@ export function FiscalYearTab({
   }, []);
 
   React.useEffect(() => {
-    loadFiscalYears();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void loadFiscalYears();
+    });
+    return () => { cancelled = true; };
   }, [loadFiscalYears]);
 
-  React.useEffect(() => {
+  const [previousSearch, setPreviousSearch] = React.useState(search);
+  if (previousSearch !== search) {
+    setPreviousSearch(search);
     setPage(1);
-  }, [search]);
+  }
 
   // Filtered list
   const filteredList = React.useMemo(() => {
@@ -263,9 +270,9 @@ export function FiscalYearTab({
       setIsDeleteDialogOpen(false);
       setDeletingFiscalYear(null);
       await loadFiscalYears(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete failed:", err);
-      toast.error(err?.message || "Failed to delete fiscal year.");
+      toast.error((err instanceof Error && err.message) || "Failed to delete fiscal year.");
     } finally {
       setIsDeleting(false);
     }
@@ -486,6 +493,7 @@ export function FiscalYearTab({
             <div className="flex items-center gap-1.5">
               <span>Rows:</span>
               <select
+                aria-label="Rows per page"
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
