@@ -255,9 +255,9 @@ export function HRActivityCentre({
 
   const moduleHref =
     activeView === "leave"
-      ? "/app/leave"
+      ? "/app/me/leave"
       : activeView === "leave-approvals"
-        ? "/app/leave/approvals"
+        ? "/app/approvals?type=leave"
         : "/app/requests";
 
   const totalRecords =

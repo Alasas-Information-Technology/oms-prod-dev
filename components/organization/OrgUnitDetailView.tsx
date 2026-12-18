@@ -334,7 +334,7 @@ export function OrgUnitDetailView({
             Retry
           </Button>
           <Button asChild size="sm" className="text-xs h-8 rounded-lg">
-            <Link href="/app/administration/master-data/organization">
+            <Link href="/app/administration/organization">
               Return to Organization
             </Link>
           </Button>
@@ -527,7 +527,7 @@ export function OrgUnitDetailView({
                       size="sm"
                       className={cn("rounded-lg text-muted-foreground hover:text-foreground", isDrawer ? "size-11 sm:size-9" : "size-8")}
                     >
-                      <Link href={`/app/administration/master-data/organization/${unit.orgUnitId}`} aria-label="Open full page">
+                      <Link href={`/app/administration/organization/${unit.orgUnitId}`} aria-label="Open full page">
                         <ExternalLink className="size-3.5" />
                       </Link>
                     </Button>
@@ -1101,7 +1101,7 @@ export function OrgUnitDetailView({
           if (onNavigateUnit) {
             onNavigateUnit("");
           } else {
-            router.push("/app/administration/master-data/organization");
+            router.push("/app/administration/organization");
           }
         }}
       />

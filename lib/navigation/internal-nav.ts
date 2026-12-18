@@ -64,6 +64,9 @@ export interface InternalNavGroup {
 }
 
 export interface NavUserContext {
+  linkedEmployee?: boolean;
+  assignedCorrections?: number;
+  canViewTeam?: boolean;
   canViewDepartmentVendors?: boolean;
   userId?: string;
   username?: string;
@@ -935,7 +938,7 @@ export const INTERNAL_NAV_GROUPS: InternalNavGroup[] = [
  * Filters the internal navigation tree for the authenticated user.
  * Unmet items and empty groups are omitted.
  */
-export function getFilteredNavGroups(
+function filterPermissionRules(
   context: NavUserContext
 ): InternalNavGroup[] {
   const result: InternalNavGroup[] = [];
@@ -1089,4 +1092,52 @@ export function getFilteredNavGroups(
   }
 
   return result;
+}
+
+// Keep the old per-page gates as the source of access for merged destinations.
+export function getFilteredNavGroups(context: NavUserContext): InternalNavGroup[] {
+  const permitted = filterPermissionRules(context);
+  const items = permitted.flatMap(group => group.items);
+  const ids = new Set(items.flatMap(item => [item.id, ...(item.items ?? []).map(sub => sub.id)]));
+  const can = (permission: string) => isSuperAdmin(context) || userHasPermission(context.permissions, permission);
+  const groups: InternalNavGroup[] = [];
+  function group(id: string, groupLabel: string, entries: (InternalNavItem | false)[]) {
+    const visible = entries.filter((entry): entry is InternalNavItem => !!entry);
+    if (visible.length) groups.push({ id, groupLabel, items: visible });
+  }
+
+  group("main", "", [
+    { id: "nav-dashboard", title: "Home", url: "/app", icon: LayoutDashboard },
+    (ids.has("nav-approvals") || !!context.assignedCorrections) &&
+      { id: "nav-approvals", title: "Approvals", url: "/app/approvals", icon: FileText },
+    !!context.linkedEmployee && { id: "nav-my-profile", title: "My space", url: "/app/me", icon: UserRound },
+  ]);
+  group("hiring", "Hiring", [
+    (ids.has("sub-my-requests") || ids.has("sub-all-requests")) &&
+      { id: "nav-requisitions", title: "Requests", url: "/app/requests", icon: BriefcaseBusiness },
+    (can("SELECTION_TALENT_SEARCH") || can("FAIRNESS_REPORT_VIEW")) &&
+      { id: "nav-selection-talent-search", title: "Selection", url: "/app/selection", icon: Search },
+    can("SOURCING_VIEW_ALL") && { id: "nav-sourcing", title: "Sourcing", url: "/app/sourcing", icon: Compass },
+  ]);
+  group("workforce", "Workforce", [
+    ids.has("nav-employees") && { id: "nav-employees", title: "Employees", url: "/app/employees", icon: Users },
+    !!context.canViewTeam && { id: "nav-work-reports", title: "Work reports", url: "/app/work-reports", icon: Clock3 },
+  ]);
+  group("vendors", "Vendors", [
+    (can("VENDOR_DOCUMENT_REVIEW") || !!context.canViewDepartmentVendors) &&
+      { id: "nav-vendors", title: "Vendors", url: "/app/vendors", icon: Store },
+  ]);
+  group("settings", "", [
+    permitted.some(group => group.id === "group-settings") &&
+      { id: "nav-settings-group", title: "Settings", url: "/app/settings", icon: Settings },
+  ]);
+  const admin = items.flatMap(item => item.items ?? []);
+  group("administration", "Administration", [
+    ["sub-org", "Organization"], ["sub-users", "Users"],
+    ["sub-salary-grade", "Grades and salaries"], ["sub-security-dashboard", "Security"],
+  ].flatMap(([id, title]) => {
+    const page = admin.find(sub => sub.id === id);
+    return page ? [{ id, title, url: page.url, icon: ShieldCheck }] : [];
+  }));
+  return groups;
 }

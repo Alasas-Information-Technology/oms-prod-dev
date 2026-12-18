@@ -32,7 +32,7 @@ export function RequestorApplyLeaveButton() {
       size="sm"
       className="h-7 gap-1 text-[11px]"
     >
-      <Link href="/app/leave">
+      <Link href="/app/me/leave">
         <Plus className="size-3" />
 
         Apply Leave

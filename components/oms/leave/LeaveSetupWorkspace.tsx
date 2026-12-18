@@ -505,7 +505,7 @@ export function LeaveSetupWorkspace() {
     React.useState<"ALL" | "HOURS" | "DAYS">("ALL");
   const [docFilter, setDocFilter] =
     React.useState<"ALL" | "REQUIRED" | "OPTIONAL">("ALL");
-  const [includeInactive, setIncludeInactive] =
+  const [includeInactive] =
     React.useState(false);
 
   // Leave Types CRUD state
@@ -567,11 +567,11 @@ export function LeaveSetupWorkspace() {
     setCustomCrumbs([
       {
         label: "Leave Management",
-        href: "/app/leave",
+        href: "/app/me/leave",
       },
       {
         label: "Leave Setup",
-        href: "/app/leave/setup",
+        href: "/app/settings/leave",
       },
       {
         label: activeTab.label,
@@ -680,7 +680,7 @@ export function LeaveSetupWorkspace() {
   }, [buildTypeFilters, buildPlanFilters]);
 
   React.useEffect(() => {
-    void reload();
+    void Promise.resolve().then(reload);
   }, [reload]);
 
   // =====================================================
@@ -744,7 +744,7 @@ export function LeaveSetupWorkspace() {
   }, [planRows, planSearch]);
 
   const exportCsv = React.useCallback(
-    <T extends Record<string, any>>(
+    <T extends object>(
       rows: T[],
       cols: ColumnDef<T>[],
       filename: string
@@ -758,7 +758,7 @@ export function LeaveSetupWorkspace() {
         ...rows.map((row) =>
           cols
             .map((col) => {
-              const val = row[col.key];
+              const val = row[col.key as keyof T];
               const str =
                 typeof val === "string"
                   ? val

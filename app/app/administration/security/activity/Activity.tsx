@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { format } from "date-fns";
-import { SimpleKpiCard } from "@/components/budget";
+import { SimpleKpiCard } from "@/components/budget/SimpleKpiCard";
 import { securityApi } from "@/lib/api/security";
 import { DataTable, RowAction } from "@/components/shared/DataTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

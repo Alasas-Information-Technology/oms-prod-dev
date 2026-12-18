@@ -363,7 +363,7 @@ export function LeaveApprovalsWorkspace({ mine = false }: { mine?: boolean }) {
     <div className="min-h-full bg-[#fafafa] pb-12">
       {!mine && <PageBarBreadcrumbs
         crumbs={[
-          { label: "Leave", href: "/app/leave" },
+          { label: "Leave", href: "/app/me/leave" },
           {
             label: isApprover ? "Leave Approval" : "My Requested Leaves",
             isCurrent: true,
@@ -374,7 +374,7 @@ export function LeaveApprovalsWorkspace({ mine = false }: { mine?: boolean }) {
       <div className="w-full space-y-6 px-4 py-6 sm:px-6">
         <header className="space-y-2">
           {!mine && <Link
-            href="/app/leave"
+            href="/app/me/leave"
             className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-500 transition-colors hover:text-slate-900"
           >
             <ArrowLeft className="size-4" />

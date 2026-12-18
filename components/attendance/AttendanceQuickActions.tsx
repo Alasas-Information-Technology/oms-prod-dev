@@ -67,7 +67,7 @@ export function AttendanceQuickActions({
                 </option>
 
                 <option value="previous">
-                  Continue yesterday's overnight shift
+                  Continue yesterday&apos;s overnight shift
                 </option>
               </select>
             </div>
@@ -94,7 +94,7 @@ export function AttendanceQuickActions({
         </button>
 
         <Link
-          href="/app/leave"
+          href="/app/me/leave"
           className="flex h-11 w-full items-center gap-3 rounded-xl bg-blue-50 px-4 text-sm font-bold text-blue-700 hover:bg-blue-100"
         >
           <CalendarDays className="size-5" />

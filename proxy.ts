@@ -54,7 +54,6 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith('/favicon.ico') ||
         pathname.startsWith('/public') ||
         pathname.startsWith('/c/') ||
-        pathname.startsWith('/api/v1/candidate-portal/') ||
         pathname === '/api/authorization/invitations/accept' ||
         pathname === '/api/authorization/invitations/validate' ||
         pathname === '/api/auth/login' ||

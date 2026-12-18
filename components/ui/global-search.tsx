@@ -34,14 +34,12 @@ const shortcuts = [
   { title: "Create requisition", detail: "Start a new request", href: "/app/requests/new", icon: icons.action, permissions: ["REQUISITION_CREATE", "REQUISITION.CREATE"] },
   { title: "Review approvals", detail: "Open your approval inbox", href: "/app/approvals", icon: internalSidebarIcons["nav-approvals"], navId: "nav-approvals" },
   { title: "Add employee", detail: "Create a workforce record", href: "/app/employees/new", icon: internalSidebarIcons["nav-employees"], permissions: ["EMPLOYEE_CREATE"] },
-  { title: "My requests", detail: "Track your requisitions", href: "/app/requests?scope=mine", icon: internalSidebarIcons["nav-requisitions"], navId: "sub-my-requests" },
-  { title: "Open schedule", detail: "View your work calendar", href: "/app/schedule", icon: internalSidebarIcons["nav-schedule"], navId: "nav-schedule" },
+  { title: "My requests", detail: "Track your requisitions", href: "/app/requests?scope=mine", icon: internalSidebarIcons["nav-requisitions"], navId: "nav-requisitions" },
   { title: "Open vendors", detail: "Review documents and department groups", href: "/app/vendors", icon: internalSidebarIcons["nav-vendors"], navId: "nav-vendors" },
-  { title: "Open my documents", detail: "View your employee documents", href: "/app/my-docs", icon: internalSidebarIcons["nav-my-docs"], navId: "nav-my-docs" },
 ];
 
 const additionalPages = [
-  { title: "My Profile", href: "/app/profile", icon: internalSidebarIcons["nav-user-dashboard"] },
+  { title: "My Profile", href: "/app/me/security", icon: internalSidebarIcons["nav-user-dashboard"] },
   { title: "Business Units", href: "/app/administration/organization?view=grouped&type=BU_SECTOR", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
   { title: "Departments", href: "/app/administration/organization?view=grouped&type=DEPARTMENT", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
   { title: "Sections", href: "/app/administration/organization?view=grouped&type=SECTION", navId: "sub-org", icon: internalSidebarIcons["nav-admin-group"] },
@@ -90,6 +88,7 @@ export function GlobalSearch({ className }: { className?: string } = {}) {
   const navContext = {
     userId: user?.userId,
     username: user?.username,
+    linkedEmployee: !!user?.employeeId,
     roles,
     permissions,
     scopes: user?.scopes,

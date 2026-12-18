@@ -38,7 +38,6 @@ interface Props {
 
 export function ConcurrentSessionPolicyCard({ summary }: Props) {
   const form = useFormContext<UpdateSecuritySettingsInput>();
-  const autoRevoke = form.watch("autoRevokeOldestSession");
 
   return (
     <Card className="rounded-xl border border-border bg-card shadow-none">
@@ -90,7 +89,7 @@ export function ConcurrentSessionPolicyCard({ summary }: Props) {
               size="sm"
               className="px-2.5 text-xs text-primary gap-1"
             >
-              <Link href="/app/administration/security-dashboard">
+              <Link href="/app/administration/security">
                 <span>View All</span>
                 <ArrowUpRight className="size-3.5" />
               </Link>

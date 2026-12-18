@@ -27,6 +27,10 @@ export const internalSidebarIcons: Record<string, string> = {
 
   // Administration
   "nav-admin-group": "solar:shield-check-linear",
+  "sub-org": "solar:buildings-linear",
+  "sub-users": "solar:users-group-rounded-linear",
+  "sub-salary-grade": "solar:wallet-linear",
+  "sub-security-dashboard": "solar:shield-check-linear",
 
   // Settings
   "nav-settings-group": "solar:settings-linear",

@@ -2,15 +2,12 @@
 
 import Link from 'next/link';
 import { AlertCircle, CalendarDays, ChevronRight, Info, Palmtree, RefreshCw } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/components/ui/utils';
 import type {
   SectionEnvelope,
   LeaveSummaryData,
-  LeaveBalancePlan,
-  UpcomingLeaveBooking,
 } from './types';
 import { formatDate } from '@/lib/datetime';
 import { TodayTag } from './TodayTag';
@@ -25,7 +22,6 @@ export interface LeaveBalanceCardProps {
 
 export function LeaveBalanceCard({
   envelope,
-  employeeId,
   isAsOf = false,
   onRetry,
   className,
@@ -146,7 +142,7 @@ export function LeaveBalanceCard({
         </div>
 
         <Link
-          href="/app/leave"
+          href="/app/me/leave"
           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-2 p-1 -m-1"
           aria-label="Open leave workspace"
         >

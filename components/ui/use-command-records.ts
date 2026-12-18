@@ -39,7 +39,7 @@ export function useCommandRecords(query: string, enabled: boolean): RecordSearch
   }).flatMap((group) => group.items) : [];
   const people = navigation.some((item) => item.id === "nav-employees");
   const requests = navigation.some((item) => item.id === "nav-requisitions");
-  const organization = navigation.some((item) => item.items?.some((child) => child.id === "sub-org"));
+  const organization = navigation.some((item) => item.id === "sub-org");
   const searchKey = enabled && userId && term.length >= 2 && term.length <= 120 &&
     (people || requests || organization)
     ? JSON.stringify([userId, people, requests, organization, permissions, user?.scopes, term])

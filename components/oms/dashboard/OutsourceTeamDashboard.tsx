@@ -322,7 +322,7 @@ function workEditorHref(
     params.set("editId", entry.id);
   }
 
-  return `/app/work-management/add?${params.toString()}`;
+  return `/app/me/work-reports?${params.toString()}`;
 }
 
 function isOpenWeekday(
@@ -1068,7 +1068,7 @@ function WeeklyWorkActivity({
       variant="outline"
       size="sm"
     >
-      <Link href="/app/leave">
+      <Link href="/app/me/leave">
         View Leave
         <ArrowRight className="size-4" />
       </Link>
@@ -1080,7 +1080,7 @@ function WeeklyWorkActivity({
       variant="outline"
       size="sm"
     >
-      <Link href="/app/work-management">
+      <Link href="/app/me/work-reports">
         View Work
         <ArrowRight className="size-4" />
       </Link>
@@ -1362,7 +1362,7 @@ function QuickActions({
     todayEntry?.reviewStatus !== "accepted" &&
     !(onLeave && !todayEntry)
       ? workEditorHref(today, todayEntry)
-      : "/app/work-management";
+      : "/app/me/work-reports";
 
   const actions = [
     {
@@ -1389,7 +1389,7 @@ function QuickActions({
       description:
         "Submit or view a leave application",
 
-      href: "/app/leave",
+      href: "/app/me/leave",
 
       icon: CalendarPlus,
 
@@ -1402,7 +1402,7 @@ function QuickActions({
       description:
         "View your personal information",
 
-      href: "/app/my-profile",
+      href: "/app/me",
 
       icon: UserRound,
 
@@ -1776,7 +1776,7 @@ function RecentLeaveApplications({
           size="sm"
           className="px-2 text-secondary hover:bg-transparent hover:text-secondary-dark dark:text-secondary-light"
         >
-          <Link href="/app/leave">
+          <Link href="/app/me/leave">
             View All Applications
 
             <ArrowRight className="size-4" />
@@ -1861,12 +1861,6 @@ function EmployeeDashboard() {
 
   useEffect(() => {
     let active = true;
-
-    setProfileLoading(true);
-    setProfileError("");
-
-    setLeaveLoading(true);
-    setLeaveError("");
 
     async function loadDashboardData() {
       let ownProfile: EmployeeProfile;
@@ -1982,6 +1976,12 @@ function EmployeeDashboard() {
   // ===================================================
 
   const refreshDashboard = () => {
+    setProfileLoading(true);
+    setProfileError("");
+
+    setLeaveLoading(true);
+    setLeaveError("");
+
     setRefreshVersion(
       (previous) => previous + 1,
     );
