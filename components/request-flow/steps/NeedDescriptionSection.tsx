@@ -22,7 +22,7 @@ function StandardJdCard({ standard }: { standard: NonNullable<WizardJobDescripti
         <span className="text-[13px] font-medium text-foreground">Standard job description</span>
         <span className="text-xs lg:text-[13px] text-muted-foreground">Standard · v{standard.versionNo}</span>
       </div>
-      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground">{shownText}</p>
+      <p className="whitespace-pre-line text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">{shownText}</p>
       {isLong && (
         <Button
           type="button"

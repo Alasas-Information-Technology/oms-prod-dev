@@ -57,7 +57,6 @@ export function StepCards({ catalog, data, actions }: StepCardsProps) {
       content={
         <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-5" data-testid="step-cards-2">
           <BrainQuestions catalog={catalog} data={questionData} actions={actions} answered={answered} />
-
           {hasScoringPanel && (
             <BrainSection
               step={SCORING_SECTION_STEP}

@@ -42,6 +42,8 @@ export interface ChoiceCardProps {
   selected?: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  className?: string;
+  hideIntials?: boolean;
   onClick?: () => void;
   badge?: React.ReactNode;
   layout?: "trailing-indicator" | "stacked";
@@ -57,10 +59,12 @@ export function ChoiceCard({
   selected,
   disabled,
   disabledReason,
+  className,
   onClick,
   badge,
   layout,
   buttonProps,
+  hideIntials,
 }: ChoiceCardProps) {
   const indicator = (
     <div
@@ -115,21 +119,21 @@ export function ChoiceCard({
               badge && "flex flex-col items-start justify-between gap-2",
               selected && !layout ? "text-primary" : "text-foreground"
             )}>
-              <div
-                className={cn(
+              {!hideIntials && (
+                <div className={cn(
                   "w-7 h-7 border border-primary/40 rounded-md flex items-center justify-center font-semibold text-sm uppercase",
                   selected ? "bg-primary text-primary-foreground" : "bg-surface text-primary"
-                )}
-              >
-                {title.trim().charAt(0)}
-              </div>
+                )}>
+                  {title.trim().charAt(0)}
+                </div>
+              )}
               {title}
               {badge}
             </div>
             <div className={cn("text-xs text-foreground font-normal py-[2px] px-2 rounded-full",
               selected
-              ? "bg-surface"
-              : "bg-transparent"
+                ? "bg-surface"
+                : "bg-transparent"
             )}>
               1 - 5 Days
             </div>

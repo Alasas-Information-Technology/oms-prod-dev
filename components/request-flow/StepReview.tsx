@@ -181,24 +181,26 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
 
   function comparison(rows: ComparisonRow[], showAdvice = false) {
     return (
-      <table className={styles.comparison} data-advice={showAdvice}>
-        <thead>
-          <tr>
-            <th scope="col">Parameter</th>
-            <th scope="col">Your request</th>
-            {showAdvice && <th scope="col">FLEXIS advice</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([label, request, recommendation]) => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              <td>{request || 'Not specified'}</td>
-              {showAdvice && <td>{recommendation || 'Not specified'}</td>}
+      <div className="w-full overflow-x-auto">
+        <table className={styles.comparison} data-advice={showAdvice}>
+          <thead>
+            <tr>
+              <th scope="col">Parameter</th>
+              <th scope="col">Your request</th>
+              {showAdvice && <th scope="col">FLEXIS advice</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(([label, request, recommendation]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{request || 'Not specified'}</td>
+                {showAdvice && <td>{recommendation || 'Not specified'}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
 
@@ -252,7 +254,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
           Original request details<ChevronDown aria-hidden="true" />
         </summary>
         <div className="space-y-4 px-4 pb-4">
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 text-sm sm:grid-cols-3">
             {[
               ['Job family', functionalAreaName],
               ['Time to start (from route)', timeToStart],
@@ -389,7 +391,7 @@ export function StepReview({ catalog, data, actions }: StepReviewProps) {
                 {linesList.map((line) => (
                   <li
                     key={line.budgetLineId}
-                    className="p-2.5 flex items-center justify-between gap-2 bg-muted/20"
+                    className="p-2.5 flex flex-wrap items-center justify-between gap-2 bg-muted/20"
                   >
                     <div>
                       <div className="font-semibold text-foreground">{line.code}</div>

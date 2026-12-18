@@ -7,6 +7,7 @@ interface BrainSectionProps {
   step: number;
   title: string;
   statusLabel: string;
+  idPrefix?: string;
   bgHighliteClass?: string;
   completed?: boolean;
   borderHighliteClass?: string;
@@ -16,11 +17,12 @@ interface BrainSectionProps {
   children: React.ReactNode;
 }
 
-/** Always-visible Step 2 section card so anchors stay reachable and errors stay visible. */
+/** Always-visible numbered section card used across Brain and Budget steps. */
 export function BrainSection({
   step,
   title,
   statusLabel,
+  idPrefix = 'brain-section',
   bgHighliteClass,
   completed = false,
   borderHighliteClass,
@@ -30,10 +32,11 @@ export function BrainSection({
   children,
 }: BrainSectionProps) {
   const isDarkHeader = headerVariant === 'dark';
+  const headingId = `${idPrefix}-${step}`;
 
   return (
     <section
-      aria-labelledby={`brain-section-${step}`}
+      aria-labelledby={headingId}
       className={cn(
         'w-full overflow-hidden rounded-2xl border bg-surface group border-border',
         borderHighliteClass,
@@ -41,7 +44,7 @@ export function BrainSection({
     >
       <div
         className={cn(
-          'flex w-full min-w-0 items-center justify-between gap-2 border-b border-border p-3.5 sm:p-4 lg:p-5',
+          'flex w-full min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border p-3.5 sm:p-4 lg:p-5',
           isDarkHeader && 'bg-secondary border-secondary text-white dark:border-border',
           bgHighliteClass,
         )}
@@ -61,7 +64,7 @@ export function BrainSection({
             {step}
           </span>
           <h2
-            id={`brain-section-${step}`}
+            id={headingId}
             className={cn('truncate font-medium text-sm', isDarkHeader && 'text-white')}
           >
             {title}

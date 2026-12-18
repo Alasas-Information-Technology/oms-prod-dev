@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyAnswers } from '@/lib/request-flow/answers';
 import { StepBudget } from './StepBudget';
@@ -99,5 +99,55 @@ describe('Wizard step completion indicators', () => {
     );
 
     expect(screen.getByTestId('brain-index-item-duration')).toHaveAttribute('data-answered', 'true');
+  });
+
+  it('renders StepBudget as 2 structured sections with card-based grade tiles instead of a table', () => {
+    render(
+      <StepBudget
+        data={{
+          resources: 2,
+          options: {
+            months: 6,
+            fullCostMonths: 6,
+            reserveMonths: 6,
+            resources: 2,
+            grades: [
+              {
+                gradeId: 'grade-osr5',
+                salaryGradeId: 'salary-grade-osr5',
+                code: 'OS&R5',
+                name: 'Executive / Accountant / Equivalent',
+                minSalaryMinor: 1500100,
+                maxSalaryMinor: 2000000,
+                isProfileGrade: true,
+              },
+            ],
+            fiscalYear: 'FY2026',
+            lines: [],
+          },
+          optionsLoading: false,
+          optionsError: null,
+          savedBudget: null,
+          draftBudget: null,
+        }}
+        actions={{
+          onBudgetChange: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Grades & Cost Range' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Funding & Budget Allocation' })).toBeInTheDocument();
+    expect(screen.getByTestId('grades-table').tagName).toBe('DIV');
+    expect(screen.getByTestId('grade-row-OS&R5')).toBeInTheDocument();
+    expect(screen.getByTestId('grade-checkbox-OS&R5')).toBeChecked();
+    expect(screen.getByTestId('grade-count-input-OS&R5')).toHaveValue(2);
+    const gradeCard = screen.getByTestId('grade-row-OS&R5');
+    expect(within(gradeCard).getByText('Job profile grade')).toBeInTheDocument();
+    expect(within(gradeCard).getByText('Monthly Salary Range')).toBeInTheDocument();
+    expect(within(gradeCard).getByText('Min Budget (6 mos)')).toBeInTheDocument();
+    expect(within(gradeCard).getByText('Max Budget (6 mos)')).toBeInTheDocument();
+    expect(within(gradeCard).getByText('AED 180,012.00')).toBeInTheDocument();
+    expect(within(gradeCard).getByText('AED 240,000.00')).toBeInTheDocument();
   });
 });

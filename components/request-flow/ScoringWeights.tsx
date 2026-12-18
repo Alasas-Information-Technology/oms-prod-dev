@@ -258,7 +258,7 @@ function ScoringDonutChart({
         </div>
       </div>
 
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+      <ul className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-x-4 gap-y-2 text-xs">
         {segments.map((segment) => (
           <li key={segment.code} className="flex min-w-0 items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-1.5">

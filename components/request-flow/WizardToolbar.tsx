@@ -370,7 +370,7 @@ export function WizardToolbar({
           </p>
         )}
 
-        <div className="order-2 flex min-w-0 items-center justify-end gap-2.5 sm:flex-wrap lg:col-start-2">
+        <div className="order-2 flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-2.5 lg:col-start-2">
           {onDiscard && (
             <Button
               type="button"

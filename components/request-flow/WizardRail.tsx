@@ -130,7 +130,6 @@ export function WizardRail({
   };
 
   const isReviewDashboard = currentStep === 4;
-  const hasSnapshot = Boolean(summary?.roleName || summary?.routeName || summary?.durationLabel);
 
   return (
     <aside
@@ -146,11 +145,11 @@ export function WizardRail({
         className="min-w-0 select-none w-full"
       >
         {!isReviewDashboard && (
-          <div className="w-full flex flex-col items-start bg-secondary rounded-t-2xl py-4 px-5 gap-1">
-            <h2 className="hidden font-semibold uppercase tracking-wider text-white/90 lg:block text-sm lg:text-lg">
+          <div className="w-full flex flex-row items-center justify-between gap-2 bg-secondary rounded-t-2xl py-2.5 px-4 lg:flex-col lg:items-start lg:py-4 lg:px-5 lg:gap-1">
+            <h2 className="font-semibold uppercase tracking-wider text-white/90 text-sm lg:text-lg">
               Requisition
             </h2>
-            <span className="bg-primary rounded-full px-2.5 py-0.5 text-secondary text-xs font-medium">
+            <span className="bg-primary shrink-0 rounded-full px-2.5 py-0.5 text-secondary text-xs font-medium">
               Step {currentStep} of 4
             </span>
           </div>
@@ -290,7 +289,7 @@ export function WizardRail({
                       </span>
                     )}
 
-                    <span className="lg:hidden">{step.shortName}</span>
+                    <span className="min-w-0 truncate lg:hidden">{step.shortName}</span>
 
                     {isReviewDashboard ? (
                       <>

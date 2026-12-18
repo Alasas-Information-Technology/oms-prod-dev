@@ -59,7 +59,7 @@ function FourFacts({
   return (
     <dl
       data-testid="advice-four-facts"
-      className="grid grid-cols-2 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
+      className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 text-sm bg-muted/40 p-4 rounded-xl border border-border"
     >
       {entries.map(([label, value]) => (
         <div key={label} className="min-w-0">
@@ -463,9 +463,9 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
       {!advice && route && (
         <section
           data-testid="who-will-approve-section"
-          className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs"
+          className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 shadow-xs"
         >
-          <div className="flex items-center justify-between border-b border-border pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
               Who Will Approve
             </h2>
@@ -514,7 +514,7 @@ export function AdviceScreen({ draft, catalog, initialAdvice, initialFailure, on
                               data-testid={`preview-step-${st.stepKey}`}
                               className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1.5 text-xs"
                             >
-                              <div className="flex items-center justify-between text-muted-foreground font-semibold">
+                              <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground font-semibold">
                                 <span className="font-bold text-foreground text-sm">{st.name}</span>
                                 {isFinance && shortfallMinor > 0 && (
                                   <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
