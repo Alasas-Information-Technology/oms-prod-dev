@@ -1,3 +1,4 @@
+import { writeFile, rm } from "node:fs/promises";
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
@@ -31,6 +32,7 @@ export async function disposable(
       !preflight.ok() || !preflight.headers().allow?.includes("DELETE"),
       "DEFERRED no reversible fixture scope",
     );
+    await writeFile(process.env.MASTER_PENDING!, scope, { mode: 0o600 });
     try {
       await run(page, name, email!);
     } finally {
@@ -41,6 +43,7 @@ export async function disposable(
         params: { q: name },
       });
       expect((await check.json()).items.length).toBe(0);
+      await rm(process.env.MASTER_PENDING!);
     }
   } finally {
     await page.close();
