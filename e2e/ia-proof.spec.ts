@@ -6,7 +6,7 @@ test.describe.configure({ timeout: 60000 });
 
 const hidden = [
   "/app/workforce/onboarding", "/app/onboarding", "/app/budget", "/app/budget/dashboard",
-  "/app/budget/dept-budget", "/app/budget/transactions", "/app/vendors/new", "/app/vendors/sample",
+  "/app/budget/dept-budget", "/app/budget/transactions",
   "/vendor/onboarding/sample/documents", "/c/sample",
 ];
 const state = (role: string) => process.env[`IA_STATE_${role}`];

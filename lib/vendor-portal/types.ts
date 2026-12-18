@@ -194,3 +194,39 @@ export interface VendorAccountError {
     errors?: { field: string; code: string; message: string }[];
   };
 }
+
+export interface VendorRecord {
+  vendorId: string;
+  name: string;
+  code: string;
+  active: boolean;
+  accreditationText: string;
+  accreditationReason: string;
+  licenceExpiryText: string;
+  documentsText: string;
+  usersText: string;
+  departmentsText: string;
+  warningText?: string;
+  canManage: boolean;
+  rowVersion: string;
+  licenceSource: "MANUAL" | "DOCUMENT";
+  contactEmail: string;
+  contactPerson?: string;
+  phone?: string;
+  address?: string;
+  trn?: string;
+  oracleSupplierNumber?: string;
+  diezContactUserId?: string;
+  diezContact?: { displayName: string };
+  tradeLicenseNo?: string;
+  tradeLicenseExpiry?: string;
+}
+
+export interface VendorChange {
+  displayName: string | null;
+  atText: string;
+  fieldText: string;
+  oldValue: string | null;
+  newValue: string | null;
+  reason: string;
+}

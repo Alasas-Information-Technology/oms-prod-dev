@@ -25,6 +25,8 @@ export function InternalPageAccess({ children }: { children: React.ReactNode }) 
   else if (path.startsWith("/app/administration/organization/")) allowed = can("ORG.VIEW");
   else if (path.startsWith("/app/administration/users/")) allowed = can("USER.VIEW");
   else if (path.startsWith("/app/vendors/documents/")) allowed = can("VENDOR_DOCUMENT_REVIEW");
+  else if (path === "/app/vendors/new") allowed = can("VENDOR_MANAGE");
+  else if (path.startsWith("/app/vendors/")) allowed = can("VENDOR_VIEW");
   else if (path.startsWith("/app/settings/")) {
     const section = path.split("/")[3];
     if (["approvals", "requisitions", "sourcing", "document-types"].includes(section)) {

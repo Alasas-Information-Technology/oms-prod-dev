@@ -9,7 +9,7 @@ const JWT_ISSUER = process.env.JWT_ISSUER || 'OMS';
 const JWT_AUDIENCE = process.env.JWT_AUDIENCE || 'OMS_USERS';
 
 // Portal protection route patterns
-const INTERNAL_ROUTES = ['/api/internal', '/api/security', '/app', '/api/organization'];
+const INTERNAL_ROUTES = ['/api/vendors', '/api/vendor-compliance', '/api/vendor-groups', '/api/internal', '/api/security', '/app', '/api/organization'];
 const VENDOR_ROUTES = ['/api/vendor', '/vendor'];
 
 export async function proxy(request: NextRequest) {
@@ -121,7 +121,7 @@ export async function proxy(request: NextRequest) {
         }
 
         // Vendor Portal Protection
-        if (VENDOR_ROUTES.some((route) => pathname.startsWith(route))) {
+        if (VENDOR_ROUTES.some((route) => pathname === route || pathname.startsWith(route + "/"))) {
             if (userType !== 'VENDOR' && !isSuperAdmin) {
                 if (isApiRoute) {
                     return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
