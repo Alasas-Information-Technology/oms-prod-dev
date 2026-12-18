@@ -13,7 +13,16 @@ export async function routes() {
 
 export default async function setup(config: FullConfig) {
   const dir = await mkdtemp(join(tmpdir(), "ia-proof-"));
-  const clean = () => rm(dir, { recursive: true, force: true });
+  const sessions: Array<() => Promise<void>> = [];
+  // The user API forbids deletion. Never create persistent accounts for a proof.
+  const clean = async () => {
+    try {
+      for (const close of sessions.reverse()) await close();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+      console.log("IA cleanup ran. Temporary state removed. No users or vendors created or removed.");
+    }
+  };
   const inventory = await routes();
   const used = new Set<string>();
   const expected: Record<string, string> = { DEPARTMENT_HEAD: "HOD", PANEL: "PANEL_INTERVIEWER", OUTSOURCED: "EMPLOYEE" };
@@ -32,6 +41,15 @@ export default async function setup(config: FullConfig) {
       }
       used.add(username.toLowerCase());
       const api = await request.newContext({ baseURL: config.projects[0].use.baseURL, timeout: 15000 });
+      sessions.push(async () => {
+        try {
+          await api.post("/api/auth/logout", { timeout: 5000 });
+        } catch {
+          console.log(role, "logout unavailable");
+        } finally {
+          await api.dispose().catch(() => {});
+        }
+      });
       try {
         const login = await api.post("/api/auth/login", { data: { username, password } });
         if (!login.ok()) {
@@ -74,8 +92,7 @@ export default async function setup(config: FullConfig) {
         }
       } catch {
         console.log(role, "Setup failed");
-      } finally {
-        await api.dispose();
+
       }
     }
     return clean;

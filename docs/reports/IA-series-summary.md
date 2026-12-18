@@ -1,6 +1,21 @@
-# IA consolidation · IA0 through IA7
+# IA consolidation · IA0 through IA9
 
-**All eight stages committed. Live acceptance remains partial.** IA7 used section 4 labels because no tree-test.md was present. The administrator menu fell from 44 leaf entries to 13. Internal page templates fell from 93 to 38, vendor templates from 14 to 13 and public candidate templates from one to zero. Counts compare IA0 with IA7 using tracked page files. Route inventory is shared by each portal. Individual access and reachability require authenticated checks.
+**IA9 is partially verified.** [IA8 audit](IA8-report.md) was committed as 9dab5fd. The [approved decisions](IA8-approved.md), IA9 implementation and masked evidence are in 5375894. Commit 7f9129d contains the remaining accessibility fixes and [IA9 report](IA9-report.md).
+
+Home no longer loads or displays Needs you. The linked administrator opened My space and saw 14 menu entries, up from 13 at IA7. The sidebar, search and fallback module cards share navigation decisions. The dashboard follows D12 priority.
+
+| IA9 proof | Result |
+| --- | --- |
+| Administrator | PASS · [Desktop Home and menu](../evidence/vendor-portal/ia9/ADMIN-1440-home-menu.png), [mobile Home](../evidence/vendor-portal/ia9/ADMIN-390-home.png), [mobile menu](../evidence/vendor-portal/ia9/ADMIN-390-menu.png) |
+| Hidden routes | PASS nine direct 404s. Vendor onboarding DEFERRED |
+| Other roles | DEFERRED · no persona counts or screenshots. User deletion returns 405 and no rollback API was found. No disposable accounts created |
+| Crawl | SLOW · 24 of 38 internal templates reached, 227 URLs queued. Employee detail timed out. Full reachability unverified |
+| Accessibility | FAIL · 11 combined passes and 13 templates with findings. Final fixes await browser verification |
+| Engineering | PASS scoped lint and compiler checks. FAIL project type check with 203 diagnostics before the scoped fix, 202 outside changed files |
+
+## Historical baseline through IA7
+
+ IA7 used section 4 labels because no tree-test.md was present. The administrator menu fell from 44 leaf entries to 13. Internal page templates fell from 93 to 38, vendor templates from 14 to 13 and public candidate templates from one to zero. Counts compare IA0 with IA7 using tracked page files. Route inventory is shared by each portal. Individual access and reachability require authenticated checks.
 
 | Stage | Commit | Outcome |
 | --- | --- | --- |
@@ -57,3 +72,7 @@ Portal totals are shown separately from authenticated destinations reached. A da
 | Tooling | PASS ESLint and scoped compiler diagnostics on 27 files. FAIL project type check with 203 errors. Regenerating Next types cleared one stale import after that run. The other 202 were outside the changed files. |
 
 Outstanding work requires working persona sessions and a completed crawl. Per-persona accessible route totals, intended redirects, orphan freedom and serious or critical axe results remain unverified.
+
+## 18 December rerun
+
+The Chromium proof failed both assertions requiring authenticated coverage. Admin login returned HTTP 409. The other twelve roles lacked distinct environment logins. Persona checks are DEFERRED. No active session was forcibly replaced. The setup now attempts logout in reverse order and removes local state even after failure. Cleanup ran and removed temporary state. Zero users and zero vendors were created or removed because permanent user deletion is unavailable. Disposable provisioning and the full crawl remain outstanding. Scoped ESLint passed. Project tsc reported 202 errors outside the changed setup. See the frontend build log for the follow-up commit and retry.

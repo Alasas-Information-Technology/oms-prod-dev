@@ -30,3 +30,7 @@ Ran `npx playwright test e2e/ia-proof.spec.ts --project=chromium --workers=1 --r
 ## Contract gap
 
 Backend authorization/users/users.controller.ts:227–241 explicitly returns 405 for user deletion. Deactivation retains accounts. No API for disposable rollback was found. Creating ZZ_E2E users would violate the required reverse cleanup. No users, vendors, head grants or units were created. The proof setup validates available environment accounts and removes temporary browser state. It does not implement disposable provisioning. A backend test lifecycle with guaranteed removal is needed for the remaining proof. No backend changes were made.
+
+## 18 December rerun
+
+The Chromium proof failed both assertions requiring authenticated coverage. Admin login returned HTTP 409. The other twelve roles lacked distinct environment logins. Persona checks are DEFERRED. No active session was forcibly replaced. The setup now attempts logout in reverse order and removes local state even after failure. Cleanup ran and removed temporary state. Zero users and zero vendors were created or removed because permanent user deletion is unavailable. Disposable provisioning and the full crawl remain outstanding. Scoped ESLint passed. Project tsc reported 202 errors outside the changed setup. See the frontend build log for the follow-up commit and retry.
