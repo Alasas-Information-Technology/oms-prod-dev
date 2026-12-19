@@ -76,3 +76,7 @@ Outstanding work requires working persona sessions and a completed crawl. Per-pe
 ## 18 December rerun
 
 The Chromium proof failed both assertions requiring authenticated coverage. Admin login returned HTTP 409. The other twelve roles lacked distinct environment logins. Persona checks are DEFERRED. No active session was forcibly replaced. The setup now attempts logout in reverse order and removes local state even after failure. Cleanup ran and removed temporary state. Zero users and zero vendors were created or removed because permanent user deletion is unavailable. Disposable provisioning and the full crawl remain outstanding. Scoped ESLint passed. Project tsc reported 202 errors outside the changed setup. See the frontend build log for the follow-up commit and retry.
+
+## 19 December · IA9a
+
+[Accessibility follow-up](IA9a-report.md) changed focus, labels, contrast, row controls and grade filters. The crawler now distinguishes its overall deadline from a page timeout. Live timing and the persona proof remain DEFERRED. Admin sign-in required session revocation and unsigned IB4 REPORT returned 404. No purge DELETE or fixture writes ran. Scoped lint passed and the project type check still reports 202 unrelated errors.

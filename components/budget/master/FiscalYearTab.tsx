@@ -131,7 +131,7 @@ function StatusBadge({ status }: { status?: string | null }) {
     return (
       <Badge
         tone="accent"
-        className="h-5 gap-1.5 font-normal px-2 text-xs leading-none text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20"
+        className="h-5 gap-1.5 font-normal px-2 text-xs leading-none text-sky-800 dark:text-sky-300 bg-sky-500/10 border-sky-500/20"
       >
         <span className="size-1.5 rounded-full bg-sky-500" />
         FROZEN

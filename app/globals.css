@@ -55,7 +55,7 @@
   --card-foreground: var(--text-primary);
   --popover: var(--surface);
   --popover-foreground: var(--text-primary);
-  --primary-foreground: #FFFFFF;
+  --primary-foreground: var(--secondary);
   --secondary-foreground: #0F172A;
   --accent-foreground: #FFFFFF;
   --destructive: var(--danger);

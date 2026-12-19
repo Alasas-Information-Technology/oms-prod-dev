@@ -99,7 +99,6 @@ export function EmployeeDetailRail({
                 size="sm"
                 className="h-11 shrink-0 gap-2 border-border/80 bg-background px-3 text-xs font-medium shadow-2xs"
                 data-testid="completeness-popover-trigger"
-                aria-label={`Record completeness: ${percentage}% (${completedCount} of ${totalCount} sections complete)`}
               >
                 <div className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-primary" aria-hidden="true" />

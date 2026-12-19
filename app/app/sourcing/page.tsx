@@ -409,7 +409,7 @@ function SourcingOverviewContent() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div tabIndex={0} className="overflow-x-auto">
           <Table data-testid="overview-cases-table">
             <TableHeader className="bg-muted/40">
               <TableRow className="border-b border-border/80 hover:bg-transparent">
@@ -623,7 +623,7 @@ function SourcingOverviewContent() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div tabIndex={0} className="overflow-x-auto">
           <Table data-testid="overview-vendors-table">
             <TableHeader className="bg-muted/40">
               <TableRow className="border-b border-border/80 hover:bg-transparent">

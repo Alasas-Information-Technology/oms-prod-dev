@@ -162,7 +162,6 @@ export function WizardRail({
                   onClick={() => isClickable && onStepClick(step.number)}
                   disabled={!isClickable}
                   aria-current={isCurrent ? 'step' : undefined}
-                  aria-label={step.label}
                   className={cn(
                     "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isCurrent

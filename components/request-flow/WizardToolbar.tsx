@@ -191,7 +191,7 @@ export function WizardToolbar({
                   "min-h-11 min-w-11 gap-1.5 px-2.5 text-xs font-medium border-border/90 bg-background/80 hover:bg-muted transition-colors",
                   draftsOpen && "border-primary/40 bg-primary/10 text-primary",
                 )}
-                aria-label="Switch requisition draft"
+                title="Switch requisition draft"
               >
                 {draftsOpen ? (
                   <FolderOpen className="size-3.5 text-primary" />

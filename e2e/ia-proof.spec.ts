@@ -139,11 +139,29 @@ test("IA9 Home link crawl and page accessibility", async ({ browser }) => {
       }
       const route = patterns.find(entry => entry.match.test(url.split("?")[0]))?.path ?? "unknown";
       const page = await context.newPage();
+      const started = Date.now();
+      const budget = Math.min(60000, deadline - started);
+      const employee = route === "/app/employees/[employeeId]";
+      // Never log a concrete employee URL, query, or response body.
+      const pending = new Map<import("@playwright/test").Request, number>();
+      if (employee) {
+        page.on("request", request => {
+          if (/^\/api\/workforce\/employees\/[^/]+(\/overview)?$/.test(new URL(request.url()).pathname)) {
+            pending.set(request, Date.now());
+          }
+        });
+        page.on("requestfinished", request => {
+          const start = pending.get(request);
+          if (!start) return;
+          console.log("Employee API", new URL(request.url()).pathname.endsWith("/overview") ? "overview" : "profile", Date.now() - start, "ms");
+          pending.delete(request);
+        });
+      }
       let slow = false;
       const timer = setTimeout(() => {
         slow = true;
         void page.close().catch(() => {});
-      }, Math.min(60000, deadline - Date.now()));
+      }, budget);
       try {
         const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
         if (response?.status() !== 200 || !new URL(page.url()).pathname.startsWith(home(role))) {
@@ -168,11 +186,17 @@ test("IA9 Home link crawl and page accessibility", async ({ browser }) => {
           if (issues.length) failures.push(role + " " + route + " " + issues.join(","));
         }
       } catch {
-        const result = slow ? "SLOW" : "FAIL";
+        const result = slow && budget < 60000 ? "DEFERRED crawl budget" : slow ? "SLOW" : "FAIL";
         console.log(role, route, result);
         failures.push(role + " " + route + " " + result);
       } finally {
         clearTimeout(timer);
+        if (employee) {
+          console.log("Employee page elapsed", Date.now() - started, "ms, budget", budget);
+          for (const [request, start] of pending) {
+            console.log("Unfinished", new URL(request.url()).pathname.endsWith("/overview") ? "overview" : "profile", Date.now() - start, "ms");
+          }
+        }
         await page.close().catch(() => {});
       }
     }
