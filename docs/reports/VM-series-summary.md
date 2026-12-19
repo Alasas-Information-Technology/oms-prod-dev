@@ -19,3 +19,13 @@ Ran the single Chromium file twice including the final retry, one worker, no ret
 The proof assumes a same-origin DEV mail sink and a marker-scoped reverse cleanup service. It registers the run marker before vendor creation and retries interrupted cleanup during global teardown. The backend has no confirmed implementation of that contract. Also required are synthetic documents, CV fields, request inputs, department selection and separate environment logins. No backend changes were made.
 
 Scoped ESLint passed. Project tsc --noEmit failed with 202 diagnostics, all outside this series' changed files. The final screenshot allowlist was linted separately.
+
+## 19 December · VMX build checks
+
+**DEFERRED before step 1.** Admin sign-in returned 409 requiring permission to end an existing session. The unsigned directory and document list GETs both returned 401. The document probe used a synthetic identifier. This establishes protected routes only. No authenticated response or returned document schema was verified.
+
+Compared the frontend vendors proxy and the backend VendorsController with VM0, VMB1 and VMB2. Both GET paths match under /api/v1. The previous 404s did not recur. No path rewrite was indicated. The project type check found no VMX diagnostics and 202 errors elsewhere.
+
+Unsigned IB4 REPORT returned 404. No authenticated REPORT, DELETE, setup, fixtures, generated files, screenshots or teardown ran. All seven steps remain DEFERRED at this gate. No invitation or upload fallback was exercised.
+
+Build review also found integration work for the next live run. The existing proof still uses separate logins and an invitation-first flow. It needs the disposable persona setup, marker-safe purge lifecycle, direct administrator setup, invitation fallback and runtime PDF generation. The change-password controller requires both current and new password fields. The frontend currently sends only the new field and depends on a policy endpoint absent from the auth controller. VMB1 returns accreditationStatus and isActive, while the UI expects accreditationText and active. Resolve these contract gaps before accepting a live run.
