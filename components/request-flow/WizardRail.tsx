@@ -236,7 +236,7 @@ export function WizardRail({
 
                 <div
                   className={cn(
-                    "min-w-0 flex-1",
+                    "min-w-0 flex-1 bg-inherit",
                     !isReviewDashboard && !isLast && "lg:pb-5",
                   )}
                 >
@@ -247,7 +247,7 @@ export function WizardRail({
                     aria-current={isCurrent ? 'step' : undefined}
                     aria-label={step.label}
                     className={cn(
-                      "relative flex min-h-11 w-full items-center lg:items-start justify-start gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-surface dark:bg-card",
+                      "relative flex flex-col gap-y-[2px] sm:flex-row min-h-11 w-full items-center lg:items-start justify-start sm:gap-2 rounded-lg px-1 py-2 text-center text-xs transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring bg-inherit dark:bg-card",
                       isReviewDashboard
                         ? cn(
                           "lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm",
@@ -268,11 +268,11 @@ export function WizardRail({
                     )}
                   >
                     {isReviewDashboard && (
-                      <span className="relative hidden sm:inline-flex shrink-0 bg-inherit">
+                      <span className="relative inline-flex shrink-0 bg-inherit">
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors",
+                            "relative z-10 flex size-4 lg:size-7 items-center justify-center rounded-full text-xs font-bold transition-colors",
                             isCurrent
                               ? "bg-primary text-secondary shadow-xs ring-4 ring-primary/45"
                               : isCompleted
@@ -281,11 +281,11 @@ export function WizardRail({
                           )}
                         >
                           {isCompleted && !isCurrent ? (
-                            <Check className="size-3.5 stroke-[3]" />
+                            <Check className="size-2 lg:size-3.5 stroke-[3]" />
                           ) : step.icon ? (
                             <step.icon
                               className={cn(
-                                "size-3.5",
+                                "size-2 lg:size-3.5",
                                 isCurrent ? "text-secondary" : "text-muted-foreground"
                               )}
                             />
@@ -300,7 +300,7 @@ export function WizardRail({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute z-8 right-[-4px] top-1/2 w-[calc(50%-2px)] border-t-2 border-dashed lg:w-[33%]",
+                          "absolute z-8 right-[-40%] -translate-x-1/2 top-1/2 w-[calc(40%-2px)] sm:-translate-x-full sm:w-[calc(38%-2px)] border-t-2 border-dashed lg:w-[34%] lg:-translate-y-1/2",
                           isCompleted
                             ? "border-emerald-700/60 dark:border-emerald-500/50"
                             : "border-border",
