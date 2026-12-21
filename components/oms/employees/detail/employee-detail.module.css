@@ -35,6 +35,10 @@
   gap: var(--profile-gap);
   align-content: start;
 }
+.overviewTodo {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
 .overviewGrid {
   align-items: start;
 }
@@ -336,14 +340,7 @@
   .profileIdentity { --profile-avatar-size: 48px; align-items: start; padding: 20px 16px; gap: 16px; }
   .profileActions { padding: 12px 16px; }
   .department { border: 0; padding: 0; }
-  .profileActions > div {
-    display: grid;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) 44px;
-  }
-  .profileActions > div > div { grid-column: 1 / -1; }
-  .profileActions > div > div > button { width: 100%; }
-  .profileActions .editButton { margin: 0; }
+  .profileActions .editButton { margin: 0; flex: 1 1 auto; justify-content: center; }
   .content :is(button, a, input, select) { scroll-margin-block-start: 88px; }
 }
 
@@ -474,10 +471,7 @@
   .profileFacts { width: 100%; }
   .sidebar, .sidebar .navigation { overflow: visible; }
   .profileActions { padding: 16px; border: 1px solid var(--border); border-block-start: 0; background: var(--card); }
-  .profileActions > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; width: 100%; }
-  .profileActions > div > div { grid-column: 1 / -1; }
-  .profileActions > div > div > button { width: 100%; justify-content: space-between; }
-  .editButton { width: 100%; }
+  .profileActions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
   .navigation > div:first-child { border: 0; background: transparent; box-shadow: none; padding: 4px 12px 12px; }
   .sidebar nav { padding-block: 0; }
   .sidebar nav button { border-radius: 6px; }
@@ -517,44 +511,3 @@
   }
 }
 
-
-.actionsDisclosure {
-  padding: 0;
-  border: 1px solid var(--border);
-  border-block-start: 0;
-  background: var(--card);
-}
-.actionsTrigger {
-  width: 100%;
-  min-height: 44px;
-  padding-inline: 16px;
-  border-radius: 0;
-  justify-content: flex-start;
-  gap: 8px;
-  font-size: .8125rem;
-  color: var(--foreground);
-}
-.actionsTrigger[data-state="open"] > svg:last-child { rotate: 180deg; }
-.actionsInline.profileActions {
-  width: 100%;
-  padding: 0 16px 16px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  animation: none;
-}
-.actionsInline.profileActions > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  width: 100%;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--border);
-}
-.actionsInline.profileActions > div > div { grid-column: 1 / -1; }
-.actionsInline.profileActions > div > div > button { width: 100%; }
-.actionsInline.profileActions[hidden] { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .actionsTrigger > svg:last-child { transition: rotate 180ms ease; }
-  .actionsInline[data-state="open"] > div { animation: profile-enter 180ms ease both; }
-}

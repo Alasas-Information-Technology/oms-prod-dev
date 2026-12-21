@@ -362,7 +362,7 @@ export function EmployeeDetailRail({
                     </div>
 
                     {isHistory && versionNo !== null && versionNo !== undefined && (
-                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[10px] tabular-nums px-1.5 py-0">
+                      <Badge variant="outline" className="bg-muted text-muted-foreground font-mono text-[11px] tabular-nums px-1.5 py-0">
                         v{versionNo}
                       </Badge>
                     )}

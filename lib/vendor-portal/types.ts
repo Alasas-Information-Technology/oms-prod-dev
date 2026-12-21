@@ -200,33 +200,36 @@ export interface VendorRecord {
   vendorId: string;
   name: string;
   code: string;
-  active: boolean;
-  accreditationText: string;
-  accreditationReason: string;
-  licenceExpiryText: string;
-  documentsText: string;
-  usersText: string;
-  departmentsText: string;
+  isActive: boolean;
+  accreditationStatus: VendorDirectoryItem["accreditationStatus"];
+  accreditationReason: string | null;
   warningText?: string;
   canManage: boolean;
   rowVersion: string;
   licenceSource: "MANUAL" | "DOCUMENT";
   contactEmail: string;
   contactPerson?: string;
-  phone?: string;
+  contactPhone?: string;
   address?: string;
-  trn?: string;
+  trnNumber?: string;
   oracleSupplierNumber?: string;
-  diezContactUserId?: string;
+  coordinatorUserId?: string;
   diezContact?: { displayName: string };
   tradeLicenseNo?: string;
   tradeLicenseExpiry?: string;
 }
 
+export interface VendorOpenWork {
+  openInvitations: number;
+  pendingDocumentReviews: number;
+  activePortalUsers: number;
+}
+
 export interface VendorChange {
-  displayName: string | null;
-  atText: string;
-  fieldText: string;
+  historyId: number;
+  changedByName: string | null;
+  changedAt: string;
+  fieldName: string;
   oldValue: string | null;
   newValue: string | null;
   reason: string;
@@ -246,4 +249,26 @@ export interface ManagedDocument extends VendorCompanyDocument {
 export interface PasswordRule {
  text:string;
  pattern:string;
+}
+
+export interface VendorDirectoryItem {
+  vendorId: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+  accreditationStatus: "APPROVED" | "PENDING" | "SUSPENDED";
+  accreditationReason: string | null;
+  tradeLicenseExpiry: string | null;
+  acceptedMandatory: number;
+  totalMandatory: number;
+  portalUsers: number;
+  departments: number;
+  noAdmin: boolean;
+}
+
+export interface VendorDirectoryPage {
+  items: VendorDirectoryItem[];
+  page: number;
+  pageSize: number;
+  total: number;
 }

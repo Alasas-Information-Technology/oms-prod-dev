@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AlertCircle, AlertTriangle, ArrowDown, Info, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Info, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -208,20 +208,18 @@ export function ApprovalRouteCard({
       {/* Steps List */}
       <ol
         aria-label={`Approval steps for ${activeRoute.scopeLabel || activeRoute.processLabel}`}
-        className="mt-4 space-y-3"
+        className="mt-2 divide-y divide-border/50"
       >
         {activeRoute.steps.map((step, index) => {
           const isNoApprover = step.state === 'NO_APPROVER';
-          const isLast = index === activeRoute.steps.length - 1;
 
           return (
-            <li key={step.order || index} className="relative group">
+            <li key={step.order || index} className="relative group py-3">
               <div
                 className={cn(
-                  'flex flex-col rounded-xl border p-3 text-xs transition-colors',
-                  isNoApprover
-                    ? 'border-amber-300 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/20'
-                    : 'border-border/60 bg-muted/20 hover:bg-muted/30'
+                  'flex flex-col text-xs',
+                  isNoApprover &&
+                    'rounded-lg bg-amber-50/70 px-3 py-2.5 dark:bg-amber-950/20'
                 )}
               >
                 {/* Step header: Order and Role */}
@@ -254,7 +252,7 @@ export function ApprovalRouteCard({
                           scroll={false} href={employeeFixLink(employeeId, 'reportingManager')}
                           className="font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:text-amber-950 p-1 -m-1"
                         >
-                          Fix
+                          Assign approver
                         </Link>
                       )}
                     </div>
@@ -273,7 +271,7 @@ export function ApprovalRouteCard({
                             alt={step.approver.displayName}
                             className="size-full object-cover"
                           />
-                          <AvatarFallback className="text-[10px] font-mono">
+                          <AvatarFallback className="text-[11px] font-mono">
                             {step.approver.initials || 'EM'}
                           </AvatarFallback>
                         </Avatar>
@@ -304,15 +302,6 @@ export function ApprovalRouteCard({
                 </div>
               </div>
 
-              {/* Connective arrow between steps: mirrors in RTL */}
-              {!isLast && (
-                <div
-                  className="flex items-center justify-center py-0.5 text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  <ArrowDown className="size-3.5 rtl:-scale-x-100" />
-                </div>
-              )}
             </li>
           );
         })}
@@ -320,7 +309,7 @@ export function ApprovalRouteCard({
 
       {/* Footnote */}
       <p className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground leading-relaxed">
-        Shown from today’s structure; the route is fixed when a request is submitted.
+        Based on today’s reporting lines. A request keeps the route it started with.
       </p>
     </section>
   );

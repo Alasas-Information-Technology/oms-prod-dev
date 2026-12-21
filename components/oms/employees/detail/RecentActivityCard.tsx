@@ -153,7 +153,7 @@ export function RecentActivityCard({
                   {hasVersion && (
                     <Badge
                       variant="outline"
-                      className="font-mono text-[10px] px-1.5 py-0 shrink-0 font-semibold text-muted-foreground"
+                      className="font-mono text-[11px] px-1.5 py-0 shrink-0 font-semibold text-muted-foreground"
                     >
                       v{event.versionNo}
                     </Badge>

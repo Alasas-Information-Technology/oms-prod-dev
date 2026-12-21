@@ -1059,20 +1059,8 @@ export function EmployeeDetailShell({
                         }
                         data-testid="overview-zone-container"
                       >
-                        <div
-                          className={
-                            styles.overviewStack
-                          }
-                        >
-                          <LeaveBalanceCard
-                            envelope={overview?.leave}
-                            employeeId={canonicalId}
-                            isAsOf={
-                              Boolean(asOfVersion)
-                            }
-                            onRetry={reloadOverview}
-                          />
-
+                        {/* The task comes first: one full-width list of missing details. */}
+                        <div className={styles.overviewTodo}>
                           <ToDoCard
                             completeness={
                               completeness
@@ -1090,6 +1078,21 @@ export function EmployeeDetailShell({
                             onOpenDocumentAdd={
                               handleOpenDocumentAdd
                             }
+                          />
+                        </div>
+
+                        <div
+                          className={
+                            styles.overviewStack
+                          }
+                        >
+                          <LeaveBalanceCard
+                            envelope={overview?.leave}
+                            employeeId={canonicalId}
+                            isAsOf={
+                              Boolean(asOfVersion)
+                            }
+                            onRetry={reloadOverview}
                           />
 
                           <EfficiencyCard

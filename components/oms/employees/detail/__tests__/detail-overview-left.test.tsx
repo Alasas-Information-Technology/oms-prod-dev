@@ -439,7 +439,7 @@ describe('DV4: Overview Left Zone & General Details', () => {
       expect(screen.getByText('5 days or more, or over balance')).toBeInTheDocument();
 
       // Footnote
-      expect(screen.getByText(/shown from today’s structure/i)).toBeInTheDocument();
+      expect(screen.getByText(/Based on today’s reporting lines/i)).toBeInTheDocument();
     });
 
     it('renders amber warning and Fix link when step state is NO_APPROVER', () => {
@@ -474,7 +474,7 @@ describe('DV4: Overview Left Zone & General Details', () => {
       );
 
       expect(screen.getByText('This employee has no reporting manager')).toBeInTheDocument();
-      const fixLink = screen.getByRole('link', { name: /fix/i });
+      const fixLink = screen.getByRole('link', { name: /assign approver/i });
       expect(fixLink).toBeInTheDocument();
       expect(fixLink.getAttribute('href')).toContain('/app/employees/EMP-001?edit=assign&field=reportingManager');
     });

@@ -1,24 +1,36 @@
 import api from "@/lib/api/axios";
 import { isAxiosError } from "axios";
-import type { VendorRecord, VendorChange } from "@/lib/vendor-portal/types";
+import type {
+  VendorRecord,
+  VendorChange,
+  VendorDirectoryPage,
+  VendorOpenWork,
+} from "@/lib/vendor-portal/types";
 
 export const vendorPath = (id: string) => "/vendors/" + encodeURIComponent(id);
-export const directory = async (params: Record<string, string>) =>
+export const directory = async (
+  params: Record<string, string>,
+  signal?: AbortSignal,
+) =>
   (
-    await api.get<{ items: VendorRecord[]; totalPages: number }>("/vendors", {
+    await api.get<VendorDirectoryPage>("/vendors", {
       params,
+      signal,
     })
   ).data;
 export const nextCode = async () =>
   (await api.get<{ code: string }>("/vendors/next-code")).data.code;
-export const record = async (id: string) =>
-  (await api.get<VendorRecord>(vendorPath(id))).data;
+export const record = async (id: string) => {
+  const { data } = await api.get<VendorRecord>(vendorPath(id));
+  if (typeof data.isActive !== "boolean")
+    throw new Error("Vendor status unavailable");
+  return data;
+};
 export const historyRows = async (id: string) =>
   (await api.get<{ items: VendorChange[] }>(vendorPath(id) + "/history")).data
     .items;
 export const openWork = async (id: string) =>
-  (await api.get<{ summaryText: string }>(vendorPath(id) + "/open-work")).data
-    .summaryText;
+  (await api.get<VendorOpenWork>(vendorPath(id) + "/open-work")).data;
 export const saveVendor = async (data: object, id?: string) =>
   id
     ? (await api.put<VendorRecord>(vendorPath(id), data)).data
@@ -26,7 +38,7 @@ export const saveVendor = async (data: object, id?: string) =>
 export const changeState = (vendor: VendorRecord, reason: string) =>
   api.post(
     vendorPath(vendor.vendorId) +
-      (vendor.active ? "/deactivate" : "/reactivate"),
+      (vendor.isActive ? "/deactivate" : "/reactivate"),
     { reason },
   );
 

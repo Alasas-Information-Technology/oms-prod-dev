@@ -21,9 +21,9 @@ export const fields = {
   code: "Code",
   contactEmail: "Contact email",
   contactPerson: "Contact person",
-  phone: "Phone",
+  contactPhone: "Phone",
   address: "Address",
-  trn: "TRN",
+  trnNumber: "TRN",
   oracleSupplierNumber: "Oracle supplier number",
   tradeLicenseNo: "Trade licence number",
   tradeLicenseExpiry: "Trade licence expiry",
@@ -59,11 +59,11 @@ export function VendorForm({
   const work = useQuery({
     queryKey: ["open-work", v?.vendorId],
     queryFn: () => openWork(v!.vendorId),
-    enabled: stateOnly && v?.active,
+    enabled: stateOnly && v?.isActive,
     gcTime: 0,
   });
   const action = stateOnly
-    ? v?.active
+    ? v?.isActive
       ? "Deactivate"
       : "Reactivate"
     : v
@@ -120,12 +120,35 @@ export function VendorForm({
       }}
     >
       {stateOnly ? (
-        v?.active && (
-          <p role="status">
-            {work.isError
-              ? "Could not check open work."
-              : (work.data ?? "Checking open work…")}
-          </p>
+        v?.isActive && (
+          <div role="status">
+            {work.isError ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => work.refetch()}
+              >
+                Retry open work check
+              </Button>
+            ) : work.data ? (
+              <>
+                <p className="mb-3">
+                  Deactivating this vendor ends its users’ sessions. Open
+                  invitations remain open.
+                </p>
+                <dl className="grid grid-cols-[1fr_auto] gap-2 tabular-nums">
+                  <dt>Open invitations</dt>
+                  <dd>{work.data.openInvitations}</dd>
+                  <dt>Documents awaiting review</dt>
+                  <dd>{work.data.pendingDocumentReviews}</dd>
+                  <dt>Active portal users</dt>
+                  <dd>{work.data.activePortalUsers}</dd>
+                </dl>
+              </>
+            ) : (
+              "Checking open work…"
+            )}
+          </div>
         )
       ) : (
         <>
@@ -147,7 +170,7 @@ export function VendorForm({
                           : "text"
                     }
                     required={["name", "code", "contactEmail"].includes(key)}
-                    pattern={key === "trn" ? "[0-9]{15}" : undefined}
+                    pattern={key === "trnNumber" ? "[0-9]{15}" : undefined}
                     disabled={frozen || Boolean(v && key === "code")}
                     defaultValue={
                       v?.[key] ?? (key === "code" ? code.data : undefined)
@@ -169,20 +192,20 @@ export function VendorForm({
           <label>
             DIEZ contact
             <select
-              name="diezContactUserId"
+              name="coordinatorUserId"
               className="block min-h-11 w-full rounded-md border"
-              defaultValue={v?.diezContactUserId}
+              defaultValue={v?.coordinatorUserId}
             >
               <option value="">None</option>
-              {v?.diezContactUserId && (
-                <option value={v.diezContactUserId}>
-                  {v.diezContact?.displayName}
+              {v?.coordinatorUserId && (
+                <option value={v.coordinatorUserId}>
+                  {v.diezContact?.displayName ?? "Keep current contact"}
                 </option>
               )}
               {contacts.data?.data
                 .filter(
                   (u) =>
-                    u.profile?.displayName && u.userId !== v?.diezContactUserId,
+                    u.profile?.displayName && u.userId !== v?.coordinatorUserId,
                 )
                 .map((u) => (
                   <option value={u.userId} key={u.userId}>
@@ -226,8 +249,9 @@ export function VendorForm({
       )}
       {error && <p role="alert">{error}</p>}
       <Button
+        type="submit"
         className="min-h-12 text-secondary"
-        disabled={saving || Boolean(stateOnly && v?.active && !work.data)}
+        disabled={saving || Boolean(stateOnly && v?.isActive && !work.data)}
       >
         {action}
       </Button>
